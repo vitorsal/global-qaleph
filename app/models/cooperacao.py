@@ -91,6 +91,11 @@ class AcordoCooperacao(Base):
             "tipo_parceria IN ('ACADEMICA_CIENTIFICA', 'MULTISSETORIAL_INOVACAO')",
             name="ck_acordos_cooperacao_tipo",
         ),
+        CheckConstraint(
+            "instrumento IS NULL OR instrumento IN ('MOU', 'ACORDO_CONVENIO', 'COTUTELA_DUPLA', "
+            "'PROJETO_FINANCIADO', 'COLABORACAO', 'PROSPECCAO')",
+            name="ck_acordos_cooperacao_instrumento",
+        ),
         Index(
             "uq_acordos_cooperacao_fonte_externa",
             "rede_id",
@@ -131,6 +136,11 @@ class AcordoCooperacao(Base):
     status = Column(String, default="ativo", nullable=False)
     descricao = Column(Text, nullable=True)
     ano = Column(Integer, nullable=True)
+    # Tipo de vínculo: MOU, ACORDO_CONVENIO, COTUTELA_DUPLA, PROJETO_FINANCIADO,
+    # COLABORACAO (sem acordo formal), PROSPECCAO
+    instrumento = Column(String(32), nullable=True)
+    # De onde veio o registro (ex.: PROPOSTA_2026 = linha de base da proposta CAPES Global)
+    origem = Column(String(32), nullable=True)
     fonte_externa_id = Column(String(120), nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True

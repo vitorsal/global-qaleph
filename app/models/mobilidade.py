@@ -35,7 +35,7 @@ class DiagnosticoMobilidade(Base):
         CheckConstraint("tipo_fluxo IN ('IN', 'OUT')", name="ck_diagnostico_mobilidade_tipo_fluxo"),
         CheckConstraint("qtd_bolsas >= 0", name="ck_diagnostico_mobilidade_qtd_bolsas"),
         CheckConstraint(
-            "formato IN ('presencial', 'virtual', 'hibrido')",
+            "formato IS NULL OR formato IN ('presencial', 'virtual', 'hibrido')",
             name="ck_diag_mob_formato",
         ),
         CheckConstraint(
@@ -69,9 +69,12 @@ class DiagnosticoMobilidade(Base):
     agencia_fomento = Column(String, nullable=True)
     com_acordo = Column(Boolean, nullable=True)
     is_brics = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    # País de destino (OUT) ou de origem (IN). Continente e BRICS derivam dele;
+    # BRICS é ortogonal (o país conta no continente e também em BRICS).
+    pais = Column(String(128), nullable=True)
     formato = Column(
-        String(12), nullable=False, default="presencial", server_default=text("'presencial'")
-    )
+        String(12), nullable=True
+    )  # presencial, virtual, hibrido (NULL = não informado)
     mantenedora = Column(String(128), nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True

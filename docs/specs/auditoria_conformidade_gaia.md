@@ -661,7 +661,7 @@ Tabelas sem eixos por natureza (fora do escopo deste teste, listadas para comple
 | Com e sem acordo | `com_acordo` + `acordo_id` (FK) em bolsas e missões | — | — | ✔ | CONFORME |
 | Prazos de retorno e interstício | Ver Seção 2.3.c | — | `#mob-retorno-body`, `#mob-badge-retorno` (frontend) | ✔ | PARCIAL |
 | Execução (cotas e editais) | `bolsas_cotas`, `editais_internos` | `GET …/mobilidade/{rede}/execucao` | `#mob-chart-execucao` (frontend) | ✔ | PARCIAL |
-**Veredito D5:** completa para bolsas; incompleta para missões (sem continente/BRICS/formato persistidos e sem pós-graduando).
+**Veredito D5:** completa para bolsas; incompleta para missões (sem continente/BRICS/formato persistidos e sem pós-graduando). **Atualização 2026-11-20:** `diagnostico_mobilidade` ganha `pais` (migração `2f5cf4b5c6d7`); continente e `is_brics` passam a ser derivados do país e persistidos (antes o service descartava `pais`, `is_brics`, `formato` e `mantenedora`). Método BRICS adotado: **ortogonal** — o país conta no continente e, à parte, em BRICS (card próprio na página). `formato` passou a opcional: o "presencial" dos 260 registros importados era default do banco e foi zerado para aparecer como não informado. Formulário da linha de base pede país e formato. Missões (DIM-05) seguem pendentes.
 
 ### 4.6 Dimensão 6 — Produção intelectual internacionalizada
 
@@ -674,17 +674,17 @@ Tabelas sem eixos por natureza (fora do escopo deste teste, listadas para comple
 | Crédito CAPES Código 001 (Portaria 206/2018; Anexos X-XIII e XI-XXX) | `possui_credito_capes` (bool), `idioma_credito`, `texto_credito_capes` (descartado no formulário) | — | `#prd-kpi-credito-001`, `#prd-chart-credito-capes` (CALCULADO_NO_BACKEND) | ✔ | PARCIAL — não há trava que exija `possui_credito_capes=true` para `fase_projeto='EXECUCAO_VIGENCIA'` (obrigação legal para produção financiada); o card apenas mede conformidade |
 | Total e Lattes/INPI | `registrado_lattes_inpi` | — | `#prd-kpi-total`, `#prd-kpi-lattes` (CALCULADO_NO_BACKEND) | ✔ | CONFORME |
 | Evolução anual (OpenAlex/Scopus/execução) | Coletores `producao_openalex`, `producao_acesso_aberto` (gravam em `colecoes_documentos`); `producao_comparativo_bases.py` não registrado | — | `#prd-chart-evolucao-anual` (frontend) | ✔ | PARCIAL (enriquecimento automático no legado) |
-**Veredito D6:** única dimensão com KPIs majoritariamente calculados no backend; separa diagnóstico (2017–2024) e execução por `fase_projeto` — adequada às avaliações intermediária e final.
+**Veredito D6:** única dimensão com KPIs majoritariamente calculados no backend; separa diagnóstico (2017–2024) e execução por `fase_projeto` — adequada às avaliações intermediária e final. **Atualização 2026-11-20:** amostra saneada (migração `2e4bf3a4b5c6`: 30 registros-rótulo excluídos; texto fixo "Colaboração internacional (PDF seção 3.2.e)" removido de 61 registros); `ck_producoes_criterio_d6` passa a aceitar país ≠ BR em `paises_coautores` (NOT VALID para legados); veículo internacional derivado do ISSN via OpenAlex (coletor `producao_veiculo_openalex`); nota D6 calculada no backend (`calcular_nota_d6`, coautoria limitada a 60 pts na meta OCDE) e exibida decomposta no topo da página com a Situação da rede (pendências: sem evidência, sem ano, cota de 3 destaques por IES).
 
 ### 4.7 Dimensão 7 — Setor não acadêmico
 
 | Subitem | Registro | Cálculo | Cards/gráficos (fonte) | Por ano? | Classificação |
 |---|---|---|---|---|---|
-| Empresas, governos, sociedade civil, polos de desenvolvimento/inovação, instituições culturais (Anexo I def. 40; Edital 12.1.8) | `parceiros_nao_academicos.tipo_entidade` [DB] {`EMPRESA`, `GOVERNO`, `TERCEIRO_SETOR`, `SOCIEDADE_CIVIL`, `POLO_INOVACAO`, `INSTITUICAO_CULTURAL`} | `GET /api/impacto/{rede}/consolidado` (backend) | `#sna-chart-tipo-ator`, `#sna-badge-tipo-ator` (frontend) | ✔ | CONFORME ("polos de desenvolvimento" do Edital 12.1.8 representado por `POLO_INOVACAO` — PARCIAL semântico) |
-| Eixos: ensino, pesquisa, extensão, inovação, liderança, empreendedorismo, economia criativa, sustentabilidade econômica, consciência social e ambiental (Anexo III Dim. 7; Edital 2.2-III) | `eixos_atuacao` ARRAY — opções idênticas ao Anexo III | — | `#sna-chart-temas` (frontend) | ✔ | PARCIAL — campo **descartado** na criação (3.1 #18) |
-| Produções/impacto com parceiro não acadêmico | `producoes_impacto_sociedade` (`parceiro_id` FK) | — | `#sna-card-gestao-producoes`, `#sna-painel-transferencia` (frontend) | ✔ | PARCIAL (anexo descartado) |
+| Empresas, governos, sociedade civil, polos de desenvolvimento/inovação, instituições culturais (Anexo I def. 40; Edital 12.1.8) | `parceiros_nao_academicos.tipo_entidade` [DB] {`EMPRESA`, `GOVERNO`, `TERCEIRO_SETOR`, `SOCIEDADE_CIVIL`, `POLO_INOVACAO`, `INSTITUICAO_CULTURAL`} | `GET /api/impacto/{rede}/consolidado` (backend) | `#sna-chart-tipo-ator` (barras, 6 tipos), `#sna-chart-temas` (matriz IES × tema), `#sna-chart-alcance`, `#sna-kpis` (frontend) | ✔ | CONFORME ("polos de desenvolvimento" do Edital 12.1.8 representado por `POLO_INOVACAO` — PARCIAL semântico) |
+| Eixos: ensino, pesquisa, extensão, inovação, liderança, empreendedorismo, economia criativa, sustentabilidade econômica, consciência social e ambiental (Anexo III Dim. 7; Edital 2.2-III) | `eixos_atuacao` ARRAY — opções idênticas ao Anexo III; obrigatório no formulário, persistido pela API (lista vazia aceita para legados) | — | `#sna-chart-eixos` (frontend, com alerta de pendência) | ✔ | PARCIAL — 43 registros legados sem eixos a completar |
+| Produções/impacto com parceiro não acadêmico | `producoes_impacto_sociedade` (`parceiro_id` FK) | — | `#sna-kpis` (contagem e vínculos), aba "Produções e Integrações" (frontend) | ✔ | PARCIAL (anexo descartado) |
 | Indicadores da dimensão | `dimensao_indicador` (`dim=7`) | — | `#dm-indicadores` (frontend) | PARCIAL | PARCIAL |
-**Veredito D7:** domínio de atores conforme; eixos do Anexo III não persistem.
+**Veredito D7:** domínio de atores conforme; eixos do Anexo III passam a persistir, pendente o preenchimento dos registros legados.
 
 ### 4.8 Registro por ano de referência para Avaliação Intermediária (fim do 2º ano) e Final (5º ano)
 

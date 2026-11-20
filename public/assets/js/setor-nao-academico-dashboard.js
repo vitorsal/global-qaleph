@@ -2,6 +2,103 @@
 (function () {
     'use strict';
 
+    // ── Domínios (espelham o banco: ck_parceiros_tipo e EixoAtuacaoD7Enum) ──
+
+    const TIPOS_PARCEIRO = [
+        { cod: 'SOCIEDADE_CIVIL', label: 'Sociedade civil organizada' },
+        { cod: 'GOVERNO', label: 'Governo & órgãos públicos' },
+        { cod: 'EMPRESA', label: 'Empresas & setor produtivo' },
+        { cod: 'TERCEIRO_SETOR', label: 'Terceiro setor & fundações' },
+        { cod: 'POLO_INOVACAO', label: 'Polos de inovação & parques' },
+        { cod: 'INSTITUICAO_CULTURAL', label: 'Instituições culturais' },
+    ];
+    const COD_TIPOS = new Set(TIPOS_PARCEIRO.map(t => t.cod));
+
+    const EIXOS_D7 = [
+        { cod: 'ensino', label: 'Ensino' },
+        { cod: 'pesquisa', label: 'Pesquisa' },
+        { cod: 'extensao', label: 'Extensão' },
+        { cod: 'inovacao', label: 'Inovação' },
+        { cod: 'lideranca', label: 'Liderança' },
+        { cod: 'empreendedorismo', label: 'Empreendedorismo' },
+        { cod: 'economia_criativa', label: 'Economia criativa' },
+        { cod: 'sustentabilidade_economica', label: 'Sustentabilidade econômica' },
+        { cod: 'consciencia_social_ambiental', label: 'Consciência social e ambiental' },
+    ];
+    const SEM_EIXO = '__sem__';
+
+    const MAX_PAISES = 8;
+
+    const estado = {
+        dadosBrutos: null,
+        filtroIES: '',
+        filtroTipo: '',
+        filtroTema: '',
+        filtroAlcance: '',
+        filtroEixo: '',
+        abaAtiva: 0,
+        atualizarBlocos: null,
+        inicializado: false,
+        filtroAberto: false,
+    };
+
+    // ── Utilitários ─────────────────────────────────────────────────────────
+
+    function esc(v) {
+        if (v == null) return '';
+        return String(v)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function fmtInt(n) {
+        return (Number(n) || 0).toLocaleString('pt-BR');
+    }
+
+    function fmtPct(parte, total) {
+        if (!total) return '0%';
+        return Math.round((parte / total) * 100) + '%';
+    }
+
+    function plural(n, sing, plur) {
+        return fmtInt(n) + ' ' + (Number(n) === 1 ? sing : plur);
+    }
+
+    function semAcento(s) {
+        return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+    }
+
+    function rotuloTipo(cod) {
+        const t = TIPOS_PARCEIRO.find(x => x.cod === cod);
+        return t ? t.label : cod;
+    }
+
+    function rotuloEixo(cod) {
+        if (cod === SEM_EIXO) return 'Sem eixos informados';
+        const e = EIXOS_D7.find(x => x.cod === cod);
+        return e ? e.label : cod;
+    }
+
+    function vazio(msg, sub) {
+        return '<div class="sna-vazio"><strong>' + esc(msg) + '</strong>'
+            + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>';
+    }
+
+    // Liga clique + Enter/Espaço num elemento "botão".
+    function ligarAcao(el, fn) {
+        el.addEventListener('click', fn);
+        el.addEventListener('keydown', ev => {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                fn();
+            }
+        });
+    }
+
+    // ── Catálogos da rede ───────────────────────────────────────────────────
+
     function iesDaRede() {
         const diag = (estado.dadosBrutos && estado.dadosBrutos.diagnostico) || [];
         const lista = [];
@@ -12,13 +109,6 @@
         });
         return lista;
     }
-
-    const TIPOS_PARCEIRO = [
-        { cod: 'GOVERNO', label: 'Governo & Órgãos Públicos', cor: '#18181B' },
-        { cod: 'EMPRESA', label: 'Empresas & Setor Produtivo', cor: '#3F3F46' },
-        { cod: 'SOCIEDADE_CIVIL', label: 'Sociedade Civil Organizada', cor: '#71717A' },
-        { cod: 'POLO_INOVACAO', label: 'Polos de Inovação & Parques', cor: '#A1A1AA' },
-    ];
 
     function temasDaRede() {
         const d = estado.dadosBrutos || {};
@@ -35,122 +125,101 @@
         return Array.from(mapa.values());
     }
 
-    const TIPOS_PRODUCAO_MAP = {
-        'patente': { label: 'Patentes & Prop. Intelectual' },
-        'software': { label: 'Softwares & Soluções Digitais' },
-        'tecnica': { label: 'Tecnologias Sociais & Técnicas' },
-        'politica_publica': { label: 'Políticas Públicas & Normas' },
-        'relatorio_tecnico': { label: 'Relatórios Técnicos & Diretrizes' },
-        'outro': { label: 'Outras Produções de Impacto' },
-    };
-
-    const estado = {
-        dadosBrutos: null,
-        filtroIES: '',
-        filtroTipo: '',
-        filtroTema: '',
-        abaAtiva: 0,
-        atualizarBlocos: null,
-        inicializado: false,
-        filtroAberto: false,
-    };
-
-    function esc(v) {
-        if (v == null) return '';
-        return String(v)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
-    }
-
-    function fmtInt(n) {
-        return (Number(n) || 0).toLocaleString('pt-BR');
-    }
-
     function normalizarTipoEntidade(tipo) {
-        if (!tipo) return 'EMPRESA';
-        const t = String(tipo).toUpperCase().trim();
-        if (t.includes('GOV') || t.includes('PUBLIC') || t.includes('ORGAO')) return 'GOVERNO';
-        if (t.includes('EMPR') || t.includes('PRODUTIV') || t.includes('IND')) return 'EMPRESA';
-        if (t.includes('SOCIEDADE') || t.includes('CIVIL') || t.includes('TERCEIRO') || t.includes('ONG')) return 'SOCIEDADE_CIVIL';
-        if (t.includes('POLO') || t.includes('INOV') || t.includes('PARQUE') || t.includes('HUB')) return 'POLO_INOVACAO';
-        return 'EMPRESA';
+        const t = String(tipo || '').toUpperCase().trim();
+        return COD_TIPOS.has(t) ? t : '';
     }
 
-    function normalizarTema(tema) {
+    function normalizarTema(tema, temas) {
         const t = String(tema || '').trim();
         if (!t) return '';
-        const existente = temasDaRede().find(x => x.id.toLowerCase() === t.toLowerCase());
+        const existente = temas.find(x => x.id.toLowerCase() === t.toLowerCase());
         return existente ? existente.id : t;
     }
 
+    function ehBrasil(pais) {
+        const p = semAcento(pais);
+        return !p || p === 'brasil' || p === 'brazil' || p === 'br';
+    }
+
+    // ── Recorte (aplica filtros) ────────────────────────────────────────────
+
     function extrairRecorte() {
         const d = estado.dadosBrutos || {};
+        const temas = temasDaRede();
+
         const todasSNA = (d.setor_nao_academico || []).map(item => {
             const dados = item.dados || item;
+            const pais = String(dados.pais || 'Brasil').trim();
+            const eixos = Array.isArray(dados.eixos_atuacao) ? dados.eixos_atuacao.filter(Boolean) : [];
             return {
-                id: item.id || dados.id,
+                id: String(item.id || dados.id || ''),
                 instituicao_id: dados.instituicao_id || dados.ies || '',
                 nome_entidade: dados.nome_entidade || dados.nome_parceiro || 'Parceiro não informado',
                 tipo_entidade: normalizarTipoEntidade(dados.tipo_entidade || dados.tipo_parceiro),
-                tema_id: normalizarTema(dados.tema_id || dados.tema),
-                justificativa: dados.justificativa || dados.descricao || '',
-                data_inicio: dados.data_inicio || '',
-                data_fim: dados.data_fim || '',
-                foco: dados.foco || 'inovacao',
-                pais: dados.pais || 'Brasil',
+                tema_id: normalizarTema(dados.tema_id || dados.tema, temas),
+                pais: pais,
+                internacional: dados.is_internacional === true || !ehBrasil(pais),
+                eixos: eixos,
+                status: dados.status || '',
                 _original: item,
             };
         });
+
+        const porId = new Map(todasSNA.map(s => [s.id, s]));
+        const porNome = new Map(todasSNA.map(s => [semAcento(s.nome_entidade), s]));
 
         const todasProd = (d.producoes_impacto_sociedade || []).map(item => {
             const dados = item.dados || item;
+            const nomeParc = dados.nome_parceiro || '';
+            // Vínculo explícito (parceiro_id) tem prioridade; o nome exato é só fallback.
+            const parceiro = (dados.parceiro_id && porId.get(String(dados.parceiro_id)))
+                || porNome.get(semAcento(nomeParc))
+                || null;
             return {
                 id: item.id || dados.id,
                 instituicao_id: dados.instituicao_id || dados.ies || '',
-                titulo: dados.titulo || 'Produção de Impacto Social',
-                tipo_producao: (dados.tipo_producao || 'outro').toLowerCase(),
-                tema_id: normalizarTema(dados.tema_id || dados.tema),
-                nome_parceiro: dados.nome_parceiro || 'Entidade Parceira',
-                ano: dados.ano || 2024,
-                impacto_gerado: dados.impacto_gerado || '',
-                autores: dados.autores || '',
+                tema_id: normalizarTema(dados.tema_id || dados.tema, temas),
+                tipo_producao: dados.tipo_producao || '',
+                vinculada: Boolean(dados.parceiro_id),
+                parceiro: parceiro,
                 _original: item,
             };
         });
 
+        const passaParceiro = (s) => {
+            if (estado.filtroTipo && s.tipo_entidade !== estado.filtroTipo) return false;
+            if (estado.filtroAlcance === 'internacional' && !s.internacional) return false;
+            if (estado.filtroAlcance === 'nacional' && s.internacional) return false;
+            if (estado.filtroEixo === SEM_EIXO && s.eixos.length) return false;
+            if (estado.filtroEixo && estado.filtroEixo !== SEM_EIXO && !s.eixos.includes(estado.filtroEixo)) return false;
+            return true;
+        };
+
         const snaFiltradas = todasSNA.filter(s => {
             if (estado.filtroIES && s.instituicao_id !== estado.filtroIES) return false;
-            if (estado.filtroTipo && s.tipo_entidade !== estado.filtroTipo) return false;
             if (estado.filtroTema && s.tema_id !== estado.filtroTema) return false;
-            return true;
+            return passaParceiro(s);
         });
 
+        const filtroDeParceiro = estado.filtroTipo || estado.filtroAlcance || estado.filtroEixo;
         const prodFiltradas = todasProd.filter(p => {
             if (estado.filtroIES && p.instituicao_id !== estado.filtroIES) return false;
             if (estado.filtroTema && p.tema_id !== estado.filtroTema) return false;
-
-            if (estado.filtroTipo) {
-                const parceiroOrig = todasSNA.find(s =>
-                    s.nome_entidade.toLowerCase().includes(p.nome_parceiro.toLowerCase()) ||
-                    p.nome_parceiro.toLowerCase().includes(s.nome_entidade.toLowerCase())
-                );
-                if (parceiroOrig && parceiroOrig.tipo_entidade !== estado.filtroTipo) return false;
-            }
+            if (filtroDeParceiro) return Boolean(p.parceiro) && passaParceiro(p.parceiro);
             return true;
         });
 
-        return {
-            todasSNA,
-            todasProd,
-            snaFiltradas,
-            prodFiltradas,
-        };
+        // Base para o heatmap: ignora IES/tema (são os eixos da própria matriz).
+        const snaSemIesTema = todasSNA.filter(passaParceiro);
+
+        return { todasSNA, todasProd, snaFiltradas, prodFiltradas, snaSemIesTema, temas };
     }
 
+    // ── Filtros (barra, chips, botão do topo) ───────────────────────────────
+
     function contarFiltrosAtivos() {
-        return [estado.filtroIES, estado.filtroTipo, estado.filtroTema]
+        return [estado.filtroIES, estado.filtroTipo, estado.filtroTema, estado.filtroAlcance, estado.filtroEixo]
             .filter(Boolean).length;
     }
 
@@ -220,6 +289,8 @@
         }
         const selTipo = document.getElementById('sna-filtro-tipo');
         if (selTipo) selTipo.value = estado.filtroTipo;
+        const selAlc = document.getElementById('sna-filtro-alcance');
+        if (selAlc) selAlc.value = estado.filtroAlcance;
         const selTema = document.getElementById('sna-filtro-tema');
         if (selTema) {
             const temas = temasDaRede();
@@ -228,6 +299,12 @@
             if (estado.filtroTema && !temas.some(t => t.id === estado.filtroTema)) estado.filtroTema = '';
             selTema.value = estado.filtroTema;
         }
+    }
+
+    function aplicarFiltro(mudancas) {
+        Object.assign(estado, mudancas);
+        sincronizarInputsFiltro();
+        atualizarDashboard();
     }
 
     function ativarAba(idx) {
@@ -258,54 +335,70 @@
         }
     }
 
+    // Textos longos (justificativa / impacto) ficam com 3 linhas e expandem ao clicar.
+    const CAMPOS_TEXTO_LONGO = ['justificativa', 'impacto_gerado', 'titulo'];
+
+    function recolherTextosLongos(raiz) {
+        const seletor = CAMPOS_TEXTO_LONGO.map(c => 'td[data-campo="' + c + '"]').join(',');
+        raiz.querySelectorAll(seletor).forEach(td => {
+            if (td.querySelector('.sna-clamp') || !td.textContent || td.textContent.trim().length < 140) return;
+            const span = document.createElement('span');
+            span.className = 'sna-clamp';
+            span.setAttribute('tabindex', '0');
+            span.setAttribute('role', 'button');
+            span.setAttribute('aria-expanded', 'false');
+            span.title = 'Clique para expandir';
+            while (td.firstChild) span.appendChild(td.firstChild);
+            td.appendChild(span);
+        });
+    }
+
+    function ligarTextosLongos() {
+        const host = document.getElementById('dm-blocos');
+        if (!host || host._snaClamp) return;
+        host._snaClamp = true;
+        recolherTextosLongos(host);
+        new MutationObserver(() => recolherTextosLongos(host)).observe(host, { childList: true, subtree: true });
+        const alternar = (ev) => {
+            const span = ev.target.closest && ev.target.closest('.sna-clamp');
+            if (!span) return;
+            if (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
+            if (ev.type === 'keydown') ev.preventDefault();
+            ev.stopPropagation();
+            const aberto = span.classList.toggle('is-aberto');
+            span.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+            span.title = aberto ? 'Clique para recolher' : 'Clique para expandir';
+        };
+        host.addEventListener('click', alternar, true);
+        host.addEventListener('keydown', alternar, true);
+    }
+
     function ligarEventosUI() {
         if (estado.inicializado) return;
         estado.inicializado = true;
 
         injetarBotaoToggle();
 
-        const selIES = document.getElementById('sna-filtro-ies');
-        const selTipo = document.getElementById('sna-filtro-tipo');
-        const selTema = document.getElementById('sna-filtro-tema');
+        const ligarSelect = (id, chave) => {
+            const sel = document.getElementById(id);
+            if (sel) sel.addEventListener('change', () => aplicarFiltro({ [chave]: sel.value }));
+        };
+        ligarSelect('sna-filtro-ies', 'filtroIES');
+        ligarSelect('sna-filtro-tipo', 'filtroTipo');
+        ligarSelect('sna-filtro-tema', 'filtroTema');
+        ligarSelect('sna-filtro-alcance', 'filtroAlcance');
+
         const btnLimpar = document.getElementById('sna-btn-limpar');
-
-        if (selIES) {
-            selIES.addEventListener('change', () => {
-                estado.filtroIES = selIES.value;
-                atualizarDashboard();
-            });
-        }
-
-        if (selTipo) {
-            selTipo.addEventListener('change', () => {
-                estado.filtroTipo = selTipo.value;
-                atualizarDashboard();
-            });
-        }
-
-        if (selTema) {
-            selTema.addEventListener('change', () => {
-                estado.filtroTema = selTema.value;
-                atualizarDashboard();
-            });
-        }
-
         if (btnLimpar) {
-            btnLimpar.addEventListener('click', () => {
-                estado.filtroIES = '';
-                estado.filtroTipo = '';
-                estado.filtroTema = '';
-                sincronizarInputsFiltro();
-                atualizarDashboard();
-            });
+            btnLimpar.addEventListener('click', () => aplicarFiltro({
+                filtroIES: '', filtroTipo: '', filtroTema: '', filtroAlcance: '', filtroEixo: '',
+            }));
         }
 
         const navAbas = document.getElementById('sna-tabs-nav');
         if (navAbas) {
             navAbas.querySelectorAll('.ioc-tab-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    ativarAba(btn.getAttribute('data-tab'));
-                });
+                btn.addEventListener('click', () => ativarAba(btn.getAttribute('data-tab')));
             });
         }
 
@@ -314,8 +407,7 @@
             buscaFixo._ligado = true;
             buscaFixo.addEventListener('input', ev => {
                 const termo = ev.target.value;
-                const blocos = document.querySelectorAll('#dm-blocos .dm-bloco');
-                blocos.forEach(bloco => {
+                document.querySelectorAll('#dm-blocos .dm-bloco').forEach(bloco => {
                     const inputInterno = bloco.querySelector('.tb-busca');
                     if (inputInterno) {
                         inputInterno.value = termo;
@@ -333,9 +425,8 @@
                     ev.stopPropagation();
                     menuExport.removeAttribute('open');
                     const formato = btn.getAttribute('data-sna-exp');
-                    const tabIdx = (typeof estado.abaAtiva === 'number' && estado.abaAtiva >= 0) ? estado.abaAtiva : 0;
                     const blocos = document.querySelectorAll('#dm-blocos .dm-bloco');
-                    const blocoAlvo = blocos[tabIdx] || blocos[0];
+                    const blocoAlvo = blocos[estado.abaAtiva] || blocos[0];
                     if (blocoAlvo) {
                         const btnExp = blocoAlvo.querySelector('[data-exp="' + formato + '"]');
                         if (btnExp) btnExp.click();
@@ -359,435 +450,496 @@
             });
         }
 
-        const btnCadastrarTopo = document.getElementById('sna-btn-cadastrar-topo');
-        if (btnCadastrarTopo && !btnCadastrarTopo._ligado) {
-            btnCadastrarTopo._ligado = true;
-            btnCadastrarTopo.addEventListener('click', (ev) => {
-
-                if (!menuCad) {
-                    if (typeof window.CGT_SETOR_NAO_ACADEMICO_ABRIR_CADASTRO === 'function') {
-                        window.CGT_SETOR_NAO_ACADEMICO_ABRIR_CADASTRO(estado.abaAtiva);
-                    }
-                }
-            });
-        }
+        ligarTextosLongos();
     }
 
-    function renderChipsResumo(recorte) {
+    function renderChipsResumo() {
         const chipsHost = document.getElementById('sna-chips-ativos');
         const btnLimpar = document.getElementById('sna-btn-limpar');
-        const resumoPill = document.getElementById('sna-resumo-filtro');
 
         const chips = [];
-        if (estado.filtroIES) {
+        if (estado.filtroIES) chips.push({ rotulo: 'IES: ' + estado.filtroIES, limpar: { filtroIES: '' } });
+        if (estado.filtroTipo) chips.push({ rotulo: 'Tipo: ' + rotuloTipo(estado.filtroTipo), limpar: { filtroTipo: '' } });
+        if (estado.filtroTema) chips.push({ rotulo: 'Tema: ' + estado.filtroTema, limpar: { filtroTema: '' } });
+        if (estado.filtroAlcance) {
             chips.push({
-                tipo: 'ies',
-                rotulo: 'IES: ' + estado.filtroIES,
-                acao: () => { estado.filtroIES = ''; }
+                rotulo: estado.filtroAlcance === 'internacional' ? 'Internacionais' : 'Nacionais',
+                limpar: { filtroAlcance: '' },
             });
         }
-        if (estado.filtroTipo) {
-            const tObj = TIPOS_PARCEIRO.find(t => t.cod === estado.filtroTipo);
-            chips.push({
-                tipo: 'tipo',
-                rotulo: 'Tipo: ' + (tObj ? tObj.label : estado.filtroTipo),
-                acao: () => { estado.filtroTipo = ''; }
-            });
-        }
-        if (estado.filtroTema) {
-            const temaObj = temasDaRede().find(t => t.id === estado.filtroTema);
-            chips.push({
-                tipo: 'tema',
-                rotulo: 'Tema: ' + (temaObj ? temaObj.rotulo : estado.filtroTema),
-                acao: () => { estado.filtroTema = ''; }
-            });
-        }
+        if (estado.filtroEixo) chips.push({ rotulo: 'Eixo: ' + rotuloEixo(estado.filtroEixo), limpar: { filtroEixo: '' } });
 
         if (chipsHost) {
             chipsHost.innerHTML = chips.map((c, i) =>
                 '<span class="cv-chip" data-chip-idx="' + i + '">'
                 + esc(c.rotulo)
-                + '<button type="button" class="cv-chip-x" aria-label="Remover filtro">&times;</button>'
+                + '<button type="button" class="cv-chip-x" aria-label="Remover filtro ' + esc(c.rotulo) + '">&times;</button>'
                 + '</span>'
             ).join('');
-
             chipsHost.querySelectorAll('.cv-chip').forEach(el => {
-                const idx = Number(el.getAttribute('data-chip-idx'));
+                const chip = chips[Number(el.getAttribute('data-chip-idx'))];
                 const btnX = el.querySelector('.cv-chip-x');
-                if (btnX && chips[idx]) {
-                    btnX.addEventListener('click', () => {
-                        chips[idx].acao();
-                        sincronizarInputsFiltro();
-                        atualizarDashboard();
-                    });
-                }
+                if (btnX && chip) btnX.addEventListener('click', () => aplicarFiltro(chip.limpar));
             });
         }
 
-        if (btnLimpar) {
-            btnLimpar.style.display = chips.length ? '' : 'none';
-        }
-
-        if (resumoPill) {
-            const rotuloIES = estado.filtroIES || ('Rede (' + iesDaRede().length + ' IES)');
-            resumoPill.textContent = rotuloIES + ' · ' + fmtInt(recorte.snaFiltradas.length) + ' Parcerias Ativas · ' + fmtInt(recorte.prodFiltradas.length) + ' Produções de Impacto';
-        }
+        if (btnLimpar) btnLimpar.style.display = chips.length ? '' : 'none';
     }
 
-    function renderGraficoRoscaTipo(recorte) {
+    // ── 1. Síntese (frase) + pendências da rede ─────────────────────────────
+
+    // Maior(es) valor(es) de uma contagem; devolve { itens: [rótulo...], qtd } ou null.
+    function lideres(linhas) {
+        const max = Math.max(0, ...linhas.map(l => l.qtd));
+        if (!max) return null;
+        return { itens: linhas.filter(l => l.qtd === max), qtd: max };
+    }
+
+    function juntarE(lista) {
+        if (lista.length <= 1) return lista.join('');
+        return lista.slice(0, -1).join(', ') + ' e ' + lista[lista.length - 1];
+    }
+
+    function numFiltro(texto, filtro, valor, dica) {
+        return '<button type="button" class="sna-sint-num" data-sint-filtro="' + esc(filtro) + '"'
+            + ' data-sint-valor="' + esc(valor) + '" title="' + esc(dica) + '">' + texto + '</button>';
+    }
+
+    function renderSintese(recorte) {
+        const host = document.getElementById('sna-sintese-texto');
+        if (!host) return;
+
+        const sna = recorte.snaFiltradas;
+        const total = sna.length;
+
+        if (!total) {
+            const soIes = estado.filtroIES && contarFiltrosAtivos() === 1;
+            host.innerHTML = soIes
+                ? '<p class="sna-sint-frase">A <strong>' + esc(estado.filtroIES) + '</strong> ainda não registrou parcerias com o setor não acadêmico.</p>'
+                    + '<p class="sna-sint-nota">Use “Cadastrar” para incluir a primeira.</p>'
+                : '<p class="sna-sint-frase">Nenhuma parceria no recorte selecionado.</p>'
+                    + '<p class="sna-sint-nota">Ajuste ou limpe os filtros para ver a síntese.</p>';
+            return;
+        }
+
+        const iesRede = iesDaRede();
+        const iesCom = new Set(sna.map(s => s.instituicao_id).filter(Boolean));
+        const nIntl = sna.filter(s => s.internacional).length;
+        const paises = new Set(sna.filter(s => s.internacional).map(s => s.pais).filter(p => !ehBrasil(p)));
+        const b = (t) => '<strong>' + t + '</strong>';
+
+        // Frase 1 — tamanho, cobertura e alcance
+        let f1 = b(plural(total, 'parceria', 'parcerias'));
+        if (estado.filtroIES) {
+            f1 += ' da ' + b(esc(estado.filtroIES)) + ' com o setor não acadêmico';
+        } else if (iesRede.length) {
+            f1 += ' com o setor não acadêmico em ' + b(fmtInt(iesCom.size)) + ' das ' + fmtInt(iesRede.length) + ' IES da rede';
+        } else {
+            f1 += ' com o setor não acadêmico';
+        }
+        if (estado.filtroAlcance === 'internacional') {
+            f1 += paises.size ? ', com entidades de ' + b(plural(paises.size, 'país estrangeiro', 'países estrangeiros')) : '';
+        } else if (estado.filtroAlcance === 'nacional') {
+            f1 += ', todas nacionais';
+        } else if (nIntl) {
+            f1 += ', ' + numFiltro(fmtInt(nIntl) + (nIntl === 1 ? ' delas internacional' : ' delas internacionais'),
+                'filtroAlcance', 'internacional', 'Filtrar parcerias internacionais');
+            if (paises.size) f1 += ', com entidades de ' + b(plural(paises.size, 'país estrangeiro', 'países estrangeiros'));
+        } else {
+            f1 += ', todas nacionais';
+        }
+        f1 += '.';
+
+        // Frase 2 — tipo de ator e tema que lideram (omitidos quando já filtrados)
+        const partes = [];
+        if (!estado.filtroTipo) {
+            const lt = lideres(TIPOS_PARCEIRO.map(t => ({
+                cod: t.cod, label: t.label, qtd: sna.filter(s => s.tipo_entidade === t.cod).length,
+            })));
+            if (lt && lt.itens.length <= 2) {
+                const nomes = lt.itens.map(i => numFiltro(esc(i.label.toLowerCase()), 'filtroTipo', i.cod, 'Filtrar por ' + i.label));
+                partes.push(lt.itens.length === 1
+                    ? 'o tipo de ator mais frequente é ' + nomes[0] + ' (' + fmtInt(lt.qtd) + ')'
+                    : 'os tipos de ator mais frequentes são ' + juntarE(nomes) + ' (' + fmtInt(lt.qtd) + ' cada)');
+            }
+        }
+        if (!estado.filtroTema) {
+            const lm = lideres(recorte.temas.map(t => ({
+                cod: t.id, label: t.rotulo, qtd: sna.filter(s => s.tema_id === t.id).length,
+            })));
+            if (lm && lm.itens.length <= 2) {
+                const nomes = lm.itens.map(i => numFiltro(esc(i.label), 'filtroTema', i.cod, 'Filtrar por ' + i.label));
+                partes.push(lm.itens.length === 1
+                    ? 'o tema mais mobilizado é ' + nomes[0] + ' (' + fmtInt(lm.qtd) + ')'
+                    : 'os temas mais mobilizados são ' + juntarE(nomes) + ' (' + fmtInt(lm.qtd) + ' cada)');
+            }
+        }
+        let f2 = '';
+        if (partes.length) {
+            f2 = partes.join(', e ');
+            f2 = f2.charAt(0).toUpperCase() + f2.slice(1) + '.';
+        }
+
+        const nProd = recorte.prodFiltradas.length;
+        const nota = nProd
+            ? 'Há ainda ' + plural(nProd, 'produção ou integração de impacto social registrada', 'produções e integrações de impacto social registradas') + '.'
+            : '';
+
+        host.innerHTML = '<p class="sna-sint-frase">' + f1 + (f2 ? ' ' + f2 : '') + '</p>'
+            + (nota ? '<p class="sna-sint-nota">' + nota + '</p>' : '');
+
+        host.querySelectorAll('[data-sint-filtro]').forEach(el => {
+            el.addEventListener('click', () => {
+                const chave = el.getAttribute('data-sint-filtro');
+                const valor = el.getAttribute('data-sint-valor');
+                aplicarFiltro({ [chave]: estado[chave] === valor ? '' : valor });
+            });
+        });
+    }
+
+    function irParaTabela(aba) {
+        ativarAba(aba);
+        const sec = document.getElementById('sna-tabs-secao');
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // Situação da rede inteira (não acompanha filtros): o que falta para a conformidade da D7.
+    function renderPendencias(recorte) {
+        const host = document.getElementById('sna-pendencias');
+        if (!host) return;
+
+        const todas = recorte.todasSNA;
+        const iesRede = iesDaRede();
+        const iesCom = new Set(todas.map(s => s.instituicao_id));
+        const iesSem = iesRede.filter(i => !iesCom.has(i));
+        const tiposCom = new Set(todas.map(s => s.tipo_entidade).filter(Boolean));
+        const temasCom = recorte.temas.filter(t => todas.some(s => s.tema_id === t.id)).length;
+        const semEixo = todas.filter(s => !s.eixos.length).length;
+        const prodSemVinculo = recorte.todasProd.filter(p => !p.vinculada).length;
+
+        const itens = [];
+        if (iesSem.length) {
+            itens.push({ ok: false, texto: b2(juntarE(iesSem)) + (iesSem.length === 1 ? ' sem parcerias registradas' : ' sem parcerias registradas'), acao: 'cadastrar', rotulo: 'Cadastrar' });
+        }
+        if (semEixo) {
+            const ativo = estado.filtroEixo === SEM_EIXO;
+            itens.push({ ok: false, texto: b2(fmtInt(semEixo) + ' de ' + fmtInt(todas.length)) + ' parcerias sem eixos do Anexo III', acao: 'eixos', rotulo: ativo ? 'Mostrar todas' : 'Listar' });
+        }
+        if (prodSemVinculo) {
+            itens.push({ ok: false, texto: b2(fmtInt(prodSemVinculo)) + (prodSemVinculo === 1 ? ' produção sem vínculo com parceria' : ' produções sem vínculo com parceria'), acao: 'vinculo', rotulo: 'Ver' });
+        }
+        itens.push({ ok: tiposCom.size === TIPOS_PARCEIRO.length, texto: b2(tiposCom.size + '/' + TIPOS_PARCEIRO.length) + ' tipos de ator do Anexo I' });
+        if (recorte.temas.length) {
+            itens.push({ ok: temasCom === recorte.temas.length, texto: b2(temasCom + '/' + recorte.temas.length) + ' temas estratégicos com parcerias' });
+        }
+        if (!iesSem.length && iesRede.length) itens.push({ ok: true, texto: 'Todas as ' + b2(fmtInt(iesRede.length)) + ' IES com parcerias' });
+        if (!semEixo && todas.length) itens.push({ ok: true, texto: 'Eixos do Anexo III informados em todas as parcerias' });
+
+        itens.sort((a, c) => Number(a.ok) - Number(c.ok));
+        const nPend = itens.filter(i => !i.ok).length;
+
+        host.innerHTML = ''
+            + '<div class="sna-pend-head">'
+            + '  <h3 class="sna-pend-tit">Situação da rede</h3>'
+            + '  <span class="sna-pend-cont' + (nPend ? ' is-pend' : ' is-ok') + '">'
+            +      (nPend ? plural(nPend, 'pendência', 'pendências') : 'Sem pendências') + '</span>'
+            + '</div>'
+            + '<ul class="sna-pend-lista">'
+            + itens.map(i =>
+                '<li class="sna-pend-item' + (i.ok ? ' is-ok' : ' is-pend') + '">'
+                + '<i class="fi ' + (i.ok ? 'fi-rr-check-circle' : 'fi-rr-exclamation') + '" aria-hidden="true"></i>'
+                + '<span class="sr-only">' + (i.ok ? 'Concluído: ' : 'Pendente: ') + '</span>'
+                + '<span class="sna-pend-txt">' + i.texto + '</span>'
+                + (i.acao ? '<button type="button" class="sna-pend-acao" data-pend="' + i.acao + '">' + esc(i.rotulo) + '</button>' : '')
+                + '</li>'
+            ).join('')
+            + '</ul>';
+
+        host.querySelectorAll('[data-pend]').forEach(el => {
+            el.addEventListener('click', () => {
+                const acao = el.getAttribute('data-pend');
+                if (acao === 'cadastrar') {
+                    if (typeof window.CGT_SETOR_NAO_ACADEMICO_ABRIR_CADASTRO === 'function') window.CGT_SETOR_NAO_ACADEMICO_ABRIR_CADASTRO(0);
+                } else if (acao === 'eixos') {
+                    const ligar = estado.filtroEixo !== SEM_EIXO;
+                    aplicarFiltro({ filtroEixo: ligar ? SEM_EIXO : '' });
+                    if (ligar) irParaTabela(0);
+                } else if (acao === 'vinculo') {
+                    irParaTabela(1);
+                }
+            });
+        });
+    }
+
+    function b2(t) { return '<strong>' + esc(t) + '</strong>'; }
+
+    // ── Barras horizontais (série única, ordenadas) ─────────────────────────
+
+    function barrasHTML(linhas, total, opts) {
+        const max = Math.max(1, ...linhas.map(l => l.qtd));
+        return '<ul class="sna-barras" role="list">' + linhas.map(l => {
+            const sel = opts.selecionado === l.cod;
+            const dim = opts.selecionado && !sel;
+            const largura = l.qtd > 0 ? Math.max(2, (l.qtd / max) * 100) : 0;
+            const dica = l.label + ': ' + plural(l.qtd, 'parceria', 'parcerias') + (total ? ' (' + fmtPct(l.qtd, total) + ')' : '');
+            return '<li class="sna-barra' + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : '') + (l.qtd === 0 ? ' is-zero' : '') + '"'
+                + ' data-' + opts.attr + '="' + esc(l.cod) + '" role="button" tabindex="0"'
+                + ' aria-pressed="' + (sel ? 'true' : 'false') + '" title="' + esc(dica) + '">'
+                + '<span class="sna-barra-nome">' + esc(l.label) + '</span>'
+                + '<span class="sna-barra-trilho" aria-hidden="true"><span class="sna-barra-fill" style="width:' + largura.toFixed(1) + '%"></span></span>'
+                + '<span class="sna-barra-val">' + fmtInt(l.qtd)
+                + (total ? '<small>' + fmtPct(l.qtd, total) + '</small>' : '') + '</span>'
+                + '</li>';
+        }).join('') + '</ul>';
+    }
+
+    function ligarBarras(host, attr, chave) {
+        host.querySelectorAll('[data-' + attr + ']').forEach(el => {
+            ligarAcao(el, () => {
+                const cod = el.getAttribute('data-' + attr);
+                aplicarFiltro({ [chave]: estado[chave] === cod ? '' : cod });
+            });
+        });
+    }
+
+    // ── 2. Tipo de ator ─────────────────────────────────────────────────────
+
+    function renderTipoAtor(recorte) {
         const host = document.getElementById('sna-chart-tipo-ator');
         const badge = document.getElementById('sna-badge-tipo-ator');
         if (!host) return;
 
-        const totalParcerias = recorte.snaFiltradas.length;
+        const sna = recorte.snaFiltradas;
+        const linhas = TIPOS_PARCEIRO.map(t => ({
+            cod: t.cod,
+            label: t.label,
+            qtd: sna.filter(s => s.tipo_entidade === t.cod).length,
+        })).sort((a, b) => b.qtd - a.qtd);
 
-        const contagens = TIPOS_PARCEIRO.map(t => {
-            const qtd = recorte.snaFiltradas.filter(s => s.tipo_entidade === t.cod).length;
-            const pct = totalParcerias > 0 ? (qtd / totalParcerias) * 100 : 0;
-            return {
-                ...t,
-                qtd,
-                pct,
-            };
-        });
+        const ativos = linhas.filter(l => l.qtd > 0).length;
+        if (badge) badge.textContent = ativos + ' de ' + TIPOS_PARCEIRO.length + ' tipos';
 
-        contagens.sort((a, b) => b.qtd - a.qtd);
-
-        const PALETA_ACROMATICA = ['#1e293b', '#475569', '#94a3b8', '#e2e8f0'];
-        contagens.forEach((c, idx) => {
-            c.corAcromatica = c.qtd > 0 ? PALETA_ACROMATICA[idx] : '#D4D4D8';
-        });
-
-        const ativasCount = contagens.filter(c => c.qtd > 0).length;
-        if (badge) {
-            badge.textContent = ativasCount + ' ' + (ativasCount === 1 ? 'categoria ativa' : 'categorias ativas');
-        }
-
-        if (totalParcerias === 0) {
-            host.innerHTML = ''
-                + '<div class="ioc-empty-box" style="padding: 24px; text-align: center; color: var(--color-text-muted, #71717a); font-size: 13px;">'
-                + '  <span style="display: block; font-weight: 500; margin-bottom: 4px;">Nenhuma parceria encontrada</span>'
-                + '  <span style="font-size: 11.5px; opacity: 0.8;">Ajuste os filtros selecionados para visualizar as categorias.</span>'
-                + '</div>';
+        if (!sna.length) {
+            host.innerHTML = vazio('Nenhuma parceria no recorte', 'Ajuste ou limpe os filtros.');
             return;
         }
-
-        const r = 44;
-        const c = 2 * Math.PI * r;
-        let offsetAcum = 0;
-
-        const circlesHTML = contagens.map(t => {
-            if (t.qtd === 0) return '';
-            const frac = t.qtd / totalParcerias;
-            const comp = frac * c;
-            const dash = comp.toFixed(2) + ' ' + (c - comp).toFixed(2);
-            const offset = (-offsetAcum).toFixed(2);
-            offsetAcum += comp;
-
-            const isSel = estado.filtroTipo === t.cod;
-            const op = (estado.filtroTipo && !isSel) ? '0.25' : '1';
-
-            return '<circle class="ioc-donut-slice" cx="56" cy="56" r="' + r + '"'
-                + ' fill="transparent"'
-                + ' stroke="' + t.corAcromatica + '"'
-                + ' stroke-width="' + (isSel ? '15' : '11') + '"'
-                + ' stroke-dasharray="' + dash + '"'
-                + ' stroke-dashoffset="' + offset + '"'
-                + ' opacity="' + op + '"'
-                + ' transform="rotate(-90 56 56)"'
-                + ' data-tipo-slice="' + esc(t.cod) + '"'
-                + ' style="cursor:pointer;transition:all .2s ease;">'
-                + '<title>' + esc(t.label) + ': ' + t.qtd + ' (' + t.pct.toFixed(1).replace('.', ',') + '%)</title>'
-                + '</circle>';
-        }).join('');
-
-        const listaHTML = contagens.map(t => {
-            const isSel = estado.filtroTipo === t.cod;
-            const isDimmed = estado.filtroTipo && !isSel;
-            const maxQtd = contagens[0].qtd || 1;
-            const pctTrack = Math.max(t.qtd > 0 ? 8 : 0, (t.qtd / maxQtd) * 100);
-
-            return '<div class="sna-dist-item' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
-                + ' data-tipo-leg="' + esc(t.cod) + '"'
-                + ' role="button" tabindex="0"'
-                + ' title="Filtrar por ' + esc(t.label) + ': ' + t.qtd + ' parcerias (' + t.pct.toFixed(1).replace('.', ',') + '%)">'
-                + '  <div class="sna-dist-item-info">'
-                + '    <span class="sna-dist-dot" style="background:' + t.corAcromatica + ';"></span>'
-                + '    <strong class="sna-dist-name">' + esc(t.label) + '</strong>'
-                + '    <span class="sna-dist-qtd">' + fmtInt(t.qtd) + ' ' + (t.qtd === 1 ? 'parceria' : 'parcerias') + '</span>'
-                + '    <span class="sna-dist-pct">(' + t.pct.toFixed(1).replace('.', ',') + '%)</span>'
-                + '  </div>'
-                + '  <div class="sna-dist-track" aria-hidden="true">'
-                + '    <div class="sna-dist-fill" style="width:' + pctTrack + '%;background:' + t.corAcromatica + ';"></div>'
-                + '  </div>'
-                + '</div>';
-        }).join('');
-
-        host.innerHTML = ''
-            + '<div class="sna-dist-layout">'
-            + '  <div class="sna-dist-donut-wrap">'
-            + '    <svg class="sna-dist-svg" viewBox="0 0 112 112" width="112" height="112" role="img" aria-label="Distribuição por tipo de ator não acadêmico">'
-            + circlesHTML
-            + '      <text x="56" y="53" text-anchor="middle" class="ioc-donut-center-num" fill="currentColor" style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;">' + fmtInt(totalParcerias) + '</text>'
-            + '      <text x="56" y="68" text-anchor="middle" class="ioc-donut-center-lbl" fill="currentColor" style="font-size:9.5px;font-weight:600;fill:var(--color-text-muted, #71717a);letter-spacing:0.02em;">TOTAL</text>'
-            + '    </svg>'
-            + '  </div>'
-            + '  <div class="sna-dist-list">'
-            + listaHTML
-            + '  </div>'
-            + '</div>';
-
-        host.querySelectorAll('[data-tipo-slice], [data-tipo-leg]').forEach(el => {
-            const handleFilter = () => {
-                const cod = el.getAttribute('data-tipo-slice') || el.getAttribute('data-tipo-leg');
-                estado.filtroTipo = (estado.filtroTipo === cod) ? '' : cod;
-                sincronizarInputsFiltro();
-                atualizarDashboard();
-            };
-            el.addEventListener('click', handleFilter);
-            el.addEventListener('keydown', (ev) => {
-                if (ev.key === 'Enter' || ev.key === ' ') {
-                    ev.preventDefault();
-                    handleFilter();
-                }
-            });
-        });
+        host.innerHTML = barrasHTML(linhas, sna.length, { attr: 'tipo', selecionado: estado.filtroTipo });
+        ligarBarras(host, 'tipo', 'filtroTipo');
     }
 
-    function renderGraficoTemas(recorte) {
+    // ── 3. Matriz IES × Tema ────────────────────────────────────────────────
+
+    function renderMatrizIesTema(recorte) {
         const host = document.getElementById('sna-chart-temas');
         const badge = document.getElementById('sna-badge-temas');
         if (!host) return;
 
-        const totalParcerias = recorte.snaFiltradas.length;
+        const base = recorte.snaSemIesTema;
+        const temas = recorte.temas;
+        const ies = iesDaRede().slice();
+        base.forEach(s => { if (s.instituicao_id && !ies.includes(s.instituicao_id)) ies.push(s.instituicao_id); });
 
-        const linhas = temasDaRede().map(t => {
-            const parceriasTema = recorte.snaFiltradas.filter(s => s.tema_id === t.id);
-            const qtd = parceriasTema.length;
-            const pct = totalParcerias > 0 ? (qtd / totalParcerias) * 100 : 0;
-            const iesDoTema = [...new Set(parceriasTema.map(s => s.instituicao_id))];
-
-            return {
-                ...t,
-                qtd,
-                pct,
-                iesDoTema,
-            };
+        const cont = {};
+        base.forEach(s => {
+            const k = s.instituicao_id + '||' + s.tema_id;
+            cont[k] = (cont[k] || 0) + 1;
         });
+        const max = Math.max(1, ...Object.values(cont));
 
-        const maxQtd = Math.max(1, ...linhas.map(l => l.qtd));
-        const temasAtivos = linhas.filter(l => l.qtd > 0).length;
-        const totalTemas = linhas.length;
+        const totTema = temas.map(t => base.filter(s => s.tema_id === t.id).length);
+        const temasComParceria = totTema.filter(n => n > 0).length;
+        if (badge) badge.textContent = temasComParceria + ' de ' + temas.length + ' temas';
 
-        if (badge) {
-            badge.textContent = temasAtivos + ' de ' + totalTemas + ' temas mobilizados';
-        }
-
-        if (totalParcerias === 0) {
-            host.innerHTML = ''
-                + '<div class="ioc-empty-box" style="padding: 24px; text-align: center; color: var(--color-text-muted, #71717a); font-size: 13px;">'
-                + '  <span style="display: block; font-weight: 500; margin-bottom: 4px;">Nenhuma parceria para os temas selecionados</span>'
-                + '  <span style="font-size: 11.5px; opacity: 0.8;">Selecione outra IES ou limpe os filtros para visualizar a distribuição.</span>'
-                + '</div>';
+        if (!ies.length || !temas.length) {
+            host.innerHTML = vazio('Sem IES ou temas cadastrados', 'Cadastre os temas estratégicos da rede.');
             return;
         }
 
-        const resumoTexto = 'Total Alocado: ' + fmtInt(totalParcerias) + ' ' + (totalParcerias === 1 ? 'parceria' : 'parcerias');
+        const head = '<tr><th scope="col" class="sna-mx-canto">IES</th>'
+            + temas.map((t, i) => {
+                const sel = estado.filtroTema === t.id;
+                return '<th scope="col" class="sna-mx-col' + (sel ? ' is-sel' : '') + '" title="' + esc(t.rotulo) + '">'
+                    + '<span class="sna-mx-col-txt">' + esc(t.rotulo) + '</span></th>';
+            }).join('')
+            + '<th scope="col" class="sna-mx-tot">Total</th></tr>';
 
-        host.innerHTML = ''
-            + '<div class="sna-temas-top-destaque">'
-            + '  <span>' + esc(resumoTexto) + '</span>'
-            + '</div>'
-            + '<div class="sna-temas-list">'
-            +   linhas.map((l, idx) => {
-                    const isUltimo = idx === linhas.length - 1;
-                    const pctBarra = l.qtd > 0 ? Math.max(4, l.pct) : 0;
-                    const isSel = estado.filtroTema === l.id;
-                    const isDimmed = estado.filtroTema && !isSel;
+        const corpo = ies.map(sigla => {
+            let totIes = 0;
+            const celulas = temas.map(t => {
+                const n = cont[sigla + '||' + t.id] || 0;
+                totIes += n;
+                const sel = estado.filtroIES === sigla && estado.filtroTema === t.id;
+                const dim = (estado.filtroIES || estado.filtroTema) && !(
+                    (!estado.filtroIES || estado.filtroIES === sigla) && (!estado.filtroTema || estado.filtroTema === t.id));
+                const intensidade = n ? (0.15 + 0.85 * (n / max)) : 0;
+                const dica = sigla + ' · ' + t.rotulo + ': ' + plural(n, 'parceria', 'parcerias');
+                return '<td class="sna-mx-cel' + (n ? '' : ' is-zero') + (intensidade > 0.55 ? ' is-forte' : '')
+                    + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : '') + '"'
+                    + ' style="--sna-int:' + intensidade.toFixed(2) + '"'
+                    + ' data-mx-ies="' + esc(sigla) + '" data-mx-tema="' + esc(t.id) + '"'
+                    + ' role="button" tabindex="0" title="' + esc(dica) + '" aria-label="' + esc(dica) + '">'
+                    + (n ? fmtInt(n) : '·') + '</td>';
+            }).join('');
+            const selIes = estado.filtroIES === sigla;
+            return '<tr><th scope="row" class="sna-mx-ies' + (selIes ? ' is-sel' : '') + '">' + esc(sigla) + '</th>'
+                + celulas + '<td class="sna-mx-tot' + (totIes ? '' : ' is-zero') + '">' + fmtInt(totIes) + '</td></tr>';
+        }).join('');
 
-                    const corBarra = l.qtd > 0 ? '#1e293b' : '#e2e8f0';
+        const rodape = '<tr class="sna-mx-rodape"><th scope="row">Total</th>'
+            + totTema.map(n => '<td class="sna-mx-tot">' + fmtInt(n) + '</td>').join('')
+            + '<td class="sna-mx-tot">' + fmtInt(base.length) + '</td></tr>';
 
-                    return '<div class="sna-tema-item' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
-                        + ' data-tema-bar="' + esc(l.id) + '"'
-                        + ' role="button" tabindex="0"'
-                        + ' style="' + (isUltimo ? 'margin-bottom:4px;' : '') + '"'
-                        + ' title="Filtrar por ' + esc(l.rotulo) + ': ' + l.qtd + ' parcerias">'
-                        + '  <!-- Linha 1 (Topo da barra): Esquerda = Nome do Tema em negrito | Direita = "X parcerias (Y%)" em texto slate-600 -->'
-                        + '  <div class="sna-tema-header">'
-                        + '    <strong class="sna-tema-nome">'
-                        +        esc(l.rotulo)
-                        + '    </strong>'
-                        + '    <span class="sna-tema-metricas">'
-                        +        fmtInt(l.qtd) + ' ' + (l.qtd === 1 ? 'parceria' : 'parcerias') + ' (' + l.pct.toFixed(0) + '%)'
-                        + '    </span>'
-                        + '  </div>'
-                        + '  <!-- Barra de Progresso Discreta e Elegante (h-2 / 8px com rounded-full) -->'
-                        + '  <div class="sna-tema-track-wrap">'
-                        + '    <div class="sna-tema-track" aria-hidden="true">'
-                        + '      <div class="sna-tema-fill" style="width:' + pctBarra + '%;background:' + corBarra + ';"></div>'
-                        + '    </div>'
-                        + '  </div>'
-                        + '  <!-- Linha 2 (Abaixo da barra): Sigla das IES participantes em text-slate-500 text-xs -->'
-                        + '  <div class="sna-tema-footer">'
-                        + '    <span class="sna-tema-ies text-slate-500">'
-                        +        (l.iesDoTema.length ? l.iesDoTema.join(', ') : 'Nenhuma IES vinculada')
-                        + '    </span>'
-                        + '  </div>'
-                        + '</div>';
-                }).join('')
-            + '</div>';
+        host.innerHTML = '<div class="sna-mx-wrap"><table class="sna-mx" aria-label="Parcerias por IES e tema estratégico">'
+            + '<thead>' + head + '</thead><tbody>' + corpo + '</tbody><tfoot>' + rodape + '</tfoot></table></div>';
 
-        host.querySelectorAll('[data-tema-bar]').forEach(el => {
-            const handleFilter = () => {
-                const tema = el.getAttribute('data-tema-bar');
-                estado.filtroTema = (estado.filtroTema === tema) ? '' : tema;
-                sincronizarInputsFiltro();
-                atualizarDashboard();
-            };
-            el.addEventListener('click', handleFilter);
-            el.addEventListener('keydown', (ev) => {
-                if (ev.key === 'Enter' || ev.key === ' ') {
-                    ev.preventDefault();
-                    handleFilter();
-                }
+        host.querySelectorAll('[data-mx-ies]').forEach(el => {
+            ligarAcao(el, () => {
+                const sg = el.getAttribute('data-mx-ies');
+                const tm = el.getAttribute('data-mx-tema');
+                const mesmo = estado.filtroIES === sg && estado.filtroTema === tm;
+                aplicarFiltro({ filtroIES: mesmo ? '' : sg, filtroTema: mesmo ? '' : tm });
             });
         });
     }
 
-    function renderPainelTransferencia(recorte) {
-        const host = document.getElementById('sna-painel-transferencia');
+    // ── 4. Alcance geográfico ───────────────────────────────────────────────
+
+    function renderAlcance(recorte) {
+        const host = document.getElementById('sna-chart-alcance');
+        const badge = document.getElementById('sna-badge-alcance');
         if (!host) return;
 
-        const EIXOS = [
-            { titulo: 'POLÍTICAS PÚBLICAS & GESTÃO GOVERNAMENTAL', sub: 'Governos estaduais, ministérios, secretarias e tribunais', tipos: ['GOVERNO'] },
-            { titulo: 'INOVAÇÃO ABERTA & P&D INTERSETORIAL', sub: 'Parques científicos, deep techs e indústrias parceiras', tipos: ['EMPRESA', 'POLO_INOVACAO'] },
-            { titulo: 'DESENVOLVIMENTO SOCIOTERRITORIAL & EXTENSÃO', sub: 'Comunidades tradicionais, cooperativas e bacias hidrográficas', tipos: ['SOCIEDADE_CIVIL'] },
-        ];
-        const MAX_ITENS = 5;
+        const sna = recorte.snaFiltradas;
+        const total = sna.length;
+        const nIntl = sna.filter(s => s.internacional).length;
+        const nNac = total - nIntl;
 
-        const blocos = EIXOS.map((eixo, idx) => {
-            const itens = recorte.snaFiltradas.filter(x => eixo.tipos.includes(x.tipo_entidade));
-            const visiveis = itens.slice(0, MAX_ITENS);
-            const lis = visiveis.length
-                ? visiveis.map(x =>
-                    '<li style="font-size:12.5px;color:var(--color-text, #18181b);line-height:1.45;">'
-                    + esc(x.nome_entidade)
-                    + (x.justificativa ? ': ' + esc(x.justificativa) : '')
-                    + '</li>').join('')
-                    + (itens.length > MAX_ITENS
-                        ? '<li style="font-size:12px;color:#64748b;list-style:none;">+ ' + (itens.length - MAX_ITENS) + ' na aba de registros</li>'
-                        : '')
-                : '<li style="font-size:12.5px;color:#64748b;list-style:none;">Nenhuma parceria registrada</li>';
-            const ultimo = idx === EIXOS.length - 1;
-            return '<div class="sna-eixo-bloco" style="padding-bottom:' + (ultimo ? '4px' : '12px') + ';'
-                + (ultimo ? 'border-bottom:none;' : 'border-bottom:1px solid var(--color-border-subtle, #e2e8f0);') + '">'
-                + '<div class="sna-eixo-head" style="margin-bottom:8px;">'
-                + '<h4 class="sna-eixo-tit" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#475569;margin:0 0 2px 0;">' + eixo.titulo + '</h4>'
-                + '<span class="sna-eixo-sub" style="font-size:11.5px;color:#64748b;">' + eixo.sub + '</span>'
-                + '</div>'
-                + '<ul class="sna-eixo-lista" style="list-style:disc;padding-left:18px;margin:0;display:flex;flex-direction:column;gap:5px;">'
-                + lis
-                + '</ul>'
-                + '</div>';
-        }).join('');
+        const porPais = new Map();
+        sna.forEach(s => {
+            const p = s.pais || 'Não informado';
+            porPais.set(p, (porPais.get(p) || 0) + 1);
+        });
+        const paises = Array.from(porPais.entries())
+            .map(([p, n]) => ({ cod: p, label: p, qtd: n }))
+            .sort((a, b) => b.qtd - a.qtd || a.label.localeCompare(b.label, 'pt-BR'));
 
-        host.innerHTML = '<div class="sna-eixos-stack" style="display:flex;flex-direction:column;gap:14px;">' + blocos + '</div>';
-    }
+        if (badge) badge.textContent = plural(paises.length, 'país', 'países');
 
-    function renderCardGestaoProducoes(recorte) {
-        const host = document.getElementById('sna-card-gestao-producoes');
-        if (!host) return;
+        if (!total) {
+            host.innerHTML = vazio('Nenhuma parceria no recorte', 'Ajuste ou limpe os filtros.');
+            return;
+        }
 
-        const producoes = recorte.prodFiltradas;
-        const total = producoes.length;
+        const seg = (cod, rotulo, n, classe) => {
+            if (!n) return '';
+            const sel = estado.filtroAlcance === cod;
+            const dim = estado.filtroAlcance && !sel;
+            return '<button type="button" class="sna-alc-seg ' + classe + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : '') + '"'
+                + ' style="flex-grow:' + n + '" data-alcance="' + cod + '" aria-pressed="' + (sel ? 'true' : 'false') + '"'
+                + ' title="' + esc(rotulo + ': ' + plural(n, 'parceria', 'parcerias') + ' (' + fmtPct(n, total) + ')') + '">'
+                + '</button>';
+        };
 
-        const contPatentes = producoes.filter(p => p.tipo_producao === 'patente').length;
-        const contSoftwares = producoes.filter(p => p.tipo_producao === 'software').length;
-        const contTecnicas = producoes.filter(p => p.tipo_producao === 'tecnica').length;
-        const contPoliticas = producoes.filter(p => p.tipo_producao === 'politica_publica' || p.tipo_producao === 'relatorio_tecnico').length;
+        const visiveis = paises.slice(0, MAX_PAISES);
+        const resto = paises.slice(MAX_PAISES);
+        const restoQtd = resto.reduce((a, p) => a + p.qtd, 0);
 
         host.innerHTML = ''
-            + '<div class="sna-gestao-stack">'
-            + '  <!-- Bloco 1: Artefatos e Tecnologias Monitoradas -->'
-            + '  <div class="sna-gestao-bloco sna-gestao-bloco-1">'
-            + '    <div class="sna-gestao-hero">'
-            + '      <div class="sna-gestao-hero-left">'
-            + '        <span class="sna-gestao-lbl">ARTEFATOS E TECNOLOGIAS MONITORADAS</span>'
-            + '        <div class="sna-gestao-score">'
-            + '          <strong>' + fmtInt(total) + '</strong>'
-            + '          <span>' + (total === 1 ? 'entrega registrada' : 'entregas registradas') + '</span>'
-            + '        </div>'
-            + '      </div>'
-            + '    </div>'
+            + '<div class="sna-alc">'
+            + '  <div class="sna-alc-legenda">'
+            + '    <span><i class="sna-alc-dot is-nac" aria-hidden="true"></i>Nacionais <strong>' + fmtInt(nNac) + '</strong> <small>' + fmtPct(nNac, total) + '</small></span>'
+            + '    <span><i class="sna-alc-dot is-intl" aria-hidden="true"></i>Internacionais <strong>' + fmtInt(nIntl) + '</strong> <small>' + fmtPct(nIntl, total) + '</small></span>'
             + '  </div>'
-            + '  <!-- Bloco 2: Cumprimento do Plano de Impacto Social -->'
-            + '  <div class="sna-gestao-bloco sna-gestao-bloco-2">'
-            + '    <div class="sna-gestao-prog-head">'
-            + '      <span class="sna-gestao-lbl">CUMPRIMENTO DO PLANO DE IMPACTO SOCIAL</span>'
-            + '      <div class="sna-gestao-prog-val">'
-            + '        <strong>' + total + ' ' + (total === 1 ? 'solução entregue' : 'soluções entregues') + '</strong>'
-            + '      </div>'
-            + '    </div>'
+            + '  <div class="sna-alc-barra">'
+            +      seg('nacional', 'Nacionais', nNac, 'is-nac')
+            +      seg('internacional', 'Internacionais', nIntl, 'is-intl')
             + '  </div>'
-            + '  <!-- Bloco 3: Grade 2x2 dos Mini-Cards de Artefatos -->'
-            + '  <div class="sna-tipos-grid">'
-            + '    <div class="sna-tipo-mini">'
-            + '      <div class="sna-tipo-mini-info">'
-            + '        <strong>' + contPatentes + '</strong>'
-            + '        <span>Patentes</span>'
-            + '      </div>'
-            + '    </div>'
-            + '    <div class="sna-tipo-mini">'
-            + '      <div class="sna-tipo-mini-info">'
-            + '        <strong>' + contSoftwares + '</strong>'
-            + '        <span>Softwares Públicos</span>'
-            + '      </div>'
-            + '    </div>'
-            + '    <div class="sna-tipo-mini">'
-            + '      <div class="sna-tipo-mini-info">'
-            + '        <strong>' + contTecnicas + '</strong>'
-            + '        <span>Tecnologias Sociais</span>'
-            + '      </div>'
-            + '    </div>'
-            + '    <div class="sna-tipo-mini">'
-            + '      <div class="sna-tipo-mini-info">'
-            + '        <strong>' + contPoliticas + '</strong>'
-            + '        <span>Políticas & Diretrizes</span>'
-            + '      </div>'
-            + '    </div>'
-            + '  </div>'
-            + '</div>';
+            + '  <p class="sna-alc-nota">Internacional = entidade sediada fora do Brasil ou organismo internacional atuando no país.</p>'
+            + '</div>'
+            + '<h4 class="sna-subtit">Países das entidades parceiras</h4>'
+            + barrasHTML(visiveis, 0, { attr: 'pais-info', selecionado: '' })
+            + (restoQtd ? '<p class="sna-mais">+ ' + plural(resto.length, 'outro país', 'outros países') + ' (' + plural(restoQtd, 'parceria', 'parcerias') + ')</p>' : '');
+
+        // Países são informativos (sem filtro); só os segmentos filtram.
+        host.querySelectorAll('[data-pais-info]').forEach(el => {
+            el.removeAttribute('role');
+            el.removeAttribute('tabindex');
+            el.removeAttribute('aria-pressed');
+            el.classList.add('is-estatica');
+        });
+        host.querySelectorAll('[data-alcance]').forEach(el => {
+            el.addEventListener('click', () => {
+                const cod = el.getAttribute('data-alcance');
+                aplicarFiltro({ filtroAlcance: estado.filtroAlcance === cod ? '' : cod });
+            });
+        });
     }
+
+    // ── 5. Eixos do Anexo III ───────────────────────────────────────────────
+
+    function renderEixos(recorte) {
+        const host = document.getElementById('sna-chart-eixos');
+        const badge = document.getElementById('sna-badge-eixos');
+        if (!host) return;
+
+        // Ignora o próprio filtro de eixo para mostrar a distribuição completa.
+        const base = recorte.todasSNA.filter(s => {
+            if (estado.filtroIES && s.instituicao_id !== estado.filtroIES) return false;
+            if (estado.filtroTema && s.tema_id !== estado.filtroTema) return false;
+            if (estado.filtroTipo && s.tipo_entidade !== estado.filtroTipo) return false;
+            if (estado.filtroAlcance === 'internacional' && !s.internacional) return false;
+            if (estado.filtroAlcance === 'nacional' && s.internacional) return false;
+            return true;
+        });
+        const total = base.length;
+        const comEixo = base.filter(s => s.eixos.length).length;
+
+        if (badge) badge.textContent = fmtInt(comEixo) + ' de ' + fmtInt(total) + ' informadas';
+
+        if (!total) {
+            host.innerHTML = vazio('Nenhuma parceria no recorte', 'Ajuste ou limpe os filtros.');
+            return;
+        }
+
+        const linhas = EIXOS_D7.map(e => ({
+            cod: e.cod,
+            label: e.label,
+            qtd: base.filter(s => s.eixos.includes(e.cod)).length,
+        }));
+        const cobertos = linhas.filter(l => l.qtd > 0).length;
+
+        host.innerHTML = '<p class="sna-eixos-resumo">' + cobertos + ' de ' + EIXOS_D7.length + ' eixos com ao menos uma parceria</p>'
+            + barrasHTML(linhas, comEixo, { attr: 'eixo', selecionado: estado.filtroEixo !== SEM_EIXO ? estado.filtroEixo : '' });
+
+        ligarBarras(host, 'eixo', 'filtroEixo');
+    }
+
+    // ── Tabelas ─────────────────────────────────────────────────────────────
 
     function atualizarTabelasAbas(recorte) {
         const c0 = document.getElementById('sna-tab-count-0');
         const c1 = document.getElementById('sna-tab-count-1');
-
         if (c0) c0.textContent = String(recorte.snaFiltradas.length);
         if (c1) c1.textContent = String(recorte.prodFiltradas.length);
 
         if (typeof estado.atualizarBlocos === 'function') {
             estado.atualizarBlocos([
-                {
-                    docs: recorte.snaFiltradas.map(s => s._original),
-                    totalOriginal: recorte.todasSNA.length,
-                },
-                {
-                    docs: recorte.prodFiltradas.map(p => p._original),
-                    totalOriginal: recorte.todasProd.length,
-                },
+                { docs: recorte.snaFiltradas.map(s => s._original), totalOriginal: recorte.todasSNA.length },
+                { docs: recorte.prodFiltradas.map(p => p._original), totalOriginal: recorte.todasProd.length },
             ]);
         }
     }
 
     function atualizarDashboard() {
         const recorte = extrairRecorte();
-        renderChipsResumo(recorte);
+        renderChipsResumo();
         atualizarBotaoFiltros();
-        renderGraficoRoscaTipo(recorte);
-        renderGraficoTemas(recorte);
-        renderPainelTransferencia(recorte);
-        renderCardGestaoProducoes(recorte);
+        renderSintese(recorte);
+        renderPendencias(recorte);
+        renderTipoAtor(recorte);
+        renderMatrizIesTema(recorte);
+        renderAlcance(recorte);
+        renderEixos(recorte);
         atualizarTabelasAbas(recorte);
         ativarAba(estado.abaAtiva);
     }
@@ -797,7 +949,6 @@
         if (opcoes && typeof opcoes.atualizarBlocos === 'function') {
             estado.atualizarBlocos = opcoes.atualizarBlocos;
         }
-
         ligarEventosUI();
         sincronizarInputsFiltro();
         atualizarDashboard();

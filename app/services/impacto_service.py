@@ -77,6 +77,25 @@ def obter_parceiro(db: Session, rede_id: str, parceiro_id: uuid.UUID) -> Parceir
     return p
 
 
+def _eixos_para_lista(eixos) -> list[str]:
+    """Converte a lista de eixos (enum ou str) para os códigos persistidos, sem duplicatas."""
+    vistos: list[str] = []
+    for e in eixos or []:
+        cod = e.value if hasattr(e, "value") else str(e).strip().lower()
+        if cod and cod not in vistos:
+            vistos.append(cod)
+    return vistos
+
+
+def _eh_internacional(pais: str | None, informado: bool | None) -> bool:
+    """Entidade sediada fora do Brasil é sempre internacional; no Brasil vale o informado
+    (ex.: UNESCO/ACNUR atuando no país continuam internacionais)."""
+    p = (pais or "").strip().lower()
+    if p and p not in ("brasil", "brazil", "br"):
+        return True
+    return bool(informado)
+
+
 def criar_parceiro(
     db: Session,
     rede_id: str,
@@ -95,10 +114,16 @@ def criar_parceiro(
         tema_id=dados.tema_id,
         nome_entidade=dados.nome_entidade,
         tipo_entidade=tipo,
+        eixos_atuacao=_eixos_para_lista(dados.eixos_atuacao),
         justificativa=dados.justificativa,
         data_inicio=dados.data_inicio,
         data_fim=dados.data_fim,
         status=dados.status or "ativo",
+        pais=dados.pais,
+        is_internacional=_eh_internacional(dados.pais, dados.is_internacional),
+        instrumento_formalizacao=dados.instrumento_formalizacao,
+        ano=dados.ano,
+        arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
@@ -121,7 +146,13 @@ def atualizar_parceiro(
         if hasattr(parceiro, campo):
             if campo == "tipo_entidade" and valor is not None:
                 valor = valor.value if hasattr(valor, "value") else str(valor).upper()
+            if campo == "eixos_atuacao":
+                valor = _eixos_para_lista(valor)
             setattr(parceiro, campo, valor)
+    if "pais" in update_data or "is_internacional" in update_data:
+        parceiro.is_internacional = _eh_internacional(
+            parceiro.pais, update_data.get("is_internacional", parceiro.is_internacional)
+        )
     parceiro.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(parceiro)

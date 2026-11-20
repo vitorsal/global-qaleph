@@ -192,6 +192,8 @@ def criar_acordo(
         data_fim=dados.data_fim,
         status=dados.status or "ativo",
         descricao=dados.descricao,
+        ano=dados.ano,
+        instrumento=dados.instrumento,
         arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),

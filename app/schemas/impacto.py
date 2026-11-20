@@ -52,7 +52,14 @@ class ParceiroNaoAcademicoBase(BaseModel):
     )
     tipo_entidade: TipoEntidadeNaoAcademicaEnum = Field(
         ...,
-        description="Classificação: EMPRESA, GOVERNO, TERCEIRO_SETOR, SOCIEDADE_CIVIL, POLO_INOVACAO",
+        description="Classificação: EMPRESA, GOVERNO, TERCEIRO_SETOR, SOCIEDADE_CIVIL, POLO_INOVACAO, INSTITUICAO_CULTURAL",
+    )
+    eixos_atuacao: list[EixoAtuacaoD7Enum] = Field(
+        default_factory=list,
+        description="Eixos de atuação do Anexo III, Dim. 7 (ensino, pesquisa, extensão, inovação, "
+        "liderança, empreendedorismo, economia criativa, sustentabilidade econômica, "
+        "consciência social e ambiental). O formulário exige ao menos um; a API aceita "
+        "lista vazia para registros legados.",
     )
     justificativa: str = Field(
         ...,
@@ -88,6 +95,7 @@ class ParceiroNaoAcademicoUpdate(BaseModel):
     tema_id: str | None = None
     nome_entidade: str | None = None
     tipo_entidade: TipoEntidadeNaoAcademicaEnum | None = None
+    eixos_atuacao: list[EixoAtuacaoD7Enum] | None = None
     justificativa: str | None = None
     data_inicio: date | None = None
     data_fim: date | None = None

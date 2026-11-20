@@ -11,7 +11,7 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.core.geografia import is_pais_brics
+from app.core.geografia import derivar_continente_por_pais, is_pais_brics
 from app.models import BolsaMobilidade, DiagnosticoMobilidade, EditalInterno, MissaoTrabalho
 from app.schemas.mobilidade import (
     BolsaMobilidadeCreate,
@@ -110,6 +110,10 @@ def criar_diagnostico(
         categoria_beneficiario=dados.categoria_beneficiario,
         agencia_fomento=dados.agencia_fomento,
         com_acordo=dados.com_acordo,
+        pais=dados.pais,
+        is_brics=bool(dados.is_brics),
+        formato=dados.formato,
+        mantenedora=dados.mantenedora,
         arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
@@ -129,6 +133,13 @@ def atualizar_diagnostico(
     """Atualização parcial de dados do diagnóstico de mobilidade."""
     diag = obter_diagnostico(db, rede_id, diag_id)
     update_data = dados.model_dump(exclude_unset=True)
+
+    # País informado: continente e BRICS passam a ser derivados dele (BRICS é ortogonal).
+    if update_data.get("pais"):
+        continente = derivar_continente_por_pais(update_data["pais"])
+        if continente:
+            update_data["continente"] = continente
+        update_data["is_brics"] = is_pais_brics(update_data["pais"])
 
     for campo, valor in update_data.items():
         setattr(diag, campo, valor)

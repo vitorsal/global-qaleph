@@ -47,3 +47,6 @@ venv/
 
 # ── Arquivos enviados (Uploads locais) ──────────────────────────────────
 uploads/
+
+# Backups locais de dados (não versionar)
+backups/

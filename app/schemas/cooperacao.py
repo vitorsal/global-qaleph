@@ -55,6 +55,27 @@ class NivelAbrangenciaEnum(str, Enum):
 # ── 1. Parcerias e Acordos de Cooperação ────────────────────────────────────
 
 
+INSTRUMENTOS_ACORDO = (
+    "MOU",
+    "ACORDO_CONVENIO",
+    "COTUTELA_DUPLA",
+    "PROJETO_FINANCIADO",
+    "COLABORACAO",
+    "PROSPECCAO",
+)
+
+
+def _normalizar_instrumento(v):
+    if v is None:
+        return None
+    s = str(v).strip().upper()
+    if not s:
+        return None
+    if s not in INSTRUMENTOS_ACORDO:
+        raise ValueError("instrumento inválido. Use: " + ", ".join(INSTRUMENTOS_ACORDO))
+    return s
+
+
 class AcordoCooperacaoBase(BaseModel):
     """Cadastro institucional de parceria/acordo sem exigência de anexo/PDF."""
 
@@ -95,6 +116,12 @@ class AcordoCooperacaoBase(BaseModel):
     )
     status: str | None = Field("ativo", description="'ativo', 'em_negociacao', 'encerrado'")
     descricao: str | None = Field(None, description="Objeto resumido da parceria")
+    ano: int | None = Field(None, ge=1950, le=2100, description="Ano de início da parceria")
+    instrumento: str | None = Field(
+        None,
+        description="Tipo de vínculo: MOU, ACORDO_CONVENIO, COTUTELA_DUPLA, "
+        "PROJETO_FINANCIADO, COLABORACAO, PROSPECCAO",
+    )
     arquivo_id: UUID | None = Field(None, description="ID do documento comprobatório (PDF)")
 
     @model_validator(mode="before")
@@ -129,12 +156,19 @@ class AcordoCooperacaoBase(BaseModel):
             )
         return s
 
-    @field_validator("data_inicio", "data_fim", "tema_id", "descricao", "finalidade", mode="before")
+    @field_validator(
+        "data_inicio", "data_fim", "tema_id", "descricao", "finalidade", "ano", mode="before"
+    )
     @classmethod
     def limpar_strings_vazias(cls, v):
         if isinstance(v, str) and not v.strip():
             return None
         return v
+
+    @field_validator("instrumento", mode="before")
+    @classmethod
+    def validar_instrumento(cls, v):
+        return _normalizar_instrumento(v)
 
     @field_validator("regiao_geografica", mode="before")
     @classmethod
@@ -198,6 +232,8 @@ class AcordoCooperacaoUpdate(BaseModel):
     data_fim: date | None = None
     status: str | None = None
     descricao: str | None = None
+    ano: int | None = Field(None, ge=1950, le=2100)
+    instrumento: str | None = None
     ppg_id: str | None = None
     nivel_abrangencia: str | None = None
     is_parceiro_nao_academico: bool | None = None
@@ -212,6 +248,7 @@ class AcordoCooperacaoUpdate(BaseModel):
         "finalidade",
         "ppg_id",
         "tipo_titulacao",
+        "ano",
         mode="before",
     )
     @classmethod
@@ -220,10 +257,16 @@ class AcordoCooperacaoUpdate(BaseModel):
             return None
         return v
 
+    @field_validator("instrumento", mode="before")
+    @classmethod
+    def validar_instrumento_update(cls, v):
+        return _normalizar_instrumento(v)
+
 
 class AcordoCooperacaoResponse(AcordoCooperacaoBase):
     id: UUID
     rede_id: str
+    origem: str | None = None
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
 

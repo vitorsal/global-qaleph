@@ -48,8 +48,12 @@ class ProducaoIntelectual(Base):
             ")",
             name="ck_producoes_subtipo",
         ),
+        # Critério D6: veículo internacional OU coautoria estrangeira (nomes ou país ≠ BR).
+        # No banco é NOT VALID (migração 2e4bf3a4b5c6): legados sem evidência viram pendência.
         CheckConstraint(
-            "tipo_manual IS NULL OR is_veiculo_internacional = true OR coautores_estrangeiros IS NOT NULL",
+            "tipo_manual IS NULL OR is_veiculo_internacional = true "
+            "OR NULLIF(TRIM(coautores_estrangeiros), '') IS NOT NULL "
+            "OR (paises_coautores IS NOT NULL AND NOT (paises_coautores <@ ARRAY['BR']::varchar[]))",
             name="ck_producoes_criterio_d6",
         ),
     )

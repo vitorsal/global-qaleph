@@ -483,8 +483,22 @@
             { campo: 'pais', label: 'País' },
             { campo: 'descricao', label: 'Objeto' },
             { campo: 'instituicao_id', label: 'IES' },
-            { campo: 'tipo_parceria', label: 'Tipo', tipo: 'badge' },
-            { campo: 'finalidade', label: 'Finalidade', tipo: 'badge' },
+            { campo: 'instrumento', label: 'Vínculo', tipo: 'badge', rotulos: {
+              MOU: 'Memorando',
+              ACORDO_CONVENIO: 'Acordo / convênio',
+              COTUTELA_DUPLA: 'Cotutela / dupla',
+              PROJETO_FINANCIADO: 'Projeto financiado',
+              COLABORACAO: 'Colaboração',
+              PROSPECCAO: 'Em prospecção',
+            } },
+            { campo: 'finalidade', label: 'Finalidade', tipo: 'badge', rotulos: {
+              COTUTELA_DUPLA_TITULACAO: 'Cotutela / dupla',
+              MOBILIDADE: 'Mobilidade',
+              PESQUISA_CONJUNTA: 'Pesquisa conjunta',
+              REDES_CONSORCIOS: 'Redes e consórcios',
+              OUTRO: 'Outro',
+            } },
+            { campo: 'ano', label: 'Ano', tipo: 'numero' },
             { campo: 'data_inicio', label: 'Início', tipo: 'data' },
             { campo: 'data_fim', label: 'Fim', tipo: 'data' },
             { campo: 'status', label: 'Status', tipo: 'badge' },
@@ -499,6 +513,7 @@
               'nivel_abrangencia',
               'is_parceiro_nao_academico',
               'finalidade',
+              'instrumento',
               'ppg_id',
               'tipo_titulacao',
               'qtd_alunos_beneficiados',
@@ -581,6 +596,22 @@
                 span: 3,
                 colSpan: 6,
                 dica: 'Taxonomia detalhada preservada para a finalidade do acordo'
+              },
+              instrumento: {
+                tipo: 'select',
+                label: 'Tipo de vínculo',
+                placeholder: 'Selecione o tipo de vínculo…',
+                opcoes: [
+                  { valor: 'ACORDO_CONVENIO', label: 'Acordo / convênio formal' },
+                  { valor: 'MOU', label: 'Memorando de entendimento (MoU)' },
+                  { valor: 'COTUTELA_DUPLA', label: 'Cotutela / dupla titulação' },
+                  { valor: 'PROJETO_FINANCIADO', label: 'Projeto com financiamento' },
+                  { valor: 'COLABORACAO', label: 'Colaboração sem acordo formal' },
+                  { valor: 'PROSPECCAO', label: 'Em prospecção' },
+                ],
+                span: 3,
+                colSpan: 6,
+                dica: 'Instrumento que formaliza a parceria (alimenta o gráfico por tipo de vínculo)'
               },
               ppg_id: {
                 tipo: 'select',
@@ -1235,8 +1266,10 @@
           cadastro: {
             titulo: 'linha de base de mobilidade (2017–2024)',
             exclusivo: true,
-            campos: ['instituicao_id', 'continente', 'tipo_fluxo', 'modalidade', 'categoria_beneficiario', 'agencia_fomento', 'com_acordo', 'qtd_bolsas', 'ano_referencia', 'tema_id'],
-            obrigatorios: ['instituicao_id', 'continente', 'tipo_fluxo', 'modalidade', 'qtd_bolsas'],
+            // Continente e BRICS são derivados do país no backend (BRICS em coluna própria,
+            // o país conta no continente e também em BRICS).
+            campos: ['instituicao_id', 'tipo_fluxo', 'pais', 'formato', 'modalidade', 'categoria_beneficiario', 'agencia_fomento', 'com_acordo', 'qtd_bolsas', 'ano_referencia', 'tema_id'],
+            obrigatorios: ['instituicao_id', 'tipo_fluxo', 'pais', 'formato', 'modalidade', 'qtd_bolsas'],
             ajustes: {
               instituicao_id: {
                 tipo: 'select',
@@ -1246,18 +1279,24 @@
                 colSpan: 4,
                 dica: 'Sigla da IES participante da Rede',
               },
-              continente: {
+              pais: {
+                tipo: 'texto',
+                lista: 'paises',
+                label: 'País',
+                span: 2,
+                colSpan: 4,
+                placeholder: 'Destino (saída) ou origem (entrada)',
+                dica: 'Continente e BRICS são preenchidos automaticamente a partir do país',
+              },
+              formato: {
                 tipo: 'select',
-                label: 'Continente',
+                label: 'Formato',
                 span: 2,
                 colSpan: 4,
                 opcoes: [
-                  { valor: 'AMERICA_NORTE', label: 'América do Norte' },
-                  { valor: 'AMERICA_LATINA_CARIBE', label: 'América Latina e Caribe' },
-                  { valor: 'EUROPA', label: 'Europa' },
-                  { valor: 'ASIA', label: 'Ásia' },
-                  { valor: 'AFRICA', label: 'África' },
-                  { valor: 'OCEANIA', label: 'Oceania' },
+                  { valor: 'presencial', label: 'Presencial' },
+                  { valor: 'virtual', label: 'Virtual' },
+                  { valor: 'hibrido', label: 'Híbrido' },
                 ],
               },
               tipo_fluxo: {
@@ -1285,12 +1324,14 @@
                 dica: 'Total de bolsas no período 2017-2024 (contagem agregada)',
               },
               ano_referencia: {
-                tipo: 'texto',
+                tipo: 'numero',
                 label: 'Ano de Referência',
                 span: 1,
                 colSpan: 3,
-                placeholder: 'Ex.: 2017–2024 ou 2024',
-                dica: 'Ano ou período da linha de base (ex: 2017–2024 ou 2024)',
+                min: 2017,
+                max: 2024,
+                placeholder: 'Ex.: 2022',
+                dica: 'Ano da linha de base (2017 a 2024)',
               },
             },
           },
@@ -1298,7 +1339,9 @@
             { campo: 'instituicao_id', label: 'IES', tipo: 'badge' },
             { campo: 'tipo_fluxo', label: 'Fluxo', tipo: 'badge' },
             { campo: 'modalidade', label: 'Modalidade' },
+            { campo: 'pais', label: 'País' },
             { campo: 'continente_label', label: 'Continente / Região' },
+            { campo: 'is_brics', label: 'BRICS', tipo: 'sim_nao' },
             { campo: 'qtd_bolsas', label: 'Bolsas Totais', tipo: 'numero' },
             { campo: 'qtd_bolsas_capes', label: 'Bolsas CAPES', tipo: 'numero' },
             { campo: 'qtd_bolsas_nao_capes', label: 'Outras Agências', tipo: 'numero' },
@@ -1587,12 +1630,15 @@
             exclusivo: true,
             campos: [
               'instituicao_id', 'tema_id', 'fase_projeto',
-              'categoria', 'subtipo', 'ano',
+              'categoria', 'tipo_manual', 'subtipo', 'ano',
               'titulo', 'veiculo', 'issn_isbn',
-              'doi', 'coautores_estrangeiros',
+              'is_veiculo_internacional', 'pais_veiculo',
+              'doi', 'coautores_estrangeiros', 'paises_coautores',
               'possui_credito_capes', 'is_destaque_impacto'
             ],
-            obrigatorios: ['instituicao_id', 'tema_id', 'fase_projeto', 'categoria', 'titulo', 'ano', 'veiculo', 'coautores_estrangeiros', 'possui_credito_capes'],
+            // Critério D6: veículo internacional OU coautoria estrangeira —
+            // coautores só são exigidos quando o veículo não é internacional.
+            obrigatorios: ['instituicao_id', 'tema_id', 'fase_projeto', 'categoria', 'tipo_manual', 'titulo', 'ano', 'veiculo', 'is_veiculo_internacional', 'possui_credito_capes'],
             ajustes: {
               instituicao_id: {
                 tipo: 'select',
@@ -1628,6 +1674,17 @@
                   { valor: 'TECNOLOGICA', label: 'Tecnológica' },
                   { valor: 'IMPACTO_SOCIEDADE', label: 'Impacto na Sociedade' },
                   { valor: 'DIVULGACAO', label: 'Divulgação Científica' },
+                ],
+              },
+              tipo_manual: {
+                tipo: 'select',
+                label: 'Tipo oficial (Manual 6.2.5)',
+                colSpan: 4,
+                opcoes: [
+                  { valor: 'BIBLIOGRAFICA', label: 'Bibliográfica' },
+                  { valor: 'TECNICA', label: 'Técnica / tecnológica' },
+                  { valor: 'ARTISTICO_CULTURAL', label: 'Artístico-cultural' },
+                  { valor: 'TRABALHO_DE_CONCLUSAO', label: 'Trabalho de conclusão' },
                 ],
               },
               subtipo: {
@@ -1679,9 +1736,31 @@
                 largo: true,
                 placeholder: 'https://doi.org/10.... ou link de acesso/repositório',
               },
+              is_veiculo_internacional: {
+                tipo: 'booleano',
+                label: 'Publicado em veículo internacional?',
+                colSpan: 6,
+                dica: 'Periódico/editora sediado fora do Brasil. Preenchido automaticamente pelo ISSN (OpenAlex) quando disponível',
+              },
+              pais_veiculo: {
+                tipo: 'texto',
+                label: 'País do veículo',
+                colSpan: 6,
+                placeholder: 'Código ISO de 2 letras (ex.: GB, US, DE)',
+                visivelQuando: { campo: 'is_veiculo_internacional', valor: 'sim' },
+              },
+              paises_coautores: {
+                tipo: 'lista',
+                label: 'Países dos coautores',
+                colSpan: 12,
+                largo: true,
+                placeholder: 'Códigos ISO de 2 letras separados por vírgula (ex.: PT, US, FR)',
+                dica: 'Inclua apenas países de instituições estrangeiras; o Brasil não conta como coautoria internacional',
+              },
               coautores_estrangeiros: {
                 tipo: 'area',
                 label: 'Coautores internacionais',
+                obrigatorioQuando: { campo: 'is_veiculo_internacional', valores: ['nao', ''] },
                 rows: 3,
                 linhas: 3,
                 colSpan: 12,
@@ -1697,9 +1776,9 @@
               },
               is_destaque_impacto: {
                 tipo: 'booleano',
-                label: 'Destaque de impacto na sociedade (até 3 por IES/tema)',
+                label: 'Destaque de impacto na sociedade (até 3 por IES)',
                 colSpan: 6,
-                dica: 'Limite máximo de 3 produções em destaque por IES e tema',
+                dica: 'Limite de 3 produções em destaque por IES (Anexo II 2.4.2) — 18 na rede',
               },
             },
           },
@@ -1737,11 +1816,15 @@
           campoData: 'data_inicio',
           colunas: [
             { campo: 'nome_entidade', label: 'Parceiro' },
-            { campo: 'tipo_entidade', label: 'Tipo', tipo: 'badge' },
+            { campo: 'tipo_entidade', label: 'Tipo', tipo: 'badge', rotulos: {
+                EMPRESA: 'Empresa', GOVERNO: 'Governo', TERCEIRO_SETOR: 'Terceiro setor',
+                SOCIEDADE_CIVIL: 'Sociedade civil', POLO_INOVACAO: 'Polo de inovação',
+                INSTITUICAO_CULTURAL: 'Instituição cultural',
+              } },
             { campo: 'instituicao_id', label: 'IES' },
             { campo: 'tema_id', label: 'Tema' },
-            { campo: 'data_inicio', label: 'Início', tipo: 'data' },
-            { campo: 'data_fim', label: 'Fim', tipo: 'data' },
+            { campo: 'pais', label: 'País' },
+            { campo: 'is_internacional', label: 'Internacional', tipo: 'sim_nao' },
             { campo: 'justificativa', label: 'Justificativa / Objeto' },
           ],
 
@@ -1751,10 +1834,12 @@
             semResto: true,
             campos: [
               'instituicao_id', 'tema_id', 'nome_entidade',
-              'tipo_entidade', 'data_inicio', 'data_fim',
-              'justificativa'
+              'tipo_entidade', 'pais', 'is_internacional',
+              'eixos_atuacao',
+              'status', 'instrumento_formalizacao', 'data_inicio', 'data_fim',
+              'justificativa', 'arquivo_id'
             ],
-            obrigatorios: ['instituicao_id', 'tema_id', 'nome_entidade', 'tipo_entidade', 'justificativa'],
+            obrigatorios: ['instituicao_id', 'tema_id', 'nome_entidade', 'tipo_entidade', 'eixos_atuacao', 'justificativa'],
             ajustes: {
               instituicao_id: {
                 tipo: 'select',
@@ -1792,9 +1877,63 @@
                   { valor: 'SOCIEDADE_CIVIL', label: 'Sociedade Civil Organizada' },
                   { valor: 'POLO_INOVACAO', label: 'Polos de Inovação & Parques Científicos' },
                   { valor: 'TERCEIRO_SETOR', label: 'Terceiro Setor & Fundações' },
+                  { valor: 'INSTITUICAO_CULTURAL', label: 'Instituições Culturais' },
                 ],
+                enumLabels: {
+                  EMPRESA: 'Empresas & Setor Produtivo',
+                  GOVERNO: 'Governo & Órgãos Públicos',
+                  TERCEIRO_SETOR: 'Terceiro Setor & Fundações',
+                  SOCIEDADE_CIVIL: 'Sociedade Civil Organizada',
+                  POLO_INOVACAO: 'Polos de Inovação & Parques Científicos',
+                  INSTITUICAO_CULTURAL: 'Instituições Culturais',
+                },
                 span: 2,
                 colSpan: 4,
+              },
+              pais: {
+                label: 'País da Entidade',
+                colSpan: 4,
+                dica: 'Entidade sediada fora do Brasil é marcada como internacional automaticamente',
+              },
+              is_internacional: {
+                tipo: 'booleano',
+                semVazio: true,
+                label: 'Parceria internacional?',
+                colSpan: 4,
+                dica: 'Marque "Sim" para organismos internacionais atuando no Brasil (ex.: UNESCO, ACNUR)',
+              },
+              eixos_atuacao: {
+                tipo: 'checklist',
+                label: 'Eixos de atuação (Anexo III · Dim. 7)',
+                largo: true,
+                colSpan: 12,
+                dica: 'Selecione um ou mais focos da parceria',
+                opcoes: [
+                  { valor: 'ensino', label: 'Ensino' },
+                  { valor: 'pesquisa', label: 'Pesquisa' },
+                  { valor: 'extensao', label: 'Extensão' },
+                  { valor: 'inovacao', label: 'Inovação' },
+                  { valor: 'lideranca', label: 'Liderança' },
+                  { valor: 'empreendedorismo', label: 'Empreendedorismo' },
+                  { valor: 'economia_criativa', label: 'Economia criativa' },
+                  { valor: 'sustentabilidade_economica', label: 'Sustentabilidade econômica' },
+                  { valor: 'consciencia_social_ambiental', label: 'Consciência social e ambiental' },
+                ],
+              },
+              status: {
+                tipo: 'select',
+                label: 'Status da Parceria',
+                colSpan: 4,
+                opcoes: [
+                  { valor: 'em_prospeccao', label: 'Em prospecção' },
+                  { valor: 'ativa', label: 'Ativa' },
+                  { valor: 'encerrada', label: 'Encerrada' },
+                ],
+              },
+              instrumento_formalizacao: {
+                label: 'Instrumento de Formalização',
+                colSpan: 4,
+                placeholder: 'Ex.: ACT, Convênio, Protocolo de Intenções',
               },
               data_inicio: {
                 tipo: 'data',
@@ -1826,7 +1965,12 @@
           colunas: [
             { campo: 'titulo', label: 'Título' },
             { campo: 'instituicao_id', label: 'IES' },
-            { campo: 'tipo_producao', label: 'Tipo', tipo: 'badge' },
+            { campo: 'tipo_producao', label: 'Tipo', tipo: 'badge', rotulos: {
+                patente: 'Patente', tecnica: 'Tecnologia social / técnica', artigo: 'Artigo aplicado',
+                software: 'Software', relatorio_tecnico: 'Relatório técnico',
+                politica_publica: 'Política pública', outro: 'Outro',
+                INTEGRACAO_SOCIEDADE_CIVIL: 'Integração com a sociedade civil',
+              } },
             { campo: 'nome_parceiro', label: 'Parceiro' },
             { campo: 'ano', label: 'Ano', tipo: 'ano' },
             { campo: 'impacto_gerado', label: 'Impacto Gerado' },
@@ -1838,7 +1982,7 @@
             campos: [
               'instituicao_id', 'tipo_producao', 'tema_id',
               'titulo', 'ano',
-              'nome_parceiro', 'autores',
+              'parceiro_id', 'nome_parceiro', 'autores',
               'impacto_gerado'
             ],
             obrigatorios: ['instituicao_id', 'tipo_producao', 'tema_id', 'titulo', 'impacto_gerado'],

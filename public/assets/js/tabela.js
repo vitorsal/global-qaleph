@@ -333,7 +333,7 @@
                 em_analise: 'Em Análise',
                 em_atualizacao: 'Em Atualização',
             };
-            const rotBadge = MAPA_STATUS_GERAL[v] || rotulo(v);
+            const rotBadge = (col.rotulos && col.rotulos[v]) || MAPA_STATUS_GERAL[v] || rotulo(v);
             const classeBadge = String(v).startsWith('aprovado') ? 'tb-ok tb-aprovado' : (String(v).startsWith('em_') ? 'tb-alerta' : '');
             return '<td' + attrCampo + ' class="tb-badge-cell"><span class="tb-badge ' + classeBadge + ' tb-' + esc(String(v).replace(/[^a-z0-9_-]/gi, '')) + '">'
                  + esc(rotBadge) + '</span></td>';

@@ -73,24 +73,6 @@
                 <label for="mob-filtro-modalidade">Modalidade de Bolsa</label>
                 <select id="mob-filtro-modalidade" class="cv-select">
                     <option value="">Todas as Modalidades</option>
-                    <optgroup label="Bolsas no Exterior (OUT)">
-                        <option value="Doutorado Sanduíche">Doutorado Sanduíche</option>
-                        <option value="Professor Visitante Júnior">Professor Visitante Júnior</option>
-                        <option value="Professor Visitante Sênior">Professor Visitante Sênior</option>
-                        <option value="Capacitação">Capacitação</option>
-                    </optgroup>
-                    <optgroup label="Bolsas no Brasil (IN)">
-                        <option value="Doutorado Sanduíche no Brasil">Doutorado Sanduíche no Brasil</option>
-                        <option value="Professor Visitante no Brasil">Professor Visitante no Brasil</option>
-                        <option value="Pós-Doutorado">Pós-Doutorado</option>
-                        <option value="Jovem Talento">Jovem Talento</option>
-                    </optgroup>
-                    <optgroup label="Outras Modalidades (Linha de Base)">
-                        <option value="Graduação Sanduíche">Graduação Sanduíche</option>
-                        <option value="Doutorado Pleno">Doutorado Pleno</option>
-                        <option value="Mestrado">Mestrado</option>
-                        <option value="Cátedra">Cátedra</option>
-                    </optgroup>
                 </select>
             </div>
             <div class="cv-filtros-acoes mob-filtros-acoes">
@@ -101,6 +83,13 @@
             </div>
         </div>
     </div>
+
+    <section class="sna-sintese mob-topo" id="mob-topo" aria-label="Fluxo de mobilidade e situação da rede">
+        <div class="mob-resumo" id="mob-resumo-fluxo">
+            <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando…</div>
+        </div>
+        <div class="sna-pendencias" id="mob-situacao"></div>
+    </section>
 
     <div class="cv-row-2col ioc-row-2col">
 
@@ -122,64 +111,64 @@
             <div class="cv-ies-legend" id="mob-legenda-ies" style="display:none;"></div>
         </section>
 
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-secao-modalidades">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3>Distribuição por Modalidade de Bolsa</h3>
-                </div>
-            </div>
-            <div class="cv-chart-body" id="mob-chart-modalidades"></div>
-        </section>
-    </div>
-
-    <div class="cv-row-2col ioc-row-2col">
-
         <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-secao-regioes">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
                     <h3>Distribuição Geográfica por Continente / Bloco</h3>
                 </div>
-                <span class="cv-badge-meta mob-circulacao-total" id="mob-badge-regioes">Circulação Global: <strong>0 bolsas</strong></span>
+                <div class="ioc-head-controls">
+                    <span class="cv-badge-meta mob-circulacao-total" id="mob-badge-regioes">Circulação Global: <strong>0 bolsas</strong></span>
+                    <div class="d6-visao-tabs" role="tablist" aria-label="Recorte geográfico">
+                        <button type="button" class="d6-visao-tab-btn active" role="tab" aria-selected="true" aria-controls="mob-chart-regioes" data-geo-aba="cont">Continentes</button>
+                        <button type="button" class="d6-visao-tab-btn" role="tab" aria-selected="false" aria-controls="mob-chart-brics" data-geo-aba="brics">BRICS</button>
+                    </div>
+                </div>
             </div>
-            <div class="cv-chart-body" id="mob-chart-regioes"></div>
+            <div class="cv-chart-body" id="mob-chart-regioes" role="tabpanel"></div>
+            <div class="cv-chart-body" id="mob-chart-brics" role="tabpanel" hidden></div>
         </section>
 
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-secao-execucao">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3>Acompanhamento da Execução (2026+) · Cotas e Editais</h3>
-                </div>
-                <span class="cv-badge-meta ioc-badge-ok" id="mob-badge-execucao">Vigência Ativa</span>
-            </div>
-            <div class="cv-chart-body" id="mob-chart-execucao"></div>
-        </section>
     </div>
 
-    <div class="cv-row-2col ioc-row-2col" style="margin-bottom:16px;">
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-secao-formato" aria-label="Formato da Mobilidade">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3>Formato da Mobilidade (Presencial / Virtual / Híbrido)</h3>
-                </div>
-                <span class="cv-badge-meta" id="mob-badge-formato">0 registros</span>
+    <section class="tl-secao tl-card cv-chart-card coop-card mob-card-largo" id="mob-secao-modalidades">
+        <div class="coop-card-head">
+            <div class="coop-card-tit">
+                <h3>Modalidades de bolsa</h3>
+                <p class="sna-card-sub">Percentual dentro de cada fluxo · clique para filtrar</p>
             </div>
-            <div class="cv-chart-body" id="mob-chart-formato">
-                <div class="ioc-loading-box">Carregando distribuição por formato…</div>
-            </div>
-        </section>
+            <span class="tb-badge tb-neutro" id="mob-badge-modalidades">—</span>
+        </div>
+        <div class="cv-chart-body" id="mob-chart-modalidades"></div>
+    </section>
 
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-card-retorno-intersticio" aria-label="Prazos de Retorno e Interstício">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3>Prazos de Retorno ao Brasil (60 dias) e Interstício</h3>
-                </div>
-                <span class="cv-badge-meta" id="mob-badge-retorno">0 monitorados</span>
+    <section class="tl-secao tl-card cv-chart-card coop-card mob-card-largo" id="mob-secao-formato" aria-label="Formato da Mobilidade" hidden>
+        <div class="coop-card-head">
+            <div class="coop-card-tit">
+                <h3>Formato</h3>
+                <p class="sna-card-sub">Presencial, virtual ou híbrido</p>
             </div>
-            <div class="cv-chart-body" id="mob-retorno-body">
-                <div class="ioc-loading-box">Verificando prazos de retorno e interstício…</div>
+            <span class="tb-badge tb-neutro" id="mob-badge-formato">—</span>
+        </div>
+        <div class="cv-chart-body mob-formato-body" id="mob-chart-formato"></div>
+    </section>
+
+    <section class="tl-secao tl-card cv-chart-card coop-card mob-exec-card" id="mob-secao-execucao">
+        <div class="coop-card-head">
+            <div class="coop-card-tit">
+                <h3>Execução do projeto (2026+)</h3>
+                <p class="sna-card-sub">Cotas, seleções internas, bolsistas, retorno ao Brasil e interstício</p>
             </div>
-        </section>
-    </div>
+            <span class="tb-badge tb-neutro" id="mob-badge-execucao">—</span>
+        </div>
+        <div class="cv-chart-body" id="mob-chart-execucao"></div>
+        <div class="mob-retorno-wrap" id="mob-retorno-wrap" hidden>
+            <div class="mob-retorno-head">
+                <h4>Retorno ao Brasil (60 dias) e interstício</h4>
+                <span class="tb-badge tb-neutro" id="mob-badge-retorno">—</span>
+            </div>
+            <div id="mob-retorno-body"></div>
+        </div>
+    </section>
 
     <section class="tl-secao tl-card ioc-tabs-card coop-card mob-tabelas-recolhidas" id="mob-secao-tabelas">
         <div class="ioc-tabs-header mob-tabs-header">

@@ -834,6 +834,12 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     justify-content: space-between;
     min-height: 270px;
 }
+.coop-evol-nota {
+    margin: 8px 0 0;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--color-text-mid, #64748b);
+}
 .coop-chart-vazio {
     flex: 1;
     display: flex;

@@ -1411,7 +1411,12 @@
             { valor: 'outro', label: 'Outra Produção de Impacto' }
         ];
 
-        const ordemProducao = ['instituicao_id', 'tipo_producao', 'tema_id', 'titulo', 'ano', 'nome_parceiro', 'autores', 'impacto_gerado'];
+        const OPCOES_PARCEIROS = ((estado.dados && estado.dados.setor_nao_academico) || [])
+            .map(p => { const d = p.dados || p; return { valor: String(p.id || d.id || ''), label: String(d.nome_entidade || '').trim() }; })
+            .filter(o => o.valor && o.label)
+            .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
+
+        const ordemProducao = ['instituicao_id', 'tipo_producao', 'tema_id', 'titulo', 'ano', 'parceiro_id', 'nome_parceiro', 'autores', 'impacto_gerado'];
         const camposPermitidos = new Set(ordemProducao);
         const camposOrig = ((cadastro && cadastro.campos) || []).filter(c => camposPermitidos.has(c.nome));
         const camposModal = camposOrig.map(c => {
@@ -1454,9 +1459,20 @@
                     span: 2,
                 });
             }
+            if (c.nome === 'parceiro_id') {
+                return Object.assign({}, c, {
+                    label: 'Parceria cadastrada (vínculo)',
+                    tipo: 'select',
+                    opcoes: OPCOES_PARCEIROS,
+                    placeholder: 'Selecione a parceria…',
+                    dica: 'Vincula a produção a uma parceria desta dimensão; deixe vazio se não houver',
+                    span: 3,
+                    largo: false,
+                });
+            }
             if (c.nome === 'nome_parceiro' || c.nome === 'nome_entidade') {
                 return Object.assign({}, c, {
-                    label: 'Entidade Parceira',
+                    label: 'Entidade Parceira (texto livre)',
                     placeholder: 'Ex.: Embrapa, Secretarias de Estado, Cooperativas...',
                     tipo: 'texto',
                     span: 3,
@@ -2396,7 +2412,7 @@
             iesSelecionada: 'REDE',
             temaSelecionado: '',
             abaAtiva: 0,
-            modoVisaoEvolucao: 'ambas',
+            modoVisaoEvolucao: 'coaut',
             dadosEvolucao: null,
             dadosConsolidado: null,
             recarregarArtigos: null,
@@ -2430,46 +2446,33 @@
               + '</div>'
             + '</section>'
 
-            + '<div class="d6-row-70-30">'
+            + '<section class="sna-sintese d6-topo" id="d6-topo" aria-label="Nota D6 e situação da rede">'
+              + '<div class="d6-nota" id="d6-nota">'
+                + '<div class="tb-carregando" style="padding:24px;color:var(--color-text-muted);">'
+                  + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>Calculando nota…</div>'
+              + '</div>'
+              + '<div class="sna-pendencias" id="d6-situacao"></div>'
+            + '</section>'
 
-              + '<section class="tl-secao tl-card cv-chart-card coop-card d6-card-evolucao" id="d6-card-evolucao">'
-                + '<div class="coop-card-head">'
-                  + '<div class="coop-card-tit">'
-                    + '<h3>Evolução Anual da Produção Científica Internacionalizada</h3>'
-                  + '</div>'
-                  + '<div class="d6-evolucao-controles">'
-                    + '<div class="d6-visao-tabs" role="tablist" aria-label="Modo de visualização dos indicadores">'
-                      + '<button type="button" class="d6-visao-tab-btn" data-d6-visao="coaut" title="Exibir apenas a Coautoria Internacional">'
-                        + 'Coautoria Int. (%)'
-                      + '</button>'
-                      + '<button type="button" class="d6-visao-tab-btn" data-d6-visao="veic" title="Exibir apenas os Periódicos Internacionais">'
-                        + 'Periódicos Int. (%)'
-                      + '</button>'
-                      + '<button type="button" class="d6-visao-tab-btn active" data-d6-visao="ambas" title="Exibir ambos os indicadores lado a lado">'
-                        + 'Ambas / Consolidado'
-                      + '</button>'
-                    + '</div>'
-                  + '</div>'
+            + '<section class="tl-secao tl-card cv-chart-card coop-card d6-card-evolucao" id="d6-card-evolucao">'
+              + '<div class="coop-card-head">'
+                + '<div class="coop-card-tit">'
+                  + '<h3>Evolução anual da produção internacionalizada</h3>'
+                  + '<p class="sna-card-sub" id="d6-evolucao-sub"></p>'
                 + '</div>'
-                + '<div class="cv-chart-body d6-evolucao-body" id="d6-evolucao-body">'
-                  + '<div class="tb-carregando" style="padding:32px;text-align:center;color:var(--color-text-muted);">'
-                    + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>Carregando série histórica...</div>'
+                + '<div class="d6-visao-tabs" role="tablist" aria-label="Critério exibido no gráfico">'
+                  + '<button type="button" class="d6-visao-tab-btn active" data-d6-visao="coaut" role="tab">Coautoria internacional</button>'
+                  + '<button type="button" class="d6-visao-tab-btn" data-d6-visao="veic" role="tab">Veículo internacional</button>'
                 + '</div>'
-                + '<div class="d6-chart-footer" id="d6-chart-footer"></div>'
-              + '</section>'
+              + '</div>'
+              + '<div class="cv-chart-body d6-evolucao-body" id="d6-evolucao-body">'
+                + '<div class="tb-carregando" style="padding:32px;text-align:center;color:var(--color-text-muted);">'
+                  + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>Carregando série histórica...</div>'
+              + '</div>'
+              + '<div class="d6-chart-footer" id="d6-chart-footer"></div>'
+            + '</section>'
 
-              + '<section class="tl-secao tl-card cv-chart-card coop-card d6-card-sintese" id="d6-card-sintese">'
-                + '<div class="coop-card-head">'
-                  + '<div class="coop-card-tit">'
-                    + '<h3>Resumo do Desempenho da Dimensão</h3>'
-                  + '</div>'
-                + '</div>'
-                + '<div class="cv-chart-body d6-sintese-body" id="d6-sintese-body">'
-                  + '<div class="tb-carregando" style="padding:32px;text-align:center;color:var(--color-text-muted);">'
-                    + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>Calculando síntese...</div>'
-                + '</div>'
-              + '</section>'
-            + '</div>'
+            + '<div id="d6-slot-distribuicao"></div>'
 
             + '<section class="tl-secao tl-card ioc-tabs-card coop-card d6-tabs-card" id="d6-secao-tabelas">'
               + '<div class="ioc-tabs-header">'
@@ -2492,6 +2495,13 @@
               + '<div class="d6-tab-pane" id="d6-tab-pane-1" style="display:none;"></div>'
             + '</section>';
 
+        // Os cards de distribuição (países e tipos) vivem no HTML da página e são
+        // desenhados por producao-dashboard.js; aqui só os posicionamos entre a
+        // evolução anual e as abas.
+        const slotDistrib = host.querySelector('#d6-slot-distribuicao');
+        const rowDistrib = document.getElementById('prd-row-distribuicao');
+        if (slotDistrib && rowDistrib) slotDistrib.appendChild(rowDistrib);
+
         function obterTemaObjeto() {
             if (!estadoD6.temaSelecionado) return null;
             return temasLista.find(t => String(t.numero || t.id) === String(estadoD6.temaSelecionado)) || null;
@@ -2505,15 +2515,20 @@
             return null;
         }
 
+        // Mesma fórmula do backend (producoes_service.calcular_nota_d6): veículo até 40 pts,
+        // coautoria normalizada pela meta OCDE (50%) até 60 pts.
         function calcNotaD6(total, coaut, veic) {
-            if (!total || total <= 0) return { pctCoaut: 0, pctVeic: 0, nota: 0 };
+            if (!total || total <= 0) return { pctCoaut: 0, pctVeic: 0, ptsCoaut: 0, ptsVeic: 0, nota: 0 };
             const taxaV = veic / total;
             const taxaC = coaut / total;
-            const nota = Math.min(100, Math.round((taxaV * 40.0) + ((taxaC / 0.50) * 60.0)));
+            const ptsCoaut = Math.min(60, (taxaC / 0.50) * 60);
+            const ptsVeic = taxaV * 40;
             return {
                 pctCoaut: Math.round(taxaC * 1000) / 10,
                 pctVeic: Math.round(taxaV * 1000) / 10,
-                nota,
+                ptsCoaut: Math.round(ptsCoaut * 10) / 10,
+                ptsVeic: Math.round(ptsVeic * 10) / 10,
+                nota: Math.round(Math.min(100, ptsCoaut + ptsVeic)),
             };
         }
 
@@ -2558,54 +2573,57 @@
 
         function obterConsolidadoRecorte() {
             const cons = estadoD6.dadosConsolidado;
-            if (!cons || !Array.isArray(cons.itens)) {
-                return { itens: [], totalGeral: 0, totalCoaut: 0, pctCoautGeral: 0, totalVeic: 0, pctVeicGeral: 0, notaConsolidada: 0 };
-            }
+            const vazio = { itens: [], escopo: 'Rede', totalGeral: 0, totalCoaut: 0, pctCoautGeral: 0, totalVeic: 0,
+                pctVeicGeral: 0, ptsCoaut: 0, ptsVeic: 0, notaConsolidada: 0, semEvidencia: 0, semAno: 0, destaques: 0, nIes: 0 };
+            if (!cons || !Array.isArray(cons.itens)) return vazio;
 
             const iesDoTema = obterIESParticipantesAtivas();
             const itensBase = iesDoTema
                 ? cons.itens.filter(i => iesDoTema.includes(i.ies))
                 : cons.itens.slice();
 
+            const temaObj = obterTemaObjeto();
+            let alvo = itensBase;
+            let escopo = temaObj ? ('Tema ' + (temaObj.numero || '')) : 'Rede GAIA';
             if (estadoD6.iesSelecionada !== 'REDE') {
                 const itemIES = cons.itens.find(i => i.ies === estadoD6.iesSelecionada);
                 if (itemIES) {
-                    return {
-                        itens: itensBase,
-                        totalGeral: itemIES.total,
-                        totalCoaut: itemIES.coautoria_int,
-                        pctCoautGeral: itemIES.pct_coautoria,
-                        totalVeic: itemIES.veiculo_int,
-                        pctVeicGeral: itemIES.pct_veiculo,
-                        notaConsolidada: itemIES.nota_base,
-                    };
+                    alvo = [itemIES];
+                    escopo = itemIES.ies;
                 }
             }
 
-            const totalGeral = itensBase.reduce((s, i) => s + Number(i.total || 0), 0);
-            const totalCoaut = itensBase.reduce((s, i) => s + Number(i.coautoria_int || 0), 0);
-            const totalVeic = itensBase.reduce((s, i) => s + Number(i.veiculo_int || 0), 0);
-            const pctCoautGeral = totalGeral > 0 ? Math.round((totalCoaut / totalGeral) * 1000) / 10 : 0;
-            const pctVeicGeral = totalGeral > 0 ? Math.round((totalVeic / totalGeral) * 1000) / 10 : 0;
-            const notaMedia = itensBase.length
-                ? Math.round(itensBase.reduce((s, i) => s + Number(i.nota_base || 0), 0) / itensBase.length)
-                : 0;
+            const soma = (k) => alvo.reduce((s, i) => s + Number(i[k] || 0), 0);
+            const totalGeral = soma('total');
+            const totalCoaut = soma('coautoria_int');
+            const totalVeic = soma('veiculo_int');
+            const n = calcNotaD6(totalGeral, totalCoaut, totalVeic);
 
             return {
                 itens: itensBase,
+                escopo,
                 totalGeral,
                 totalCoaut,
-                pctCoautGeral,
+                pctCoautGeral: n.pctCoaut,
                 totalVeic,
-                pctVeicGeral,
-                notaConsolidada: notaMedia,
+                pctVeicGeral: n.pctVeic,
+                ptsCoaut: n.ptsCoaut,
+                ptsVeic: n.ptsVeic,
+                notaConsolidada: n.nota,
+                semEvidencia: soma('sem_evidencia'),
+                semAno: soma('sem_ano'),
+                destaques: soma('destaques'),
+                nIes: alvo.filter(i => Number(i.total || 0) > 0).length,
             };
         }
+
+        const fmtN = (v) => Number(v || 0).toLocaleString('pt-BR');
+        const fmtDec = (v) => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+        const fmtPctD6 = (v) => Math.round(Number(v || 0)) + '%';
 
         function renderBarraTopo() {
             const pillsHost = host.querySelector('#d6-ies-pills');
             const btnLimpar = host.querySelector('#d6-btn-limpar');
-            const pillResumo = host.querySelector('#d6-resumo-pill');
             const iesDoTema = obterIESParticipantesAtivas();
 
             const iesOrdenadas = (estadoD6.dadosConsolidado && Array.isArray(estadoD6.dadosConsolidado.itens))
@@ -2635,206 +2653,219 @@
             }
 
             const temFiltro = estadoD6.iesSelecionada !== 'REDE' || Boolean(estadoD6.temaSelecionado);
-            if (btnLimpar) {
-                btnLimpar.style.display = temFiltro ? '' : 'none';
-            }
-
-            const recorte = obterConsolidadoRecorte();
-            if (pillResumo) {
-                const escopoTxt = estadoD6.iesSelecionada !== 'REDE'
-                    ? estadoD6.iesSelecionada
-                    : (estadoD6.temaSelecionado ? ('Tema ' + estadoD6.temaSelecionado) : 'Rede GAIA');
-                pillResumo.textContent = escopoTxt + ' · ' + recorte.totalGeral.toLocaleString('pt-BR') + ' artigos';
-            }
+            if (btnLimpar) btnLimpar.style.display = temFiltro ? '' : 'none';
         }
 
+        // ── Topo: nota da dimensão em pontos (barra única 60 + 40) ──────────
+        function textoCoautoria(r, sujeito) {
+            const T = r.totalGeral;
+            const C = r.totalCoaut;
+            if (C * 2 >= T) {
+                const folga = Math.floor(2 * C - T);
+                return folga === 0
+                    ? 'Na meta OCDE (50%), sem folga: 1 produção nova sem coautoria já tira ' + sujeito + ' da meta'
+                    : 'Na meta OCDE (50%), com folga de ' + fmtN(folga) + (folga === 1 ? ' produção nova' : ' produções novas') + ' sem coautoria';
+            }
+            const faltam = Math.ceil(T - 2 * C);
+            return 'Faltam ' + fmtN(faltam) + (faltam === 1 ? ' produção' : ' produções') + ' com coautoria para a meta OCDE (50%): +'
+                + fmtDec(60 - r.ptsCoaut) + ' pts';
+        }
+
+        function textoVeiculo(r) {
+            const T = r.totalGeral;
+            if (r.totalVeic >= T) return 'Todas as produções em veículo internacional';
+            return 'Cada produção a mais registrada em veículo internacional soma +' + fmtDec(40 / T) + ' pt';
+        }
+
+        // Coluna com a mesma proporção (60/40) do trecho correspondente da barra.
+        function colunaPtsHTML(nome, pts, peso, qtd, texto) {
+            return '<div class="d6-pts-col" style="flex-grow:' + peso + ';">'
+                + '<span class="d6-pts-nome">' + esc(nome) + '</span>'
+                + '<span class="d6-pts-val"><strong>' + fmtDec(pts) + '</strong> de ' + peso + ' pts</span>'
+                + '<span class="d6-pts-qtd">' + esc(qtd) + '</span>'
+                + '<span class="d6-pts-txt">' + esc(texto) + '</span>'
+              + '</div>';
+        }
+
+        function renderNotaD6() {
+            const alvo = host.querySelector('#d6-nota');
+            if (!alvo) return;
+            const r = obterConsolidadoRecorte();
+            if (!r.totalGeral) {
+                alvo.innerHTML = '<p class="cgt-sem-registro">Sem produções no recorte selecionado.</p>';
+                return;
+            }
+            const daRede = estadoD6.iesSelecionada === 'REDE';
+            const sujeito = daRede ? 'a rede' : 'a ' + r.escopo;
+            const faltam = Math.max(0, 100 - r.notaConsolidada);
+            const pctC = Math.min(100, (r.ptsCoaut / 60) * 100);
+            const pctV = Math.min(100, (r.ptsVeic / 40) * 100);
+            const dicaBarra = 'Nota ' + r.notaConsolidada + ' de 100: coautoria internacional ' + fmtDec(r.ptsCoaut)
+                + ' de 60 pts e veículo internacional ' + fmtDec(r.ptsVeic) + ' de 40 pts';
+
+            alvo.innerHTML = ''
+                + '<div class="d6-nota-esq">'
+                  + '<span class="d6-nota-lbl">' + (daRede ? 'Nota da dimensão' : 'Nota da ' + esc(r.escopo)) + '</span>'
+                  + '<div class="d6-nota-val"><strong>' + r.notaConsolidada + '</strong><span>/100</span></div>'
+                  + '<span class="d6-pts-faltam">' + (faltam ? 'faltam ' + faltam + ' pts' : 'nota máxima') + '</span>'
+                  + '<span class="d6-nota-base">' + fmtN(r.totalGeral) + ' produções' + (daRede ? ' · ' + r.nIes + ' IES' : '') + '</span>'
+                + '</div>'
+                + '<div class="d6-pts">'
+                  + '<div class="d6-pts-barra" role="img" aria-label="' + esc(dicaBarra) + '" title="' + esc(dicaBarra) + '">'
+                    + '<span class="d6-pts-regiao" style="flex-grow:60;"><span class="d6-pts-fill" style="width:' + pctC.toFixed(1) + '%;"></span></span>'
+                    + '<span class="d6-pts-regiao" style="flex-grow:40;"><span class="d6-pts-fill" style="width:' + pctV.toFixed(1) + '%;"></span></span>'
+                  + '</div>'
+                  + '<div class="d6-pts-colunas">'
+                    + colunaPtsHTML('Coautoria internacional', r.ptsCoaut, 60,
+                        fmtN(r.totalCoaut) + ' de ' + fmtN(r.totalGeral) + ' produções (' + fmtPctD6(r.pctCoautGeral) + ')',
+                        textoCoautoria(r, sujeito))
+                    + colunaPtsHTML('Veículo internacional', r.ptsVeic, 40,
+                        fmtN(r.totalVeic) + ' de ' + fmtN(r.totalGeral) + ' produções (' + fmtPctD6(r.pctVeicGeral) + ')',
+                        textoVeiculo(r))
+                  + '</div>'
+                + '</div>';
+        }
+
+        // ── Topo: situação da rede (não acompanha filtros) ──────────────────
+        function irParaTabelaD6(idx) {
+            const btn = host.querySelector('#d6-tab-btn-' + idx);
+            if (btn) btn.click();
+            const sec = host.querySelector('#d6-secao-tabelas');
+            if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function renderSituacaoD6() {
+            const alvo = host.querySelector('#d6-situacao');
+            const cons = estadoD6.dadosConsolidado;
+            if (!alvo || !cons || !Array.isArray(cons.itens)) return;
+            const itensIes = cons.itens;
+            const juntar = (l) => l.length <= 1 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1];
+            const b = (t) => '<strong>' + esc(t) + '</strong>';
+
+            const linhas = [];
+            if (cons.total_sem_evidencia) {
+                linhas.push({ estado: 'pend', html: b(fmtN(cons.total_sem_evidencia)) + ' sem veículo nem coautoria internacional', acao: 0, rotulo: 'Ver por IES' });
+            }
+            if (cons.total_sem_ano) {
+                linhas.push({ estado: 'pend', html: b(fmtN(cons.total_sem_ano)) + ' sem ano de publicação', acao: 0, rotulo: 'Ver por IES' });
+            }
+            itensIes.filter(i => Number(i.destaques || 0) > Number(i.destaques_cota || 3)).forEach(i => {
+                linhas.push({ estado: 'pend', html: b(i.ies) + ' com ' + fmtN(i.destaques) + ' destaques (cota: ' + (i.destaques_cota || 3) + ')', acao: 0, rotulo: 'Ver' });
+            });
+            const semDestaque = itensIes.filter(i => Number(i.total || 0) > 0 && !Number(i.destaques || 0)).map(i => i.ies);
+            const totDest = Math.min(Number(cons.total_destaques || 0), Number(cons.cota_destaques || 0));
+            if (cons.cota_destaques && Number(cons.total_destaques || 0) < cons.cota_destaques) {
+                linhas.push({ estado: 'pend', html: b(fmtN(cons.total_destaques) + ' de ' + fmtN(cons.cota_destaques)) + ' destaques de impacto'
+                    + (semDestaque.length ? ' (' + esc(juntar(semDestaque)) + ' sem nenhum)' : ''), acao: 0, rotulo: 'Ver' });
+            } else if (cons.cota_destaques) {
+                linhas.push({ estado: 'ok', html: b(fmtN(totDest) + '/' + fmtN(cons.cota_destaques)) + ' destaques de impacto' });
+            }
+            const iesSemProd = itensIes.filter(i => !Number(i.total || 0)).map(i => i.ies);
+            linhas.push(iesSemProd.length
+                ? { estado: 'pend', html: b(juntar(iesSemProd)) + ' sem produções registradas' }
+                : { estado: 'ok', html: b(itensIes.length + '/' + itensIes.length) + ' IES com produções' });
+            linhas.push(Number(cons.pct_coautoria_geral || 0) >= 50
+                ? { estado: 'ok', html: 'Coautoria na meta OCDE (' + b(fmtPctD6(cons.pct_coautoria_geral)) + ')' }
+                : { estado: 'pend', html: 'Coautoria abaixo da meta OCDE (' + b(fmtPctD6(cons.pct_coautoria_geral)) + ' de 50%)' });
+            if (!Number(cons.total_execucao || 0)) {
+                linhas.push({ estado: 'info', html: 'Crédito CAPES (Código 001) será verificado nas produções da execução (2026+)' });
+            } else {
+                const semCred = Number(cons.total_execucao) - Number(cons.execucao_com_credito || 0);
+                linhas.push(semCred
+                    ? { estado: 'pend', html: b(fmtN(semCred) + ' de ' + fmtN(cons.total_execucao)) + ' produções da execução sem crédito CAPES' }
+                    : { estado: 'ok', html: 'Crédito CAPES em todas as ' + b(fmtN(cons.total_execucao)) + ' produções da execução' });
+            }
+
+            const ordem = { pend: 0, info: 1, ok: 2 };
+            linhas.sort((x, y) => ordem[x.estado] - ordem[y.estado]);
+            const nPend = linhas.filter(l => l.estado === 'pend').length;
+            const icone = { pend: 'fi-rr-exclamation', ok: 'fi-rr-check-circle', info: 'fi-rr-time-past' };
+            const sr = { pend: 'Pendente: ', ok: 'Concluído: ', info: 'Informação: ' };
+
+            alvo.innerHTML = ''
+                + '<div class="sna-pend-head">'
+                  + '<h3 class="sna-pend-tit">Situação da rede</h3>'
+                  + '<span class="sna-pend-cont' + (nPend ? ' is-pend' : ' is-ok') + '">'
+                    + (nPend ? nPend + (nPend === 1 ? ' pendência' : ' pendências') : 'Sem pendências') + '</span>'
+                + '</div>'
+                + '<ul class="sna-pend-lista">'
+                + linhas.map(l => '<li class="sna-pend-item is-' + l.estado + '">'
+                    + '<i class="fi ' + icone[l.estado] + '" aria-hidden="true"></i>'
+                    + '<span class="sr-only">' + sr[l.estado] + '</span>'
+                    + '<span class="sna-pend-txt">' + l.html + '</span>'
+                    + (l.acao != null ? '<button type="button" class="sna-pend-acao" data-d6-ir="' + l.acao + '">' + esc(l.rotulo) + '</button>' : '')
+                    + '</li>').join('')
+                + '</ul>';
+
+            alvo.querySelectorAll('[data-d6-ir]').forEach(btn => {
+                btn.addEventListener('click', () => irParaTabelaD6(Number(btn.getAttribute('data-d6-ir'))));
+            });
+        }
+
+        // ── Evolução anual: colunas empilhadas (com × sem o critério) ───────
         function renderGraficoEvolucao() {
             const body = host.querySelector('#d6-evolucao-body');
             const sub = host.querySelector('#d6-evolucao-sub');
             const footerEl = host.querySelector('#d6-chart-footer');
             if (!body) return;
 
-            const serie = obterSerieEvolucaoRecorte();
+            const modo = estadoD6.modoVisaoEvolucao === 'veic' ? 'veic' : 'coaut';
+            host.querySelectorAll('.d6-visao-tab-btn').forEach(btn => {
+                const ativo = btn.getAttribute('data-d6-visao') === modo;
+                btn.classList.toggle('active', ativo);
+                btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
+            });
+
+            const serie = obterSerieEvolucaoRecorte().filter(i => Number(i.total || 0) > 0);
+            const r = obterConsolidadoRecorte();
+            if (sub) sub.textContent = r.escopo + ' · produções por ano de publicação';
+
             if (!serie.length) {
-                body.innerHTML = '<p class="cgt-sem-registro">Sem dados de evolução anual para a seleção.</p>';
+                body.innerHTML = '<p class="cgt-sem-registro">Sem produções com ano informado para a seleção.</p>';
                 if (footerEl) footerEl.innerHTML = '';
                 return;
             }
 
-            const temaObj = obterTemaObjeto();
-            if (sub) {
-                const escopo = estadoD6.iesSelecionada !== 'REDE'
-                    ? ('Instituição: ' + estadoD6.iesSelecionada)
-                    : (temaObj ? ('Tema ' + temaObj.numero + ': ' + temaObj.nome) : 'Consolidado das 6 IES da Rede GAIA');
-                sub.textContent = escopo + ' · Série anual Scopus (2017–2026+)';
-            }
-
-            const modo = estadoD6.modoVisaoEvolucao || 'ambas';
-            const btnTabs = host.querySelectorAll('.d6-visao-tab-btn');
-            btnTabs.forEach(btn => {
-                const v = btn.getAttribute('data-d6-visao');
-                btn.classList.toggle('active', v === modo);
-            });
-
-            const colunasHTML = serie.map(item => {
-                const pctCoaut = Number(item.pct_coautoria || 0);
-                const pctVeic = Number(item.pct_veiculo || 0);
-                const badgeNota = item.nota_d6 >= 90 ? 'tb-ok' : item.nota_d6 >= 75 ? 'tb-alerta' : 'tb-danger';
-
-                const altCoaut = Math.min(83.3, Math.max(8, Math.round((pctCoaut / 120) * 100 * 10) / 10));
-                const altVeic = Math.min(83.3, Math.max(8, Math.round((pctVeic / 120) * 100 * 10) / 10));
-
-                let barrasHTML = '';
-
-                if (modo === 'coaut') {
-                    barrasHTML = ''
-                        + '<div class="d6-col-bar is-coaut" style="width:100%;height:' + altCoaut + '%;" title="Coautoria Internacional: ' + pctCoaut.toFixed(1).replace('.', ',') + '% (Peso 60%)">'
-                          + '<span class="d6-col-bar-pct">' + pctCoaut.toFixed(0) + '%</span>'
-                        + '</div>';
-                } else if (modo === 'veic') {
-                    barrasHTML = ''
-                        + '<div class="d6-col-bar is-veic" style="width:100%;height:' + altVeic + '%;" title="Periódicos Internacionais: ' + pctVeic.toFixed(1).replace('.', ',') + '% (Peso 40%)">'
-                          + '<span class="d6-col-bar-pct">' + pctVeic.toFixed(0) + '%</span>'
-                        + '</div>';
-                } else {
-
-                    barrasHTML = ''
-                        + '<div class="d6-col-bars-dual">'
-                          + '<div class="d6-col-bar is-coaut" style="flex:1;height:' + altCoaut + '%;" title="Coautoria Internacional: ' + pctCoaut.toFixed(1).replace('.', ',') + '% (Peso 60%)">'
-                            + '<span class="d6-col-bar-pct">' + pctCoaut.toFixed(0) + '%</span>'
-                          + '</div>'
-                          + '<div class="d6-col-bar is-veic" style="flex:1;height:' + altVeic + '%;" title="Periódicos Internacionais: ' + pctVeic.toFixed(1).replace('.', ',') + '% (Peso 40%)">'
-                            + '<span class="d6-col-bar-pct">' + pctVeic.toFixed(0) + '%</span>'
-                          + '</div>'
-                        + '</div>';
-                }
-
-                const ocdeLineHTML = (modo === 'coaut' || modo === 'ambas')
-                    ? '<div class="d6-col-ocde-line" style="bottom:41.7%;" title="Meta de Excelência OCDE: 50,0%"></div>'
-                    : '';
-
-                return '<div class="d6-col-ano">'
-                    + '<div class="d6-col-ano-lbl">' + esc(item.ano) + '</div>'
-                    + '<div class="d6-col-ano-vol">' + Number(item.total || 0).toLocaleString('pt-BR') + ' arts</div>'
-                    + '<div class="d6-col-track">'
-                      + ocdeLineHTML
-                      + barrasHTML
+            const rotulo = modo === 'veic' ? 'Em veículo internacional' : 'Com coautoria internacional';
+            const max = Math.max(1, ...serie.map(i => Number(i.total || 0)));
+            const colunas = serie.map(item => {
+                const total = Number(item.total || 0);
+                const com = Number(modo === 'veic' ? item.veiculo_int : item.coautoria_int) || 0;
+                const sem = Math.max(0, total - com);
+                const pct = total ? Math.round((com / total) * 100) : 0;
+                const dica = item.ano + ': ' + total + ' produções · ' + com + ' ' + rotulo.toLowerCase() + ' (' + pct + '%)';
+                return '<div class="d6-evo-col" title="' + esc(dica) + '" role="img" aria-label="' + esc(dica) + '">'
+                    + '<span class="d6-evo-total">' + fmtN(total) + '</span>'
+                    + '<div class="d6-evo-pilha" style="height:' + ((total / max) * 100).toFixed(1) + '%;">'
+                      + (sem ? '<span class="d6-evo-seg is-sem" style="flex-grow:' + sem + ';"></span>' : '')
+                      + (com ? '<span class="d6-evo-seg is-com" style="flex-grow:' + com + ';"></span>' : '')
                     + '</div>'
-                    + '<div class="d6-col-nota">'
-                      + '<span class="tb-badge ' + badgeNota + '" title="Nota D6 no ano ' + esc(item.ano) + '">' + item.nota_d6 + ' pts</span>'
-                    + '</div>'
+                    + '<span class="d6-evo-ano">' + esc(item.ano) + '</span>'
+                    + '<span class="d6-evo-pct">' + pct + '%</span>'
                   + '</div>';
             }).join('');
 
-            body.innerHTML = '<div class="d6-cols-grid">' + colunasHTML + '</div>';
+            body.innerHTML = '<div class="d6-evo">' + colunas + '</div>';
 
             if (footerEl) {
-                const exibeMetaOCDE = (modo === 'coaut' || modo === 'ambas');
                 footerEl.innerHTML = ''
                     + '<div class="d6-chart-legenda-itens">'
-                      + '<span class="d6-chart-leg-item">'
-                        + '<span class="d6-chart-dot dot-coaut"></span>'
-                        + 'Coautoria Internacional (Peso 60%)'
-                      + '</span>'
-                      + '<span class="d6-chart-leg-item">'
-                        + '<span class="d6-chart-dot dot-veic"></span>'
-                        + 'Periódicos Internacionais (Peso 40%)'
-                      + '</span>'
+                      + '<span class="d6-chart-leg-item"><span class="d6-evo-dot is-com"></span>' + esc(rotulo) + '</span>'
+                      + '<span class="d6-chart-leg-item"><span class="d6-evo-dot is-sem"></span>Demais produções</span>'
                     + '</div>'
-                    + '<div class="d6-chart-leg-meta" style="' + (exibeMetaOCDE ? '' : 'display:none;') + '">'
-                      + '<span class="d6-ocde-dash"></span>'
-                      + '<span>Meta OCDE de Coautoria (50,0%)</span>'
-                    + '</div>';
+                    + (r.semAno ? '<span class="d6-evo-nota">' + fmtN(r.semAno) + (r.semAno === 1 ? ' produção sem ano não aparece' : ' produções sem ano não aparecem') + ' na série</span>' : '');
             }
         }
 
-        function renderCardSintese() {
-            const body = host.querySelector('#d6-sintese-body');
-            const escopoEl = host.querySelector('#d6-sintese-escopo');
-            if (!body) return;
-
-            const recorte = obterConsolidadoRecorte();
-            const serie = obterSerieEvolucaoRecorte();
-            const temaObj = obterTemaObjeto();
-
-            if (escopoEl) {
-                if (estadoD6.iesSelecionada !== 'REDE') {
-                    escopoEl.textContent = estadoD6.iesSelecionada + ' · Acompanhamento Contínuo (2017–2026+)';
-                } else if (temaObj) {
-                    escopoEl.textContent = 'Tema ' + temaObj.numero + ' · ' + (temaObj.ies_participantes || []).length + ' IES participantes';
-                } else {
-                    escopoEl.textContent = 'Toda a Rede GAIA · ' + recorte.itens.length + ' IES';
-                }
-            }
-
-            const nota = recorte.notaConsolidada;
-            const pctCoaut = recorte.pctCoautGeral;
-            const pctVeic = recorte.pctVeicGeral;
-            const progressoMetaPct = Math.min(100, Math.round((pctCoaut / 50.0) * 1000) / 10);
-            const atingiuMeta = pctCoaut >= 50.0;
-
-            let deltaPts = 0;
-            let periodoDelta = '2017–2024';
-            if (serie.length >= 2) {
-                const p0 = serie[0];
-                const pF = serie[serie.length - 1];
-                deltaPts = pF.nota_d6 - p0.nota_d6;
-                periodoDelta = p0.ano + '–' + pF.ano;
-            }
-
-            const deltaNotaTxt = (deltaPts >= 0 ? '+' : '') + deltaPts + ' pts acumulados (' + periodoDelta + ')';
-
-            body.innerHTML = ''
-                + '<div class="d6-sintese-stack">'
-
-                  + '<div class="d6-sintese-bloco d6-sintese-bloco-1">'
-                    + '<div class="d6-sintese-hero">'
-                      + '<div class="d6-sintese-hero-left">'
-                        + '<span class="d6-sintese-lbl">Pontuação da Dimensão</span>'
-                        + '<div class="d6-sintese-score-wrap">'
-                          + '<div class="d6-sintese-score">'
-                            + '<strong>' + nota + '</strong>'
-                            + '<span>/ 100</span>'
-                          + '</div>'
-                          + '<span class="d6-sintese-delta-inline" title="Evolução acumulada na série histórica">'
-                            + esc(deltaNotaTxt)
-                          + '</span>'
-                        + '</div>'
-                      + '</div>'
-                    + '</div>'
-                  + '</div>'
-
-                  + '<div class="d6-sintese-bloco d6-sintese-bloco-2">'
-                    + '<div class="d6-sintese-prog-head">'
-                      + '<div class="d6-sintese-head-text">'
-                        + '<span class="d6-sintese-lbl">Taxa de Coautoria Internacional</span>'
-                        + '<div class="d6-sintese-coaut-val">'
-                          + '<strong>' + pctCoaut.toFixed(1).replace('.', ',') + '%</strong>'
-                        + '</div>'
-                      + '</div>'
-                    + '</div>'
-                    + '<div class="d6-ocde-bar-track" title="' + progressoMetaPct.toFixed(1).replace('.', ',') + '% da Meta de Excelência OCDE (50%)">'
-                      + '<div class="d6-ocde-bar-fill" style="width:' + Math.min(100, progressoMetaPct) + '%;"></div>'
-                    + '</div>'
-                    + '<div class="d6-sintese-prog-foot">'
-                      + '<span>(' + Number(recorte.totalCoaut || 0).toLocaleString('pt-BR') + ' de ' + Number(recorte.totalGeral || 0).toLocaleString('pt-BR') + ' artigos)</span>'
-                      + '<span>' + progressoMetaPct.toFixed(1).replace('.', ',') + '% da Meta OCDE (50%)</span>'
-                    + '</div>'
-                  + '</div>'
-
-                  + '<div class="d6-sintese-bloco d6-sintese-bloco-3">'
-                    + '<div class="d6-sintese-veic-card">'
-                      + '<div class="d6-sintese-veic-esq">'
-                        + '<span class="d6-sintese-lbl">Periódicos Internacionais</span>'
-                        + '<span class="d6-sintese-veic-sub">ISSN estrangeiro · Peso 40%</span>'
-                      + '</div>'
-                      + '<div class="d6-sintese-veic-dir">'
-                        + '<strong>' + pctVeic.toFixed(1).replace('.', ',') + '%</strong>'
-                        + '<span>(' + Number(recorte.totalVeic || 0).toLocaleString('pt-BR') + ' artigos)</span>'
-                      + '</div>'
-                    + '</div>'
-                  + '</div>'
-                + '</div>';
+        // ── Aba "Desempenho por IES" ────────────────────────────────────────
+        function barraIesHTML(qtd, pct, meta) {
+            return '<div class="d6-ies-barra">'
+                + '<span class="d6-ies-trilho" aria-hidden="true">'
+                  + '<span class="d6-ies-fill" style="width:' + Math.min(100, Number(pct || 0)) + '%;"></span>'
+                  + (meta != null ? '<span class="d6-comp-meta" style="left:' + meta + '%;"></span>' : '')
+                + '</span>'
+                + '<span class="d6-ies-val"><strong>' + fmtN(qtd) + '</strong> <small>' + fmtPctD6(pct) + '</small></span>'
+              + '</div>';
         }
 
         function renderAbaDesempenhoIES() {
@@ -2843,11 +2874,8 @@
             if (!pane0) return;
 
             const recorte = obterConsolidadoRecorte();
-            const itens = recorte.itens || [];
-
-            if (tabCount0) {
-                tabCount0.textContent = itens.length + ' IES';
-            }
+            const itens = (recorte.itens || []).slice().sort((a, b) => Number(b.nota_base || 0) - Number(a.nota_base || 0));
+            if (tabCount0) tabCount0.textContent = itens.length + ' IES';
 
             if (!itens.length) {
                 pane0.innerHTML = '<p class="cgt-sem-registro">Nenhuma instituição encontrada para o filtro selecionado.</p>';
@@ -2855,66 +2883,63 @@
             }
 
             const linhasHtml = itens.map(item => {
-                const pctCoaut = Number(item.pct_coautoria || 0);
-                const pctVeic = Number(item.pct_veiculo || 0);
-                const badgeNota = item.nota_base >= 90 ? 'tb-ok' : item.nota_base >= 75 ? 'tb-alerta' : 'tb-danger';
                 const isSel = estadoD6.iesSelecionada === item.ies;
-
-                return '<tr class="d6-ies-row' + (isSel ? ' is-selected' : '') + '" data-row-ies="' + esc(item.ies) + '" style="cursor:pointer;" title="Clique para focar em ' + esc(item.ies) + '">'
-                    + '<td style="text-align:left;">'
-                      + '<strong>' + esc(item.ies) + '</strong>'
-                      + (item.papel ? '<span class="dm-papel" style="margin-left:8px;font-size:11px;padding:2px 6px;border-radius:4px;background:var(--color-bg-alt,#f1f5f9);">' + esc(item.papel) + '</span>' : '')
-                      + '<div style="font-size:11.5px;color:var(--color-text-muted,#64748b);margin-top:2px;">' + esc(item.nome) + '</div>'
-                    + '</td>'
-                    + '<td style="text-align:center;font-weight:600;">' + Number(item.total || 0).toLocaleString('pt-BR') + '</td>'
-                    + '<td style="text-align:center;">'
-                      + '<strong style="font-weight:600;">' + Number(item.coautoria_int || 0).toLocaleString('pt-BR') + '</strong>'
-                      + ' <span style="font-size:11.5px;color:var(--color-text-muted,#64748b);">('
-                      + pctCoaut.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%)</span>'
-                    + '</td>'
-                    + '<td style="text-align:center;">'
-                      + '<strong style="font-weight:600;">' + Number(item.veiculo_int || 0).toLocaleString('pt-BR') + '</strong>'
-                      + ' <span style="font-size:11.5px;color:var(--color-text-muted,#64748b);">('
-                      + pctVeic.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%)</span>'
-                    + '</td>'
-                    + '<td style="text-align:center;"><span class="tb-badge ' + badgeNota + '" style="font-size:13px;font-weight:700;padding:3px 12px;">' + item.nota_base + '</span></td>'
+                const cota = Number(item.destaques_cota || 3);
+                const dest = Number(item.destaques || 0);
+                const classeDest = dest > cota ? ' is-acima' : (dest === 0 ? ' is-zero' : '');
+                const semEv = Number(item.sem_evidencia || 0);
+                return '<tr class="d6-ies-row' + (isSel ? ' is-selected' : '') + '" data-row-ies="' + esc(item.ies) + '" tabindex="0" title="Clique para focar em ' + esc(item.ies) + '">'
+                    + '<td class="d6-ies-nome"><strong>' + esc(item.ies) + '</strong>'
+                      + (item.papel ? ' <span class="d6-ies-papel">' + esc(item.papel) + '</span>' : '')
+                      + '<div class="d6-ies-sub">' + esc(item.nome || '') + '</div></td>'
+                    + '<td class="tb-num">' + fmtN(item.total) + '</td>'
+                    + '<td>' + barraIesHTML(item.coautoria_int, item.pct_coautoria, 50) + '</td>'
+                    + '<td>' + barraIesHTML(item.veiculo_int, item.pct_veiculo, null) + '</td>'
+                    + '<td class="tb-num' + (semEv ? ' d6-alerta-txt' : ' d6-muted') + '">' + fmtN(semEv) + '</td>'
+                    + '<td class="tb-num"><span class="d6-dest' + classeDest + '">' + dest + '/' + cota + '</span></td>'
+                    + '<td class="tb-num d6-nota-cel" title="Coautoria ' + fmtDec(item.pts_coautoria) + ' + veículo ' + fmtDec(item.pts_veiculo) + ' pts">'
+                      + '<strong>' + fmtN(item.nota_base) + '</strong></td>'
                   + '</tr>';
             }).join('');
 
-            const totalAll = itens.reduce((s, i) => s + Number(i.total || 0), 0);
-            const coautAll = itens.reduce((s, i) => s + Number(i.coautoria_int || 0), 0);
-            const veicAll = itens.reduce((s, i) => s + Number(i.veiculo_int || 0), 0);
-            const pctCoautAll = totalAll > 0 ? (coautAll / totalAll) * 100 : 0;
-            const pctVeicAll = totalAll > 0 ? (veicAll / totalAll) * 100 : 0;
-            const mediaNotaAll = itens.length
-                ? Math.round(itens.reduce((s, i) => s + Number(i.nota_base || 0), 0) / itens.length)
-                : 0;
+            const cons = estadoD6.dadosConsolidado || {};
+            const tot = calcNotaD6(
+                itens.reduce((s, i) => s + Number(i.total || 0), 0),
+                itens.reduce((s, i) => s + Number(i.coautoria_int || 0), 0),
+                itens.reduce((s, i) => s + Number(i.veiculo_int || 0), 0));
+            const somaK = (k) => itens.reduce((s, i) => s + Number(i[k] || 0), 0);
 
             pane0.innerHTML = ''
-                + '<div class="tb-wrap"><table class="tb-tabela">'
+                + '<div class="tb-wrap"><table class="tb-tabela d6-ies-tabela">'
                   + '<thead><tr>'
                     + '<th style="text-align:left;">Instituição (IES)</th>'
-                    + '<th style="text-align:center;">Total de Artigos</th>'
-                    + '<th style="text-align:center;">Coautoria Internacional (Qtd e %)</th>'
-                    + '<th style="text-align:center;">Periódico Internacional (Qtd e %)</th>'
-                    + '<th style="text-align:center;">Nota Base D6</th>'
+                    + '<th class="tb-num">Produções</th>'
+                    + '<th>Coautoria internacional <small>(meta 50%)</small></th>'
+                    + '<th>Veículo internacional</th>'
+                    + '<th class="tb-num" title="Sem veículo nem coautoria internacional">Sem evidência</th>'
+                    + '<th class="tb-num" title="Cota de 3 destaques de impacto por IES">Destaques</th>'
+                    + '<th class="tb-num">Nota D6</th>'
                   + '</tr></thead>'
                   + '<tbody>' + linhasHtml + '</tbody>'
-                  + '<tfoot><tr style="font-weight:700;background:var(--color-bg-alt,#f8fafc);border-top:2px solid var(--color-border,#cbd5e1);">'
-                    + '<td style="text-align:left;">Total Consolidado (' + itens.length + ' IES)</td>'
-                    + '<td style="text-align:center;">' + totalAll.toLocaleString('pt-BR') + '</td>'
-                    + '<td style="text-align:center;">' + coautAll.toLocaleString('pt-BR') + ' <span style="font-size:11.5px;color:var(--color-text-muted,#64748b);font-weight:normal;">(' + pctCoautAll.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%)</span></td>'
-                    + '<td style="text-align:center;">' + veicAll.toLocaleString('pt-BR') + ' <span style="font-size:11.5px;color:var(--color-text-muted,#64748b);font-weight:normal;">(' + pctVeicAll.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%)</span></td>'
-                    + '<td style="text-align:center;"><span class="tb-badge tb-ok" style="font-size:13px;padding:3px 12px;">' + mediaNotaAll + '</span></td>'
+                  + '<tfoot><tr class="d6-ies-total">'
+                    + '<td style="text-align:left;">Rede (' + itens.length + ' IES)</td>'
+                    + '<td class="tb-num">' + fmtN(somaK('total')) + '</td>'
+                    + '<td>' + barraIesHTML(somaK('coautoria_int'), tot.pctCoaut, 50) + '</td>'
+                    + '<td>' + barraIesHTML(somaK('veiculo_int'), tot.pctVeic, null) + '</td>'
+                    + '<td class="tb-num">' + fmtN(somaK('sem_evidencia')) + '</td>'
+                    + '<td class="tb-num">' + fmtN(somaK('destaques')) + '/' + fmtN(cons.cota_destaques || itens.length * 3) + '</td>'
+                    + '<td class="tb-num d6-nota-cel"><strong>' + tot.nota + '</strong></td>'
                   + '</tr></tfoot>'
                 + '</table></div>';
 
             pane0.querySelectorAll('[data-row-ies]').forEach(tr => {
-                tr.addEventListener('click', () => {
+                const focar = () => {
                     const sigla = tr.getAttribute('data-row-ies');
                     estadoD6.iesSelecionada = (estadoD6.iesSelecionada === sigla) ? 'REDE' : sigla;
                     atualizarTudoD6(true);
-                });
+                };
+                tr.addEventListener('click', focar);
+                tr.addEventListener('keydown', ev => { if (ev.key === 'Enter') focar(); });
             });
         }
 
@@ -3051,9 +3076,13 @@
                 });
             }
             renderBarraTopo();
+            renderNotaD6();
+            renderSituacaoD6();
             renderGraficoEvolucao();
-            renderCardSintese();
             renderAbaDesempenhoIES();
+            document.dispatchEvent(new CustomEvent('cgt:d6-recorte', {
+                detail: { ies: estadoD6.iesSelecionada, iesTema: obterIESParticipantesAtivas() },
+            }));
             if (sincronizarArtigos && typeof estadoD6.recarregarArtigos === 'function') {
                 estadoD6.recarregarArtigos();
             }
@@ -3215,28 +3244,37 @@
             return;
         }
 
+        const nomePais = (cod) => {
+            const c = String(cod || '').trim();
+            if (!/^[A-Za-z]{2}$/.test(c)) return c;
+            try { return new Intl.DisplayNames(['pt-BR'], { type: 'region' }).of(c.toUpperCase()) || c; } catch (e) { return c; }
+        };
+        const vazioCel = '<span class="d6-muted">—</span>';
+
         const linhasHtml = artigos.map(a => {
+            const titulo = '<span class="d6-art-titulo" title="' + esc(a.titulo) + '">' + esc(a.titulo) + '</span>';
             const linkTitulo = a.link
-                ? '<a href="' + esc(a.link) + '" target="_blank" rel="noopener noreferrer" style="color:var(--color-primary,#16a34a);text-decoration:none;font-weight:600;">'
-                  + esc(a.titulo)
-                  + ' <i class="fi fi-rr-arrow-up-right" style="font-size:10px;vertical-align:middle;"></i></a>'
-                : '<strong>' + esc(a.titulo) + '</strong>';
+                ? '<a class="d6-art-link" href="' + esc(a.link) + '" target="_blank" rel="noopener noreferrer">' + titulo
+                  + ' <i class="fi fi-rr-arrow-up-right" aria-hidden="true"></i><span class="sr-only">(abre em nova aba)</span></a>'
+                : titulo;
 
-            const badgeCoaut = a.coautoria_internacional
-                ? '<span style="color:#15803d;font-weight:600;font-size:12.5px;">Sim</span>'
-                : '<span style="color:var(--color-text-muted,#94a3b8);font-size:13px;">—</span>';
+            const paisesCo = (a.paises_coautores || []).map(nomePais);
+            const celCoaut = a.coautoria_internacional
+                ? '<span class="d6-evid-sim">Sim</span>' + (paisesCo.length ? '<small class="d6-evid-pais">' + esc(paisesCo.join(', ')) + '</small>' : '')
+                : vazioCel;
+            const celVeic = a.veiculo_internacional
+                ? '<span class="d6-evid-sim">Sim</span>' + (a.pais_veiculo ? '<small class="d6-evid-pais">' + esc(nomePais(a.pais_veiculo)) + '</small>' : '')
+                : (a.pais_veiculo ? '<small class="d6-evid-pais">' + esc(nomePais(a.pais_veiculo)) + '</small>' : vazioCel);
+            const semEvid = !a.coautoria_internacional && !a.veiculo_internacional;
 
-            const badgeVeic = a.veiculo_internacional
-                ? '<span style="color:#15803d;font-weight:600;font-size:12.5px;">Sim</span>'
-                : '<span style="color:var(--color-text-muted,#94a3b8);font-size:13px;">—</span>';
-
-            return '<tr>'
-                + '<td style="max-width:380px;">' + linkTitulo + '</td>'
-                + '<td style="font-size:12.5px;color:var(--color-text-muted);">' + esc(a.veiculo) + '</td>'
-                + '<td><span class="dm-papel" style="font-size:11.5px;padding:2px 6px;border-radius:4px;background:var(--color-bg-alt,#f1f5f9);font-weight:600;">' + esc(a.ies) + '</span></td>'
-                + '<td class="tb-num" style="font-size:12.5px;">' + esc(a.ano) + '</td>'
-                + '<td style="text-align:center;">' + badgeCoaut + '</td>'
-                + '<td style="text-align:center;">' + badgeVeic + '</td>'
+            return '<tr' + (semEvid ? ' class="d6-art-sem-evid"' : '') + '>'
+                + '<td class="d6-art-col-titulo">' + linkTitulo
+                  + (semEvid ? '<span class="d6-art-flag">Sem evidência de internacionalização</span>' : '') + '</td>'
+                + '<td class="d6-art-col-veic">' + esc(a.veiculo) + '</td>'
+                + '<td><span class="d6-ies-papel">' + esc(a.ies) + '</span></td>'
+                + '<td class="tb-num">' + esc(a.ano) + '</td>'
+                + '<td class="d6-art-col-evid">' + celCoaut + '</td>'
+                + '<td class="d6-art-col-evid">' + celVeic + '</td>'
                 + '</tr>';
         }).join('');
 
@@ -3247,8 +3285,8 @@
                 + '<th>Veículo / Periódico</th>'
                 + '<th>IES</th>'
                 + '<th class="tb-num">Ano</th>'
-                + '<th style="text-align:center;">Coautoria Int.</th>'
-                + '<th style="text-align:center;">Veículo Int.</th>'
+                + '<th>Coautoria int.</th>'
+                + '<th>Veículo int.</th>'
               + '</tr></thead>'
               + '<tbody>' + linhasHtml + '</tbody>'
             + '</table></div>'
@@ -3276,6 +3314,7 @@
             renderBlocoProducaoCientifica(host);
             return;
         }
+        const contagensBlocos = [];
         DIM.blocos.forEach((b, i) => {
             const div = document.createElement('section');
             div.className = 'dm-bloco';
@@ -3289,6 +3328,7 @@
             const totalOrigBloco = ovBloco && typeof ovBloco.totalOriginal === 'number'
                 ? ovBloco.totalOriginal
                 : (usaOverride && typeof override.totalOriginal === 'number' ? override.totalOriginal : undefined);
+            contagensBlocos[i] = docsBloco.length;
             const cfg = Object.assign({}, b, {
                 docs: docsBloco,
                 totalOriginal: totalOrigBloco,
@@ -3300,9 +3340,10 @@
                 vazioSilencioso: !!silencioso,
             });
             if (DIM.slug === 'cooperacao') {
+                // Abas unificadas (montarAbasCooperacao) substituem o acordeão.
                 cfg.menuContexto = true;
-                cfg.colapsavel = true;
-                cfg.colapsadoPadrao = true;
+                cfg.colapsavel = false;
+                cfg.sempreBusca = true;
                 cfg.abrirModal = (doc, cadCfg) => abrirModalCadastroConvenio(doc, cadCfg, b);
                 cfg.visualizarDetalhes = (doc) => abrirModalDetalhesConvenio(doc, b);
                 cfg.excluirRegistro = (doc) => excluirConvenio(doc, b);
@@ -3340,6 +3381,60 @@
             if (b.formato === 'texto') window.CGT_TABELA.renderTexto(div, cfg);
             else window.CGT_TABELA.render(div, cfg);
         });
+        if (DIM.slug === 'cooperacao') montarAbasCooperacao(contagensBlocos);
+    }
+
+    // ── Cooperação: abas unificadas no lugar dos acordeões ──────────────────
+    const ROTULOS_ABAS_COOP = {
+        convenios: 'Acordos e convênios',
+        bancas_internacionais: 'Bancas internacionais',
+        projetos_cooperacao: 'Projetos de cooperação',
+        redes_internacionais: 'Redes e consórcios',
+        visibilidade_internacional: 'Eventos e visibilidade',
+    };
+    let abaCoopAtiva = 0;
+
+    function aplicarAbaCooperacao(idx) {
+        abaCoopAtiva = idx;
+        const nav = document.getElementById('coop-tabs-nav');
+        if (nav) {
+            nav.querySelectorAll('[data-coop-aba]').forEach(btn => {
+                const ativo = Number(btn.getAttribute('data-coop-aba')) === idx;
+                btn.classList.toggle('active', ativo);
+                btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
+                btn.tabIndex = ativo ? 0 : -1;
+            });
+        }
+        document.querySelectorAll('#dm-blocos > .dm-bloco').forEach((sec, i) => {
+            sec.classList.toggle('ioc-bloco-ativo', i === idx);
+            sec.setAttribute('role', 'tabpanel');
+            sec.setAttribute('aria-labelledby', 'coop-aba-' + i);
+        });
+    }
+
+    function montarAbasCooperacao(contagens) {
+        const nav = document.getElementById('coop-tabs-nav');
+        if (!nav) return;
+        if (abaCoopAtiva >= DIM.blocos.length) abaCoopAtiva = 0;
+        nav.innerHTML = DIM.blocos.map((b, i) =>
+            '<button type="button" class="ioc-tab-btn" role="tab" id="coop-aba-' + i + '"'
+            + ' aria-controls="bloco-' + i + '" data-coop-aba="' + i + '">'
+            + esc(ROTULOS_ABAS_COOP[b.colecao] || b.titulo || b.colecao)
+            + ' <span class="ioc-tab-count">' + Number(contagens[i] || 0).toLocaleString('pt-BR') + '</span>'
+            + '</button>'
+        ).join('');
+        const botoes = Array.from(nav.querySelectorAll('[data-coop-aba]'));
+        botoes.forEach((btn, i) => {
+            btn.addEventListener('click', () => aplicarAbaCooperacao(i));
+            btn.addEventListener('keydown', ev => {
+                if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+                ev.preventDefault();
+                const prox = (i + (ev.key === 'ArrowRight' ? 1 : -1) + botoes.length) % botoes.length;
+                aplicarAbaCooperacao(prox);
+                botoes[prox].focus();
+            });
+        });
+        aplicarAbaCooperacao(abaCoopAtiva);
     }
 
     const DM_SEM_DADOS_CSS = ''

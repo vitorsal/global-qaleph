@@ -112,9 +112,10 @@ class DiagnosticoMobilidadeBase(BaseModel):
     instituicao_id: str = Field(
         ..., description="Sigla da IES associada ou coordenadora participante"
     )
-    continente: str = Field(
-        ...,
-        description="Continente de destino/origem: AFRICA, AMERICA_NORTE, AMERICA_LATINA_CARIBE, ASIA, EUROPA, OCEANIA",
+    continente: str | None = Field(
+        None,
+        description="Continente de destino/origem (derivado de `pais` quando informado): "
+        "AFRICA, AMERICA_NORTE, AMERICA_LATINA_CARIBE, ASIA, EUROPA, OCEANIA",
     )
     tipo_fluxo: str = Field(
         ..., description="Sentido da mobilidade: 'IN' (entrada) ou 'OUT' (saída)"
@@ -135,16 +136,30 @@ class DiagnosticoMobilidadeBase(BaseModel):
     )
     com_acordo: bool | None = Field(None, description="Mobilidade vinculada a acordo formal")
     is_brics: bool | None = Field(None, description="Indica se o país pertence ao BRICS")
-    formato: str | None = Field("presencial", description="presencial, virtual ou hibrido")
+    formato: str | None = Field(
+        None, description="presencial, virtual ou hibrido (None = não informado)"
+    )
     mantenedora: str | None = Field(None, description="Mantenedora da instituição")
     pais: str | None = Field(
         None, description="País de destino/origem para derivação de BRICS/continente"
     )
     arquivo_id: UUID | None = None
 
+    @field_validator("formato")
+    @classmethod
+    def validar_formato(cls, v: str | None) -> str | None:
+        if v is None or not str(v).strip():
+            return None
+        f = str(v).strip().lower().replace("í", "i")
+        if f not in ("presencial", "virtual", "hibrido"):
+            raise ValueError("Formato inválido. Use presencial, virtual ou hibrido.")
+        return f
+
     @field_validator("continente")
     @classmethod
-    def normalizar_continente(cls, v: str) -> str:
+    def normalizar_continente(cls, v: str | None) -> str | None:
+        if v is None or not str(v).strip():
+            return None
         s = v.strip().upper()
         if s == "AMERICA_SUL":
             return "AMERICA_LATINA_CARIBE"
@@ -180,6 +195,8 @@ class DiagnosticoMobilidadeBase(BaseModel):
             self.is_brics = is_pais_brics(self.pais)
         elif self.is_brics is None:
             self.is_brics = False
+        if not self.continente:
+            raise ValueError("Informe o país (o continente é derivado dele) ou o continente.")
         return self
 
 
@@ -202,7 +219,14 @@ class DiagnosticoMobilidadeUpdate(BaseModel):
     categoria_beneficiario: str | None = None
     agencia_fomento: str | None = None
     com_acordo: bool | None = None
+    pais: str | None = None
+    formato: str | None = None
     arquivo_id: UUID | None = None
+
+    @field_validator("formato")
+    @classmethod
+    def validar_formato_upd(cls, v: str | None) -> str | None:
+        return DiagnosticoMobilidadeBase.validar_formato(v)
 
     @field_validator("continente")
     @classmethod

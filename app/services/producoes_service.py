@@ -260,20 +260,56 @@ def invalidar_cache_producoes(rede_id: str | None = None):
 
 
 # Expressões SQL sobre `producoes_intelectuais` (alias p) usadas nos agregados.
+# Coautoria estrangeira comprovada: nomes informados ou ao menos um país ≠ BR.
 _SQL_COAUT = (
-    "(COALESCE(cardinality(p.paises_coautores), 0) > 0 "
-    "OR NULLIF(TRIM(COALESCE(p.coautores_estrangeiros, '')), '') IS NOT NULL)"
+    "(NULLIF(TRIM(COALESCE(p.coautores_estrangeiros, '')), '') IS NOT NULL "
+    "OR (p.paises_coautores IS NOT NULL AND NOT (p.paises_coautores <@ ARRAY['BR']::varchar[])))"
 )
 _SQL_VEIC = "COALESCE(p.is_veiculo_internacional, false)"
+_SQL_SEM_EVID = f"(NOT {_SQL_VEIC} AND NOT {_SQL_COAUT})"
+
+PESO_VEICULO = 40.0
+PESO_COAUTORIA = 60.0
+META_OCDE_COAUTORIA = 0.50
+
+
+def calcular_nota_d6(total: int, coaut: int, veic: int) -> dict:
+    """Nota D6 (0–100) = veículo internacional (até 40) + coautoria normalizada pela meta OCDE (até 60).
+
+    A coautoria atinge os 60 pontos ao chegar à meta de 50%; acima disso o componente não cresce.
+    """
+    if not total or total <= 0:
+        return {
+            "pct_coautoria": 0.0,
+            "pct_veiculo": 0.0,
+            "pts_coautoria": 0.0,
+            "pts_veiculo": 0.0,
+            "nota": 0,
+        }
+    taxa_c = coaut / total
+    taxa_v = veic / total
+    pts_c = min(PESO_COAUTORIA, (taxa_c / META_OCDE_COAUTORIA) * PESO_COAUTORIA)
+    pts_v = taxa_v * PESO_VEICULO
+    return {
+        "pct_coautoria": round(taxa_c * 100.0, 1),
+        "pct_veiculo": round(taxa_v * 100.0, 1),
+        "pts_coautoria": round(pts_c, 1),
+        "pts_veiculo": round(pts_v, 1),
+        "nota": int(round(min(100.0, pts_c + pts_v))),
+    }
+
+
 _SQL_TIPO = "LOWER(COALESCE(NULLIF(TRIM(p.subtipo), ''), 'artigo'))"
 
 
 def _filtros_producoes(
-    rede_id: str, ies_n: str | None, tema_n: str | None, ano: Any, desde_2017: bool = False
+    rede_id: str, ies_n: str | None, tema_n: str | None, ano: Any, desde_2017: bool | str = False
 ) -> tuple[str, dict[str, Any]]:
     conds = ["p.rede_id = :r"]
     params: dict[str, Any] = {"r": rede_id}
-    if desde_2017:
+    if desde_2017 == "com_sem_ano":
+        conds.append("(p.ano IS NULL OR p.ano >= 2017)")
+    elif desde_2017:
         conds.append("p.ano >= 2017")
     if ies_n:
         conds.append("LOWER(TRIM(COALESCE(p.instituicao_id, ''))) = :ies")
@@ -378,7 +414,8 @@ def obter_consolidado_diagnostico(
         if agora - t < CACHE_TTL_SEGUNDOS:
             return cache_res
 
-    p_where, params = _filtros_producoes(rede_id, ies_n, tema_n, ano, desde_2017=True)
+    # Produções sem ano continuam na amostra (aparecem como pendência "sem ano").
+    p_where, params = _filtros_producoes(rede_id, ies_n, tema_n, ano, desde_2017="com_sem_ano")
     d_where = "d.rede_id = :r" + (" AND LOWER(TRIM(d.ies)) = :ies" if ies_n else "")
     query = text(f"""
         SELECT
@@ -388,14 +425,23 @@ def obter_consolidado_diagnostico(
             COALESCE(agg.total, 0) as total,
             COALESCE(agg.coautoria_int, 0) as coautoria_int,
             COALESCE(agg.veiculo_int, 0) as veiculo_int,
-            COALESCE(d.base[6], 0)::int as nota_base
+            COALESCE(agg.destaques, 0) as destaques,
+            COALESCE(agg.sem_evidencia, 0) as sem_evidencia,
+            COALESCE(agg.sem_ano, 0) as sem_ano,
+            COALESCE(agg.execucao, 0) as execucao,
+            COALESCE(agg.execucao_credito, 0) as execucao_credito
         FROM diagnostico_ies d
         LEFT JOIN (
             SELECT
                 p.instituicao_id as ies,
                 COUNT(*) as total,
                 COUNT(*) FILTER (WHERE {_SQL_COAUT}) as coautoria_int,
-                COUNT(*) FILTER (WHERE {_SQL_VEIC}) as veiculo_int
+                COUNT(*) FILTER (WHERE {_SQL_VEIC}) as veiculo_int,
+                COUNT(*) FILTER (WHERE p.is_destaque_impacto) as destaques,
+                COUNT(*) FILTER (WHERE {_SQL_SEM_EVID}) as sem_evidencia,
+                COUNT(*) FILTER (WHERE p.ano IS NULL) as sem_ano,
+                COUNT(*) FILTER (WHERE p.fase_projeto = 'EXECUCAO_VIGENCIA') as execucao,
+                COUNT(*) FILTER (WHERE p.fase_projeto = 'EXECUCAO_VIGENCIA' AND p.possui_credito_capes) as execucao_credito
             FROM producoes_intelectuais p
             WHERE {p_where}
             GROUP BY p.instituicao_id
@@ -406,47 +452,62 @@ def obter_consolidado_diagnostico(
 
     rows = db.execute(query, params).fetchall()
 
-    total_geral = 0
-    total_coautoria = 0
-    total_veiculo = 0
+    somas = dict.fromkeys(
+        (
+            "total",
+            "coautoria_int",
+            "veiculo_int",
+            "destaques",
+            "sem_evidencia",
+            "sem_ano",
+            "execucao",
+            "execucao_credito",
+        ),
+        0,
+    )
     itens = []
 
     for r in rows:
-        tot = int(r.total)
-        coaut = int(r.coautoria_int)
-        veic = int(r.veiculo_int)
-        total_geral += tot
-        total_coautoria += coaut
-        total_veiculo += veic
-
-        pct_coaut = round((coaut / tot * 100.0), 1) if tot > 0 else 0.0
-        pct_veic = round((veic / tot * 100.0), 1) if tot > 0 else 0.0
-
+        linha = {k: int(getattr(r, k)) for k in somas}
+        for k, v in linha.items():
+            somas[k] += v
+        nota = calcular_nota_d6(linha["total"], linha["coautoria_int"], linha["veiculo_int"])
         itens.append(
             {
                 "ies": r.ies,
                 "nome": r.nome,
                 "papel": r.papel,
-                "total": tot,
-                "coautoria_int": coaut,
-                "pct_coautoria": pct_coaut,
-                "veiculo_int": veic,
-                "pct_veiculo": pct_veic,
-                "nota_base": int(r.nota_base),
+                **linha,
+                "pct_coautoria": nota["pct_coautoria"],
+                "pct_veiculo": nota["pct_veiculo"],
+                "pts_coautoria": nota["pts_coautoria"],
+                "pts_veiculo": nota["pts_veiculo"],
+                "nota_base": nota["nota"],
+                "destaques_cota": 3,
             }
         )
 
-    pct_coaut_geral = round((total_coautoria / total_geral * 100.0), 1) if total_geral > 0 else 0.0
-    pct_veic_geral = round((total_veiculo / total_geral * 100.0), 1) if total_geral > 0 else 0.0
-
+    nota_rede = calcular_nota_d6(somas["total"], somas["coautoria_int"], somas["veiculo_int"])
     resultado = {
         "rede_id": rede_id,
         "periodo": "2017 a 2026+",
-        "total_geral": total_geral,
-        "total_coautoria": total_coautoria,
-        "pct_coautoria_geral": pct_coaut_geral,
-        "total_veiculo": total_veiculo,
-        "pct_veiculo_geral": pct_veic_geral,
+        "total_geral": somas["total"],
+        "total_coautoria": somas["coautoria_int"],
+        "pct_coautoria_geral": nota_rede["pct_coautoria"],
+        "total_veiculo": somas["veiculo_int"],
+        "pct_veiculo_geral": nota_rede["pct_veiculo"],
+        "pts_coautoria": nota_rede["pts_coautoria"],
+        "pts_veiculo": nota_rede["pts_veiculo"],
+        "nota_rede": nota_rede["nota"],
+        "peso_coautoria": PESO_COAUTORIA,
+        "peso_veiculo": PESO_VEICULO,
+        "meta_coautoria_pct": META_OCDE_COAUTORIA * 100,
+        "total_destaques": somas["destaques"],
+        "cota_destaques": 3 * len(itens),
+        "total_sem_evidencia": somas["sem_evidencia"],
+        "total_sem_ano": somas["sem_ano"],
+        "total_execucao": somas["execucao"],
+        "execucao_com_credito": somas["execucao_credito"],
         "itens": itens,
     }
     _CACHE_CONSOLIDADO[rede_id] = (agora, resultado)
@@ -509,6 +570,8 @@ def listar_artigos_scopus(
             p.ano::text as ano,
             {_SQL_COAUT} as coautoria_internacional,
             {_SQL_VEIC} as veiculo_internacional,
+            p.pais_veiculo as pais_veiculo,
+            p.paises_coautores as paises_coautores,
             p.doi as doi,
             NULL::text as link
         FROM producoes_intelectuais p
@@ -529,6 +592,10 @@ def listar_artigos_scopus(
             "ano": r.ano or "—",
             "coautoria_internacional": r.coautoria_internacional,
             "veiculo_internacional": r.veiculo_internacional,
+            "pais_veiculo": r.pais_veiculo,
+            "paises_coautores": sorted(
+                {str(x).upper() for x in (r.paises_coautores or []) if str(x).upper() != "BR"}
+            ),
             "doi": r.doi,
             "link": r.link or (f"https://doi.org/{r.doi}" if r.doi else None),
         }
@@ -578,12 +645,8 @@ def obter_evolucao_anual(
     rows = db.execute(query, params).fetchall()
 
     def calc_nota(total, coaut, veic):
-        if total <= 0:
-            return 0.0, 0.0, 0
-        taxa_v = veic / total
-        taxa_c = coaut / total
-        nota = min(100, round((taxa_v * 40.0) + ((taxa_c / 0.50) * 60.0)))
-        return round(taxa_c * 100.0, 1), round(taxa_v * 100.0, 1), nota
+        n = calcular_nota_d6(total, coaut, veic)
+        return n["pct_coautoria"], n["pct_veiculo"], n["nota"]
 
     totais_ano: dict[str, dict] = {}
     por_ies: dict[str, dict[str, dict]] = {}

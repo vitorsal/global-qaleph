@@ -235,6 +235,9 @@ class ProducaoIntelectualCreate(ProducaoIntelectualBase):
             and self.tipo_manual is not None
             and not self.is_veiculo_internacional
             and not (self.coautores_estrangeiros and self.coautores_estrangeiros.strip())
+            and not any(
+                str(pc).strip().upper() not in ("", "BR") for pc in (self.paises_coautores or [])
+            )
         ):
             raise ValueError(
                 "Produção da amostra D6 exige veículo internacional ou coautoria com pesquisador estrangeiro (Anexo III D6)."
@@ -308,6 +311,14 @@ class ItemConsolidadoDiagnostico(BaseModel):
     veiculo_int: int
     pct_veiculo: float
     nota_base: int
+    pts_coautoria: float = 0.0
+    pts_veiculo: float = 0.0
+    destaques: int = 0
+    destaques_cota: int = 3
+    sem_evidencia: int = 0
+    sem_ano: int = 0
+    execucao: int = 0
+    execucao_credito: int = 0
 
 
 class ConsolidadoDiagnosticoResponse(BaseModel):
@@ -318,6 +329,18 @@ class ConsolidadoDiagnosticoResponse(BaseModel):
     pct_coautoria_geral: float
     total_veiculo: int
     pct_veiculo_geral: float
+    pts_coautoria: float = 0.0
+    pts_veiculo: float = 0.0
+    nota_rede: int = 0
+    peso_coautoria: float = 60.0
+    peso_veiculo: float = 40.0
+    meta_coautoria_pct: float = 50.0
+    total_destaques: int = 0
+    cota_destaques: int = 0
+    total_sem_evidencia: int = 0
+    total_sem_ano: int = 0
+    total_execucao: int = 0
+    execucao_com_credito: int = 0
     itens: list[ItemConsolidadoDiagnostico]
 
 
@@ -329,6 +352,8 @@ class ArtigoCientificoItem(BaseModel):
     ano: str
     coautoria_internacional: bool
     veiculo_internacional: bool
+    pais_veiculo: str | None = None
+    paises_coautores: list[str] = []
     doi: str | None = None
     link: str | None = None
 

@@ -53,16 +53,26 @@
                 <label for="sna-filtro-tipo">Tipo de Parceiro</label>
                 <select id="sna-filtro-tipo" class="cv-select">
                     <option value="">Todos os Tipos de Ator</option>
+                    <option value="SOCIEDADE_CIVIL">Sociedade Civil Organizada</option>
                     <option value="GOVERNO">Governo & Órgãos Públicos</option>
                     <option value="EMPRESA">Empresas & Setor Produtivo</option>
-                    <option value="SOCIEDADE_CIVIL">Sociedade Civil Organizada</option>
+                    <option value="TERCEIRO_SETOR">Terceiro Setor & Fundações</option>
                     <option value="POLO_INOVACAO">Polos de Inovação & Parques</option>
+                    <option value="INSTITUICAO_CULTURAL">Instituições Culturais</option>
                 </select>
             </div>
             <div class="cv-filtro-grupo sna-filtro-tema-grupo">
                 <label for="sna-filtro-tema">Tema Estratégico</label>
                 <select id="sna-filtro-tema" class="cv-select">
                     <option value="">Todos os Temas Estratégicos (0)</option>
+                </select>
+            </div>
+            <div class="cv-filtro-grupo">
+                <label for="sna-filtro-alcance">Alcance</label>
+                <select id="sna-filtro-alcance" class="cv-select">
+                    <option value="">Nacional e internacional</option>
+                    <option value="internacional">Somente internacionais</option>
+                    <option value="nacional">Somente nacionais</option>
                 </select>
             </div>
             <div class="cv-filtros-acoes">
@@ -74,14 +84,22 @@
         </div>
     </div>
 
+    <section class="sna-sintese" id="sna-sintese" aria-label="Síntese e pendências da dimensão">
+        <div class="sna-sintese-texto" id="sna-sintese-texto" aria-live="polite">
+            <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando síntese…</div>
+        </div>
+        <div class="sna-pendencias" id="sna-pendencias"></div>
+    </section>
+
     <div class="cv-row-2col ioc-row-2col">
 
-        <section class="tl-secao tl-card coop-card ioc-card sna-tipo-ator-card" aria-labelledby="tit-tipo-ator">
+        <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-tipo-ator">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 id="tit-tipo-ator">Distribuição por Tipo de Ator Não Acadêmico</h3>
+                    <h3 id="tit-tipo-ator">Parcerias por tipo de ator</h3>
+                    <p class="sna-card-sub">Anexo I, def. 40 · clique numa barra para filtrar</p>
                 </div>
-                <span class="tb-badge tb-neutro" id="sna-badge-tipo-ator">4 categorias ativas</span>
+                <span class="tb-badge tb-neutro" id="sna-badge-tipo-ator">—</span>
             </header>
             <div class="ioc-card-body" id="sna-chart-tipo-ator">
                 <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando perfil dos atores…</div>
@@ -91,39 +109,42 @@
         <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-parcerias-temas">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 id="tit-parcerias-temas">Parcerias Intersetoriais por Tema Estratégico</h3>
+                    <h3 id="tit-parcerias-temas">Parcerias por IES e tema estratégico</h3>
+                    <p class="sna-card-sub">Clique numa célula para filtrar IES e tema</p>
                 </div>
-                <span class="tb-badge tb-neutro" id="sna-badge-temas">0 de 0 temas mobilizados</span>
+                <span class="tb-badge tb-neutro" id="sna-badge-temas">—</span>
             </header>
             <div class="ioc-card-body" id="sna-chart-temas">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando distribuição por tema…</div>
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando matriz IES × tema…</div>
             </div>
         </section>
     </div>
 
     <div class="cv-row-2col ioc-row-2col">
 
-        <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-transferencia-extensao">
+        <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-alcance">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 id="tit-transferencia-extensao">Painel de Transferência de Tecnologia e Extensão</h3>
+                    <h3 id="tit-alcance">Alcance geográfico</h3>
+                    <p class="sna-card-sub">Parceiros nacionais e internacionais, por país</p>
                 </div>
-                <span class="tb-badge tb-neutro">Políticas & Inovação</span>
+                <span class="tb-badge tb-neutro" id="sna-badge-alcance">—</span>
             </header>
-            <div class="ioc-card-body" id="sna-painel-transferencia">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando iniciativas de transferência…</div>
+            <div class="ioc-card-body" id="sna-chart-alcance">
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando alcance…</div>
             </div>
         </section>
 
-        <section class="tl-secao tl-card coop-card ioc-card sna-gestao-card" aria-labelledby="tit-gestao-producoes">
+        <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-eixos">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 id="tit-gestao-producoes">Gestão de Produções de Impacto na Sociedade</h3>
+                    <h3 id="tit-eixos">Eixos de atuação</h3>
+                    <p class="sna-card-sub">Os 9 focos do Anexo III · Dim. 7 (uma parceria pode ter vários)</p>
                 </div>
-                <span class="tb-badge tb-neutro">Anexo III · 6.2.6</span>
+                <span class="tb-badge tb-neutro" id="sna-badge-eixos">—</span>
             </header>
-            <div class="ioc-card-body sna-gestao-body" id="sna-card-gestao-producoes">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando gestão de produções…</div>
+            <div class="ioc-card-body" id="sna-chart-eixos">
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando eixos…</div>
             </div>
         </section>
     </div>
@@ -177,7 +198,7 @@
                     <span class="ioc-tab-count" id="sna-tab-count-0">0</span>
                 </button>
                 <button type="button" class="ioc-tab-btn" data-tab="1" role="tab" aria-selected="false" id="sna-tab-btn-1">
-                    Produções e Tecnologias de Impacto Social
+                    Produções e Integrações de Impacto Social
                     <span class="ioc-tab-count" id="sna-tab-count-1">0</span>
                 </button>
             </nav>

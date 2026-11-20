@@ -69,6 +69,7 @@
         filtroContinente: '',
         filtroModalidade: '',
         metricaFluxo: 'bolsas',
+        abaGeo: 'cont',
         abaAtiva: -1,
         inicializado: false,
         filtroAberto: false,
@@ -99,8 +100,15 @@
         const cRaw = String(d.continente || '').trim().toUpperCase();
         const contInfo = CONTINENTES_MAP[cRaw] || { label: d.continente || 'Outro', cor: '#64748b' };
         const qtd_bolsas = Number(d.qtd_bolsas || 0);
-        const qtd_bolsas_capes = Number(d.qtd_bolsas_capes || 0);
-        const qtd_bolsas_nao_capes = Number(d.qtd_bolsas_nao_capes || (qtd_bolsas - qtd_bolsas_capes));
+        // A linha de base registra a agência por linha (`agencia_fomento` = CAPES / NAO_CAPES);
+        // as quantidades separadas só existem quando vierem explícitas.
+        const agencia = String(d.agencia_fomento || '').trim().toUpperCase();
+        const qtd_bolsas_capes = d.qtd_bolsas_capes != null
+            ? Number(d.qtd_bolsas_capes || 0)
+            : (agencia === 'CAPES' ? qtd_bolsas : 0);
+        const qtd_bolsas_nao_capes = d.qtd_bolsas_nao_capes != null
+            ? Number(d.qtd_bolsas_nao_capes || 0)
+            : qtd_bolsas - qtd_bolsas_capes;
 
         return Object.assign({}, d, {
             instituicao_id: canonicaIES(d.instituicao_id || d.ies || ''),
@@ -108,6 +116,11 @@
             continente_label: contInfo.label,
             tipo_fluxo: d.tipo_fluxo === 'IN' ? 'IN' : 'OUT',
             modalidade: d.modalidade || 'Outra',
+            modalidade_grupo: grupoModalidade(d.modalidade, d.tipo_fluxo === 'IN' ? 'IN' : 'OUT'),
+            pais: String(d.pais || '').trim(),
+            is_brics: d.is_brics === true,
+            formato: String(d.formato || '').trim().toLowerCase(),
+            ano_informado: Boolean(d.ano_referencia),
             qtd_bolsas,
             qtd_bolsas_capes,
             qtd_bolsas_nao_capes,
@@ -149,7 +162,7 @@
             if (estado.filtroIES && m.instituicao_id !== estado.filtroIES) return false;
             if (estado.filtroFluxo && m.tipo_fluxo !== estado.filtroFluxo) return false;
             if (estado.filtroContinente && m.continente_cod !== estado.filtroContinente) return false;
-            if (estado.filtroModalidade && !m.modalidade.toLowerCase().includes(estado.filtroModalidade.toLowerCase())) return false;
+            if (estado.filtroModalidade && m.modalidade_grupo !== estado.filtroModalidade) return false;
             return true;
         });
 
@@ -188,7 +201,16 @@
         const selCont = document.getElementById('mob-filtro-continente');
         if (selCont) selCont.value = estado.filtroContinente;
         const selMod = document.getElementById('mob-filtro-modalidade');
-        if (selMod) selMod.value = estado.filtroModalidade;
+        if (selMod) {
+            const todas = (estado.diagnostico_mobilidade || []).map(normalizarMobilidade);
+            const grupos = (fl) => Array.from(new Set(todas.filter(d => d.tipo_fluxo === fl).map(d => d.modalidade_grupo)))
+                .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            const opt = (g) => '<option value="' + esc(g) + '">' + esc(g) + '</option>';
+            selMod.innerHTML = '<option value="">Todas as Modalidades</option>'
+                + '<optgroup label="Saída (OUT)">' + grupos('OUT').map(opt).join('') + '</optgroup>'
+                + '<optgroup label="Entrada (IN)">' + grupos('IN').map(opt).join('') + '</optgroup>';
+            selMod.value = estado.filtroModalidade;
+        }
     }
 
     function ativarAba(idx, forcarAbertura = false) {
@@ -641,187 +663,269 @@
         }
     }
 
+    // ── Modalidades: agrupa as variações de texto livre da linha de base ────
+    // Professor Visitante não distingue Júnior/Sênior (o dado de origem não traz).
+    const GRUPOS_MODALIDADE = [
+        ['OUT', /doutorado sandu/i, 'Doutorado Sanduíche'],
+        ['OUT', /professor visitante/i, 'Professor Visitante'],
+        ['OUT', /capacita/i, 'Capacitação'],
+        ['OUT', /gradua[çc][ãa]o sandu/i, 'Graduação Sanduíche'],
+        ['OUT', /mestrado sandu/i, 'Mestrado Sanduíche'],
+        ['OUT', /doutorado pleno/i, 'Doutorado Pleno'],
+        ['OUT', /^mestrado/i, 'Mestrado / Mestrado Profissional'],
+        ['IN', /doutorado sandu/i, 'Doutorado Sanduíche no Brasil'],
+        ['IN', /^professor visitante/i, 'Professor Visitante no Brasil'],
+        ['IN', /p[óo]s-?doutorado/i, 'Pós-Doutorado no Brasil'],
+        ['IN', /mestrado sandu/i, 'Mestrado Sanduíche no Brasil'],
+        ['IN', /gradua[çc][ãa]o sandu/i, 'Graduação Sanduíche no Brasil'],
+        ['IN', /mestrado.*doutorado|doutorado.*mestrado/i, 'Mestrado e Doutorado Pleno'],
+        ['IN', /doutorado pleno/i, 'Doutorado Pleno no Brasil'],
+        ['IN', /^mestrado/i, 'Mestrado no Brasil'],
+        ['IN', /interc[âa]mbios? (de|entre) p[óo]s/i, 'Intercâmbio de pós-graduandos'],
+        ['IN', /visitas? de curta|curta dura[çc][ãa]o/i, 'Visitas de curta duração'],
+        ['IN', /capacita/i, 'Capacitação no Brasil'],
+    ];
+
+    function grupoModalidade(nome, fluxo) {
+        const n = String(nome || '').trim();
+        const g = GRUPOS_MODALIDADE.find(([f, re]) => f === fluxo && re.test(n));
+        return g ? g[2] : (n || 'Não informada');
+    }
+
+    const MAX_MODALIDADES = 8;
+
+    function barrasMobHTML(linhas, total, attr, selecionado) {
+        const max = Math.max(1, ...linhas.map(l => l.qtd));
+        return '<ul class="sna-barras" role="list">' + linhas.map(l => {
+            const sel = selecionado && selecionado === l.cod;
+            const dim = selecionado && !sel;
+            const largura = l.qtd > 0 ? Math.max(2, (l.qtd / max) * 100) : 0;
+            const pct = total ? Math.round((l.qtd / total) * 100) + '%' : '';
+            const acao = attr ? ' data-' + attr + '="' + esc(l.cod) + '" role="button" tabindex="0" aria-pressed="' + (sel ? 'true' : 'false') + '"' : '';
+            return '<li class="sna-barra' + (attr ? '' : ' is-estatica') + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : '') + '"' + acao
+                + ' title="' + esc(l.label + ': ' + fmtInt(l.qtd) + ' bolsas' + (pct ? ' (' + pct + ')' : '')) + '">'
+                + '<span class="sna-barra-nome">' + esc(l.label) + '</span>'
+                + '<span class="sna-barra-trilho" aria-hidden="true"><span class="sna-barra-fill" style="width:' + largura.toFixed(1) + '%"></span></span>'
+                + '<span class="sna-barra-val">' + fmtInt(l.qtd) + (pct ? '<small>' + pct + '</small>' : '') + '</span>'
+                + '</li>';
+        }).join('') + '</ul>';
+    }
+
     function renderGraficoModalidades(recorte) {
         const host = document.getElementById('mob-chart-modalidades');
         const badge = document.getElementById('mob-badge-modalidades');
         if (!host) return;
 
-        const NORM_OUT = [
-            'Doutorado Sanduíche',
-            'Professor Visitante Júnior',
-            'Professor Visitante Sênior',
-            'Capacitação',
-        ];
-
-        const NORM_IN = [
-            'Doutorado Sanduíche no Brasil',
-            'Professor Visitante no Brasil',
-            'Pós-Doutorado (exp. exterior)',
-            'Jovem Talento (exp. exterior)',
-        ];
-
-        function classificarModalidade(rawNome, fluxo) {
-            const n = String(rawNome || '').trim();
-            const nLower = n.toLowerCase();
-
-            if (fluxo === 'IN') {
-                if (nLower.includes('doutorado sanduíche') || nLower.includes('doutorado sanduiche')) {
-                    return { padrao: 'Doutorado Sanduíche no Brasil', edital: true };
-                }
-                if (nLower.includes('visitante') || nLower.includes('pvb')) {
-                    return { padrao: 'Professor Visitante no Brasil', edital: true };
-                }
-                if (nLower.includes('pós-doutorado') || nLower.includes('pos-doutorado')) {
-                    return { padrao: 'Pós-Doutorado (exp. exterior)', edital: true };
-                }
-                if (nLower.includes('jovem talento')) {
-                    return { padrao: 'Jovem Talento (exp. exterior)', edital: true };
-                }
-                return { padrao: n, edital: false };
-            } else {
-                if (nLower.includes('doutorado sanduíche') || nLower.includes('doutorado sanduiche')) {
-                    return { padrao: 'Doutorado Sanduíche', edital: true };
-                }
-                if (nLower.includes('júnior') || nLower.includes('junior')) {
-                    return { padrao: 'Professor Visitante Júnior', edital: true };
-                }
-                if (nLower.includes('sênior') || nLower.includes('senior')) {
-                    return { padrao: 'Professor Visitante Sênior', edital: true };
-                }
-                if (nLower.includes('visitante') || nLower.includes('pve')) {
-
-                    return { padrao: 'Professor Visitante Sênior', edital: true };
-                }
-                if (nLower.includes('capacitação') || nLower.includes('capacitacao')) {
-                    return { padrao: 'Capacitação', edital: true };
-                }
-                return { padrao: n, edital: false };
-            }
-        }
-
-        const outNormMap = new Map();
-        const inNormMap = new Map();
-        const outLegadoMap = new Map();
-        const inLegadoMap = new Map();
-
-        let totalGeral = 0;
-
-        recorte.mobFiltradas.forEach(d => {
-            const m = d.modalidade || 'Outra';
-            const flx = d.tipo_fluxo === 'IN' ? 'IN' : 'OUT';
-            const qtd = Number(d.qtd_bolsas || 0);
-            totalGeral += qtd;
-
-            const res = classificarModalidade(m, flx);
-
-            if (flx === 'IN') {
-                if (res.edital) {
-                    inNormMap.set(res.padrao, (inNormMap.get(res.padrao) || 0) + qtd);
-                } else {
-                    inLegadoMap.set(res.padrao, (inLegadoMap.get(res.padrao) || 0) + qtd);
-                }
-            } else {
-                if (res.edital) {
-                    outNormMap.set(res.padrao, (outNormMap.get(res.padrao) || 0) + qtd);
-                } else {
-                    outLegadoMap.set(res.padrao, (outLegadoMap.get(res.padrao) || 0) + qtd);
-                }
-            }
+        const colunas = ['OUT', 'IN'].map(fluxo => {
+            const docs = recorte.mobFiltradas.filter(d => d.tipo_fluxo === fluxo);
+            const total = docs.reduce((s, d) => s + d.qtd_bolsas, 0);
+            const mapa = new Map();
+            docs.forEach(d => mapa.set(d.modalidade_grupo, (mapa.get(d.modalidade_grupo) || 0) + d.qtd_bolsas));
+            const linhas = Array.from(mapa.entries())
+                .map(([k, n]) => ({ cod: k, label: k, qtd: n }))
+                .sort((a, b) => b.qtd - a.qtd);
+            return { fluxo, total, linhas };
         });
 
-        const outItens = NORM_OUT.map(nome => ({
-            nome,
-            total: outNormMap.get(nome) || 0,
-            fluxo: 'OUT',
-            edital: true,
-        }));
+        const nGrupos = colunas.reduce((s, c) => s + c.linhas.length, 0);
+        if (badge) badge.textContent = nGrupos + (nGrupos === 1 ? ' modalidade' : ' modalidades');
 
-        const inItens = NORM_IN.map(nome => ({
-            nome,
-            total: inNormMap.get(nome) || 0,
-            fluxo: 'IN',
-            edital: true,
-        }));
-
-        const legadoItens = [
-            ...[...outLegadoMap.entries()].map(([nome, total]) => ({ nome, total, fluxo: 'OUT', edital: false })),
-            ...[...inLegadoMap.entries()].map(([nome, total]) => ({ nome, total, fluxo: 'IN', edital: false })),
-        ].sort((a, b) => b.total - a.total);
-
-        if (badge) {
-            badge.style.display = 'none';
-        }
-
-        if (totalGeral === 0) {
-            host.innerHTML = '<div class="ioc-empty-box">Nenhum registro de mobilidade para os filtros selecionados.</div>';
+        if (!nGrupos) {
+            host.innerHTML = '<div class="sna-vazio"><strong>Nenhuma bolsa no recorte</strong><span>Ajuste ou limpe os filtros.</span></div>';
             return;
         }
 
-        const renderItem = (f) => {
-            const pct = totalGeral > 0 ? (f.total / totalGeral) * 100 : 0;
-            const isSel = estado.filtroModalidade && f.nome.toLowerCase().includes(estado.filtroModalidade.toLowerCase());
-            const isDimmed = estado.filtroModalidade && !isSel;
-
-            return '<div class="mob-mod-item' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
-                + ' data-mod-item="' + esc(f.nome) + '"'
-                + ' role="button" tabindex="0"'
-                + ' title="' + esc(f.nome) + ' (' + f.fluxo + '): ' + fmtInt(f.total) + ' bolsas (' + fmtDec(pct, 1) + '%)">'
-                + '<div class="mob-mod-info">'
-                  + '<span class="mob-mod-nome">' + esc(f.nome) + '</span>'
-                + '</div>'
-                + '<div class="mob-mod-stats">'
-                  + '<strong class="mob-mod-val">' + fmtInt(f.total) + '</strong>'
-                  + '<span class="mob-mod-pct">' + fmtDec(pct, 1) + '%</span>'
-                + '</div>'
-              + '</div>';
-        };
-
-        let html = '<div class="mob-mod-clean-list">';
-
-        html += '<div class="mob-mod-group">'
-              + '<div class="mob-mod-group-header">'
-                + '<span class="mob-mod-group-title">BOLSAS NO EXTERIOR (OUT)</span>'
-              + '</div>'
-              + outItens.map(renderItem).join('')
-            + '</div>';
-
-        html += '<div class="mob-mod-group">'
-              + '<div class="mob-mod-group-header">'
-                + '<span class="mob-mod-group-title">BOLSAS NO BRASIL (IN)</span>'
-              + '</div>'
-              + inItens.map(renderItem).join('')
-            + '</div>';
-
-        if (legadoItens.length > 0) {
-            html += '<div class="mob-mod-group mob-mod-group-legado">'
-                  + '<div class="mob-mod-group-header">'
-                    + '<span class="mob-mod-group-title">OUTRAS MODALIDADES (LINHA DE BASE)</span>'
-                  + '</div>'
-                  + legadoItens.map(renderItem).join('')
+        host.innerHTML = '<div class="mob-mod-colunas">' + colunas.filter(c => c.linhas.length).map(c => {
+            const visiveis = c.linhas.slice(0, MAX_MODALIDADES);
+            const resto = c.linhas.slice(MAX_MODALIDADES);
+            const restoQtd = resto.reduce((s, l) => s + l.qtd, 0);
+            return '<div class="mob-mod-col">'
+                + '<h4 class="sna-subtit">' + (c.fluxo === 'OUT' ? 'Saída · brasileiros no exterior' : 'Entrada · estrangeiros no Brasil')
+                + ' <span class="mob-mod-total">' + fmtInt(c.total) + '</span></h4>'
+                + barrasMobHTML(visiveis, c.total, 'mod', estado.filtroModalidade)
+                + (resto.length ? '<p class="sna-mais">+ ' + resto.length + (resto.length === 1 ? ' outra modalidade' : ' outras modalidades') + ' (' + fmtInt(restoQtd) + ' bolsas): '
+                    + esc(resto.map(l => l.label + ' ' + fmtInt(l.qtd)).join(' · ')) + '</p>' : '')
                 + '</div>';
-        }
+        }).join('') + '</div>'
+            + '<p class="sna-mais">Professor Visitante: a linha de base não distingue Júnior e Sênior.</p>';
 
-        html += '</div>';
-
-        host.innerHTML = html;
-
-        host.querySelectorAll('[data-mod-item]').forEach(el => {
-            const alternar = () => {
-                const rawMod = el.getAttribute('data-mod-item') || '';
-                const cleanMod = rawMod.split(' (')[0];
-                estado.filtroModalidade = (estado.filtroModalidade === cleanMod) ? '' : cleanMod;
-                const sel = document.getElementById('mob-filtro-modalidade');
-                if (sel) sel.value = estado.filtroModalidade;
+        host.querySelectorAll('[data-mod]').forEach(el => {
+            const fn = () => {
+                const cod = el.getAttribute('data-mod');
+                estado.filtroModalidade = estado.filtroModalidade === cod ? '' : cod;
+                popularSelects();
                 atualizarDashboard();
             };
-            el.addEventListener('click', alternar);
-            el.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    alternar();
+            el.addEventListener('click', fn);
+            el.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); fn(); } });
+        });
+    }
+
+    // ── Topo: fluxo de saída × entrada ──────────────────────────────────────
+    function renderResumoFluxo(recorte) {
+        const host = document.getElementById('mob-resumo-fluxo');
+        if (!host) return;
+        const docs = recorte.mobFiltradas;
+        const total = docs.reduce((s, d) => s + d.qtd_bolsas, 0);
+        const out = docs.filter(d => d.tipo_fluxo === 'OUT').reduce((s, d) => s + d.qtd_bolsas, 0);
+        const inn = total - out;
+        const capes = docs.reduce((s, d) => s + d.qtd_bolsas_capes, 0);
+        const nIes = new Set(docs.filter(d => d.qtd_bolsas > 0).map(d => d.instituicao_id)).size;
+        const pct = (v) => total ? Math.round((v / total) * 100) + '%' : '0%';
+
+        if (!total) {
+            host.innerHTML = '<div class="sna-vazio"><strong>Nenhuma bolsa no recorte</strong><span>Ajuste ou limpe os filtros.</span></div>';
+            return;
+        }
+        const seg = (cod, n, classe, rot) => n
+            ? '<button type="button" class="mob-fluxo-seg ' + classe + (estado.filtroFluxo === cod ? ' is-sel' : '') + (estado.filtroFluxo && estado.filtroFluxo !== cod ? ' is-dim' : '') + '"'
+              + ' style="flex-grow:' + n + ';" data-fluxo-seg="' + cod + '" title="' + esc(rot + ': ' + fmtInt(n) + ' bolsas (' + pct(n) + ') · clique para filtrar') + '"></button>'
+            : '';
+
+        host.innerHTML = ''
+            + '<div class="d6-nota-esq mob-resumo-esq">'
+              + '<span class="d6-nota-lbl">Bolsas de mobilidade</span>'
+              + '<div class="d6-nota-val"><strong>' + fmtInt(total) + '</strong></div>'
+              + '<span class="d6-nota-base">' + fmtInt(docs.length) + ' registros · ' + nIes + ' IES</span>'
+            + '</div>'
+            + '<div class="mob-resumo-dir">'
+              + '<div class="mob-fluxo-barra">'
+                + seg('OUT', out, 'mob-bar-seg-out', 'Saída') + seg('IN', inn, 'mob-bar-seg-in', 'Entrada')
+              + '</div>'
+              + '<div class="mob-fluxo-leg">'
+                + '<span style="flex-grow:' + Math.max(out, 1) + ';"><i class="mob-reg-dot mob-reg-dot-out"></i>Saída <strong>' + fmtInt(out) + '</strong> <small>' + pct(out) + '</small><br><em>brasileiros no exterior</em></span>'
+                + '<span style="flex-grow:' + Math.max(inn, 1) + ';"><i class="mob-reg-dot mob-reg-dot-in"></i>Entrada <strong>' + fmtInt(inn) + '</strong> <small>' + pct(inn) + '</small><br><em>estrangeiros no Brasil</em></span>'
+              + '</div>'
+              + '<div class="mob-fin">'
+                + '<span class="mob-fin-lbl">Financiamento</span>'
+                + '<span>CAPES <strong>' + fmtInt(capes) + '</strong> <small>' + pct(capes) + '</small></span>'
+                + '<span>Outras agências <strong>' + fmtInt(total - capes) + '</strong> <small>' + pct(total - capes) + '</small></span>'
+              + '</div>'
+            + '</div>';
+
+        host.querySelectorAll('[data-fluxo-seg]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const cod = btn.getAttribute('data-fluxo-seg');
+                estado.filtroFluxo = estado.filtroFluxo === cod ? '' : cod;
+                popularSelects();
+                atualizarDashboard();
+            });
+        });
+    }
+
+    // ── Topo: situação da rede (base inteira, sem filtros) ──────────────────
+    function irParaTabelasMob(aba) {
+        if (typeof ativarAba === 'function') ativarAba(aba, true);
+        const sec = document.getElementById('mob-secao-tabelas');
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderSituacaoMob(recorte) {
+        const host = document.getElementById('mob-situacao');
+        if (!host) return;
+        const todas = recorte.todasMob;
+        const n = todas.length;
+        const sem = (fn) => todas.filter(fn).length;
+        const b = (t) => '<strong>' + esc(t) + '</strong>';
+        const linhas = [];
+
+        const temExec = (estado.bolsas_cotas || []).length || (estado.editais_internos || []).length
+            || (estado.bolsas || []).length || (estado.afastamentos || []).length;
+        if (!temExec) {
+            linhas.push({ estado: 'pend', html: 'Execução 2026+ sem cotas, seleções ou bolsistas cadastrados', acao: 'exec', rotulo: 'Cadastrar' });
+        }
+        const campos = [
+            [d => !d.pais, 'sem país (BRICS não identificável)'],
+            [d => !d.formato, 'sem formato informado'],
+            [d => !d.ano_informado, 'sem ano de referência'],
+            [d => !d.categoria_beneficiario, 'sem categoria do beneficiário'],
+            [d => d.com_acordo == null, 'sem indicação de acordo'],
+        ];
+        campos.forEach(([fn, txt]) => {
+            const q = sem(fn);
+            if (q) linhas.push({ estado: 'pend', html: b(fmtInt(q) + ' de ' + fmtInt(n)) + ' registros ' + txt, acao: 'diag', rotulo: 'Ver' });
+        });
+        const iesCom = new Set(todas.filter(d => d.qtd_bolsas > 0).map(d => d.instituicao_id));
+        const semMob = IES_ORDEM.filter(i => !iesCom.has(i));
+        linhas.push(semMob.length
+            ? { estado: 'pend', html: b(semMob.join(', ')) + ' sem mobilidade registrada' }
+            : { estado: 'ok', html: b(iesCom.size + '/' + (IES_ORDEM.length || iesCom.size)) + ' IES com mobilidade' });
+        const temOut = todas.some(d => d.tipo_fluxo === 'OUT' && d.qtd_bolsas > 0);
+        const temIn = todas.some(d => d.tipo_fluxo === 'IN' && d.qtd_bolsas > 0);
+        if (temOut && temIn) linhas.push({ estado: 'ok', html: 'Fluxos de saída e de entrada registrados' });
+
+        const nPend = linhas.filter(l => l.estado === 'pend').length;
+        host.innerHTML = ''
+            + '<div class="sna-pend-head">'
+              + '<h3 class="sna-pend-tit">Situação da rede</h3>'
+              + '<span class="sna-pend-cont' + (nPend ? ' is-pend' : ' is-ok') + '">' + (nPend ? nPend + (nPend === 1 ? ' pendência' : ' pendências') : 'Sem pendências') + '</span>'
+            + '</div>'
+            + '<ul class="sna-pend-lista">'
+            + linhas.map(l => '<li class="sna-pend-item is-' + l.estado + '">'
+                + '<i class="fi ' + (l.estado === 'ok' ? 'fi-rr-check-circle' : 'fi-rr-exclamation') + '" aria-hidden="true"></i>'
+                + '<span class="sr-only">' + (l.estado === 'ok' ? 'Concluído: ' : 'Pendente: ') + '</span>'
+                + '<span class="sna-pend-txt">' + l.html + '</span>'
+                + (l.acao ? '<button type="button" class="sna-pend-acao" data-mob-acao="' + l.acao + '">' + esc(l.rotulo) + '</button>' : '')
+                + '</li>').join('')
+            + '</ul>';
+
+        host.querySelectorAll('[data-mob-acao]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.getAttribute('data-mob-acao') === 'exec') {
+                    const sec = document.getElementById('mob-secao-execucao');
+                    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else {
+                    irParaTabelasMob(0);
                 }
             });
         });
+    }
+
+    // ── BRICS (ortogonal ao continente) ─────────────────────────────────────
+    // Abas do card geográfico: Continentes | BRICS (BRICS é ortogonal ao continente).
+    function aplicarAbaGeo() {
+        const cont = document.getElementById('mob-chart-regioes');
+        const brics = document.getElementById('mob-chart-brics');
+        if (cont) cont.hidden = estado.abaGeo !== 'cont';
+        if (brics) brics.hidden = estado.abaGeo !== 'brics';
+        document.querySelectorAll('[data-geo-aba]').forEach(btn => {
+            const ativo = btn.getAttribute('data-geo-aba') === estado.abaGeo;
+            btn.classList.toggle('active', ativo);
+            btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
+            if (!btn._ligado) {
+                btn._ligado = true;
+                btn.addEventListener('click', () => {
+                    estado.abaGeo = btn.getAttribute('data-geo-aba') === 'brics' ? 'brics' : 'cont';
+                    atualizarDashboard();
+                });
+            }
+        });
+    }
+
+    function renderBrics(recorte) {
+        const host = document.getElementById('mob-chart-brics');
+        const badge = estado.abaGeo === 'brics' ? document.getElementById('mob-badge-regioes') : null;
+        if (!host) return;
+        const docs = recorte.mobFiltradas;
+        const comPais = docs.filter(d => d.pais);
+        const total = docs.reduce((s, d) => s + d.qtd_bolsas, 0);
+        const brics = docs.filter(d => d.is_brics);
+        const totBrics = brics.reduce((s, d) => s + d.qtd_bolsas, 0);
+        if (badge) badge.innerHTML = 'BRICS: <strong>' + fmtInt(totBrics) + ' bolsas</strong>';
+
+        if (!comPais.length) {
+            host.innerHTML = '<div class="sna-vazio"><strong>País não informado</strong>'
+                + '<span>Nenhum dos ' + fmtInt(docs.length) + ' registros tem país. Informe o país na linha de base para identificar Rússia, Índia, China, África do Sul e os demais membros do BRICS. Essas bolsas continuam contadas no continente de cada país.</span></div>';
+            return;
+        }
+        const mapa = new Map();
+        brics.forEach(d => mapa.set(d.pais, (mapa.get(d.pais) || 0) + d.qtd_bolsas));
+        const linhas = Array.from(mapa.entries()).map(([p, q]) => ({ cod: p, label: p, qtd: q })).sort((a, b) => b.qtd - a.qtd);
+        host.innerHTML = (linhas.length
+            ? barrasMobHTML(linhas, totBrics, null, '')
+            : '<div class="sna-vazio"><strong>Nenhuma bolsa com país BRICS no recorte</strong></div>')
+            + '<p class="sna-mais">' + fmtInt(totBrics) + ' de ' + fmtInt(total) + ' bolsas (' + (total ? Math.round(totBrics / total * 100) : 0) + '%) com país BRICS'
+            + (comPais.length < docs.length ? ' · ' + fmtInt(docs.length - comPais.length) + ' registros ainda sem país' : '') + '</p>';
     }
 
     function renderGraficoRegioes(recorte) {
@@ -850,7 +954,7 @@
         const maxTotal = Math.max(1, ...linhas.map(l => l.total));
         const somaGeral = linhas.reduce((s, l) => s + l.total, 0);
 
-        if (badge) {
+        if (badge && estado.abaGeo === 'cont') {
             badge.innerHTML = 'Circulação Global: <strong>' + fmtInt(somaGeral) + ' bolsas</strong>';
         }
 
@@ -906,10 +1010,39 @@
         });
     }
 
+    function temExecucao() {
+        return Boolean((estado.bolsas_cotas || []).length || (estado.editais_internos || []).length
+            || (estado.bolsas || []).length || (estado.afastamentos || []).length);
+    }
+
     function renderCardExecucao(recorte) {
         const host = document.getElementById('mob-chart-execucao');
         const badge = document.getElementById('mob-badge-execucao');
+        const retornoWrap = document.getElementById('mob-retorno-wrap');
         if (!host) return;
+
+        if (retornoWrap) retornoWrap.hidden = !temExecucao();
+        if (!temExecucao()) {
+            if (badge) badge.textContent = 'Nada cadastrado';
+            host.innerHTML = ''
+                + '<div class="mob-exec-vazio">'
+                  + '<div><strong>A execução ainda não começou a ser registrada.</strong>'
+                  + '<span>Cadastre as seleções internas (editais e cotas) e os afastamentos dos bolsistas. '
+                  + 'Os prazos de retorno ao Brasil (60 dias) e o interstício passam a ser acompanhados aqui.</span></div>'
+                  + '<div class="mob-exec-vazio-acoes">'
+                    + '<button type="button" class="tb-btn" data-mob-cad="1"><i class="fi fi-rr-plus" aria-hidden="true"></i> Seleção interna</button>'
+                    + '<button type="button" class="tb-btn" data-mob-cad="2"><i class="fi fi-rr-plus" aria-hidden="true"></i> Afastamento</button>'
+                  + '</div>'
+                + '</div>';
+            host.querySelectorAll('[data-mob-cad]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (typeof window.CGT_MOBILIDADE_ABRIR_CADASTRO === 'function') {
+                        window.CGT_MOBILIDADE_ABRIR_CADASTRO(Number(btn.getAttribute('data-mob-cad')));
+                    }
+                });
+            });
+            return;
+        }
 
         const totalVagasEditais = recorte.editaisFiltrados.reduce((s, ed) => s + (ed.vagas || 0), 0);
         const totalInscritos = recorte.editaisFiltrados.reduce((s, ed) => s + (ed.inscritos || 0), 0);
@@ -1037,50 +1170,30 @@
         ativarAba(estado.abaAtiva);
     }
 
+    // Formato só aparece quando há informação real; enquanto não houver, é
+    // pendência na Situação da rede (o "presencial" antigo era default do banco).
     function renderGraficoFormato(recorte) {
+        const sec = document.getElementById('mob-secao-formato');
         const host = document.getElementById('mob-chart-formato');
         const badge = document.getElementById('mob-badge-formato');
-        if (!host) return;
+        if (!host || !sec) return;
 
-        const registros = (recorte.mobFiltradas || [])
-            .concat(estado.bolsas || [])
-            .concat(recorte.afastamentosFiltrados || []);
+        const docs = recorte.mobFiltradas;
+        const informados = docs.filter(d => ['presencial', 'virtual', 'hibrido'].includes(d.formato));
+        sec.hidden = !(estado.diagnostico_mobilidade || []).some(d => d.formato);
+        if (sec.hidden) return;
 
-        const cont = { presencial: 0, virtual: 0, hibrido: 0, nao_informado: 0 };
-        registros.forEach(item => {
-            const d = item.dados || item;
-            const f = String(d.formato || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-            if (f === 'presencial') cont.presencial += 1;
-            else if (f === 'virtual') cont.virtual += 1;
-            else if (f === 'hibrido') cont.hibrido += 1;
-            else cont.nao_informado += 1;
-        });
-
-        const total = registros.length;
-        if (badge) badge.textContent = total + (total === 1 ? ' registro' : ' registros');
-
-        if (!total) {
-            host.innerHTML = '<div class="ioc-loading-box">Nenhum registro de mobilidade para exibir por formato.</div>';
-            return;
-        }
-
+        const soma = (f) => informados.filter(d => d.formato === f).reduce((s, d) => s + d.qtd_bolsas, 0);
         const linhas = [
-            { rotulo: 'Presencial', qtd: cont.presencial, cor: '#1b6b3a' },
-            { rotulo: 'Virtual', qtd: cont.virtual, cor: '#2563eb' },
-            { rotulo: 'Híbrido', qtd: cont.hibrido, cor: '#d97706' },
-            ...(cont.nao_informado > 0 ? [{ rotulo: 'Não informado', qtd: cont.nao_informado, cor: '#94a3b8' }] : []),
+            { cod: 'presencial', label: 'Presencial', qtd: soma('presencial') },
+            { cod: 'virtual', label: 'Virtual', qtd: soma('virtual') },
+            { cod: 'hibrido', label: 'Híbrido', qtd: soma('hibrido') },
         ];
-        const maxVal = Math.max(1, ...linhas.map(l => l.qtd));
-
-        host.innerHTML = '<div class="ioc-bars-list">' + linhas.map(l => {
-            const pctLarg = l.qtd > 0 ? Math.max(6, Math.round((l.qtd / maxVal) * 100)) : 0;
-            const pctTot = Math.round((l.qtd / total) * 100);
-            return '<div class="ioc-bar-row" title="' + esc(l.rotulo) + ': ' + l.qtd + ' (' + pctTot + '%)">'
-                + '<div class="ioc-bar-ies"><span>' + esc(l.rotulo) + '</span></div>'
-                + '<div class="ioc-bar-track"><div class="ioc-bar-fill" style="width:' + pctLarg + '%;background:' + l.cor + ';"></div></div>'
-                + '<div class="ioc-bar-metrics"><strong>' + l.qtd + ' (' + pctTot + '%)</strong></div>'
-                + '</div>';
-        }).join('') + '</div>';
+        const totInf = linhas.reduce((s, l) => s + l.qtd, 0);
+        const semInf = docs.filter(d => !d.formato).reduce((s, d) => s + d.qtd_bolsas, 0);
+        if (badge) badge.textContent = fmtInt(totInf) + ' bolsas';
+        host.innerHTML = barrasMobHTML(linhas, totInf, null, '')
+            + (semInf ? '<p class="sna-mais">' + fmtInt(semInf) + ' bolsas sem formato informado</p>' : '');
     }
 
     function renderCardRetornoIntersticio(recorte) {
@@ -1148,12 +1261,16 @@
         atualizarBotaoFiltros();
         const recorte = obterDadosFiltrados();
         renderBarraFiltrosStatus(recorte);
+        renderResumoFluxo(recorte);
+        renderSituacaoMob(recorte);
         renderGraficoFluxoIES(recorte);
-        renderGraficoModalidades(recorte);
         renderGraficoRegioes(recorte);
-        renderCardExecucao(recorte);
+        renderBrics(recorte);
+        aplicarAbaGeo();
+        renderGraficoModalidades(recorte);
         renderGraficoFormato(recorte);
-        renderCardRetornoIntersticio(recorte);
+        renderCardExecucao(recorte);
+        if (temExecucao()) renderCardRetornoIntersticio(recorte);
         atualizarTabelasAbas(recorte);
     }
 

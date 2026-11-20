@@ -18,15 +18,6 @@
         '#b8c4d0',
     ];
 
-    const CORES_PARCERIAS = {
-        'pesquisa_inovacao': '#1e293b',
-        'mobilidade':        '#475569',
-        'cotutela':          '#334155',
-        'redes_consorcios':  '#64748b',
-        'ensino_curriculo':  '#94a3b8',
-        'cooperacao_ampla':  '#cbd5e1'
-    };
-
     const CORES_INSTRUMENTOS = [
         '#1e293b',
         '#334155',
@@ -217,29 +208,22 @@
         return fimIso >= hojeIso ? 'vigente' : 'encerrado';
     }
 
-    function classificarInstrumento(doc) {
-        const tipoBruto = String(doc.tipo_parceria || doc.tipo || '').trim();
-        const objBruto = String(doc.objeto || doc.descricao || '').trim();
-        const kTipo = chaveTexto(tipoBruto);
-        const kObj = chaveTexto(objBruto);
-        const combinado = `${kTipo} ${kObj}`;
+    // Tipo de vínculo (campo `instrumento` do acordo). Ordem = do mais ao menos formal;
+    // a cor segue a mesma escala (mais escuro = mais formal).
+    const INSTRUMENTOS = {
+        ACORDO_CONVENIO:    { chave: 'ACORDO_CONVENIO',    label: 'Acordo / convênio formal',      cor: '#1e293b' },
+        COTUTELA_DUPLA:     { chave: 'COTUTELA_DUPLA',     label: 'Cotutela / dupla titulação',    cor: '#334155' },
+        MOU:                { chave: 'MOU',                label: 'Memorando de entendimento',     cor: '#475569' },
+        PROJETO_FINANCIADO: { chave: 'PROJETO_FINANCIADO', label: 'Projeto com financiamento',     cor: '#64748b' },
+        COLABORACAO:        { chave: 'COLABORACAO',        label: 'Colaboração sem acordo formal', cor: '#94a3b8' },
+        PROSPECCAO:         { chave: 'PROSPECCAO',         label: 'Em prospecção',                 cor: '#cbd5e1' },
+    };
+    const INSTRUMENTO_NAO_INFORMADO = { chave: 'nao_informado', label: 'Não informado', cor: '#e2e8f0' };
+    const ORDEM_INSTRUMENTOS = Object.keys(INSTRUMENTOS).concat('nao_informado');
 
-        if (combinado.includes('cotutela') || combinado.includes('dupla titulacao') || combinado.includes('dupla tit') || combinado.includes('brafitec') || combinado.includes('brafitrans')) {
-            return { chave: 'cotutela', label: 'Cotutela / Dupla Titulação', cor: '#334155' };
-        }
-        if (combinado.includes('mobilidade') || combinado.includes('intercambio') || combinado.includes('professor visitante') || combinado.includes('professores visitantes') || combinado.includes('visiting')) {
-            return { chave: 'mobilidade', label: 'Mobilidade (Discente / Docente)', cor: '#475569' };
-        }
-        if (combinado.includes('pesquisa') || combinado.includes('inovacao') || combinado.includes('cientifica') || combinado.includes('biotecnolog') || combinado.includes('polimeros') || combinado.includes('modelagem') || combinado.includes('compostos bioativos') || combinado.includes('biomateriais') || combinado.includes('fertilizantes') || combinado.includes('desenvolvimento sustentavel')) {
-            return { chave: 'pesquisa_inovacao', label: 'Pesquisa & Inovação', cor: '#1e293b' };
-        }
-        if (combinado.includes('rede') || combinado.includes('redes') || combinado.includes('consorcio') || combinado.includes('grupo de trabalho') || combinado.includes('grupos')) {
-            return { chave: 'redes_consorcios', label: 'Redes, Grupos & Consórcios', cor: '#64748b' };
-        }
-        if (combinado.includes('ensino') || combinado.includes('curricul') || combinado.includes('pedagogic') || combinado.includes('graduacao') || combinado.includes('pos graduacao')) {
-            return { chave: 'ensino_curriculo', label: 'Ensino & Desenvolvimento Curricular', cor: '#94a3b8' };
-        }
-        return { chave: 'cooperacao_ampla', label: 'Outros / Cooperação Institucional Ampla', cor: '#cbd5e1' };
+    function classificarInstrumento(doc) {
+        const k = String(doc.instrumento || '').trim().toUpperCase();
+        return INSTRUMENTOS[k] || INSTRUMENTO_NAO_INFORMADO;
     }
 
     function normalizarDoc(c) {
@@ -251,7 +235,8 @@
         const regiaoPais = achado ? (achado.regiao || '') : String(c.regiao || '').trim();
         const isBrics = achado ? !!achado.brics : !!c.brics;
         const ies = String(c.instituicao_id || c.ies || '').trim() || 'Não informada';
-        const ano = extrairAno(c.inicio || c.data_inicio || c.ano || c.criado_em);
+        // Sem fallback para criado_em: a data de cadastro não é o início da parceria.
+        const ano = extrairAno(c.inicio || c.data_inicio || c.ano);
         const statusVig = calcularStatusVigencia(c);
         const inst = classificarInstrumento(c);
         const temaBruto = String(c.tema || c.tema_id || '').trim();
@@ -805,8 +790,22 @@
         estadoDash.todosDocs.forEach(d => { if (d._ano) anosSet.add(d._ano); });
         const anos = Array.from(anosSet).sort((a, b) => Number(a) - Number(b));
 
+        // Cobertura: quantos acordos do recorte têm ano de início (os demais não entram nas barras).
+        const docsCobertura = filtrarDocs({ ano: true });
+        const comAno = docsCobertura.filter(d => d._ano).length;
+        const semAnoProposta = docsCobertura.filter(d => !d._ano && d.origem === 'PROPOSTA_2026').length;
+        const notaCobertura = docsCobertura.length
+            ? '<p class="coop-evol-nota">' + comAno + ' de ' + docsCobertura.length
+                + (docsCobertura.length === 1 ? ' acordo tem' : ' acordos têm') + ' ano de início informado'
+                + (semAnoProposta
+                    ? ' · ' + semAnoProposta + (semAnoProposta === 1 ? ' parceria' : ' parcerias')
+                      + ' da proposta (mar/2026) sem ano não aparece' + (semAnoProposta === 1 ? '' : 'm') + ' nas barras'
+                    : '')
+                + '</p>'
+            : '';
+
         if (!anos.length) {
-            container.innerHTML = '<div class="coop-chart-vazio">Sem dados de evolução anual disponíveis.</div>';
+            container.innerHTML = '<div class="coop-chart-vazio">Sem dados de evolução anual disponíveis.</div>' + notaCobertura;
             return;
         }
 
@@ -936,7 +935,8 @@
             + '</div>'
             + '<div class="coop-ies-legenda" role="group" aria-label="Comparativo das 6 IES da Rede — Clique para ocultar/exibir nas barras">'
               + legendaIesHtml
-            + '</div>';
+            + '</div>'
+            + notaCobertura;
 
         container.querySelectorAll('[data-ano]').forEach(el => {
             el.addEventListener('click', () => {
@@ -1011,19 +1011,20 @@
 
         const mapaTipos = {};
         docs.forEach(d => {
-            const ch = d._tipoChave || 'cooperacao_ampla';
+            const ch = d._tipoChave || INSTRUMENTO_NAO_INFORMADO.chave;
             if (!mapaTipos[ch]) {
                 mapaTipos[ch] = {
                     chave: ch,
-                    label: d._tipoLabel || 'Outros / Cooperação Institucional Ampla',
-                    cor: d._tipoCor || CORES_PARCERIAS[ch] || '#64748B',
+                    label: d._tipoLabel || INSTRUMENTO_NAO_INFORMADO.label,
+                    cor: d._tipoCor || INSTRUMENTO_NAO_INFORMADO.cor,
                     qtd: 0
                 };
             }
             mapaTipos[ch].qtd++;
         });
 
-        const itens = Object.values(mapaTipos).sort((a, b) => b.qtd - a.qtd);
+        const itens = Object.values(mapaTipos)
+            .sort((a, b) => ORDEM_INSTRUMENTOS.indexOf(a.chave) - ORDEM_INSTRUMENTOS.indexOf(b.chave));
         const total = docs.length;
         const tipoAtivo = estadoDash.filtros.tipo;
 
@@ -1034,7 +1035,7 @@
         let offsetAcum = 0;
 
         const fatiasSvg = itens.map((it, idx) => {
-            const cor = it.cor || CORES_PARCERIAS[it.chave] || CORES_INSTRUMENTOS[idx % CORES_INSTRUMENTOS.length];
+            const cor = it.cor || CORES_INSTRUMENTOS[idx % CORES_INSTRUMENTOS.length];
             it.cor = cor;
             const frac = it.qtd / total;
             const comp = frac * C;

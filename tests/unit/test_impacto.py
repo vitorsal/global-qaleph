@@ -91,6 +91,46 @@ class TestImpacto(unittest.TestCase):
         self.assertEqual(data["tipo_entidade"], "EMPRESA")
         self.assertIn("id", data)
 
+    def test_parceiro_persiste_eixos_pais_e_internacional(self):
+        payload = {
+            "instituicao_id": "UFG",
+            "tema_id": "TEMA-INOVACAO",
+            "nome_entidade": "Academia de Letras",
+            "tipo_entidade": "INSTITUICAO_CULTURAL",
+            "eixos_atuacao": ["economia_criativa", "extensao", "extensao"],
+            "justificativa": "Feiras do livro e fomento à cultura leitora.",
+            "pais": "Portugal",
+            "is_internacional": False,
+            "instrumento_formalizacao": "ACT",
+        }
+        res = self.client.post(
+            f"/api/impacto/{self.rede_id}/parceiros", json=payload, headers=self.headers
+        )
+        self.assertEqual(res.status_code, 201, res.text)
+        data = res.json()
+        self.assertEqual(data["tipo_entidade"], "INSTITUICAO_CULTURAL")
+        self.assertEqual(data["eixos_atuacao"], ["economia_criativa", "extensao"])
+        self.assertEqual(data["pais"], "Portugal")
+        self.assertTrue(data["is_internacional"])  # sede fora do Brasil ⇒ internacional
+        self.assertEqual(data["instrumento_formalizacao"], "ACT")
+
+        # Organismo internacional no Brasil mantém a flag informada
+        res_up = self.client.put(
+            f"/api/impacto/{self.rede_id}/parceiros/{data['id']}",
+            json={"pais": "Brasil", "is_internacional": True, "eixos_atuacao": ["pesquisa"]},
+            headers=self.headers,
+        )
+        self.assertEqual(res_up.status_code, 200, res_up.text)
+        self.assertTrue(res_up.json()["is_internacional"])
+        self.assertEqual(res_up.json()["eixos_atuacao"], ["pesquisa"])
+
+        # Eixo fora do Anexo III é rejeitado
+        payload["eixos_atuacao"] = ["marketing"]
+        res_inv = self.client.post(
+            f"/api/impacto/{self.rede_id}/parceiros", json=payload, headers=self.headers
+        )
+        self.assertEqual(res_inv.status_code, 422)
+
     def test_parceiro_tipo_entidade_invalido_rejeitado(self):
         payload_invalido = {
             "instituicao_id": "UFG",
