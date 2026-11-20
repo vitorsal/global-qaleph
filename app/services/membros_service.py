@@ -525,7 +525,11 @@ def reenviar_convite(db: Session, rede: str, email: str, user: dict) -> dict[str
     return {"ok": True, "mensagem": f"Convite reenviado para {email}."}
 
 
-def solicitar_comite_gestor(db: Session, dados: SolicitarComiteGestorPayload) -> dict[str, Any]:
+def solicitar_comite_gestor(
+    db: Session,
+    dados: SolicitarComiteGestorPayload,
+    client_ip: str = "anon",
+) -> dict[str, Any]:
     """Formulário público para indicação de membro do Comitê Gestor."""
     rede = dados.rede.strip().lower()
     email = dados.email.strip().lower()
@@ -533,6 +537,32 @@ def solicitar_comite_gestor(db: Session, dados: SolicitarComiteGestorPayload) ->
 
     if not rede or not email or not nome:
         raise HTTPException(status_code=400, detail="Rede, nome e e-mail são obrigatórios.")
+
+    _verificar_rate_limit(f"solic_cg:{client_ip}", max_req=5, janela_s=300)
+
+    rede_row = db.execute(
+        text("SELECT nome, ativa FROM redes WHERE id = :r"),
+        {"r": rede},
+    ).fetchone()
+    if not rede_row:
+        raise HTTPException(status_code=404, detail=f"Rede '{rede}' não encontrada.")
+    if rede_row[1] is False:
+        raise HTTPException(status_code=400, detail=f"Rede '{rede}' está inativa.")
+
+    existente = (
+        db.query(SolicitacaoComiteGestor)
+        .filter(
+            SolicitacaoComiteGestor.rede_id == rede,
+            SolicitacaoComiteGestor.email == email,
+            SolicitacaoComiteGestor.status == "pendente",
+        )
+        .first()
+    )
+    if existente:
+        raise HTTPException(
+            status_code=409,
+            detail="Já existe uma solicitação pendente para este e-mail nesta rede.",
+        )
 
     doc_solic = dados.documento_id or dados.documento
     if isinstance(doc_solic, uuid.UUID):
@@ -550,6 +580,22 @@ def solicitar_comite_gestor(db: Session, dados: SolicitarComiteGestorPayload) ->
     db.add(solic)
     db.commit()
     doc_id = str(solic.id)
+
+    try:
+        from app.services.email_service import send_email
+
+        rede_nome = rede_row[0] or rede
+        assunto = f"[{rede_nome}] Confirmação de solicitação ao Comitê Gestor"
+        corpo_html = (
+            f"<p>Olá, <strong>{nome}</strong>.</p>"
+            f"<p>Sua solicitação de indicação ao Comitê Gestor da rede <strong>{rede_nome}</strong> "
+            f"foi registrada e aguarda análise.</p>"
+        )
+        send_email(email, assunto, corpo_html)
+    except Exception as e:
+        logger.warning(
+            "[membros] E-mail de confirmação da solicitação CG não enviado para %s: %s", email, e
+        )
 
     return {"ok": True, "id": doc_id, "mensagem": "Solicitação registrada com sucesso."}
 
@@ -579,13 +625,19 @@ _RATE_MAX = 20
 _RATE_WINDOW = 60
 
 
-def _verificar_rate_limit(uid: str):
+def _verificar_rate_limit(
+    uid: str,
+    max_req: int = _RATE_MAX,
+    janela_s: int = _RATE_WINDOW,
+):
     agora = time.monotonic()
     with _rate_lock:
         stamps = _rate_limits.get(uid, [])
-        stamps = [t for t in stamps if agora - t < _RATE_WINDOW]
-        if len(stamps) >= _RATE_MAX:
-            raise HTTPException(429, f"Limite de {_RATE_MAX} consultas por minuto atingido.")
+        stamps = [t for t in stamps if agora - t < janela_s]
+        if len(stamps) >= max_req:
+            raise HTTPException(
+                429, f"Limite de {max_req} requisições atingido. Tente novamente em instantes."
+            )
         stamps.append(agora)
         _rate_limits[uid] = stamps
 

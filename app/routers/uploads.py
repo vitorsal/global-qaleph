@@ -5,12 +5,12 @@ uploads.py — Router padronizado para upload e entrega de arquivos locais com m
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import get_current_user, verificar_pertencimento_rede
+from app.core.security import exigir_membro_da_rede, get_current_user, verificar_pertencimento_rede
 from app.schemas.uploads import UploadArquivoResponse
 from app.services import storage_service
 
@@ -28,7 +28,7 @@ legacy_router = APIRouter(tags=["Uploads"])
 )
 async def upload_padronizado(
     file: UploadFile = File(...),
-    rede: str | None = Form(None),
+    rede: str = Form(...),
     categoria: str | None = Form(None),
     user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -37,12 +37,14 @@ async def upload_padronizado(
     Recebe um arquivo via multipart/form-data, salva fisicamente em UPLOAD_DIR com nome único UUIDv4
     e registra seus metadados na tabela `arquivos` do PostgreSQL, retornando o `id` gravado.
     """
-    if rede:
-        verificar_pertencimento_rede(db=db, user=user, rede_id=rede)
+    rede_norm = rede.strip()
+    if not rede_norm:
+        raise HTTPException(status_code=422, detail="Campo 'rede' é obrigatório.")
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede_norm)
     resultado = await storage_service.salvar_arquivo(
         file=file,
         db=db,
-        rede=rede,
+        rede=rede_norm,
         categoria=categoria,
     )
     return UploadArquivoResponse(**resultado)
@@ -142,7 +144,7 @@ async def upload_arquivo_legado(
     categoria: str,
     response: Response,
     file: UploadFile = File(...),
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> UploadArquivoResponse:
     """Suporte retrocompatível com a rota anterior do api.py."""

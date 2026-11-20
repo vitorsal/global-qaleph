@@ -39,6 +39,12 @@ class PainelConfig(Base):
     data_assinatura_termo_outorga = Column(Date)
     data_ata_primeira_reuniao = Column(Date)
     numero_processo_capes = Column(String(32), nullable=True)
+    resultado_final_colocacao = Column(Integer, nullable=True)
+    resultado_final_data = Column(Date, nullable=True)
+    resultado_final_sei = Column(String(32), nullable=True)
+    resultado_final_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
 
 
 class DiagnosticoIes(Base):
@@ -95,6 +101,10 @@ class DiagnosticoIes(Base):
     regiao = Column(String(12), nullable=True)
     uf_sede = Column(String(2), nullable=True)
     municipio_sede = Column(String(255), nullable=True)
+    homologada_resultado_final = Column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
+    data_homologacao = Column(Date, nullable=True)
 
 
 class Projeto(Base):
@@ -132,6 +142,7 @@ class Projeto(Base):
     declaracao_sem_impedimento_saida = Column(Boolean, default=False)
     declaracao_sem_restricao_cadin = Column(Boolean, default=False)
     declaracao_adimplente_capes = Column(Boolean, default=False)
+    declaracao_saude = Column(Boolean, nullable=False, default=False, server_default=text("false"))
     vigencia_inicio = Column(Date, nullable=True)
     vigencia_fim = Column(Date, nullable=True)
     numero_auxpe = Column(String(64), nullable=True)
@@ -175,6 +186,13 @@ class Tema(Base):
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+    indicado_por_reuniao_id = Column(
+        UUID(as_uuid=True), ForeignKey("reunioes.id", ondelete="SET NULL"), nullable=True
+    )
+    coordenador_data_titulacao = Column(Date, nullable=True)
+    coordenador_declaracao_cadin = Column(Boolean, default=False)
+    coordenador_adimplente_capes = Column(Boolean, default=False)
+    numero_auxpe = Column(String(64), nullable=True)
 
 
 class PlanoAcao(Base):

@@ -10,13 +10,14 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import jwt
-from fastapi import Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
 from sqlalchemy import text as sa_text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.database import get_db
 
 
 def criar_jwt(dados: dict[str, Any], exp_horas: int | None = None) -> str:
@@ -118,6 +119,20 @@ def verificar_pertencimento_rede(
             status_code=403,
             detail=f"Acesso negado: usuário '{email}' está desativado na rede '{rede_norm}'.",
         )
+
+
+def exigir_membro_da_rede(
+    request: Request,
+    user: dict[str, Any] = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """
+    Dependência FastAPI que exige usuário autenticado e pertencimento ativo à rede
+    informada no path (`rede_id` ou `rede`), ou privilégio global de plataforma.
+    """
+    rede_id = request.path_params.get("rede_id") or request.path_params.get("rede") or ""
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede_id)
+    return user
 
 
 def obter_usuario_opcional(authorization: str | None = Header(None)) -> dict[str, Any] | None:

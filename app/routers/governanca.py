@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado
+from app.core.security import exigir_membro_da_rede
 from app.schemas.governanca import (
     AcaoComunicacaoCreate,
     AcaoComunicacaoResponse,
@@ -49,7 +49,7 @@ def listar_comites(
     ies: str | None = Query(None, description="Filtrar por IES participante"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[ComiteResponse]:
     comites = governanca_service.listar_comites(db=db, rede_id=rede_id)
@@ -81,7 +81,7 @@ def listar_comites(
 def criar_comite(
     rede_id: str,
     dados: ComiteCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ComiteResponse:
     return governanca_service.criar_comite(db=db, rede_id=rede_id, dados=dados)
@@ -94,7 +94,7 @@ def criar_comite(
 )
 def obter_paridade_comite_gestor(
     rede_id: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ParidadeComiteGestorResponse:
     return governanca_service.validar_paridade_comite_gestor(db=db, rede_id=rede_id)
@@ -108,7 +108,7 @@ def obter_paridade_comite_gestor(
 def obter_comite(
     rede_id: str,
     comite_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ComiteResponse:
     return governanca_service.obter_comite(db=db, comite_id=comite_id, rede_id=rede_id)
@@ -124,7 +124,7 @@ def adicionar_membro_comite_com_rede(
     rede_id: str,
     comite_id: UUID,
     dados: MembroComiteCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> MembroComiteResponse:
     return governanca_service.adicionar_membro_comite(
@@ -144,7 +144,7 @@ def remover_membro_comite_com_rede(
     rede_id: str,
     comite_id: UUID,
     membro_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     governanca_service.remover_membro_comite(
@@ -165,7 +165,7 @@ def remover_membro_comite_com_rede(
 )
 def obter_plano_governanca_com_rede(
     rede_id: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PlanoGovernancaResponse:
     return governanca_service.obter_plano_governanca(db=db, rede_id=rede_id)
@@ -179,7 +179,7 @@ def obter_plano_governanca_com_rede(
 def atualizar_plano_governanca_com_rede(
     rede_id: str,
     dados: PlanoGovernancaUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PlanoGovernancaResponse:
     return governanca_service.atualizar_plano_governanca(db=db, rede_id=rede_id, dados=dados)
@@ -193,7 +193,7 @@ def atualizar_plano_governanca_com_rede(
 def criar_ou_atualizar_plano_governanca_com_rede(
     rede_id: str,
     dados: PlanoGovernancaUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PlanoGovernancaResponse:
     return governanca_service.atualizar_plano_governanca(db=db, rede_id=rede_id, dados=dados)
@@ -208,7 +208,7 @@ def atualizar_plano_governanca_por_id(
     rede_id: str,
     plano_id: UUID,
     dados: PlanoGovernancaUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PlanoGovernancaResponse:
     return governanca_service.atualizar_plano_governanca(db=db, rede_id=rede_id, dados=dados)
@@ -251,7 +251,7 @@ def listar_marcos_com_rede(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[MarcoGovernancaResponse]:
     marcos = governanca_service.listar_marcos(db=db, rede_id=rede_id)
@@ -265,7 +265,7 @@ def listar_marcos_com_rede(
 )
 def inicializar_marcos_com_rede(
     rede_id: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[MarcoGovernancaResponse]:
     return governanca_service.inicializar_marcos_padrao(db=db, rede_id=rede_id)
@@ -280,7 +280,7 @@ def inicializar_marcos_com_rede(
 def criar_marco_com_rede(
     rede_id: str,
     dados: MarcoGovernancaCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> MarcoGovernancaResponse:
     return governanca_service.criar_marco(db=db, rede_id=rede_id, dados=dados)
@@ -295,7 +295,7 @@ def atualizar_marco_com_rede(
     rede_id: str,
     marco_id: UUID,
     dados: MarcoGovernancaUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> MarcoGovernancaResponse:
     return governanca_service.atualizar_marco(
@@ -319,7 +319,7 @@ def listar_acoes_comunicacao_com_rede(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[AcaoComunicacaoResponse]:
     """Lista todas as ações de comunicação da rede ordenadas por data decrescente."""
@@ -337,7 +337,7 @@ def listar_acoes_comunicacao_com_rede(
 def criar_acao_comunicacao_com_rede(
     rede_id: str,
     dados: AcaoComunicacaoCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> AcaoComunicacaoResponse:
     """Registra uma nova ação de comunicação ou divulgação científica."""
@@ -352,7 +352,7 @@ def criar_acao_comunicacao_com_rede(
 def obter_acao_comunicacao_com_rede(
     rede_id: str,
     acao_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> AcaoComunicacaoResponse:
     return governanca_service.obter_acao_comunicacao(db=db, rede_id=rede_id, acao_id=acao_id)
@@ -367,7 +367,7 @@ def atualizar_acao_comunicacao_com_rede(
     rede_id: str,
     acao_id: UUID,
     dados: AcaoComunicacaoUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> AcaoComunicacaoResponse:
     return governanca_service.atualizar_acao_comunicacao(
@@ -383,7 +383,7 @@ def atualizar_acao_comunicacao_com_rede(
 def deletar_acao_comunicacao_com_rede(
     rede_id: str,
     acao_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     governanca_service.deletar_acao_comunicacao(db=db, rede_id=rede_id, acao_id=acao_id)
@@ -402,7 +402,7 @@ def obter_estatisticas_compartilhamentos(
     ies: str | None = Query(None, description="Filtrar por IES (cedente ou beneficiária)"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EstatisticasCompartilhamentoResponse:
     return governanca_service.obter_estatisticas_compartilhamentos(
@@ -420,7 +420,7 @@ def listar_compartilhamentos(
     ies: str | None = Query(None, description="Filtrar por IES (cedente ou beneficiária)"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[CompartilhamentoInfraestruturaResponse]:
     return governanca_service.listar_compartilhamentos(
@@ -437,7 +437,7 @@ def listar_compartilhamentos(
 def criar_compartilhamento(
     rede_id: str,
     dados: CompartilhamentoInfraestruturaCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> CompartilhamentoInfraestruturaResponse:
     return governanca_service.criar_compartilhamento(db=db, rede_id=rede_id, dados=dados)
@@ -452,7 +452,7 @@ def atualizar_compartilhamento(
     rede_id: str,
     item_id: UUID,
     dados: CompartilhamentoInfraestruturaUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> CompartilhamentoInfraestruturaResponse:
     return governanca_service.atualizar_compartilhamento(
@@ -468,7 +468,7 @@ def atualizar_compartilhamento(
 def remover_compartilhamento(
     rede_id: str,
     item_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     governanca_service.remover_compartilhamento(db=db, rede_id=rede_id, item_id=item_id)

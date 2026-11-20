@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado
+from app.core.security import exigir_membro_da_rede
 from app.models.relatorios import RelatorioPrestacaoContas
 from app.schemas.relatorios import (
     ExclusaoRelatorioResponse,
@@ -80,7 +80,7 @@ def listar_relatorios_rede(
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano de referência"),
     ano_referencia: int | None = Query(None, description="Filtrar por ano de referência (alias)"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     q = db.query(RelatorioPrestacaoContas).filter(RelatorioPrestacaoContas.rede_id == rede_id)
@@ -115,7 +115,7 @@ def listar_relatorios_rede(
 def criar_relatorio_rede(
     rede_id: str,
     dados: RelatorioPrestacaoContasCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     tipo_norm = dados.tipo_relatorio.value
@@ -183,7 +183,7 @@ def criar_relatorio_rede(
 def excluir_relatorio_rede(
     rede_id: str,
     rel_id: uuid.UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     rel = (
@@ -211,7 +211,7 @@ def obter_status_relatorios(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano de referência"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> StatusRelatoriosResponse:
     """
@@ -237,7 +237,7 @@ def exportar_relatorio(
     formato: str = Query(
         "json", description="Formato de exportação: 'json', 'csv', 'xlsx' ou 'pdf'"
     ),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """
@@ -272,7 +272,7 @@ def exportar_relatorio(
 def obter_relatorio_detalhe(
     rede_id: str,
     tipo_relatorio: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> RelatorioDetalheResponse:
     """Retorna campos preenchidos e lista de pendências do relatório."""
@@ -290,7 +290,7 @@ def salvar_relatorio_conteudo(
     rede_id: str,
     tipo_relatorio: str,
     dados: SalvarRelatorioPayload,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> RelatorioDetalheResponse:
     """Atualiza o conteúdo do relatório e atualiza os indicadores de preenchimento."""

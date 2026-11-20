@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado
+from app.core.security import exigir_membro_da_rede, obter_usuario_logado
 from app.schemas.orcamento import (
     BolsaCotaCreate,
     BolsaCotaResponse,
@@ -64,7 +64,7 @@ def listar_catalogo_subrubricas_endpoint(
 def obter_teto_orcamento_endpoint(
     rede_id: str,
     db: Session = Depends(get_db),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
 ):
     return orcamento_service.obter_teto_rede(db=db, rede_id=rede_id)
 
@@ -78,7 +78,7 @@ def salvar_parametros_orcamento_endpoint(
     rede_id: str,
     payload: ParametrosOrcamentariosPayload,
     db: Session = Depends(get_db),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
 ):
     return orcamento_service.salvar_parametros_orcamentarios(
         db=db, rede_id=rede_id, payload=payload
@@ -93,7 +93,7 @@ def salvar_parametros_orcamento_endpoint(
 def obter_cobertura_contrapartidas_endpoint(
     rede_id: str,
     db: Session = Depends(get_db),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
 ):
     return orcamento_service.obter_cobertura_contrapartidas(db=db, rede_id=rede_id)
 
@@ -113,7 +113,7 @@ def listar(
     tema: str | None = Query(None, description="Nome do tema"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico (alias)"),
     ano: int | None = Query(None, description="Filtrar por ano (alias)"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[OrcamentoResponse]:
     """Retorna todas as linhas orçamentárias da rede com filtros opcionais."""
@@ -140,7 +140,7 @@ def obter_resumo(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano (alias)"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> OrcamentoResumo:
     """Calcula o total aprovado, empenhado, executado e saldo remanescente da rede."""
@@ -163,7 +163,7 @@ def listar_contrapartidas(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano (alias)"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[ContrapartidaResponse]:
     regs = orcamento_service.listar_contrapartidas(
@@ -181,7 +181,7 @@ def listar_contrapartidas(
 def criar_contrapartida(
     rede_id: str,
     payload: ContrapartidaCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ContrapartidaResponse:
     reg = orcamento_service.criar_contrapartida(db=db, rede_id=rede_id, dados=payload)
@@ -197,7 +197,7 @@ def atualizar_contrapartida(
     rede_id: str,
     contrapartida_id: UUID,
     payload: ContrapartidaCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ContrapartidaResponse:
     reg = orcamento_service.atualizar_contrapartida(
@@ -214,7 +214,7 @@ def atualizar_contrapartida(
 def deletar_contrapartida(
     rede_id: str,
     contrapartida_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> None:
     orcamento_service.deletar_contrapartida(
@@ -229,7 +229,7 @@ def deletar_contrapartida(
 def pre_carregar_contrapartidas(
     rede_id: str,
     exercicio: int = Query(2026, ge=2000, le=2100, description="Ano de exercício"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     return orcamento_service.pre_carregar_contrapartidas_gaia(
@@ -244,7 +244,7 @@ def pre_carregar_contrapartidas(
 def obter_resumo_contrapartidas(
     rede_id: str,
     exercicio: int | None = Query(None, description="Filtrar por ano de exercício"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     return orcamento_service.obter_resumo_contrapartidas_gaia(
@@ -260,7 +260,7 @@ def obter_resumo_contrapartidas(
 def obter_contrapartida(
     rede_id: str,
     contrapartida_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ContrapartidaResponse:
     reg = orcamento_service.obter_contrapartida(
@@ -280,7 +280,7 @@ def listar_faps(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano (alias)"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[FapResponse]:
     regs = orcamento_service.listar_faps(
@@ -298,7 +298,7 @@ def listar_faps(
 def criar_fap(
     rede_id: str,
     payload: FapCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> FapResponse:
     reg = orcamento_service.criar_fap(db=db, rede_id=rede_id, dados=payload)
@@ -314,7 +314,7 @@ def atualizar_fap(
     rede_id: str,
     fap_id: UUID,
     payload: FapCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> FapResponse:
     reg = orcamento_service.atualizar_fap(db=db, rede_id=rede_id, fap_id=fap_id, dados=payload)
@@ -329,7 +329,7 @@ def atualizar_fap(
 def deletar_fap(
     rede_id: str,
     fap_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> None:
     orcamento_service.deletar_fap(db=db, rede_id=rede_id, fap_id=fap_id)
@@ -349,7 +349,7 @@ def listar_bolsas_cotas(
     tema: str | None = Query(None, description="Filtrar por tema"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico (alias)"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[BolsaCotaResponse]:
     regs = orcamento_service.listar_bolsas_cotas(
@@ -367,7 +367,7 @@ def listar_bolsas_cotas(
 def criar_bolsa_cota(
     rede_id: str,
     payload: BolsaCotaCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> BolsaCotaResponse:
     reg = orcamento_service.criar_bolsa_cota(db=db, rede_id=rede_id, dados=payload)
@@ -382,7 +382,7 @@ def criar_bolsa_cota(
 def obter_bolsa_cota(
     rede_id: str,
     cota_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> BolsaCotaResponse:
     reg = orcamento_service.obter_bolsa_cota(db=db, rede_id=rede_id, cota_id=cota_id)
@@ -398,7 +398,7 @@ def atualizar_bolsa_cota(
     rede_id: str,
     cota_id: UUID,
     payload: BolsaCotaUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> BolsaCotaResponse:
     reg = orcamento_service.atualizar_bolsa_cota(
@@ -415,7 +415,7 @@ def atualizar_bolsa_cota(
 def remover_bolsa_cota(
     rede_id: str,
     cota_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> None:
     orcamento_service.remover_bolsa_cota(db=db, rede_id=rede_id, cota_id=cota_id)
@@ -431,7 +431,7 @@ def listar_despesas(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano/exercício"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[dict]:
     return orcamento_service.listar_despesas_rede(
@@ -449,7 +449,7 @@ def listar_repasses(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[dict]:
     return orcamento_service.listar_repasses_rede(
@@ -465,7 +465,7 @@ def listar_repasses(
 def obter(
     rede_id: str,
     orcamento_id: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> OrcamentoResponse:
     """Recupera detalhes de uma linha orçamentária específica."""
@@ -482,7 +482,7 @@ def obter(
 def criar(
     rede_id: str,
     payload: OrcamentoCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> OrcamentoResponse:
     """Cadastra uma nova dotação orçamentária com chave canônica estável."""
@@ -499,7 +499,7 @@ def atualizar(
     rede_id: str,
     orcamento_id: str,
     payload: OrcamentoUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> OrcamentoResponse:
     """Aplica alterações parciais nos valores ou metadados da linha orçamentária."""
@@ -517,7 +517,7 @@ def atualizar(
 def deletar(
     rede_id: str,
     orcamento_id: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Exclui uma linha orçamentária da rede."""
@@ -534,7 +534,7 @@ def deletar(
 def registrar_repasse(
     rede_id: str,
     payload: RegistrarRepassePayload,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Registra instrumento de repasse com vigência, parcelas e cronograma de desembolso."""
@@ -547,7 +547,7 @@ def registrar_repasse(
 def registrar_despesa(
     rede_id: str,
     payload: RegistrarDespesaPayload,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Registra gasto com validação completa: vigência, saldo, pendências."""
@@ -563,7 +563,7 @@ def corrigir_orcamento(
     rede_id: str,
     orcamento_id: str,
     payload: CorrigirOrcamentoPayload,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Endpoint tipado para correção auditável de linha orçamentária."""
@@ -589,7 +589,7 @@ def corrigir_repasse(
     rede_id: str,
     repasse_id: str,
     payload: CorrigirRepassePayload,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Endpoint tipado para correção auditável de repasse financeiro."""
@@ -615,7 +615,7 @@ def corrigir_despesa(
     rede_id: str,
     despesa_id: str,
     payload: CorrigirDespesaPayload,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Endpoint tipado para correção ou cancelamento auditável de despesa."""
@@ -647,7 +647,7 @@ def corrigir_lancamento(
     rede_id: str,
     payload: CorrigirLancamentoPayload,
     response: Response,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Correção auditável: campos corrigíveis por coleção, motivo obrigatório, trilha preservada."""
@@ -667,7 +667,7 @@ def listar_envelopes(
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
     db: Session = Depends(get_db),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
 ):
     itens = orcamento_service.listar_orcamentos_envelope(db=db, rede_id=rede_id)
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
@@ -694,7 +694,7 @@ def criar_envelope(
     rede_id: str,
     payload: OrcamentoEnvelopeCreate,
     db: Session = Depends(get_db),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
 ):
     return orcamento_service.criar_orcamento_envelope(
         db=db, rede_id=rede_id, dados=payload, user=user
@@ -707,7 +707,7 @@ def atualizar_envelope(
     orcamento_id: str,
     payload: OrcamentoEnvelopeUpdate,
     db: Session = Depends(get_db),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
 ):
     return orcamento_service.atualizar_orcamento_envelope(
         db=db, rede_id=rede_id, envelope_id=orcamento_id, dados=payload, user=user
@@ -723,6 +723,6 @@ def excluir_envelope(
     rede_id: str,
     orcamento_id: str,
     db: Session = Depends(get_db),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
 ):
     orcamento_service.excluir_orcamento_envelope(db=db, rede_id=rede_id, envelope_id=orcamento_id)

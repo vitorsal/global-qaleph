@@ -5,12 +5,41 @@ planejamento.py — Schemas Pydantic para Temas Estratégicos, Planos de Ação 
 
 import contextlib
 import json
+import re
 from datetime import date, datetime
 from enum import Enum
 from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.core.security import gerar_hash_cpf
+
+
+def _anonimizar_cpf_coordenador(v: str | None) -> str | None:
+    """Converte CPF em texto claro para prefixo determinístico HMAC-SHA256 (14 chars, LGPD)."""
+    if v is None:
+        return None
+    texto = str(v).strip()
+    if not texto or "*" in texto:
+        return None
+    limpo = re.sub(r"\D", "", texto)
+    if len(limpo) == 11:
+        return gerar_hash_cpf(limpo)[:14]
+    return texto[:14]
+
+
+def _mascarar_cpf_resposta(v: str | None) -> str | None:
+    """Mascara CPF/hash em respostas de API para impedir exposição em texto claro."""
+    if v is None:
+        return None
+    texto = str(v).strip()
+    if not texto:
+        return None
+    limpo = re.sub(r"\D", "", texto)
+    if len(limpo) == 11:
+        return f"***.***.***-{limpo[-2:]}"
+    return "***.***.***-**"
 
 
 class SituacaoPpgEnum(str, Enum):
@@ -66,6 +95,11 @@ class TemaBase(BaseModel):
     )
     ano_referencia: int | None = Field(None, description="Ano de referência")
     arquivo_id: UUID | None = Field(None, description="ID do arquivo comprobatório")
+
+    @field_validator("coordenador_cpf")
+    @classmethod
+    def _tratar_coordenador_cpf(cls, v: str | None) -> str | None:
+        return _anonimizar_cpf_coordenador(v)
 
     @model_validator(mode="before")
     @classmethod
@@ -143,6 +177,12 @@ class TemaUpdate(BaseModel):
     coordenador_regime_vinculo: str | None = None
     coordenador_ppg: str | None = None
     coordenador_aposentado: bool | None = None
+
+    @field_validator("coordenador_cpf")
+    @classmethod
+    def _tratar_coordenador_cpf(cls, v: str | None) -> str | None:
+        return _anonimizar_cpf_coordenador(v)
+
     ano_referencia: int | None = None
     arquivo_id: UUID | None = None
 
@@ -172,6 +212,11 @@ class TemaResponse(TemaBase):
         0.0, description="Média do progresso percentual das ações vinculadas"
     )
     total_acoes: int = Field(0, description="Quantidade total de ações cadastradas")
+
+    @field_validator("coordenador_cpf", mode="before")
+    @classmethod
+    def _tratar_coordenador_cpf(cls, v: str | None) -> str | None:
+        return _mascarar_cpf_resposta(v)
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -751,6 +796,11 @@ class ProjetoBase(BaseModel):
     numero_auxpe: str | None = None
     arquivo_id: UUID | None = None
 
+    @field_validator("coordenador_cpf")
+    @classmethod
+    def _tratar_coordenador_cpf(cls, v: str | None) -> str | None:
+        return _anonimizar_cpf_coordenador(v)
+
     @model_validator(mode="before")
     @classmethod
     def normalizar_aliases_projeto(cls, data: Any):
@@ -798,6 +848,11 @@ class ProjetoUpdate(BaseModel):
     numero_auxpe: str | None = None
     arquivo_id: UUID | None = None
 
+    @field_validator("coordenador_cpf")
+    @classmethod
+    def _tratar_coordenador_cpf(cls, v: str | None) -> str | None:
+        return _anonimizar_cpf_coordenador(v)
+
     @model_validator(mode="before")
     @classmethod
     def normalizar_aliases_projeto(cls, data: Any):
@@ -824,6 +879,11 @@ class ProjetoResponse(ProjetoBase):
     tema: str | None = None
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
+
+    @field_validator("coordenador_cpf", mode="before")
+    @classmethod
+    def _tratar_coordenador_cpf(cls, v: str | None) -> str | None:
+        return _mascarar_cpf_resposta(v)
 
     @model_validator(mode="after")
     def preencher_tema_alias(self):

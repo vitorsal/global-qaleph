@@ -41,24 +41,28 @@ def validar_email(valor: str | None) -> str | None:
 
 
 class MembroRedeItem(BaseModel):
-    """Membro vinculado à rede (Passo 2.9 — tipagem de GET /api/membros/{rede}).
-
-    A origem é a coleção JSONB `membros`; `extra="allow"` preserva campos históricos.
-    """
+    """Membro vinculado à rede (tipagem pública de GET /api/membros/{rede})."""
 
     id: str
     email: str | None = None
     nome: str | None = None
     papel: str | None = None
     funcao_rede: str | None = None
+    cargo: str | None = None
     ies: str | None = None
     ies_origem: str | None = None
     tema_id: str | None = None
     projeto_id: str | None = None
+    ppg: str | None = None
+    lattes: str | None = None
+    orcid: str | None = None
     status: str | None = None
+    ativo: bool | None = None
+    data_inicio: str | None = None
+    data_fim: str | None = None
     atualizado_em: str | None = None
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="ignore")
 
 
 PAPEIS_VALIDOS = [

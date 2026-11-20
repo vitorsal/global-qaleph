@@ -134,6 +134,19 @@ class TermoOutorga(Base):
     assinatura_pro_reitor = Column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
+    nome_dirigente = Column(String(160), nullable=True)
+    data_assinatura_dirigente = Column(Date, nullable=True)
+    nome_pro_reitor = Column(String(160), nullable=True)
+    data_assinatura_pro_reitor = Column(Date, nullable=True)
+    data_envio_pela_capes = Column(Date, nullable=True)
+    projeto_id = Column(String(128), nullable=True)
+    beneficiario_id = Column(
+        UUID(as_uuid=True), ForeignKey("beneficiarios.id", ondelete="SET NULL"), nullable=True
+    )
+    bolsa_id = Column(
+        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
+    )
+    ies_parte = Column(String(64), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -229,6 +242,17 @@ class DespesaRede(Base):
     natureza_despesa = Column(String(32), nullable=True)
     beneficiario_id = Column(String(128), nullable=True)
     cancelada = Column(Boolean, nullable=True, default=False)
+    moeda = Column(String(8), nullable=True, default="BRL")
+    valor_moeda_original = Column(Numeric(15, 2), nullable=True)
+    taxa_conversao = Column(Numeric(12, 6), nullable=True)
+    favorecido_socios_declarados = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    plano_trabalho_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("plano_trabalho_anual.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     dados_extras = Column(JSONB, nullable=True)
 
 
@@ -278,6 +302,11 @@ class RepasseRecurso(Base):
     prazo_prestacao_contas = Column(Date, nullable=True)
     parcelas = Column(JSONB, nullable=True)
     cronograma_desembolso = Column(JSONB, nullable=True)
+    data_repasse = Column(Date, nullable=True)
+    valor_bruto = Column(Numeric(15, 2), nullable=True)
+    valor_liquido = Column(Numeric(15, 2), nullable=True)
+    numero_ordem_bancaria = Column(String(64), nullable=True)
+    habilitacao_exterior_ate = Column(Date, nullable=True)
     anexos_formalizacao = Column(JSONB, nullable=True)
     historico = Column(JSONB, nullable=True)
     criado_por = Column(String(255), nullable=True)
@@ -600,6 +629,7 @@ class BeneficiarioRede(Base):
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+    situacao_prestacao_contas = Column(String(32), nullable=True, default="adimplente")
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 

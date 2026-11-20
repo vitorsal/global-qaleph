@@ -10,7 +10,10 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import get_current_user, obter_usuario_logado, verificar_pertencimento_rede
+from app.core.security import (
+    exigir_membro_da_rede,
+    verificar_pertencimento_rede,
+)
 from app.schemas.producoes import (
     ArtigosPaginadosResponse,
     ConsolidadoDiagnosticoResponse,
@@ -42,7 +45,7 @@ def obter_consolidado_diagnostico_endpoint(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ConsolidadoDiagnosticoResponse:
     """Retorna dados agregados das publicações Scopus por IES e totais gerais da rede."""
@@ -62,7 +65,7 @@ def obter_evolucao_anual_endpoint(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EvolucaoAnualResponse:
     """Retorna a evolução ano a ano do volume, coautoria internacional e nota D6."""
@@ -81,7 +84,7 @@ def obter_resumo_painel_endpoint(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> dict:
     """Retorna métricas agregadas ultraleves (<1KB) para o card de Produção do Painel Geral."""
@@ -105,7 +108,7 @@ def listar_artigos_endpoint(
     ano: str | None = Query(None, description="Filtrar por ano (2017 a 2026+)"),
     coautoria_int: bool | None = Query(None, description="Apenas com coautoria internacional"),
     busca: str | None = Query(None, description="Busca textual por título"),
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ArtigosPaginadosResponse:
     """Retorna artigos Scopus da linha de base de forma paginada para performance no frontend."""
@@ -133,7 +136,7 @@ def obter_estatisticas(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EstatisticasProducoesResponse:
     """
@@ -172,7 +175,7 @@ def listar_producoes(
     ),
     ies: str | None = Query(None, description="Filtrar por IES (alias)"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[ProducaoIntelectualResponse]:
     """Lista produções intelectuais da rede com filtros opcionais."""
@@ -203,7 +206,7 @@ def listar_propriedade_intelectual(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[PropriedadeIntelectualResponse]:
     regs = producoes_service.listar_propriedade_intelectual(
@@ -221,7 +224,7 @@ def listar_propriedade_intelectual(
 def criar_propriedade_intelectual(
     rede_id: str,
     dados: PropriedadeIntelectualCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PropriedadeIntelectualResponse:
     reg = producoes_service.criar_propriedade_intelectual(db=db, rede_id=rede_id, dados=dados)
@@ -236,7 +239,7 @@ def criar_propriedade_intelectual(
 def obter_propriedade_intelectual(
     rede_id: str,
     pi_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PropriedadeIntelectualResponse:
     reg = producoes_service.obter_propriedade_intelectual(db=db, rede_id=rede_id, pi_id=pi_id)
@@ -252,7 +255,7 @@ def atualizar_propriedade_intelectual(
     rede_id: str,
     pi_id: UUID,
     dados: PropriedadeIntelectualUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PropriedadeIntelectualResponse:
     reg = producoes_service.atualizar_propriedade_intelectual(
@@ -269,7 +272,7 @@ def atualizar_propriedade_intelectual(
 def remover_propriedade_intelectual(
     rede_id: str,
     pi_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> None:
     producoes_service.remover_propriedade_intelectual(db=db, rede_id=rede_id, pi_id=pi_id)
@@ -283,7 +286,7 @@ def remover_propriedade_intelectual(
 def obter_producao(
     rede_id: str,
     producao_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ProducaoIntelectualResponse:
     return producoes_service.obter_producao(db=db, rede_id=rede_id, producao_id=producao_id)
@@ -298,7 +301,7 @@ def obter_producao(
 def criar_producao(
     rede_id: str,
     dados: ProducaoIntelectualCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ProducaoIntelectualResponse:
     """
@@ -317,7 +320,7 @@ def atualizar_producao(
     rede_id: str,
     producao_id: UUID,
     dados: ProducaoIntelectualUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ProducaoIntelectualResponse:
     return producoes_service.atualizar_producao(
@@ -333,7 +336,7 @@ def atualizar_producao(
 def deletar_producao(
     rede_id: str,
     producao_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> None:
     producoes_service.deletar_producao(db=db, rede_id=rede_id, producao_id=producao_id)

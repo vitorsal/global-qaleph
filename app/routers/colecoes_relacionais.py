@@ -18,7 +18,12 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.events import dispatch
-from app.core.security import gerar_hash_cpf, obter_usuario_logado, verificar_pertencimento_rede
+from app.core.security import (
+    exigir_membro_da_rede,
+    gerar_hash_cpf,
+    obter_usuario_logado,
+    verificar_pertencimento_rede,
+)
 from app.models.acesso import Pedido
 from app.models.onda0_entidades import (
     AcolhimentoIah,
@@ -89,10 +94,11 @@ COLECOES_SO_PLATAFORMA = {"chamados"}
 def _exigir_pertencimento(
     db: Session, user: dict, rede: str, colecao: str, criando: bool = False
 ) -> None:
-    if colecao in COLECOES_SO_PLATAFORMA and not criando and not user.get("plataforma"):
-        raise HTTPException(status_code=403, detail="Restrito à administração da plataforma.")
-    if colecao in COLECOES_COM_PERTENCIMENTO:
-        verificar_pertencimento_rede(db=db, user=user, rede_id=rede)
+    if colecao in COLECOES_SO_PLATAFORMA:
+        if not criando and not user.get("plataforma"):
+            raise HTTPException(status_code=403, detail="Restrito à administração da plataforma.")
+        return
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede)
 
 
 def _serializar_valor(v: Any) -> Any:
@@ -382,6 +388,9 @@ def excluir_relacional(
 
 def _registrar_rotas_colecao(colecao_nome: str) -> None:
     """Registra rotas explícitas apenas para coleções migradas, evitando sombrear legacy_genericos."""
+    dep_escrita = (
+        obter_usuario_logado if colecao_nome in COLECOES_SO_PLATAFORMA else exigir_membro_da_rede
+    )
 
     @router.get(f"/{{rede}}/{colecao_nome}")
     def _listar(
@@ -405,7 +414,7 @@ def _registrar_rotas_colecao(colecao_nome: str) -> None:
     def _criar(
         rede: str,
         dados: dict[str, Any] = Body(...),
-        user: dict = Depends(obter_usuario_logado),
+        user: dict = Depends(dep_escrita),
         db: Session = Depends(get_db),
     ):
         return criar_relacional(rede=rede, colecao=colecao_nome, dados=dados, user=user, db=db)
@@ -415,7 +424,7 @@ def _registrar_rotas_colecao(colecao_nome: str) -> None:
         rede: str,
         doc_id: str,
         dados: dict[str, Any] = Body(...),
-        user: dict = Depends(obter_usuario_logado),
+        user: dict = Depends(dep_escrita),
         db: Session = Depends(get_db),
     ):
         return atualizar_relacional(
@@ -426,7 +435,7 @@ def _registrar_rotas_colecao(colecao_nome: str) -> None:
     def _excluir(
         rede: str,
         doc_id: str,
-        user: dict = Depends(obter_usuario_logado),
+        user: dict = Depends(dep_escrita),
         db: Session = Depends(get_db),
     ):
         return excluir_relacional(rede=rede, colecao=colecao_nome, doc_id=doc_id, user=user, db=db)

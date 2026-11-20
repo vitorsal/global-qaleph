@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado
+from app.core.security import exigir_membro_da_rede
 from app.schemas.mobilidade import (
     BolsaMobilidadeCreate,
     BolsaMobilidadeResponse,
@@ -50,7 +50,7 @@ def obter_resumo_diagnostico(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ResumoDiagnosticoMobilidadeResponse:
     """Retorna os totais agregados por continente, sentido (IN/OUT) e modalidade."""
@@ -72,7 +72,7 @@ def listar_diagnosticos(
     ies: str | None = Query(None, description="Filtrar por IES (alias)"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[DiagnosticoMobilidadeResponse]:
     """Lista linhas agregadas da linha de base (sem dados nominais)."""
@@ -98,7 +98,7 @@ def listar_diagnosticos(
 def criar_diagnostico(
     rede_id: str,
     dados: DiagnosticoMobilidadeCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> DiagnosticoMobilidadeResponse:
     """Registra linha agregada de mobilidade da linha de base (estritamente sem dados nominais)."""
@@ -114,7 +114,7 @@ def criar_diagnostico(
 def obter_diagnostico(
     rede_id: str,
     diag_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> DiagnosticoMobilidadeResponse:
     """Busca registro de diagnóstico informado."""
@@ -131,7 +131,7 @@ def atualizar_diagnostico(
     rede_id: str,
     diag_id: UUID,
     dados: DiagnosticoMobilidadeUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> DiagnosticoMobilidadeResponse:
     """Atualização parcial de dados da linha agregada."""
@@ -151,7 +151,7 @@ def atualizar_diagnostico(
 def remover_diagnostico(
     rede_id: str,
     diag_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Remove o registro de diagnóstico informado."""
@@ -175,7 +175,7 @@ def obter_painel_execucao(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PainelExecucaoMobilidadeResponse:
     """Retorna o painel consolidado de bolsas e missões em execução consultando o Módulo de Pedidos."""
@@ -194,7 +194,7 @@ def obter_estatisticas_bolsas(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EstatisticasBolsasResponse:
     """Retorna consolidação de bolsas por modalidade, sentido (IN/OUT) e situação via Módulo de Pedidos."""
@@ -220,7 +220,7 @@ def listar_bolsas(
     ies: str | None = Query(None, description="Filtrar por IES (alias)"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[ItemExecucaoMobilidadeResponse]:
     """Lista bolsas de mobilidade (pedidos automáticos + lançamentos manuais excepcionais)."""
@@ -247,7 +247,7 @@ def listar_bolsas(
 def criar_bolsa(
     rede_id: str,
     dados: BolsaMobilidadeCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> BolsaMobilidadeResponse:
     """Cadastra bolsa externa manual com dados nominais mínimos e travas rigorosas de vigência CAPES."""
@@ -263,7 +263,7 @@ def criar_bolsa(
 def obter_bolsa(
     rede_id: str,
     bolsa_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> BolsaMobilidadeResponse:
     """Busca dados da bolsa informada."""
@@ -280,7 +280,7 @@ def atualizar_bolsa(
     rede_id: str,
     bolsa_id: UUID,
     dados: BolsaMobilidadeUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> BolsaMobilidadeResponse:
     """Atualização de dados da bolsa com validação de duração por modalidade."""
@@ -300,7 +300,7 @@ def atualizar_bolsa(
 def remover_bolsa(
     rede_id: str,
     bolsa_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Remove a bolsa informada."""
@@ -321,7 +321,7 @@ def obter_estatisticas_missoes(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EstatisticasMissoesResponse:
     """Retorna métricas de missões, dias acumulados, auxílios e distribuição por nível."""
@@ -342,7 +342,7 @@ def listar_missoes(
     projeto_id: str | None = Query(None, description="Filtrar por Projeto de Cooperação"),
     ies: str | None = Query(None, description="Filtrar por IES (alias)"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[MissaoTrabalhoResponse]:
     """Lista missões internacionais (duração estrita de 7 a 20 dias)."""
@@ -366,7 +366,7 @@ def listar_missoes(
 def criar_missao(
     rede_id: str,
     dados: MissaoTrabalhoCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> MissaoTrabalhoResponse:
     """Cadastra missão internacional com validação de 7 a 20 dias e nível exclusivo."""
@@ -381,7 +381,7 @@ def criar_missao(
 def obter_missao(
     rede_id: str,
     missao_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> MissaoTrabalhoResponse:
     """Busca detalhes da missão informada."""
@@ -398,7 +398,7 @@ def atualizar_missao(
     rede_id: str,
     missao_id: UUID,
     dados: MissaoTrabalhoUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> MissaoTrabalhoResponse:
     """Atualização de missão com revalidação de duração (7 a 20 dias) e nível exclusivo."""
@@ -417,7 +417,7 @@ def atualizar_missao(
 def remover_missao(
     rede_id: str,
     missao_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Remove a missão informada."""
@@ -439,7 +439,7 @@ def listar_editais_internos(
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano de publicação"),
     tipo_fluxo: str | None = Query(None, description="Filtrar por fluxo (IN/OUT)"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[EditalInternoResponse]:
     regs = mobilidade_service.listar_editais_internos(
@@ -457,7 +457,7 @@ def listar_editais_internos(
 def criar_edital_interno(
     rede_id: str,
     dados: EditalInternoCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EditalInternoResponse:
     reg = mobilidade_service.criar_edital_interno(db=db, rede_id=rede_id, dados=dados)
@@ -472,12 +472,10 @@ def criar_edital_interno(
 def obter_edital_interno(
     rede_id: str,
     edital_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EditalInternoResponse:
-    reg = mobilidade_service.obter_edital_interno(
-        db=db, rede_id=rede_id, edital_id=edital_id
-    )
+    reg = mobilidade_service.obter_edital_interno(db=db, rede_id=rede_id, edital_id=edital_id)
     return EditalInternoResponse.model_validate(reg)
 
 
@@ -490,7 +488,7 @@ def atualizar_edital_interno(
     rede_id: str,
     edital_id: UUID,
     dados: EditalInternoUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EditalInternoResponse:
     reg = mobilidade_service.atualizar_edital_interno(
@@ -507,9 +505,7 @@ def atualizar_edital_interno(
 def remover_edital_interno(
     rede_id: str,
     edital_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> None:
-    mobilidade_service.remover_edital_interno(
-        db=db, rede_id=rede_id, edital_id=edital_id
-    )
+    mobilidade_service.remover_edital_interno(db=db, rede_id=rede_id, edital_id=edital_id)

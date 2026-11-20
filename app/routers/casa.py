@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado
+from app.core.security import exigir_membro_da_rede
 from app.schemas.casa import (
     AcolhimentoIahCreate,
     AcolhimentoIahResponse,
@@ -44,7 +44,7 @@ def obter_estatisticas_eventos(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EstatisticasEventosIaHResponse:
     """Retorna métricas de eventos no campus agrupadas por tipo e cortes temporais (2017-2024 vs >=2026)."""
@@ -65,7 +65,7 @@ def listar_eventos(
     ies: str | None = Query(None, description="Filtrar por IES (alias)"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[EventoIaHResponse]:
     """Lista eventos internacionais sediados no campus da IES promotora."""
@@ -89,7 +89,7 @@ def listar_eventos(
 def criar_evento(
     rede_id: str,
     dados: EventoIaHCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EventoIaHResponse:
     """Cadastra novo evento internacional no campus (estritamente local, sem campos de viagens)."""
@@ -104,7 +104,7 @@ def criar_evento(
 def obter_evento(
     rede_id: str,
     evento_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EventoIaHResponse:
     """Busca dados detalhados do evento informado."""
@@ -121,7 +121,7 @@ def atualizar_evento(
     rede_id: str,
     evento_id: UUID,
     dados: EventoIaHUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EventoIaHResponse:
     """Atualização parcial de campos essenciais do evento no campus."""
@@ -140,7 +140,7 @@ def atualizar_evento(
 def remover_evento(
     rede_id: str,
     evento_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Remove o evento cadastrado."""
@@ -161,7 +161,7 @@ def obter_contagem_estrangeiros(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ContagemEstrangeirosResponse:
     """
@@ -193,7 +193,7 @@ def listar_presencas(
     incluir_mobilidade_d5: bool = Query(
         True, description="Projeta automaticamente mobilidade IN (D5) como somente-leitura"
     ),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[PresencaEstrangeiroResponse]:
     """Lista presenças de estrangeiros cadastradas (com projeção automática D5 IN)."""
@@ -219,7 +219,7 @@ def listar_presencas(
 def criar_presenca(
     rede_id: str,
     dados: PresencaEstrangeiroCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PresencaEstrangeiroResponse:
     """Cadastra presença de estrangeiro (com data de início/fim e classificação de vínculo)."""
@@ -234,7 +234,7 @@ def criar_presenca(
 def obter_presenca(
     rede_id: str,
     presenca_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PresencaEstrangeiroResponse:
     """Busca registro de presença informado."""
@@ -251,7 +251,7 @@ def atualizar_presenca(
     rede_id: str,
     presenca_id: UUID,
     dados: PresencaEstrangeiroUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PresencaEstrangeiroResponse:
     """Atualização parcial de registro de presença de estrangeiro."""
@@ -270,7 +270,7 @@ def atualizar_presenca(
 def remover_presenca(
     rede_id: str,
     presenca_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Remove registro de presença."""
@@ -291,7 +291,7 @@ def listar_acolhimento(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[AcolhimentoIahResponse]:
     regs = casa_service.listar_acolhimento(
@@ -309,7 +309,7 @@ def listar_acolhimento(
 def criar_acolhimento(
     rede_id: str,
     dados: AcolhimentoIahCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> AcolhimentoIahResponse:
     reg = casa_service.criar_acolhimento(db=db, rede_id=rede_id, dados=dados)
@@ -324,12 +324,10 @@ def criar_acolhimento(
 def obter_acolhimento(
     rede_id: str,
     acolhimento_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> AcolhimentoIahResponse:
-    reg = casa_service.obter_acolhimento(
-        db=db, rede_id=rede_id, acolhimento_id=acolhimento_id
-    )
+    reg = casa_service.obter_acolhimento(db=db, rede_id=rede_id, acolhimento_id=acolhimento_id)
     return AcolhimentoIahResponse.model_validate(reg)
 
 
@@ -342,7 +340,7 @@ def atualizar_acolhimento(
     rede_id: str,
     acolhimento_id: UUID,
     dados: AcolhimentoIahUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> AcolhimentoIahResponse:
     reg = casa_service.atualizar_acolhimento(
@@ -359,9 +357,7 @@ def atualizar_acolhimento(
 def remover_acolhimento(
     rede_id: str,
     acolhimento_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> None:
-    casa_service.remover_acolhimento(
-        db=db, rede_id=rede_id, acolhimento_id=acolhimento_id
-    )
+    casa_service.remover_acolhimento(db=db, rede_id=rede_id, acolhimento_id=acolhimento_id)

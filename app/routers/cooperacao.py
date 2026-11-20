@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado
+from app.core.security import exigir_membro_da_rede
 from app.schemas.cooperacao import (
     AcordoCooperacaoCreate,
     AcordoCooperacaoResponse,
@@ -58,7 +58,7 @@ def obter_estatisticas_acordos(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EstatisticasAcordosResponse:
     """Retorna totais de acordos por região geográfica, tipo de parceria e IES."""
@@ -84,7 +84,7 @@ def listar_acordos(
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ies: str | None = Query(None, description="Filtrar por IES (alias)"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[AcordoCooperacaoResponse]:
     """Lista instrumentos de cooperação cadastrados institucionalmente (sem exigência de PDF)."""
@@ -108,7 +108,7 @@ def listar_acordos(
 def obter_acordo(
     rede_id: str,
     acordo_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> AcordoCooperacaoResponse:
     return cooperacao_service.obter_acordo(db=db, rede_id=rede_id, acordo_id=acordo_id)
@@ -123,7 +123,7 @@ def obter_acordo(
 def criar_acordo(
     rede_id: str,
     dados: AcordoCooperacaoCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> AcordoCooperacaoResponse:
     """Cadastro inicial cadastral de acordo/parceria internacional, sem obrigatoriedade de anexos em PDF."""
@@ -139,7 +139,7 @@ def atualizar_acordo(
     rede_id: str,
     acordo_id: UUID,
     dados: AcordoCooperacaoUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> AcordoCooperacaoResponse:
     return cooperacao_service.atualizar_acordo(
@@ -155,7 +155,7 @@ def atualizar_acordo(
 def deletar_acordo(
     rede_id: str,
     acordo_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> None:
     cooperacao_service.deletar_acordo(db=db, rede_id=rede_id, acordo_id=acordo_id)
@@ -173,7 +173,7 @@ def listar_parcerias_alias(
     tema_id: str | None = Query(None),
     ies: str | None = Query(None),
     ano: int | None = Query(None),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     return listar_acordos(
@@ -190,7 +190,7 @@ def listar_parcerias_alias(
 def criar_parceria_alias(
     rede_id: str,
     dados: AcordoCooperacaoCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     return criar_acordo(rede_id, dados, user, db)
@@ -209,7 +209,7 @@ def obter_resumo_cotutelas(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ResumoCotutelasResponse:
     """Calcula e agrega programas e discentes beneficiados por PPG (linha de base 2017-2024 vs execução >=2026)."""
@@ -233,7 +233,7 @@ def listar_cotutelas(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano (alias)"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[CotutelaDuplaTitulacaoResponse]:
     return cooperacao_service.listar_cotutelas(
@@ -256,7 +256,7 @@ def listar_cotutelas(
 def obter_cotutela(
     rede_id: str,
     cotutela_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> CotutelaDuplaTitulacaoResponse:
     return cooperacao_service.obter_cotutela(db=db, rede_id=rede_id, cotutela_id=cotutela_id)
@@ -271,7 +271,7 @@ def obter_cotutela(
 def criar_cotutela(
     rede_id: str,
     dados: CotutelaDuplaTitulacaoCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> CotutelaDuplaTitulacaoResponse:
     return cooperacao_service.criar_cotutela(db=db, rede_id=rede_id, dados=dados)
@@ -286,7 +286,7 @@ def atualizar_cotutela(
     rede_id: str,
     cotutela_id: UUID,
     dados: CotutelaDuplaTitulacaoUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> CotutelaDuplaTitulacaoResponse:
     return cooperacao_service.atualizar_cotutela(
@@ -302,7 +302,7 @@ def atualizar_cotutela(
 def deletar_cotutela(
     rede_id: str,
     cotutela_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> None:
     cooperacao_service.deletar_cotutela(db=db, rede_id=rede_id, cotutela_id=cotutela_id)
@@ -323,7 +323,7 @@ def listar_bancas(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[BancaInternacionalResponse]:
     return cooperacao_service.listar_bancas(
@@ -340,7 +340,7 @@ def listar_bancas(
 def criar_banca(
     rede_id: str,
     dados: BancaInternacionalCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> BancaInternacionalResponse:
     return cooperacao_service.criar_banca(db=db, rede_id=rede_id, dados=dados)
@@ -355,7 +355,7 @@ def atualizar_banca(
     rede_id: str,
     banca_id: UUID,
     dados: BancaInternacionalUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> BancaInternacionalResponse:
     return cooperacao_service.atualizar_banca(
@@ -371,7 +371,7 @@ def atualizar_banca(
 def deletar_banca(
     rede_id: str,
     banca_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> None:
     cooperacao_service.deletar_banca(db=db, rede_id=rede_id, banca_id=banca_id)
@@ -390,7 +390,7 @@ def obter_estatisticas_projetos_cooperacao(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EstatisticasProjetosCooperacaoResponse:
     return cooperacao_service.obter_estatisticas_projetos_cooperacao(
@@ -412,7 +412,7 @@ def listar_projetos_cooperacao(
     ies: str | None = Query(None, description="Filtrar por IES (alias)"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[ProjetoCooperacaoAcademicaResponse]:
     return cooperacao_service.listar_projetos_cooperacao(
@@ -435,7 +435,7 @@ def listar_projetos_cooperacao(
 def criar_projeto_cooperacao(
     rede_id: str,
     dados: ProjetoCooperacaoAcademicaCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ProjetoCooperacaoAcademicaResponse:
     return cooperacao_service.criar_projeto_cooperacao(db=db, rede_id=rede_id, dados=dados)
@@ -449,7 +449,7 @@ def criar_projeto_cooperacao(
 def obter_projeto_cooperacao(
     rede_id: str,
     projeto_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ProjetoCooperacaoAcademicaResponse:
     projeto = cooperacao_service.obter_projeto_cooperacao(
@@ -467,7 +467,7 @@ def atualizar_projeto_cooperacao(
     rede_id: str,
     projeto_id: UUID,
     dados: ProjetoCooperacaoAcademicaUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ProjetoCooperacaoAcademicaResponse:
     return cooperacao_service.atualizar_projeto_cooperacao(
@@ -483,7 +483,7 @@ def atualizar_projeto_cooperacao(
 def remover_projeto_cooperacao(
     rede_id: str,
     projeto_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> None:
     cooperacao_service.remover_projeto_cooperacao(db=db, rede_id=rede_id, projeto_id=projeto_id)
@@ -502,7 +502,7 @@ def obter_estatisticas_redes_internacionais(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EstatisticasRedesInternacionaisResponse:
     return cooperacao_service.obter_estatisticas_redes_internacionais(
@@ -520,7 +520,7 @@ def listar_redes_internacionais(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[RedeInternacionalResponse]:
     return cooperacao_service.listar_redes_internacionais(
@@ -537,7 +537,7 @@ def listar_redes_internacionais(
 def criar_rede_internacional(
     rede_id: str,
     dados: RedeInternacionalCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> RedeInternacionalResponse:
     return cooperacao_service.criar_rede_internacional(db=db, rede_id=rede_id, dados=dados)
@@ -552,7 +552,7 @@ def atualizar_rede_internacional(
     rede_id: str,
     item_id: UUID,
     dados: RedeInternacionalUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> RedeInternacionalResponse:
     return cooperacao_service.atualizar_rede_internacional(
@@ -568,7 +568,7 @@ def atualizar_rede_internacional(
 def remover_rede_internacional(
     rede_id: str,
     item_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> None:
     cooperacao_service.remover_rede_internacional(db=db, rede_id=rede_id, item_id=item_id)
@@ -587,7 +587,7 @@ def obter_estatisticas_visibilidade_internacional(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EstatisticasVisibilidadeInternacionalResponse:
     return cooperacao_service.obter_estatisticas_visibilidade_internacional(
@@ -606,7 +606,7 @@ def listar_visibilidade_internacional(
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
     tipo_registro: str | None = Query(None, description="Filtrar por tipo de registro"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[VisibilidadeInternacionalResponse]:
     return cooperacao_service.listar_visibilidade_internacional(
@@ -623,7 +623,7 @@ def listar_visibilidade_internacional(
 def criar_visibilidade_internacional(
     rede_id: str,
     dados: VisibilidadeInternacionalCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> VisibilidadeInternacionalResponse:
     return cooperacao_service.criar_visibilidade_internacional(db=db, rede_id=rede_id, dados=dados)
@@ -638,7 +638,7 @@ def atualizar_visibilidade_internacional(
     rede_id: str,
     item_id: UUID,
     dados: VisibilidadeInternacionalUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> VisibilidadeInternacionalResponse:
     return cooperacao_service.atualizar_visibilidade_internacional(
@@ -654,7 +654,7 @@ def atualizar_visibilidade_internacional(
 def remover_visibilidade_internacional(
     rede_id: str,
     item_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> None:
     cooperacao_service.remover_visibilidade_internacional(db=db, rede_id=rede_id, item_id=item_id)

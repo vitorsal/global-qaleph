@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado
+from app.core.security import exigir_membro_da_rede
 from app.schemas.impacto import (
     ConsolidadoImpactoResponse,
     ParceiroNaoAcademicoCreate,
@@ -42,7 +42,7 @@ def obter_consolidado_impacto(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ConsolidadoImpactoResponse:
     """Retorna o teto global da rede (total de IES ativas * 3), status de preenchimento por IES e parceiros."""
@@ -69,7 +69,7 @@ def listar_parceiros(
     ),
     ies: str | None = Query(None, description="Filtrar por IES (alias)"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[ParceiroNaoAcademicoResponse]:
     """Lista parcerias com o setor produtivo, governamental e sociedade civil."""
@@ -92,7 +92,7 @@ def listar_parceiros(
 def obter_parceiro(
     rede_id: str,
     parceiro_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ParceiroNaoAcademicoResponse:
     return impacto_service.obter_parceiro(db=db, rede_id=rede_id, parceiro_id=parceiro_id)
@@ -107,7 +107,7 @@ def obter_parceiro(
 def criar_parceiro(
     rede_id: str,
     dados: ParceiroNaoAcademicoCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ParceiroNaoAcademicoResponse:
     """Cadastro institucional de parceria não acadêmica (sem anexos ou contratos obrigatórios no cadastro inicial)."""
@@ -123,7 +123,7 @@ def atualizar_parceiro(
     rede_id: str,
     parceiro_id: UUID,
     dados: ParceiroNaoAcademicoUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ParceiroNaoAcademicoResponse:
     return impacto_service.atualizar_parceiro(
@@ -139,7 +139,7 @@ def atualizar_parceiro(
 def deletar_parceiro(
     rede_id: str,
     parceiro_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> None:
     impacto_service.deletar_parceiro(db=db, rede_id=rede_id, parceiro_id=parceiro_id)
@@ -158,7 +158,7 @@ def listar_setor_nao_academico_alias(
     tipo_entidade: str | None = Query(None),
     ies: str | None = Query(None),
     ano: int | None = Query(None),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     return listar_parceiros(rede_id, instituicao_id, tema_id, tipo_entidade, ies, ano, user, db)
@@ -178,7 +178,7 @@ def listar_producoes_impacto(
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ies: str | None = Query(None, description="Filtrar por IES (alias)"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[ProducaoImpactoSociedadeResponse]:
     return impacto_service.listar_producoes_impacto(
@@ -199,7 +199,7 @@ def listar_producoes_impacto(
 def obter_producao_impacto(
     rede_id: str,
     producao_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ProducaoImpactoSociedadeResponse:
     return impacto_service.obter_producao_impacto(db=db, rede_id=rede_id, producao_id=producao_id)
@@ -214,7 +214,7 @@ def obter_producao_impacto(
 def criar_producao_impacto(
     rede_id: str,
     dados: ProducaoImpactoSociedadeCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ProducaoImpactoSociedadeResponse:
     """
@@ -233,7 +233,7 @@ def atualizar_producao_impacto(
     rede_id: str,
     producao_id: UUID,
     dados: ProducaoImpactoSociedadeUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ProducaoImpactoSociedadeResponse:
     return impacto_service.atualizar_producao_impacto(
@@ -249,7 +249,7 @@ def atualizar_producao_impacto(
 def deletar_producao_impacto(
     rede_id: str,
     producao_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> None:
     impacto_service.deletar_producao_impacto(db=db, rede_id=rede_id, producao_id=producao_id)

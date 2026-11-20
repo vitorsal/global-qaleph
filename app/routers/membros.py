@@ -5,11 +5,11 @@ membros.py — Router para gestão de membros, solicitações ao Comitê Gestor 
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado
+from app.core.security import exigir_membro_da_rede, obter_usuario_logado
 from app.schemas.membros import (
     AlterarMembroPayload,
     CadastrarMembroPayload,
@@ -100,10 +100,12 @@ def hash_cpf(
 )
 def solicitar_comite_gestor(
     payload: SolicitarComiteGestorPayload,
+    request: Request,
     db: Session = Depends(get_db),
 ) -> MembroResponse:
     """Formulário público (sem login) para indicação de membro do Comitê Gestor."""
-    resultado = membros_service.solicitar_comite_gestor(db=db, dados=payload)
+    client_ip = request.client.host if request.client else "anon"
+    resultado = membros_service.solicitar_comite_gestor(db=db, dados=payload, client_ip=client_ip)
     return MembroResponse(**resultado)
 
 
@@ -130,7 +132,7 @@ def listar_notificacoes(
     rede: str,
     uid: str | None = Query(None),
     limite: int = Query(20, le=100),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """Lista notificações do membro autenticado na rede."""
@@ -143,7 +145,7 @@ def marcar_notificacao_lida(
     rede: str,
     notif_id: str,
     uid: str | None = Query(None),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Marca uma notificação do sino como lida."""
@@ -159,7 +161,7 @@ def listar_membros(
     ies: str | None = Query(None, description="Filtrar por sigla da IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """Lista os membros vinculados à rede."""
@@ -177,7 +179,7 @@ def listar_membros(
 @router.get("/{rede}/meus-dados", summary="Obtém os dados do próprio membro na rede")
 def obter_meus_dados(
     rede: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Retorna a ficha do membro autenticado na rede."""

@@ -7,17 +7,20 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado
-from app.schemas.configuracao import PainelConfigUpdate, PainelConfigResponse
+from app.core.security import exigir_membro_da_rede
+from app.schemas.configuracao import PainelConfigResponse, PainelConfigUpdate
 from app.services import configuracao_service
+
 
 router = APIRouter(prefix="/api/configuracoes", tags=["Configurações"])
 
 
-@router.get("/{rede_id}", response_model=PainelConfigResponse, summary="Obtém configuração do painel")
+@router.get(
+    "/{rede_id}", response_model=PainelConfigResponse, summary="Obtém configuração do painel"
+)
 def obter(
     rede_id: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PainelConfigResponse:
     """Retorna a configuração da rede; cria defaults se necessário."""
@@ -25,11 +28,13 @@ def obter(
     return PainelConfigResponse.model_validate(config)
 
 
-@router.put("/{rede_id}", response_model=PainelConfigResponse, summary="Atualiza configuração do painel")
+@router.put(
+    "/{rede_id}", response_model=PainelConfigResponse, summary="Atualiza configuração do painel"
+)
 def atualizar(
     rede_id: str,
     payload: PainelConfigUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PainelConfigResponse:
     """Aplica alterações parciais na configuração da rede."""

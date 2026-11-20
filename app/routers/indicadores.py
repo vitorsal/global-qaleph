@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado
+from app.core.security import exigir_membro_da_rede
 from app.schemas.indicadores import (
     AgregadoOdsPoliticaResponse,
     AssimetriaRegionalItem,
@@ -39,7 +39,7 @@ router = APIRouter(prefix="/api/indicadores", tags=["Indicadores e Metas"])
 def obter_cobertura_item_14_5_endpoint(
     rede_id: str,
     db: Session = Depends(get_db),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
 ):
     return indicadores_service.obter_cobertura_item_14_5(db=db, rede_id=rede_id)
 
@@ -53,7 +53,7 @@ def obter_cumprimento_metas_marco_endpoint(
     rede_id: str,
     marco: str,
     db: Session = Depends(get_db),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
 ):
     return indicadores_service.obter_cumprimento_metas_marco(db=db, rede_id=rede_id, marco=marco)
 
@@ -66,7 +66,7 @@ def obter_cumprimento_metas_marco_endpoint(
 def agregar_por_ods_endpoint(
     rede_id: str,
     db: Session = Depends(get_db),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
 ):
     return indicadores_service.agregar_por_ods(db=db, rede_id=rede_id)
 
@@ -79,7 +79,7 @@ def agregar_por_ods_endpoint(
 def agregar_por_politica_endpoint(
     rede_id: str,
     db: Session = Depends(get_db),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
 ):
     return indicadores_service.agregar_por_politica(db=db, rede_id=rede_id)
 
@@ -99,7 +99,7 @@ def listar_indicadores(
     tipo: str | None = Query(None, description="'quantitativo', 'qualitativo', 'binario'"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[DimensaoIndicadorResponse]:
     """Retorna indicadores das dimensões CAPES da rede com filtros opcionais."""
@@ -119,7 +119,7 @@ def obter_alertas_metas(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Retorna o diagnóstico de conformidade com o limiar de 80% de cumprimento das metas."""
@@ -138,7 +138,7 @@ def obter_painel_consolidado(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     return indicadores_service.obter_painel_consolidado(
@@ -154,7 +154,7 @@ def obter_painel_consolidado(
 def obter_assimetrias_regionais(
     rede_id: str,
     ies: str | None = Query(None, description="Filtrar por IES"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     return indicadores_service.obter_assimetrias_regionais(db=db, rede_id=rede_id, ies=ies)
@@ -168,7 +168,7 @@ def obter_assimetrias_regionais(
 def obter_consolidado_temas(
     rede_id: str,
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     return indicadores_service.obter_consolidado_temas(db=db, rede_id=rede_id, tema_id=tema_id)
@@ -184,7 +184,7 @@ def obter_resumo_dimensoes(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     return indicadores_service.obter_resumo_dimensoes(
@@ -203,7 +203,7 @@ def listar_baseline_items(
     rede_id: str,
     ies: str | None = Query(None, description="Filtrar por IES"),
     dimensao: int | None = Query(None, ge=1, le=7, description="Filtrar por dimensão 1–7"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[dict]:
     from app.models.indicadores import DimensaoBaselineItem
@@ -240,7 +240,7 @@ def listar_baseline_items(
 def listar_baselines(
     rede_id: str,
     ies: str | None = Query(None, description="Filtrar por IES"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[DimensaoBaselineResponse]:
     """Retorna os baselines de diagnóstico (0-100) das IES da rede."""
@@ -256,7 +256,7 @@ def listar_baselines(
 def obter_baseline(
     rede_id: str,
     baseline_id: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> DimensaoBaselineResponse:
     """Recupera detalhes de um baseline específico."""
@@ -273,7 +273,7 @@ def obter_baseline(
 def salvar_baseline(
     rede_id: str,
     payload: DimensaoBaselineCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> DimensaoBaselineResponse:
     """Cria ou atualiza um registro de baseline por IES + label."""
@@ -290,7 +290,7 @@ def atualizar_baseline(
     rede_id: str,
     baseline_id: str,
     payload: DimensaoBaselineUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> DimensaoBaselineResponse:
     """Aplica alterações parciais em um baseline existente."""
@@ -304,7 +304,7 @@ def atualizar_baseline(
 def deletar_baseline(
     rede_id: str,
     baseline_id: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Exclui um registro de baseline."""
@@ -320,7 +320,7 @@ def deletar_baseline(
 def obter_indicador(
     rede_id: str,
     indicador_id: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> DimensaoIndicadorResponse:
     """Recupera detalhes de um indicador específico."""
@@ -337,7 +337,7 @@ def obter_indicador(
 def criar_indicador(
     rede_id: str,
     payload: DimensaoIndicadorCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> DimensaoIndicadorResponse:
     """Cadastra um novo indicador de dimensão para a rede."""
@@ -354,7 +354,7 @@ def atualizar_indicador(
     rede_id: str,
     indicador_id: str,
     payload: DimensaoIndicadorUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> DimensaoIndicadorResponse:
     """Aplica alterações parciais em um indicador existente."""
@@ -373,7 +373,7 @@ def definir_meta(
     rede_id: str,
     indicador_id: str,
     payload: DefinirMetaPayload,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> DimensaoIndicadorResponse:
     """Define a meta de um indicador específico (equivalente ao legado definirMetaDimensao)."""
@@ -392,7 +392,7 @@ def definir_meta(
 def deletar_indicador(
     rede_id: str,
     indicador_id: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Exclui um indicador de dimensão."""

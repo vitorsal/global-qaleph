@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado
+from app.core.security import exigir_membro_da_rede
 from app.schemas.planejamento import (
     PlanoAcaoCreate,
     PlanoAcaoPeiCreate,
@@ -44,7 +44,7 @@ def listar_temas(
     ies: str | None = Query(None, description="Filtrar por IES participante"),
     tema_id: str | None = Query(None, description="Filtrar por nome do Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[TemaResponse]:
     """Lista todos os temas estratégicos cadastrados na rede com métricas de progresso médio."""
@@ -70,7 +70,7 @@ def listar_temas(
 def obter_tema(
     rede_id: str,
     tema_nome: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> TemaComPlanosResponse:
     """Recupera um tema estratégico acompanhado de toda a lista hierárquica de planos de ação."""
@@ -87,7 +87,7 @@ def obter_tema(
 def criar_tema(
     rede_id: str,
     payload: TemaCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> TemaResponse:
     """Cria um tema estratégico na rede garantindo a unicidade de seu nome."""
@@ -102,7 +102,7 @@ def atualizar_tema(
     rede_id: str,
     tema_nome: str,
     payload: TemaUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> TemaResponse:
     """Atualiza as diretrizes, justificativa e ODS de um tema existente."""
@@ -119,7 +119,7 @@ def atualizar_tema(
 def deletar_tema(
     rede_id: str,
     tema_nome: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Exclui o tema e todos os planos de ação associados."""
@@ -138,7 +138,7 @@ def listar_planos(
     status_filtro: str | None = Query(None, alias="status", description="Filtrar por status"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico (alias)"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[PlanoAcaoResponse]:
     """Lista as ações planejadas e em execução da rede."""
@@ -162,7 +162,7 @@ def listar_planos(
 def obter_plano(
     rede_id: str,
     plano_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PlanoAcaoResponse:
     """Recupera detalhes de uma ação pelo seu UUID."""
@@ -179,7 +179,7 @@ def obter_plano(
 def criar_plano(
     rede_id: str,
     payload: PlanoAcaoCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PlanoAcaoResponse:
     """Adiciona uma ação vinculada a um tema estratégico."""
@@ -196,7 +196,7 @@ def atualizar_plano(
     rede_id: str,
     plano_id: UUID,
     payload: PlanoAcaoUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PlanoAcaoResponse:
     """Atualiza progresso, prazos ou indicadores da ação."""
@@ -213,7 +213,7 @@ def atualizar_plano(
 def deletar_plano(
     rede_id: str,
     plano_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Exclui uma ação específica."""
@@ -227,7 +227,7 @@ def deletar_plano(
 )
 def sincronizar_indicadores_planos(
     rede_id: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     return planejamento_service.sincronizar_todos_planos_para_indicadores(db=db, rede_id=rede_id)
@@ -242,7 +242,7 @@ def listar_peis(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano de vigência"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[PlanoAcaoPeiResponse]:
     """Lista a situação de entrega do PEI de cada instituição associada e coordenadora."""
@@ -266,7 +266,7 @@ def listar_peis(
 def obter_pei(
     rede_id: str,
     ies: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PlanoAcaoPeiResponse:
     """Recupera o PEI da IES solicitada."""
@@ -280,7 +280,7 @@ def obter_pei(
 def salvar_pei(
     rede_id: str,
     payload: PlanoAcaoPeiCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> PlanoAcaoPeiResponse:
     """Registra ou atualiza o status de homologação do PEI da IES."""
@@ -300,7 +300,7 @@ def listar_ppgs_tema(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[TemaPpgResponse]:
     """Lista todos os Programas de Pós-Graduação (PPGs) associados a um Tema estratégico."""
@@ -323,7 +323,7 @@ def vincular_ppg_tema(
     rede_id: str,
     tema_nome: str,
     payload: TemaPpgCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> TemaPpgResponse:
     """Vincula um PPG da rede a um Tema Estratégico, registrando a nota CAPES e IES."""
@@ -339,7 +339,7 @@ def vincular_ppg_tema(
 def desvincular_ppg_tema(
     rede_id: str,
     vinculo_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Remove a vinculação do PPG com o tema estratégico."""
@@ -354,7 +354,7 @@ def desvincular_ppg_tema(
 )
 def obter_porte_agregado_endpoint(
     rede_id: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     return planejamento_service.obter_porte_agregado(db=db, rede_id=rede_id)
@@ -368,7 +368,7 @@ def obter_porte_agregado_endpoint(
 def validar_ppg_coordenadora(
     rede_id: str,
     tema_nome: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ValidacaoPpgCoordenadoraResponse:
     """Valida se o Tema atende à exigência CAPES de possuir pelo menos um PPG nota 5, 6 ou 7 da IES Coordenadora."""
@@ -389,7 +389,7 @@ def listar_projetos(
     ies: str | None = Query(None, description="Filtrar por IES executora"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     status_proj: str | None = Query(None, alias="status", description="Filtrar por status"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[ProjetoResponse]:
     itens = planejamento_service.listar_projetos(
@@ -406,7 +406,7 @@ def listar_projetos(
 def obter_projeto(
     rede_id: str,
     projeto_id: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ProjetoResponse:
     proj = planejamento_service.obter_projeto(db=db, rede_id=rede_id, projeto_id=projeto_id)
@@ -422,7 +422,7 @@ def obter_projeto(
 def criar_projeto(
     rede_id: str,
     payload: ProjetoCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ProjetoResponse:
     proj = planejamento_service.criar_projeto(db=db, rede_id=rede_id, dados=payload)
@@ -438,7 +438,7 @@ def atualizar_projeto(
     rede_id: str,
     projeto_id: str,
     payload: ProjetoUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> ProjetoResponse:
     proj = planejamento_service.atualizar_projeto(
@@ -454,7 +454,7 @@ def atualizar_projeto(
 def excluir_projeto(
     rede_id: str,
     projeto_id: str,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     planejamento_service.excluir_projeto(db=db, rede_id=rede_id, projeto_id=projeto_id)
@@ -473,7 +473,7 @@ def listar_tema_ppgs(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico (alias)"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[TemaPpgResponse]:
     """Lista todos os Programas de Pós-Graduação (PPGs) vinculados na tabela tema_ppg."""
@@ -495,7 +495,7 @@ def listar_tema_ppgs(
 def criar_tema_ppg(
     rede_id: str,
     payload: TemaPpgCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> TemaPpgResponse:
     """Vincula um PPG (código Sucupira, nome oficial, nota CAPES, IES e Tema) na tabela tema_ppg."""
@@ -510,7 +510,7 @@ def criar_tema_ppg(
 def remover_tema_ppg(
     rede_id: str,
     vinculo_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Remove o vínculo de um PPG da tabela tema_ppg."""

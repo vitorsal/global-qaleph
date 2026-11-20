@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado
+from app.core.security import exigir_membro_da_rede
 from app.schemas.curriculo import (
     DisciplinaIocCreate,
     DisciplinaIocResponse,
@@ -45,7 +45,7 @@ def obter_media_matriculados(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano letivo"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> MediaMatriculadosResponse:
     """
@@ -74,7 +74,7 @@ def listar_disciplinas(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano letivo (alias)"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[DisciplinaIocResponse]:
     """Lista todas as disciplinas ministradas em língua estrangeira da rede."""
@@ -99,7 +99,7 @@ def listar_disciplinas(
 def criar_disciplina(
     rede_id: str,
     dados: DisciplinaIocCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> DisciplinaIocResponse:
     """Cadastra nova disciplina ministrada em língua estrangeira no âmbito do PPG."""
@@ -115,7 +115,7 @@ def criar_disciplina(
 def obter_disciplina(
     rede_id: str,
     disciplina_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> DisciplinaIocResponse:
     """Retorna os dados cadastrais da disciplina informada."""
@@ -134,7 +134,7 @@ def atualizar_disciplina(
     rede_id: str,
     disciplina_id: UUID,
     dados: DisciplinaIocUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> DisciplinaIocResponse:
     """Atualização parcial de campos essenciais da disciplina."""
@@ -154,7 +154,7 @@ def atualizar_disciplina(
 def remover_disciplina(
     rede_id: str,
     disciplina_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Remove a disciplina informada."""
@@ -175,7 +175,7 @@ def obter_estatisticas_iniciativas(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> EstatisticasIniciativasResponse:
     """
@@ -202,7 +202,7 @@ def listar_iniciativas(
     ies: str | None = Query(None, description="Filtrar por IES (alias)"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[IniciativaIocResponse]:
     """Lista as iniciativas cadastradas com total de participantes e verificação temporal."""
@@ -226,7 +226,7 @@ def listar_iniciativas(
 def criar_iniciativa(
     rede_id: str,
     dados: IniciativaIocCreate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> IniciativaIocResponse:
     """Cadastra nova iniciativa com contagem precisa de docentes, discentes e técnicos."""
@@ -241,7 +241,7 @@ def criar_iniciativa(
 def obter_iniciativa(
     rede_id: str,
     iniciativa_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> IniciativaIocResponse:
     """Retorna os dados cadastrais da iniciativa informada."""
@@ -260,7 +260,7 @@ def atualizar_iniciativa(
     rede_id: str,
     iniciativa_id: UUID,
     dados: IniciativaIocUpdate,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> IniciativaIocResponse:
     """Atualização parcial de dados da iniciativa."""
@@ -279,7 +279,7 @@ def atualizar_iniciativa(
 def remover_iniciativa(
     rede_id: str,
     iniciativa_id: UUID,
-    user: dict = Depends(obter_usuario_logado),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     """Remove a iniciativa informada."""
