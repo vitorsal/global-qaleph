@@ -8,21 +8,6 @@
 
   const REDE = window.CGT_ROTAS.rede();
 
-  let _db = null;
-  let _initPromise = null;
-
-  async function firestore() {
-    if (_db) return _db;
-    if (!_initPromise) {
-      _initPromise = (async () => {
-        const { db } = await import('/assets/js/firebase-config.js');
-        _db = db;
-        return _db;
-      })();
-    }
-    return _initPromise;
-  }
-
   const PAPEL_LABEL = {
     comite_administrativo: 'Comitê Administrativo',
     comite_gestor: 'Comitê Gestor',

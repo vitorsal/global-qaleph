@@ -24,10 +24,9 @@
             if (s && s.uid) return s;
         }
         try {
-            const { auth } = await import('/assets/js/firebase-config.js');
-            const u = auth && auth.currentUser;
-            if (!u) return null;
-            return { uid: u.uid, email: u.email, nome: u.displayName || u.email };
+            const u = JSON.parse(localStorage.getItem('cgt_usuario') || 'null');
+            if (!u || !u.id) return null;
+            return { uid: u.id, email: u.email, nome: u.nome || u.email };
         } catch (_) {
             return null;
         }
