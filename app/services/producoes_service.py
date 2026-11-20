@@ -259,6 +259,34 @@ def invalidar_cache_producoes(rede_id: str | None = None):
         _CACHE_RESUMO_PAINEL.clear()
 
 
+# Expressões SQL sobre `producoes_intelectuais` (alias p) usadas nos agregados.
+_SQL_COAUT = (
+    "(COALESCE(cardinality(p.paises_coautores), 0) > 0 "
+    "OR NULLIF(TRIM(COALESCE(p.coautores_estrangeiros, '')), '') IS NOT NULL)"
+)
+_SQL_VEIC = "COALESCE(p.is_veiculo_internacional, false)"
+_SQL_TIPO = "LOWER(COALESCE(NULLIF(TRIM(p.subtipo), ''), 'artigo'))"
+
+
+def _filtros_producoes(
+    rede_id: str, ies_n: str | None, tema_n: str | None, ano: Any, desde_2017: bool = False
+) -> tuple[str, dict[str, Any]]:
+    conds = ["p.rede_id = :r"]
+    params: dict[str, Any] = {"r": rede_id}
+    if desde_2017:
+        conds.append("p.ano >= 2017")
+    if ies_n:
+        conds.append("LOWER(TRIM(COALESCE(p.instituicao_id, ''))) = :ies")
+        params["ies"] = ies_n.lower()
+    if tema_n:
+        conds.append("LOWER(TRIM(COALESCE(p.tema_id, ''))) = :tema")
+        params["tema"] = tema_n.lower()
+    if ano is not None:
+        conds.append("p.ano = :ano")
+        params["ano"] = int(ano)
+    return " AND ".join(conds), params
+
+
 def obter_resumo_painel(
     db: Session,
     rede_id: str,
@@ -277,33 +305,21 @@ def obter_resumo_painel(
         if agora - t < CACHE_TTL_SEGUNDOS:
             return res
 
-    conds = ["rede_id = :r", "colecao = 'producao_cientifica'"]
-    params: dict[str, Any] = {"r": rede_id}
-    if ies_n:
-        conds.append("LOWER(TRIM(COALESCE(dados->>'ies', ''))) = :ies")
-        params["ies"] = ies_n.lower()
-    if tema_n:
-        conds.append("LOWER(TRIM(COALESCE(dados->>'tema', ''))) = :tema")
-        params["tema"] = tema_n.lower()
-    if ano is not None:
-        conds.append("(dados->>'ano')::int = :ano")
-        params["ano"] = int(ano)
-
-    where_sql = " AND ".join(conds)
+    where_sql, params = _filtros_producoes(rede_id, ies_n, tema_n, ano)
     query = text(f"""
         SELECT
             COUNT(*) as detectadas,
-            COUNT(*) FILTER (WHERE dados->>'status' = 'validado' OR dados->>'status' IS NULL) as validadas,
-            COUNT(*) FILTER (WHERE dados->>'coautoria_internacional' IN ('true', 't', '1') OR dados->>'coautoria' = 'internacional') as coautoria_intl,
-            COUNT(*) FILTER (WHERE dados->>'cita_capes' IN ('true', 't', '1', 'cita')) as citam_capes,
-            COUNT(*) FILTER (WHERE dados->>'cita_capes' IN ('false', 'f', '0', 'nao_cita')) as sem_citacao,
-            COUNT(*) FILTER (WHERE dados->>'tipo' = 'artigo' OR dados->>'tipo' IS NULL) as tipo_artigo,
-            COUNT(*) FILTER (WHERE dados->>'tipo' = 'livro') as tipo_livro,
-            COUNT(*) FILTER (WHERE dados->>'tipo' = 'capitulo') as tipo_capitulo,
-            COUNT(*) FILTER (WHERE dados->>'tipo' IN ('trabalho_evento', 'anais')) as tipo_trabalho_evento,
-            COUNT(*) FILTER (WHERE dados->>'tipo' = 'tecnica') as tipo_tecnica,
-            COUNT(*) FILTER (WHERE dados->>'tipo' NOT IN ('artigo', 'livro', 'capitulo', 'trabalho_evento', 'anais', 'tecnica') AND dados->>'tipo' IS NOT NULL) as tipo_outro
-        FROM colecoes_documentos
+            COUNT(*) as validadas,
+            COUNT(*) FILTER (WHERE {_SQL_COAUT}) as coautoria_intl,
+            COUNT(*) FILTER (WHERE p.possui_credito_capes IS TRUE) as citam_capes,
+            COUNT(*) FILTER (WHERE p.possui_credito_capes IS NOT TRUE) as sem_citacao,
+            COUNT(*) FILTER (WHERE {_SQL_TIPO} = 'artigo') as tipo_artigo,
+            COUNT(*) FILTER (WHERE {_SQL_TIPO} = 'livro') as tipo_livro,
+            COUNT(*) FILTER (WHERE {_SQL_TIPO} = 'capitulo') as tipo_capitulo,
+            COUNT(*) FILTER (WHERE {_SQL_TIPO} IN ('trabalho_evento', 'anais')) as tipo_trabalho_evento,
+            COUNT(*) FILTER (WHERE {_SQL_TIPO} = 'tecnica') as tipo_tecnica,
+            COUNT(*) FILTER (WHERE {_SQL_TIPO} NOT IN ('artigo', 'livro', 'capitulo', 'trabalho_evento', 'anais', 'tecnica')) as tipo_outro
+        FROM producoes_intelectuais p
         WHERE {where_sql};
     """)
     row = db.execute(query, params).fetchone()
@@ -362,52 +378,30 @@ def obter_consolidado_diagnostico(
         if agora - t < CACHE_TTL_SEGUNDOS:
             return cache_res
 
-    p_conds = ["rede_id = :r", "colecao = 'producao_cientifica'", "(dados->>'ano')::int >= 2017"]
-    d_conds = ["rede_id = :r", "colecao = 'diagnostico'"]
-    params: dict[str, Any] = {"r": rede_id}
-    if ies_n:
-        p_conds.append("LOWER(TRIM(COALESCE(dados->>'ies', ''))) = :ies")
-        d_conds.append("LOWER(TRIM(doc_id)) = :ies")
-        params["ies"] = ies_n.lower()
-    if tema_n:
-        p_conds.append("LOWER(TRIM(COALESCE(dados->>'tema', ''))) = :tema")
-        params["tema"] = tema_n.lower()
-    if ano is not None:
-        p_conds.append("(dados->>'ano')::int = :ano")
-        params["ano"] = int(ano)
-
-    p_where = " AND ".join(p_conds)
-    d_where = " AND ".join(d_conds)
+    p_where, params = _filtros_producoes(rede_id, ies_n, tema_n, ano, desde_2017=True)
+    d_where = "d.rede_id = :r" + (" AND LOWER(TRIM(d.ies)) = :ies" if ies_n else "")
     query = text(f"""
         SELECT
-            d.sigla as ies,
-            COALESCE(d.nome, d.sigla) as nome,
-            COALESCE(d.papel, 'Associada') as papel,
-            COALESCE(p.total, 0) as total,
-            COALESCE(p.coautoria_int, 0) as coautoria_int,
-            COALESCE(p.veiculo_int, 0) as veiculo_int,
-            COALESCE(d.nota_base, 0) as nota_base
-        FROM (
-            SELECT
-                doc_id as sigla,
-                dados->>'nome' as nome,
-                dados->>'papel' as papel,
-                (dados->'base'->>5)::int as nota_base,
-                (dados->>'ordem')::int as ordem
-            FROM colecoes_documentos
-            WHERE {d_where}
-        ) d
+            d.ies as ies,
+            COALESCE(d.nome_completo, d.ies) as nome,
+            COALESCE(d.papel, 'associada') as papel,
+            COALESCE(agg.total, 0) as total,
+            COALESCE(agg.coautoria_int, 0) as coautoria_int,
+            COALESCE(agg.veiculo_int, 0) as veiculo_int,
+            COALESCE(d.base[6], 0)::int as nota_base
+        FROM diagnostico_ies d
         LEFT JOIN (
             SELECT
-                dados->>'ies' as ies,
+                p.instituicao_id as ies,
                 COUNT(*) as total,
-                COUNT(*) FILTER (WHERE (dados->>'coautoria_internacional')::boolean = true) as coautoria_int,
-                COUNT(*) FILTER (WHERE (dados->>'veiculo_internacional')::boolean = true) as veiculo_int
-            FROM colecoes_documentos
+                COUNT(*) FILTER (WHERE {_SQL_COAUT}) as coautoria_int,
+                COUNT(*) FILTER (WHERE {_SQL_VEIC}) as veiculo_int
+            FROM producoes_intelectuais p
             WHERE {p_where}
-            GROUP BY dados->>'ies'
-        ) p ON d.sigla = p.ies
-        ORDER BY COALESCE(p.total, 0) DESC;
+            GROUP BY p.instituicao_id
+        ) agg ON d.ies = agg.ies
+        WHERE {d_where}
+        ORDER BY COALESCE(agg.total, 0) DESC, d.ies;
     """)
 
     rows = db.execute(query, params).fetchall()
@@ -470,57 +464,56 @@ def listar_artigos_scopus(
     coautoria_int: bool | None = None,
     busca: str | None = None,
 ) -> dict:
-    """Retorna lista paginada e filtrada de artigos Scopus da coleção semi-estruturada."""
+    """Retorna lista paginada e filtrada de produções (tabela producoes_intelectuais)."""
     offset = max(0, (pagina - 1) * limite)
-    filtros = ["rede_id = :r", "colecao = 'producao_cientifica'"]
+    filtros = ["p.rede_id = :r"]
     params: dict[str, Any] = {"r": rede_id, "lim": limite, "off": offset}
 
     if ies and ies.strip() and ies.strip().lower() != "todas":
         ies_parts = [x.strip() for x in ies.split(",") if x.strip()]
         if len(ies_parts) == 1:
-            filtros.append("dados->>'ies' = :ies")
+            filtros.append("p.instituicao_id = :ies")
             params["ies"] = ies_parts[0]
         elif len(ies_parts) > 1:
             placeholders = ", ".join(f":ies_{idx}" for idx in range(len(ies_parts)))
-            filtros.append(f"dados->>'ies' IN ({placeholders})")
+            filtros.append(f"p.instituicao_id IN ({placeholders})")
             for idx, val in enumerate(ies_parts):
                 params[f"ies_{idx}"] = val
 
-    if ano and ano.strip() and ano.strip().lower() != "todos":
-        filtros.append("dados->>'ano' = :ano")
-        params["ano"] = ano.strip()
+    if ano and ano.strip() and ano.strip().lower() != "todos" and ano.strip().isdigit():
+        filtros.append("p.ano = :ano")
+        params["ano"] = int(ano.strip())
 
     if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
-        filtros.append("(dados->>'tema' = :tema_id OR dados->>'tema_id' = :tema_id)")
+        filtros.append("p.tema_id = :tema_id")
         params["tema_id"] = tema_id.strip()
 
     if coautoria_int is not None:
-        filtros.append("(dados->>'coautoria_internacional')::boolean = :coaut")
-        params["coaut"] = coautoria_int
+        filtros.append(_SQL_COAUT if coautoria_int else f"NOT {_SQL_COAUT}")
 
     if busca and busca.strip():
-        filtros.append("dados->>'titulo' ILIKE :busca")
+        filtros.append("p.titulo ILIKE :busca")
         params["busca"] = f"%{busca.strip()}%"
 
     where_clause = " AND ".join(filtros)
 
-    count_sql = text(f"SELECT COUNT(*) FROM colecoes_documentos WHERE {where_clause}")
+    count_sql = text(f"SELECT COUNT(*) FROM producoes_intelectuais p WHERE {where_clause}")
     total = db.execute(count_sql, params).scalar() or 0
 
     data_sql = text(f"""
         SELECT
-            doc_id,
-            dados->>'titulo' as titulo,
-            COALESCE(dados->>'fonte', dados->>'veiculo', dados->>'periodico') as veiculo,
-            dados->>'ies' as ies,
-            dados->>'ano' as ano,
-            COALESCE((dados->>'coautoria_internacional')::boolean, false) as coautoria_internacional,
-            COALESCE((dados->>'veiculo_internacional')::boolean, false) as veiculo_internacional,
-            dados->>'doi' as doi,
-            dados->>'link' as link
-        FROM colecoes_documentos
+            p.id::text as doc_id,
+            p.titulo as titulo,
+            p.veiculo as veiculo,
+            p.instituicao_id as ies,
+            p.ano::text as ano,
+            {_SQL_COAUT} as coautoria_internacional,
+            {_SQL_VEIC} as veiculo_internacional,
+            p.doi as doi,
+            NULL::text as link
+        FROM producoes_intelectuais p
         WHERE {where_clause}
-        ORDER BY (dados->>'ano')::int DESC, doc_id
+        ORDER BY p.ano DESC NULLS LAST, p.titulo
         LIMIT :lim OFFSET :off
     """)
     rows = db.execute(data_sql, params).fetchall()
@@ -569,30 +562,18 @@ def obter_evolucao_anual(
         if agora - t < CACHE_TTL_SEGUNDOS:
             return cache_res
 
-    conds = ["rede_id = :r", "colecao = 'producao_cientifica'", "(dados->>'ano')::int >= 2017"]
-    params: dict[str, Any] = {"r": rede_id}
-    if ies_n:
-        conds.append("LOWER(TRIM(COALESCE(dados->>'ies', ''))) = :ies")
-        params["ies"] = ies_n.lower()
-    if tema_n:
-        conds.append("LOWER(TRIM(COALESCE(dados->>'tema', ''))) = :tema")
-        params["tema"] = tema_n.lower()
-    if ano is not None:
-        conds.append("(dados->>'ano')::int = :ano")
-        params["ano"] = int(ano)
-
-    where_sql = " AND ".join(conds)
+    where_sql, params = _filtros_producoes(rede_id, ies_n, tema_n, ano, desde_2017=True)
     query = text(f"""
         SELECT
-            COALESCE(dados->>'ies', 'Desconhecido') as ies,
-            dados->>'ano' as ano,
+            COALESCE(p.instituicao_id, 'Desconhecido') as ies,
+            p.ano::text as ano,
             COUNT(*) as total,
-            COUNT(*) FILTER (WHERE (dados->>'coautoria_internacional')::boolean = true) as coaut_int,
-            COUNT(*) FILTER (WHERE (dados->>'veiculo_internacional')::boolean = true) as veic_int
-        FROM colecoes_documentos
+            COUNT(*) FILTER (WHERE {_SQL_COAUT}) as coaut_int,
+            COUNT(*) FILTER (WHERE {_SQL_VEIC}) as veic_int
+        FROM producoes_intelectuais p
         WHERE {where_sql}
-        GROUP BY dados->>'ies', dados->>'ano'
-        ORDER BY (dados->>'ano')::int ASC;
+        GROUP BY p.instituicao_id, p.ano
+        ORDER BY p.ano ASC;
     """)
     rows = db.execute(query, params).fetchall()
 
@@ -685,9 +666,7 @@ def listar_propriedade_intelectual(
     ano: int | None = None,
 ) -> list[PropriedadeIntelectual]:
     """Lista ativos de propriedade intelectual da rede."""
-    query = db.query(PropriedadeIntelectual).filter(
-        PropriedadeIntelectual.rede_id == rede_id
-    )
+    query = db.query(PropriedadeIntelectual).filter(PropriedadeIntelectual.rede_id == rede_id)
     query = aplicar_filtros_cruzados(
         query, db, rede_id, PropriedadeIntelectual, ies=ies, tema_id=tema_id, ano=ano
     )
@@ -743,9 +722,7 @@ def atualizar_propriedade_intelectual(
     return reg
 
 
-def remover_propriedade_intelectual(
-    db: Session, rede_id: str, pi_id: uuid.UUID
-) -> None:
+def remover_propriedade_intelectual(db: Session, rede_id: str, pi_id: uuid.UUID) -> None:
     """Remove um ativo de propriedade intelectual."""
     reg = obter_propriedade_intelectual(db, rede_id, pi_id)
     db.delete(reg)

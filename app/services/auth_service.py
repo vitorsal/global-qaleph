@@ -4,8 +4,9 @@ auth_service.py — Regras de negócio de autenticação, resolução de papéis
 """
 
 import uuid
-from datetime import datetime, timezone
-from typing import Optional, Dict, Any, List
+from datetime import UTC, datetime
+from typing import Any
+
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -13,22 +14,16 @@ from app.core import security
 from app.models import Usuario
 from app.schemas.auth import (
     GoogleAuthPayload,
-    UsuarioResponse,
-    SessaoMembroResponse,
-    AuthLoginResponse,
-    AuthMeResponse,
-    MinhasRedesResponse,
-    RedeItem,
 )
 
 
-def autenticar_google(payload: GoogleAuthPayload, db: Session) -> Dict[str, Any]:
+def autenticar_google(payload: GoogleAuthPayload, db: Session) -> dict[str, Any]:
     """
     Autentica o usuário pelo ID Token do Google, atualiza/insere no PostgreSQL
     e resolve sua sessão de trabalho na rede informada.
     """
     id_info = security.verificar_token_google(payload.credential)
-    
+
     email = id_info.get("email", "").lower().strip()
     google_id = id_info.get("sub")
     nome = id_info.get("name") or email
@@ -36,7 +31,7 @@ def autenticar_google(payload: GoogleAuthPayload, db: Session) -> Dict[str, Any]
 
     # Localiza ou cadastra o usuário no banco via SQLAlchemy
     usuario = db.query(Usuario).filter(Usuario.email == email).first()
-    agora = datetime.now(timezone.utc)
+    agora = datetime.now(UTC)
 
     if not usuario:
         usuario = Usuario(
@@ -90,13 +85,15 @@ def autenticar_google(payload: GoogleAuthPayload, db: Session) -> Dict[str, Any]
     }
 
 
-def autenticar_admin(payload: Any, db: Session) -> Dict[str, Any]:
+def autenticar_admin(payload: Any, db: Session) -> dict[str, Any]:
     """
     Autentica o acesso administrativo temporário através de usuário e senha
     configurados nas variáveis de ambiente (.env).
     """
     import hmac
+
     from fastapi import HTTPException, status
+
     from app.core.config import settings
 
     usuario_esperado = (settings.ADMIN_USER or "").strip().lower()
@@ -105,10 +102,9 @@ def autenticar_admin(payload: Any, db: Session) -> Dict[str, Any]:
     usuario_recebido = (payload.usuario or "").strip().lower()
     senha_recebida = payload.senha or ""
 
-    valido = (
-        hmac.compare_digest(usuario_recebido.encode("utf-8"), usuario_esperado.encode("utf-8"))
-        and hmac.compare_digest(senha_recebida.encode("utf-8"), senha_esperada.encode("utf-8"))
-    )
+    valido = hmac.compare_digest(
+        usuario_recebido.encode("utf-8"), usuario_esperado.encode("utf-8")
+    ) and hmac.compare_digest(senha_recebida.encode("utf-8"), senha_esperada.encode("utf-8"))
 
     if not valido:
         raise HTTPException(
@@ -116,7 +112,7 @@ def autenticar_admin(payload: Any, db: Session) -> Dict[str, Any]:
             detail="Usuário ou senha administrativa inválidos.",
         )
 
-    agora = datetime.now(timezone.utc)
+    agora = datetime.now(UTC)
     email_admin = settings.ADMIN_USER.strip().lower()
 
     # Localiza ou cadastra o usuário com privilégios de plataforma no banco
@@ -173,10 +169,10 @@ def autenticar_admin(payload: Any, db: Session) -> Dict[str, Any]:
 
 def resolver_sessao_membro(
     email: str,
-    rede: Optional[str],
+    rede: str | None,
     is_plataforma: bool,
     db: Session,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Verifica no banco os vínculos de membros e configurações da rede
     para determinar permissões (papel, coordenação, vigência).
@@ -199,30 +195,21 @@ def resolver_sessao_membro(
             "coordenadora": False,
         }
 
-    membro_dados: Dict[str, Any] = {}
-    rede_config: Dict[str, Any] = {}
+    membro_dados: dict[str, Any] = {}
+    rede_config: dict[str, Any] = {}
     doc_id = email
 
     try:
         # 1. Busca vínculo na coleção 'membros' da rede
-        membro_row = db.execute(
-            text("""
-                SELECT doc_id, dados FROM colecoes_documentos
-                WHERE rede_id = :r AND colecao = 'membros' 
-                AND (LOWER(dados->>'email') = LOWER(:email) OR doc_id = :email)
-                LIMIT 1
-            """),
-            {"r": rede, "email": email}
-        ).fetchone()
+        from app.services import membros_repo
 
-        if membro_row:
-            doc_id = membro_row[0]
-            membro_dados = membro_row[1] if isinstance(membro_row[1], dict) else {}
+        membro_dados = membros_repo.obter_dict(db, rede, email) or {}
+        if membro_dados:
+            doc_id = membro_dados["email"]
 
         # 2. Busca configuração da rede para dados de coordenação e vigência
         rede_row = db.execute(
-            text("SELECT config FROM redes WHERE id = :r"),
-            {"r": rede}
+            text("SELECT config FROM redes WHERE id = :r"), {"r": rede}
         ).fetchone()
         if rede_row and rede_row[0]:
             rede_config = rede_row[0] if isinstance(rede_row[0], dict) else {}
@@ -256,7 +243,7 @@ def resolver_sessao_membro(
     }
 
 
-def obter_perfil_atual(user: Dict[str, Any], rede: Optional[str], db: Session) -> Dict[str, Any]:
+def obter_perfil_atual(user: dict[str, Any], rede: str | None, db: Session) -> dict[str, Any]:
     """Retorna os dados cadastrais e a sessão resolvida para a rede corrente."""
     sessao = resolver_sessao_membro(
         email=user["email"],
@@ -272,7 +259,7 @@ def obter_perfil_atual(user: Dict[str, Any], rede: Optional[str], db: Session) -
     }
 
 
-def listar_minhas_redes(user: Dict[str, Any], db: Session) -> Dict[str, Any]:
+def listar_minhas_redes(user: dict[str, Any], db: Session) -> dict[str, Any]:
     """Retorna a lista de redes das quais o usuário participa."""
     email = user["email"]
     is_plataforma = bool(user.get("plataforma", False))
@@ -282,30 +269,37 @@ def listar_minhas_redes(user: Dict[str, Any], db: Session) -> Dict[str, Any]:
             rows = db.execute(text("SELECT id, nome FROM redes WHERE ativa = TRUE")).fetchall()
             return {
                 "plataforma": True,
-                "redes": [{"id": r[0], "slug": r[0], "nome": r[1], "papel": "plataforma"} for r in rows]
+                "redes": [
+                    {"id": r[0], "slug": r[0], "nome": r[1], "papel": "plataforma"} for r in rows
+                ],
             }
 
         rows = db.execute(
             text("""
-                SELECT c.rede_id, r.nome, c.dados->>'papel'
-                FROM colecoes_documentos c
-                JOIN redes r ON r.id = c.rede_id
-                WHERE c.colecao = 'membros' 
-                  AND (LOWER(c.dados->>'email') = LOWER(:email) OR c.doc_id = :email)
-                  AND COALESCE((c.dados->>'ativo')::boolean, TRUE) = TRUE
+                SELECT m.rede_id, r.nome, m.papel
+                FROM membros_rede m
+                JOIN redes r ON r.id = m.rede_id
+                WHERE m.email = LOWER(:email) AND m.ativo = TRUE
+                ORDER BY m.rede_id
             """),
-            {"email": email}
+            {"email": email},
         ).fetchall()
 
         return {
             "plataforma": False,
-            "redes": [{"id": r[0], "slug": r[0], "nome": r[1], "papel": r[2]} for r in rows]
+            "redes": [{"id": r[0], "slug": r[0], "nome": r[1], "papel": r[2]} for r in rows],
         }
 
     except Exception:
         # Fallback de desenvolvimento caso as tabelas ainda não existam no host
         return {
             "plataforma": is_plataforma,
-            "redes": [{"id": "demo", "slug": "demo", "nome": "Rede Piloto", "papel": "comite_administrativo" if not is_plataforma else "plataforma"}]
+            "redes": [
+                {
+                    "id": "demo",
+                    "slug": "demo",
+                    "nome": "Rede Piloto",
+                    "papel": "comite_administrativo" if not is_plataforma else "plataforma",
+                }
+            ],
         }
-

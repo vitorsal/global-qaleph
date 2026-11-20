@@ -10,24 +10,33 @@ parcerias com setor não acadêmico, e formulário anual de governança.
 UM e-mail por pessoa, nos dias 1/10/20 ou quando cruza um marco.
 """
 
-import json
 import logging
 import re
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Optional
+from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from sqlalchemy import text
 
 from app.core.database import SessionLocal
-from app.tasks.lib.contexto_db import redes_ativas
-from app.services.notificacao_service import (
-    Destinatario, MembroAtivo, Mensagem,
-    enviar_notificacao, get_rede_info, listar_membros_ativos,
-)
 from app.services.email_templates import (
-    destaque, esc, fmt_valor, grade, paragrafo, paragrafo_html, url_modulo,
+    destaque,
+    esc,
+    fmt_valor,
+    grade,
+    paragrafo,
+    paragrafo_html,
+    url_modulo,
 )
+from app.services.notificacao_service import (
+    Destinatario,
+    MembroAtivo,
+    Mensagem,
+    enviar_notificacao,
+    get_rede_info,
+    listar_membros_ativos,
+)
+from app.tasks.lib.contexto_db import redes_ativas
+
 
 logger = logging.getLogger(__name__)
 
@@ -85,15 +94,15 @@ class Item:
 
 def _hoje_sp() -> str:
     from zoneinfo import ZoneInfo
+
     return datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%Y-%m-%d")
 
 
 def _dias_ate(prazo_iso: str, hoje: str) -> int:
     try:
-        diff = (
-            datetime.strptime(prazo_iso, "%Y-%m-%d").replace(tzinfo=timezone.utc)
-            - datetime.strptime(hoje, "%Y-%m-%d").replace(tzinfo=timezone.utc)
-        )
+        diff = datetime.strptime(prazo_iso, "%Y-%m-%d").replace(tzinfo=UTC) - datetime.strptime(
+            hoje, "%Y-%m-%d"
+        ).replace(tzinfo=UTC)
         return diff.days
     except (ValueError, TypeError):
         return 999999
@@ -101,11 +110,12 @@ def _dias_ate(prazo_iso: str, hoje: str) -> int:
 
 def _somar_dias(iso: str, n: int) -> str:
     from datetime import timedelta
+
     dt = datetime.strptime(iso, "%Y-%m-%d") + timedelta(days=n)
     return dt.strftime("%Y-%m-%d")
 
 
-def _para_iso(v) -> Optional[str]:
+def _para_iso(v) -> str | None:
     if not v:
         return None
     if isinstance(v, str):
@@ -126,7 +136,8 @@ def _situacao(dias: int) -> str:
 def _por_papel(membros: list[MembroAtivo], papeis: list[str]) -> list[Destinatario]:
     return [
         Destinatario(uid=m.uid, nome=m.nome, email=m.email, papel=m.papel)
-        for m in membros if m.papel in papeis
+        for m in membros
+        if m.papel in papeis
     ]
 
 
@@ -134,17 +145,14 @@ def _varrer_pedidos(db, rede, sigla, membros, hoje) -> list[Item]:
     de = _somar_dias(hoje, -ATRASO_DIAS)
     ate = _somar_dias(hoje, JANELA_DIAS)
     itens = []
-    rows = db.execute(
-        text(
-            "SELECT doc_id, dados FROM colecoes_documentos "
-            "WHERE rede_id = :r AND colecao = 'pedidos' "
-            "AND dados->>'prazo_prestacao' >= :de AND dados->>'prazo_prestacao' <= :ate"
-        ),
-        {"r": rede, "de": de, "ate": ate},
-    ).fetchall()
+    from app.services import pedidos_repo
+
+    rows = [
+        (p["id"], p)
+        for p in pedidos_repo.listar_dicts(db, rede)
+        if p.get("prazo_prestacao") and de <= str(p["prazo_prestacao"])[:10] <= ate
+    ]
     for doc_id, dados in rows:
-        if not isinstance(dados, dict):
-            continue
         if str(dados.get("status", "")) not in PEDIDO_PRESTACAO_ABERTA:
             continue
         prazo = _para_iso(dados.get("prazo_prestacao"))
@@ -158,14 +166,21 @@ def _varrer_pedidos(db, rede, sigla, membros, hoje) -> list[Item]:
         )
         rub = dados.get("rubrica")
         ident = f"#{doc_id}{f' — {rub}' if rub else ''}"
-        itens.append(Item(
-            rede=rede, sigla=sigla, categoria="prestacao",
-            tipo="Prestação de contas de pedido",
-            identificacao=ident, valor=fmt_valor(dados.get("valor")),
-            prazo=prazo, dias=dias, gatilho=dias in MARCOS,
-            link=url_modulo(rede, "capes-pedidos", {"pedido": doc_id}),
-            destinatarios=[solicitante, *_por_papel(membros, ["comite_administrativo"])],
-        ))
+        itens.append(
+            Item(
+                rede=rede,
+                sigla=sigla,
+                categoria="prestacao",
+                tipo="Prestação de contas de pedido",
+                identificacao=ident,
+                valor=fmt_valor(dados.get("valor")),
+                prazo=prazo,
+                dias=dias,
+                gatilho=dias in MARCOS,
+                link=url_modulo(rede, "capes-pedidos", {"pedido": doc_id}),
+                destinatarios=[solicitante, *_por_papel(membros, ["comite_administrativo"])],
+            )
+        )
     return itens
 
 
@@ -173,26 +188,28 @@ def _varrer_relatorios(db, rede, sigla, membros, hoje) -> list[Item]:
     itens = []
     rows = db.execute(
         text(
-            "SELECT doc_id, dados FROM colecoes_documentos "
-            "WHERE rede_id = :r AND colecao = 'relatorios'"
+            "SELECT id, chave, tipo_relatorio, titulo, ano_referencia, prazo_limite, ies "
+            "FROM relatorios_prestacao_contas "
+            "WHERE rede_id = :r AND status NOT IN ('ENVIADO', 'APROVADO', 'CONCLUIDO')"
         ),
         {"r": rede},
     ).fetchall()
-    for doc_id, dados in rows:
-        if not isinstance(dados, dict):
-            continue
-        if dados.get("data_envio"):
-            continue
-        if str(dados.get("status", "")) not in RELATORIO_ABERTO:
-            continue
-        prazo = _para_iso(dados.get("prazo"))
+    for rid, chave, tipo_rel, titulo, ano_ref, prazo_limite, ies_rel in rows:
+        doc_id = chave or str(rid)
+        dados = {
+            "tipo": tipo_rel,
+            "ano_referencia": ano_ref,
+            "escopo": "ies" if ies_rel else "rede",
+            "vinculo_id": ies_rel or "",
+        }
+        prazo = _para_iso(prazo_limite.isoformat() if prazo_limite else None)
         if not prazo:
             continue
         dias = _dias_ate(prazo, hoje)
         if dias > JANELA_DIAS or dias < -ATRASO_DIAS:
             continue
         tipo_str = str(dados.get("tipo", ""))
-        rotulo = ROTULO_RELATORIO.get(tipo_str, tipo_str or "Entrega periódica")
+        rotulo = ROTULO_RELATORIO.get(tipo_str, titulo or tipo_str or "Entrega periódica")
         partes = []
         if dados.get("ano_referencia"):
             partes.append(f"exercício {dados['ano_referencia']}")
@@ -200,31 +217,39 @@ def _varrer_relatorios(db, rede, sigla, membros, hoje) -> list[Item]:
         vinculo_id = str(dados.get("vinculo_id", ""))
         if escopo and escopo != "rede":
             partes.append(f"{escopo} {vinculo_id}")
-        itens.append(Item(
-            rede=rede, sigla=sigla, categoria="relatorio",
-            tipo=rotulo, identificacao=" — ".join(partes) or doc_id,
-            prazo=prazo, dias=dias, gatilho=dias in MARCOS,
-            link=url_modulo(rede, "painel"),
-            destinatarios=[
-                *_por_papel(membros, ["comite_administrativo", "comite_gestor"]),
-            ],
-        ))
+        itens.append(
+            Item(
+                rede=rede,
+                sigla=sigla,
+                categoria="relatorio",
+                tipo=rotulo,
+                identificacao=" — ".join(partes) or doc_id,
+                prazo=prazo,
+                dias=dias,
+                gatilho=dias in MARCOS,
+                link=url_modulo(rede, "painel"),
+                destinatarios=[
+                    *_por_papel(membros, ["comite_administrativo", "comite_gestor"]),
+                ],
+            )
+        )
     return itens
 
 
 def _varrer_repasses(db, rede, sigla, membros, hoje) -> list[Item]:
     itens = []
     responsaveis = _por_papel(membros, ["comite_administrativo"])
-    rows = db.execute(
-        text(
-            "SELECT doc_id, dados FROM colecoes_documentos "
-            "WHERE rede_id = :r AND colecao = 'repasses'"
-        ),
-        {"r": rede},
-    ).fetchall()
+    from app.models.onda0_entidades import RepasseRecurso
+    from app.services.orcamento_service import _repasse_para_dict
+
+    rows = [
+        (d["id"], d)
+        for d in (
+            _repasse_para_dict(r)
+            for r in db.query(RepasseRecurso).filter(RepasseRecurso.rede_id == rede).all()
+        )
+    ]
     for doc_id, dados in rows:
-        if not isinstance(dados, dict):
-            continue
         if str(dados.get("situacao", "")) in REPASSE_ENCERRADO:
             continue
         identificacao = str(dados.get("numero_processo") or dados.get("numero_auxpe") or doc_id)
@@ -235,24 +260,40 @@ def _varrer_repasses(db, rede, sigla, membros, hoje) -> list[Item]:
             dias = _dias_ate(fim, hoje)
             if -ATRASO_DIAS <= dias <= JANELA_DIAS:
                 tipo_instr = str(dados.get("tipo_instrumento", "repasse"))
-                itens.append(Item(
-                    rede=rede, sigla=sigla, categoria="repasse",
-                    tipo=f"Fim da vigência ({tipo_instr})",
-                    identificacao=identificacao, prazo=fim, dias=dias,
-                    gatilho=dias in MARCOS, link=link,
-                    destinatarios=responsaveis,
-                ))
-        prazo_pc = _para_iso(dados.get("prazo_prestacao_contas_data") or dados.get("prazo_prestacao_contas"))
+                itens.append(
+                    Item(
+                        rede=rede,
+                        sigla=sigla,
+                        categoria="repasse",
+                        tipo=f"Fim da vigência ({tipo_instr})",
+                        identificacao=identificacao,
+                        prazo=fim,
+                        dias=dias,
+                        gatilho=dias in MARCOS,
+                        link=link,
+                        destinatarios=responsaveis,
+                    )
+                )
+        prazo_pc = _para_iso(
+            dados.get("prazo_prestacao_contas_data") or dados.get("prazo_prestacao_contas")
+        )
         if prazo_pc:
             dias = _dias_ate(prazo_pc, hoje)
             if -ATRASO_DIAS <= dias <= JANELA_DIAS:
-                itens.append(Item(
-                    rede=rede, sigla=sigla, categoria="prestacao",
-                    tipo="Prestação de contas do repasse",
-                    identificacao=identificacao, prazo=prazo_pc, dias=dias,
-                    gatilho=dias in MARCOS, link=link,
-                    destinatarios=responsaveis,
-                ))
+                itens.append(
+                    Item(
+                        rede=rede,
+                        sigla=sigla,
+                        categoria="prestacao",
+                        tipo="Prestação de contas do repasse",
+                        identificacao=identificacao,
+                        prazo=prazo_pc,
+                        dias=dias,
+                        gatilho=dias in MARCOS,
+                        link=link,
+                        destinatarios=responsaveis,
+                    )
+                )
     return itens
 
 
@@ -263,14 +304,18 @@ def _varrer_parcerias(db, rede, sigla, membros, hoje) -> list[Item]:
         return itens
     rows = db.execute(
         text(
-            "SELECT doc_id, dados FROM colecoes_documentos "
-            "WHERE rede_id = :r AND colecao = 'setor_nao_academico'"
+            "SELECT id, nome_entidade, status, data_fim FROM parceiros_nao_academicos "
+            "WHERE rede_id = :r"
         ),
         {"r": rede},
     ).fetchall()
-    for doc_id, dados in rows:
-        if not isinstance(dados, dict):
-            continue
+    for rid, nome_entidade, status_parc, data_fim in rows:
+        doc_id = str(rid)
+        dados = {
+            "situacao": status_parc,
+            "fim": data_fim.isoformat() if data_fim else None,
+            "nome_organizacao": nome_entidade,
+        }
         if str(dados.get("situacao", "")) == PARCERIA_PROSPECCAO:
             continue
         fim = _para_iso(dados.get("fim"))
@@ -287,14 +332,20 @@ def _varrer_parcerias(db, rede, sigla, membros, hoje) -> list[Item]:
             if dias < -PARCERIA_ATRASO_DIAS:
                 continue
             tipo = "Resultado da parceria por registrar"
-        itens.append(Item(
-            rede=rede, sigla=sigla, categoria="parceria",
-            tipo=tipo,
-            identificacao=str(dados.get("nome_organizacao") or doc_id),
-            prazo=fim, dias=dias, gatilho=dias in PARCERIA_MARCOS,
-            link=url_modulo(rede, "dimensoes/setor-nao-academico"),
-            destinatarios=responsaveis,
-        ))
+        itens.append(
+            Item(
+                rede=rede,
+                sigla=sigla,
+                categoria="parceria",
+                tipo=tipo,
+                identificacao=str(dados.get("nome_organizacao") or doc_id),
+                prazo=fim,
+                dias=dias,
+                gatilho=dias in PARCERIA_MARCOS,
+                link=url_modulo(rede, "dimensoes/setor-nao-academico"),
+                destinatarios=responsaveis,
+            )
+        )
     return itens
 
 
@@ -309,27 +360,23 @@ def _varrer_governanca(db, rede, sigla, membros, hoje) -> list[Item]:
         return itens
 
     diag_rows = db.execute(
-        text("SELECT doc_id, dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'diagnostico'"),
+        text("SELECT ies FROM diagnostico_ies WHERE rede_id = :r"),
         {"r": rede},
     ).fetchall()
     gov_rows = db.execute(
-        text("SELECT doc_id, dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'governanca_ies'"),
+        text("SELECT ies, ano FROM governanca_ies WHERE rede_id = :r"),
         {"r": rede},
     ).fetchall()
 
     por_ies: dict[str, list[int]] = {}
-    for _, dados in gov_rows:
-        if not isinstance(dados, dict):
-            continue
-        nome = str(dados.get("ies", "")).strip()
+    for ies_gov, ano_gov in gov_rows:
+        nome = str(ies_gov or "").strip()
         if not nome:
             continue
-        por_ies.setdefault(nome, []).append(int(dados.get("ano", 0)))
+        por_ies.setdefault(nome, []).append(int(ano_gov or 0))
 
-    for _, dados in diag_rows:
-        if not isinstance(dados, dict):
-            continue
-        nome = str(dados.get("sigla") or dados.get("nome") or "").strip()
+    for (ies_diag,) in diag_rows:
+        nome = str(ies_diag or "").strip()
         if not nome:
             continue
         respondidos = set(por_ies.get(nome, []))
@@ -338,14 +385,20 @@ def _varrer_governanca(db, rede, sigla, membros, hoje) -> list[Item]:
         dias = _dias_ate(prazo_gov, hoje)
         if dias not in GOV_MARCOS:
             continue
-        itens.append(Item(
-            rede=rede, sigla=sigla, categoria="governanca",
-            tipo=f"formulário de governança {ano_corrente}",
-            identificacao=nome,
-            prazo=prazo_gov, dias=dias, gatilho=True,
-            link=url_modulo(rede, "dimensoes/governanca"),
-            destinatarios=responsaveis,
-        ))
+        itens.append(
+            Item(
+                rede=rede,
+                sigla=sigla,
+                categoria="governanca",
+                tipo=f"formulário de governança {ano_corrente}",
+                identificacao=nome,
+                prazo=prazo_gov,
+                dias=dias,
+                gatilho=True,
+                link=url_modulo(rede, "dimensoes/governanca"),
+                destinatarios=responsaveis,
+            )
+        )
     return itens
 
 
@@ -361,22 +414,25 @@ def _montar_mensagem(itens: list[Item], multi_rede: bool) -> Mensagem:
         if multi_rede:
             cabecalho = ["Rede", "Item", "Identificação", "Prazo", "Situação"]
             linhas = [
-                [i.sigla, i.tipo, i.identificacao,
-                 "/".join(reversed(i.prazo.split("-"))), _situacao(i.dias)]
+                [
+                    i.sigla,
+                    i.tipo,
+                    i.identificacao,
+                    "/".join(reversed(i.prazo.split("-"))),
+                    _situacao(i.dias),
+                ]
                 for i in do_grupo
             ]
         else:
             cabecalho = ["Item", "Identificação", "Prazo", "Situação"]
             linhas = [
-                [i.tipo, i.identificacao,
-                 "/".join(reversed(i.prazo.split("-"))), _situacao(i.dias)]
+                [i.tipo, i.identificacao, "/".join(reversed(i.prazo.split("-"))), _situacao(i.dias)]
                 for i in do_grupo
             ]
         titulo_cat = TITULO_CATEGORIA.get(cat, cat)
         secoes += (
             f'<p style="font-size:14px;color:#333;margin:18px 0 4px;">'
-            f'<strong>{esc(titulo_cat)}</strong></p>'
-            + grade(cabecalho, linhas)
+            f"<strong>{esc(titulo_cat)}</strong></p>" + grade(cabecalho, linhas)
         )
 
     abertura = paragrafo(
@@ -433,27 +489,18 @@ def executar():
 
     db = SessionLocal()
     try:
-        ja = db.execute(
+        # Trava idempotente: uma execução por dia.
+        gravou = db.execute(
             text(
-                "SELECT 1 FROM colecoes_documentos "
-                "WHERE rede_id = '__global__' AND colecao = 'plataforma_execucoes' "
-                "AND doc_id = :id"
-            ),
-            {"id": f"notificarPrazos_{hoje}"},
-        ).fetchone()
-        if ja:
-            logger.info("[notificarPrazos] %s já processado", hoje)
-            return
-
-        db.execute(
-            text(
-                "INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em) "
-                "VALUES ('__global__', 'plataforma_execucoes', :id, CAST(:d AS jsonb), NOW(), NOW()) "
+                "INSERT INTO execucoes_tarefas (tarefa, dia) VALUES ('notificarPrazos', :dia) "
                 "ON CONFLICT DO NOTHING"
             ),
-            {"id": f"notificarPrazos_{hoje}", "d": json.dumps({"tarefa": "notificarPrazos", "dia": hoje})},
-        )
+            {"dia": hoje},
+        ).rowcount
         db.commit()
+        if not gravou:
+            logger.info("[notificarPrazos] %s já processado", hoje)
+            return
 
         todos: list[Item] = []
         for rede in redes_ativas():
@@ -478,7 +525,9 @@ def executar():
                 except Exception:
                     logger.error(
                         "[notificarPrazos] rede=%s varredura=%s falhou",
-                        rede, nome_var, exc_info=True,
+                        rede,
+                        nome_var,
+                        exc_info=True,
                     )
 
         if not todos:
@@ -511,7 +560,11 @@ def executar():
 
         logger.info(
             "[notificarPrazos] %s: itens=%d caixas=%d resumos=%d diaDeResumo=%s",
-            hoje, len(todos), len(caixas), enviados, dia_de_resumo,
+            hoje,
+            len(todos),
+            len(caixas),
+            enviados,
+            dia_de_resumo,
         )
     finally:
         db.close()

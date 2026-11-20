@@ -1,0 +1,173 @@
+# -*- coding: utf-8 -*-
+"""
+acesso.py — Vínculo de acesso usuário × rede, notificações in-app e pedidos.
+
+Substituem as antigas coleções do armazenamento JSONB genérico (removido):
+  - `membros`                      → membros_rede
+  - `membros/<uid>/notificacoes`   → notificacoes
+  - `pedidos`                      → pedidos
+
+`membros_rede` é a fonte de autorização (quem acessa a rede e com que papel).
+A composição formal dos comitês continua em `membros_comite`, sincronizada a
+partir daqui por `membros_service._sincronizar_membro_comite`.
+"""
+
+import uuid
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    Date,
+    DateTime,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+
+from app.models.base import Base, agora_utc
+
+
+PAPEIS_MEMBRO = (
+    "comite_administrativo",
+    "comite_gestor",
+    "coord_tema",
+    "coord_projeto",
+    "representante_ppg",
+    "tecnico",
+    "leitor",
+)
+
+
+class MembroRede(Base):
+    """Vínculo de acesso de uma pessoa (e-mail) a uma rede, com papel e escopo."""
+
+    __tablename__ = "membros_rede"
+    __table_args__ = (
+        Index("uq_membros_rede_rede_email", "rede_id", "email", unique=True),
+        CheckConstraint(
+            "papel IN (" + ", ".join(f"'{p}'" for p in PAPEIS_MEMBRO) + ")",
+            name="ck_membros_rede_papel",
+        ),
+        CheckConstraint("email = LOWER(email)", name="ck_membros_rede_email_minusculo"),
+    )
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String(64), nullable=False, index=True)
+    email = Column(String(255), nullable=False, index=True)
+    nome = Column(String(255), nullable=True)
+    papel = Column(String(32), nullable=False)
+    funcao_rede = Column(String(64), nullable=True)
+    cargo = Column(String(255), nullable=True)
+    ies_origem = Column(String(64), nullable=True)
+    tema_id = Column(String(255), nullable=True)
+    projeto_id = Column(String(255), nullable=True)
+    ppg = Column(String(255), nullable=True)
+    lattes = Column(String(512), nullable=True)
+    orcid = Column(String(64), nullable=True)
+    cpf_hash = Column(String(128), nullable=True)
+    cpf_ultimos2 = Column(String(2), nullable=True)
+    # Ato de designação: id de arquivo (str) ou lista de ids.
+    documento = Column(JSONB, nullable=True)
+    documento_prazo = Column(Date, nullable=True)
+    data_inicio = Column(Date, nullable=True)
+    data_fim = Column(Date, nullable=True)
+    motivo_saida = Column(Text, nullable=True)
+    ativo = Column(Boolean, nullable=False, default=True, server_default=text("true"))
+    status = Column(String(32), nullable=True)
+    cadastrado_por = Column(String(255), nullable=True)
+    cadastrado_em = Column(DateTime(timezone=True), default=agora_utc)
+    desativado_por = Column(String(255), nullable=True)
+    # Suspensão automática (cron cobrar_documento): motivo e quando.
+    suspenso_por = Column(String(32), nullable=True)
+    suspenso_em = Column(DateTime(timezone=True), nullable=True)
+    # Trilha de auditoria do vínculo (cadastro, alterações, desativação).
+    historico = Column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
+    criado_em = Column(DateTime(timezone=True), default=agora_utc)
+    atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
+
+
+class Notificacao(Base):
+    """Notificação in-app destinada a um membro (identificado por e-mail/uid)."""
+
+    __tablename__ = "notificacoes"
+    __table_args__ = (
+        Index("ix_notificacoes_rede_destinatario", "rede_id", "destinatario", "criado_em"),
+    )
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String(64), nullable=False)
+    destinatario = Column(String(255), nullable=False)
+    tipo = Column(String(64), nullable=True)
+    titulo = Column(String(512), nullable=True)
+    mensagem = Column(Text, nullable=True)
+    link = Column(String(1024), nullable=True)
+    meta = Column(JSONB, nullable=True)
+    lida = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    lida_em = Column(DateTime(timezone=True), nullable=True)
+    criado_em = Column(DateTime(timezone=True), default=agora_utc, nullable=False)
+
+
+class Pedido(Base):
+    """Pedido de recurso (mobilidade, missão, despesa) e sua prestação de contas."""
+
+    __tablename__ = "pedidos"
+    __table_args__ = (Index("ix_pedidos_rede_status", "rede_id", "status"),)
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String(64), nullable=False, index=True)
+    status = Column(String(32), nullable=False, default="rascunho", server_default="rascunho")
+    ies = Column(String(64), nullable=True)
+    tema = Column(String(255), nullable=True)
+    tema_id = Column(String(255), nullable=True)
+    projeto_id = Column(String(255), nullable=True)
+    rubrica = Column(String(64), nullable=True)
+    item = Column(String(255), nullable=True)
+    item_id = Column(String(128), nullable=True)
+    descricao = Column(Text, nullable=True)
+    ano = Column(Integer, nullable=True)
+    valor = Column(Numeric(14, 2), nullable=True)
+    valor_aprovado = Column(Numeric(14, 2), nullable=True)
+    meses = Column(Integer, nullable=True)
+    data_inicio = Column(Date, nullable=True)
+    data_ida = Column(Date, nullable=True)
+    data_volta = Column(Date, nullable=True)
+    prazo_prestacao = Column(Date, nullable=True)
+    destino_pais = Column(String(128), nullable=True)
+    nivel = Column(String(64), nullable=True)
+    beneficiario = Column(String(255), nullable=True)
+    beneficiario_email = Column(String(255), nullable=True)
+    beneficiario_vinculo = Column(String(64), nullable=True)
+    beneficiario_id = Column(String(128), nullable=True)
+    solicitante_uid = Column(String(255), nullable=True)
+    solicitante_nome = Column(String(255), nullable=True)
+    solicitante_email = Column(String(255), nullable=True)
+    # Estruturas aninhadas do fluxo (prestação, histórico, anexos, cálculo) e
+    # demais campos do formulário, que variam por rubrica.
+    prestacao = Column(JSONB, nullable=True)
+    historico = Column(JSONB, nullable=True)
+    dados_extras = Column(JSONB, nullable=True)
+    criado_em = Column(DateTime(timezone=True), default=agora_utc)
+    atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
+
+
+__all__ = ["MembroRede", "Notificacao", "Pedido", "PAPEIS_MEMBRO"]

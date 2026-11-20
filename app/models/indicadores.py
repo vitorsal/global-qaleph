@@ -77,6 +77,13 @@ class DimensaoIndicador(Base):
     meta_intermediaria_texto = Column(Text, nullable=True)
     meta_final_texto = Column(Text, nullable=True)
 
+    # Indicadores calculados (coletor dimensoes_calcular)
+    chave = Column(String(128), nullable=True)
+    formula = Column(Text, nullable=True)
+    limitacao = Column(Text, nullable=True)
+    calculado_em = Column(DateTime(timezone=True), nullable=True)
+    valor_mudou_em = Column(DateTime(timezone=True), nullable=True)
+
 
 class DimensaoBaselineItem(Base):
     """Itens de linha de base por dimensão e subdimensão (2017-2024)."""

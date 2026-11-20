@@ -3,7 +3,7 @@
 hooks_init.py — Registra todos os event hooks no dispatcher central.
 
 Chamado uma vez no startup da aplicação (lifespan em main.py).
-Cada on() conecta um handler a uma coleção de colecoes_documentos;
+Cada on() conecta um handler a uma coleção (tabela) do sistema;
 quando um service grava nessa coleção e chama events.dispatch(),
 os handlers registrados aqui executam em sequência.
 """
@@ -15,7 +15,6 @@ from app.services.hooks.despesa_hooks import on_despesa_escrita
 from app.services.hooks.membro_hooks import (
     avisar_cg_coord_tema_membro,
     notificar_cg,
-    on_usuario_vinculos_change,
 )
 from app.services.hooks.pedido_hooks import fluxo_do_pedido, notificar_pedido
 from app.services.hooks.ppg_hooks import on_link_ppg_cadastrado
@@ -27,7 +26,6 @@ def registrar_hooks():
     on("despesas", on_despesa_escrita)
     on("pedidos", fluxo_do_pedido)
     on("pedidos", notificar_pedido)
-    on("usuarios", on_usuario_vinculos_change)
     on("usuarios", notificar_cg)
     on("membros", avisar_cg_coord_tema_membro)
     on("comunicacao_ppgs", on_link_ppg_cadastrado)

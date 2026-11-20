@@ -5805,93 +5805,149 @@
       }
     },
     "contrapartidas": {
-      "titulo": "contrapartida",
+      "titulo": "contrapartida institucional",
       "variantes": {
         "": [
           {
             "nome": "ies",
-            "label": "Ies",
+            "label": "IES participante",
+            "tipo": "select",
+            "obrigatorio": true,
             "frente": true,
-            "dica": "sigla"
+            "colSpan": 6,
+            "placeholder": "Selecione a IES…"
           },
           {
             "nome": "codigo_contrapartida",
-            "label": "Código da Contrapartida",
+            "label": "Compromisso",
             "tipo": "select",
             "obrigatorio": true,
-            "opcoes": [
-              "I_ATIVIDADES_LETIVAS_INT",
-              "II_PAGINAS_PPG_IDIOMAS",
-              "III_TREINAMENTO_CAPACITACAO",
-              "IV_ACOLHIMENTO_VISITANTES",
-              "V_COMPARTILHAMENTO_IDIOMAS",
-              "VI_MANUTENCAO_INSTITUCIONAL",
-              "VII_ASSINATURAS_ANUIDADES",
-              "VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS"
-            ],
             "frente": true,
+            "colSpan": 6,
+            "placeholder": "Selecione o compromisso…",
             "enum": "CodigoContrapartidaEnum",
-            "dica": "5 compromissos do Edital (I–V) + 3 contrapartidas obrigatórias do Manual AUXPE (VI–VIII)."
-          },
-          {
-            "nome": "tema_id",
-            "label": "Tema Estratégico (Opcional)",
-            "tipo": "select",
-            "opcoes": [],
-            "lista": "temas",
-            "frente": true,
-            "placeholder": "Selecione o tema estratégico…"
+            "dica": "Compromissos I–V do Edital e contrapartidas VI–VIII do Manual AUXPE.",
+            "opcoes": [
+              {
+                "valor": "I_ATIVIDADES_LETIVAS_INT",
+                "label": "I — Atividades letivas sobre temas internacionais"
+              },
+              {
+                "valor": "II_PAGINAS_PPG_IDIOMAS",
+                "label": "II — Páginas dos PPGs em outros idiomas"
+              },
+              {
+                "valor": "III_TREINAMENTO_CAPACITACAO",
+                "label": "III — Treinamento e capacitação da equipe"
+              },
+              {
+                "valor": "IV_ACOLHIMENTO_VISITANTES",
+                "label": "IV — Acolhimento a visitantes estrangeiros"
+              },
+              {
+                "valor": "V_COMPARTILHAMENTO_IDIOMAS",
+                "label": "V — Compartilhamento de capacitação linguística"
+              },
+              {
+                "valor": "VI_MANUTENCAO_INSTITUCIONAL",
+                "label": "VI — Manutenção institucional"
+              },
+              {
+                "valor": "VII_ASSINATURAS_ANUIDADES",
+                "label": "VII — Assinaturas e anuidades"
+              },
+              {
+                "valor": "VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS",
+                "label": "VIII — Locação de equipamentos rotineiros"
+              }
+            ]
           },
           {
             "nome": "descricao",
-            "label": "Descricao",
+            "label": "Descrição",
             "tipo": "area",
+            "obrigatorio": true,
             "largo": true,
             "frente": true,
-            "dica": "o que foi oferecido"
+            "colSpan": 12,
+            "dica": "O que a IES oferece ou executou para cumprir o compromisso."
+          },
+          {
+            "nome": "exercicio",
+            "label": "Exercício",
+            "tipo": "numero",
+            "obrigatorio": true,
+            "frente": true,
+            "colSpan": 4,
+            "min": 2026,
+            "max": 2030
           },
           {
             "nome": "valor_estimado",
             "label": "Valor estimado",
             "tipo": "moeda",
             "frente": true,
-            "dica": "em reais, quando mensurável"
-          },
-          {
-            "nome": "exercicio",
-            "label": "Exercicio",
-            "tipo": "numero",
-            "frente": true,
-            "dica": "ano de referência"
-          },
-          {
-            "nome": "responsavel",
-            "label": "Responsavel",
-            "dica": "quem responde pela entrega"
+            "colSpan": 4,
+            "dica": "Em reais, quando mensurável."
           },
           {
             "nome": "status",
             "label": "Status",
             "tipo": "select",
+            "obrigatorio": true,
+            "frente": true,
+            "colSpan": 4,
             "opcoes": [
-              "ofertada",
-              "em_execucao",
-              "cumprida",
-              "nao_cumprida"
-            ],
-            "frente": true
+              {
+                "valor": "ofertada",
+                "label": "Ofertada"
+              },
+              {
+                "valor": "em_execucao",
+                "label": "Em execução"
+              },
+              {
+                "valor": "cumprida",
+                "label": "Cumprida"
+              },
+              {
+                "valor": "nao_cumprida",
+                "label": "Não cumprida"
+              }
+            ]
+          },
+          {
+            "nome": "tema_id",
+            "label": "Tema estratégico",
+            "tipo": "select",
+            "opcoes": [],
+            "lista": "temas",
+            "frente": true,
+            "colSpan": 6,
+            "placeholder": "Opcional — selecione o tema…"
+          },
+          {
+            "nome": "responsavel",
+            "label": "Responsável",
+            "frente": true,
+            "colSpan": 6,
+            "dica": "Pessoa ou setor que responde pela entrega."
           },
           {
             "nome": "comprovacao",
-            "label": "Comprovacao",
-            "dica": "como foi comprovada"
+            "label": "Comprovação",
+            "frente": true,
+            "colSpan": 12,
+            "largo": true,
+            "dica": "Portaria, processo SEI ou outra referência que comprove a contrapartida."
           },
           {
             "nome": "arquivo_id",
-            "label": "Comprovante da Contrapartida (PDF)",
+            "label": "Comprovante (PDF)",
             "tipo": "arquivo",
             "accept": "application/pdf",
-            "dica": "PDF do comprovante"
+            "frente": true,
+            "colSpan": 12
           }
         ]
       }

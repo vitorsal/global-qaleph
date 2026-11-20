@@ -75,15 +75,9 @@ def exigir_pode_gerir_rede(db: Session, user: dict, rede: str):
     if user.get("plataforma"):
         return
     email = user.get("email")
-    membro = db.execute(
-        text("""
-            SELECT dados->>'papel', dados->>'ativo'
-            FROM colecoes_documentos
-            WHERE rede_id = :r AND colecao = 'membros' AND LOWER(dados->>'email') = LOWER(:email)
-        """),
-        {"r": rede, "email": email},
-    ).fetchone()
-    if membro and membro[0] == "comite_administrativo" and str(membro[1]).lower() != "false":
+    from app.services import membros_repo
+
+    if membros_repo.papel_ativo(db, rede, email or "") == "comite_administrativo":
         return
     raise HTTPException(
         status_code=403,
@@ -141,13 +135,6 @@ def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> dict[str, An
     )
 
     vig = dados.vigencia or {}
-    painel_doc = {
-        "id": "config",
-        "rede_nome": nome,
-        "periodo_inicio": vig.get("inicio") or "",
-        "periodo_fim": vig.get("fim") or "",
-        "atualizado_em": datetime.now(UTC).date().isoformat(),
-    }
     db.execute(
         text("""
             INSERT INTO painel_config (rede_id, rede_nome, periodo_inicio, periodo_fim, atualizado_em)
@@ -160,14 +147,6 @@ def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> dict[str, An
             "ini": _parse_data_vigencia(vig.get("inicio")),
             "fim": _parse_data_vigencia(vig.get("fim")),
         },
-    )
-    db.execute(
-        text("""
-            INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-            VALUES (:r, 'painel', 'config', CAST(:dados AS jsonb), NOW(), NOW())
-            ON CONFLICT (rede_id, colecao, doc_id) DO NOTHING;
-        """),
-        {"r": rede_id, "dados": json.dumps(painel_doc)},
     )
 
     db.execute(
@@ -196,14 +175,9 @@ def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> dict[str, An
             }
         ],
     }
-    db.execute(
-        text("""
-            INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-            VALUES (:r, 'membros', :doc_id, CAST(:dados AS jsonb), NOW(), NOW())
-            ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = CAST(:dados AS jsonb);
-        """),
-        {"r": rede_id, "doc_id": admin_email, "dados": json.dumps(membro_dados)},
-    )
+    from app.services import membros_repo
+
+    membros_repo.salvar(db, rede_id, membro_dados, commit=False)
     db.commit()
 
     # Dispara eventos e e-mail de boas-vindas
@@ -258,7 +232,6 @@ def definir_vigencia(
         """),
         {"r": rede_id, "vig": json.dumps({"inicio": inicio, "fim": fim})},
     )
-    hoje_iso = datetime.now(UTC).date().isoformat()
     db.execute(
         text("""
             UPDATE painel_config
@@ -268,24 +241,6 @@ def definir_vigencia(
             WHERE rede_id = :r;
         """),
         {"r": rede_id, "ini": _parse_data_vigencia(inicio), "fim": _parse_data_vigencia(fim)},
-    )
-    patch_painel = json.dumps(
-        {
-            "id": "config",
-            "periodo_inicio": inicio,
-            "periodo_fim": fim,
-            "atualizado_em": hoje_iso,
-        }
-    )
-    db.execute(
-        text("""
-            INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-            VALUES (:r, 'painel', 'config', CAST(:patch AS jsonb), NOW(), NOW())
-            ON CONFLICT (rede_id, colecao, doc_id)
-            DO UPDATE SET dados = colecoes_documentos.dados || CAST(:patch AS jsonb),
-                          atualizado_em = NOW();
-        """),
-        {"r": rede_id, "patch": patch_painel},
     )
     db.commit()
 
@@ -305,19 +260,13 @@ def listar_redes(db: Session, user: dict) -> list[dict[str, Any]]:
             bool(r[2]),
             (r[3] if isinstance(r[3], dict) else {}),
         )
-        cas_rows = db.execute(
-            text("""
-                SELECT doc_id, dados FROM colecoes_documentos
-                WHERE rede_id = :r AND colecao = 'membros'
-                  AND dados->>'papel' = 'comite_administrativo'
-                  AND COALESCE((dados->>'ativo')::boolean, TRUE) = TRUE
-            """),
-            {"r": rid},
-        ).fetchall()
+        from app.services import membros_repo
+
         cas = [
-            c[1].get("email") or c[1].get("nome") or c[0]
-            for c in cas_rows
-            if isinstance(c[1], dict)
+            m.email
+            for m in membros_repo.listar(
+                db, rid, somente_ativos=True, papel="comite_administrativo"
+            )
         ]
 
         item = {

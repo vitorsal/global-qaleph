@@ -267,6 +267,21 @@
         tema_rede: d.tema_rede || d.tema || d.tema_id || '',
       });
     }
+    if (c === 'orcamento') {
+      // A API relacional devolve `nivel` ('tema' | 'instituicao'); o Painel e
+      // os visuais filtram por `escopo` ('tema' | 'ies'), herdado do modelo
+      // antigo. Sem isto o orçamento aparecia zerado no Painel.
+      const nivel = String(d.nivel || '').toLowerCase();
+      const escopo = d.escopo || (nivel === 'instituicao' ? 'ies' : nivel) || '';
+      return Object.assign({}, d, {
+        escopo,
+        ies: d.ies || d.instituicao_id || '',
+        tema: d.tema || (escopo === 'tema' ? (d.tema_id || '') : ''),
+        nome: d.nome || (escopo === 'tema'
+          ? (d.tema || d.tema_id || '')
+          : (d.ies || d.instituicao_id || '')),
+      });
+    }
     if (c === 'planos') {
       return Object.assign({}, d, {
         tema: d.tema || d.tema_nome || '',

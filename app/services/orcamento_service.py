@@ -29,6 +29,8 @@ from app.models import (
     DiagnosticoIes,
     Fap,
     Orcamento,
+    OrcamentoEnvelope,
+    OrcamentoEnvelopeLinha,
     Projeto,
     RedeParametrosOrcamentarios,
     RepasseRecurso,
@@ -347,36 +349,250 @@ def _evento(user: dict, acao: str, detalhe: str, extra: dict | None = None) -> d
     return ev
 
 
-def _obter_doc(db: Session, rede: str, colecao: str, doc_id: str) -> dict[str, Any] | None:
-    row = db.execute(
-        sa_text(
-            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c AND doc_id = :id"
-        ),
-        {"r": rede, "c": colecao, "id": doc_id},
-    ).fetchone()
-    return row[0] if row and isinstance(row[0], dict) else None
+def _uuid_repasse(rede: str, chave: str) -> uuid.UUID:
+    try:
+        return uuid.UUID(str(chave))
+    except ValueError:
+        return uuid.uuid5(uuid.NAMESPACE_DNS, f"{rede}:repasses:{chave}")
 
 
-def _upsert_doc(db: Session, rede: str, colecao: str, doc_id: str, dados: dict):
-    db.execute(
-        sa_text("""
-            INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-            VALUES (:r, :c, :id, CAST(:dados AS jsonb), NOW(), NOW())
-            ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()
-        """),
-        {"r": rede, "c": colecao, "id": doc_id, "dados": json.dumps(dados, default=str)},
+def _buscar_repasse(db: Session, rede: str, chave: str) -> RepasseRecurso | None:
+    return (
+        db.query(RepasseRecurso)
+        .filter(
+            RepasseRecurso.rede_id == rede,
+            (RepasseRecurso.chave == chave) | (RepasseRecurso.id == _uuid_repasse(rede, chave)),
+        )
+        .first()
     )
 
 
+def _iso(v: Any) -> str | None:
+    return v.isoformat() if v is not None and hasattr(v, "isoformat") else v
+
+
+def _repasse_para_dict(r: RepasseRecurso) -> dict[str, Any]:
+    return {
+        "id": r.chave or str(r.id),
+        "tipo_instrumento": r.tipo_instrumento,
+        "numero_processo": r.numero_processo,
+        "numero_auxpe": r.numero_auxpe,
+        "ies": r.ies,
+        "projeto_id": r.projeto_id,
+        "fonte": r.fonte,
+        "valor_total": float(r.valor_repassado) if r.valor_repassado is not None else None,
+        "vigencia": {"inicio": _iso(r.vigencia_inicio), "fim": _iso(r.vigencia_fim)},
+        "prazo_prestacao_contas": _iso(r.prazo_prestacao_contas),
+        "parcelas": r.parcelas or [],
+        "cronograma_desembolso": r.cronograma_desembolso or [],
+        "situacao": r.situacao,
+        "anexos_formalizacao": r.anexos_formalizacao or [],
+        "historico": r.historico or [],
+        "criado_em": _iso(r.criado_em),
+        "criado_por": r.criado_por,
+        "atualizado_em": _iso(r.atualizado_em),
+        "atualizado_por": r.atualizado_por,
+    }
+
+
+def _data_ou_none(v: Any):
+    if not v:
+        return None
+    try:
+        return datetime.fromisoformat(str(v)[:10]).date()
+    except ValueError:
+        return None
+
+
+def _salvar_repasse(db: Session, rede: str, chave: str, dados: dict[str, Any]) -> RepasseRecurso:
+    r = _buscar_repasse(db, rede, chave)
+    if r is None:
+        r = RepasseRecurso(id=_uuid_repasse(rede, chave), rede_id=rede)
+        db.add(r)
+    r.chave = chave
+    vig = dados.get("vigencia") or {}
+    r.tipo_instrumento = dados.get("tipo_instrumento")
+    r.numero_processo = dados.get("numero_processo")
+    r.numero_auxpe = dados.get("numero_auxpe")
+    r.ies = dados.get("ies")
+    r.projeto_id = dados.get("projeto_id")
+    r.fonte = dados.get("fonte")
+    r.valor_repassado = dados.get("valor_total")
+    r.situacao = dados.get("situacao")
+    r.vigencia_inicio = _data_ou_none(vig.get("inicio"))
+    r.vigencia_fim = _data_ou_none(vig.get("fim"))
+    r.ano = r.vigencia_inicio.year if r.vigencia_inicio else r.ano
+    r.prazo_prestacao_contas = _data_ou_none(dados.get("prazo_prestacao_contas"))
+    r.parcelas = dados.get("parcelas") or []
+    r.cronograma_desembolso = dados.get("cronograma_desembolso") or []
+    r.anexos_formalizacao = dados.get("anexos_formalizacao") or []
+    r.historico = dados.get("historico") or []
+    r.criado_por = dados.get("criado_por") or r.criado_por
+    r.atualizado_por = dados.get("atualizado_por")
+    return r
+
+
+def _linha_orcamento_para_dict(o: Orcamento) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for col in o.__table__.columns:
+        v = getattr(o, col.name)
+        if v is not None and hasattr(v, "is_finite"):  # Decimal
+            v = float(v)
+        out[col.name] = _iso(v) if hasattr(v, "isoformat") else v
+    return out
+
+
+# ── Despesas (tabela `despesas`) ─────────────────────────────────────────
+# Colunas com domínio restrito no banco: valor fora dele vai para dados_extras.
+_DESPESA_DOMINIOS = {
+    "tipo_despesa": {"custeio", "devolucao"},
+    "rubrica": {"missoes_trabalho", "manutencao_projetos", "acoes_institucionais"},
+}
+_DESPESA_COLUNAS_TEXTO = (
+    "ies",
+    "tema",
+    "pedido_id",
+    "subtipo_despesa",
+    "forma_pagamento",
+    "numero_comprovante",
+    "instituicao_id",
+    "tema_id",
+    "justificativa_necessidade",
+    "favorecido_documento",
+    "favorecido_nome",
+    "criado_por",
+    "atualizado_por",
+    "status",
+    "descricao",
+    "fonte",
+    "natureza_despesa",
+    "beneficiario_id",
+    "orcamento_id",
+)
+
+
+def _uuid_despesa(rede: str, chave: str) -> uuid.UUID:
+    try:
+        return uuid.UUID(str(chave))
+    except ValueError:
+        return uuid.uuid5(uuid.NAMESPACE_DNS, f"{rede}:despesas:{chave}")
+
+
+def _buscar_despesa(db: Session, rede: str, chave: str) -> DespesaRede | None:
+    return (
+        db.query(DespesaRede)
+        .filter(
+            DespesaRede.rede_id == rede,
+            (DespesaRede.chave == chave) | (DespesaRede.id == _uuid_despesa(rede, chave)),
+        )
+        .first()
+    )
+
+
+def _despesa_para_dict(d: DespesaRede) -> dict[str, Any]:
+    out: dict[str, Any] = dict(d.dados_extras or {})
+    for col in d.__table__.columns:
+        if col.name == "dados_extras":
+            continue
+        v = getattr(d, col.name)
+        if v is None and col.name in out:
+            continue  # valor fora do domínio da coluna, guardado nos extras
+        if v is not None and hasattr(v, "is_finite"):
+            v = float(v)
+        elif isinstance(v, uuid.UUID):
+            v = str(v)
+        elif v is not None and hasattr(v, "isoformat"):
+            v = v.isoformat()
+        out[col.name] = v
+    out["id"] = d.chave or str(d.id)
+    out["cancelada"] = bool(d.cancelada)
+    return out
+
+
+def _salvar_despesa(db: Session, rede: str, chave: str, dados: dict[str, Any]) -> DespesaRede:
+    d = _buscar_despesa(db, rede, chave)
+    if d is None:
+        d = DespesaRede(id=_uuid_despesa(rede, chave), rede_id=rede, chave=chave)
+        db.add(d)
+    extras: dict[str, Any] = {}
+    for k, v in dados.items():
+        if k in ("id", "rede", "rede_id", "chave", "criado_em", "atualizado_em"):
+            continue
+        if k in _DESPESA_DOMINIOS:
+            if v in _DESPESA_DOMINIOS[k] or v is None:
+                setattr(d, k, v)
+            else:
+                setattr(d, k, None)
+                extras[k] = v
+        elif k in _DESPESA_COLUNAS_TEXTO:
+            setattr(d, k, str(v) if v is not None else None)
+        elif k == "projeto_id":
+            existe = v and db.query(Projeto.id).filter(Projeto.id == str(v)).first()
+            d.projeto_id = str(v) if existe else None
+            if v and not existe:
+                extras[k] = v
+        elif k == "repasse_id":
+            rep = _buscar_repasse(db, rede, str(v)) if v else None
+            d.repasse_id = rep.id if rep else None
+            if v and not rep:
+                extras[k] = v
+        elif k == "valor":
+            d.valor = v
+        elif k == "exercicio":
+            d.exercicio = int(v) if v not in (None, "") else None
+        elif k == "data_despesa":
+            d.data_despesa = _data_ou_none(v)
+        elif k in ("cancelada", "declaracao_ausencia_parentesco", "vedacao_verificada"):
+            setattr(d, k, v is True)
+        else:
+            extras[k] = v
+    d.dados_extras = json.loads(json.dumps(extras, default=str)) or None
+    if d.declaracao_ausencia_parentesco is None:
+        d.declaracao_ausencia_parentesco = False
+    return d
+
+
+def listar_despesas(db: Session, rede: str, orcamento_id: str | None = None) -> list[dict]:
+    q = db.query(DespesaRede).filter(DespesaRede.rede_id == rede)
+    if orcamento_id is not None:
+        q = q.filter(DespesaRede.orcamento_id == orcamento_id)
+    return [_despesa_para_dict(d) for d in q.all()]
+
+
+def _obter_doc(db: Session, rede: str, colecao: str, doc_id: str) -> dict[str, Any] | None:
+    if colecao == "repasses":
+        r = _buscar_repasse(db, rede, doc_id)
+        return _repasse_para_dict(r) if r else None
+    if colecao == "orcamento":
+        o = db.query(Orcamento).filter(Orcamento.rede_id == rede, Orcamento.id == doc_id).first()
+        return _linha_orcamento_para_dict(o) if o else None
+    if colecao == "despesas":
+        d = _buscar_despesa(db, rede, doc_id)
+        return _despesa_para_dict(d) if d else None
+    raise ValueError(f"Coleção sem armazenamento: {colecao}")
+
+
+def _upsert_doc(db: Session, rede: str, colecao: str, doc_id: str, dados: dict):
+    if colecao == "repasses":
+        _salvar_repasse(db, rede, doc_id, dados)
+        return
+    if colecao == "orcamento":
+        o = db.query(Orcamento).filter(Orcamento.rede_id == rede, Orcamento.id == doc_id).first()
+        if o is None:
+            raise HTTPException(404, f"Linha orçamentária {doc_id} não existe.")
+        colunas = {c.name for c in Orcamento.__table__.columns}
+        for k, v in dados.items():
+            if k in colunas and k not in ("id", "rede_id", "criado_em", "atualizado_em"):
+                setattr(o, k, v)
+        return
+    if colecao == "despesas":
+        _salvar_despesa(db, rede, doc_id, dados)
+        return
+    raise ValueError(f"Coleção sem armazenamento: {colecao}")
+
+
 def _listar_despesas_da_linha(db: Session, rede: str, orcamento_id: str) -> list[dict]:
-    rows = db.execute(
-        sa_text("""
-            SELECT dados FROM colecoes_documentos
-            WHERE rede_id = :r AND colecao = 'despesas' AND dados->>'orcamento_id' = :oid
-        """),
-        {"r": rede, "oid": orcamento_id},
-    ).fetchall()
-    return [r[0] for r in rows if isinstance(r[0], dict)]
+    return listar_despesas(db, rede, orcamento_id)
 
 
 def sanitizar_chave(texto: str | None) -> str:
@@ -506,11 +722,10 @@ def exigir_instituicao_coordenadora(db: Session, user: dict | None, rede_id: str
 
     # 4. Identifica o vínculo do usuário na rede
     membro = db.execute(
-        sa_text("""
-            SELECT dados->>'ies_origem', dados->>'papel', dados->>'ativo'
-            FROM colecoes_documentos
-            WHERE rede_id = :r AND colecao = 'membros' AND LOWER(dados->>'email') = LOWER(:email)
-        """),
+        sa_text(
+            "SELECT ies_origem, papel, ativo FROM membros_rede "
+            "WHERE rede_id = LOWER(:r) AND email = LOWER(:email)"
+        ),
         {"r": rede_id, "email": email},
     ).fetchone()
 
@@ -525,7 +740,7 @@ def exigir_instituicao_coordenadora(db: Session, user: dict | None, rede_id: str
 
     ies_usuario = (membro[0] or "").strip().upper()
     papel_usuario = (membro[1] or "").strip().lower()
-    ativo = str(membro[2]).lower() != "false" if membro[2] is not None else True
+    ativo = membro[2] is not False
 
     if not ativo:
         raise HTTPException(status_code=403, detail="Usuário desativado na rede.")
@@ -1078,23 +1293,6 @@ def registrar_repasse(db: Session, rede: str, payload: dict, user: dict) -> dict
         dados["criado_por"] = existente.get("criado_por")
 
     _upsert_doc(db, rede, "repasses", doc_id, dados)
-
-    try:
-        rep_uuid = uuid.UUID(str(doc_id))
-    except ValueError:
-        rep_uuid = uuid.uuid5(uuid.NAMESPACE_DNS, f"{rede}:repasses:{doc_id}")
-    rep_rel = db.query(RepasseRecurso).filter(RepasseRecurso.id == rep_uuid).first()
-    if rep_rel is None:
-        rep_rel = RepasseRecurso(id=rep_uuid, rede_id=rede)
-        db.add(rep_rel)
-    rep_rel.ies = dados["ies"]
-    rep_rel.numero_auxpe = dados["numero_auxpe"]
-    rep_rel.numero_processo = dados["numero_processo"]
-    rep_rel.situacao = dados["situacao"]
-    rep_rel.tipo_instrumento = dados["tipo_instrumento"]
-    rep_rel.valor_repassado = total
-    rep_rel.ano = ano_inicio
-
     db.commit()
 
     return {
@@ -1667,104 +1865,124 @@ def _fonte_de_agencia(nome: str) -> tuple[str, str]:
     return "outra", n
 
 
+def _envelope_para_dict(e: OrcamentoEnvelope) -> dict[str, Any]:
+    valor = float(e.valor_total_aprovado) if e.valor_total_aprovado is not None else 0.0
+    return {
+        "id": e.id,
+        "rede_id": e.rede_id,
+        "envelope": True,
+        "agenciaFinanciadora": e.agencia_financiadora,
+        "valorTotalAprovado": valor,
+        "vigenciaInicio": e.vigencia_inicio,
+        "vigenciaFim": e.vigencia_fim,
+        "fonte": e.fonte or "",
+        "fonte_nome": e.fonte_nome or "",
+        "aprovado": valor,
+        "exercicio": e.exercicio,
+        "nivel": "comite_gestor",
+        "escopo": "geral",
+        "linhas": [
+            {
+                "tema": ln.tema,
+                "rubrica": ln.rubrica,
+                "ano": ln.ano,
+                "valor": float(ln.valor) if ln.valor is not None else 0.0,
+            }
+            for ln in e.linhas
+        ],
+        "criado_em": _iso(e.criado_em),
+        "criado_por": e.criado_por,
+        "atualizado_em": _iso(e.atualizado_em),
+        "atualizado_por": e.atualizado_por,
+    }
+
+
+def _definir_linhas_envelope(e: OrcamentoEnvelope, linhas: list) -> None:
+    e.linhas = [
+        OrcamentoEnvelopeLinha(
+            ordem=i,
+            tema=ln.tema,
+            rubrica=ln.rubrica,
+            ano=ln.ano,
+            valor=ln.valor or 0,
+        )
+        for i, ln in enumerate(linhas or [])
+    ]
+
+
+def _obter_envelope(db: Session, rede_id: str, envelope_id: str) -> OrcamentoEnvelope | None:
+    return (
+        db.query(OrcamentoEnvelope)
+        .filter(OrcamentoEnvelope.rede_id == rede_id, OrcamentoEnvelope.id == envelope_id)
+        .first()
+    )
+
+
 def listar_orcamentos_envelope(db: Session, rede_id: str) -> list[dict]:
-    rows = db.execute(
-        sa_text("""
-            SELECT dados FROM colecoes_documentos
-            WHERE rede_id = :r AND colecao = 'orcamento'
-              AND dados->>'envelope' = 'true'
-            ORDER BY criado_em ASC
-        """),
-        {"r": rede_id},
-    ).fetchall()
-    return [r[0] for r in rows if isinstance(r[0], dict)]
+    envelopes = (
+        db.query(OrcamentoEnvelope)
+        .filter(OrcamentoEnvelope.rede_id == rede_id)
+        .order_by(OrcamentoEnvelope.criado_em.asc())
+        .all()
+    )
+    return [_envelope_para_dict(e) for e in envelopes]
 
 
 def criar_orcamento_envelope(db: Session, rede_id: str, dados, user=None) -> dict:
-    from app.schemas.orcamento import OrcamentoEnvelopeCreate  # noqa: F401
-
     fonte, fonte_nome = _fonte_de_agencia(dados.agenciaFinanciadora)
     exercicio = int(dados.vigenciaInicio[:4]) if dados.vigenciaInicio else datetime.now(UTC).year
-    envelope_id = f"env_{uuid.uuid4().hex}"
-    linhas = [linha.model_dump() for linha in (dados.linhas or [])]
-    doc = {
-        "id": envelope_id,
-        "rede_id": rede_id,
-        "envelope": True,
-        "agenciaFinanciadora": dados.agenciaFinanciadora,
-        "valorTotalAprovado": dados.valorTotalAprovado,
-        "vigenciaInicio": dados.vigenciaInicio,
-        "vigenciaFim": dados.vigenciaFim,
-        "fonte": fonte,
-        "fonte_nome": fonte_nome,
-        "aprovado": dados.valorTotalAprovado,
-        "exercicio": exercicio,
-        "nivel": "comite_gestor",
-        "escopo": "geral",
-        "linhas": linhas,
-        "criado_em": datetime.now(UTC).isoformat(),
-        "criado_por": (user or {}).get("sub") or (user or {}).get("email"),
-    }
-    _upsert_doc(db, rede_id, "orcamento", envelope_id, doc)
+    e = OrcamentoEnvelope(
+        id=f"env_{uuid.uuid4().hex}",
+        rede_id=rede_id,
+        agencia_financiadora=dados.agenciaFinanciadora,
+        fonte=fonte,
+        fonte_nome=fonte_nome,
+        valor_total_aprovado=dados.valorTotalAprovado,
+        vigencia_inicio=dados.vigenciaInicio,
+        vigencia_fim=dados.vigenciaFim,
+        exercicio=exercicio,
+        criado_por=(user or {}).get("sub") or (user or {}).get("email"),
+    )
+    _definir_linhas_envelope(e, dados.linhas)
+    db.add(e)
     db.commit()
-    return doc
+    db.refresh(e)
+    return _envelope_para_dict(e)
 
 
 def atualizar_orcamento_envelope(
     db: Session, rede_id: str, envelope_id: str, dados, user=None
 ) -> dict:
-    row = db.execute(
-        sa_text("""
-            SELECT dados FROM colecoes_documentos
-            WHERE rede_id = :r AND colecao = 'orcamento' AND doc_id = :id
-        """),
-        {"r": rede_id, "id": envelope_id},
-    ).fetchone()
-    if not row or not isinstance(row[0], dict):
+    e = _obter_envelope(db, rede_id, envelope_id)
+    if e is None:
         raise HTTPException(status_code=404, detail="Envelope não encontrado")
 
-    atual = row[0]
-    patch: dict[str, Any] = {}
-
     if dados.agenciaFinanciadora is not None:
-        fonte, fonte_nome = _fonte_de_agencia(dados.agenciaFinanciadora)
-        patch["agenciaFinanciadora"] = dados.agenciaFinanciadora
-        patch["fonte"] = fonte
-        patch["fonte_nome"] = fonte_nome
+        e.agencia_financiadora = dados.agenciaFinanciadora
+        e.fonte, e.fonte_nome = _fonte_de_agencia(dados.agenciaFinanciadora)
     if dados.valorTotalAprovado is not None:
-        patch["valorTotalAprovado"] = dados.valorTotalAprovado
-        patch["aprovado"] = dados.valorTotalAprovado
+        e.valor_total_aprovado = dados.valorTotalAprovado
     if dados.vigenciaInicio is not None:
-        patch["vigenciaInicio"] = dados.vigenciaInicio
-        patch["exercicio"] = (
-            int(dados.vigenciaInicio[:4]) if dados.vigenciaInicio else atual.get("exercicio")
-        )
+        e.vigencia_inicio = dados.vigenciaInicio
+        if dados.vigenciaInicio:
+            e.exercicio = int(dados.vigenciaInicio[:4])
     if dados.vigenciaFim is not None:
-        patch["vigenciaFim"] = dados.vigenciaFim
+        e.vigencia_fim = dados.vigenciaFim
     if dados.linhas is not None:
-        patch["linhas"] = [linha.model_dump() for linha in dados.linhas]
-
-    patch["atualizado_em"] = datetime.now(UTC).isoformat()
-    patch["atualizado_por"] = (user or {}).get("sub") or (user or {}).get("email")
-
-    merged = {**atual, **patch}
-    _upsert_doc(db, rede_id, "orcamento", envelope_id, merged)
+        _definir_linhas_envelope(e, dados.linhas)
+    e.atualizado_por = (user or {}).get("sub") or (user or {}).get("email")
+    e.atualizado_em = datetime.now(UTC)
     db.commit()
-    return merged
+    db.refresh(e)
+    return _envelope_para_dict(e)
 
 
 def excluir_orcamento_envelope(db: Session, rede_id: str, envelope_id: str) -> None:
-    result = db.execute(
-        sa_text("""
-            DELETE FROM colecoes_documentos
-            WHERE rede_id = :r AND colecao = 'orcamento' AND doc_id = :id
-              AND dados->>'envelope' = 'true'
-        """),
-        {"r": rede_id, "id": envelope_id},
-    )
-    db.commit()
-    if result.rowcount == 0:
+    e = _obter_envelope(db, rede_id, envelope_id)
+    if e is None:
         raise HTTPException(status_code=404, detail="Envelope não encontrado")
+    db.delete(e)
+    db.commit()
 
 
 # ── Contrapartidas Institucionais e Aportes das FAPs ────────────────────────
@@ -1809,6 +2027,46 @@ def criar_contrapartida(db: Session, rede_id: str, dados: ContrapartidaCreate) -
         atualizado_em=datetime.now(UTC),
     )
     db.add(reg)
+    db.commit()
+    db.refresh(reg)
+    return reg
+
+
+def obter_contrapartida(db: Session, rede_id: str, contrapartida_id: uuid.UUID) -> Contrapartida:
+    reg = (
+        db.query(Contrapartida)
+        .filter(Contrapartida.id == contrapartida_id, Contrapartida.rede_id == rede_id)
+        .first()
+    )
+    if not reg:
+        raise HTTPException(status_code=404, detail="Contrapartida não encontrada.")
+    return reg
+
+
+def atualizar_contrapartida(
+    db: Session, rede_id: str, contrapartida_id: uuid.UUID, dados: ContrapartidaCreate
+) -> Contrapartida:
+    reg = (
+        db.query(Contrapartida)
+        .filter(Contrapartida.id == contrapartida_id, Contrapartida.rede_id == rede_id)
+        .first()
+    )
+    if not reg:
+        raise HTTPException(status_code=404, detail="Contrapartida não encontrada.")
+    reg.ies = dados.ies
+    reg.codigo_contrapartida = dados.codigo_contrapartida
+    reg.descricao = dados.descricao
+    reg.valor_estimado = dados.valor_estimado or 0
+    reg.exercicio = dados.exercicio
+    reg.responsavel = dados.responsavel
+    reg.status = dados.status or reg.status or "ofertada"
+    reg.comprovacao = dados.comprovacao
+    if dados.tema_id is not None:
+        reg.tema_id = dados.tema_id
+    # Sem novo upload, mantém o comprovante já anexado.
+    if dados.arquivo_id is not None:
+        reg.arquivo_id = dados.arquivo_id
+    reg.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(reg)
     return reg
@@ -1944,6 +2202,24 @@ def criar_fap(db: Session, rede_id: str, dados: FapCreate) -> Fap:
         atualizado_em=datetime.now(UTC),
     )
     db.add(reg)
+    db.commit()
+    db.refresh(reg)
+    return reg
+
+
+def atualizar_fap(db: Session, rede_id: str, fap_id: uuid.UUID, dados: FapCreate) -> Fap:
+    reg = db.query(Fap).filter(Fap.id == fap_id, Fap.rede_id == rede_id).first()
+    if not reg:
+        raise HTTPException(status_code=404, detail="Aporte de FAP não encontrado.")
+    reg.fap = dados.fap
+    reg.ies_beneficiaria = dados.ies_beneficiaria
+    reg.itens_fomentados = dados.itens_fomentados or []
+    reg.valor_estimado = dados.valor_estimado or 0
+    reg.valor_repassado = dados.valor_repassado or 0
+    reg.valor_executado = dados.valor_executado or 0
+    reg.exercicio = dados.exercicio
+    reg.status = dados.status or reg.status or "vigente"
+    reg.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(reg)
     return reg

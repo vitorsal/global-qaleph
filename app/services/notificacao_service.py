@@ -3,39 +3,41 @@
 notificacao_service.py — Caminho único de aviso do CAPES-Global multi-rede.
 
 Replica notificar.ts: resolve destinatários por papel, grava notificação in-app
-em colecoes_documentos e dispara e-mail via email_service.
+na tabela notificacoes e dispara e-mail via email_service.
 """
 
-import json
 import logging
-import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.models.acesso import Notificacao
 from app.services.email_service import send_email
 from app.services.email_templates import (
-    build_html, esc, paragrafo_html,
+    build_html,
+    esc,
+    paragrafo_html,
 )
+
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass
 class Destinatario:
-    uid: Optional[str]
+    uid: str | None
     nome: str
     email: str
-    papel: Optional[str] = None
+    papel: str | None = None
 
 
 @dataclass
 class MembroAtivo(Destinatario):
-    tema_id: Optional[str] = None
-    projeto_id: Optional[str] = None
+    tema_id: str | None = None
+    projeto_id: str | None = None
 
 
 @dataclass
@@ -45,9 +47,9 @@ class AlvoNotificacao:
     uids: list[str] = field(default_factory=list)
     extras: list[dict[str, Any]] = field(default_factory=list)
     excluir: list[str] = field(default_factory=list)
-    tema_id: Optional[str] = None
-    projeto_id: Optional[str] = None
-    membros: Optional[list[MembroAtivo]] = None
+    tema_id: str | None = None
+    projeto_id: str | None = None
+    membros: list[MembroAtivo] | None = None
 
 
 @dataclass
@@ -63,44 +65,43 @@ class Mensagem:
 
 def get_rede_info(db: Session, rede: str) -> dict[str, str]:
     row = db.execute(
-        text("SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'config' AND doc_id = 'rede'"),
+        text("SELECT nome, config FROM redes WHERE id = :r"),
         {"r": rede},
     ).fetchone()
-    if row and isinstance(row[0], dict):
-        d = row[0]
-        return {"id": rede, "nome": d.get("nome", rede), "sigla": d.get("sigla", rede.upper())}
+    if row:
+        cfg = row[1] if isinstance(row[1], dict) else {}
+        return {"id": rede, "nome": row[0] or rede, "sigla": cfg.get("sigla") or rede.upper()}
     return {"id": rede, "nome": rede, "sigla": rede.upper()}
 
 
 def listar_membros_ativos(db: Session, rede: str) -> list[MembroAtivo]:
-    rows = db.execute(
-        text(
-            "SELECT doc_id, dados FROM colecoes_documentos "
-            "WHERE rede_id = :r AND colecao = 'membros' AND (dados->>'ativo')::boolean = true"
-        ),
-        {"r": rede},
-    ).fetchall()
+    from app.services import membros_repo
+
     membros = []
-    for doc_id, dados in rows:
-        if not isinstance(dados, dict):
-            continue
-        membros.append(MembroAtivo(
-            uid=dados.get("uid") or doc_id,
-            nome=dados.get("nome") or dados.get("email") or doc_id,
-            email=str(dados.get("email", "")).strip(),
-            papel=dados.get("papel"),
-            tema_id=dados.get("tema_id"),
-            projeto_id=dados.get("projeto_id"),
-        ))
+    for dados in membros_repo.listar_dicts(db, rede, somente_ativos=True):
+        doc_id = dados["email"]
+        membros.append(
+            MembroAtivo(
+                uid=dados.get("uid") or doc_id,
+                nome=dados.get("nome") or dados.get("email") or doc_id,
+                email=str(dados.get("email", "")).strip(),
+                papel=dados.get("papel"),
+                tema_id=dados.get("tema_id"),
+                projeto_id=dados.get("projeto_id"),
+            )
+        )
     return membros
 
 
 def _respeita_escopo(m: MembroAtivo, alvo: AlvoNotificacao) -> bool:
     if m.papel == "coord_tema" and alvo.tema_id and m.tema_id and m.tema_id != alvo.tema_id:
         return False
-    if m.papel == "coord_projeto" and alvo.projeto_id and m.projeto_id and m.projeto_id != alvo.projeto_id:
-        return False
-    return True
+    return not (
+        m.papel == "coord_projeto"
+        and alvo.projeto_id
+        and m.projeto_id
+        and m.projeto_id != alvo.projeto_id
+    )
 
 
 def resolver_destinatarios(db: Session, alvo: AlvoNotificacao) -> list[Destinatario]:
@@ -146,11 +147,13 @@ def resolver_destinatarios(db: Session, alvo: AlvoNotificacao) -> list[Destinata
             uids_vistos.add(uid)
         if chave_email:
             emails_vistos.add(chave_email)
-        saida.append(Destinatario(
-            uid=uid,
-            nome=str(e.get("nome") or email or uid or "").strip(),
-            email=email,
-        ))
+        saida.append(
+            Destinatario(
+                uid=uid,
+                nome=str(e.get("nome") or email or uid or "").strip(),
+                email=email,
+            )
+        )
 
     return saida
 
@@ -162,40 +165,27 @@ def enviar_notificacao(
     msg: Mensagem,
 ) -> int:
     ok = 0
-    agora = datetime.now(timezone.utc).isoformat()
+    agora = datetime.now(UTC)
 
     for d in destinatarios:
         try:
             if d.uid:
-                notif_id = str(uuid.uuid4())
-                notif_dados = {
-                    "tipo": msg.tipo,
-                    "titulo": msg.titulo,
-                    "mensagem": msg.resumo,
-                    "link": msg.link,
-                    "rede": rede,
-                    "lida": False,
-                    "created_at": agora,
-                }
-                if msg.meta:
-                    notif_dados["meta"] = msg.meta
-                db.execute(
-                    text("""
-                        INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-                        VALUES (:r, :col, :id, CAST(:dados AS jsonb), NOW(), NOW())
-                    """),
-                    {
-                        "r": rede,
-                        "col": f"membros/{d.uid}/notificacoes",
-                        "id": notif_id,
-                        "dados": json.dumps(notif_dados),
-                    },
+                db.add(
+                    Notificacao(
+                        rede_id=rede,
+                        destinatario=str(d.uid).strip().lower(),
+                        tipo=msg.tipo,
+                        titulo=msg.titulo,
+                        mensagem=msg.resumo,
+                        link=msg.link,
+                        meta=msg.meta or None,
+                        lida=False,
+                        criado_em=agora,
+                    )
                 )
 
             if d.email:
-                saudacao = paragrafo_html(
-                    f'Prezado(a) <strong>{esc(d.nome or d.email)}</strong>,'
-                )
+                saudacao = paragrafo_html(f"Prezado(a) <strong>{esc(d.nome or d.email)}</strong>,")
                 send_email(
                     d.email,
                     msg.assunto or msg.titulo,
@@ -205,7 +195,9 @@ def enviar_notificacao(
             ok += 1
         except Exception:
             logger.error(
-                "[notificar] falha ao notificar %s (%s)", d.uid or d.email, msg.tipo,
+                "[notificar] falha ao notificar %s (%s)",
+                d.uid or d.email,
+                msg.tipo,
                 exc_info=True,
             )
 
@@ -219,12 +211,17 @@ def notificar(db: Session, alvo: AlvoNotificacao, msg: Mensagem) -> int:
     if not destinatarios:
         logger.warning(
             "[notificar] nenhum destinatario para tipo=%s rede=%s papeis=%s",
-            msg.tipo, alvo.rede, ",".join(alvo.papeis),
+            msg.tipo,
+            alvo.rede,
+            ",".join(alvo.papeis),
         )
         return 0
     ok = enviar_notificacao(db, alvo.rede, destinatarios, msg)
     logger.info(
         "[notificar] tipo=%s rede=%s destinatarios=%d ok=%d",
-        msg.tipo, alvo.rede, len(destinatarios), ok,
+        msg.tipo,
+        alvo.rede,
+        len(destinatarios),
+        ok,
     )
     return ok

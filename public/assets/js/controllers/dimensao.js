@@ -3173,9 +3173,10 @@
                 ? window.CGT_FILTROS_GLOBAIS.queryString()
                 : '';
 
-            const [respEvolucao, respConsolidado] = await Promise.all([
+            const [respEvolucao, respConsolidado, respEstat] = await Promise.all([
                 fetch('/api/producoes/' + encodeURIComponent(rede) + '/evolucao-anual' + qs, { headers: cabecalhos }),
                 fetch('/api/producoes/' + encodeURIComponent(rede) + '/consolidado-diagnostico' + qs, { headers: cabecalhos }),
+                fetch('/api/producoes/' + encodeURIComponent(rede) + '/estatisticas' + qs, { headers: cabecalhos }).catch(() => null),
             ]);
 
             if (respEvolucao.ok) {
@@ -3184,9 +3185,18 @@
             if (respConsolidado.ok) {
                 estadoD6.dadosConsolidado = await respConsolidado.json();
             }
+            const estatD6 = (respEstat && respEstat.ok) ? await respEstat.json().catch(() => null) : null;
             atualizarTudoD6(false);
+            // "Sem dados" só quando NENHUMA fonte tem registro: a linha de base
+            // agregada (consolidado), a série anual e as produções cadastradas.
+            // Antes olhava só o consolidado e escondia os gráficos de redes que
+            // já tinham produções lançadas.
             const itensD6 = (estadoD6.dadosConsolidado && estadoD6.dadosConsolidado.itens) || [];
-            aplicarEstadoVazio(!itensD6.some(i => Number(i.total || 0) > 0));
+            const serieD6 = (estadoD6.dadosEvolucao && estadoD6.dadosEvolucao.rede_geral) || [];
+            const temDadosD6 = itensD6.some(i => Number(i.total || 0) > 0)
+                || serieD6.some(s => Number(s.total || 0) > 0)
+                || Number((estatD6 && estatD6.total_producoes) || 0) > 0;
+            aplicarEstadoVazio(!temDadosD6);
         } catch (e) {
             console.error('[CGT] Erro ao carregar dados de produção:', e);
         }
@@ -3316,8 +3326,10 @@
                 cfg.abrirModal = (doc, cadCfg) => abrirModalCadastroMobilidade(doc, cadCfg, b, i);
             }
             if (DIM.slug === 'setor-nao-academico') {
-                cfg.colapsavel = true;
-                cfg.colapsadoPadrao = true;
+                // Sem colapso: o cabeçalho interno (único controle de expandir)
+                // é ocultado por CSS em #sna-tabs-secao, e as abas já fazem a
+                // alternância. Recolhido por padrão, a tabela ficava invisível.
+                cfg.colapsavel = false;
                 cfg.sempreBusca = true;
                 cfg.abrirModal = (doc, cadCfg) => abrirModalCadastroSetorNaoAcademico(doc, cadCfg, b, i);
             }
@@ -3375,11 +3387,19 @@
         }
     }
 
+    // Coleções que são registros da própria dimensão, além das dos blocos.
+    // As demais que colecoes() carrega são apoio (temas, cadastro das IES,
+    // cotas, orçamento) e existem em toda rede implantada: contá-las fazia a
+    // dimensão parecer preenchida, p.ex. Casa só com as 6 IES cadastradas.
+    const DADOS_PROPRIOS_EXTRAS = {
+        cooperacao: ['cotutelas_dupla_titulacao'],
+        mobilidade: ['bolsas'],
+    };
+
     function dimensaoSemDados() {
-        const ignorar = new Set(['dimensoes', 'diagnostico', 'instituicoes', 'temas', 'orcamento']);
-        return colecoes()
-            .filter(n => !ignorar.has(n))
-            .every(n => !(estado.dados[n] || []).length);
+        const proprias = new Set(DIM.blocos.map(b => b.colecao));
+        (DADOS_PROPRIOS_EXTRAS[DIM.slug] || []).forEach(c => proprias.add(c));
+        return [...proprias].every(n => !(estado.dados[n] || []).length);
     }
 
     function diagnosticoDaRede() {

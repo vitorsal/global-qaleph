@@ -7,10 +7,8 @@ Equivalente a onUsuarioVinculosChange.ts + notificarCG.ts.
 Registrado via core/events.on("usuarios", ...).
 """
 
-import json
 import logging
 
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.services.email_templates import (
@@ -84,73 +82,11 @@ def avisar_cg_coord_tema_membro(
         logger.error("[coord-tema-membro] falha em %s para %s", rede, uid, exc_info=True)
 
 
-PAPEIS_AUTHZ = {
-    "comite_administrativo": "authz_ies_ca",
-    "comite_gestor": "authz_redes_ca_cg",
-    "coord_tema": "authz_temas_ct",
-    "coord_projeto": "authz_projetos_cp",
-}
-
-
 def _extrair_vinculos(dados: dict) -> list[dict]:
     vinculos = dados.get("capes_global_vinculos") or dados.get("vinculos") or []
     if isinstance(vinculos, list):
         return vinculos
     return []
-
-
-def _derivar_authz(vinculos: list[dict]) -> dict[str, list[str]]:
-    authz: dict[str, set[str]] = {v: set() for v in PAPEIS_AUTHZ.values()}
-    for v in vinculos:
-        if not isinstance(v, dict):
-            continue
-        if v.get("ativo") is not True:
-            continue
-        papel = str(v.get("papel", ""))
-        rede = str(v.get("rede", "")).strip()
-        if not rede:
-            continue
-
-        if papel == "comite_administrativo":
-            ies = v.get("ies")
-            if ies:
-                authz["authz_ies_ca"].add(f"{rede}/{ies}")
-            authz["authz_redes_ca_cg"].add(rede)
-        elif papel == "comite_gestor":
-            authz["authz_redes_ca_cg"].add(rede)
-        elif papel == "coord_tema":
-            tema = v.get("tema_id") or v.get("tema")
-            if tema:
-                authz["authz_temas_ct"].add(f"{rede}/{tema}")
-        elif papel == "coord_projeto":
-            proj = v.get("projeto_id") or v.get("projeto")
-            if proj:
-                authz["authz_projetos_cp"].add(f"{rede}/{proj}")
-
-    return {k: sorted(s) for k, s in authz.items()}
-
-
-def on_usuario_vinculos_change(
-    db: Session, _rede: str, uid: str, antes: dict | None, depois: dict | None
-) -> None:
-    if not depois:
-        return
-
-    authz = _derivar_authz(_extrair_vinculos(depois))
-
-    patch = json.dumps(authz)
-    try:
-        db.execute(
-            text(
-                "UPDATE colecoes_documentos SET dados = dados || CAST(:patch AS jsonb), atualizado_em = NOW() "
-                "WHERE rede_id = '' AND colecao = 'usuarios' AND doc_id = :uid"
-            ),
-            {"uid": uid, "patch": patch},
-        )
-        db.commit()
-    except Exception:
-        logger.error("[membro] authz não gravado para %s", uid, exc_info=True)
-        db.rollback()
 
 
 def _vinculos_novos_de_papel(antes: dict | None, depois: dict, papel: str) -> list[dict]:

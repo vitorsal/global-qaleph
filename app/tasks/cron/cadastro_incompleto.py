@@ -11,8 +11,6 @@ para os colegas não é aceitável.
 
 import logging
 
-from sqlalchemy import text
-
 from app.core.database import SessionLocal
 from app.services.email_templates import (
     destaque,
@@ -113,13 +111,6 @@ def executar():
 
 
 def _dados_membro(db, rede: str, uid: str) -> dict:
-    row = db.execute(
-        text(
-            "SELECT dados FROM colecoes_documentos "
-            "WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
-        ),
-        {"r": rede, "id": uid},
-    ).fetchone()
-    if row and isinstance(row[0], dict):
-        return row[0]
-    return {}
+    from app.services import membros_repo
+
+    return membros_repo.obter_dict(db, rede, uid) or {}

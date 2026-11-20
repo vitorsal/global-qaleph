@@ -8,10 +8,8 @@ Registrado via core/events.on("beneficiarios", ...).
 Guard anti-loop: só escreve quando o valor calculado difere do persistido.
 """
 
-import json
 import logging
 
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.services.openalex_sync import agendar_sync_beneficiario_openalex
@@ -55,14 +53,19 @@ def on_beneficiario_write(
         return
 
     try:
-        patch = json.dumps(esperado)
-        db.execute(
-            text("""
-                UPDATE colecoes_documentos
-                SET dados = dados || CAST(:patch AS jsonb), atualizado_em = NOW()
-                WHERE rede_id = :r AND colecao = 'beneficiarios' AND doc_id = :id
-            """),
-            {"r": rede, "id": beneficiario_id, "patch": patch},
+        import uuid as _uuid
+
+        from app.models.onda0_entidades import BeneficiarioRede
+
+        db.query(BeneficiarioRede).filter(
+            BeneficiarioRede.rede_id == rede,
+            BeneficiarioRede.id == _uuid.UUID(str(beneficiario_id)),
+        ).update(
+            {
+                "has_pendencia_orcid": esperado["has_pendencia_orcid"],
+                "has_pendencia_lattes": esperado["has_pendencia_lattes"],
+            },
+            synchronize_session=False,
         )
         db.commit()
     except Exception:

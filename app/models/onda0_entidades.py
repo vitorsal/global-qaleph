@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 onda0_entidades.py — Modelos relacionais PostgreSQL para as entidades que
-anteriormente persistiam apenas em colecoes_documentos (JSONB).
+anteriormente persistiam no antigo armazenamento JSONB genérico (removido).
 """
 
 import uuid
@@ -197,7 +197,7 @@ class DespesaRede(Base):
     repasse_id = Column(
         UUID(as_uuid=True),
         ForeignKey("repasses.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,  # opcional na despesa gerada pela aprovação de pedido
         index=True,
     )
     instituicao_id = Column(String, nullable=True)
@@ -220,6 +220,16 @@ class DespesaRede(Base):
     atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
+
+    # Lançamento (registrarDespesa / fluxo do pedido)
+    chave = Column(String(160), nullable=True)
+    status = Column(String(32), nullable=True)
+    descricao = Column(Text, nullable=True)
+    fonte = Column(String(32), nullable=True)
+    natureza_despesa = Column(String(32), nullable=True)
+    beneficiario_id = Column(String(128), nullable=True)
+    cancelada = Column(Boolean, nullable=True, default=False)
+    dados_extras = Column(JSONB, nullable=True)
 
 
 class RepasseRecurso(Base):
@@ -259,6 +269,17 @@ class RepasseRecurso(Base):
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+    # Campos do instrumento que antes viviam só no JSONB legado (registrarRepasse).
+    chave = Column(String(128), nullable=True)  # nº do processo/AUXPE normalizado
+    fonte = Column(String(32), nullable=True)
+    projeto_id = Column(String, nullable=True)
+    vigencia_inicio = Column(Date, nullable=True)
+    vigencia_fim = Column(Date, nullable=True)
+    prazo_prestacao_contas = Column(Date, nullable=True)
+    parcelas = Column(JSONB, nullable=True)
+    cronograma_desembolso = Column(JSONB, nullable=True)
+    anexos_formalizacao = Column(JSONB, nullable=True)
+    historico = Column(JSONB, nullable=True)
     criado_por = Column(String(255), nullable=True)
     atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
@@ -294,6 +315,19 @@ class ComunicacaoPpg(Base):
     )
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
+
+    # Carga Sucupira e verificação de página/tradução (coletores ppgs_*)
+    codigo_sucupira = Column(String(32), nullable=True)
+    area = Column(String(255), nullable=True)
+    nota_ciclo = Column(String(16), nullable=True)
+    uf = Column(String(2), nullable=True)
+    municipio = Column(String(255), nullable=True)
+    link_original = Column(String(1024), nullable=True)
+    link_original_ok = Column(Boolean, nullable=True)
+    link_original_candidatos = Column(JSONB, nullable=True)
+    dominio = Column(String(255), nullable=True)
+    traduzido = Column(Boolean, nullable=True)
+    traducao_confianca = Column(String(32), nullable=True)
 
 
 class AcolhimentoIah(Base):
@@ -569,6 +603,15 @@ class BeneficiarioRede(Base):
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
+    # Enriquecimento ORCID (coletor beneficiarios_orcid) e pendências derivadas
+    orcid_valido = Column(Boolean, nullable=True)
+    orcid_nome = Column(String(255), nullable=True)
+    orcid_afiliacao_atual = Column(String(512), nullable=True)
+    orcid_divergencias = Column(ARRAY(Text), nullable=True)
+    data_titulacao_doutorado = Column(String(10), nullable=True)
+    has_pendencia_orcid = Column(Boolean, nullable=True)
+    has_pendencia_lattes = Column(Boolean, nullable=True)
+
 
 class DiagnosticoSwot(Base):
     """Matriz SWOT institucional da Rede."""
@@ -591,6 +634,10 @@ class DiagnosticoSwot(Base):
     ano_referencia = Column(Integer, nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
+
+    criado_por = Column(String(255), nullable=True)
+    atualizado_por = Column(String(255), nullable=True)
+    historico = Column(JSONB, nullable=True)
 
 
 class CatalogoSubrubricaAuxpe(Base):

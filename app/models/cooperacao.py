@@ -138,6 +138,12 @@ class AcordoCooperacao(Base):
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
+    # Enriquecimento ROR (coletor instituicoes_ror)
+    ror_id = Column(String(64), nullable=True)
+    ror_nome = Column(String(512), nullable=True)
+    ror_pais = Column(String(128), nullable=True)
+    ror_score = Column(Numeric(6, 3), nullable=True)
+
 
 class CotutelaDuplaTitulacao(Base):
     """Programas conjuntos de cotutela e dupla titulação (Dimensão 2 - Cooperação e Visibilidade)."""

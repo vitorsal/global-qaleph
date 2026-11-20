@@ -10,16 +10,32 @@ from fastapi.testclient import TestClient
 from app.core.database import SessionLocal
 from app.core.security import criar_jwt
 from app.main import app
+from app.services import membros_repo
+
+
+EMAIL_TESTE = "teste_orcamento_ca@qaleph.test"
 
 
 class TestOrcamento(unittest.TestCase):
     def setUp(self):
         self.db = SessionLocal()
         self.rede_id = "gaia"
+        # Vínculo próprio do teste (não depende de membros reais do banco de dev).
+        membros_repo.salvar(
+            self.db,
+            self.rede_id,
+            {
+                "email": EMAIL_TESTE,
+                "nome": "Teste CA",
+                "papel": "comite_administrativo",
+                "ies_origem": "UFG",
+                "ativo": True,
+            },
+        )
         token = criar_jwt(
             {
-                "sub": "vitor_salgado@ufg.br",
-                "email": "vitor_salgado@ufg.br",
+                "sub": EMAIL_TESTE,
+                "email": EMAIL_TESTE,
                 "papel": "comite_administrativo",
                 "plataforma": False,
             }
@@ -28,6 +44,10 @@ class TestOrcamento(unittest.TestCase):
         self.client = TestClient(app)
 
     def tearDown(self):
+        m = membros_repo.obter(self.db, self.rede_id, EMAIL_TESTE)
+        if m is not None:
+            self.db.delete(m)
+            self.db.commit()
         self.db.close()
 
     def test_registrar_orcamento_callable_sucesso(self):

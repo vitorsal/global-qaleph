@@ -6,14 +6,12 @@ Equivalente a onLinkPpgCadastrado.ts.
 Registrado via core/events.on("comunicacao_ppgs", ...).
 """
 
-import json
 import logging
 import re
-from typing import Optional
 from urllib.parse import urlparse
 
-from sqlalchemy import text
 from sqlalchemy.orm import Session
+
 
 logger = logging.getLogger(__name__)
 
@@ -27,8 +25,9 @@ def _dominio(url: str) -> str:
         return ""
 
 
-def on_link_ppg_cadastrado(db: Session, rede: str, ppg_id: str,
-                           antes: Optional[dict], depois: Optional[dict]) -> None:
+def on_link_ppg_cadastrado(
+    db: Session, rede: str, ppg_id: str, antes: dict | None, depois: dict | None
+) -> None:
     if not depois:
         return
 
@@ -56,14 +55,18 @@ def on_link_ppg_cadastrado(db: Session, rede: str, ppg_id: str,
     doc_id = f"{dominio}--{ppg_id}"
 
     try:
-        db.execute(
-            text("""
-                INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-                VALUES (:r, 'fila_receita_ppg', :id, CAST(:dados AS jsonb), NOW(), NOW())
-                ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE
-                SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()
-            """),
-            {"r": rede, "id": doc_id, "dados": json.dumps(item)},
+        from app.models.plataforma import FilaReceitaPpg
+
+        db.merge(
+            FilaReceitaPpg(
+                id=doc_id,
+                rede_id=rede,
+                ppg_id=str(item.get("ppg_id") or ppg_id),
+                ies=item.get("ies"),
+                url=item.get("url"),
+                dominio=item.get("dominio"),
+                processado=bool(item.get("processado")),
+            )
         )
         db.commit()
         logger.info("[ppg] fila_receita_ppg: %s → %s", ppg_id, dominio)

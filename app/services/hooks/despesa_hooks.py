@@ -5,13 +5,12 @@ despesa_hooks.py — Recalcula o executado no orçamento quando uma despesa muda
 Equivalente a onDespesaEscrita.ts. Registrado via core/events.on("despesas", ...).
 """
 
-import json
 import logging
-from decimal import Decimal, ROUND_HALF_UP
-from typing import Optional
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +38,7 @@ def _valor_assinado(d: dict) -> float:
     return abs(v)
 
 
-def _obter_orcamento_id(d: dict) -> Optional[str]:
+def _obter_orcamento_id(d: dict) -> str | None:
     if not d:
         return None
     oid = d.get("orcamento_id")
@@ -53,20 +52,12 @@ def _obter_orcamento_id(d: dict) -> Optional[str]:
 
 
 def _recalcular_linha(db: Session, rede: str, orcamento_id: str) -> None:
-    rows = db.execute(
-        text(
-            "SELECT doc_id, dados FROM colecoes_documentos "
-            "WHERE rede_id = :r AND colecao = 'despesas'"
-        ),
-        {"r": rede},
-    ).fetchall()
+    from app.services.orcamento_service import listar_despesas
 
     total = 0.0
     contadas = 0
     pendentes = 0
-    for _, dados in rows:
-        if not isinstance(dados, dict):
-            continue
+    for dados in listar_despesas(db, rede):
         if _obter_orcamento_id(dados) != orcamento_id:
             continue
         if not _conta_no_executado(dados):
@@ -78,7 +69,7 @@ def _recalcular_linha(db: Session, rede: str, orcamento_id: str) -> None:
 
     total = _arredondar(total)
 
-    # 1. Atualiza na tabela relacional orcamento
+    # Atualiza o executado da linha na tabela relacional orcamento
     try:
         db.execute(
             text("UPDATE orcamento SET executado = :val WHERE rede_id = :r AND id = :oid"),
@@ -87,28 +78,12 @@ def _recalcular_linha(db: Session, rede: str, orcamento_id: str) -> None:
     except Exception as e:
         logger.debug("[despesa_hooks] update orcamento relacional: %s", e)
 
-    # 2. Atualiza na tabela colecoes_documentos
-    try:
-        db.execute(
-            text("""
-                UPDATE colecoes_documentos 
-                SET dados = jsonb_set(
-                    jsonb_set(dados, '{executado}', CAST(:val AS jsonb), true),
-                    '{despesas_contadas}', CAST(:contadas AS jsonb), true
-                ), 
-                atualizado_em = NOW() 
-                WHERE rede_id = :r AND colecao = 'orcamento' AND doc_id = :oid
-            """),
-            {"r": rede, "oid": orcamento_id, "val": json.dumps(total), "contadas": json.dumps(contadas)},
-        )
-    except Exception as e:
-        logger.debug("[despesa_hooks] update colecoes_documentos orcamento: %s", e)
-
     db.commit()
 
 
-def on_despesa_escrita(db: Session, rede: str, despesa_id: str,
-                       antes: Optional[dict], depois: Optional[dict]) -> None:
+def on_despesa_escrita(
+    db: Session, rede: str, despesa_id: str, antes: dict | None, depois: dict | None
+) -> None:
     chaves: set[str] = set()
 
     if antes:
@@ -128,6 +103,9 @@ def on_despesa_escrita(db: Session, rede: str, despesa_id: str,
             _recalcular_linha(db, rede, chave)
         except Exception:
             logger.error(
-                "[despesa] falha ao recalcular %s em %s", chave, rede, exc_info=True,
+                "[despesa] falha ao recalcular %s em %s",
+                chave,
+                rede,
+                exc_info=True,
             )
             db.rollback()

@@ -2722,3 +2722,293 @@ html.darkmode .cf-orc-resumo-tabela td {
     border-color: var(--color-btn-salvar-hover);
     color: #ffffff;
 }
+
+/* ── Rateio orçamentário simplificado (Estrutura da Rede › Rateio) ── */
+.cf-link-discreto {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-primary, #0066cc);
+    text-decoration: none;
+    white-space: nowrap;
+}
+.cf-link-discreto:hover { text-decoration: underline; }
+
+.cf-orc-env + .cf-orc-env {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--color-border-light, #e2e8f0);
+}
+.cf-orc-env-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 4px 0 10px;
+}
+.cf-orc-env-tit {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.cf-orc-env-valor {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--color-text, #0f172a);
+    font-variant-numeric: tabular-nums;
+}
+.cf-orc-env-meta {
+    font-size: 13px;
+    color: var(--color-text-muted, #64748b);
+}
+.cf-orc-env-vazio {
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-text-muted, #64748b);
+}
+
+.cf-orc-rateio .cf-orc-col-valor {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    width: 170px;
+}
+.cf-orc-rateio .cf-orc-col-pct { width: 210px; }
+.cf-orc-rateio .cf-orc-col-acao { width: 44px; text-align: right; }
+
+.cf-orc-rateio tr.cf-orc-grupo-subcab,
+html.darkmode .cf-orc-rateio tr.cf-orc-grupo-subcab {
+    background: transparent;
+    border-top: 0;
+}
+.cf-orc-rateio tr.cf-orc-grupo-subcab:hover { background: var(--color-surface-alt, #f8fafc); }
+html.darkmode .cf-orc-rateio tr.cf-orc-grupo-subcab:hover { background: rgba(255, 255, 255, 0.04); }
+.cf-orc-rateio tr.cf-orc-grupo-subcab td {
+    padding: 10px 12px !important;
+    vertical-align: middle;
+}
+.cf-orc-rateio .cf-orc-grupo-esquerda { gap: 6px; }
+.cf-orc-rateio tr.cf-orc-grupo-subcab .cf-orc-col-valor { font-weight: 600; }
+.cf-orc-rateio tr.cf-orc-linha-item td.cf-orc-celula-ano {
+    padding-left: 38px !important;
+    font-weight: 400;
+    color: var(--color-text-muted, #64748b);
+}
+
+.cf-orc-pct {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.cf-orc-pct-barra {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--color-border-light, #e2e8f0);
+    overflow: hidden;
+}
+.cf-orc-pct-barra > span {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--color-primary, #0066cc);
+}
+.cf-orc-pct-barra.cf-orc-pct-alerta > span { background: var(--cgt-alerta-fg, #B26A00); }
+.cf-orc-pct-num {
+    min-width: 48px;
+    text-align: right;
+    font-size: 12.5px;
+    color: var(--color-text-muted, #64748b);
+    font-variant-numeric: tabular-nums;
+}
+
+.cf-orc-rateio tr.cf-orc-rateio-sobra td {
+    padding: 10px 12px;
+    color: var(--cgt-alerta-fg, #B26A00);
+    font-weight: 600;
+}
+.cf-orc-rateio tr.cf-orc-rateio-excedente td { color: var(--color-negative, #dc2626); }
+.cf-orc-rateio tr.cf-orc-rateio-excedente .cf-orc-pct-barra > span { background: var(--color-negative, #dc2626); }
+.cf-orc-sobra-rot { display: inline-flex; align-items: center; gap: 6px; padding-left: 26px; }
+
+.cf-orc-rateio tfoot tr.cf-orc-rateio-total td {
+    padding: 10px 12px;
+    font-weight: 700;
+    border-top: 1px solid var(--color-border, #cbd5e1);
+    color: var(--color-text, #0f172a);
+}
+.cf-orc-rateio tfoot tr.cf-orc-rateio-total td:first-child { padding-left: 38px; }
+
+@media (max-width: 640px) {
+    .cf-orc-rateio .cf-orc-col-pct { width: 110px; }
+    .cf-orc-rateio .cf-orc-pct-barra { display: none; }
+    .cf-orc-rateio .cf-orc-col-valor { width: auto; }
+}
+
+/* ── Orçamento › "Onde está o dinheiro" ─────────────────────────────────── */
+.orc-oe-tabela td { vertical-align: middle; }
+.orc-oe-nome { font-weight: 600; color: var(--color-text, #0f172a); }
+.orc-oe-tipo { margin-left: 8px; font-size: 11.5px; color: var(--color-text-muted, #64748b); }
+.orc-oe-sem { font-size: 11.5px; color: var(--color-text-muted, #64748b); }
+.orc-oe-zero { color: var(--color-text-muted, #94a3b8); }
+.orc-oe-neg { color: var(--cgt-erro-fg, #C62828); font-weight: 600; }
+.orc-oe-vazia td { opacity: .75; }
+.orc-oe-tabela .orc-oe-col-uso { width: 150px; }
+.orc-oe-uso { display: flex; align-items: center; gap: 8px; }
+.orc-oe-uso-barra { flex: 1; height: 6px; border-radius: 3px; overflow: hidden; background: var(--color-border-light, #e2e8f0); }
+.orc-oe-uso-barra > span { display: block; height: 100%; background: #16a34a; }
+.orc-oe-uso-estouro .orc-oe-uso-barra > span { background: var(--cgt-erro-fg, #C62828); }
+.orc-oe-uso-num { min-width: 36px; text-align: right; font-size: 12px; color: var(--color-text-muted, #64748b); font-variant-numeric: tabular-nums; }
+.orc-oe-tabela tfoot td,
+.orc-plurianual tfoot td {
+    font-weight: 700; border-top: 1px solid var(--color-border, #cbd5e1); color: var(--color-text, #0f172a);
+}
+
+/* ── Orçamento › Visão plurianual ─────────────────────────────────────── */
+.orc-plurianual tr.orc-plu-atual td { background: var(--color-surface-alt, #f8fafc); }
+html.darkmode .orc-plurianual tr.orc-plu-atual td { background: rgba(255, 255, 255, 0.04); }
+
+@media (max-width: 720px) {
+    .orc-oe-tabela .orc-oe-col-uso { width: 90px; }
+    .orc-oe-uso-barra { display: none; }
+}
+
+/* Ajustes: cabeçalhos numéricos à direita e cartão plurianual compacto quando recolhido */
+.orc-oe-tabela th.tb-num,
+.orc-plurianual th.tb-num { text-align: right !important; }
+
+/* ── Orçamento › Contrapartidas & FAPs ──────────────────────────────────── */
+.orc-cp-resumo {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+    margin: 6px 0 12px; font-size: 13px; color: var(--color-text-muted, #64748b);
+}
+.orc-cp-resumo b { color: var(--color-text, #0f172a); }
+.orc-cp-falta { color: var(--cgt-alerta-fg, #B26A00); font-weight: 600; }
+.orc-cp-ok { color: var(--cgt-ok-fg, #2E7D32); font-weight: 600; }
+.orc-cp-falta i, .orc-cp-ok i { margin-right: 4px; vertical-align: -1px; }
+.orc-cp-tabela td { vertical-align: middle; }
+.orc-cp-col-comp { min-width: 210px; }
+.orc-cp-num {
+    display: inline-block; min-width: 30px; margin-right: 8px; padding: 1px 6px; border-radius: 4px;
+    text-align: center; font-size: 11.5px; font-weight: 700;
+    background: var(--cgt-neutro-bg, #EEF1F4); color: var(--color-text, #0f172a);
+}
+.orc-cp-comp-rot { font-weight: 500; color: var(--color-text, #0f172a); }
+.orc-cp-desc {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    max-width: 520px; color: var(--color-text-muted, #475569); font-size: 13px; line-height: 1.4;
+}
+.orc-cp-col-compr { max-width: 180px; }
+.orc-cp-compr { display: inline-block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+
+/* ── Menu de Contexto de 3 Pontinhos Verticais (⋮) na Tabela ── */
+.tb-dropdown-wrap {
+    position: relative;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    vertical-align: middle;
+}
+
+.tb-dropdown-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-secondary, #64748b);
+    cursor: pointer;
+    opacity: 0.85;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.tb-dropdown-btn:hover,
+.tb-dropdown-btn[aria-expanded="true"],
+.tb-tabela tr:hover .tb-dropdown-btn {
+    opacity: 1;
+}
+
+.tb-dropdown-btn:hover,
+.tb-dropdown-btn[aria-expanded="true"] {
+    background: var(--color-surface-alt, #f1f5f9);
+    border-color: var(--color-border, #cbd5e1);
+    color: var(--color-text, #0f172a);
+}
+
+.tb-dropdown-menu {
+    position: fixed;
+    z-index: 9999;
+    min-width: 175px;
+    background: var(--color-surface, #ffffff);
+    border: 1px solid var(--color-border, #cbd5e1);
+    border-radius: 8px;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.2), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.tb-dropdown-menu[hidden] {
+    display: none !important;
+}
+
+.tb-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 7px 11px;
+    border: none;
+    background: transparent;
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: left;
+    color: var(--color-text, #1e293b);
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+    box-sizing: border-box;
+    white-space: nowrap;
+}
+
+.tb-dropdown-item:hover {
+    background: var(--color-surface-alt, #f1f5f9);
+    color: var(--color-text, #0f172a);
+}
+
+.tb-dropdown-item i {
+    font-size: 13px;
+    width: 15px;
+    text-align: center;
+    color: var(--color-text-secondary, #64748b);
+}
+
+.tb-dropdown-item:hover i {
+    color: currentColor;
+}
+
+.tb-dropdown-item-danger {
+    color: var(--color-negative, #dc2626) !important;
+}
+
+.tb-dropdown-item-danger i {
+    color: var(--color-negative, #dc2626) !important;
+}
+
+.tb-dropdown-item-danger:hover {
+    background: rgba(220, 38, 38, 0.08) !important;
+    color: var(--color-negative, #b91c1c) !important;
+}
+
+/* ── Orçamento › Pedidos ─────────────────────────────────────────────────── */
+.orc-ped-tabela td { vertical-align: middle; }
+.orc-ped-cod { font-family: monospace; font-size: 12.5px; color: var(--color-text-muted, #475569); white-space: nowrap; }
+.orc-ped-sub { display: block; font-size: 11.5px; color: var(--color-text-muted, #64748b); }
+.orc-ped-acoes { display: flex; gap: 6px; justify-content: flex-end; align-items: center; flex-wrap: nowrap; }
+.orc-ped-tabela .tb-col-acao { white-space: nowrap; text-align: right; }

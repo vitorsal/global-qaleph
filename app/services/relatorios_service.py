@@ -9,6 +9,7 @@ Três operações do ciclo de vida (fiéis a relatorios.ts):
   registrar_devolucao_relatorio  devolução de recurso ao erário (não muda status)
 """
 
+import contextlib
 import csv
 import io
 import json
@@ -91,15 +92,9 @@ def _exigir_papel_relatorios(db: Session, user: dict, rede: str):
     if user.get("plataforma"):
         return
     email = user.get("email")
-    membro = db.execute(
-        text("""
-            SELECT dados->>'papel', dados->>'ativo'
-            FROM colecoes_documentos
-            WHERE rede_id = :r AND colecao = 'membros' AND LOWER(dados->>'email') = LOWER(:email)
-        """),
-        {"r": rede, "email": email},
-    ).fetchone()
-    if membro and membro[0] in PAPEIS_RELATORIOS and str(membro[1]).lower() != "false":
+    from app.services import membros_repo
+
+    if membros_repo.papel_ativo(db, rede, email or "") in PAPEIS_RELATORIOS:
         return
     raise HTTPException(
         403,
@@ -107,26 +102,42 @@ def _exigir_papel_relatorios(db: Session, user: dict, rede: str):
     )
 
 
+_STATUS_COLUNA = {
+    "pendente": "PENDENTE",
+    "com_pendencia": "EM_PREENCHIMENTO",
+    "enviado": "ENVIADO",
+    "em_analise": "ENVIADO",
+    "aprovado": "APROVADO",
+}
+
+
+def _buscar_relatorio(db: Session, rede: str, rel_id: str) -> RelatorioPrestacaoContas | None:
+    filtro = RelatorioPrestacaoContas.chave == rel_id
+    with contextlib.suppress(ValueError):
+        filtro = filtro | (RelatorioPrestacaoContas.id == uuid.UUID(str(rel_id)))
+    return (
+        db.query(RelatorioPrestacaoContas)
+        .filter(RelatorioPrestacaoContas.rede_id == rede, filtro)
+        .first()
+    )
+
+
 def _obter_relatorio(db: Session, rede: str, rel_id: str) -> dict[str, Any]:
-    row = db.execute(
-        text(
-            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'relatorios' AND doc_id = :id"
-        ),
-        {"r": rede, "id": rel_id},
-    ).fetchone()
-    if not row:
+    """Estado da entrega (fluxo envio/parecer/devolução) guardado no relatório."""
+    r = _buscar_relatorio(db, rede, rel_id)
+    if r is None:
         raise HTTPException(404, f'Relatório "{rel_id}" não existe na rede "{rede}".')
-    return row[0] if isinstance(row[0], dict) else {}
+    return dict((r.conteudo or {}).get("_entrega") or {})
 
 
 def _salvar_relatorio(db: Session, rede: str, rel_id: str, dados: dict):
-    db.execute(
-        text("""
-            UPDATE colecoes_documentos SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()
-            WHERE rede_id = :r AND colecao = 'relatorios' AND doc_id = :id
-        """),
-        {"r": rede, "id": rel_id, "dados": json.dumps(dados, default=str)},
-    )
+    r = _buscar_relatorio(db, rede, rel_id)
+    if r is None:
+        raise HTTPException(404, f'Relatório "{rel_id}" não existe na rede "{rede}".')
+    conteudo = dict(r.conteudo or {})
+    conteudo["_entrega"] = json.loads(json.dumps(dados, default=str))
+    r.conteudo = conteudo
+    r.status = _STATUS_COLUNA.get(str(dados.get("status") or ""), r.status or "PENDENTE")
     db.commit()
 
 
@@ -181,14 +192,20 @@ def gerar_cronograma_relatorios(db: Session, rede: str, user: dict) -> dict[str,
             "status": "pendente",
             "prazo_entrega": prazo_data.isoformat(),
         }
-        db.execute(
-            text("""
-                INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-                VALUES (:r, 'relatorios', :id, CAST(:dados AS jsonb), NOW(), NOW())
-                ON CONFLICT (rede_id, colecao, doc_id) DO NOTHING;
-            """),
-            {"r": rede, "id": doc_id, "dados": json.dumps(rel_dados)},
-        )
+        if _buscar_relatorio(db, rede, doc_id) is None:
+            db.add(
+                RelatorioPrestacaoContas(
+                    id=uuid.uuid5(uuid.NAMESPACE_DNS, f"{rede}:relatorios:{doc_id}"),
+                    rede_id=rede,
+                    chave=doc_id,
+                    tipo_relatorio="RELATORIO_ANUAL_MONITORAMENTO",
+                    ano_referencia=ano_inicio + i - 1,
+                    titulo=f"Relatório anual {ano_inicio + i - 1}",
+                    prazo_limite=prazo_data,
+                    status="PENDENTE",
+                    conteudo={"_entrega": rel_dados},
+                )
+            )
         relatorios_gerados.append(doc_id)
 
     db.commit()

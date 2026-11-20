@@ -61,6 +61,8 @@ class RelatorioPrestacaoContas(Base):
     )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
+    # Chave legível do fluxo de entrega (ex.: anual_2026)
+    chave = Column(String(64), nullable=True)
 
 
 # Aliases semânticos

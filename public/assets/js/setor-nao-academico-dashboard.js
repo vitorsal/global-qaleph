@@ -244,7 +244,16 @@
         const hostBlocos = document.getElementById('dm-blocos');
         if (hostBlocos) {
             hostBlocos.querySelectorAll('.dm-bloco').forEach((sec, i) => {
-                sec.classList.toggle('ioc-bloco-ativo', i === numIdx);
+                const ativo = i === numIdx;
+                sec.classList.toggle('ioc-bloco-ativo', ativo);
+                // O cabeçalho interno do tabela.js (com o botão de expandir) é
+                // ocultado nesta tela; se o bloco ficar recolhido, a tabela some
+                // sem forma de reabrir. A aba ativa sempre mostra o corpo.
+                if (ativo) {
+                    sec.classList.remove('tb-bloco-colapsado');
+                    const tit = sec.querySelector('[data-tb-colapsar]');
+                    if (tit) tit.setAttribute('aria-expanded', 'true');
+                }
             });
         }
     }

@@ -13,12 +13,17 @@ import logging
 from sqlalchemy import text
 
 from app.core.database import SessionLocal
-from app.tasks.lib.contexto_db import redes_ativas
 from app.services.email_service import send_email
 from app.services.email_templates import (
-    build_html, com_rede, destaque, paragrafo, url_modulo,
+    build_html,
+    com_rede,
+    destaque,
+    paragrafo,
+    url_modulo,
 )
 from app.services.notificacao_service import get_rede_info
+from app.tasks.lib.contexto_db import redes_ativas
+
 
 logger = logging.getLogger(__name__)
 
@@ -35,17 +40,15 @@ def executar():
 
                 rows = db.execute(
                     text(
-                        "SELECT doc_id, dados FROM colecoes_documentos "
-                        "WHERE rede_id = :r AND colecao = 'beneficiarios' "
-                        "AND (dados->>'cadastro_completo')::boolean IS NOT TRUE"
+                        "SELECT id, email, nome FROM beneficiarios "
+                        "WHERE rede_id = :r AND cadastro_completo IS NOT TRUE"
                     ),
                     {"r": rede},
                 ).fetchall()
 
                 enviados = 0
-                for _, dados in rows:
-                    if not isinstance(dados, dict):
-                        continue
+                for _, email_b, nome_b in rows:
+                    dados = {"email": email_b, "nome": nome_b}
                     email = str(dados.get("email") or "").strip()
                     if not email:
                         continue

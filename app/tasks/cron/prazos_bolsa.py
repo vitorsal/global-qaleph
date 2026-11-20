@@ -14,8 +14,6 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import text
-
 from app.core.database import SessionLocal
 from app.services.email_templates import (
     fmt_data,
@@ -161,27 +159,9 @@ def executar():
                 info = get_rede_info(db, rede)
                 sigla = info.get("sigla", rede.upper())
 
-                rows = db.execute(
-                    text(
-                        "SELECT doc_id, dados FROM colecoes_documentos "
-                        "WHERE rede_id = :r AND colecao = 'bolsas'"
-                    ),
-                    {"r": rede},
-                ).fetchall()
-
                 por_ies: dict[str, list[Pendencia]] = {}
-                for _, dados in rows:
-                    if not isinstance(dados, dict):
-                        continue
-                    if str(dados.get("situacao", "")) in SITUACOES_INATIVAS:
-                        continue
-                    p = pendencias_da_bolsa(dados, hoje)
-                    if not p:
-                        continue
-                    ies = str(dados.get("ies") or "")
-                    por_ies.setdefault(ies, []).extend(p)
 
-                # Consulta também bolsas relacionais (`bolsas_mobilidade`) para retorno 60d e interstício
+                # Bolsas relacionais (`bolsas_mobilidade`): fim, retorno 60d e interstício
                 try:
                     from app.models.mobilidade import BolsaMobilidade
 

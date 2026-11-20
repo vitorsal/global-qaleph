@@ -679,10 +679,15 @@ class OrcamentoEnvelopeResponse(BaseModel):
 MAPA_CONTRAPARTIDAS_GAIA: dict[str, str] = {
     "temas_internacionais_letivas": "I_ATIVIDADES_LETIVAS_INT",
     "i_atividades_letivas_int": "I_ATIVIDADES_LETIVAS_INT",
-    "paginas_ppg_outros_idiomas": "II_PAGINAS_PPG_LE",
-    "ii_paginas_ppg_le": "II_PAGINAS_PPG_LE",
-    "treinamento_capacitacao": "III_CAPACITACAO_EQUIPE",
-    "iii_capacitacao_equipe": "III_CAPACITACAO_EQUIPE",
+    # II e III apontam para os códigos do CodigoContrapartidaEnum — os mesmos do
+    # pré-carregamento e da auditoria das 30 obrigatórias. Os aliases antigos
+    # (_PPG_LE / _CAPACITACAO_EQUIPE) seguem aceitos na entrada.
+    "paginas_ppg_outros_idiomas": "II_PAGINAS_PPG_IDIOMAS",
+    "ii_paginas_ppg_idiomas": "II_PAGINAS_PPG_IDIOMAS",
+    "ii_paginas_ppg_le": "II_PAGINAS_PPG_IDIOMAS",
+    "treinamento_capacitacao": "III_TREINAMENTO_CAPACITACAO",
+    "iii_treinamento_capacitacao": "III_TREINAMENTO_CAPACITACAO",
+    "iii_capacitacao_equipe": "III_TREINAMENTO_CAPACITACAO",
     "acolhimento_visitantes": "IV_ACOLHIMENTO_VISITANTES",
     "iv_acolhimento_visitantes": "IV_ACOLHIMENTO_VISITANTES",
     "compartilhamento_capacitacao_linguistica": "V_COMPARTILHAMENTO_IDIOMAS",

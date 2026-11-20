@@ -1253,7 +1253,10 @@
         const temOrc = (estado.orcamento || []).length > 0;
         const temBenef = (estado.benef || []).length > 0;
 
-        secao('pn-radar-wrap', temDim);
+        // O card de Maturidade fica sempre no layout: sem indicadores, o
+        // renderRadar() já escreve o aviso de vazio em #pn-radar-estado.
+        // Escondê-lo deixava só um card em branco com o título.
+        secao('pn-radar-wrap', true);
         secao('pn-temas-wrap', temTema);
         secao('pn-area-1', temDim || temTema);
 

@@ -10,13 +10,11 @@ Avisa nos dias MARCOS, SUSPENDE quem passou do prazo, e devolve o acesso
 sozinha quando o documento chega.
 """
 
-import json
 import logging
 from datetime import UTC, datetime
 
-from sqlalchemy import text
-
 from app.core.database import SessionLocal
+from app.services import membros_repo
 from app.services.email_templates import (
     destaque,
     paragrafo,
@@ -71,36 +69,28 @@ def executar():
                 info = get_rede_info(db, rede)
                 sigla = info.get("sigla", rede.upper())
 
-                rows = db.execute(
-                    text(
-                        "SELECT doc_id, dados FROM colecoes_documentos "
-                        "WHERE rede_id = :r AND colecao = 'membros'"
-                    ),
-                    {"r": rede},
-                ).fetchall()
+                membros = membros_repo.listar_dicts(db, rede)
 
                 avisados = 0
                 suspensos = 0
 
-                for doc_id, dados in rows:
-                    if not isinstance(dados, dict):
-                        continue
-                    m = dados
+                for m in membros:
+                    doc_id = m["email"]
                     achado = pendencia_do_documento(m, hoje)
 
                     if not achado:
                         if m.get("suspenso_por") == "documento" and m.get("ativo") is False:
-                            patch = {"ativo": True}
-                            db.execute(
-                                text(
-                                    "UPDATE colecoes_documentos "
-                                    "SET dados = dados - 'suspenso_por' - 'documento_prazo' || CAST(:patch AS jsonb), "
-                                    "atualizado_em = NOW() "
-                                    "WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
-                                ),
-                                {"r": rede, "id": doc_id, "patch": json.dumps(patch)},
+                            membros_repo.salvar(
+                                db,
+                                rede,
+                                {
+                                    "email": doc_id,
+                                    "ativo": True,
+                                    "suspenso_por": None,
+                                    "suspenso_em": None,
+                                    "documento_prazo": None,
+                                },
                             )
-                            db.commit()
                         continue
 
                     nome = str(m.get("nome") or m.get("email") or doc_id)
@@ -108,20 +98,16 @@ def executar():
                     link = url_modulo(rede, "estrutura")
 
                     if achado["suspender"] and m.get("ativo") is not False:
-                        patch = {
-                            "ativo": False,
-                            "suspenso_por": "documento",
-                            "suspenso_em": datetime.now(UTC).isoformat(),
-                        }
-                        db.execute(
-                            text(
-                                "UPDATE colecoes_documentos "
-                                "SET dados = dados || CAST(:patch AS jsonb), atualizado_em = NOW() "
-                                "WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
-                            ),
-                            {"r": rede, "id": doc_id, "patch": json.dumps(patch)},
+                        membros_repo.salvar(
+                            db,
+                            rede,
+                            {
+                                "email": doc_id,
+                                "ativo": False,
+                                "suspenso_por": "documento",
+                                "suspenso_em": datetime.now(UTC).isoformat(),
+                            },
                         )
-                        db.commit()
                         suspensos += 1
 
                         dests = [Destinatario(uid=doc_id, nome=nome, email=email)]

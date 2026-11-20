@@ -188,6 +188,24 @@ def criar_contrapartida(
     return ContrapartidaResponse.model_validate(reg)
 
 
+@router.put(
+    "/{rede_id}/contrapartidas/{contrapartida_id}",
+    response_model=ContrapartidaResponse,
+    summary="Atualiza uma contrapartida institucional",
+)
+def atualizar_contrapartida(
+    rede_id: str,
+    contrapartida_id: UUID,
+    payload: ContrapartidaCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> ContrapartidaResponse:
+    reg = orcamento_service.atualizar_contrapartida(
+        db=db, rede_id=rede_id, contrapartida_id=contrapartida_id, dados=payload
+    )
+    return ContrapartidaResponse.model_validate(reg)
+
+
 @router.delete(
     "/{rede_id}/contrapartidas/{contrapartida_id}",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -235,6 +253,23 @@ def obter_resumo_contrapartidas(
 
 
 @router.get(
+    "/{rede_id}/contrapartidas/{contrapartida_id}",
+    response_model=ContrapartidaResponse,
+    summary="Obtém uma contrapartida institucional",
+)
+def obter_contrapartida(
+    rede_id: str,
+    contrapartida_id: UUID,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> ContrapartidaResponse:
+    reg = orcamento_service.obter_contrapartida(
+        db=db, rede_id=rede_id, contrapartida_id=contrapartida_id
+    )
+    return ContrapartidaResponse.model_validate(reg)
+
+
+@router.get(
     "/{rede_id}/faps",
     response_model=list[FapResponse],
     summary="Lista aportes das FAPs vinculados à rede",
@@ -267,6 +302,22 @@ def criar_fap(
     db: Session = Depends(get_db),
 ) -> FapResponse:
     reg = orcamento_service.criar_fap(db=db, rede_id=rede_id, dados=payload)
+    return FapResponse.model_validate(reg)
+
+
+@router.put(
+    "/{rede_id}/faps/{fap_id}",
+    response_model=FapResponse,
+    summary="Atualiza um aporte de FAP",
+)
+def atualizar_fap(
+    rede_id: str,
+    fap_id: UUID,
+    payload: FapCreate,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> FapResponse:
+    reg = orcamento_service.atualizar_fap(db=db, rede_id=rede_id, fap_id=fap_id, dados=payload)
     return FapResponse.model_validate(reg)
 
 

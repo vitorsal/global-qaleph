@@ -309,6 +309,11 @@ class AcaoComunicacao(Base):
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
+    # Verificação do link (coletor comunicacao_link)
+    link_ok = Column(Boolean, nullable=True)
+    link_status = Column(Integer, nullable=True)
+    link_verificado_em = Column(DateTime(timezone=True), nullable=True)
+
 
 class CompartilhamentoInfraestrutura(Base):
     """Compartilhamento efetivo de infraestrutura entre IES cedente e IES beneficiária (Edital 7.2.II)."""

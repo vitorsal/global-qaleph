@@ -1,16 +1,14 @@
 """
-producao_hooks.py — Enriquecimento automático por DOI ao gravar em producao_cientifica.
+producao_hooks.py — Enriquecimento automático por DOI de produções (tabela producoes_intelectuais).
 
 Quando uma publicação é cadastrada/atualizada com DOI e sem título/veículo reais
 (ou com placeholder genérico), consulta OpenAlex / Crossref e atualiza o documento.
 """
 
-import json
 import logging
 import re
 
 import requests
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 
@@ -103,14 +101,9 @@ def on_producao_write(
         return
 
     try:
-        db.execute(
-            text(
-                "UPDATE colecoes_documentos "
-                "SET dados = dados || CAST(:patch AS jsonb), atualizado_em = NOW() "
-                "WHERE rede_id = :r AND colecao = 'producao_cientifica' AND doc_id = :id"
-            ),
-            {"r": rede, "id": doc_id, "patch": json.dumps(patch)},
-        )
+        from app.tasks.lib.adaptadores import gravar_producao
+
+        gravar_producao(db, rede, doc_id, patch)
         db.commit()
     except Exception:
         logger.exception("Erro ao gravar metadados de DOI para %s em %s", doc_id, rede)

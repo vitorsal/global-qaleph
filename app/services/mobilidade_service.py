@@ -9,7 +9,6 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.geografia import is_pais_brics
@@ -308,15 +307,10 @@ def obter_painel_execucao(
     Painel de Acompanhamento da Execução de Mobilidade (Dimensão 5 - Modelo Híbrido).
     Consolida o Fluxo Automático (Módulo de Pedidos) com o Fluxo Manual Excepcional (MANUAL_EXTERNO).
     """
-    # 1. Fluxo Automático: pedidos na tabela colecoes_documentos
-    rows = db.execute(
-        text("""
-            SELECT doc_id, dados FROM colecoes_documentos
-            WHERE rede_id = :r AND colecao = 'pedidos'
-            ORDER BY criado_em DESC
-        """),
-        {"r": rede_id},
-    ).fetchall()
+    # 1. Fluxo Automático: tabela pedidos
+    from app.services import pedidos_repo
+
+    rows = [(p["id"], p) for p in pedidos_repo.listar_dicts(db, rede_id)]
 
     itens: list[ItemExecucaoMobilidadeResponse] = []
     por_origem = defaultdict(int)

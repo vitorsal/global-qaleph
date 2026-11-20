@@ -17,7 +17,7 @@ from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.core.events import dispatch
-from app.models import ComiteRede, MembroComite
+from app.models import ComiteRede, MembroComite, Notificacao, SolicitacaoComiteGestor
 from app.schemas.membros import (
     PAPEIS_VALIDOS,
     AlterarMembroPayload,
@@ -25,6 +25,7 @@ from app.schemas.membros import (
     DesativarMembroPayload,
     SolicitarComiteGestorPayload,
 )
+from app.services import membros_repo
 from app.services.redes_service import exigir_pode_gerir_rede
 
 
@@ -55,7 +56,7 @@ def _resolver_comite_e_papel(membro_dados: dict[str, Any]) -> tuple[str, str] | 
 
 
 def _sincronizar_membro_comite(db: Session, rede: str, membro_dados: dict[str, Any]) -> None:
-    """Sincroniza o membro de colecoes_documentos ('membros') com comites + membros_comite."""
+    """Sincroniza o vínculo de `membros_rede` com comites + membros_comite."""
     email = (membro_dados.get("email") or "").strip().lower()
     if not email:
         return
@@ -166,32 +167,17 @@ def _sincronizar_membro_comite(db: Session, rede: str, membro_dados: dict[str, A
 
 
 def listar_membros(db: Session, rede: str, ies: str | None = None) -> list[dict[str, Any]]:
-    """Lista todos os membros cadastrados na rede a partir da coleção 'membros'."""
-    rows = db.execute(
-        text(
-            "SELECT doc_id, dados, atualizado_em FROM colecoes_documentos "
-            "WHERE rede_id = :r AND colecao = 'membros' ORDER BY doc_id"
-        ),
-        {"r": rede.strip().lower()},
-    ).fetchall()
-
+    """Lista os vínculos de acesso da rede (tabela `membros_rede`)."""
     ies_filtro = (
         ies.strip().lower()
         if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas")
         else None
     )
     resultado: list[dict[str, Any]] = []
-    for row in rows:
-        dados = dict(row[1]) if isinstance(row[1], dict) else {}
-        if ies_filtro:
-            ies_membro = str(dados.get("ies") or dados.get("instituicao_id") or "").strip().lower()
-            if ies_membro != ies_filtro:
-                continue
-        if not dados.get("atualizado_em") and row[2] is not None:
-            dados["atualizado_em"] = (
-                row[2].date().isoformat() if hasattr(row[2], "date") else str(row[2])[:10]
-            )
-        resultado.append({"id": row[0], **dados})
+    for dados in membros_repo.listar_dicts(db, rede):
+        if ies_filtro and str(dados.get("ies_origem") or "").strip().lower() != ies_filtro:
+            continue
+        resultado.append(dados)
     return resultado
 
 
@@ -218,17 +204,12 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
     nome = nome_informado or email
     doc_id = email
 
-    existente = db.execute(
-        text(
-            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
-        ),
-        {"r": rede, "id": doc_id},
-    ).fetchone()
+    existente = membros_repo.obter_dict(db, rede, doc_id)
 
     historico = []
     dados_anteriores = None
-    if existente and isinstance(existente[0], dict):
-        dados_atuais = existente[0]
+    if existente:
+        dados_atuais = existente
         dados_anteriores = dados_atuais
         if dados_atuais.get("ativo") is True:
             raise HTTPException(
@@ -316,15 +297,10 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
         {"email": email, "nome": nome},
     )
 
-    db.execute(
-        text("""
-            INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-            VALUES (:r, 'membros', :doc_id, CAST(:dados AS jsonb), NOW(), NOW())
-            ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = CAST(:dados AS jsonb), atualizado_em = NOW();
-        """),
-        {"r": rede, "doc_id": doc_id, "dados": json.dumps(membro_dados)},
-    )
-    db.commit()
+    membro_dados["data_fim"] = None
+    membro_dados["motivo_saida"] = None
+    membro_dados["desativado_por"] = None
+    membros_repo.salvar(db, rede, membro_dados)
 
     try:
         _sincronizar_membro_comite(db, rede, membro_dados)
@@ -380,16 +356,10 @@ def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> dict
 
     doc_id = dados.uid or dados.email.strip().lower()
 
-    membro = db.execute(
-        text(
-            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
-        ),
-        {"r": rede, "id": doc_id},
-    ).fetchone()
-    if not membro or not isinstance(membro[0], dict):
+    membro_dados = membros_repo.obter_dict(db, rede, doc_id)
+    if not membro_dados:
         raise HTTPException(status_code=404, detail="Membro não encontrado.")
 
-    membro_dados = membro[0]
     dados_anteriores = json.loads(json.dumps(membro_dados))
     historico = membro_dados.get("historico", [])
 
@@ -451,15 +421,11 @@ def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> dict
         }
     )
     membro_dados["historico"] = historico
-    membro_dados["atualizado_em"] = datetime.now(UTC).isoformat()
-
-    db.execute(
-        text(
-            "UPDATE colecoes_documentos SET dados = CAST(:dados AS jsonb), atualizado_em = NOW() WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
-        ),
-        {"r": rede, "id": doc_id, "dados": json.dumps(membro_dados)},
-    )
-    db.commit()
+    if membro_dados.get("papel") not in PAPEIS_VALIDOS:
+        raise HTTPException(
+            status_code=400, detail=f"Papel '{membro_dados.get('papel')}' inválido."
+        )
+    membros_repo.salvar(db, rede, membro_dados)
 
     try:
         _sincronizar_membro_comite(db, rede, membro_dados)
@@ -483,16 +449,10 @@ def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> 
     motivo = (dados.motivo_saida or "").strip() or "Encerramento de mandato"
     data_fim = (dados.data_fim or "").strip() or datetime.now(UTC).strftime("%Y-%m-%d")
 
-    membro = db.execute(
-        text(
-            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
-        ),
-        {"r": rede, "id": doc_id},
-    ).fetchone()
-    if not membro:
+    membro_dados = membros_repo.obter_dict(db, rede, doc_id)
+    if not membro_dados:
         raise HTTPException(status_code=404, detail="Membro não encontrado.")
 
-    membro_dados = membro[0]
     dados_anteriores = json.loads(json.dumps(membro_dados))
     membro_dados["ativo"] = False
     membro_dados["data_fim"] = data_fim
@@ -509,14 +469,7 @@ def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> 
         }
     )
     membro_dados["historico"] = historico
-
-    db.execute(
-        text(
-            "UPDATE colecoes_documentos SET dados = CAST(:dados AS jsonb), atualizado_em = NOW() WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
-        ),
-        {"r": rede, "id": doc_id, "dados": json.dumps(membro_dados)},
-    )
-    db.commit()
+    membros_repo.salvar(db, rede, membro_dados)
 
     try:
         _sincronizar_membro_comite(db, rede, membro_dados)
@@ -534,15 +487,9 @@ def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> 
 def reenviar_convite(db: Session, rede: str, email: str, user: dict) -> dict[str, Any]:
     exigir_pode_gerir_rede(db, user, rede)
 
-    membro = db.execute(
-        text(
-            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
-        ),
-        {"r": rede, "id": email},
-    ).fetchone()
-    if not membro or not isinstance(membro[0], dict):
+    dados_membro = membros_repo.obter_dict(db, rede, email)
+    if not dados_membro:
         raise HTTPException(status_code=404, detail=f"Membro {email} não encontrado na rede.")
-    dados_membro = membro[0]
     if not dados_membro.get("ativo"):
         raise HTTPException(status_code=400, detail=f"Membro {email} está inativo.")
 
@@ -590,28 +537,19 @@ def solicitar_comite_gestor(db: Session, dados: SolicitarComiteGestorPayload) ->
     doc_solic = dados.documento_id or dados.documento
     if isinstance(doc_solic, uuid.UUID):
         doc_solic = str(doc_solic)
-    doc_id = f"solic_{uuid.uuid4().hex[:12]}"
-    solic_dados = {
-        "id": doc_id,
-        "rede": rede,
-        "email": email,
-        "nome": nome,
-        "ies": dados.ies,
-        "cargo": dados.cargo,
-        "papel": dados.papel or "comite_gestor",
-        "documento": doc_solic,
-        "status": "pendente",
-        "criado_em": datetime.now(UTC).isoformat(),
-    }
-
-    db.execute(
-        text("""
-            INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-            VALUES (:r, 'solicitacoes_comite_gestor', :id, CAST(:dados AS jsonb), NOW(), NOW());
-        """),
-        {"r": rede, "id": doc_id, "dados": json.dumps(solic_dados)},
+    solic = SolicitacaoComiteGestor(
+        rede_id=rede,
+        email=email,
+        nome=nome,
+        ies=dados.ies,
+        cargo=dados.cargo,
+        papel=dados.papel or "comite_gestor",
+        documento=str(doc_solic) if doc_solic else None,
+        status="pendente",
     )
+    db.add(solic)
     db.commit()
+    doc_id = str(solic.id)
 
     return {"ok": True, "id": doc_id, "mensagem": "Solicitação registrada com sucesso."}
 
@@ -621,12 +559,13 @@ def descartar_solicitacao_comite_gestor(
 ) -> dict[str, Any]:
     exigir_pode_gerir_rede(db, user, rede)
 
-    db.execute(
-        text(
-            "DELETE FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'solicitacoes_comite_gestor' AND doc_id = :id"
-        ),
-        {"r": rede, "id": solic_id},
-    )
+    try:
+        solic_uuid = uuid.UUID(str(solic_id))
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Solicitação não encontrada.") from None
+    db.query(SolicitacaoComiteGestor).filter(
+        SolicitacaoComiteGestor.rede_id == rede, SolicitacaoComiteGestor.id == solic_uuid
+    ).delete(synchronize_session=False)
     db.commit()
 
     return {"ok": True, "mensagem": "Solicitação descartada."}
@@ -682,58 +621,57 @@ def hash_cpf(cpf: str, user: dict) -> dict[str, str]:
     return {"hash": h, "ultimos2": ultimos2}
 
 
+def _notificacao_para_dict(n: Notificacao) -> dict[str, Any]:
+    return {
+        "id": str(n.id),
+        "tipo": n.tipo,
+        "titulo": n.titulo,
+        "mensagem": n.mensagem,
+        "link": n.link,
+        "rede": n.rede_id,
+        "meta": n.meta,
+        "lida": bool(n.lida),
+        "lida_em": n.lida_em.isoformat() if n.lida_em else None,
+        "created_at": n.criado_em.isoformat() if n.criado_em else None,
+    }
+
+
 def listar_notificacoes(db: Session, rede: str, uid: str, limite: int = 20) -> list[dict[str, Any]]:
     """Retorna as notificações mais recentes de um membro."""
-    rede_limpa = rede.strip().lower()
-    col = f"membros/{uid}/notificacoes"
-    rows = db.execute(
-        text("""
-            SELECT doc_id, dados, criado_em FROM colecoes_documentos
-            WHERE rede_id = :r AND colecao = :c
-            ORDER BY criado_em DESC
-            LIMIT :lim
-        """),
-        {"r": rede_limpa, "c": col, "lim": limite},
-    ).fetchall()
-
-    notificacoes = []
-    for r in rows:
-        d = r[1] if isinstance(r[1], dict) else {}
-        item = {"id": r[0], **d}
-        if "created_at" not in item and r[2]:
-            item["created_at"] = r[2].isoformat()
-        notificacoes.append(item)
-    return notificacoes
+    rows = (
+        db.query(Notificacao)
+        .filter(
+            Notificacao.rede_id == rede.strip().lower(),
+            Notificacao.destinatario == (uid or "").strip().lower(),
+        )
+        .order_by(Notificacao.criado_em.desc())
+        .limit(limite)
+        .all()
+    )
+    return [_notificacao_para_dict(n) for n in rows]
 
 
 def marcar_notificacao_lida(db: Session, rede: str, uid: str, notif_id: str) -> dict[str, Any]:
     """Marca uma notificação específica como lida."""
-    rede_limpa = rede.strip().lower()
-    col = f"membros/{uid}/notificacoes"
-    row = db.execute(
-        text(
-            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c AND doc_id = :id"
-        ),
-        {"r": rede_limpa, "c": col, "id": notif_id},
-    ).fetchone()
-
-    if not row or not isinstance(row[0], dict):
-        raise HTTPException(status_code=404, detail="Notificação não encontrada.")
-
-    dados = dict(row[0])
-    dados["lida"] = True
-    dados["lida_em"] = datetime.now(UTC).isoformat()
-
-    db.execute(
-        text("""
-            UPDATE colecoes_documentos
-            SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()
-            WHERE rede_id = :r AND colecao = :c AND doc_id = :id
-        """),
-        {"r": rede_limpa, "c": col, "id": notif_id, "dados": json.dumps(dados)},
+    try:
+        notif_uuid = uuid.UUID(str(notif_id))
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Notificação não encontrada.") from None
+    n = (
+        db.query(Notificacao)
+        .filter(
+            Notificacao.id == notif_uuid,
+            Notificacao.rede_id == rede.strip().lower(),
+            Notificacao.destinatario == (uid or "").strip().lower(),
+        )
+        .first()
     )
+    if not n:
+        raise HTTPException(status_code=404, detail="Notificação não encontrada.")
+    n.lida = True
+    n.lida_em = datetime.now(UTC)
     db.commit()
-    return {"ok": True, "id": notif_id, "dados": dados}
+    return {"ok": True, "id": str(n.id), "dados": _notificacao_para_dict(n)}
 
 
 def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
@@ -743,18 +681,13 @@ def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
     if not email:
         raise HTTPException(status_code=401, detail="Usuário sem e-mail autenticado.")
 
-    row = db.execute(
-        text(
-            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
-        ),
-        {"r": rede_limpa, "id": email},
-    ).fetchone()
+    membro_atual = membros_repo.obter_dict(db, rede_limpa, email)
     rede_row = db.execute(
         text("SELECT nome FROM redes WHERE id = :r"), {"r": rede_limpa}
     ).fetchone()
     rede_nome = rede_row[0] if rede_row and rede_row[0] else rede_limpa
 
-    if not row or not isinstance(row[0], dict):
+    if not membro_atual:
         return {
             "email": email,
             "nome": user.get("nome") or "",
@@ -771,9 +704,12 @@ def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
             "novo_registro": True,
         }
 
-    membro = dict(row[0])
+    membro = dict(membro_atual)
     membro["rede"] = rede_limpa
     membro["rede_nome"] = rede_nome
+    membro["perfil_completo"] = bool(
+        (membro.get("nome") or "").strip() and (membro.get("cargo") or "").strip()
+    )
     return membro
 
 
@@ -784,25 +720,16 @@ def atualizar_meus_dados(db: Session, rede: str, dados: Any, user: dict) -> dict
     if not email:
         raise HTTPException(status_code=401, detail="Usuário sem e-mail autenticado.")
 
-    row = db.execute(
-        text(
-            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'membros' AND doc_id = :id"
-        ),
-        {"r": rede_limpa, "id": email},
-    ).fetchone()
-
-    existente = bool(row and isinstance(row[0], dict))
-    membro_dados = (
-        dict(row[0])
-        if existente
-        else {
-            "email": email,
-            "ativo": True,
-            "cadastrado_por": email,
-            "cadastrado_em": datetime.now(UTC).isoformat(),
-        }
-    )
-    dados_anteriores = json.loads(json.dumps(membro_dados)) if existente else None
+    atual = membros_repo.obter_dict(db, rede_limpa, email)
+    if not atual:
+        # Completar o perfil não cria vínculo: sem cadastro pelo Comitê
+        # Administrativo não há papel nem acesso à rede.
+        raise HTTPException(
+            status_code=403,
+            detail="Você ainda não tem vínculo com esta rede. Peça o cadastro ao Comitê Administrativo.",
+        )
+    membro_dados = dict(atual)
+    dados_anteriores = json.loads(json.dumps(membro_dados))
 
     nome = dados.nome.strip()
     cargo = dados.cargo.strip()
@@ -818,8 +745,6 @@ def atualizar_meus_dados(db: Session, rede: str, dados: Any, user: dict) -> dict
         membro_dados["lattes"] = lattes
     if orcid is not None:
         membro_dados["orcid"] = orcid
-    membro_dados["perfil_completo"] = True
-    membro_dados["atualizado_em"] = datetime.now(UTC).isoformat()
 
     historico = membro_dados.get("historico", [])
     historico.append(
@@ -831,20 +756,13 @@ def atualizar_meus_dados(db: Session, rede: str, dados: Any, user: dict) -> dict
     )
     membro_dados["historico"] = historico
 
-    db.execute(
-        text("""
-            INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-            VALUES (:r, 'membros', :id, CAST(:dados AS jsonb), NOW(), NOW())
-            ON CONFLICT (rede_id, colecao, doc_id)
-            DO UPDATE SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()
-        """),
-        {"r": rede_limpa, "id": email, "dados": json.dumps(membro_dados)},
-    )
+    membros_repo.salvar(db, rede_limpa, membro_dados, commit=False)
     db.execute(
         text("UPDATE usuarios SET nome = :nome, atualizado_em = NOW() WHERE LOWER(email) = :email"),
         {"nome": nome, "email": email},
     )
     db.commit()
+    membro_dados["perfil_completo"] = True
 
     try:
         dispatch(db, rede_limpa, "membros", email, dados_anteriores, membro_dados)

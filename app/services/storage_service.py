@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import HTTPException, UploadFile
-from sqlalchemy import select, text as sa_text
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -235,21 +235,6 @@ def validar_acesso_arquivo(
             except Exception:
                 # Ignora tabelas ainda não migradas ou mocks em testes unitários
                 continue
-
-    if not redes_encontradas:
-        try:
-            rows_legado = db.execute(
-                sa_text(
-                    "SELECT DISTINCT rede_id FROM colecoes_documentos "
-                    "WHERE dados::text LIKE :padrao LIMIT 5"
-                ),
-                {"padrao": f"%{arquivo_id}%"},
-            ).fetchall()
-            for row in rows_legado:
-                if row and row[0]:
-                    redes_encontradas.add(str(row[0]))
-        except Exception:
-            pass
 
     if not redes_encontradas:
         return

@@ -339,9 +339,16 @@
             : '';
         const rEnc = encodeURIComponent(rede || 'gaia');
 
-        const [respEv, respEst] = await Promise.allSettled([
+        // O controller não carrega `producao_cientifica` nesta dimensão; sem a
+        // lista, os gráficos de Crédito CAPES e Coautoria por País ficavam
+        // "sem produções" mesmo com registros na rede.
+        const precisaLista = !estado.producoes.length;
+        const [respEv, respEst, respLista] = await Promise.allSettled([
             fetch('/api/producoes/' + rEnc + '/evolucao-anual' + qs, { headers, credentials: 'include' }),
             fetch('/api/producoes/' + rEnc + '/estatisticas' + qs, { headers, credentials: 'include' }),
+            precisaLista
+                ? fetch('/api/producoes/' + rEnc + qs, { headers, credentials: 'include' })
+                : Promise.resolve(null),
         ]);
 
         if (respEv.status === 'fulfilled' && respEv.value.ok) {
@@ -349,6 +356,10 @@
         }
         if (respEst.status === 'fulfilled' && respEst.value.ok) {
             estado.estatisticas = await respEst.value.json();
+        }
+        if (respLista.status === 'fulfilled' && respLista.value && respLista.value.ok) {
+            const lista = await respLista.value.json().catch(() => []);
+            if (Array.isArray(lista)) estado.producoes = lista.map(normalizarDoc);
         }
         renderTudo();
     }

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 colecoes_relacionais.py — Router relacional unificado para as entidades da Onda 0.
-Substitui a persistência JSONB em colecoes_documentos por tabelas PostgreSQL tipadas,
+Rotas genéricas (listar/obter/criar/atualizar/excluir) sobre tabelas PostgreSQL tipadas,
 registrado antes de legacy_genericos.router em app/main.py.
 """
 
@@ -12,13 +12,14 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
-from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric, text as sa_text
+from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.events import dispatch
 from app.core.security import gerar_hash_cpf, obter_usuario_logado, verificar_pertencimento_rede
+from app.models.acesso import Pedido
 from app.models.onda0_entidades import (
     AcolhimentoIah,
     BeneficiarioRede,
@@ -34,6 +35,7 @@ from app.models.onda0_entidades import (
     RiscoInstitucional,
     TermoOutorga,
 )
+from app.models.plataforma import Chamado, SolicitacaoComiteGestor
 
 
 router = APIRouter(prefix="/api", tags=["Coleções Relacionais (Onda 0)"])
@@ -52,7 +54,21 @@ MODELOS_RELACIONAIS: dict[str, type] = {
     "bolsas_cotas": BolsaCota,
     "beneficiarios": BeneficiarioRede,
     "diagnostico_swot": DiagnosticoSwot,
+    "pedidos": Pedido,
+    "chamados": Chamado,
+    "solicitacoes_comite_gestor": SolicitacaoComiteGestor,
 }
+
+# Modelos cujos campos variáveis (dados_extras) voltam "achatados" na resposta,
+# no mesmo nível das colunas, como o frontend lia do documento JSONB legado.
+MODELOS_EXTRAS_ACHATADOS: tuple[type, ...] = (Pedido, Chamado, DespesaRede)
+
+
+# Coleções com um único registro por rede, pedido pelo front com um id fixo.
+DOC_UNICO_POR_REDE = {"diagnostico_swot": "rede"}
+
+# Coleções que exigem vínculo ativo do usuário com a rede (além de estar logado).
+COLECOES_COM_PERTENCIMENTO = {"pedidos"}
 
 
 def _validar_colecao(colecao: str) -> type:
@@ -63,6 +79,20 @@ def _validar_colecao(colecao: str) -> type:
             detail=f"Coleção relacional '{colecao}' não encontrada.",
         )
     return modelo
+
+
+# Coleções globais cuja leitura/alteração é exclusiva da plataforma (criar é livre
+# para qualquer usuário logado — ex.: abrir um chamado de suporte).
+COLECOES_SO_PLATAFORMA = {"chamados"}
+
+
+def _exigir_pertencimento(
+    db: Session, user: dict, rede: str, colecao: str, criando: bool = False
+) -> None:
+    if colecao in COLECOES_SO_PLATAFORMA and not criando and not user.get("plataforma"):
+        raise HTTPException(status_code=403, detail="Restrito à administração da plataforma.")
+    if colecao in COLECOES_COM_PERTENCIMENTO:
+        verificar_pertencimento_rede(db=db, user=user, rede_id=rede)
 
 
 def _serializar_valor(v: Any) -> Any:
@@ -77,7 +107,12 @@ def _serializar_valor(v: Any) -> Any:
 
 def _serializar_linha(obj: Any) -> dict[str, Any]:
     out: dict[str, Any] = {}
+    achatar = isinstance(obj, MODELOS_EXTRAS_ACHATADOS)
+    if achatar and isinstance(getattr(obj, "dados_extras", None), dict):
+        out.update(obj.dados_extras)
     for col in obj.__table__.columns:
+        if achatar and col.name == "dados_extras":
+            continue
         out[col.name] = _serializar_valor(getattr(obj, col.name))
     return out
 
@@ -189,6 +224,7 @@ def listar_relacional(
     db: Session = Depends(get_db),
 ):
     modelo = _validar_colecao(colecao)
+    _exigir_pertencimento(db, user, rede, colecao)
     q = db.query(modelo).filter(modelo.rede_id == rede)
 
     ies = request.query_params.get("ies")
@@ -231,8 +267,13 @@ def obter_relacional(
     db: Session = Depends(get_db),
 ):
     modelo = _validar_colecao(colecao)
-    uid = _parse_uuid(doc_id)
-    row = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
+    _exigir_pertencimento(db, user, rede, colecao)
+    if colecao in DOC_UNICO_POR_REDE and doc_id == DOC_UNICO_POR_REDE[colecao]:
+        # Documento único da rede (ex.: SWOT consolidado): o front pede por "rede".
+        row = db.query(modelo).filter(modelo.rede_id == rede).first()
+    else:
+        uid = _parse_uuid(doc_id)
+        row = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
     if not row:
         raise HTTPException(status_code=404, detail="Registro não encontrado.")
     return _serializar_linha(row)
@@ -246,6 +287,7 @@ def criar_relacional(
     db: Session = Depends(get_db),
 ):
     modelo = _validar_colecao(colecao)
+    _exigir_pertencimento(db, user, rede, colecao, criando=True)
     obj = modelo(id=uuid.uuid4(), rede_id=rede)
     _aplicar_payload(obj, modelo, dados)
     if colecao == "despesas" and getattr(obj, "repasse_id", None) is None:
@@ -288,6 +330,7 @@ def atualizar_relacional(
     db: Session = Depends(get_db),
 ):
     modelo = _validar_colecao(colecao)
+    _exigir_pertencimento(db, user, rede, colecao)
     uid = _parse_uuid(doc_id)
     obj = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
     if obj:
@@ -325,6 +368,7 @@ def excluir_relacional(
     db: Session = Depends(get_db),
 ):
     modelo = _validar_colecao(colecao)
+    _exigir_pertencimento(db, user, rede, colecao)
     uid = _parse_uuid(doc_id)
     obj = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
     if not obj:
@@ -390,21 +434,3 @@ def _registrar_rotas_colecao(colecao_nome: str) -> None:
 
 for _colecao_relacional in MODELOS_RELACIONAIS:
     _registrar_rotas_colecao(_colecao_relacional)
-
-
-@router.get("/{rede}/pedidos", summary="Lista pedidos de mobilidade da rede (autenticado)")
-def listar_pedidos_rede(
-    rede: str,
-    user: dict = Depends(obter_usuario_logado),
-    db: Session = Depends(get_db),
-):
-    """Retorna os pedidos cadastrados na rede com autenticação e isolamento multi-tenant."""
-    verificar_pertencimento_rede(db=db, user=user, rede_id=rede)
-    rows = db.execute(
-        sa_text(
-            "SELECT doc_id, dados FROM colecoes_documentos "
-            "WHERE rede_id = :r AND colecao = 'pedidos' ORDER BY atualizado_em DESC NULLS LAST"
-        ),
-        {"r": rede},
-    ).fetchall()
-    return [{"id": r[0], **(r[1] if isinstance(r[1], dict) else {})} for r in rows]

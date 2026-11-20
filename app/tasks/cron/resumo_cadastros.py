@@ -10,34 +10,40 @@ gerariam dez avisos, e ninguém lê o décimo.
 """
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import text
 
 from app.core.database import SessionLocal
-from app.tasks.lib.contexto_db import redes_ativas
-from app.services.notificacao_service import (
-    AlvoNotificacao, Mensagem, notificar, get_rede_info,
-)
 from app.services.email_templates import (
-    grade, paragrafo, url_modulo,
+    grade,
+    paragrafo,
+    url_modulo,
 )
+from app.services.notificacao_service import (
+    AlvoNotificacao,
+    Mensagem,
+    get_rede_info,
+    notificar,
+)
+from app.tasks.lib.contexto_db import redes_ativas
+
 
 logger = logging.getLogger(__name__)
 
+# Tabelas relacionais acompanhadas: rótulo do bloco e coluna que nomeia o item.
+# (tema e plano_acao ficam de fora: não têm `criado_em` para saber o que é novo.)
 ACOMPANHADAS = [
-    {"colecao": "temas", "rotulo": "Temas estratégicos", "campo": "nome"},
-    {"colecao": "planos", "rotulo": "Ações do plano de ação", "campo": "titulo"},
-    {"colecao": "projetos", "rotulo": "Projetos", "campo": "nome"},
-    {"colecao": "beneficiarios", "rotulo": "Beneficiários", "campo": "nome"},
-    {"colecao": "convenios", "rotulo": "Convênios", "campo": "titulo"},
-    {"colecao": "bolsas", "rotulo": "Bolsas", "campo": "tipo"},
+    {"tabela": "projeto", "rotulo": "Projetos", "campo": "titulo"},
+    {"tabela": "beneficiarios", "rotulo": "Beneficiários", "campo": "nome"},
+    {"tabela": "acordos_cooperacao", "rotulo": "Convênios", "campo": "nome_parceiro"},
+    {"tabela": "bolsas_mobilidade", "rotulo": "Bolsas", "campo": "modalidade"},
 ]
 
 
 def executar():
     """Entry point chamado pelo scheduler."""
-    ontem = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    ontem = (datetime.now(UTC) - timedelta(days=1)).isoformat()
     db = SessionLocal()
     try:
         for rede in redes_ativas():
@@ -50,20 +56,17 @@ def executar():
                     try:
                         rows = db.execute(
                             text(
-                                "SELECT doc_id, dados FROM colecoes_documentos "
-                                "WHERE rede_id = :r AND colecao = :c "
-                                "AND criado_em >= :desde"
+                                f"SELECT id, {alvo['campo']} FROM {alvo['tabela']} "  # noqa: S608
+                                "WHERE rede_id = :r AND criado_em >= :desde"
                             ),
-                            {"r": rede, "c": alvo["colecao"], "desde": ontem},
+                            {"r": rede, "desde": ontem},
                         ).fetchall()
                     except Exception:
+                        db.rollback()
                         continue
                     if not rows:
                         continue
-                    itens = [
-                        str((d.get(alvo["campo"]) if isinstance(d, dict) else None) or doc_id)
-                        for doc_id, d in rows
-                    ]
+                    itens = [str(rotulo or rid) for rid, rotulo in rows]
                     blocos.append({"rotulo": alvo["rotulo"], "itens": itens})
 
                 if not blocos:
@@ -91,7 +94,11 @@ def executar():
                                         b["rotulo"],
                                         str(len(b["itens"])),
                                         ", ".join(b["itens"][:6])
-                                        + (f" e mais {len(b['itens']) - 6}" if len(b["itens"]) > 6 else ""),
+                                        + (
+                                            f" e mais {len(b['itens']) - 6}"
+                                            if len(b["itens"]) > 6
+                                            else ""
+                                        ),
                                     ]
                                     for b in blocos
                                 ],

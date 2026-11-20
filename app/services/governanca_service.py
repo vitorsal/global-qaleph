@@ -112,18 +112,11 @@ def obter_destinatarios_comites(db: Session, rede_id: str) -> list[dict[str, str
                     }
                 )
 
-    # 2. Consulta membros cadastrados no formato colecoes_documentos (compatibilidade)
+    # 2. Consulta os vínculos de acesso da rede (membros_rede)
     try:
-        rows = db.execute(
-            text("""
-                SELECT dados
-                FROM colecoes_documentos
-                WHERE rede_id = :r AND colecao = 'membros'
-            """),
-            {"r": rede_id},
-        ).fetchall()
-        for r in rows:
-            d = r[0] if r and isinstance(r[0], dict) else {}
+        from app.services import membros_repo
+
+        for d in membros_repo.listar_dicts(db, rede_id):
             papel = str(d.get("papel") or "").lower()
             ativo = str(d.get("ativo", "true")).lower() != "false"
             email = (d.get("email") or "").strip().lower()
@@ -142,7 +135,7 @@ def obter_destinatarios_comites(db: Session, rede_id: str) -> list[dict[str, str
                         "cargo": d.get("cargo") or "Membro Comitê",
                         "papel": papel.upper(),
                         "tipo_comite": "GESTOR" if "gestor" in papel else "ADMINISTRATIVO",
-                        "instituicao_id": d.get("ies") or "REDE",
+                        "instituicao_id": d.get("ies_origem") or "REDE",
                     }
                 )
     except Exception:

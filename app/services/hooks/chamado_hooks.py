@@ -6,30 +6,36 @@ Equivalente a onChamadoResolvido.ts.
 Registrado via core/events.on("chamados", ...).
 """
 
-import json
 import logging
-from typing import Optional
+from datetime import UTC
 
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.services.notificacao_service import (
-    AlvoNotificacao, Mensagem, notificar,
-)
 from app.services.email_templates import (
-    esc, paragrafo, paragrafo_html, tabela, url_modulo,
+    paragrafo,
+    tabela,
+    url_modulo,
 )
+from app.services.notificacao_service import (
+    AlvoNotificacao,
+    Mensagem,
+    notificar,
+)
+
 
 logger = logging.getLogger(__name__)
 
 
-def on_chamado_resolvido(db: Session, _rede: str, chamado_id: str,
-                         antes: Optional[dict], depois: Optional[dict]) -> None:
+def on_chamado_resolvido(
+    db: Session, _rede: str, chamado_id: str, antes: dict | None, depois: dict | None
+) -> None:
     if not depois:
         return
 
-    era_aberto = str((antes or {}).get("status", "")) == "aberto"
-    agora_resolvido = str(depois.get("status", "")) == "resolvido"
+    era_aberto = (
+        str((antes or {}).get("situacao") or (antes or {}).get("status") or "") != "resolvido"
+    )
+    agora_resolvido = str(depois.get("situacao") or depois.get("status") or "") == "resolvido"
     if not era_aberto or not agora_resolvido:
         return
 
@@ -44,15 +50,15 @@ def on_chamado_resolvido(db: Session, _rede: str, chamado_id: str,
     rede = str(depois.get("rede") or "").strip()
     link = url_modulo(rede, "capes-chamados", {"chamado": chamado_id}) if rede else ""
 
-    corpo = (
-        paragrafo("Seu chamado foi analisado e marcado como resolvido.")
-        + tabela([
+    corpo = paragrafo("Seu chamado foi analisado e marcado como resolvido.") + tabela(
+        [
             ("Chamado", chamado_id),
             ("Assunto", assunto_chamado or "—"),
-        ])
+        ]
     )
     if resposta:
         from app.services.email_templates import destaque
+
         corpo += destaque("Resposta da equipe", paragrafo(resposta))
     corpo += paragrafo("Se o problema persistir, reabra o chamado pelo sistema.")
 
@@ -75,15 +81,13 @@ def on_chamado_resolvido(db: Session, _rede: str, chamado_id: str,
     )
 
     try:
-        from datetime import datetime, timezone
-        agora = datetime.now(timezone.utc).isoformat()
-        db.execute(
-            text(
-                "UPDATE colecoes_documentos SET dados = jsonb_set(dados, '{avisado_em}', CAST(:ts AS jsonb)), "
-                "atualizado_em = NOW() "
-                "WHERE colecao = 'chamados' AND doc_id = :id"
-            ),
-            {"id": chamado_id, "ts": json.dumps(agora)},
+        import uuid as _uuid
+        from datetime import datetime
+
+        from app.models.plataforma import Chamado
+
+        db.query(Chamado).filter(Chamado.id == _uuid.UUID(str(chamado_id))).update(
+            {"avisado_em": datetime.now(UTC)}, synchronize_session=False
         )
         db.commit()
     except Exception:

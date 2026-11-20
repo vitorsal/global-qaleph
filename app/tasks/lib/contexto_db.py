@@ -6,15 +6,16 @@ Substituto nativo de _lib/contexto.py. Usa SessionLocal de
 app.core.database e elimina toda dependencia do Firestore.
 
 As classes PostgresSnapshot, PostgresDocumentRef e PostgresCollectionRef
-mantêm a mesma interface que contexto.py expunha, para que os coletores
-existentes funcionem sem reescrita massiva de cada .stream()/.set()/.get().
+mantêm a interface de "coleção de documentos" que os coletores usam
+(.stream()/.get()/.set()), mas cada coleção é lida e gravada na sua tabela
+relacional por um adaptador (app/tasks/lib/adaptadores.py).
 """
 
-import json
 import os
 
 from app.core.config import settings
 from app.core.database import SessionLocal
+from app.tasks.lib.adaptadores import adaptador
 
 
 LAYOUT = "por_rede"
@@ -38,6 +39,10 @@ def rede_atual():
     return _REDE
 
 
+# Cada coleção lógica é servida por um adaptador relacional (adaptadores.py).
+# Não existe mais armazenamento genérico: coleção sem adaptador gera erro.
+
+
 class PostgresSnapshot:
     def __init__(self, doc_id, data, reference=None):
         self.id = str(doc_id)
@@ -56,61 +61,22 @@ class PostgresDocumentRef:
         self.id = str(doc_id)
 
     def get(self):
-        from sqlalchemy import text
-
+        a = adaptador(self.colecao)
         with SessionLocal() as session:
-            row = session.execute(
-                text(
-                    "SELECT dados FROM colecoes_documentos "
-                    "WHERE rede_id = :r AND colecao = :c AND doc_id = :id"
-                ),
-                {"r": self.rede, "c": self.colecao, "id": self.id},
-            ).fetchone()
-            return PostgresSnapshot(self.id, row[0] if row else None, reference=self)
+            dados = a.obter(session, self.rede, self.id)
+        return PostgresSnapshot(self.id, dados, reference=self)
 
     def set(self, dados, merge=False):
-        from sqlalchemy import text
-
-        payload = json.dumps(dados, default=str)
+        a = adaptador(self.colecao)
         with SessionLocal() as session:
-            if merge:
-                session.execute(
-                    text(
-                        "INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, atualizado_em) "
-                        "VALUES (:r, :c, :id, CAST(:dados AS jsonb), NOW()) "
-                        "ON CONFLICT (rede_id, colecao, doc_id) "
-                        "DO UPDATE SET dados = colecoes_documentos.dados || CAST(:dados AS jsonb), "
-                        "atualizado_em = NOW()"
-                    ),
-                    {"r": self.rede, "c": self.colecao, "id": self.id, "dados": payload},
-                )
-            else:
-                session.execute(
-                    text(
-                        "INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, atualizado_em) "
-                        "VALUES (:r, :c, :id, CAST(:dados AS jsonb), NOW()) "
-                        "ON CONFLICT (rede_id, colecao, doc_id) "
-                        "DO UPDATE SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()"
-                    ),
-                    {"r": self.rede, "c": self.colecao, "id": self.id, "dados": payload},
-                )
+            a.gravar(session, self.rede, self.id, dados or {})
             session.commit()
 
     def update(self, dados):
         return self.set(dados, merge=True)
 
     def delete(self):
-        from sqlalchemy import text
-
-        with SessionLocal() as session:
-            session.execute(
-                text(
-                    "DELETE FROM colecoes_documentos "
-                    "WHERE rede_id = :r AND colecao = :c AND doc_id = :id"
-                ),
-                {"r": self.rede, "c": self.colecao, "id": self.id},
-            )
-            session.commit()
+        raise RuntimeError(f"Coletores não excluem registros de '{self.colecao}': use a aplicação.")
 
 
 class PostgresCollectionRef:
@@ -128,31 +94,26 @@ class PostgresCollectionRef:
         novo._filtros.append((campo, op, valor))
         return novo
 
+    def _passa_filtros(self, dados):
+        for campo, op, val in self._filtros:
+            v = dados.get(campo)
+            v = "" if v is None else str(v)
+            if op == "==" and v != str(val):
+                return False
+            if op == ">=" and v < str(val):
+                return False
+            if op == "<=" and v > str(val):
+                return False
+        return True
+
     def stream(self):
-        from sqlalchemy import text
-
-        query = "SELECT doc_id, dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = :c"
-        params = {"r": self.rede, "c": self.colecao}
-
-        for idx, (campo, op, val) in enumerate(self._filtros):
-            p_name = f"val_{idx}"
-            if op == "==":
-                query += f" AND (dados->>'{campo}') = :{p_name}"
-                params[p_name] = str(val)
-            elif op == ">=":
-                query += f" AND (dados->>'{campo}') >= :{p_name}"
-                params[p_name] = str(val)
-            elif op == "<=":
-                query += f" AND (dados->>'{campo}') <= :{p_name}"
-                params[p_name] = str(val)
-
-        query += " ORDER BY doc_id"
-
+        a = adaptador(self.colecao)
         with SessionLocal() as session:
-            rows = session.execute(text(query), params).fetchall()
-            for r in rows:
+            linhas = list(a.ler(session, self.rede))
+        for doc_id, dados in sorted(linhas, key=lambda x: x[0]):
+            if self._passa_filtros(dados):
                 yield PostgresSnapshot(
-                    r[0], r[1], reference=PostgresDocumentRef(self.rede, self.colecao, r[0])
+                    doc_id, dados, reference=PostgresDocumentRef(self.rede, self.colecao, doc_id)
                 )
 
 
@@ -189,5 +150,5 @@ def config_rede(rede=None):
 
 
 def db_collection(nome):
-    """Acesso direto a uma colecao global (fora de rede). Usado por receitas_scraping."""
+    """Coleção global (fora de rede): receitas_scraping, plataforma_fila_receitas."""
     return PostgresCollectionRef("__global__", nome)

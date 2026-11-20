@@ -4,6 +4,7 @@ models — Declaração dos modelos relacionais do PostgreSQL via SQLAlchemy 2.0
 Estrutura modularizada por domínio (rede, governanca, cooperacao, curriculo, casa, mobilidade, producao, impacto, indicadores, orcamento, relatorios).
 """
 
+from app.models.acesso import MembroRede, Notificacao, Pedido
 from app.models.arquivo import Arquivo
 from app.models.auditoria import AuditoriaAcessoDados, AuditoriaMutacao
 from app.models.base import Base
@@ -81,7 +82,21 @@ from app.models.orcamento import (
     Devolucao,
     Fap,
     Orcamento,
+    OrcamentoEnvelope,
+    OrcamentoEnvelopeLinha,
     RedeParametrosOrcamentarios,
+)
+from app.models.plataforma import (
+    CambioCotacao,
+    Chamado,
+    ColetorExecucao,
+    ComparativoProducaoBases,
+    ConfigColetaIes,
+    ExecucaoTarefa,
+    FilaReceitaPpg,
+    FilaReceitasDominio,
+    ReceitaScraping,
+    SolicitacaoComiteGestor,
 )
 from app.models.producao import (
     ProducaoCientifica,
@@ -186,4 +201,19 @@ __all__ = [
     "BolsaCota",
     "BeneficiarioRede",
     "DiagnosticoSwot",
+    "MembroRede",
+    "Notificacao",
+    "Pedido",
+    "OrcamentoEnvelope",
+    "OrcamentoEnvelopeLinha",
+    "SolicitacaoComiteGestor",
+    "Chamado",
+    "CambioCotacao",
+    "ColetorExecucao",
+    "ExecucaoTarefa",
+    "ReceitaScraping",
+    "FilaReceitasDominio",
+    "FilaReceitaPpg",
+    "ConfigColetaIes",
+    "ComparativoProducaoBases",
 ]

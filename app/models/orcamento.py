@@ -19,6 +19,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
+from sqlalchemy.orm import relationship
 
 from app.models.base import Base, agora_utc
 
@@ -279,3 +280,56 @@ __all__ = [
     "Devolucao",
     "CatalogoItemFomentoFap",
 ]
+
+
+class OrcamentoEnvelope(Base):
+    """Envelope orçamentário por agência financiadora (rateio do Comitê Gestor)."""
+
+    __tablename__ = "orcamento_envelopes"
+
+    id = Column(String(64), primary_key=True)
+    rede_id = Column(String(64), nullable=False, index=True)
+    agencia_financiadora = Column(String(128), nullable=False)
+    fonte = Column(String(32), nullable=True)
+    fonte_nome = Column(String(128), nullable=True)
+    valor_total_aprovado = Column(Numeric(16, 2), nullable=False)
+    vigencia_inicio = Column(String(10), nullable=True)  # AAAA-MM
+    vigencia_fim = Column(String(10), nullable=True)  # AAAA-MM
+    exercicio = Column(Integer, nullable=True)
+    criado_por = Column(String(255), nullable=True)
+    atualizado_por = Column(String(255), nullable=True)
+    criado_em = Column(DateTime(timezone=True), default=agora_utc)
+    atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
+
+    linhas = relationship(
+        "OrcamentoEnvelopeLinha",
+        back_populates="envelope",
+        cascade="all, delete-orphan",
+        order_by="OrcamentoEnvelopeLinha.ordem",
+    )
+
+
+class OrcamentoEnvelopeLinha(Base):
+    """Linha de rateio de um envelope (tema × rubrica × ano)."""
+
+    __tablename__ = "orcamento_envelope_linhas"
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    envelope_id = Column(
+        String(64),
+        ForeignKey("orcamento_envelopes.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    ordem = Column(Integer, nullable=False, default=0)
+    tema = Column(String(255), nullable=True)
+    rubrica = Column(String(64), nullable=True)
+    ano = Column(Integer, nullable=True)
+    valor = Column(Numeric(16, 2), nullable=False, default=0)
+
+    envelope = relationship("OrcamentoEnvelope", back_populates="linhas")

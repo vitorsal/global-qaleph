@@ -100,14 +100,9 @@ def verificar_pertencimento_rede(
         return
 
     row = db.execute(
-        sa_text("""
-            SELECT dados->>'ativo'
-            FROM colecoes_documentos
-            WHERE rede_id = :r
-              AND colecao = 'membros'
-              AND (LOWER(dados->>'email') = LOWER(:email) OR LOWER(doc_id) = LOWER(:email))
-            LIMIT 1
-        """),
+        sa_text(
+            "SELECT ativo FROM membros_rede WHERE rede_id = LOWER(:r) AND email = :email LIMIT 1"
+        ),
         {"r": rede_norm, "email": email},
     ).fetchone()
 
@@ -117,7 +112,7 @@ def verificar_pertencimento_rede(
             detail=f"Acesso negado: usuário '{email}' não pertence à rede '{rede_norm}'.",
         )
 
-    ativo = str(row[0]).lower() != "false" if row[0] is not None else True
+    ativo = row[0] is not False
     if not ativo:
         raise HTTPException(
             status_code=403,

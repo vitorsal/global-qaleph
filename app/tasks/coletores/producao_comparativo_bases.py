@@ -103,15 +103,15 @@ def obter_dados_scopus_db(rede_id: str) -> dict:
     try:
         query = text("""
             SELECT
-                COALESCE(dados->>'ies', 'Desconhecido') as ies,
+                COALESCE(p.instituicao_id, 'Desconhecido') as ies,
                 COUNT(*) as total,
-                COUNT(*) FILTER (WHERE (dados->>'coautoria_internacional')::boolean = true) as coaut_int,
-                COUNT(*) FILTER (WHERE (dados->>'veiculo_internacional')::boolean = true) as veic_int
-            FROM colecoes_documentos
-            WHERE rede_id = :r
-              AND colecao = 'producao_cientifica'
-              AND (dados->>'ano')::int BETWEEN 2017 AND 2024
-            GROUP BY dados->>'ies';
+                COUNT(*) FILTER (WHERE COALESCE(cardinality(p.paises_coautores), 0) > 0
+                    OR NULLIF(TRIM(COALESCE(p.coautores_estrangeiros, '')), '') IS NOT NULL) as coaut_int,
+                COUNT(*) FILTER (WHERE COALESCE(p.is_veiculo_internacional, false)) as veic_int
+            FROM producoes_intelectuais p
+            WHERE p.rede_id = :r
+              AND p.ano BETWEEN 2017 AND 2024
+            GROUP BY p.instituicao_id;
         """)
         rows = db.execute(query, {"r": rede_id}).fetchall()
         return {

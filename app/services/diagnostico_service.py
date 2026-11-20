@@ -10,12 +10,12 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 from fastapi import HTTPException
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.models import (
     DiagnosticoBlocoStatus,
     DiagnosticoIes,
+    DiagnosticoSwot,
     GovernancaIes,
     TemaPpg,
 )
@@ -382,15 +382,18 @@ def salvar_diagnostico_swot(
         )
 
     doc_id = "rede"
-    row = db.execute(
-        text(
-            "SELECT dados FROM colecoes_documentos WHERE rede_id = :r AND colecao = 'diagnostico_swot' AND doc_id = :id"
-        ),
-        {"r": rede_id, "id": doc_id},
-    ).fetchone()
-
-    atual = row[0] if row and isinstance(row[0], dict) else {}
-    criado = not bool(row)
+    swot = (
+        db.query(DiagnosticoSwot)
+        .filter(DiagnosticoSwot.rede_id == rede_id)
+        .order_by(DiagnosticoSwot.criado_em.asc())
+        .first()
+    )
+    criado = swot is None
+    atual = (
+        {c: getattr(swot, c) for c in ("forcas", "fraquezas", "oportunidades", "ameacas")}
+        if swot
+        else {}
+    )
 
     campos_alterados = [c for c in valores if json.dumps(atual.get(c)) != json.dumps(valores[c])]
     if not criado and not campos_alterados:
@@ -407,12 +410,18 @@ def salvar_diagnostico_swot(
     uid = user.get("sub") or user.get("email")
     nome = user.get("nome") or user.get("email")
 
-    patch = {**atual, **valores}
-    patch["atualizado_em"] = agora
-    patch["atualizado_por"] = uid
-    patch["atualizado_por_nome"] = nome
-
-    historico = patch.get("historico") if isinstance(patch.get("historico"), list) else []
+    if criado:
+        swot = DiagnosticoSwot(
+            id=uuid.uuid5(uuid.NAMESPACE_DNS, f"{rede_id}:diagnostico_swot:rede"),
+            rede_id=rede_id,
+            criado_por=uid,
+            historico=[],
+        )
+        db.add(swot)
+    for campo, valor in valores.items():
+        setattr(swot, campo, valor)
+    swot.atualizado_por = uid
+    historico = list(swot.historico or [])
     historico.append(
         {
             "acao": "criado" if criado else "atualizado",
@@ -422,21 +431,7 @@ def salvar_diagnostico_swot(
             "campos": campos_alterados,
         }
     )
-    patch["historico"] = historico
-
-    if criado:
-        patch["criado_em"] = agora
-        patch["criado_por"] = uid
-        patch["criado_por_nome"] = nome
-
-    db.execute(
-        text("""
-            INSERT INTO colecoes_documentos (rede_id, colecao, doc_id, dados, criado_em, atualizado_em)
-            VALUES (:r, 'diagnostico_swot', :id, CAST(:dados AS jsonb), NOW(), NOW())
-            ON CONFLICT (rede_id, colecao, doc_id) DO UPDATE SET dados = CAST(:dados AS jsonb), atualizado_em = NOW()
-        """),
-        {"r": rede_id, "id": doc_id, "dados": json.dumps(patch, default=str)},
-    )
+    swot.historico = historico
     db.commit()
 
     return {
