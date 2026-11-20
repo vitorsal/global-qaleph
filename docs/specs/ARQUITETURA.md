@@ -102,7 +102,7 @@ flowchart TD
     Nginx -->|"Proxy reverso para rotas de negócio (/api/*, /health)"| FastAPI
     Nginx -->|"Acesso direto de leitura a arquivos enviados (/uploads/*)"| UploadsVol
 
-    FastAPI -->|"Persistência relacional e consultas JSONB (SQLAlchemy + psycopg)"| Postgres
+    FastAPI -->|"Persistência relacional em PostgreSQL 17 (79 tabelas tipadas)"| Postgres
     FastAPI -->|"Gravação de anexos e documentos comprobatórios"| UploadsVol
     FastAPI -->|"Registro de logs estruturados de auditoria"| LogsVol
     Scheduler -->|"Executa jobs em segundo plano e lê/grava dados"| Postgres
@@ -126,9 +126,9 @@ flowchart TD
         R_Rel["relatorios.py"]
         R_Orc["orcamento.py"]
         R_Prod["producoes.py & impacto.py & indicadores.py"]
-        R_Leg["legacy_genericos.py (Pydantic v2) & functions.py"]
-        R_Conf["configuracoes.py & redes.py & membros.py & uploads.py"]
-        R_Cole["coletores.py & planejamento.py & diagnostico.py"]
+        R_Relat["relatorios.py & colecoes_relacionais.py"]
+        R_Conf["configuracoes.py & redes.py & membros.py & uploads.py & lgpd.py"]
+        R_Cole["coletores.py & planejamento.py & diagnostico.py & metadados.py"]
     end
 
     subgraph Negocio["Camada de Serviços (app/services)"]
@@ -154,14 +154,18 @@ flowchart TD
         Mon["tasks/monitoring/ (monitoramento_prazos.py)"]
     end
 
-    subgraph Dominio["Camada de Modelos e Dados (app/models)"]
+    subgraph Dominio["Camada de Modelos e Dados (app/models — 79 tabelas)"]
         M_Base["base.py"]
+        M_Acesso["acesso.py (MembrosRede, Notificacoes, Pedidos)"]
         M_Gov["governanca.py (Comites, Marcos, Planos)"]
         M_Coop["cooperacao.py & curriculo.py & casa.py"]
         M_Mob["mobilidade.py (Bolsas, Missoes)"]
         M_Rel["relatorios.py (PrestacaoContas)"]
         M_Prod["producao.py & impacto.py & indicadores.py"]
-        M_Rede["rede.py & usuario.py"]
+        M_Orc["orcamento.py (Envelopes, Repasses, Despesas)"]
+        M_Plat["plataforma.py (Chamados, Solicitacoes, Cotacoes, Filas)"]
+        M_Audit["auditoria.py & onda0_entidades.py"]
+        M_Rede["rede.py & usuario.py & arquivo.py"]
     end
 
     subgraph Persistencia["Infraestrutura de Banco (app/core & app/db)"]
@@ -219,11 +223,12 @@ sequenceDiagram
 
 1. **Alembic como Fonte Única da Verdade**:
    - Todas as modificações estruturais de tabelas, índices e restrições são versionadas em `app/db/migrations/versions/`.
-   - A migration inicial `c0ffee0001ab` (`initial_schema`) cria o esquema completo — 35 tabelas de domínio (+ `alembic_version`), 9 views e todos os índices — com `down_revision = None`.
+   - A base conta com um encadeamento contínuo de migrações: do `c0ffee0001ab` inicial às Ondas 1 a 5 de auditoria normativa CAPES, culminando na migração relacional completa de todas as antigas coleções semi-estruturadas (`2a07b8c9d0e1`, `2b18c9d0e1f2`, `2c29d0e1f2a3`) e remoção definitiva da tabela `colecoes_documentos` (`2d3ae1f2a3b4`).
+   - O schema consolidado opera com **79 tabelas relacionais fortemente tipadas**, eliminando armazenamento JSONB genérico e garantindo integridade referencial nativa.
    - Na inicialização do FastAPI (`lifespan` em `app/main.py`), a aplicação executa automaticamente `command.upgrade(alembic_cfg, "head")`, garantindo que o banco esteja sempre sincronizado.
 2. **`docker/init-db.sql` — Apenas Bootstrap**:
-   - O arquivo contém exclusivamente: instalação de extensões PostgreSQL (`uuid-ossp`, `pgcrypto`), seed mínimo de desenvolvimento (rede `demo`) e o carimbo Alembic (`c0ffee0001ab`).
-   - Ele **não cria tabelas**. Em ambientes novos, o Docker executa `init-db.sql` antes do app subir; quando o app inicia, o `alembic upgrade head` detecta o carimbo e não re-executa a migration inicial.
+   - O arquivo contém exclusivamente: instalação de extensões PostgreSQL (`uuid-ossp`, `pgcrypto`), seed mínimo de desenvolvimento (rede `demo`) e o carimbo inicial Alembic (`c0ffee0001ab`).
+   - Em ambientes novos, o Docker executa `init-db.sql` antes do app subir; quando o app inicia, o `alembic upgrade head` aplica a cadeia incremental até o head mais recente de forma idempotente e segura.
 3. **Workflow de Alteração de Schema**:
    - Altere o model Python → `alembic revision --autogenerate -m "descricao"` → revise o arquivo gerado → `alembic upgrade head`.
    - `alembic check` no CI detecta drift entre models e banco e bloqueia merge.

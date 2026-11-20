@@ -14,7 +14,7 @@ O sistema opera de forma autônoma e autocontida via Docker Compose:
 
 1. **Proxy Reverso / Web Server:** Nginx (`qaleph_nginx`), servindo o frontend estático, arquivos de upload e roteando o tráfego da API.
 2. **Backend API & Automação:** Python FastAPI + SQLAlchemy 2.0 + APScheduler (`qaleph_app`), responsável pela autenticação JWT, regras de negócio, webhooks/eventos e rotinas cronometradas.
-3. **Banco de Dados:** PostgreSQL 17 (`qaleph_postgres`), com tabelas estruturadas (`redes`, `usuarios`) e tabela de documentos semi-estruturados (`colecoes_documentos`).
+3. **Banco de Dados:** PostgreSQL 17 (`qaleph_postgres`), com 79 tabelas relacionais fortemente tipadas, auditoria de acesso/mutação e integridade referencial nativa (tendo superado e removido o antigo armazém JSONB `colecoes_documentos`).
 4. **Armazenamento de Arquivos:** Volume local montado em `/app/uploads` e servido diretamente pelo Nginx em `/uploads/{rede}/{categoria}/`.
 
 ---
@@ -61,18 +61,20 @@ Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo
 
 ---
 
-## Coleções e Governança de Dados
+## Entidades e Governança de Dados
 
-Os dados semi-estruturados persistem na tabela `colecoes_documentos` com isolamento por `rede_id`. O controle de acesso é validado pelo token JWT Bearer e serviços de autorização em Python (`app/core/security.py`).
+Todas as entidades persistem em tabelas relacionais dedicadas do PostgreSQL com particionamento lógico
+estrito por `rede_id`. O controle de acesso e autorização é validado pelo token JWT Bearer e serviços
+de segurança em Python (`app/core/security.py`).
 
-**Faixa da rede** — todo membro ativo lê (11):
-`redes`, `painel`, `governanca`, `temas`, `planos`, `riscos`, `projetos`, `gestores`, `cotutelas`, `projetos_cooperacao`, `governanca_ies`
+**Faixa da rede** — todo membro ativo lê (11 entidades):
+`redes`, `painel_config`, `plano_governanca`, `tema`, `plano_acao`, `riscos`, `projeto`, `cotutelas_dupla_titulacao`, `projetos_cooperacao_academica`, `governanca_ies`
 
-**Faixa restrita** — Comitê Administrativo e Comitê Gestor (5):
-`beneficiarios`, `membros`, `repasses`, `presencas_internacionais`, `solicitacoes_comite_gestor`
+**Faixa restrita** — Comitê Administrativo e Comitê Gestor (5 entidades):
+`beneficiarios`, `membros_rede`, `repasses`, `presencas_estrangeiros`, `solicitacoes_comite_gestor`
 
-**Recortadas por projeto** — o Coord. de Projeto lê só o que carrega o seu `projeto_id` (10):
-`bolsas`, `bolsas_cotas`, `mobilidade`, `despesas`, `afastamentos`, `orcamento`, `producao_cientifica`, `editais_internos`, `propriedade_intelectual`, `pedidos`
+**Recortadas por projeto** — o Coord. de Projeto lê só o que carrega o seu `projeto_id` (10 entidades):
+`bolsas_mobilidade`, `bolsas_cotas`, `missoes_trabalho`, `despesas`, `orcamento`, `producoes_intelectuais`, `editais_internos`, `propriedade_intelectual`, `pedidos`
 
 ---
 
@@ -113,7 +115,8 @@ Os dados semi-estruturados persistem na tabela `colecoes_documentos` com isolame
 - `planejamento.py` & `diagnostico.py`: Metas dimensionais, matriz SWOT e diagnósticos.
 - `coletores.py`: Endpoints de disparo e status de coletores automáticos (OpenAlex, Scopus, PTAX, ORCID).
 - `uploads.py`: Upload seguro multipart/form-data e entrega de arquivos (`/api/upload`, `/api/files/{id}`, `/api/uploads/{rede}/{categoria}`).
-- `legacy_genericos.py`: CRUD REST unificado para coleções semi-estruturadas (`/api/{rede}/{colecao}`). Valida a coleção contra `COLECOES_VALIDAS` (50 coleções, incluindo `instituicoes`) e banco de dados (`404 Not Found` para inexistentes) e aplica validação Pydantic v2 (`_validar_documento_colecao`) antes de persistir em `pedidos`, `plano_acao_pei`, `governanca_ies`, `governanca`, `riscos`, `comunicacao`, `convenios`, `producao_cientifica` e `planos`.
+- `lgpd.py`: Endpoints de conformidade LGPD e auditoria de logs de acesso e exportação de dados.
+- `colecoes_relacionais.py`: CRUD REST relacional de compatibilidade para requisições de coleções (`/api/{rede}/{colecao}`). Mapeia coleções lógicas para os modelos SQLAlchemy correspondentes, convertendo e persistindo dados diretamente nas tabelas tipadas do banco com validação de schemas Pydantic v2 e integridade referencial.
 - `functions.py`: Rota de compatibilidade para callables do frontend (`/api/functions/{name}`). Mensagens de erro são tratadas com instruções orientadas ao gestor e opções de retry.
 
 ### 2. Event Hooks pós-escrita (`app/services/hooks/`)

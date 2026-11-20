@@ -46,7 +46,7 @@ Mesma peça, três formatos, e o motivo de cada um:
   submetido no Sistema Global — o nosso PDF é o que se leva para a reunião.
 - **XLSX** — as tabelas do relatório, uma aba por seção, para quem vai
   conferir número por número.
-- **CSV** — extração crua de uma coleção, sem formatação. É o formato de quem
+- **CSV** — extração crua de uma entidade ou tabela relacional, sem formatação. É o formato de quem
   vai cruzar com outra base.
 
 ## Meus pedidos — a outra metade da tela
@@ -58,7 +58,7 @@ papel de quem entrou (`MODO`, em `relatorios.js`; a lista espelha `nav.js`):
 |---|---|---|
 | `comite_administrativo` | sim | não — ele decide pedido, não pede |
 | `comite_gestor` | sim | sim — presta contas da rede **e** executa as rubricas institucionais |
-| `coord_tema`, `coord_projeto` | não — nenhuma das coleções das peças cai no escopo deles | sim |
+| `coord_tema`, `coord_projeto` | não — nenhuma das entidades das peças cai no escopo deles | sim |
 
 A segunda metade existe porque faltava a saída do pedido para fora do sistema.
 O pedido só vivia dentro do painel lateral de Pedidos (hoje Aba 2 de `orcamento`), que fecha junto

@@ -20,8 +20,8 @@ O sistema opera 100% conteinerizado em Docker com 3 serviços desacoplados:
          ▼
 ┌──────────────────┐      ┌─────────────────────────────┐
 │  FastAPI (App)   │ ───► │  PostgreSQL 17              │
-│  (Porta 8000)    │      │  - 35 tabelas + 9 views     │
-└────────┬─────────┘      │  - Coleções em JSONB        │
+│  (Porta 8000)    │      │  - 79 tabelas relacionais   │
+└────────┬─────────┘      │  - Schema 100% tipado (SQL) │
          │                └─────────────────────────────┘
          ▼
 ┌──────────────────┐
@@ -31,7 +31,7 @@ O sistema opera 100% conteinerizado em Docker com 3 serviços desacoplados:
 
 - **Multi-inquilino por `rede_id`**: isolamento lógico em todas as tabelas; o primeiro segmento da URL identifica o cliente: `/{rede}/{modulo}`.
 - **Autenticação**: Google OAuth 2.0 via Google Identity Services + sessão JWT própria emitida pelo FastAPI.
-- **Migrações**: Alembic com `upgrade head` automático no startup. Migration inicial `c0ffee0001ab` cria o schema completo.
+- **Migrações e Schema Relacional**: Alembic com `upgrade head` automático no startup. O banco opera 100% estruturado e relacional (79 tabelas SQL tipadas), tendo migrado completamente as antigas coleções JSONB (`colecoes_documentos` removida).
 
 ---
 
@@ -148,25 +148,26 @@ global/
 │   │   ├── events.py               # Dispatcher de lifecycle hooks
 │   │   └── security.py             # JWT, hashing, injeção de rede_id
 │   ├── db/migrations/
-│   │   └── versions/
-│   │       └── c0ffee0001ab_initial_schema.py   # Schema completo (35 tabelas + 9 views)
-│   ├── models/                     # SQLAlchemy por domínio
-│   │   ├── arquivo.py, base.py, casa.py, cooperacao.py
-│   │   ├── curriculo.py, governanca.py, impacto.py
-│   │   ├── indicadores.py, mobilidade.py, orcamento.py
-│   │   └── producao.py, rede.py, relatorios.py, usuario.py
-│   ├── schemas/                    # Pydantic v2 — DTOs e validação de coleções legadas
-│   ├── services/                   # Regras de negócio por domínio
+│   │   └── versions/               # Migrações Alembic (initial_schema + ondas relacionais 1-5)
+│   ├── models/                     # SQLAlchemy 2.0 por domínio (79 tabelas relacionais)
+│   │   ├── acesso.py, arquivo.py, auditoria.py, base.py, casa.py, cooperacao.py
+│   │   ├── curriculo.py, governanca.py, impacto.py, indicadores.py, mobilidade.py
+│   │   ├── onda0_entidades.py, orcamento.py, plataforma.py, producao.py
+│   │   └── rede.py, relatorios.py, usuario.py
+│   ├── schemas/                    # Pydantic v2 — DTOs e validação de payloads
+│   ├── services/                   # Regras de negócio e repositórios por domínio
+│   │   ├── membros_repo.py, pedidos_repo.py
 │   │   └── hooks/                  # Event hooks pós-escrita (pedido, membro, despesa, producao, etc.)
 │   ├── routers/                    # APIRouters por domínio
-│   │   └── auth, governanca, cooperacao, curriculo, casa,
-│   │       mobilidade, producoes, impacto, indicadores,
-│   │       orcamento, relatorios, membros, redes, uploads, ...
+│   │   ├── auth, governanca, cooperacao, curriculo, casa,
+│   │   ├── mobilidade, producoes, impacto, indicadores,
+│   │   ├── orcamento, relatorios, membros, redes, uploads, lgpd, ...
+│   │   └── colecoes_relacionais.py # Adaptador REST relacional para retrocompatibilidade do frontend
 │   └── tasks/                      # Background jobs (APScheduler)
 │       ├── scheduler.py
 │       ├── cron/                   # Jobs diários: prazos, contratos, bolsas, resumos
-│       ├── coletores/              # OpenAlex, ORCID, PTAX, ROR, Sucupira
-│       ├── lib/                    # contexto_db, coletor, web, receitas
+│       ├── coletores/              # OpenAlex, ORCID, PTAX, ROR, Sucupira, DOU
+│       ├── lib/                    # adaptadores (coletores → tabelas), contexto_db, coletor, web, receitas
 │       └── monitoring/             # monitoramento_prazos.py
 │
 ├── docs/specs/                     # Especificações técnicas e normativas

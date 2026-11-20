@@ -1,17 +1,24 @@
-# Que dado vai em cada coleção
+# Dicionário de Dados e Esquema Relacional
 
-Referência de conteúdo das coleções do Qaleph Global (CAPES-Global.edu), em
+Referência de conteúdo das entidades e dados do Qaleph Global (CAPES-Global.edu), em
 `https://global.qaleph.com`.
 
-**Layout multi-rede.** Os dados semi-estruturados moram na tabela
-`colecoes_documentos` do PostgreSQL com `rede_id` obrigatório — uma partição
-lógica por cliente. Ao longo deste documento, `beneficiarios` significa a
-coleção `beneficiarios` filtrada pelo `rede_id` corrente, com `{rede}` valendo
+**Layout multi-rede relacional.** Todas as entidades moram em tabelas PostgreSQL nativas
+(79 tabelas relacionais) com `rede_id` obrigatório — partição lógica estrita por cliente.
+Ao longo deste documento, entidades como `beneficiarios`, `pedidos` ou `membros_rede`
+referem-se às tabelas relacionais filtradas pelo `rede_id` corrente, com `{rede}` valendo
 o primeiro segmento do endereço (`global.qaleph.com/{rede}/{módulo}`); nenhuma
 rede é especial, e o documento não fixa nenhuma. Quem resolve o `rede_id` é
 `public/assets/js/db.js` no frontend (via token JWT) e `app/core/security.py`
 no backend (injetado em cada request); nenhum módulo monta o filtro
 diretamente. Ver [MULTI-REDE.md](MULTI-REDE.md) para a justificativa arquitetural.
+
+> **Evolução Arquitetural:** O antigo repositório genérico semi-estruturado `colecoes_documentos` (JSONB)
+> foi completamente descontinuado e removido (migration `2d3ae1f2a3b4`). Todas as entidades foram
+> promovidas a modelos SQLAlchemy e tabelas SQL com colunas estritamente tipadas, chaves primárias UUID,
+> integridade referencial via chaves estrangeiras (`CASCADE`/`RESTRICT`), índices B-Tree e restrições de validação (`CheckConstraint`).
+> A retrocompatibilidade com endpoints frontend que acessam `/api/{rede}/{colecao}` é assegurada de forma transparente
+> pelo roteador relacional `app/routers/colecoes_relacionais.py`.
 
 **Contagem.** 48 verbetes, 816 campos: 42 coleções semi-estruturadas em
 `colecoes_documentos` e 6 entidades relacionais próprias (`redes`, `usuarios`,
@@ -46,16 +53,11 @@ por `app/tasks/lib/coletor.py` e `app/tasks/cron/diario.py`). São operação da
 automação, não dado do programa: nenhuma tela as lê diretamente via coleções
 genéricas.
 
-**Validação Pydantic v2 na API (`app/routers/legacy_genericos.py`):** Todas as
-operações em `/api/{rede}/{colecao}` validam o nome da coleção contra
-`COLECOES_VALIDAS` (50 coleções, incluindo `instituicoes`) ou existência prévia
-em `colecoes_documentos` (retornando `404` se inexistente). Antes de persistir,
-`_validar_documento_colecao` aplica schemas Pydantic v2 estritos em 9 coleções:
-`pedidos` (`validar_payload_pedido_bolsa`), `plano_acao_pei` (`PlanoAcaoPeiCreate`),
-`governanca_ies` (`GovernancaIesCreate`), `governanca` (`PlanoGovernancaRedeCreate`),
-`riscos` (`RiscoInstitucionalCreate`), `comunicacao` (`AcaoComunicacaoLegacyCreate`),
-`convenios` (`ConvenioCooperacaoLegacyCreate`), `producao_cientifica`
-(`ProducaoCientificaLegacyCreate`) e `planos` (`PlanoAcaoLegacyCreate`).
+**Mapeamento Relacional e Compatibilidade na API (`app/routers/colecoes_relacionais.py`):** Todas as
+operações em `/api/{rede}/{colecao}` mapeiam diretamente para os modelos SQLAlchemy correspondentes,
+com validação de schemas Pydantic v2 estritos. A persistência é realizada em tabelas SQL dedicadas com tipagem
+estrita (`Date`, `Numeric`, `UUID`, `Integer`, `String`, etc.), convertendo valores de frontend para o tipo SQL
+apropriado e garantindo auditoria de mutação (`auditoria_mutacao`) e integridade referencial.
 
 Convenções:
 
