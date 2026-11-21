@@ -632,7 +632,9 @@
           + '    accept="' + accept + '"'
           + (c.multiplo ? ' multiple' : '')
           + (c.obrigatorio ? ' required' : '') + ' tabindex="-1" aria-hidden="true">'
-          + '  <div class="fc-arquivo-box" onclick="document.getElementById(\'' + idInput + '\').click()" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();document.getElementById(\'' + idInput + '\').click();}" aria-label="Escolher arquivo PDF">'
+          // preventDefault: a caixa fica dentro do <label>; sem ele o rótulo dispara um 2º clique
+          // no input, já sem gesto do usuário ("File chooser dialog can only be shown with a user activation").
+          + '  <div class="fc-arquivo-box" onclick="event.preventDefault();document.getElementById(\'' + idInput + '\').click()" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();document.getElementById(\'' + idInput + '\').click();}" aria-label="Escolher arquivo PDF">'
           + '    <button type="button" class="fc-arquivo-btn" tabindex="-1">'
           + '      <i class="fi fi-rr-upload" aria-hidden="true"></i> Escolher arquivo'
           + '    </button>'
@@ -737,6 +739,12 @@
     return r ? r.textContent.replace(/[*?]/g, '').trim() : (sel.name || '');
   }
 
+  // "Da coordenadora — Anexo VIII": a parte depois do travessão vira sub-rótulo discreto.
+  function rotuloSeg(txt) {
+    const p = String(txt || '').split(' — ');
+    return p.length === 2 ? esc(p[0]) + ' <span class="fc-seg-sub">' + esc(p[1]) + '</span>' : esc(txt);
+  }
+
   function segmentado(sel) {
     sel._fcEnriquecido = 'seg';
     sel.classList.add('fc-nativo-oculto');
@@ -750,7 +758,7 @@
       const ops = Array.from(sel.options).filter(o => o.value !== '');
       wrap.innerHTML = ops.map(o => '<button type="button" role="radio" data-v="' + esc(o.value) + '"'
         + (o.disabled ? ' disabled title="' + esc(o.dataset.motivo || 'Indisponível') + '"' : '')
-        + '>' + esc(o.textContent) + '</button>').join('');
+        + '>' + rotuloSeg(o.textContent) + '</button>').join('');
       sincronizar();
     };
     const sincronizar = () => {
@@ -801,7 +809,7 @@
     const box = document.createElement('div');
     box.className = 'fc-busca';
     box.innerHTML = '<input type="text" class="fc-busca-inp" role="combobox" aria-autocomplete="list" aria-expanded="false"'
-      + ' aria-controls="' + id + '" autocomplete="off" spellcheck="false" placeholder="Buscar por sigla ou nome…"'
+      + ' aria-controls="' + id + '" autocomplete="off" spellcheck="false" placeholder="' + esc(sel.dataset.buscaPlaceholder || 'Buscar por sigla ou nome…') + '"'
       + ' aria-label="' + esc(rotuloDoCampo(sel)) + '">'
       + '<button type="button" class="fc-busca-limpar" aria-label="Limpar escolha" hidden>×</button>'
       + '<ul class="fc-busca-lista" role="listbox" id="' + id + '" hidden></ul>';
@@ -927,7 +935,9 @@
     const tentar = (sel) => {
       if (sel._fcEnriquecido || sel.disabled || sel.dataset.readonly || sel.dataset.semEnriquecer !== undefined) return;
       const n = Array.from(sel.options).filter(o => o.value !== '').length;
-      if (sel.dataset.seg !== undefined && n >= 2) segmentado(sel);
+      // data-busca: sempre busca com sugestões (lista que varia, ex.: PPGs da instituição).
+      if (sel.dataset.busca !== undefined && n >= 1) buscaComSugestoes(sel);
+      else if (sel.dataset.seg !== undefined && n >= 2) segmentado(sel);
       else if (n >= 2 && n <= 4) segmentado(sel);
       else if (n >= 12) buscaComSugestoes(sel);
       if (sel._fcEnriquecido) desviarRotulo(sel);
@@ -1076,6 +1086,11 @@
     return await res.json().catch(() => ({ ok: true }));
   }
 
+  // Erro com texto para quem usa: o rodapé do formulário mostra e.usuario.
+  function erroUsuario(msg) {
+    return Object.assign(new Error(msg), { usuario: msg });
+  }
+
   async function subirArquivos(form, campos, colecao) {
     const daVez = campos.filter(c => c.tipo === 'arquivo');
     if (!daVez.length) return {};
@@ -1095,16 +1110,17 @@
     const saida = {};
     for (const { c, files } of pendentes) {
       const ids = [];
-      const limiteBytes = c.maxBytes || (colecao === 'termos' ? 1 * 1024 * 1024 : ARQ_MAX_BYTES);
+      const limiteBytes = c.maxBytes || (colecao === 'termos' ? 5 * 1024 * 1024 : ARQ_MAX_BYTES);
       const limiteMb = Math.round(limiteBytes / (1024 * 1024));
       for (const f of files) {
         if (f.size > limiteBytes) {
-          throw new Error('"' + f.name + '" passa de ' + limiteMb + ' MB.');
+          const mb = (f.size / (1024 * 1024)).toFixed(1).replace('.', ',');
+          throw erroUsuario('O arquivo tem ' + mb + ' MB; o limite é ' + limiteMb + ' MB.');
         }
         const aceito = (c.accept || 'application/pdf').split(',').map(s => s.trim());
         if (!aceito.some(a => a === '*/*' || (a.endsWith('/*')
             ? f.type.startsWith(a.slice(0, -1)) : f.type === a))) {
-          throw new Error('"' + f.name + '" não é do tipo aceito.');
+          throw erroUsuario('"' + f.name + '" não é do tipo aceito.');
         }
         const formData = new FormData();
         formData.append('file', f);
@@ -1117,7 +1133,7 @@
         });
         if (!res.ok) {
           const erroJson = await res.json().catch(() => ({}));
-          throw new Error(erroJson.detail || 'Falha ao enviar arquivo.');
+          throw erroUsuario(typeof erroJson.detail === 'string' ? erroJson.detail : 'Falha ao enviar o arquivo.');
         }
         const data = await res.json();
         ids.push(data.id);
@@ -2636,6 +2652,8 @@
     resolverEndpointRelacional,
     derivarGeografiaDePaisesRegiao,
     enriquecerControles,
+    // Para telas fora do modal pequeno (ex.: folha A4 do PEI) usarem o mesmo controle.
+    segmentado: (sel) => { if (sel && !sel._fcEnriquecido) { segmentado(sel); desviarRotulo(sel); } },
   };
   window.CGT_MASCARA_DATA = ligarMascarasData;
 })();

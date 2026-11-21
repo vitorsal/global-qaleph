@@ -150,6 +150,8 @@ class ReuniaoPayload(_ColecaoBase):
     titulo: str | None = None
     instancia: str | None = None
     data: date | None = None
+    # Sem este campo o schema (extra="ignore") descartava a data de envio em silêncio.
+    data_envio_capes: date | None = None
     pauta: str | None = None
     deliberacoes: str | None = None
     participantes: list[Any] | dict[str, Any] | None = None
@@ -157,6 +159,12 @@ class ReuniaoPayload(_ColecaoBase):
     tema_id: str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def validar_envio_apos_reuniao(self):
+        if self.data and self.data_envio_capes and self.data_envio_capes < self.data:
+            raise ValueError("A data de envio à CAPES não pode ser anterior à data da reunião.")
+        return self
 
 
 class RiscoPayload(_ColecaoBase):

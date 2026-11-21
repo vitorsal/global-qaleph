@@ -226,7 +226,8 @@
             campos: [
               'ies', 'ano',
               'unidade_ri', 'centro_linguistico', 'sem_recursos', 'recursos',
-              'unidade_ri_arquivo', 'centro_linguistico_arquivo', 'recursos_arquivo',
+              // ..._arquivo_id: o nome que a API conhece (sem o "_id" o PDF era descartado).
+              'unidade_ri_arquivo_id', 'centro_linguistico_arquivo_id', 'recursos_arquivo_id',
               'recursos_descricao',
               'ppgs_nota_5', 'ppgs_nota_6', 'ppgs_nota_7',
               'observacoes'
@@ -243,9 +244,8 @@
                 dica: 'Instituição participante da rede',
               },
               ano: {
-                tipo: 'numero',
-                min: 2000,
-                step: 1,
+                tipo: 'select',
+                opcoes: [2025, 2026, 2027, 2028, 2029].map(a => ({ valor: String(a), label: String(a) })),
                 label: 'Ano de referência',
                 span: 3,
                 colSpan: 6,
@@ -257,8 +257,10 @@
                 span: 3,
                 colSpan: 6,
                 label: 'Unidade de RI no organograma da IES',
+                // Mesmos estados que o painel de Governança lê (governanca-dashboard.js).
                 opcoes: [
                   { valor: 'sim', label: 'Sim' },
+                  { valor: 'em_inclusao', label: 'Em inclusão' },
                   { valor: 'nao', label: 'Não' },
                 ],
               },
@@ -268,7 +270,8 @@
                 span: 3,
                 colSpan: 6,
                 opcoes: [
-                  { valor: 'sim', label: 'Sim' },
+                  { valor: 'sim', label: 'Próprio' },
+                  { valor: 'parceria_externa', label: 'Parceria externa' },
                   { valor: 'nao', label: 'Não' },
                 ],
               },
@@ -299,7 +302,7 @@
                   { valor: 'boas_vindas', label: 'Materiais de boas-vindas e instrucionais para estrangeiros' },
                 ],
               },
-              unidade_ri_arquivo: {
+              unidade_ri_arquivo_id: {
                 secao: 'Documentação comprobatória e perfil de PPGs',
                 tipo: 'arquivo',
                 label: 'PDF do organograma ou ato de criação da unidade',
@@ -307,14 +310,14 @@
                 colSpan: 4,
                 dicaArquivo: 'PDF, até 10 MB',
               },
-              centro_linguistico_arquivo: {
+              centro_linguistico_arquivo_id: {
                 tipo: 'arquivo',
                 label: 'PDF do ato de criação / termo do centro linguístico',
                 span: 2,
                 colSpan: 4,
                 dicaArquivo: 'PDF, até 10 MB',
               },
-              recursos_arquivo: {
+              recursos_arquivo_id: {
                 tipo: 'arquivo',
                 label: 'PDF comprobatório dos recursos / regulamento',
                 span: 2,

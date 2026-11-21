@@ -4,6 +4,7 @@
   const FUNCOES_REDE = [
     {
       id: 'comite_gestor_prpg',
+      curto: 'Comitê Gestor · Pró-reitoria', // rótulo em frase do formulário
       label: 'Comitê Gestor — Pró-Reitor(a)',
       badge: 'Comitê Gestor PRPG',
       badgeClass: 'mb-funcao-badge--prpg',
@@ -12,6 +13,7 @@
     },
     {
       id: 'comite_gestor_ri',
+      curto: 'Comitê Gestor · Relações internacionais', // rótulo em frase do formulário
       label: 'Comitê Gestor — Responsável RI',
       badge: 'Comitê Gestor RI',
       badgeClass: 'mb-funcao-badge--ri',
@@ -20,6 +22,7 @@
     },
     {
       id: 'comite_administrativo',
+      curto: 'Comitê Administrativo', // rótulo em frase do formulário
       label: 'Comitê Administrativo',
       badge: 'Comitê Administrativo',
       badgeClass: 'mb-funcao-badge--adm',
@@ -28,6 +31,7 @@
     },
     {
       id: 'coord_tema',
+      curto: 'Coordenação de tema', // rótulo em frase do formulário
       label: 'Coordenador(a) de Tema',
       badge: 'Coordenador de Tema',
       badgeClass: 'mb-funcao-badge--tema',
@@ -37,6 +41,7 @@
     },
     {
       id: 'representante_ppg',
+      curto: 'Representante de PPG', // rótulo em frase do formulário
       label: 'Representante de PPG',
       badge: 'Representante de PPG',
       badgeClass: 'mb-funcao-badge--ppg',
@@ -157,7 +162,7 @@
 
   function campoIesHTML(iesFixa, ies) {
     if (iesFixa) {
-      return '<label>IES de origem<span class="mb-req">*</span>'
+      return '<label><span class="fc-rot">Instituição</span>'
         + '<input type="text" name="ies_origem" required value="' + esc(iesFixa) + '"'
         + ' readonly title="Você cadastra na sua instituição">'
         + '</label>';
@@ -168,90 +173,96 @@
         + 'Cadastre as IES da Rede na Aba 1 antes de vincular membros.'
         + '</div>';
     }
-    return '<label>IES de origem<span class="mb-req">*</span>'
+    return '<label><span class="fc-rot">Instituição</span>'
       + '<select name="ies_origem" required>'
-      + '<option value="">Selecione a IES…</option>'
+      + '<option value="">Selecione a instituição…</option>'
       + ies.map(i => '<option value="' + esc(i.sigla) + '">' + esc(i.sigla)
         + (i.nome ? ' — ' + esc(i.nome) : '') + '</option>').join('')
       + '</select>'
       + '</label>';
   }
 
+  // Rótulos em .fc-rot: o formulário segue o padrão do modal pequeno
+  // (enriquecerControles + CSS de form.fc-modal-padrao), inclusive o "opcional" automático.
   function formularioHTML(temas, projetos, iesFixa, ies) {
+    const ts = (temas || []).map(t => (typeof t === 'string' ? { nome: t } : t)).filter(t => t && t.nome);
     return ''
       + '<form class="mb-form" id="mb-form">'
       + '<input type="hidden" name="modo_edicao" value="">'
       + '<input type="hidden" name="uid_edicao" value="">'
       + '<div class="mb-linha">'
-        + '<label>E-mail institucional<span class="mb-req">*</span>'
-          + '<input type="email" name="email" required placeholder="pessoa@instituicao.br">'
+        + '<label><span class="fc-rot">E-mail institucional</span>'
+          + '<input type="email" name="email" required placeholder="pessoa@instituicao.br" autocomplete="off">'
+          + '<span class="mb-erro-campo" id="mb-email-erro" role="alert" hidden></span>'
         + '</label>'
         + campoIesHTML(iesFixa, ies)
       + '</div>'
       + '<div class="mb-linha">'
-        + '<label>Função na Rede<span class="mb-req">*</span>'
+        + '<label><span class="fc-rot">Função na rede</span>'
           + '<select name="funcao_rede" id="mb-funcao-rede" required>'
-            + '<option value="">Escolha a função…</option>'
-            + FUNCOES_REDE.map(f => '<option value="' + f.id + '">' + esc(f.label) + '</option>').join('')
+            + '<option value="">Selecione a função…</option>'
+            + FUNCOES_REDE.map(f => '<option value="' + f.id + '">' + esc(f.curto || f.label) + '</option>').join('')
           + '</select>'
-        + '</label>'
-        + '<label class="mb-somente-edicao" hidden>Nome completo'
-          + '<input type="text" name="nome" placeholder="Completado pelo membro em Meus dados">'
-        + '</label>'
-      + '</div>'
-      + '<div class="mb-linha mb-somente-edicao" hidden>'
-        + '<label>Cargo na IES de origem'
-          + '<input type="text" name="cargo" placeholder="Ex.: Pró-Reitor de Pós-Graduação, Diretor de RI">'
-        + '</label>'
-        + '<label>Data de início da vigência'
-          + '<input type="date" name="data_inicio" value="' + dataHojeISO() + '">'
         + '</label>'
       + '</div>'
       + '<div class="mb-linha" id="mb-escopo-tema" hidden>'
-        + (temas.length
-          ? '<label>Tema estratégico<span class="mb-req">*</span>'
-              + '<select name="tema_id">'
+        + (ts.length
+          // Nomes longos: lista comum, não segmentado (data-sem-enriquecer).
+          ? '<label><span class="fc-rot">Tema</span>'
+              + '<select name="tema_id" data-sem-enriquecer>'
                 + '<option value="">Selecione o tema…</option>'
-                + temas.map(t => '<option value="' + esc(t) + '">' + esc(t) + '</option>').join('')
+                + ts.map(t => '<option value="' + esc(t.nome) + '" data-coord="' + esc(t.coordenador || '') + '">'
+                  + esc(t.nome) + '</option>').join('')
               + '</select>'
+              + '<small class="fc-ajuda" id="mb-tema-coord" hidden></small>'
             + '</label>'
           : '<div class="mb-vazio-dep">'
               + '<strong>Nenhum tema cadastrado ainda.</strong> '
               + 'Cadastre os temas na Aba 1 ou no <a href="../plano-acao/">Plano de Ação</a>.'
             + '</div>')
       + '</div>'
-      + '<div class="mb-linha mb-somente-edicao" id="mb-escopo-ppg" hidden>'
-        + '<label>PPG vinculado'
-          + '<input type="text" name="ppg" placeholder="Ex.: PPG em Ciências Ambientais">'
+      // PPG no cadastro e na edição: busca nos PPGs da instituição vinculados à rede.
+      + '<div class="mb-linha" id="mb-escopo-ppg" hidden>'
+        + '<label><span class="fc-rot">PPG</span>'
+          + '<select name="ppg" id="mb-ppg" data-busca data-busca-placeholder="Buscar PPG pelo nome…">'
+            + '<option value="">Selecione o PPG…</option>'
+          + '</select>'
+          + '<small class="fc-ajuda" id="mb-ppg-dica"></small>'
         + '</label>'
       + '</div>'
-      + '<div class="mb-linha mb-somente-edicao" hidden>'
-        + '<label>Currículo Lattes (URL)'
-          + '<input type="url" name="lattes" placeholder="https://lattes.cnpq.br/...">'
+      // Edição: documento de designação (não existe em Meus dados). O arquivo
+      // aparece quando se escolhe o tipo; "Enviar depois" mantém o prazo.
+      + '<div class="mb-doc mb-somente-edicao" id="mb-doc" hidden>'
+        + '<label><span class="fc-rot">Documento de designação</span>'
+          + '<select name="documento_tipo" data-sem-enriquecer>'
+            + '<option value="">Enviar depois</option>'
+            + TIPOS_DOC.map(t => '<option value="' + t.id + '">' + esc(t.label) + '</option>').join('')
+          + '</select>'
+          + '<small class="fc-ajuda" id="mb-doc-situacao" hidden></small>'
         + '</label>'
-        + '<label>ORCID'
-          + '<input type="text" name="orcid" placeholder="0000-0000-0000-0000">'
+        + '<label id="mb-doc-arquivo" hidden><span class="fc-rot">Arquivo</span>'
+          + '<div class="fc-arquivo-wrap">'
+            + '<input type="file" name="documento_arquivo" class="fc-arquivo fc-arquivo-nativo"'
+              + ' accept="application/pdf,image/*" tabindex="-1" aria-hidden="true">'
+            + '<div class="fc-arquivo-box" role="button" tabindex="0" aria-label="Escolher arquivo do documento">'
+              + '<button type="button" class="fc-arquivo-btn" tabindex="-1">'
+                + '<i class="fi fi-rr-upload" aria-hidden="true"></i> Escolher arquivo</button>'
+              + '<span class="fc-arquivo-nome">Nenhum arquivo selecionado</span>'
+            + '</div>'
+            + '<small class="fc-dica-campo">PDF ou imagem, até 10 MB.</small>'
+          + '</div>'
         + '</label>'
       + '</div>'
-      + '<fieldset class="mb-doc mb-somente-edicao" id="mb-doc" hidden>'
-        + '<legend>Documento comprobatório</legend>'
-        + '<div class="mb-linha">'
-          + '<label>Tipo'
-            + '<select name="documento_tipo">'
-              + '<option value="">Enviar depois</option>'
-              + TIPOS_DOC.map(t => '<option value="' + t.id + '">' + esc(t.label) + '</option>').join('')
-            + '</select>'
-          + '</label>'
-          + '<label>Arquivo'
-            + '<input type="file" name="documento_arquivo" class="mb-arquivo" accept="application/pdf,image/*">'
-            + '<small class="mb-dica">PDF ou imagem, até 10 MB.</small>'
-          + '</label>'
-        + '</div>'
-      + '</fieldset>'
-      + '<div class="mb-modal-foot">'
-        + '<button type="button" class="tb-btn tb-btn-sec" id="mb-btn-cancelar-modal">Cancelar</button>'
-        + '<button type="submit" class="tb-btn tb-btn-primario" id="mb-btn-submit-modal">Cadastrar e enviar convite</button>'
+      // Mesma regra do backend (membros_service): Comitê Gestor, Administrativo e
+      // coordenação de tema sem documento ganham prazo de 3 dias.
+      + '<div class="mb-aviso" id="mb-aviso-doc" hidden>'
+        + '<p><strong>Documento de designação em até 3 dias.</strong> '
+        + 'Ata, portaria ou ofício: anexe depois, em “Editar vínculo”.</p>'
+      + '</div>'
+      + '<div class="mb-acoes fc-rodape">'
         + '<span class="mb-status" id="mb-status" role="status" aria-live="polite"></span>'
+        + '<button type="button" class="mb-btn mb-btn-secundario" id="mb-btn-cancelar-modal">Cancelar</button>'
+        + '<button type="submit" class="mb-btn mb-btn-primario" id="mb-btn-submit-modal">Cadastrar e enviar convite</button>'
       + '</div>'
       + '</form>';
   }
@@ -549,7 +560,7 @@
     }
 
     function abrirDialog(dlg) {
-      if (!dlg) return;
+      if (!dlg || dlg.open) return;
       if (typeof dlg.showModal === 'function') dlg.showModal();
       else dlg.setAttribute('open', '');
     }
@@ -566,9 +577,128 @@
         el.hidden = !modoEdicao;
       });
 
-      if (escTema) escTema.hidden = !(f && f.exigeTema);
-      if (escPpg) escPpg.hidden = !(modoEdicao && f && f.exigePpg);
+      const comTema = !!(f && f.exigeTema);
+      const comPpg = !!(f && f.exigePpg);
+      if (escTema) escTema.hidden = !comTema;
+      if (form.elements.tema_id) form.elements.tema_id.required = comTema;
+      if (escPpg) escPpg.hidden = !comPpg;
+      if (form.elements.ppg) form.elements.ppg.required = comPpg;
       if (docField) docField.hidden = !(modoEdicao && f && f.doc);
+      const avisoDoc = host.querySelector('#mb-aviso-doc');
+      if (avisoDoc) avisoDoc.hidden = !(!modoEdicao && f && f.doc);
+      // Cadastro e edição no padrão do modal pequeno (uma coluna).
+      if (modal) modal.classList.add('mb-modal--uma-coluna');
+      atualizarBotao();
+    }
+
+    // PPGs da instituição escolhida (vinculados aos temas da rede); o valor atual
+    // entra na lista mesmo se não estiver vinculado (registros antigos).
+    function preencherPpgs(valorAtual) {
+      const sel = form && form.elements.ppg;
+      if (!sel) return;
+      const ies = form.elements.ies_origem ? form.elements.ies_origem.value.trim() : '';
+      const vistos = new Set();
+      let html = '<option value="">Selecione o PPG…</option>';
+      (ctx.ppgs || []).filter(p => p.ies === ies && p.nome).forEach(p => {
+        if (vistos.has(p.nome)) return;
+        vistos.add(p.nome);
+        html += '<option value="' + esc(p.nome) + '">' + esc(p.nome)
+          + (p.tema ? ' — ' + esc(p.tema) : '') + '</option>';
+      });
+      const qtd = vistos.size;
+      if (valorAtual && !vistos.has(valorAtual)) {
+        html += '<option value="' + esc(valorAtual) + '">' + esc(valorAtual) + '</option>';
+      }
+      sel.innerHTML = html;
+      sel.value = valorAtual || '';
+      const dica = host.querySelector('#mb-ppg-dica');
+      if (dica) {
+        dica.textContent = !ies ? 'Escolha a instituição primeiro.'
+          : (qtd ? 'PPGs da ' + ies + ' vinculados à rede.'
+            : 'Nenhum PPG da ' + ies + ' vinculado à rede. Vincule em Instituições e temas.');
+      }
+    }
+
+    function mostrarCoordTema() {
+      const dica = host.querySelector('#mb-tema-coord');
+      const sel = form && form.elements.tema_id;
+      if (!dica || !sel) return;
+      const o = sel.selectedOptions[0];
+      const coord = o && o.value ? (o.dataset.coord || '') : '';
+      dica.textContent = coord ? 'No tema consta como coordenador: ' + coord + '.' : '';
+      dica.hidden = !coord;
+    }
+
+    function membroAtivoPorEmail(email) {
+      const e = String(email || '').trim().toLowerCase();
+      if (!e) return null;
+      return (ctx.membros || []).find(m => String(m.email || '').toLowerCase() === e && m.ativo !== false) || null;
+    }
+
+    // E-mail que já é membro ativo: avisa no campo, com atalho para a edição
+    // (a API recusaria só no envio, com mensagem técnica).
+    function checarEmail() {
+      const erro = host.querySelector('#mb-email-erro');
+      if (!form || !erro) return;
+      const modoEdicao = form.elements.modo_edicao.value === 'editar';
+      const m = modoEdicao ? null : membroAtivoPorEmail(form.elements.email.value);
+      form.elements.email.classList.toggle('mb-invalido', !!m);
+      if (!m) { erro.hidden = true; erro.textContent = ''; return; }
+      const f = funcaoDe(resolverFuncaoId(m));
+      erro.innerHTML = 'Já é membro ativo: ' + esc(f ? (f.curto || f.label) : (m.papel || ''))
+        + (m.ies_origem ? ' · ' + esc(m.ies_origem) : '') + '. '
+        + '<button type="button" class="mb-link" data-editar-dup>Editar vínculo</button>';
+      erro.hidden = false;
+      erro.querySelector('[data-editar-dup]').addEventListener('click', () => abrirEdicao(m));
+    }
+
+    // Cadastro: botão principal cinza até o formulário estar válido.
+    function atualizarBotao() {
+      const btn = host.querySelector('#mb-btn-submit-modal');
+      if (!form || !btn) return;
+      const modoEdicao = form.elements.modo_edicao.value === 'editar';
+      const f = funcaoDe(form.elements.funcao_rede.value);
+      const email = form.elements.email;
+      const tipoDoc = form.elements.documento_tipo;
+      const arqDoc = form.elements.documento_arquivo;
+      const docOk = !(modoEdicao && f && f.doc && tipoDoc && tipoDoc.value)
+        || !!(arqDoc && arqDoc.files && arqDoc.files.length);
+      const ok = !!(email.value.trim() && email.checkValidity()
+        && form.elements.ies_origem && form.elements.ies_origem.value.trim()
+        && f
+        && (!f.exigeTema || (form.elements.tema_id && form.elements.tema_id.value))
+        && (!f.exigePpg || (form.elements.ppg && form.elements.ppg.value))
+        && (modoEdicao || !membroAtivoPorEmail(email.value))
+        && docOk);
+      btn.disabled = !ok;
+    }
+
+    function temDocumento(v) {
+      if (!v) return false;
+      if (Array.isArray(v)) return v.length > 0;
+      if (typeof v === 'object') return Object.keys(v).length > 0;
+      return !!String(v).trim();
+    }
+
+    // Documento de designação: volta a "Enviar depois" e diz a situação do membro.
+    function resetarDoc(m) {
+      const lbl = host.querySelector('#mb-doc-arquivo');
+      const arq = form.elements.documento_arquivo;
+      if (lbl) lbl.hidden = true;
+      if (arq) { arq.value = ''; arq.required = false; }
+      const nome = lbl && lbl.querySelector('.fc-arquivo-nome');
+      if (nome) nome.textContent = 'Nenhum arquivo selecionado';
+      const sit = host.querySelector('#mb-doc-situacao');
+      if (!sit) return;
+      let txt = '';
+      if (m && temDocumento(m.documento)) {
+        txt = 'Documento já enviado. Escolha um tipo só para substituir.';
+      } else if (m && m.documento_prazo) {
+        const d = String(m.documento_prazo).slice(0, 10).split('-');
+        txt = 'Prazo para envio: até ' + (d.length === 3 ? d[2] + '/' + d[1] + '/' + d[0] : m.documento_prazo) + '.';
+      }
+      sit.textContent = txt;
+      sit.hidden = !txt;
     }
 
     function abrirNovo() {
@@ -577,15 +707,18 @@
       form.elements.modo_edicao.value = '';
       form.elements.uid_edicao.value = '';
       form.elements.email.readOnly = false;
-      form.elements.data_inicio.value = dataHojeISO();
+      resetarDoc(null);
       const tit = host.querySelector('#mb-modal-titulo');
       const subt = host.querySelector('#mb-modal-subt');
       const btnSub = host.querySelector('#mb-btn-submit-modal');
       const st = host.querySelector('#mb-status');
       if (tit) tit.textContent = 'Cadastrar membro';
-      if (subt) subt.textContent = 'Incluir integrante do Comitê Gestor, Administrativo ou coordenações';
+      if (subt) subt.textContent = 'A pessoa recebe um convite por e-mail e completa os próprios dados.';
       if (btnSub) btnSub.textContent = 'Cadastrar e enviar convite';
       if (st) { st.textContent = ''; st.className = 'mb-status'; }
+      preencherPpgs('');
+      mostrarCoordTema();
+      checarEmail();
       ajustarEscopos();
       abrirDialog(modal);
       const primeiro = modal.querySelector('input:not([type="hidden"]):not([readonly]), select');
@@ -599,25 +732,23 @@
       form.elements.uid_edicao.value = m.id || m.email || '';
       form.elements.email.value = m.email || '';
       form.elements.email.readOnly = true;
-      form.elements.nome.value = temNomePreenchido(m) ? m.nome : '';
       if (form.elements.ies_origem) {
         form.elements.ies_origem.value = m.ies_origem || m.ies || '';
       }
       const fId = resolverFuncaoId(m);
       form.elements.funcao_rede.value = funcaoDe(fId) ? fId : (m.papel === 'comite_gestor' ? 'comite_gestor_prpg' : '');
-      form.elements.cargo.value = achatar(m.cargo) || '';
-      form.elements.lattes.value = m.lattes || '';
-      if (form.elements.orcid) form.elements.orcid.value = m.orcid || '';
-      form.elements.data_inicio.value = (m.data_inicio || (m.cadastrado_em ? m.cadastrado_em.slice(0, 10) : '')) || '';
       if (form.elements.tema_id) form.elements.tema_id.value = m.tema_id || '';
-      if (form.elements.ppg) form.elements.ppg.value = m.ppg || '';
+      preencherPpgs(m.ppg || '');
+      mostrarCoordTema();
+      checarEmail();
+      resetarDoc(m);
 
       const tit = host.querySelector('#mb-modal-titulo');
       const subt = host.querySelector('#mb-modal-subt');
       const btnSub = host.querySelector('#mb-btn-submit-modal');
       const st = host.querySelector('#mb-status');
       if (tit) tit.textContent = 'Editar vínculo';
-      if (subt) subt.textContent = 'Atualizar função, cargo, vínculo ou dados do membro na rede';
+      if (subt) subt.textContent = 'Nome, CPF, cargo e currículo a pessoa completa em Meus dados.';
       if (btnSub) btnSub.textContent = 'Salvar alterações';
       if (st) { st.textContent = ''; st.className = 'mb-status'; }
       ajustarEscopos();
@@ -646,6 +777,9 @@
     [modal, modalEncerrar].forEach(dlg => {
       if (!dlg) return;
       dlg.addEventListener('click', (ev) => {
+        // Só o fundo (alvo = o próprio <dialog>) fecha: o input.click() do campo de arquivo
+        // gera um clique sintético em (0,0), que pela posição pareceria "fora".
+        if (ev.target !== dlg) return;
         const rect = dlg.getBoundingClientRect();
         const inside = rect.top <= ev.clientY && ev.clientY <= rect.top + rect.height
           && rect.left <= ev.clientX && ev.clientX <= rect.left + rect.width;
@@ -654,7 +788,39 @@
     });
 
     if (form) {
+      // Padrão do modal pequeno: segmentado/busca, dica por extenso, foco no 1º campo.
+      if (window.CGT_FORM && window.CGT_FORM.enriquecerControles) window.CGT_FORM.enriquecerControles(form);
       form.elements.funcao_rede.addEventListener('change', ajustarEscopos);
+      if (form.elements.ies_origem && form.elements.ies_origem.tagName === 'SELECT') {
+        form.elements.ies_origem.addEventListener('change', () => preencherPpgs(''));
+      }
+      if (form.elements.tema_id) form.elements.tema_id.addEventListener('change', mostrarCoordTema);
+      form.elements.email.addEventListener('input', checarEmail);
+      form.elements.email.addEventListener('blur', checarEmail);
+      form.addEventListener('input', atualizarBotao);
+      form.addEventListener('change', atualizarBotao);
+      const docTipo = form.elements.documento_tipo;
+      const docArq = form.elements.documento_arquivo;
+      const lblArq = host.querySelector('#mb-doc-arquivo');
+      if (docTipo && docArq && lblArq) {
+        docTipo.addEventListener('change', () => {
+          lblArq.hidden = !docTipo.value;
+          docArq.required = !!docTipo.value;
+        });
+        const box = lblArq.querySelector('.fc-arquivo-box');
+        const nomeArq = lblArq.querySelector('.fc-arquivo-nome');
+        // preventDefault: o <label> repassaria um 2º clique ao input (sem gesto do usuário).
+        const abrirSeletor = (ev) => { ev.preventDefault(); docArq.click(); };
+        box.addEventListener('click', abrirSeletor);
+        box.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') abrirSeletor(ev); });
+        docArq.addEventListener('change', () => {
+          const a = docArq.files && docArq.files[0];
+          nomeArq.textContent = a
+            ? a.name + ' (' + (a.size / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB)'
+            : 'Nenhum arquivo selecionado';
+        });
+      }
+      preencherPpgs('');
       ajustarEscopos();
 
       form.addEventListener('submit', async (ev) => {
@@ -683,11 +849,6 @@
         };
         if (modoEdicao) {
           dados.uid = form.elements.uid_edicao.value;
-          dados.nome = form.elements.nome.value.trim() || null;
-          dados.cargo = form.elements.cargo.value.trim() || null;
-          dados.lattes = form.elements.lattes.value.trim() || null;
-          dados.orcid = form.elements.orcid ? (form.elements.orcid.value.trim() || null) : null;
-          dados.data_inicio = form.elements.data_inicio.value || null;
         }
         if (f.exigeTema) {
           if (!form.elements.tema_id || !form.elements.tema_id.value) {
@@ -697,7 +858,12 @@
           }
           dados.tema_id = form.elements.tema_id.value;
         }
-        if (modoEdicao && f.exigePpg && form.elements.ppg) {
+        if (f.exigePpg && form.elements.ppg) {
+          if (!form.elements.ppg.value) {
+            status.textContent = 'Selecione o PPG.';
+            status.className = 'mb-status mb-erro';
+            return;
+          }
           dados.ppg = form.elements.ppg.value.trim() || null;
         }
         if (modoEdicao && f.doc) {
@@ -971,7 +1137,7 @@
           + '<div class="mb-modal-header">'
             + '<div>'
               + '<h3 id="mb-modal-titulo">Cadastrar membro</h3>'
-              + '<span class="mb-modal-subt" id="mb-modal-subt">Incluir integrante do Comitê Gestor, Administrativo ou coordenações</span>'
+              + '<span class="mb-modal-subt" id="mb-modal-subt">A pessoa recebe um convite por e-mail e completa os próprios dados.</span>'
             + '</div>'
             + '<button type="button" class="mb-modal-fechar" id="mb-btn-fechar-modal" aria-label="Fechar modal">'
               + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'

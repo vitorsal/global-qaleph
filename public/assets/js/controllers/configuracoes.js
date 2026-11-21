@@ -196,16 +196,21 @@
             colecao: 'termos', titulo: 'Termo de outorga',
             singular: 'termo', rotulo: 'tipo',
 
-            campos: ['tipo', 'parte_id', 'data_assinatura', 'arquivo'],
-            obrigatorios: ['tipo', 'data_assinatura', 'arquivo'],
-            labels: { parte_id: 'IES associada' },
+            // arquivo_id: é a coluna do termo (a API descarta "arquivo" em silêncio).
+            campos: ['tipo', 'parte_id', 'data_assinatura', 'arquivo_id'],
+            obrigatorios: ['tipo', 'data_assinatura', 'arquivo_id'],
+            labels: {
+                tipo: 'Termo', parte_id: 'Instituição associada',
+                data_assinatura: 'Data de assinatura', arquivo_id: 'PDF assinado',
+            },
 
+            // "Rótulo — Anexo": o segmentado mostra o anexo como sub-rótulo.
             tipos: {
                 tipo: [
                     { valor: 'adesao_coordenadora',
-                      label: 'Adesão da coordenadora — Anexo VIII' },
+                      label: 'Da coordenadora — Anexo VIII' },
                     { valor: 'adesao_associada',
-                      label: 'Adesão da associada — Anexo IX' },
+                      label: 'De associada — Anexo IX' },
                 ],
             },
 
@@ -220,15 +225,13 @@
             obrigatorios: ['data', 'arquivo_id'],
             labels: {
                 data: 'Data da reunião',
-                data_envio_capes: 'Data de envio à CAPES',
-                pauta: 'Pauta / Resumo das deliberações',
+                data_envio_capes: 'Envio à CAPES',
+                pauta: 'Pauta e deliberações',
                 arquivo_id: 'PDF da ata assinada',
             },
-            dicas: {
-                data: '',
-                data_envio_capes: 'Deixe em branco para usar a própria data da reunião',
-                pauta: 'Principais temas tratados na reunião de instalação do Comitê Gestor',
-            },
+            // A dica do envio vai abaixo do par de datas (ajustarModalAta).
+            dicas: { data: '', data_envio_capes: '', pauta: '' },
+            placeholders: { pauta: 'Principais assuntos e decisões da reunião' },
             porque: 'A ata da primeira reunião do Comitê Gestor comprova o início das '
                   + 'atividades da Rede (Edital 13/2025, item 25.3).',
         },
@@ -259,8 +262,13 @@
                 tipo: 'arquivo',
                 label: (b.labels && b.labels[c.nome]) || 'PDF assinado',
                 accept: 'application/pdf',
-                maxBytes: ehTermos ? 1 * 1024 * 1024 : undefined,
-                dicaArquivo: ehTermos ? 'PDF, até 5 MB.' : 'PDF, até 10 MB.',
+                // A dica do catálogo ("PDF da ata"...) repetiria a do campo.
+                dica: '',
+                // Termos: 5 MB, o mesmo limite da API (storage_service, Edital 20.2).
+                maxBytes: ehTermos ? 5 * 1024 * 1024 : undefined,
+                dicaArquivo: ehTermos
+                    ? 'PDF com as assinaturas do dirigente máximo e do pró-reitor, até 5 MB.'
+                    : 'PDF, até 10 MB.',
                 obrigatorio: (b.obrigatorios || []).indexOf(c.nome) >= 0,
                 largo: true,
             })
@@ -367,21 +375,48 @@
         return lista;
     }
 
+    // Quem já tem termo de adesão: a coordenadora (Anexo VIII) e cada associada (Anexo IX).
+    // "completo" = não há termo de adesão a cadastrar (o botão some).
+    function situacaoTermos() {
+        const termos = estado.dados.termos || [];
+        const siglaDe = t => String(t.ies_parte || t.parte_id || t.ies || '');
+        const coordComTermo = termos.some(t => t.tipo === 'adesao_coordenadora');
+        const siglasComTermo = new Set(termos
+            .filter(t => t.tipo === 'adesao_associada').map(siglaDe).filter(Boolean));
+        const associadas = opcoesIesDoTermo().map(o => o.valor);
+        const livres = associadas.filter(s => !siglasComTermo.has(s)).length;
+        return {
+            coord: siglaCoordenadora(),
+            coordComTermo: coordComTermo,
+            siglasComTermo: siglasComTermo,
+            associadas: associadas.length,
+            associadasLivres: livres,
+            completo: coordComTermo && livres === 0,
+        };
+    }
+
     function siglaCoordenadora() {
         const c = (estado.dados.diagnostico || []).find(
             i => String(i.papel || '').toLowerCase() === 'coordenadora');
         return c ? (c.sigla || c.id || '') : '';
     }
 
-    function derivarDoBloco(b) {
+    function derivarDoBloco(b, docEdicao) {
         if (b.colecao === 'termos') {
             return (dados) => {
                 if (!dados) return null;
-                if (dados.tipo === 'adesao_associada') {
-                    return { parte_tipo: 'ies', parte_id: dados.parte_id };
-                }
-                const coord = siglaCoordenadora();
-                return coord ? { parte_tipo: 'ies', parte_id: coord } : { parte_tipo: 'ies' };
+                // Sem a dupla assinatura (dirigente máximo e pró-reitor) o banco recusa
+                // termo de adesão "assinado"/"enviado"/"vigente" (ck_termos_adesao_dupla_assinatura):
+                // o modal não coleta as assinaturas, então grava "pendente".
+                const duplaOk = !!(docEdicao && docEdicao.assinatura_dirigente_maximo
+                    && docEdicao.assinatura_pro_reitor);
+                const situacao = duplaOk ? {} : { status: 'pendente' };
+                // Edição: tipo e instituição não mudam (não estão no formulário).
+                if (docEdicao) return Object.assign({ parte_tipo: 'ies' }, situacao);
+                const sigla = dados.tipo === 'adesao_associada' ? dados.parte_id : siglaCoordenadora();
+                // ies_parte preenchido ativa o índice único (rede, tipo, ies_parte): sem termo duplicado.
+                return Object.assign({ parte_tipo: 'ies' },
+                    sigla ? { parte_id: sigla, ies: sigla, ies_parte: sigla } : {}, situacao);
             };
         }
         if (b.colecao === 'planos') {
@@ -396,11 +431,13 @@
         if (b.colecao === 'reunioes') {
             return (dados) => {
                 if (!dados) return null;
-                return {
-                    instancia: dados.instancia || 'comite_gestor',
-                    primeira_reuniao: dados.primeira_reuniao !== undefined ? dados.primeira_reuniao : true,
+                const extra = {
+                    instancia: dados.instancia || (docEdicao && docEdicao.instancia) || 'comite_gestor',
                     data_envio_capes: dados.data_envio_capes || dados.data || '',
                 };
+                // 1ª reunião: só a primeira ata da rede. Na edição, mantém o que está gravado.
+                if (!docEdicao) extra.primeira_reuniao = !temPrimeiraReuniao();
+                return extra;
             };
         }
         if (b.lista !== 'instituicoes') return null;
@@ -747,6 +784,9 @@
         }
         if (modal) {
             modal.addEventListener('click', (ev) => {
+                // Só o fundo (alvo = o próprio <dialog>) fecha: o input.click() do campo de arquivo
+                // gera um clique sintético em (0,0), que pela posição pareceria "fora".
+                if (ev.target !== modal) return;
                 const rect = modal.getBoundingClientRect();
                 const isInDialog = (
                     rect.top <= ev.clientY &&
@@ -1748,14 +1788,14 @@
         }
         if (b.colecao === 'termos') {
             return {
-                titulo: 'Cadastrar Termo de Outorga',
-                subt: 'Informe a data de assinatura e anexe o documento do termo de outorga',
+                titulo: 'Cadastrar termo de outorga',
+                subt: 'A data de assinatura define todos os prazos da rede.',
             };
         }
         if (b.colecao === 'reunioes') {
             return {
-                titulo: 'Cadastrar Ata de Reunião',
-                subt: 'Registre a data da reunião, pauta/deliberações e o arquivo da ata em PDF',
+                titulo: 'Cadastrar ata de reunião',
+                subt: 'Comitê Gestor · PDF da ata assinada.',
             };
         }
         return {
@@ -1789,6 +1829,28 @@
         }
         // Edição sempre remonta (valores do registro); e o próximo "Cadastrar"
         // também, para não herdar o formulário em modo edição.
+        // Termo e ata: na edição o título diz qual registro é; o subtítulo, o tipo.
+        if ((b.colecao === 'termos' || b.colecao === 'reunioes') && modalBloco) {
+            const subt = modalBloco.querySelector('.mb-modal-subt');
+            if (subt && subt.dataset.subtOriginal === undefined) subt.dataset.subtOriginal = subt.textContent;
+            if (docEdicao && b.colecao === 'reunioes') {
+                const dataFmt = docEdicao.data
+                    ? (window.CGT.fmtData ? window.CGT.fmtData(docEdicao.data) : docEdicao.data) : '';
+                if (titModal) {
+                    titModal.textContent = (dataFmt ? 'Ata de ' + dataFmt : 'Ata de reunião')
+                        + (docEdicao.primeira_reuniao ? ' · 1ª reunião' : '');
+                }
+                if (subt) subt.textContent = MAPA_INSTANCIAS_REUNIAO[docEdicao.instancia] || 'Comitê Gestor';
+            } else if (docEdicao) {
+                const sigla = docEdicao.parte_id || docEdicao.ies_parte || docEdicao.ies || '';
+                if (titModal) titModal.textContent = 'Termo de outorga' + (sigla ? ' · ' + sigla : '');
+                if (subt) subt.textContent = docEdicao.tipo === 'adesao_coordenadora'
+                    ? 'Adesão da coordenadora · Anexo VIII'
+                    : (docEdicao.tipo === 'adesao_associada' ? 'Adesão de associada · Anexo IX' : '');
+            } else if (subt) {
+                subt.textContent = subt.dataset.subtOriginal;
+            }
+        }
         if (docEdicao || painel.dataset.modoEdicao) {
             painel.innerHTML = '';
             delete painel.dataset.modoEdicao;
@@ -1850,15 +1912,47 @@
                     extras = Object.assign(extras, { ajuda: 'A ' + coord.sigla + ' já é a coordenadora. Para trocar, edite a ' + coord.sigla + ' primeiro.' });
                 }
             }
+            if (b.colecao === 'termos' && nome === 'tipo' && !docEdicao) {
+                // Opção sem termo a cadastrar fica indisponível, com o motivo.
+                const sit = situacaoTermos();
+                const semAssociadaLivre = sit.associadas > 0 && sit.associadasLivres === 0;
+                ops = ops.map(o => {
+                    if (o.valor === 'adesao_coordenadora' && sit.coordComTermo) {
+                        return Object.assign({}, o, { desabilitado: true, motivo: 'a coordenadora já tem termo' });
+                    }
+                    if (o.valor === 'adesao_associada' && semAssociadaLivre) {
+                        return Object.assign({}, o, { desabilitado: true, motivo: 'todas as associadas já têm termo' });
+                    }
+                    return o;
+                });
+                if (sit.coordComTermo) {
+                    extras = Object.assign(extras, {
+                        ajuda: 'A ' + (sit.coord || 'coordenadora') + ' (coordenadora) já tem termo cadastrado.',
+                    });
+                } else if (semAssociadaLivre) {
+                    extras = Object.assign(extras, { ajuda: 'Todas as associadas já têm termo cadastrado.' });
+                }
+            }
             campos = comOpcoes(campos, nome, ops, extras);
         });
         if (b.colecao === 'termos') {
-            // IES só se aplica à adesão da associada (Anexo IX).
-            campos = comOpcoes(campos, 'parte_id', opcoesIesDoTermo(), {
-                obrigatorio: true,
-                placeholder: 'Selecione a IES associada...',
-                visivelQuando: { campo: 'tipo', valor: 'adesao_associada' },
-            });
+            if (docEdicao) {
+                // Tipo e instituição não mudam depois de cadastrados: viram título e linha fixa.
+                campos = campos.filter(c => c.nome !== 'tipo' && c.nome !== 'parte_id');
+            } else {
+                // IES só se aplica à adesão da associada (Anexo IX); quem já tem termo fica indisponível.
+                const comTermo = situacaoTermos().siglasComTermo;
+                const ops = opcoesIesDoTermo().map(o => (comTermo.has(o.valor)
+                    ? Object.assign({}, o, {
+                        label: o.label + ' · já tem termo', desabilitado: true, motivo: 'já tem termo',
+                    })
+                    : o));
+                campos = comOpcoes(campos, 'parte_id', ops, {
+                    obrigatorio: true,
+                    placeholder: 'Selecione a instituição...',
+                    visivelQuando: { campo: 'tipo', valor: 'adesao_associada' },
+                });
+            }
         }
         campos = comoArquivo(campos, b);
 
@@ -1870,7 +1964,7 @@
             campos: campos,
             chave: b.chave,
             fixos: escopo,
-            derivar: derivarDoBloco(b),
+            derivar: derivarDoBloco(b, docEdicao),
             aberto: true,
             textoSalvar: docEdicao ? 'Salvar alterações' : 'Cadastrar ' + (b.acao || b.singular),
             aoCancelar: function () {
@@ -1882,7 +1976,124 @@
                 return recarregar();
             },
         });
+        if (b.colecao === 'termos') ajustarModalTermo(painel, docEdicao);
+        if (b.colecao === 'reunioes') ajustarModalAta(painel, docEdicao);
         return painel;
+    }
+
+    function temPrimeiraReuniao() {
+        return (estado.dados.reunioes || []).some(r => r.primeira_reuniao);
+    }
+
+    // "Remover …" discreto à esquerda do rodapé (modal pequeno, edição).
+    function adicionarRemover(form, texto, confirmacao, colecao, id) {
+        const acoes = form.querySelector('.mb-acoes');
+        if (!acoes || acoes.querySelector('.fc-remover')) return;
+        const rem = document.createElement('button');
+        rem.type = 'button';
+        rem.className = 'fc-remover';
+        rem.textContent = texto;
+        rem.addEventListener('click', async () => {
+            if (!window.confirm(confirmacao)) return;
+            fecharModalCadastro(colecao);
+            try {
+                await excluirDocumento(colecao, id);
+                await recarregar();
+            } catch (err) {
+                alert(err.message || 'Erro ao remover.');
+            }
+        });
+        acoes.insertBefore(rem, acoes.firstChild);
+    }
+
+    // Modal da ata: datas lado a lado com uma dica só, aviso da 1ª reunião,
+    // envio não pode ser antes da reunião e, na edição, "Remover ata".
+    function ajustarModalAta(painel, doc) {
+        const form = painel.querySelector('form');
+        const grade = form && form.querySelector('.fc-grade');
+        if (!grade) return;
+        const lData = grade.querySelector('label[data-campo="data"]');
+        const lEnvio = grade.querySelector('label[data-campo="data_envio_capes"]');
+        if (lData && lEnvio && !grade.querySelector('.fc-duas-col')) {
+            const bloco = document.createElement('div');
+            bloco.className = 'fc-par-bloco';
+            bloco.innerHTML = '<div class="fc-duas-col"></div>'
+                + '<small class="fc-ajuda">Sem envio informado, vale a data da reunião.</small>'
+                + '<span class="fc-erro-inline" role="alert" hidden></span>';
+            lData.insertAdjacentElement('beforebegin', bloco);
+            bloco.firstChild.appendChild(lData);
+            bloco.firstChild.appendChild(lEnvio);
+            const erro = bloco.querySelector('.fc-erro-inline');
+            const inData = lData.querySelector('.fc-data-campo') || form.elements.data;
+            const inEnvio = lEnvio.querySelector('.fc-data-campo') || form.elements.data_envio_capes;
+            const wrapEnvio = lEnvio.querySelector('.fc-data-wrap') || inEnvio;
+            const iso = (el) => {
+                const m = String((el && el.value) || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+                return m ? m[3] + '-' + m[2] + '-' + m[1] : '';
+            };
+            const limpar = () => { erro.hidden = true; if (wrapEnvio) wrapEnvio.classList.remove('fc-invalido'); };
+            [inData, inEnvio].forEach(i => { if (i) i.addEventListener('input', limpar); });
+            // Captura: roda antes do envio do form-cadastro e o interrompe.
+            form.addEventListener('submit', (ev) => {
+                const d = iso(inData);
+                const e = iso(inEnvio);
+                if (d && e && e < d) {
+                    ev.preventDefault();
+                    ev.stopImmediatePropagation();
+                    erro.textContent = 'O envio não pode ser antes da reunião.';
+                    erro.hidden = false;
+                    if (wrapEnvio) wrapEnvio.classList.add('fc-invalido');
+                    if (inEnvio) inEnvio.focus();
+                }
+            }, true);
+        }
+        if (!doc && !temPrimeiraReuniao() && !grade.querySelector('.fc-aviso')) {
+            const av = document.createElement('div');
+            av.className = 'fc-aviso';
+            av.innerHTML = '<p><strong>Primeira reunião do Comitê Gestor.</strong> A ata comprova o início '
+                + 'das atividades da rede (Edital 13/2025, item 25.3) e registra a entrega do marco dos 60 dias.</p>';
+            grade.insertBefore(av, grade.firstChild);
+        }
+        if (doc) {
+            const dataFmt = doc.data ? (window.CGT.fmtData ? window.CGT.fmtData(doc.data) : doc.data) : '';
+            adicionarRemover(form, 'Remover ata',
+                'Deseja realmente remover a ata da reunião de "' + dataFmt + '"?', 'reunioes', doc.id);
+        }
+    }
+
+    // Modal do termo: linha fixa "Instituição" (a coordenadora não se escolhe; na edição,
+    // a instituição do termo) e, na edição, "Remover termo" discreto no rodapé.
+    function ajustarModalTermo(painel, doc) {
+        const form = painel.querySelector('form');
+        const grade = form && form.querySelector('.fc-grade');
+        if (!grade) return;
+        const nomes = {};
+        iesDaRede().forEach(i => { nomes[i.sigla] = i.nome; });
+        const linha = document.createElement('div');
+        linha.className = 'fc-fixo';
+        const pintar = (sigla, compl) => {
+            linha.innerHTML = '<span class="fc-rot">Instituição</span>'
+                + '<span class="fc-fixo-valor"><strong>' + esc(sigla || '—') + '</strong>'
+                + (compl ? ' <span>— ' + esc(compl) + '</span>' : '') + '</span>';
+        };
+        if (doc) {
+            const sigla = doc.parte_id || doc.ies_parte || doc.ies || '';
+            pintar(sigla, nomes[sigla] || '');
+            grade.insertBefore(linha, grade.firstChild);
+            const nome = (MAPA_TERMOS[doc.tipo] || 'Termo') + (sigla ? ' (' + sigla + ')' : '');
+            adicionarRemover(form, 'Remover termo',
+                'Deseja realmente remover o termo "' + nome + '"?', 'termos', doc.id);
+            return;
+        }
+        const coord = siglaCoordenadora();
+        const tipo = form.elements.tipo;
+        const labelTipo = form.querySelector('label[data-campo="tipo"]');
+        if (!coord || !tipo || !labelTipo) return;
+        pintar(coord, nomes[coord] || 'coordenadora da rede');
+        labelTipo.insertAdjacentElement('afterend', linha);
+        const sincronizar = () => { linha.style.display = tipo.value === 'adesao_coordenadora' ? '' : 'none'; };
+        tipo.addEventListener('change', sincronizar);
+        sincronizar();
     }
 
     function abrirEdicaoBloco(sec, b, escopo, docId) {
@@ -2536,10 +2747,18 @@
         return '/api/files/' + encodeURIComponent(s);
     }
 
-    function arquivoHTML(url) {
-        return url
-            ? '<a class="cf-arq cf-arq--ok" href="' + esc(url) + '" target="_blank" rel="noopener"><span class="cf-dot" aria-hidden="true"></span>PDF</a>'
-            : '<span class="cf-arq cf-arq--falta"><span class="cf-dot cf-dot--alerta" aria-hidden="true"></span>Falta o PDF</span>';
+    // id: "Falta o PDF" vira botão que abre o registro para anexar o arquivo.
+    // tipo: 'termo' (padrão) ou 'reuniao' — usa o mesmo gatilho do "Editar" do menu.
+    function arquivoHTML(url, id, tipo) {
+        if (url) {
+            return '<a class="cf-arq cf-arq--ok" href="' + esc(url) + '" target="_blank" rel="noopener"><span class="cf-dot" aria-hidden="true"></span>PDF</a>';
+        }
+        const falta = '<span class="cf-dot cf-dot--alerta" aria-hidden="true"></span>Falta o PDF';
+        if (!id) return '<span class="cf-arq cf-arq--falta">' + falta + '</span>';
+        const ehAta = tipo === 'reuniao';
+        return '<button type="button" class="cf-arq cf-arq--falta '
+            + (ehAta ? 'cf-btn-editar-reuniao" data-reuniao-id="' : 'cf-btn-editar-termo" data-termo-id="')
+            + esc(id) + '" title="Anexar o PDF assinado">' + falta + '</button>';
     }
 
     function renderListaTermosHTML(itens, porque) {
@@ -2582,7 +2801,7 @@
                             : '—') + '</td>'
                         + '<td>' + esc(partes[0]) + (partes[1] ? ' <span class="cf-sec">· ' + esc(partes[1]) + '</span>' : '') + '</td>'
                         + '<td>' + esc(dataFmt) + '</td>'
-                        + '<td>' + arquivoHTML(url) + '</td>'
+                        + '<td>' + arquivoHTML(url, id) + '</td>'
                         + '<td style="text-align: right;">'
                           + '<div class="cf-dropdown-wrap">'
                             + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
@@ -2667,7 +2886,7 @@
                         + '<td>' + esc(instTxt) + '</td>'
                         + '<td>' + (pautaTxt ? esc(pautaTxt) : '<span class="cf-sec">Pauta não registrada</span>') + '</td>'
                         + '<td>' + (r.data_envio_capes ? esc(envioFmt) : '<span class="cf-sec">Não enviada</span>') + '</td>'
-                        + '<td>' + arquivoHTML(url) + '</td>'
+                        + '<td>' + arquivoHTML(url, id, 'reuniao') + '</td>'
                         + '<td style="text-align: right;">'
                           + '<div class="cf-dropdown-wrap">'
                             + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
@@ -3304,7 +3523,7 @@
                 + '<span class="tb-contagem">' + contagemLabel + '</span>'
                 + '</div><div class="tb-cab-acoes">'
 
-                  + (antes ? ''
+                  + ((antes || (b.colecao === 'termos' && situacaoTermos().completo)) ? ''
                      : '<button type="button" class="tb-btn tb-btn-cadastro"'
                        + ' data-cadastro aria-haspopup="dialog">'
                        + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> Cadastrar ' + esc(b.acao || b.singular)
@@ -3399,6 +3618,9 @@
                     btnFechar.addEventListener('click', () => fecharModalCadastro(b.colecao));
                 }
                 modalDialog.addEventListener('click', (ev) => {
+                    // Só o fundo (alvo = o próprio <dialog>) fecha: o input.click() do campo de arquivo
+                    // gera um clique sintético em (0,0), que pela posição pareceria "fora".
+                    if (ev.target !== modalDialog) return;
                     const rect = modalDialog.getBoundingClientRect();
                     const isInDialog = (
                         rect.top <= ev.clientY &&
@@ -3815,6 +4037,9 @@
             if (btnFechar) btnFechar.addEventListener('click', fecharModal);
             if (btnCancelar) btnCancelar.addEventListener('click', fecharModal);
             modal.addEventListener('click', (ev) => {
+                // Só o fundo (alvo = o próprio <dialog>) fecha: o input.click() do campo de arquivo
+                // gera um clique sintético em (0,0), que pela posição pareceria "fora".
+                if (ev.target !== modal) return;
                 const rect = modal.getBoundingClientRect();
                 const dentro = (
                     rect.top <= ev.clientY && ev.clientY <= rect.top + rect.height &&
@@ -3902,7 +4127,11 @@
         if (!host || !window.CGT_MEMBROS_UI) return;
         window.CGT_MEMBROS_UI.render(host, {
             membros: estado.dados.membros || [],
-            temas: (estado.dados.temas || []).map(t => t.nome).filter(Boolean),
+            // Nome + coordenador indicado no tema (dica no cadastro de coordenação de tema).
+            temas: (estado.dados.temas || []).filter(t => t.nome)
+                .map(t => ({ nome: t.nome, coordenador: t.coordenador || '' })),
+            // PPGs vinculados aos temas: lista do campo PPG (representante de PPG).
+            ppgs: (estado.temaPpgs || []).map(p => ({ ies: p.ies, nome: p.nome_ppg, tema: p.tema_nome })),
             projetos: estado.dados.projetos || [],
             ies: iesDaRede(),
             podeCadastrar: podeCadastrar(),

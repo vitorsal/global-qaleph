@@ -1,0 +1,106 @@
+/* PEI / PDI na folha A4 (pei-a4.js): famílias separadas por linhas finas,
+   rótulos em frase e campos no padrão dos formulários do sistema. */
+#a4-page form.pei-a4 {
+    --pei-ink: #1a1a1a; --pei-mid: #5f5f5c; --pei-mut: #8a8a86;
+    --pei-line: #d6d6d2; --pei-soft: #e4e4e0; --pei-ambar: #B45309;
+}
+#a4-page form.pei-a4 .pei-titulo { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.01em; color: var(--pei-ink); }
+#a4-page form.pei-a4 .fc-grade { display: block !important; }
+#a4-page form.pei-a4 .pei-familia { display: flex; flex-direction: column; gap: 24px; margin-top: 44px; padding-top: 40px; border-top: 1px solid var(--pei-soft); }
+#a4-page form.pei-a4 .pei-familia:first-child { margin-top: 32px; padding-top: 0; border-top: 0; }
+#a4-page form.pei-a4 .pei-familia[hidden] { display: none !important; }
+#a4-page form.pei-a4 .pei-par { display: grid; gap: 16px; }
+#a4-page form.pei-a4 .pei-par--ato_normativo { grid-template-columns: minmax(0, 1fr) 210px; }
+#a4-page form.pei-a4 .pei-par--ano_inicio { grid-template-columns: 180px 180px; }
+
+/* Rótulo acima do campo, em frase; sem asterisco nem ícone "?" */
+#a4-page form.pei-a4 label[data-campo] { display: flex !important; flex-direction: column !important; gap: 6px !important; min-width: 0; font-weight: 400; }
+#a4-page form.pei-a4 label[data-campo] > select,
+#a4-page form.pei-a4 label[data-campo] > input,
+#a4-page form.pei-a4 label[data-campo] > textarea,
+#a4-page form.pei-a4 label[data-campo] > .fc-data-wrap { margin-top: 0 !important; }
+#a4-page form.pei-a4 .fc-rot { margin: 0 !important; font-size: 13.5px !important; font-weight: 600 !important; color: var(--pei-ink) !important; line-height: 1.35; }
+#a4-page form.pei-a4 .fc-rot .mb-req { display: none !important; }
+#a4-page form.pei-a4 label.pei-opcional > .fc-rot::after { content: "opcional"; margin-left: 6px; font-size: 12.5px; font-weight: 400; color: var(--pei-mut); }
+#a4-page form.pei-a4 .pei-dica,
+#a4-page form.pei-a4 .fc-dica-campo { font-size: 12.5px !important; font-weight: 400 !important; color: var(--pei-mid) !important; line-height: 1.4; }
+#a4-page form.pei-a4 .pei-dica[hidden], #a4-page form.pei-a4 .pei-erro[hidden], #a4-page form.pei-a4 .pei-aviso[hidden] { display: none !important; }
+#a4-page form.pei-a4 .pei-dica--par { margin-top: -18px; }
+#a4-page form.pei-a4 .fc-contador-caracteres { font-size: 12.5px; color: var(--pei-mid); text-align: right; }
+
+/* Campos: 40px, borda cinza, foco preto com halo */
+#a4-page form.pei-a4 :is(input[type="text"], input[type="url"], select, textarea, .fc-data-wrap) {
+    border: 1px solid var(--pei-line) !important; border-radius: 8px !important; background: #fff !important;
+    color: var(--pei-ink) !important; font: 400 14px var(--font-main, 'Inter', sans-serif) !important; box-shadow: none !important;
+}
+#a4-page form.pei-a4 :is(input[type="text"], input[type="url"], select) { height: 40px !important; }
+#a4-page form.pei-a4 .fc-data-wrap { height: 40px !important; }
+#a4-page form.pei-a4 .fc-data-wrap input { border: 0 !important; height: 38px !important; }
+#a4-page form.pei-a4 textarea { min-height: 104px !important; padding: 10px 12px !important; line-height: 1.5; }
+#a4-page form.pei-a4 :is(input, select, textarea):focus-visible,
+#a4-page form.pei-a4 .fc-data-wrap:focus-within {
+    outline: 0 !important; border-color: var(--pei-ink) !important; box-shadow: 0 0 0 3px rgba(26,26,26,.12) !important;
+}
+#a4-page form.pei-a4 .fc-data-wrap input:focus-visible { box-shadow: none !important; }
+#a4-page form.pei-a4 ::placeholder { color: var(--pei-mut); }
+
+/* Situação: controle segmentado (mesmo visual do modal pequeno) */
+#a4-page form.pei-a4 .fc-nativo-oculto { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0 !important; pointer-events: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+#a4-page form.pei-a4 label[data-campo="status"] { position: relative; }
+#a4-page form.pei-a4 .fc-seg { display: inline-flex; flex-wrap: wrap; align-self: flex-start; gap: 2px; padding: 3px; background: #ececea; border: 1px solid #e4e4e0; border-radius: 9px; }
+#a4-page form.pei-a4 .fc-seg button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 6px; background: none; font: 500 13.5px var(--font-main, 'Inter', sans-serif); color: #6b6b68; cursor: pointer; }
+#a4-page form.pei-a4 .fc-seg button:hover:not([disabled]):not(.on) { color: var(--pei-ink); }
+#a4-page form.pei-a4 .fc-seg button.on { background: #fff; color: var(--pei-ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.07); }
+#a4-page form.pei-a4 .fc-seg button:focus-visible { outline: 2px solid var(--pei-ink); outline-offset: 1px; }
+
+/* Eixos em duas colunas */
+#a4-page form.pei-a4 .fc-check[data-campo="eixos"] { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+
+/* PDF ou link */
+#a4-page form.pei-a4 .pei-ou { display: flex; align-items: center; gap: 10px; margin: -10px 0; font-size: 12px; color: var(--pei-mut); text-transform: uppercase; letter-spacing: .06em; }
+#a4-page form.pei-a4 .pei-ou::before, #a4-page form.pei-a4 .pei-ou::after { content: ""; flex: 1; height: 1px; background: #ececea; }
+
+/* Aviso de "Não possui" e erro em âmbar */
+#a4-page form.pei-a4 .pei-aviso { padding: 12px 14px; border: 1px solid var(--pei-soft); border-radius: 10px; background: #fafaf8; font-size: 13px; line-height: 1.45; color: var(--pei-mid); }
+#a4-page form.pei-a4 .pei-aviso strong { color: var(--pei-ink); font-weight: 600; }
+#a4-page form.pei-a4 .pei-erro { display: flex; align-items: center; gap: 7px; margin-top: -14px; font-size: 12.5px; color: var(--pei-ink); }
+#a4-page form.pei-a4 .pei-erro::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--pei-ambar); flex: none; }
+#a4-page form.pei-a4 label.pei-invalido select { border-color: var(--pei-ambar) !important; }
+
+/* Pé da folha: o que falta à esquerda, ações à direita */
+#a4-page form.pei-a4 .mb-acoes { margin-top: 44px !important; padding-top: 18px !important; border-top: 1px solid var(--pei-soft) !important; }
+#a4-page form.pei-a4 .mb-acoes .pei-resumo { margin-right: auto; font-size: 12.5px; color: var(--pei-mid); display: flex; align-items: center; gap: 7px; }
+#a4-page form.pei-a4 .mb-acoes .pei-resumo--falta::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--pei-ambar); flex: none; }
+#a4-page form.pei-a4 .mb-acoes .pei-resumo:not(:empty) ~ .mb-status { margin-right: 0; }
+
+@media print {
+    #a4-page form.pei-a4 .fc-seg { display: none; }
+    #a4-page form.pei-a4 .fc-nativo-oculto { position: static !important; width: auto !important; height: auto !important; opacity: 1 !important; }
+}
+
+/* Pares: o catálogo marca alguns campos como "fc-largo" (linha inteira) */
+#a4-page form.pei-a4 .pei-par > label { grid-column: auto !important; width: auto !important; }
+
+/* Arquivo: mesmo componente dos modais, sem a caixa alta da folha A4 */
+#a4-page form.pei-a4 .fc-arquivo-box { min-height: 40px; height: auto; border: 1px solid var(--pei-line) !important; border-radius: 8px !important; background: #fff !important; }
+#a4-page form.pei-a4 .fc-arquivo-box :is(.fc-arquivo-nome, .fc-arquivo-btn),
+#a4-page form.pei-a4 .fc-dica-campo { text-transform: none !important; letter-spacing: 0 !important; }
+#a4-page form.pei-a4 .fc-arquivo-nome { font-size: 13.5px !important; color: var(--pei-mut) !important; }
+#a4-page form.pei-a4 .fc-arquivo-box.tem-arquivo .fc-arquivo-nome,
+#a4-page form.pei-a4 .fc-arquivo-existente { color: var(--pei-ink) !important; }
+/* A folha A4 põe <small> em caixa alta; as dicas aqui são frases. */
+#a4-page form.pei-a4 :is(small, .pei-dica, .pei-erro, .pei-resumo, .fc-contador-caracteres) { text-transform: none !important; letter-spacing: 0 !important; }
+/* Rodapé numa linha: resumo ocupa o espaço livre; status vazio não reserva largura */
+#a4-page form.pei-a4 .mb-acoes { flex-wrap: nowrap !important; }
+#a4-page form.pei-a4 .mb-acoes .pei-resumo { flex: 1 1 auto; min-width: 0; }
+#a4-page form.pei-a4 .mb-acoes .mb-status:empty { display: none; }
+#a4-page form.pei-a4 .mb-acoes .mb-status:not(:empty) { flex: 1 1 auto; margin-right: 0; }
+#a4-page form.pei-a4 .mb-acoes .mb-status:not(:empty) ~ * { flex: none; }
+#a4-page form.pei-a4 .mb-acoes:has(.mb-status:not(:empty)) .pei-resumo { display: none; }
+#a4-page form.pei-a4 .mb-acoes .mb-btn { flex: none; min-height: 38px; padding: 0 16px; border-radius: 100px !important; font: 500 14px var(--font-main, 'Inter', sans-serif) !important; }
+#a4-page form.pei-a4 .mb-acoes .mb-btn-secundario { background: #fff !important; border: 1px solid var(--pei-line) !important; color: var(--pei-ink) !important; }
+#a4-page form.pei-a4 .mb-acoes .mb-btn-primario { background: var(--pei-ink) !important; border: 1px solid var(--pei-ink) !important; color: #fff !important; font-weight: 600 !important; }
+#a4-page form.pei-a4 .mb-acoes .mb-btn-primario:hover { background: #000 !important; }
+/* Erro no rodapé: texto preto com ponto âmbar (sem vermelho) */
+#a4-page form.pei-a4 .mb-acoes .mb-status.mb-erro { display: flex; align-items: center; gap: 7px; color: var(--pei-ink) !important; font-size: 12.5px; }
+#a4-page form.pei-a4 .mb-acoes .mb-status.mb-erro::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--pei-ambar); flex: none; }

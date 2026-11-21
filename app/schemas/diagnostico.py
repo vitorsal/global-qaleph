@@ -258,6 +258,18 @@ class DiagnosticoIesResponse(DiagnosticoIesBase):
 # ── Governança IES ─────────────────────────────────────────────────────────
 
 
+def _arquivos_governanca_com_id(data: dict) -> dict:
+    """Aceita os nomes antigos do formulário (`unidade_ri_arquivo`...) como `..._arquivo_id`.
+
+    Sem isso o PDF enviado era descartado em silêncio (os modelos ignoram campos extras).
+    """
+    for base in ("unidade_ri_arquivo", "centro_linguistico_arquivo", "recursos_arquivo"):
+        if data.get(base) and not data.get(base + "_id"):
+            data = dict(data)
+            data[base + "_id"] = data[base]
+    return data
+
+
 class GovernancaIesBase(BaseModel):
     """Atributos de governança e infraestrutura de uma IES por ano."""
 
@@ -282,6 +294,7 @@ class GovernancaIesBase(BaseModel):
             for k in ("ppgs_nota_5", "ppgs_nota_6", "ppgs_nota_7"):
                 if data.get(k) == "":
                     data[k] = None
+            data = _arquivos_governanca_com_id(data)
         return data
 
 
@@ -324,6 +337,10 @@ class GovernancaIesUpdate(BaseModel):
     ppgs_nota_6: int | None = Field(None, ge=0)
     ppgs_nota_7: int | None = Field(None, ge=0)
     observacoes: str | None = None
+    # Sem estes campos a edição descartava o PDF anexado.
+    unidade_ri_arquivo_id: UUID | None = None
+    centro_linguistico_arquivo_id: UUID | None = None
+    recursos_arquivo_id: UUID | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -332,6 +349,7 @@ class GovernancaIesUpdate(BaseModel):
             for k in ("ppgs_nota_5", "ppgs_nota_6", "ppgs_nota_7"):
                 if data.get(k) == "":
                     data[k] = None
+            data = _arquivos_governanca_com_id(data)
         return data
 
 

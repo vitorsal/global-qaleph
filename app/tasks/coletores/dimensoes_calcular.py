@@ -206,14 +206,21 @@ def _lim_periodos(n):
 # ─────────────────────────────────────────────────────────────────────────
 
 
+def _pei_publicado(status):
+    st = _enum(status)
+    return st in ("aprovado", "enviado") or st.startswith("publicado")
+
+
 def _d1_pei(b, ctx):
     ies = _ies_da_rede(b)
     if not b["plano_acao_pei"] or not ies:
         return None
+    # O formulário grava "Publicado e integrado ao PDI" / "Publicado (aguardando
+    # integração ao PDI)"; "aprovado"/"enviado" ficam para registros antigos.
     vigentes = {
         _chave_texto(p.get("ies"))
         for p in b["plano_acao_pei"]
-        if _enum(p.get("status")) in ("aprovado", "enviado") and _s(p.get("ies"))
+        if _pei_publicado(p.get("status")) and _s(p.get("ies"))
     }
     return Medida(len(vigentes & ies), meta=len(ies))
 
@@ -684,7 +691,7 @@ CATALOGO = [
         "nome": "IES com plano estrategico de internacionalizacao vigente",
         "fontes": ["plano_acao_pei", "diagnostico"],
         "calc": _d1_pei,
-        "formula": "conta IES distintas com plano_acao_pei.status in (aprovado, enviado); "
+        "formula": "conta IES distintas com plano_acao_pei publicado (status Publicado…, aprovado ou enviado); "
         "meta = numero de IES da rede (documentos de diagnostico)",
     },
     {

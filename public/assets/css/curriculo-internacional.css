@@ -11335,6 +11335,9 @@ body.cf-page-estrutura .cf-arq {
     font-size: 12.5px; color: var(--cf-mid); text-decoration: none; white-space: nowrap;
 }
 body.cf-page-estrutura a.cf-arq:hover { color: var(--cf-ink); text-decoration: underline; }
+/* "Falta o PDF" do termo: abre o termo para anexar o arquivo. */
+body.cf-page-estrutura button.cf-arq { border: 0; background: none; padding: 0; cursor: pointer; font-family: inherit; }
+body.cf-page-estrutura button.cf-arq:hover { color: var(--cf-ink); text-decoration: underline; text-underline-offset: 3px; }
 body.cf-page-estrutura .cf-dot {
     width: 7px; height: 7px; border-radius: 50%; background: var(--cf-ink); flex: 0 0 7px;
 }
@@ -11446,6 +11449,8 @@ form.fc-modal-padrao.mb-form { gap: 28px !important; row-gap: 28px !important; }
 form.fc-modal-padrao .fc-grade { display: flex !important; flex-direction: column !important; gap: 28px !important; row-gap: 28px !important; padding-left: 0 !important; }
 form.fc-modal-padrao .fc-grade > label,
 form.fc-modal-padrao .fc-grade > div { display: flex !important; flex-direction: column !important; gap: 6px !important; margin: 0 !important; padding-left: 0 !important; width: 100% !important; }
+/* Campo condicional escondido (visivelQuando põe display:none inline): o !important acima não pode reexibi-lo. */
+form.fc-modal-padrao .fc-grade > [style*="display: none"] { display: none !important; }
 form.fc-modal-padrao .fc-rot {
     margin: 0 !important; font-size: 13.5px !important; font-weight: 600 !important; color: var(--mp-ink, #1a1a1a) !important;
     text-transform: none !important; letter-spacing: 0 !important; line-height: 1.35;
@@ -11566,6 +11571,52 @@ form.fc-modal-padrao select:not(.fc-nativo-oculto):not([multiple]) {
 }
 form.fc-modal-padrao select:invalid:not(.fc-nativo-oculto) { color: var(--mp-mut, #8a8a86) !important; }
 form.fc-modal-padrao select option { color: #1a1a1a; }
+/* Sub-rótulo na opção do segmentado (ex.: "Da coordenadora  Anexo VIII"). */
+.fc-seg button .fc-seg-sub { margin-left: 4px; font-weight: 400; font-size: 12px; color: #8a8a86; }
+.fc-seg button[disabled] .fc-seg-sub { color: #c9c9c4; }
+/* Linha fixa: valor que não se escolhe, no lugar de um campo. */
+form.fc-modal-padrao .fc-fixo-valor { font-size: 14px; line-height: 1.4; color: var(--mp-ink, #1a1a1a); padding: 2px 0; }
+form.fc-modal-padrao .fc-fixo-valor strong { font-weight: 600; }
+form.fc-modal-padrao .fc-fixo-valor span { color: var(--mp-mid, #5f5f5c); }
+html.darkmode form.fc-modal-padrao .fc-fixo-valor { color: #f1f1ef; }
+/* Par curto lado a lado (ex.: data da reunião | envio à CAPES), com dica e erro abaixo do par. */
+form.fc-modal-padrao .fc-duas-col { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 16px !important; }
+form.fc-modal-padrao .fc-duas-col > label { display: flex !important; flex-direction: column !important; gap: 6px !important; margin: 0 !important; min-width: 0; }
+form.fc-modal-padrao .fc-erro-inline:not([hidden]) { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--mp-ink, #1a1a1a); }
+form.fc-modal-padrao .fc-erro-inline::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #B45309; flex: none; }
+form.fc-modal-padrao .fc-invalido, form.fc-modal-padrao .fc-invalido input { border-color: #B45309 !important; }
+/* Aviso informativo no topo do modal (sem cor: só borda e fundo claro). */
+form.fc-modal-padrao .fc-aviso { padding: 12px 14px; border: 1px solid #e4e4e0; border-radius: 10px; background: #fafaf8; font-size: 13px; line-height: 1.45; color: var(--mp-mid, #5f5f5c); }
+form.fc-modal-padrao .fc-aviso p { margin: 0; }
+form.fc-modal-padrao .fc-aviso strong { color: var(--mp-ink, #1a1a1a); font-weight: 600; }
+html.darkmode form.fc-modal-padrao .fc-aviso { background: rgba(255,255,255,.04); border-color: #3a3a37; }
+html.darkmode form.fc-modal-padrao .fc-aviso strong { color: #f1f1ef; }
+form.fc-modal-padrao textarea { min-height: 88px; }
+/* Edição com PDF já anexado: o campo não é "opcional", só não precisa reenviar. */
+form.fc-modal-padrao label:has(.fc-arquivo-existente) > .fc-rot::after { content: none !important; }
+
+/* Cadastrar membro (membros-ui.js): rótulo acima do campo; no cadastro, uma coluna. */
+#mb-modal-cadastro .mb-form label { display: flex !important; flex-direction: column !important; gap: 6px !important; font-size: 13.5px; font-weight: 400; color: var(--mp-ink, #1a1a1a); min-width: 0; }
+#mb-modal-cadastro .mb-form label[hidden], #mb-modal-cadastro .mb-form [hidden] { display: none !important; }
+#mb-modal-cadastro.mb-modal--uma-coluna .mb-form { display: flex !important; flex-direction: column !important; gap: 28px !important; }
+#mb-modal-cadastro.mb-modal--uma-coluna .mb-linha:not([hidden]) { display: flex !important; flex-direction: column !important; gap: 28px !important; }
+#mb-modal-cadastro .mb-doc:not([hidden]) { display: flex !important; flex-direction: column !important; gap: 28px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+#mb-modal-cadastro .mb-erro-campo:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; font-size: 12.5px; color: var(--mp-ink, #1a1a1a); }
+#mb-modal-cadastro .mb-erro-campo::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #B45309; flex: none; }
+#mb-modal-cadastro .mb-link { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; font-weight: 500; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+#mb-modal-cadastro input.mb-invalido { border-color: #B45309 !important; }
+/* Só leitura (e-mail na edição): fundo neutro, sem foco de edição. */
+#mb-modal-cadastro .mb-form input[readonly] { background: #f7f7f5 !important; color: var(--mp-mid, #5f5f5c) !important; cursor: default; }
+html.darkmode #mb-modal-cadastro .mb-form input[readonly] { background: rgba(255,255,255,.04) !important; }
+#mb-modal-cadastro .mb-aviso:not([hidden]) { display: block; padding: 12px 14px; border: 1px solid #e4e4e0; border-radius: 10px; background: #fafaf8; font-size: 13px; line-height: 1.45; color: var(--mp-mid, #5f5f5c); }
+#mb-modal-cadastro .mb-aviso p { margin: 0; }
+#mb-modal-cadastro .mb-aviso strong { color: var(--mp-ink, #1a1a1a); font-weight: 600; }
+html.darkmode #mb-modal-cadastro .mb-aviso { background: rgba(255,255,255,.04); border-color: #3a3a37; }
+html.darkmode #mb-modal-cadastro .mb-aviso strong { color: #f1f1ef; }
+/* Busca de PPG: o nome ocupa a coluna larga; o tema fica à direita, discreto. */
+#mb-escopo-ppg .fc-busca-lista li { grid-template-columns: minmax(0, 1fr) minmax(0, 42%); }
+#mb-escopo-ppg .fc-busca-lista li strong { font-weight: 500; }
+#mb-escopo-ppg .fc-busca-lista li span { font-size: 12.5px; text-align: right; }
 
 /* ══════════════════════════════════════════════════════════════════════
    Formulário A4 — tela cheia com papel central (nov/2026). Primeiro uso:

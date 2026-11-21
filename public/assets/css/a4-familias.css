@@ -1,0 +1,128 @@
+/* Folha A4 com famílias (pei-a4.js, gov-ies-a4.js): famílias separadas por linhas finas,
+   rótulos em frase e campos no padrão dos formulários do sistema. */
+#a4-page form.a4-familias {
+    --a4f-ink: #1a1a1a; --a4f-mid: #5f5f5c; --a4f-mut: #8a8a86;
+    --a4f-line: #d6d6d2; --a4f-soft: #e4e4e0; --a4f-ambar: #B45309;
+}
+#a4-page form.a4-familias .a4f-titulo { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.01em; color: var(--a4f-ink); }
+#a4-page form.a4-familias .fc-grade { display: block !important; }
+#a4-page form.a4-familias .a4f-familia { display: flex; flex-direction: column; gap: 24px; margin-top: 44px; padding-top: 40px; border-top: 1px solid var(--a4f-soft); }
+#a4-page form.a4-familias .a4f-familia:first-child { margin-top: 32px; padding-top: 0; border-top: 0; }
+#a4-page form.a4-familias .a4f-familia[hidden] { display: none !important; }
+#a4-page form.a4-familias .a4f-par { display: grid; gap: 16px; }
+#a4-page form.a4-familias .a4f-par--ato_normativo { grid-template-columns: minmax(0, 1fr) 210px; }
+#a4-page form.a4-familias .a4f-par--ano_inicio { grid-template-columns: 180px 180px; }
+
+/* Rótulo acima do campo, em frase; sem asterisco nem ícone "?" */
+#a4-page form.a4-familias label[data-campo] { display: flex !important; flex-direction: column !important; gap: 6px !important; min-width: 0; font-weight: 400; }
+#a4-page form.a4-familias label[data-campo] > select,
+#a4-page form.a4-familias label[data-campo] > input,
+#a4-page form.a4-familias label[data-campo] > textarea,
+#a4-page form.a4-familias label[data-campo] > .fc-data-wrap { margin-top: 0 !important; }
+#a4-page form.a4-familias .fc-rot { margin: 0 !important; font-size: 13.5px !important; font-weight: 600 !important; color: var(--a4f-ink) !important; line-height: 1.35; }
+#a4-page form.a4-familias .fc-rot .mb-req { display: none !important; }
+#a4-page form.a4-familias label.a4f-opcional > .fc-rot::after { content: "opcional"; margin-left: 6px; font-size: 12.5px; font-weight: 400; color: var(--a4f-mut); }
+#a4-page form.a4-familias .a4f-dica,
+#a4-page form.a4-familias .fc-dica-campo { font-size: 12.5px !important; font-weight: 400 !important; color: var(--a4f-mid) !important; line-height: 1.4; }
+#a4-page form.a4-familias .a4f-dica[hidden], #a4-page form.a4-familias .a4f-erro[hidden], #a4-page form.a4-familias .a4f-aviso[hidden] { display: none !important; }
+#a4-page form.a4-familias .a4f-dica--par { margin-top: -18px; }
+#a4-page form.a4-familias .fc-contador-caracteres { font-size: 12.5px; color: var(--a4f-mid); text-align: right; }
+
+/* Campos: 40px, borda cinza, foco preto com halo */
+#a4-page form.a4-familias :is(input[type="text"], input[type="url"], input[type="number"], select, textarea, .fc-data-wrap) {
+    border: 1px solid var(--a4f-line) !important; border-radius: 8px !important; background: #fff !important;
+    color: var(--a4f-ink) !important; font: 400 14px var(--font-main, 'Inter', sans-serif) !important; box-shadow: none !important;
+}
+#a4-page form.a4-familias :is(input[type="text"], input[type="url"], input[type="number"], select) { height: 40px !important; padding: 0 12px !important; }
+#a4-page form.a4-familias .fc-data-wrap { height: 40px !important; }
+#a4-page form.a4-familias .fc-data-wrap input { border: 0 !important; height: 38px !important; }
+#a4-page form.a4-familias textarea { min-height: 104px !important; padding: 10px 12px !important; line-height: 1.5; }
+#a4-page form.a4-familias :is(input, select, textarea):focus-visible,
+#a4-page form.a4-familias .fc-data-wrap:focus-within {
+    outline: 0 !important; border-color: var(--a4f-ink) !important; box-shadow: 0 0 0 3px rgba(26,26,26,.12) !important;
+}
+#a4-page form.a4-familias .fc-data-wrap input:focus-visible { box-shadow: none !important; }
+#a4-page form.a4-familias ::placeholder { color: var(--a4f-mut); }
+
+/* Situação: controle segmentado (mesmo visual do modal pequeno) */
+#a4-page form.a4-familias .fc-nativo-oculto { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0 !important; pointer-events: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+#a4-page form.a4-familias label[data-campo="status"] { position: relative; }
+#a4-page form.a4-familias .fc-seg { display: inline-flex; flex-wrap: wrap; align-self: flex-start; gap: 2px; padding: 3px; background: #ececea; border: 1px solid #e4e4e0; border-radius: 9px; }
+#a4-page form.a4-familias .fc-seg button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 6px; background: none; font: 500 13.5px var(--font-main, 'Inter', sans-serif); color: #6b6b68; cursor: pointer; }
+#a4-page form.a4-familias .fc-seg button:hover:not([disabled]):not(.on) { color: var(--a4f-ink); }
+#a4-page form.a4-familias .fc-seg button.on { background: #fff; color: var(--a4f-ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.07); }
+#a4-page form.a4-familias .fc-seg button:focus-visible { outline: 2px solid var(--a4f-ink); outline-offset: 1px; }
+
+/* Eixos em duas colunas */
+#a4-page form.a4-familias .fc-check[data-campo="eixos"] { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+
+/* PDF ou link */
+#a4-page form.a4-familias .a4f-ou { display: flex; align-items: center; gap: 10px; margin: -10px 0; font-size: 12px; color: var(--a4f-mut); text-transform: uppercase; letter-spacing: .06em; }
+#a4-page form.a4-familias .a4f-ou::before, #a4-page form.a4-familias .a4f-ou::after { content: ""; flex: 1; height: 1px; background: #ececea; }
+
+/* Aviso de "Não possui" e erro em âmbar */
+#a4-page form.a4-familias .a4f-aviso { padding: 12px 14px; border: 1px solid var(--a4f-soft); border-radius: 10px; background: #fafaf8; font-size: 13px; line-height: 1.45; color: var(--a4f-mid); }
+#a4-page form.a4-familias .a4f-aviso strong { color: var(--a4f-ink); font-weight: 600; }
+#a4-page form.a4-familias .a4f-erro { display: flex; align-items: center; gap: 7px; margin-top: -14px; font-size: 12.5px; color: var(--a4f-ink); }
+#a4-page form.a4-familias .a4f-erro::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--a4f-ambar); flex: none; }
+#a4-page form.a4-familias label.a4f-invalido select { border-color: var(--a4f-ambar) !important; }
+
+/* Pé da folha: o que falta à esquerda, ações à direita */
+#a4-page form.a4-familias .mb-acoes { margin-top: 44px !important; padding-top: 18px !important; border-top: 1px solid var(--a4f-soft) !important; }
+#a4-page form.a4-familias .mb-acoes .a4f-resumo { margin-right: auto; font-size: 12.5px; color: var(--a4f-mid); display: flex; align-items: center; gap: 7px; }
+#a4-page form.a4-familias .mb-acoes .a4f-resumo--falta::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--a4f-ambar); flex: none; }
+#a4-page form.a4-familias .mb-acoes .a4f-resumo:not(:empty) ~ .mb-status { margin-right: 0; }
+
+@media print {
+    #a4-page form.a4-familias .fc-seg { display: none; }
+    #a4-page form.a4-familias .fc-nativo-oculto { position: static !important; width: auto !important; height: auto !important; opacity: 1 !important; }
+}
+
+/* Pares: o catálogo marca alguns campos como "fc-largo" (linha inteira) */
+#a4-page form.a4-familias .a4f-par > label { grid-column: auto !important; width: auto !important; }
+
+/* Arquivo: mesmo componente dos modais, sem a caixa alta da folha A4 */
+#a4-page form.a4-familias .fc-arquivo-box { min-height: 40px; height: auto; border: 1px solid var(--a4f-line) !important; border-radius: 8px !important; background: #fff !important; }
+#a4-page form.a4-familias .fc-arquivo-box :is(.fc-arquivo-nome, .fc-arquivo-btn),
+#a4-page form.a4-familias .fc-dica-campo { text-transform: none !important; letter-spacing: 0 !important; }
+#a4-page form.a4-familias .fc-arquivo-nome { font-size: 13.5px !important; color: var(--a4f-mut) !important; }
+#a4-page form.a4-familias .fc-arquivo-box.tem-arquivo .fc-arquivo-nome,
+#a4-page form.a4-familias .fc-arquivo-existente { color: var(--a4f-ink) !important; }
+/* A folha A4 põe <small> em caixa alta; as dicas aqui são frases. */
+#a4-page form.a4-familias :is(small, .a4f-dica, .a4f-erro, .a4f-resumo, .fc-contador-caracteres) { text-transform: none !important; letter-spacing: 0 !important; }
+/* Rodapé numa linha: resumo ocupa o espaço livre; status vazio não reserva largura */
+#a4-page form.a4-familias .mb-acoes { flex-wrap: nowrap !important; }
+#a4-page form.a4-familias .mb-acoes .a4f-resumo { flex: 1 1 auto; min-width: 0; }
+#a4-page form.a4-familias .mb-acoes .mb-status:empty { display: none; }
+#a4-page form.a4-familias .mb-acoes .mb-status:not(:empty) { flex: 1 1 auto; margin-right: 0; }
+#a4-page form.a4-familias .mb-acoes .mb-status:not(:empty) ~ * { flex: none; }
+#a4-page form.a4-familias .mb-acoes:has(.mb-status:not(:empty)) .a4f-resumo { display: none; }
+#a4-page form.a4-familias .mb-acoes .mb-btn { flex: none; min-height: 38px; padding: 0 16px; border-radius: 100px !important; font: 500 14px var(--font-main, 'Inter', sans-serif) !important; }
+#a4-page form.a4-familias .mb-acoes .mb-btn-secundario { background: #fff !important; border: 1px solid var(--a4f-line) !important; color: var(--a4f-ink) !important; }
+#a4-page form.a4-familias .mb-acoes .mb-btn-primario { background: var(--a4f-ink) !important; border: 1px solid var(--a4f-ink) !important; color: #fff !important; font-weight: 600 !important; }
+#a4-page form.a4-familias .mb-acoes .mb-btn-primario:hover { background: #000 !important; }
+/* Erro no rodapé: texto preto com ponto âmbar (sem vermelho) */
+#a4-page form.a4-familias .mb-acoes .mb-status.mb-erro { display: flex; align-items: center; gap: 7px; color: var(--a4f-ink) !important; font-size: 12.5px; }
+#a4-page form.a4-familias .mb-acoes .mb-status.mb-erro::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--a4f-ambar); flex: none; }
+
+/* Subitens de uma escolha (ex.: "Sim" → nome e documento) */
+#a4-page form.a4-familias .a4f-sub { display: flex; flex-direction: column; gap: 16px; padding-left: 16px; border-left: 2px solid #ececea; }
+#a4-page form.a4-familias .a4f-sub[hidden] { display: none !important; }
+/* Grupo de números curtos (ex.: PPGs por nota) */
+#a4-page form.a4-familias .a4f-grupo { display: flex; flex-direction: column; gap: 6px; }
+#a4-page form.a4-familias .a4f-grupo-rot { font-size: 13.5px; font-weight: 600; color: var(--a4f-ink); line-height: 1.35; }
+#a4-page form.a4-familias .a4f-grupo.a4f-opcional .a4f-grupo-rot::after { content: "opcional"; margin-left: 6px; font-size: 12.5px; font-weight: 400; color: var(--a4f-mut); }
+#a4-page form.a4-familias .a4f-num3 { display: grid; grid-template-columns: repeat(3, 120px); gap: 16px; }
+#a4-page form.a4-familias .a4f-num3 .fc-rot { font-size: 12.5px !important; font-weight: 400 !important; color: var(--a4f-mid) !important; }
+#a4-page form.a4-familias .a4f-num3 label.a4f-opcional > .fc-rot::after { content: none; }
+#a4-page form.a4-familias .a4f-num3 input { text-align: right; font-variant-numeric: tabular-nums; }
+/* Seções com título do catálogo: a folha usa só as linhas das famílias */
+#a4-page form.a4-familias .fc-secao-titulo { display: none !important; }
+/* Checkbox único ("não possui"): linha simples, sem caixa */
+#a4-page form.a4-familias .fc-checkbox-unico-wrap { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+#a4-page form.a4-familias .fc-checkbox-unico { border: 0 !important; background: none !important; padding: 0 !important; font-size: 13.5px; font-weight: 400; color: var(--a4f-mid); }
+#a4-page form.a4-familias .fc-check[data-campo="recursos"] { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+#a4-page form.a4-familias .a4f-par--ies { grid-template-columns: minmax(0, 1fr) 140px; }
+#a4-page form.a4-familias .a4f-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 500; color: var(--a4f-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#a4-page form.a4-familias label.a4f-nome { display: flex; flex-direction: column; gap: 6px; }
+#a4-page form.a4-familias .a4f-num3 input { width: 100% !important; box-sizing: border-box; }

@@ -54,12 +54,18 @@
       });
     }
     if (colecao === 'governanca_ies') {
+      // unidade_ri / centro_linguistico: estado ('sim', 'nao'...) ou o NOME da unidade,
+      // como a proposta importou. O nome fica como está (gov-ies-a4.js o mostra);
+      // antes ele era rebaixado para minúsculas e se perdia ao salvar.
+      // recursos: a proposta gravou os textos; a lista usa códigos.
+      const G = window.CGT_GOV_IES_A4;
+      const recursos = Array.isArray(doc.recursos) ? doc.recursos : (doc.recursos ? [doc.recursos] : []);
       return Object.assign({}, doc, {
         ies: doc.ies || doc.instituicao_id || '',
-        ano: doc.ano != null && doc.ano !== '' ? doc.ano : '',
-        unidade_ri: doc.unidade_ri != null ? String(doc.unidade_ri).toLowerCase() : '',
-        centro_linguistico: doc.centro_linguistico != null ? String(doc.centro_linguistico).toLowerCase() : '',
-        recursos: Array.isArray(doc.recursos) ? doc.recursos : (doc.recursos ? [doc.recursos] : []),
+        ano: doc.ano != null && doc.ano !== '' ? String(doc.ano) : '',
+        unidade_ri: G ? G.estadoOuNome(doc.unidade_ri) : (doc.unidade_ri || ''),
+        centro_linguistico: G ? G.estadoOuNome(doc.centro_linguistico) : (doc.centro_linguistico || ''),
+        recursos: G ? G.codigosRecursos(recursos) : recursos,
       });
     }
     if (colecao === 'comunicacao') {
@@ -1358,7 +1364,9 @@
       principais: meta.principais,
       fixos: meta.fixos,
       exclusivo: meta.exclusivo,
-      derivar: meta.derivar,
+      // Infraestrutura da IES: com "Sim", grava o nome da unidade (gov-ies-a4.js).
+      derivar: (colecao === 'governanca_ies' && window.CGT_GOV_IES_A4)
+        ? window.CGT_GOV_IES_A4.derivar : meta.derivar,
       aberto: true,
       layoutA4: true,
       ajuda: meta.ajuda,
@@ -1370,6 +1378,20 @@
         navegarDeVolta(retorno, rede, meta.dimensao);
       }
     });
+
+    // Infraestrutura da IES: famílias, estados com nome, PPGs por nota (gov-ies-a4.js).
+    if (colecao === 'governanca_ies' && window.CGT_GOV_IES_A4) {
+      window.CGT_GOV_IES_A4.ajustar(host, { rede: rede, id: idResolvido || '', valores: valores || null });
+    }
+
+    // PEI / PDI: famílias, situação segmentada e pé da folha (pei-a4.js).
+    if (colecao === 'plano_acao_pei' && window.CGT_PEI_A4) {
+      window.CGT_PEI_A4.ajustar(host, {
+        rede: rede,
+        id: idResolvido || '',
+        temArquivo: !!(valores && (valores.arquivo || valores.arquivo_id)),
+      });
+    }
   }
 
   if (document.readyState === 'loading') {
