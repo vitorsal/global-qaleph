@@ -19,6 +19,8 @@
     <link rel="stylesheet" href="/assets/css/style-coordenador.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/pedido-novo-redesign.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=99059626">
+    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=99059626">
+    <link rel="stylesheet" href="/assets/css/orcamento-painel.css?v=99059626">
     <script src="/assets/js/rotas.js?v=99059626"></script>
     <script defer src="/assets/js/nav.js?v=99059626"></script>
     <script defer src="/assets/js/gate.js?v=99059626"></script>
@@ -115,7 +117,7 @@
     </style>
 </head>
 <body>
-<main id="conteudo" class="tl-main cg-main-amplo">
+<main id="conteudo" class="tl-main cg-main-amplo gv-pagina orc2-pagina">
 
     <div class="tl-header-row orc-filtros-bar cg-filtros-retravel" id="orc-filtros-bar" aria-hidden="true">
         <div class="tl-filtros">
@@ -137,6 +139,10 @@
     <div class="orc-tab-pane" id="orc-tab-pane-0" role="tabpanel">
 
         <div class="tl-aviso" id="orc-aviso" hidden></div>
+
+        <section class="tl-secao tl-card gv-card orc2-faixa" id="orc-dup" aria-label="Lançamentos em duplicidade" hidden></section>
+
+        <section class="tl-secao tl-card gv-card" id="orc-fluxo" aria-label="Do aprovado ao executado"></section>
 
         <section class="tl-secao tl-card" id="orc-ifes" tabindex="-1"></section>
 

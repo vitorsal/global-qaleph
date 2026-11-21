@@ -1901,6 +1901,41 @@
         modal.showModal();
     }
 
+    function contagemPpgs(campo) {
+        const mapa = {};
+        (Array.isArray(estado.temaPpgs) ? estado.temaPpgs : []).forEach(p => {
+            const k = String(p[campo] || '').trim();
+            if (!k) return;
+            (mapa[k] = mapa[k] || new Set()).add(String(p.codigo_ppg || p.id || p.nome_ppg));
+        });
+        const out = {};
+        Object.keys(mapa).forEach(k => { out[k] = mapa[k].size; });
+        return out;
+    }
+
+    function botaoContagemPpg(n, campo, valor, rotulo) {
+        if (!n) return '<span class="cf-ppg-cont cf-ppg-cont--zero">0</span>';
+        return '<button type="button" class="cf-ppg-cont" data-cf-ppg-filtro="' + esc(campo) + '"'
+            + ' data-cf-ppg-valor="' + esc(valor) + '"'
+            + ' title="Ver os PPGs de ' + esc(rotulo) + '">' + n + '</button>';
+    }
+
+    function filtrarPpgsPor(campo, valor) {
+        estado.ppgFiltro = { ies: '', tema: '', nota: '', pagina: 1 };
+        estado.ppgFiltro[campo] = valor;
+        renderImplantacao();
+        const alvo = document.getElementById('cf-tema-ppgs-secao');
+        if (alvo) alvo.scrollIntoView({ behavior: suavidade(), block: 'start' });
+    }
+
+    document.addEventListener('click', function (ev) {
+        const b = ev.target.closest && ev.target.closest('[data-cf-ppg-filtro]');
+        if (!b) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        filtrarPpgsPor(b.getAttribute('data-cf-ppg-filtro'), b.getAttribute('data-cf-ppg-valor') || '');
+    }, true);
+
     function renderListaIesHTML(itens) {
         if (!itens || !itens.length) return '';
 
@@ -1912,25 +1947,32 @@
               + '<table class="tb-tabela cf-ies-tabela">'
                 + '<thead><tr>'
                   + '<th>Nome da Instituição</th>'
-                  + '<th style="width: 100px; text-align: center;">Papel</th>'
+                  + '<th style="width: 110px;">Papel</th>'
+                  + '<th style="width: 64px; text-align: right;">PPGs</th>'
                   + '<th style="width: 44px; text-align: right;" aria-label="Ações"></th>'
                 + '</tr></thead>'
                 + '<tbody>'
-                  + itens.map(i => {
+                  + itens.slice().sort((a, b) => {
+                      const ca = String(a.papel).toLowerCase() === 'coordenadora' ? 0 : 1;
+                      const cb = String(b.papel).toLowerCase() === 'coordenadora' ? 0 : 1;
+                      return ca - cb || String(a.sigla || a.id).localeCompare(String(b.sigla || b.id));
+                  }).map(i => {
                       const sigla = esc(i.sigla || i.id);
                       const docId = esc(i.id || i.sigla);
                       const nomeCompleto = esc(i.nome_completo || porSigla[i.sigla] || '');
                       const ehCoord = String(i.papel).toLowerCase() === 'coordenadora';
                       const badgePapel = ehCoord
-                          ? '<span class="tb-badge tb-ok">Coordenadora</span>'
-                          : '<span class="tb-badge tb-neutro">Associada</span>';
+                          ? '<span class="cf-papel cf-papel--coord">Coordenadora</span>'
+                          : '<span class="cf-papel">Associada</span>';
+                      const nPpg = contagemPpgs('ies')[String(i.sigla || i.id)] || 0;
 
                       return '<tr data-ies-linha="' + docId + '">'
                           + '<td>'
                             + '<strong class="cf-ies-sigla">' + sigla + '</strong>'
                             + (nomeCompleto ? ' <span class="cf-ies-nome">— ' + nomeCompleto + '</span>' : '')
                           + '</td>'
-                          + '<td style="text-align: center;">' + badgePapel + '</td>'
+                          + '<td>' + badgePapel + '</td>'
+                          + '<td style="text-align: right;">' + botaoContagemPpg(nPpg, 'ies', String(i.sigla || i.id), i.sigla || i.id) + '</td>'
                           + '<td style="text-align: right;">'
                             + '<div class="cf-dropdown-wrap">'
                               + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
@@ -2144,6 +2186,7 @@
               + '<table class="tb-tabela cf-temas-tabela">'
                 + '<thead><tr>'
                   + '<th>Tema Estratégico</th>'
+                  + '<th style="width: 64px; text-align: right;">PPGs</th>'
                   + '<th style="width: 44px; text-align: right;" aria-label="Ações"></th>'
                 + '</tr></thead>'
                 + '<tbody>'
@@ -2154,7 +2197,10 @@
                       return '<tr data-tema-linha="' + docId + '">'
                           + '<td>'
                             + '<strong class="cf-tema-nome">' + nome + '</strong>'
-                            + (coord ? ' <span class="cf-tema-coord" style="margin-left: 8px;">Coord.: ' + coord + '</span>' : '')
+                            + '<span class="cf-tema-coord">' + (coord ? 'Coordenação: ' + coord : 'Coordenação não informada') + '</span>'
+                          + '</td>'
+                          + '<td style="text-align: right;">'
+                            + botaoContagemPpg(contagemPpgs('tema_nome')[String(t.nome || '').trim()] || 0, 'tema', String(t.nome || '').trim(), t.nome || '')
                           + '</td>'
                           + '<td style="text-align: right;">'
                             + '<div class="cf-dropdown-wrap">'
@@ -2262,28 +2308,53 @@
         return '/api/files/' + encodeURIComponent(s);
     }
 
+    function arquivoHTML(url) {
+        return url
+            ? '<a class="cf-arq cf-arq--ok" href="' + esc(url) + '" target="_blank" rel="noopener"><span class="cf-dot" aria-hidden="true"></span>PDF</a>'
+            : '<span class="cf-arq cf-arq--falta"><span class="cf-dot cf-dot--alerta" aria-hidden="true"></span>Falta o PDF</span>';
+    }
+
     function renderListaTermosHTML(itens, porque) {
         if (!itens || !itens.length) {
             return porque ? '<p class="cf-implant-vazio">' + esc(porque) + '</p>' : '';
         }
+        const nomes = {};
+        (estado.dados.diagnostico || []).forEach(i => { nomes[i.sigla || i.id] = i.nome_completo || ''; });
+        const ordenados = itens.slice().sort((a, b) => {
+            const ca = String(a.tipo).indexOf('coordenadora') >= 0 ? 0 : 1;
+            const cb = String(b.tipo).indexOf('coordenadora') >= 0 ? 0 : 1;
+            return ca - cb
+                || String(a.parte_id || a.ies || '').localeCompare(String(b.parte_id || b.ies || ''))
+                || String(a.data_assinatura || '').localeCompare(String(b.data_assinatura || ''));
+        });
         return '<div class="tb-wrap cf-termos-tabela-wrap">'
             + '<table class="tb-tabela cf-termos-tabela">'
               + '<thead><tr>'
-                + '<th>Espécie do Termo</th>'
-                + '<th style="width: 140px;">IES</th>'
-                + '<th style="width: 170px;">Data de assinatura</th>'
+                + '<th>Instituição</th>'
+                + '<th style="width: 260px;">Termo</th>'
+                + '<th style="width: 130px;">Assinatura</th>'
+                + '<th style="width: 130px;">Arquivo</th>'
                 + '<th style="width: 44px; text-align: right;" aria-label="Ações"></th>'
               + '</tr></thead>'
               + '<tbody>'
-                + itens.map(function (t) {
+                + ordenados.map(function (t) {
                     const id = String(t.id || '');
                     const rotuloTipo = MAPA_TERMOS[t.tipo] || t.tipo || 'Termo';
-                    const dataFmt = window.CGT.fmtData ? window.CGT.fmtData(t.data_assinatura) : (t.data_assinatura || '—');
-                    const url = urlArquivoTermo(t.arquivo);
+                    const partes = rotuloTipo.split(' — ');
+                    const dataFmt = t.data_assinatura
+                        ? (window.CGT.fmtData ? window.CGT.fmtData(t.data_assinatura) : t.data_assinatura)
+                        : '—';
+                    const url = urlArquivoTermo(t.arquivo_id || t.arquivo);
+                    const sigla = t.parte_id || t.ies || '';
+                    const nome = nomes[sigla] || '';
                     return '<tr>'
-                        + '<td><strong>' + esc(rotuloTipo) + '</strong></td>'
-                        + '<td>' + (t.parte_id ? '<span class="tb-badge tb-neutro">' + esc(t.parte_id) + '</span>' : '—') + '</td>'
+                        + '<td>' + (sigla
+                            ? '<strong class="cf-ies-sigla">' + esc(sigla) + '</strong>'
+                              + (nome ? ' <span class="cf-ies-nome">— ' + esc(nome) + '</span>' : '')
+                            : '—') + '</td>'
+                        + '<td>' + esc(partes[0]) + (partes[1] ? ' <span class="cf-sec">· ' + esc(partes[1]) + '</span>' : '') + '</td>'
                         + '<td>' + esc(dataFmt) + '</td>'
+                        + '<td>' + arquivoHTML(url) + '</td>'
                         + '<td style="text-align: right;">'
                           + '<div class="cf-dropdown-wrap">'
                             + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
@@ -2297,11 +2368,11 @@
                                   : '')
                               + '<button type="button" class="cf-dropdown-item cf-btn-editar-termo" role="menuitem"'
                                 + ' data-termo-id="' + esc(id) + '">'
-                                + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> Editar'
+                                + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + (url ? 'Editar' : 'Editar / anexar PDF')
                               + '</button>'
                               + '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger cf-btn-remover-termo" role="menuitem"'
                                 + ' data-termo-id="' + esc(id) + '"'
-                                + ' data-termo-nome="' + esc(rotuloTipo) + '">'
+                                + ' data-termo-nome="' + esc(rotuloTipo + (sigla ? ' (' + sigla + ')' : '')) + '">'
                                 + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover'
                               + '</button>'
                             + '</div>'
@@ -2338,9 +2409,11 @@
         return '<div class="tb-wrap cf-reunioes-tabela-wrap">'
             + '<table class="tb-tabela cf-reunioes-tabela">'
               + '<thead><tr>'
-                + '<th style="width: 125px;">Data da reunião</th>'
-                + '<th style="width: 125px;">Envio à CAPES</th>'
+                + '<th style="width: 170px;">Data da reunião</th>'
+                + '<th style="width: 180px;">Instância</th>'
                 + '<th>Pauta / Deliberações</th>'
+                + '<th style="width: 130px;">Envio à CAPES</th>'
+                + '<th style="width: 130px;">Arquivo</th>'
                 + '<th style="width: 44px; text-align: right;" aria-label="Ações"></th>'
               + '</tr></thead>'
               + '<tbody>'
@@ -2350,9 +2423,10 @@
                     const envioFmt = r.data_envio_capes
                         ? (window.CGT.fmtData ? window.CGT.fmtData(r.data_envio_capes) : r.data_envio_capes)
                         : '—';
-                    const pautaTxt = r.pauta || r.deliberacoes || MAPA_INSTANCIAS_REUNIAO[r.instancia] || 'Reunião do Comitê Gestor';
+                    const pautaTxt = String(r.pauta || r.deliberacoes || '').trim();
+                    const instTxt = MAPA_INSTANCIAS_REUNIAO[r.instancia] || r.instancia || 'Comitê Gestor';
                     const badgePrimeira = r.primeira_reuniao
-                        ? '<span class="tb-badge tb-ok cf-reuniao-badge">1ª Reunião</span>'
+                        ? '<span class="cf-sec cf-reuniao-badge">1ª reunião</span>'
                         : '';
                     const url = urlArquivoTermo(r.arquivo_id || r.arquivo_ata || r.arquivo);
                     return '<tr>'
@@ -2362,8 +2436,10 @@
                             + badgePrimeira
                           + '</div>'
                         + '</td>'
-                        + '<td>' + esc(envioFmt) + '</td>'
-                        + '<td>' + esc(pautaTxt) + '</td>'
+                        + '<td>' + esc(instTxt) + '</td>'
+                        + '<td>' + (pautaTxt ? esc(pautaTxt) : '<span class="cf-sec">Pauta não registrada</span>') + '</td>'
+                        + '<td>' + (r.data_envio_capes ? esc(envioFmt) : '<span class="cf-sec">Não enviada</span>') + '</td>'
+                        + '<td>' + arquivoHTML(url) + '</td>'
                         + '<td style="text-align: right;">'
                           + '<div class="cf-dropdown-wrap">'
                             + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
@@ -2905,6 +2981,7 @@
                 const ativo = idx === estado.abaAtiva;
                 b.classList.toggle('active', ativo);
                 b.setAttribute('aria-selected', ativo ? 'true' : 'false');
+                if (ativo) document.title = b.textContent.trim() + ' · Estrutura da Rede · CAPES Global';
             });
 
             if (!nav._ligado) {
@@ -2914,6 +2991,11 @@
                         const tabIdx = Number(btn.getAttribute('data-cf-tab') || 0);
                         if (estado.abaAtiva === tabIdx) return;
                         estado.abaAtiva = tabIdx;
+                        try {
+                            const url = new URL(window.location.href);
+                            url.searchParams.set('aba', String(tabIdx + 1));
+                            window.history.replaceState(null, '', url);
+                        } catch (_) { /* sem URL API: segue sem persistir */ }
                         atualizarBannerSinteticoEAbas();
                         renderImplantacao();
                     });
@@ -2998,8 +3080,8 @@
                      ? (b.colecao === 'orcamento'
                         ? '<a class="cf-link-discreto" href="' + esc(b.completa.href)
                           + '">Abrir em ' + esc(b.completa.onde) + ' <span aria-hidden="true">→</span></a>'
-                        : '<a class="tb-btn tb-btn-link" href="' + esc(b.completa.href)
-                          + '">Completar em ' + esc(b.completa.onde) + '</a>')
+                        : '<a class="cf-link-discreto" href="' + esc(b.completa.href)
+                          + '" title="Completar em ' + esc(b.completa.onde) + '">' + esc(b.completa.onde) + ' <span aria-hidden="true">→</span></a>')
                      : '')
                 + '</div></div>'
                 + (estado.salvou === b.colecao

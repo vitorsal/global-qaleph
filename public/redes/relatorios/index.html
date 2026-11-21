@@ -16,6 +16,8 @@
     <link rel="stylesheet" href="/assets/css/relatorios.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/telas.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=99059626">
+    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=99059626">
+    <link rel="stylesheet" href="/assets/css/relatorios-painel.css?v=99059626">
     <script src="/assets/js/rotas.js?v=99059626"></script>
     <script defer src="/assets/js/nav.js?v=99059626"></script>
     <script defer src="/assets/js/gate.js?v=99059626"></script>
@@ -34,133 +36,62 @@
     <script defer src="/assets/js/suporte.js?v=99059626"></script>
 </head>
 <body>
-<main id="conteudo" class="rl-main cg-main-amplo">
+<main id="conteudo" class="rl-main cg-main-amplo gv-pagina">
 
-    <div id="rl-pecas" hidden>
+    <div id="rl-pecas" class="rl2-pecas" hidden>
 
-        <div class="rl-dashboard-header">
-
-            <div class="rl-card-progresso">
-                <div class="rl-cp-topo">
-                    <div class="rl-cp-tit-wrap">
-                        <div>
-                            <h3 class="rl-cp-titulo">Progresso Global de Conformidade</h3>
-                        </div>
-                    </div>
-                    <div class="rl-cp-pct-badge" id="rl-global-pct-badge">38%</div>
-                </div>
-                <div class="rl-cp-barra-track">
-                    <div class="rl-cp-barra-fill" id="rl-global-barra" style="width: 38%;"></div>
-                </div>
-                <div class="rl-cp-detalhe">
-                    <span id="rl-global-detalhe-texto"><strong>52 de 136</strong> requisitos de dados atendidos</span>                </div>
-            </div>
-
-            <div class="rl-card-marco-alerta" id="rl-card-marco-alerta">
-                <div class="rl-ma-topo">
-                    <span class="rl-ma-tag">Próximo marco obrigatório</span>
-                </div>
-                <div class="rl-ma-conteudo">
-                    <h3 class="rl-ma-titulo" id="rl-marco-titulo">Relatório Anual de Monitoramento (Ano 1)</h3>
-                    <div id="rl-marco-metas-80" style="font-size:12px;margin-top:6px;color:var(--color-text-muted,#64748b);"></div>
-                </div>
-                <div class="rl-ma-rodape">
-                    <div class="rl-ma-data">
-                        Prazo limite: <strong id="rl-marco-data-limite" class="rl-ma-sem-prazo">Sem prazo (aguardando Termo de Outorga)</strong>
-                    </div>
-                    <a class="rl-ma-btn-acao" id="rl-marco-btn-termo" href="../estrutura/?aba=3" hidden>Cadastrar Termo de Outorga →</a>
-                </div>
-            </div>
-        </div>
-
-        <section class="rl-razao" id="rl-razao" hidden aria-labelledby="rl-razao-tit">
-            <h2 class="rl-razao-tit" id="rl-razao-tit">Entregas à CAPES · Alertas de Prazos</h2>
-            <div class="rl-razao-linhas" id="rl-razao-linhas"></div>
+        <section class="tl-secao tl-card coop-card gv-card" id="rl-calendario" aria-labelledby="rl-cal-tit">
+            <p class="gv-loading">Carregando…</p>
         </section>
 
-        <div class="rl-tabs-card">
-            <div class="rl-tabs-toolbar">
-                <div class="rl-tabs-nav" role="tablist">
-                    <button type="button" class="rl-tab-btn active" id="rl-tab-btn-0" role="tab" aria-selected="true" data-tab="0">
-                        Marcos de Avaliação da Rede (CAPES)
-                        <span class="rl-tab-count" id="rl-tab-count-0">0</span>
-                    </button>
-                    <button type="button" class="rl-tab-btn" id="rl-tab-btn-1" role="tab" aria-selected="false" data-tab="1">
-                        Projetos e Prestações de Contas Financeiras
-                        <span class="rl-tab-count" id="rl-tab-count-1">0</span>
-                    </button>
-                    <button type="button" class="rl-tab-btn" id="rl-tab-btn-2" role="tab" aria-selected="false" data-tab="2">
-                        <i class="fi fi-rr-folder-check"></i> Comprovação de Entregas
-                        <span class="rl-tab-count" id="rl-tab-count-2">0</span>
-                    </button>
+        <section class="tl-secao tl-card coop-card gv-card" id="rl-agora" aria-labelledby="rl-ag-tit" hidden></section>
+
+        <section class="tl-secao tl-card coop-card gv-card rl2-faixa" id="rl-metas" aria-labelledby="rl-mt-tit" hidden></section>
+
+        <section class="tl-secao tl-card coop-card gv-card" id="rl-todas" aria-labelledby="rl-pc-tit">
+            <div class="gv-head">
+                <div>
+                    <h2 class="gv-tit" id="rl-pc-tit">Todas as peças</h2>
+                    <p class="gv-sub" id="rl-pc-sub"></p>
                 </div>
+                <select id="filtro-situacao" aria-label="Filtrar por situação" class="rl2-select">
+                    <option value="">Todas as situações</option>
+                    <option value="vencida">Vencidas</option>
+                    <option value="proxima">Vencem em 60 dias</option>
+                    <option value="futura">No prazo</option>
+                    <option value="entregue">Entregues</option>
+                    <option value="sem_prazo">Sem prazo</option>
+                </select>
+            </div>
+            <div class="rl-tabela-wrap rl2-tabela-wrap">
+                <table class="rl2-tabela" id="rl-tabela">
+                    <thead>
+                        <tr>
+                            <th scope="col">Peça</th>
+                            <th scope="col" class="rl2-c-prazo">Prazo</th>
+                            <th scope="col" class="rl2-c-sit">Situação</th>
+                            <th scope="col" class="rl2-c-pront">Prontidão</th>
+                            <th scope="col" class="rl2-c-envio">Envio</th>
+                            <th scope="col" class="rl2-c-acoes"><span class="gv-sr">Ações</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="rl-tabela-body">
+                        <tr><td colspan="6" class="rl-vazio">Carregando…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
 
-                <div class="rl-toolbar-acoes">
-                    <select id="filtro-situacao" aria-label="Filtrar por situação" class="rl-select-sm">
-                        <option value="">Todas as situações</option>
-                        <option value="vencida">Vencida</option>
-                        <option value="proxima">Vence em 60 dias</option>
-                        <option value="futura">No prazo</option>
-                        <option value="entregue">Entregue</option>
-                        <option value="sem_prazo">Sem prazo</option>
-                    </select>
+        <section class="tl-secao tl-card coop-card gv-card" id="rl-comp-documentos" aria-labelledby="rl-docs-tit">
+            <div class="gv-head">
+                <div>
+                    <h2 class="gv-tit" id="rl-docs-tit">Documentos comprobatórios</h2>
+                    <p class="gv-sub">Comprovantes por etapa e entrega · <span id="rl-docs-contador">0 registros</span></p>
                 </div>
+                <div id="rl-docs-btn-slot" class="rl-docs-btn-slot"></div>
             </div>
-
-            <div id="rl-pane-marcos-projetos">
-                <div class="rl-tabela-wrap">
-                    <table class="rl-tabela" id="rl-tabela">
-                        <thead>
-                            <tr>
-                                <th>Peça</th>
-                                <th>Nível</th>
-                                <th>Prazo</th>
-                                <th>Situação</th>
-                                <th>Completude</th>
-                                <th style="width: 44px; text-align: right;" aria-label="Ações"></th>
-                            </tr>
-                        </thead>
-                        <tbody id="rl-tabela-body">
-                            <tr><td colspan="6" class="rl-vazio">Carregando…</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="rl-rodape" id="rl-rodape"></div>
-            </div>
-
-            <div id="rl-pane-comprovacao" class="rl-comprovacao-pane" style="display: none;">
-
-                <div id="rl-comp-alerta-inicio"></div>
-
-                <section class="tl-secao tl-card rl-secao-comprovacao" id="rl-comp-pendencias">
-                    <div class="tb-cab">
-                        <div class="tb-cab-tit">
-                            <span class="coop-card-tag"><i class="fi fi-rr-time-forward"></i> Controle de Prazos</span>
-                            <h3 style="margin: 4px 0 0; font-size: 16px; font-weight: 700;">Pendências com prazo</h3>
-                            <p style="margin: 2px 0 0; font-size: 12.5px; color: var(--color-text-mid, #64748b);">Instrumentos e documentos comprobatórios com exigência temporal</p>
-                        </div>
-                        <div class="tb-cab-acoes">
-                            <span class="tb-contagem" id="rl-pendencias-contagem">0 em aberto</span>
-                        </div>
-                    </div>
-                    <div id="rl-pendencias-conteudo" style="margin-top: 12px;"></div>
-                </section>
-
-                <section class="tl-secao tl-card rl-secao-comprovacao" id="rl-comp-documentos">
-                    <div class="rl-docs-cab">
-                        <div class="rl-docs-cab-esq">
-                            <span class="rl-docs-cab-icone"><i class="fi fi-rr-folder-open" aria-hidden="true"></i></span>
-                            <div>
-                                <h3 class="rl-docs-cab-titulo">Documentos comprobatórios</h3>
-                                <p class="rl-docs-cab-sub">Comprovantes oficiais por etapa e entrega da Rede · <span id="rl-docs-contador">0 registros</span></p>
-                            </div>
-                        </div>
-                        <div id="rl-docs-btn-slot" class="rl-docs-btn-slot"></div>
-                    </div>
-                    <div id="rl-documentos-conteudo"></div>
-                </section>
-            </div>
-        </div>
+            <div id="rl-documentos-conteudo"></div>
+        </section>
     </div>
 
     <section id="rp-secao" class="rp-secao" hidden aria-labelledby="rp-titulo">
@@ -243,6 +174,28 @@
         </div>
     </div>
 </div>
+
+<dialog class="rl2-modal" id="rl-modal-envio" aria-labelledby="rl-envio-tit">
+    <form method="dialog" class="rl2-modal-caixa" id="rl-form-envio">
+        <div class="rl2-modal-cab">
+            <div>
+                <h3 id="rl-envio-tit">Registrar envio à CAPES</h3>
+                <p class="gv-sub" id="rl-envio-sub"></p>
+            </div>
+            <button type="button" class="gv-btn-ico" data-fechar-envio aria-label="Fechar">✕</button>
+        </div>
+        <div class="rl2-modal-corpo">
+            <label class="rl2-campo"><span>Data do envio *</span><input type="date" name="data_envio" required></label>
+            <label class="rl2-campo"><span>Protocolo SEI</span><input type="text" name="protocolo_sei" placeholder="Ex.: 23038.000000/2026-00"></label>
+            <label class="rl2-campo"><span>PDF enviado</span><input type="file" name="arquivo" accept="application/pdf"></label>
+            <p class="rl2-erro" id="rl-envio-erro" role="alert" hidden></p>
+        </div>
+        <div class="rl2-modal-rodape">
+            <button type="button" class="gv-btn" data-fechar-envio>Cancelar</button>
+            <button type="submit" class="gv-btn gv-btn--primario" id="rl-envio-salvar">Registrar envio</button>
+        </div>
+    </form>
+</dialog>
 
 <div id="rl-impressao" aria-hidden="true"></div>
 

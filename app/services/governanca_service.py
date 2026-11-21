@@ -542,27 +542,74 @@ def _obter_data_base_outorga_cg(
     db: Session | None = None,
     rede_id: str | None = None,
 ) -> date:
-    """Obtém a data base do Termo de Outorga do CG (assinatura + envio à CAPES, Edital 25.3)."""
+    """Data-base dos prazos da rede: assinatura do Termo de Outorga.
+
+    Regra confirmada pela coordenação (nov/2026): a contagem começa na data de
+    assinatura do termo que outorga a rede, isto é, o termo de outorga da rede /
+    do Comitê Gestor ou, na falta dele, a adesão da coordenadora (Anexo VIII).
+    Vale o mais antigo. Termos das associadas (Anexo IX) nunca entram. Só se não
+    houver termo usa-se `painel_config.data_assinatura_termo_outorga`; a data de
+    hoje é o último recurso (rede recém-criada, sem termo nem configuração).
+    """
     hoje = date.today()
-    data_config = (
-        parse_data_config(config.data_assinatura_termo_outorga, hoje)
-        if (config and config.data_assinatura_termo_outorga)
-        else None
-    )
     if db is not None and rede_id:
         row = db.execute(
             text(
-                "SELECT data_assinatura, data_envio_capes FROM termos "
-                "WHERE rede_id = :r AND tipo = 'outorga_comite_gestor' "
-                "ORDER BY data_envio_capes DESC NULLS LAST, data_assinatura DESC NULLS LAST LIMIT 1"
+                "SELECT MIN(data_assinatura) FROM termos "
+                "WHERE rede_id = :r AND data_assinatura IS NOT NULL "
+                "AND tipo IN ('outorga_rede', 'outorga_comite_gestor')"
             ),
             {"r": rede_id},
         ).fetchone()
-        if row:
-            datas = [d for d in (row[0], row[1]) if d is not None]
-            if datas:
-                return max(datas)
-    return data_config or hoje
+        if not (row and row[0]):
+            row = db.execute(
+                text(
+                    "SELECT MIN(data_assinatura) FROM termos "
+                    "WHERE rede_id = :r AND data_assinatura IS NOT NULL "
+                    "AND tipo LIKE 'adesao_coordenadora%'"
+                ),
+                {"r": rede_id},
+            ).fetchone()
+        if row and row[0]:
+            return row[0]
+    if config and config.data_assinatura_termo_outorga:
+        return parse_data_config(config.data_assinatura_termo_outorga, hoje)
+    return hoje
+
+
+def sincronizar_ata_inicial(db: Session, rede_id: str) -> bool:
+    """Marca o marco da ata inicial como entregue quando a 1ª reunião já está registrada.
+
+    A sincronização feita ao salvar a reunião não acontece se os marcos ainda não
+    existiam naquele momento; esta função cobre esse caso.
+    """
+    row = db.execute(
+        text(
+            "SELECT id, data FROM reunioes WHERE rede_id = :r AND primeira_reuniao IS TRUE "
+            "ORDER BY data ASC NULLS LAST LIMIT 1"
+        ),
+        {"r": rede_id},
+    ).fetchone()
+    if not row:
+        return False
+    marco = (
+        db.query(MarcoGovernanca)
+        .filter(
+            MarcoGovernanca.rede_id == rede_id,
+            MarcoGovernanca.tipo_marco == TipoMarcoEnum.ATA_INICIAL_60_DIAS.value,
+        )
+        .first()
+    )
+    if not marco or str(marco.status_entrega or "").upper() == "ENTREGUE":
+        return False
+    sincronizar_marco_automatico(
+        db=db,
+        rede_id=rede_id,
+        tipo_marco=TipoMarcoEnum.ATA_INICIAL_60_DIAS.value,
+        data_entrega=row[1],
+        reuniao_id=row[0],
+    )
+    return True
 
 
 def calcular_datas_marcos_capes(
@@ -671,6 +718,12 @@ def inicializar_marcos_padrao(db: Session, rede_id: str) -> list[MarcoGovernanca
             db.add(novo)
 
     db.commit()
+    # Marcos que já existiam podem ter sido gravados com uma data-base errada.
+    recalcular_marcos_pendentes(db, rede_id)
+    try:
+        sincronizar_ata_inicial(db, rede_id)
+    except Exception:
+        db.rollback()
     return listar_marcos(db=db, rede_id=rede_id)
 
 

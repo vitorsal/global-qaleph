@@ -1008,6 +1008,27 @@
       targetId = idDaChave(dados[chave]);
     }
 
+    // Planos: o formulário edita `indicadores`, mas a base guarda em `indicadores_metas`.
+    // Grava sempre no formato canônico e esvazia o outro, para não contar em dobro.
+    if (colecao === 'planos' && Array.isArray(dados.indicadores)) {
+      dados = Object.assign({}, dados, {
+        indicadores_metas: dados.indicadores
+          .filter(i => i && String(i.nome || i.titulo || '').trim())
+          .map(i => {
+            const extra = Object.assign({}, i);
+            ['nome', 'natureza', 'meta_5_ano', 'meta_intermediaria', 'valor', 'valor_atingido_2_ano', 'valor_atingido_5_ano'].forEach(k => delete extra[k]);
+            return Object.assign(extra, {
+              titulo: String(i.nome || i.titulo || '').trim(),
+              tipo: String(i.natureza || i.tipo || '').toLowerCase() === 'qualitativo' ? 'Qualitativo' : 'Quantitativo',
+              situacao_atual: i.situacao_atual == null ? '' : String(i.situacao_atual),
+              meta_2_ano: i.meta_2_ano == null ? '' : String(i.meta_2_ano),
+              meta_final: (i.meta_5_ano != null && i.meta_5_ano !== '') ? String(i.meta_5_ano) : (i.meta_final == null ? '' : String(i.meta_final)),
+            });
+          }),
+        indicadores: [],
+      });
+    }
+
     const base = resolverEndpointRelacional(colecao, rede, dados, cfg);
 
     if (targetId) {

@@ -6817,7 +6817,7 @@
             "secao": "Seção 3 — Indicadores & Metas",
             "secaoHr": true,
             "rotuloMais": "Adicionar Indicador",
-            "dica": "É aqui que a regra dos 80% se mede — no quantitativo use números, no qualitativo escreva a meta",
+            "dica": "É aqui que a regra dos 80% se mede — no quantitativo use números, no qualitativo escreva a meta. A situação atual também pode ser atualizada pela ficha da ação.",
             "colunas": [
               {
                 "nome": "nome",
@@ -6863,45 +6863,16 @@
               {
                 "nome": "meta_2_ano",
                 "label": "Meta 2º Ano",
-                "tipo": "numero",
                 "peso": 1,
                 "pesoEdicao": 0.95,
                 "minWidth": "88px"
-              },
-              {
-                "nome": "valor_atingido_2_ano",
-                "label": "Atingido 2º Ano",
-                "tipo": "numero",
-                "peso": 1,
-                "pesoEdicao": 0.95,
-                "minWidth": "88px",
-                "somenteEdicao": true
               },
               {
                 "nome": "meta_5_ano",
-                "label": "Meta 5º Ano",
-                "tipo": "numero",
+                "label": "Meta Final",
                 "peso": 1,
                 "pesoEdicao": 0.95,
                 "minWidth": "88px"
-              },
-              {
-                "nome": "valor_atingido_5_ano",
-                "label": "Atingido 5º Ano",
-                "tipo": "numero",
-                "peso": 1,
-                "pesoEdicao": 0.95,
-                "minWidth": "88px",
-                "somenteEdicao": true
-              },
-              {
-                "nome": "valor",
-                "label": "Valor Apurado",
-                "tipo": "numero",
-                "peso": 0.95,
-                "pesoEdicao": 0.95,
-                "minWidth": "88px",
-                "somenteEdicao": true
               }
             ]
           },

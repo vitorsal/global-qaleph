@@ -4,7 +4,7 @@
 
     const { carregar, esc, carregando, fmtMoeda } = window.CGT;
 
-    const COLECOES = ['orcamento', 'pedidos', 'projetos', 'diagnostico'];
+    const COLECOES = ['orcamento', 'pedidos', 'projetos', 'diagnostico', 'repasses'];
 
     const estado = { dados: {}, exercicio: '', fonte: '', rubrica: '', sessao: null,
                      filtroTocado: false,
@@ -64,7 +64,125 @@
     function renderVisao() {
         const linhas = linhasDoExercicio();
         renderAviso(linhas, linhas.reduce((s2, l) => s2 + num(l.aprovado), 0));
+        renderDuplicidades();
+        renderFluxo();
         renderVisualizacoesMan93();
+    }
+
+    // ── Lançamentos repetidos no rateio ───────────────────────────────────
+    // Mesma linha (exercício, escopo, tema/IES, rubrica, fonte) com o mesmo valor
+    // lançada mais de uma vez — em geral um "salvar" que criou registro novo.
+    function duplicidades() {
+        const grupos = new Map();
+        (estado.dados.orcamento || []).forEach(l => {
+            const k = chavesDaLinha(l);
+            const ehTema = String(l.escopo || l.nivel || '') === 'tema' || (!!k.tema && !k.ies);
+            const chave = [l.exercicio, ehTema ? 'tema' : 'ies', ehTema ? k.tema : k.ies,
+                           l.rubrica || l.natureza_despesa || '', l.fonte || 'capes', num(l.aprovado).toFixed(2)].join('|');
+            if (!grupos.has(chave)) grupos.set(chave, []);
+            grupos.get(chave).push(l);
+        });
+        return [...grupos.values()].filter(g => g.length > 1 && num(g[0].aprovado) > 0).map(g => {
+            const k = chavesDaLinha(g[0]);
+            return {
+                linhas: g,
+                exercicio: g[0].exercicio,
+                quem: k.tema || k.ies || 'Rede',
+                rubrica: rotuloRubrica(g[0].rubrica || g[0].natureza_despesa),
+                valor: num(g[0].aprovado),
+                excesso: num(g[0].aprovado) * (g.length - 1),
+                onde: g.map(l => chavesDaLinha(l).ies || 'sem IES'),
+            };
+        });
+    }
+
+    function renderDuplicidades() {
+        const host = document.getElementById('orc-dup');
+        if (!host) return;
+        const ds = duplicidades();
+        if (!ds.length) { host.hidden = true; host.innerHTML = ''; return; }
+        const excesso = ds.reduce((s2, d) => s2 + d.excesso, 0);
+        const anos = [...new Set(ds.map(d => d.exercicio))].sort().join(', ');
+        const itens = ds.map(d => esc(d.quem) + ' · ' + esc(d.rubrica) + ' · ' + esc(String(d.exercicio))
+            + ' aparece ' + d.linhas.length + ' vezes (' + esc(d.onde.join(', ')) + '), ' + esc(fmtMoeda(d.valor)) + ' cada');
+        const base = (window.CGT_ROTAS && window.CGT_ROTAS.base) ? window.CGT_ROTAS.base() : '../';
+        host.hidden = false;
+        host.innerHTML = '<span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>'
+            + '<div class="orc2-faixa-txt">'
+              + '<h2 class="gv-tit">' + (ds.length === 1 ? 'Lançamento em duplicidade' : ds.length + ' lançamentos em duplicidade')
+              + ' no rateio de ' + esc(anos) + '</h2>'
+              + '<p class="gv-sub">' + itens.join('; ') + '. São ' + esc(fmtMoeda(excesso))
+              + ' a mais no total do projeto.</p>'
+            + '</div>'
+            + '<a class="gv-btn" href="' + esc(base) + 'estrutura/?aba=2">Revisar lançamentos</a>';
+    }
+
+    // ── Do aprovado ao executado ──────────────────────────────────────────
+    function anoDoRepasse(r) {
+        return String(r.ano || String(r.data_repasse || r.vigencia_inicio || '').slice(0, 4) || '');
+    }
+
+    function renderFluxo() {
+        const host = document.getElementById('orc-fluxo');
+        if (!host) return;
+        const ex = estado.exercicio;
+        const anos = anosDoOrcamento();
+        const orcado = linhasDoExercicio().reduce((s2, l) => s2 + num(l.aprovado), 0);
+        const projeto = (estado.dados.orcamento || []).filter(passaFiltros).reduce((s2, l) => s2 + num(l.aprovado), 0);
+        const tot = agregarOndeEsta('rubrica').reduce((t, a) => {
+            t.reservado += a.reservado; t.executado += a.executado; return t;
+        }, { reservado: 0, executado: 0 });
+        const reps = (estado.dados.repasses || []).filter(r => !ex || anoDoRepasse(r) === ex);
+        const repassado = reps.reduce((s2, r) => s2 + num(r.valor_repassado || r.valor_liquido || r.valor_bruto), 0);
+        const TIPO_INSTR = { ted: 'TED', auxpe: 'AUXPE', convenio: 'convênio' };
+        const detRep = reps.length === 1
+            ? '1 ' + (TIPO_INSTR[reps[0].tipo_instrumento] || 'repasse') + (reps[0].ies ? ' à ' + reps[0].ies : '')
+              + (reps[0].numero_processo ? ' · ' + reps[0].numero_processo : '')
+            : (reps.length ? reps.length + ' repasses' : 'nenhum repasse registrado');
+        const curta = v => v >= 1e6
+            ? 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi'
+            : fmtMoeda(v);
+        const pct = (v, de) => de > 0 ? Math.round(v / de * 100) : 0;
+        const passos = [
+            { rot: 'Orçado', val: curta(orcado),
+              det: ex && projeto ? pct(orcado, projeto) + '% dos ' + curta(projeto) + ' do projeto' : 'todos os exercícios' },
+            { rot: 'Repassado', val: curta(repassado), det: detRep },
+            { rot: 'Reservado', val: curta(tot.reservado), det: tot.reservado ? 'em pedidos aprovados' : 'nenhum pedido aprovado' },
+            { rot: 'Executado', val: curta(tot.executado), det: tot.executado ? pct(tot.executado, orcado) + '% do orçado' : 'nenhuma despesa lançada' },
+        ];
+        const pExe = orcado ? Math.min(100, tot.executado / orcado * 100) : 0;
+        const pRes = orcado ? Math.min(100 - pExe, tot.reservado / orcado * 100) : 0;
+        host.innerHTML = '<div class="gv-head">'
+              + '<div><h2 class="gv-tit">Do aprovado ao executado</h2>'
+              + '<p class="gv-sub">' + esc(ex ? 'Exercício ' + ex : 'Todos os exercícios')
+              + (estado.fonte === 'capes' ? ' · só CAPES' : (estado.fonte === 'outras' ? ' · outras fontes' : '')) + '</p></div>'
+              + '<div class="orc2-seg" role="group" aria-label="Exercício">'
+                + anos.concat(['']).map(a => '<button type="button" data-orc-ex="' + esc(a) + '" aria-pressed="' + (a === ex) + '"'
+                  + (a === ex ? ' class="on"' : '') + '>' + esc(a || 'Todos') + '</button>').join('')
+              + '</div>'
+            + '</div>'
+            + '<ol class="orc2-fluxo">' + passos.map(p => '<li><span class="orc2-lbl">' + esc(p.rot) + '</span>'
+              + '<span class="orc2-val">' + esc(p.val) + '</span><span class="orc2-det">' + esc(p.det) + '</span></li>').join('') + '</ol>'
+            + '<div class="orc2-uso" role="img" aria-label="Uso do orçado: ' + Math.round(pExe) + '% executado, ' + Math.round(pRes) + '% reservado">'
+              + '<span class="orc2-uso-exe" style="width:' + pExe.toFixed(2) + '%"></span>'
+              + '<span class="orc2-uso-res" style="width:' + pRes.toFixed(2) + '%"></span>'
+            + '</div>'
+            + '<div class="orc2-legenda" aria-hidden="true"><span><span class="orc2-uso-exe"></span>Executado</span>'
+            + '<span><span class="orc2-uso-res"></span>Reservado</span><span><span class="orc2-uso-livre"></span>Livre</span></div>';
+        if (!host.dataset.ok) {
+            host.dataset.ok = '1';
+            host.addEventListener('click', ev => {
+                const b = ev.target.closest('[data-orc-ex]');
+                if (!b) return;
+                estado.exercicio = b.getAttribute('data-orc-ex');
+                estado.filtroTocado = true;
+                const sel = document.getElementById('filtro-exercicio');
+                if (sel) sel.value = estado.exercicio;
+                atualizarBotaoFiltros();
+                renderVisao();
+                renderPorIes();
+            });
+        }
     }
 
     function renderVisualizacoesMan93() {
@@ -98,16 +216,24 @@
                         return '<td class="tb-num">' + esc(v ? fmtMoeda(v) : '—') + '</td>';
                     }).join('');
                     totGeral += totAno;
+                    const comp = totAno > 0 ? rubs.map((r, ri) => {
+                        const v = mapaAnoRub.get(a).get(r) || 0;
+                        return v ? '<span class="orc2-comp-' + (ri % 4) + '" style="width:' + (v / totAno * 100).toFixed(2) + '%" title="' + esc(r + ': ' + Math.round(v / totAno * 100) + '%') + '"></span>' : '';
+                    }).join('') : '';
+                    const aria = rubs.map(r => r + ' ' + Math.round((mapaAnoRub.get(a).get(r) || 0) / (totAno || 1) * 100) + '%').join(', ');
                     return '<tr' + (a === estado.exercicio ? ' class="orc-plu-atual"' : '') + '><td><strong>' + esc(a) + '</strong></td>'
-                        + cels + '<td class="tb-num"><strong>' + esc(fmtMoeda(totAno)) + '</strong></td></tr>';
+                        + cels + '<td class="tb-num"><strong>' + esc(fmtMoeda(totAno)) + '</strong></td>'
+                        + '<td><span class="orc2-comp" role="img" aria-label="' + esc(a + ': ' + aria) + '">' + comp + '</span></td></tr>';
                 }).join('');
                 hostRede.innerHTML = '<div class="tb-wrap"><table class="tb-tabela">'
                     + '<thead><tr><th>Ano</th>' + rubs.map(r => '<th class="tb-num">' + esc(r) + '</th>').join('')
-                    + '<th class="tb-num">Total</th></tr></thead>'
+                    + '<th class="tb-num">Total</th><th class="orc2-comp-col">Composição</th></tr></thead>'
                     + '<tbody>' + linhasHTML + '</tbody>'
                     + '<tfoot><tr><td>Total</td>' + rubs.map(r => '<td class="tb-num">' + esc(fmtMoeda(totRub[r] || 0)) + '</td>').join('')
-                    + '<td class="tb-num">' + esc(fmtMoeda(totGeral)) + '</td></tr></tfoot>'
-                    + '</table></div>';
+                    + '<td class="tb-num">' + esc(fmtMoeda(totGeral)) + '</td><td></td></tr></tfoot>'
+                    + '</table></div>'
+                    + '<div class="orc2-legenda" aria-hidden="true">' + rubs.map((r, ri) =>
+                        '<span><span class="orc2-comp-' + (ri % 4) + '"></span>' + esc(r) + '</span>').join('') + '</div>';
             }
         }
 
@@ -300,7 +426,7 @@
             } else {
                 const k = chavesDaLinha(l);
                 const g = grupoDe(vista, k.ies, k.tema, false);
-                a = pega(g.tipo, g.nome);
+                a = (vista === 'ies' && g.nome === TEMA_SEM_IES) ? pega('tema_rede', k.tema) : pega(g.tipo, g.nome);
             }
             a.orcado += num(l.aprovado);
             a.execLancado += num(l.executado);
@@ -323,7 +449,7 @@
                 const iesCru = String(p.ies || (pr && pr.ies) || '').trim();
                 const ies = SEM_IES.has(iesCru.toLowerCase()) ? '' : iesCru;
                 const g = grupoDe(vista, ies, ehDaRede(p) ? '' : tema, ehDaRede(p));
-                a = pega(g.tipo, g.nome);
+                a = (vista === 'ies' && g.nome === TEMA_SEM_IES) ? pega('tema_rede', tema) : pega(g.tipo, g.nome);
             }
             const v = num(p.valor);
             const faixa = faixaDoPedido(p, per, hoje);
@@ -335,7 +461,7 @@
             }
         });
 
-        const ordemTipo = { cg: 0, ies: 1, tema: 1, rubrica: 1, resto: 2 };
+        const ordemTipo = { cg: 0, ies: 1, tema: 1, rubrica: 1, tema_rede: 2, resto: 2 };
         return [...mapa.values()].map(a => {
             const executado = Math.max(a.execLancado, a.execPedido);
             return Object.assign(a, { executado, livre: a.orcado - executado - a.reservado });
@@ -399,6 +525,7 @@
         const uso = a => {
             const usado = a.executado + a.reservado;
             if (!(a.orcado > 0)) return usado > 0 ? '<span class="orc-oe-sem">sem orçamento</span>' : '';
+            if (!usado) return '<span class="orc-oe-sem">sem execução</span>';
             const p = (usado / a.orcado) * 100;
             const larg = Math.min(100, p);
             const cls = p > 100 ? ' orc-oe-uso-estouro' : '';
@@ -407,7 +534,7 @@
                 + p.toLocaleString('pt-BR', { maximumFractionDigits: p > 0 && p < 1 ? 1 : 0 }) + '%</span></div>';
         };
 
-        const corpo = linhas.map(a => {
+        const linhaOnde = a => {
             const vazio = !(a.orcado || a.reservado || a.executado);
             const selo = a.vencido > 0
                 ? ' <span class="tb-badge tb-danger">' + esc(fmtMoeda(a.vencido)) + ' vencidos</span>'
@@ -425,7 +552,22 @@
                 + '<td class="tb-num' + (a.livre < 0 ? ' orc-oe-neg' : '') + '">' + (a.livre ? esc(fmtMoeda(a.livre)) : '<span class="orc-oe-zero">—</span>') + '</td>'
                 + '<td class="orc-oe-col-uso">' + uso(a) + '</td>'
               + '</tr>';
-        }).join('');
+        };
+        const grupoTr = rot => '<tr class="orc2-grupo"><td colspan="6">' + esc(rot) + '</td></tr>';
+        let corpo;
+        let notaCg = '';
+        if (vista === 'ies') {
+            const cg = linhas.filter(a => a.tipo === 'cg');
+            const ies = linhas.filter(a => a.tipo === 'ies');
+            const temasRede = linhas.filter(a => a.tipo === 'tema_rede');
+            const cgVazio = cg.every(a => !(a.orcado || a.reservado || a.executado));
+            if (cgVazio && cg.length) notaCg = 'Comitê Gestor: nenhum valor lançado' + (ex ? ' em ' + ex : '') + '.';
+            corpo = (cgVazio ? '' : grupoTr('Comitê Gestor · sem tema nem IES') + cg.map(linhaOnde).join(''))
+                + (ies.length ? grupoTr('Instituições') + ies.map(linhaOnde).join('') : '')
+                + (temasRede.length ? grupoTr('Temas · orçamento executado pela rede, sem IES atribuída') + temasRede.map(linhaOnde).join('') : '');
+        } else {
+            corpo = linhas.map(linhaOnde).join('');
+        }
 
         host.innerHTML = cab
             + '<div class="tb-wrap"><table class="tb-tabela orc-oe-tabela">'
@@ -446,7 +588,8 @@
                 + '<td class="tb-num' + (tot.livre < 0 ? ' orc-oe-neg' : '') + '">' + esc(fmtMoeda(tot.livre)) + '</td>'
                 + '<td class="orc-oe-col-uso">' + uso(tot) + '</td>'
               + '</tr></tfoot>'
-            + '</table></div>';
+            + '</table></div>'
+            + (notaCg ? '<p class="orc2-nota">' + esc(notaCg) + '</p>' : '');
     }
 
     function contarFiltrosAtivos() {
@@ -1241,11 +1384,48 @@
                   + (faltando.length > 6 ? '…' : '') + '</span>'
                 : (meta ? '<span class="orc-cp-ok"><i class="fi fi-rr-check-circle" aria-hidden="true"></i> '
                           + meta + ' de ' + meta + ' obrigatórias registradas em ' + exCob + '</span>' : '');
-            cResumo.innerHTML = '<div class="orc-cp-resumo">'
-                + partes.join('')
-                + (totalC > 0 ? '<span>Valor estimado <b>' + fmtMoedaLocal(totalC) + '</b></span>' : '')
-                + faltaTxt
-                + '</div>';
+            const sit = (ies, cod) => {
+                const c = cList.find(x => x.ies === ies && codCompromisso(x) === cod && Number(x.exercicio) === exCob);
+                if (!c) return { cls: 'aviso', rot: 'não registrada', id: '' };
+                if (c.status === 'cumprida' || c.arquivo_id) return { cls: 'ok', rot: 'comprovada', id: c.id };
+                if (c.status === 'nao_cumprida') return { cls: 'critico', rot: 'não cumprida', id: c.id };
+                return { cls: 'neutro', rot: (STATUS_CP[c.status] || { rot: 'ofertada' }).rot.toLowerCase() + ', sem comprovação', id: c.id };
+            };
+            const comprovadas = iesRede.reduce((n, ies) => n + OBRIGATORIAS.filter(cod => sit(ies, cod).cls === 'ok').length, 0);
+            const matriz = iesRede.length ? '<div class="orc2-matriz-wrap"><table class="orc2-matriz">'
+                + '<caption class="gv-sr">Compromissos obrigatórios por IES em ' + exCob + '</caption>'
+                + '<thead><tr><th scope="col">IES</th>' + OBRIGATORIAS.map(cod => {
+                    const c = compromissoDe(cod);
+                    return '<th scope="col" title="' + esc(c.rot) + '">' + esc(c.num) + '<span>' + esc(c.rot) + '</span></th>';
+                }).join('') + '</tr></thead><tbody>'
+                + iesRede.map(ies => '<tr><th scope="row">' + esc(ies) + '</th>' + OBRIGATORIAS.map(cod => {
+                    const st = sit(ies, cod);
+                    const c = compromissoDe(cod);
+                    return '<td><button type="button" class="orc2-cel" data-cp-cel="' + esc(String(st.id)) + '"'
+                        + ' aria-label="' + esc(ies + ', ' + c.num + ' ' + c.rot + ': ' + st.rot) + '" title="' + esc(st.rot) + '">'
+                        + '<span class="gv-dot gv-dot--' + st.cls + '"></span></button></td>';
+                }).join('') + '</tr>').join('')
+                + '</tbody></table></div>'
+                + '<div class="orc2-legenda orc2-legenda--esq" aria-hidden="true">'
+                  + '<span><span class="gv-dot gv-dot--ok"></span>Comprovada</span>'
+                  + '<span><span class="gv-dot gv-dot--neutro"></span>Ofertada, sem comprovação</span>'
+                  + '<span><span class="gv-dot gv-dot--aviso"></span>Não registrada</span>'
+                + '</div>' : '';
+            const cSub = document.getElementById('orc-contrapartidas-count');
+            if (cSub) {
+                const registradas = meta - faltando.length;
+                cSub.textContent = registradas + ' de ' + meta + ' compromissos ofertados em ' + exCob
+                    + ' · ' + (comprovadas ? comprovadas + ' comprovado' + (comprovadas === 1 ? '' : 's') : 'nenhum comprovado ainda');
+            }
+            if (!cResumo.dataset.celOk) {
+                cResumo.dataset.celOk = '1';
+                cResumo.addEventListener('click', ev => {
+                    const b = ev.target.closest('[data-cp-cel]');
+                    if (b) abrirContrapartidaA4(b.getAttribute('data-cp-cel') || null);
+                });
+            }
+            cResumo.innerHTML = (matriz || ('<div class="orc-cp-resumo">' + partes.join('') + faltaTxt + '</div>'))
+                + (totalC > 0 ? '<p class="orc2-nota">Valor estimado das contrapartidas: <b>' + fmtMoedaLocal(totalC) + '</b></p>' : '');
         }
 
         const cHost = document.getElementById('orc-contrapartidas-conteudo');

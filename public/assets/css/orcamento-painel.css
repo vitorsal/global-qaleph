@@ -1,0 +1,105 @@
+/*
+ * orcamento-painel.css — tela de Orçamento (nov/2026).
+ * Linguagem sóbria (gv-*): preto e cinzas, cor só nos pontos de status.
+ */
+
+/* Abas do topo como controle segmentado (igual à Estrutura da Rede) */
+nav.orc-topbar-tabs {
+    align-self: center; align-items: center; height: auto; gap: 2px; margin-left: 10px;
+    padding: 3px; border: 1px solid var(--color-border-light, #e5e5e2); border-radius: 9px; background: #ececea;
+}
+nav.orc-topbar-tabs .orc-topbar-tab {
+    height: 32px; padding: 0 14px; border: 0; border-radius: 6px; color: #6b6b68;
+}
+nav.orc-topbar-tabs .orc-topbar-tab:hover:not(.active) { color: var(--color-text, #1a1a1a); background: rgba(0, 0, 0, .04); }
+nav.orc-topbar-tabs .orc-topbar-tab.active {
+    color: var(--color-text, #1a1a1a); background: var(--color-bg-card, #fff); font-weight: 600; border: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 1px rgba(0, 0, 0, .07); cursor: default;
+}
+nav.orc-topbar-tabs .orc-topbar-tab:focus-visible { outline: 2px solid var(--color-text, #1a1a1a); outline-offset: 1px; }
+nav.orc-topbar-tabs .orc-topbar-tab .orc-topbar-tab-badge,
+nav.orc-topbar-tabs .orc-topbar-tab:not(.active) .orc-topbar-tab-badge {
+    background: transparent; color: inherit; min-width: 0; padding: 0; font-weight: 500; opacity: .75;
+}
+nav.orc-topbar-tabs .orc-topbar-tab .orc-topbar-tab-badge::before { content: "· "; }
+html.darkmode nav.orc-topbar-tabs { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .08); }
+html.darkmode nav.orc-topbar-tabs .orc-topbar-tab.active { background: rgba(255, 255, 255, .14); box-shadow: none; }
+html.darkmode nav.orc-topbar-tabs .orc-topbar-tab:hover:not(.active) { background: rgba(255, 255, 255, .06); }
+
+/* Botão de custeio sem verde */
+body .orc-btn-primario.dm-btn-cadastrar-topbar,
+body .orc-btn-primario.tb-btn,
+html.darkmode body .orc-btn-primario.dm-btn-cadastrar-topbar {
+    background: var(--color-btn-salvar, #3f3f3d); border-color: var(--color-btn-salvar, #3f3f3d); color: #fff;
+}
+body .orc-btn-primario.dm-btn-cadastrar-topbar:hover { background: var(--color-btn-salvar-hover, #1a1a1a); border-color: var(--color-btn-salvar-hover, #1a1a1a); }
+
+.orc2-nota { margin: 10px 0 0; font-size: 13px; color: var(--gv-mid); }
+.orc2-nota b { color: var(--gv-ink); }
+.orc2-lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; color: var(--gv-mid); }
+
+/* Faixa de alerta */
+.orc2-faixa { display: flex !important; flex-direction: row !important; align-items: center; gap: 20px; }
+.orc2-faixa[hidden] { display: none !important; }
+.orc2-faixa > .gv-dot { width: 10px; height: 10px; }
+.orc2-faixa-txt { flex: 1; min-width: 0; }
+
+/* Seletor segmentado genérico */
+.orc2-seg { display: inline-flex; gap: 2px; padding: 3px; background: #ececea; border: 1px solid var(--gv-line-soft); border-radius: 9px; }
+.orc2-seg button {
+    border: 0; background: none; min-height: 30px; padding: 0 12px; border-radius: 6px;
+    font: 500 13px var(--font-main, 'Inter', sans-serif); color: #6b6b68; cursor: pointer; white-space: nowrap;
+}
+.orc2-seg button.on { background: var(--color-bg-card, #fff); color: var(--gv-ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.07); }
+.orc2-seg button:focus-visible { outline: 2px solid var(--gv-ink); outline-offset: 1px; }
+html.darkmode .orc2-seg { background: rgba(255,255,255,.05); }
+html.darkmode .orc2-seg button.on { background: rgba(255,255,255,.14); box-shadow: none; }
+
+/* Do aprovado ao executado */
+.orc2-fluxo { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.orc2-fluxo li { display: flex; flex-direction: column; gap: 6px; padding: 2px 24px; border-left: 1px solid var(--gv-line-soft); }
+.orc2-fluxo li:first-child { padding-left: 0; border-left: 0; }
+.orc2-val { font-size: 26px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--gv-ink); }
+.orc2-det { font-size: 13px; line-height: 1.45; color: var(--gv-mid); }
+@media (max-width: 900px) {
+    .orc2-fluxo { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
+    .orc2-fluxo li:nth-child(3) { padding-left: 0; border-left: 0; }
+}
+.orc2-uso { display: flex; height: 10px; margin-top: 18px; border-radius: 100px; overflow: hidden; background: var(--gv-line-soft); }
+.orc2-uso-exe { background: var(--gv-ink); }
+.orc2-uso-res { background: #8a8a86; }
+.orc2-uso-livre { background: var(--gv-line-soft); }
+.orc2-legenda { display: flex; justify-content: flex-end; gap: 18px; margin-top: 8px; font-size: 12.5px; color: var(--gv-mid); flex-wrap: wrap; }
+.orc2-legenda--esq { justify-content: flex-start; }
+.orc2-legenda > span { display: inline-flex; align-items: center; gap: 6px; }
+.orc2-legenda > span > span:not(.gv-dot) { width: 12px; height: 8px; border-radius: 4px; display: inline-block; }
+#orc-fluxo .orc2-legenda { justify-content: flex-start; }
+
+/* Onde está o dinheiro: grupos */
+.orc2-grupo td {
+    padding: 18px 10px 6px !important; border-bottom: 1px solid var(--gv-line) !important;
+    font-size: 12px !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: .05em; color: var(--gv-mid) !important;
+    background: transparent !important;
+}
+
+/* Plurianual: composição */
+.orc2-comp-col { width: 96px; }
+.orc2-comp { display: flex; height: 8px; min-width: 72px; border-radius: 4px; overflow: hidden; background: var(--gv-line-soft); }
+.orc2-comp-0 { background: #1a1a1a; } .orc2-comp-1 { background: #5f5f5c; }
+.orc2-comp-2 { background: #a3a39e; } .orc2-comp-3 { background: #d6d6d2; }
+html.darkmode .orc2-comp-0 { background: #f1f1ef; } html.darkmode .orc2-comp-1 { background: #b5b5b0; }
+html.darkmode .orc2-comp-2 { background: #7a7a76; } html.darkmode .orc2-comp-3 { background: #4a4a47; }
+
+/* Contrapartidas: matriz */
+.orc2-matriz-wrap { overflow-x: auto; margin: 6px 0 4px; }
+.orc2-matriz { border-collapse: collapse; font-size: 14px; min-width: 640px; max-width: 900px; width: 100%; }
+.orc2-matriz th, .orc2-matriz td { padding: 8px 10px; border-bottom: 1px solid var(--gv-line-soft); text-align: center; }
+.orc2-matriz thead th { font-size: 12px; font-weight: 600; color: var(--gv-mid); border-bottom-color: var(--gv-line); vertical-align: bottom; }
+.orc2-matriz thead th span { display: block; font-weight: 500; font-size: 11.5px; }
+.orc2-matriz th[scope=row], .orc2-matriz thead th:first-child { text-align: left; font-weight: 600; color: var(--gv-ink); }
+.orc2-cel { width: 32px; height: 32px; border: 0; background: none; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.orc2-cel:hover { background: var(--gv-surface); }
+.orc2-cel:focus-visible { outline: 2px solid var(--gv-ink); outline-offset: 1px; }
+.orc2-cel .gv-dot { width: 12px; height: 12px; }
+#orc-chart-rede .tb-tabela th, #orc-chart-rede .tb-tabela td { padding-left: 8px !important; padding-right: 8px !important; }
+.orc2-legenda--esq { margin-bottom: 18px; }

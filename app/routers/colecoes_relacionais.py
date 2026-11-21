@@ -332,9 +332,21 @@ def criar_relacional(
             )
         except Exception:
             pass
+    if colecao == "termos":
+        _recalcular_prazos_da_rede(db, rede)
     depois = _serializar_linha(obj)
     dispatch(db, rede, colecao, str(obj.id), None, depois)
     return depois
+
+
+def _recalcular_prazos_da_rede(db: Session, rede: str) -> None:
+    """Termo salvo pode mudar a data-base: recalcula os marcos pendentes da rede."""
+    try:
+        from app.services import governanca_service
+
+        governanca_service.recalcular_marcos_pendentes(db, rede)
+    except Exception:
+        db.rollback()
 
 
 def _derivar_vigencia_fim_termo(db: Session, rede: str, obj: TermoOutorga) -> None:
@@ -403,6 +415,8 @@ def atualizar_relacional(
             )
         except Exception:
             pass
+    if colecao == "termos":
+        _recalcular_prazos_da_rede(db, rede)
     depois = _serializar_linha(obj)
     dispatch(db, rede, colecao, str(obj.id), antes, depois)
     return depois
@@ -424,6 +438,8 @@ def excluir_relacional(
     antes = _serializar_linha(obj)
     db.delete(obj)
     db.commit()
+    if colecao == "termos":
+        _recalcular_prazos_da_rede(db, rede)
     dispatch(db, rede, colecao, str(uid), antes, None)
     return {"ok": True, "id": str(uid)}
 

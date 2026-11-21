@@ -381,10 +381,12 @@
 
     const pessoaHTML = '<div class="mb-pessoa">'
       + '<div class="mb-pessoa-topo">'
-        + '<span class="mb-pessoa-nome">' + esc(nomeOk ? m.nome : (m.email || m.id)) + '</span>'
+        + (nomeOk
+          ? '<span class="mb-pessoa-nome">' + esc(m.nome) + '</span>'
+          : '<span class="mb-pessoa-nome mb-pessoa-nome--vazio">Nome não informado</span>')
       + '</div>'
       + '<div class="mb-pessoa-sub">'
-        + (nomeOk ? '<span class="mb-pessoa-email">' + esc(m.email || '—') + '</span>' : '')
+        + '<span class="mb-pessoa-email">' + esc(m.email || '—') + '</span>'
         + (m.lattes
           ? '<a class="mb-lattes-link" href="' + esc(m.lattes) + '" target="_blank" rel="noopener noreferrer">'
               + '<i class="fi fi-rr-link-alt" aria-hidden="true"></i> Lattes'

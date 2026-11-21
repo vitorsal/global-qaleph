@@ -193,7 +193,18 @@
         justificativa_nao_execucao: doc.justificativa_nao_execucao || '',
         ods: arr(doc.ods).map(String),
         politicas: arr(doc.politicas).map(String),
-        indicadores: Array.isArray(doc.indicadores) ? doc.indicadores : [],
+        // Os indicadores ficam gravados em `indicadores_metas` (titulo, tipo, situacao_atual,
+        // meta_2_ano, meta_final); o formulário edita no formato de colunas abaixo.
+        indicadores: (Array.isArray(doc.indicadores) && doc.indicadores.length)
+          ? doc.indicadores
+          : (Array.isArray(doc.indicadores_metas) ? doc.indicadores_metas : []).map(i => Object.assign({}, i, {
+              nome: i.titulo || i.nome || '',
+              natureza: /quali/i.test(String(i.tipo || i.natureza || '')) ? 'qualitativo' : 'quantitativo',
+              unidade: i.unidade || '',
+              situacao_atual: i.situacao_atual == null ? '' : String(i.situacao_atual),
+              meta_2_ano: i.meta_2_ano == null ? '' : String(i.meta_2_ano),
+              meta_5_ano: i.meta_final == null ? '' : String(i.meta_final),
+            })),
       });
     }
     if (colecao === 'projetos') {
@@ -1165,7 +1176,11 @@
             : '<p class="a4-view-empty">Nenhuma política nacional vinculada.</p>'}
         </div>`;
 
-      const indArr = Array.isArray(d.indicadores) ? d.indicadores : [];
+      const indArr = (Array.isArray(d.indicadores) && d.indicadores.length) ? d.indicadores
+        : (Array.isArray(d.indicadores_metas) ? d.indicadores_metas : []).map(i => ({
+            nome: i.titulo || i.nome, natureza: /quali/i.test(String(i.tipo || '')) ? 'qualitativo' : 'quantitativo',
+            unidade: i.unidade, situacao_atual: i.situacao_atual, meta_2_ano: i.meta_2_ano, meta_5_ano: i.meta_final,
+          }));
       sec3Html = `
         <hr class="fc-secao-hr">
         <div class="a4-section-header">Seção 3 — Indicadores &amp; Metas (${indArr.length})</div>
@@ -1179,8 +1194,7 @@
                   <th>Unidade</th>
                   <th>Situação Atual</th>
                   <th>Meta 2º Ano</th>
-                  <th>Meta 5º Ano</th>
-                  <th>Valor Apurado</th>
+                  <th>Meta Final</th>
                 </tr>
               </thead>
               <tbody>
@@ -1190,9 +1204,8 @@
                     <td>${esc(ind.natureza === 'qualitativo' ? 'Qualitativo' : 'Quantitativo')}</td>
                     <td>${esc(ind.unidade || '—')}</td>
                     <td>${esc(ind.situacao_atual != null && ind.situacao_atual !== '' ? ind.situacao_atual : '—')}</td>
-                    <td>${esc(ind.meta_2ano != null && ind.meta_2ano !== '' ? ind.meta_2ano : '—')}</td>
-                    <td>${esc(ind.meta_5ano != null && ind.meta_5ano !== '' ? ind.meta_5ano : '—')}</td>
-                    <td>${esc(ind.valor != null && ind.valor !== '' ? ind.valor : '—')}</td>
+                    <td>${esc([ind.meta_2_ano, ind.meta_2ano, ind.meta_intermediaria].find(v => v != null && v !== '') ?? '—')}</td>
+                    <td>${esc([ind.meta_5_ano, ind.meta_5ano, ind.meta_final].find(v => v != null && v !== '') ?? '—')}</td>
                   </tr>`).join('')}
               </tbody>
             </table>

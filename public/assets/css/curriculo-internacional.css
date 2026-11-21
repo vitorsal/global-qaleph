@@ -6160,18 +6160,20 @@ body.cf-page-estrutura .top-navbar .cgt-topbar-acoes {
 
 body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs {
     display: flex;
-    align-items: stretch;
-    gap: 4px;
-    height: 100%;
-    margin: 0 0 0 6px;
-    padding: 0;
-    border: none;
-    background: transparent;
+    align-items: center;
+    align-self: center;
+    gap: 2px;
+    height: auto;
+    margin: 0 0 0 10px;
+    padding: 3px;
+    border: 1px solid var(--color-border-light, #e5e5e2);
+    border-radius: 9px;
+    background: #ececea;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
 }
 
@@ -6179,35 +6181,55 @@ body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs::-webkit-scrollbar {
     display: none;
 }
 
+/* Abas como controle segmentado: a aba aberta vira um "botão pressionado" */
 body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs .ioc-tab-btn {
     display: inline-flex;
     align-items: center;
     white-space: nowrap;
     flex-shrink: 0;
-    height: 100%;
-    padding: 0 12px;
+    height: 32px;
+    padding: 0 14px;
     border: none;
-    border-radius: 0;
-    border-bottom: 2px solid transparent;
+    border-radius: 6px;
     background: transparent;
-    color: var(--color-text-mid);
+    color: #6b6b68;
     font-family: var(--font-sans, var(--font-main));
     font-size: 13px;
     font-weight: var(--font-w-medium, 500);
     cursor: pointer;
-    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs .ioc-tab-btn:hover {
-    color: var(--color-text);
-    background: var(--color-surface);
+body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs .ioc-tab-btn:hover:not(.active) {
+    color: var(--color-text, #1a1a1a);
+    background: rgba(0, 0, 0, 0.04);
 }
 
 body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs .ioc-tab-btn.active {
-    color: var(--color-primary);
-    border-bottom-color: var(--color-primary);
-    background: transparent;
+    color: var(--color-text, #1a1a1a);
+    background: var(--color-bg-card, #ffffff);
     font-weight: var(--font-w-semibold, 600);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.07);
+    cursor: default;
+}
+
+body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs .ioc-tab-btn:focus-visible {
+    outline: 2px solid var(--color-text, #1a1a1a);
+    outline-offset: 1px;
+}
+
+html.darkmode body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+html.darkmode body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs .ioc-tab-btn:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+html.darkmode body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs .ioc-tab-btn.active {
+    background: rgba(255, 255, 255, 0.14);
+    box-shadow: none;
 }
 
 /* Faixa de Vigência Global compacta no topo da área de conteúdo */
@@ -11277,3 +11299,104 @@ html.darkmode .d6-pts-col { background: rgba(148, 163, 184, .06); border-color: 
 /* O título e a contagem de cada bloco já estão na aba; fica só a barra de ações */
 #coop-secao-tabelas .dm-bloco .tb-cab-tit { display: none; }
 #coop-secao-tabelas .dm-bloco .tb-cab { justify-content: flex-end; margin: 12px 0; }
+
+/* ══ Estrutura da Rede · revisão sóbria (nov/2026) ══════════════════════════ */
+body.cf-page-estrutura {
+    --cf-ink: #1a1a1a;
+    --cf-mid: #5F5F5C;
+    --cf-sec: #8a8a86;
+    --cf-alerta: #B45309;
+    --cf-linha: #e5e5e2;
+}
+html.darkmode body.cf-page-estrutura {
+    --cf-ink: #f1f1ef;
+    --cf-mid: #b5b5b0;
+    --cf-sec: #8f8f8a;
+    --cf-alerta: #F59E0B;
+    --cf-linha: rgba(255, 255, 255, 0.1);
+}
+
+/* Governança: termos e atas em coluna única, largura total */
+body.cf-page-estrutura #cf-pane-inst-termos-reunioes,
+body.cf-page-estrutura .cf-col-termos-reunioes {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+body.cf-page-estrutura .cf-termos-tabela td,
+body.cf-page-estrutura .cf-reunioes-tabela td { vertical-align: middle; }
+body.cf-page-estrutura .cf-termos-tabela td strong { font-weight: 600; }
+
+/* Texto secundário e "vazio" */
+body.cf-page-estrutura .cf-sec { color: var(--cf-sec); font-size: 12px; }
+body.cf-page-estrutura .cf-reuniao-badge { display: block; margin-top: 2px; }
+
+/* Arquivo: ponto + rótulo */
+body.cf-page-estrutura .cf-arq {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 12.5px; color: var(--cf-mid); text-decoration: none; white-space: nowrap;
+}
+body.cf-page-estrutura a.cf-arq:hover { color: var(--cf-ink); text-decoration: underline; }
+body.cf-page-estrutura .cf-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--cf-ink); flex: 0 0 7px;
+}
+body.cf-page-estrutura .cf-dot--alerta { background: var(--cf-alerta); }
+
+/* Papel da IES sem cor */
+body.cf-page-estrutura .cf-papel { font-size: 12.5px; color: var(--cf-sec); }
+body.cf-page-estrutura .cf-papel--coord { color: var(--cf-ink); font-weight: 600; }
+
+/* Contagem de PPGs clicável */
+body.cf-page-estrutura .cf-ppg-cont {
+    display: inline-block; min-width: 28px; padding: 2px 8px;
+    border: 1px solid var(--cf-linha); border-radius: 6px; background: transparent;
+    font: inherit; font-size: 12.5px; font-variant-numeric: tabular-nums; font-weight: 600;
+    color: var(--cf-ink); text-align: center; cursor: pointer;
+}
+body.cf-page-estrutura button.cf-ppg-cont:hover { border-color: var(--cf-ink); }
+body.cf-page-estrutura button.cf-ppg-cont:focus-visible { outline: 2px solid var(--cf-ink); outline-offset: 1px; }
+body.cf-page-estrutura .cf-ppg-cont--zero { border-color: transparent; color: var(--cf-sec); font-weight: 400; cursor: default; }
+
+/* Temas: coordenação sempre na 2ª linha; cabeçalho numa linha só */
+body.cf-page-estrutura #cf-tab-pane-0 .cf-tema-nome { display: block; }
+body.cf-page-estrutura #cf-tab-pane-0 .cf-tema-coord { display: block; margin-top: 2px; color: var(--cf-sec); }
+body.cf-page-estrutura #cf-tab-pane-0 .tb-cab { flex-wrap: nowrap; gap: 12px; align-items: center; }
+body.cf-page-estrutura #cf-tab-pane-0 .tb-cab-acoes { flex-wrap: nowrap; gap: 14px; align-items: center; }
+body.cf-page-estrutura .cf-link-discreto { color: var(--cf-mid); white-space: nowrap; font-size: 13px; text-decoration: none; }
+body.cf-page-estrutura .cf-link-discreto:hover { color: var(--cf-ink); text-decoration: underline; }
+
+/* Badges verdes → neutros */
+body.cf-page-estrutura .tb-badge.tb-ok,
+body.cf-page-estrutura .tb-badge.tb-neutro {
+    background: transparent; border: 1px solid var(--cf-linha); color: var(--cf-mid);
+}
+body.cf-page-estrutura #cf-tema-ppgs-secao .tb-badge { font-variant-numeric: tabular-nums; }
+
+/* Membros: funções sem cor, pendente como ponto âmbar */
+body.cf-page-estrutura .mb-funcao-badge {
+    background: transparent !important; color: var(--cf-ink) !important;
+    padding: 0; font-weight: 500;
+}
+body.cf-page-estrutura .mb-badge-pendente {
+    background: transparent; border: none; padding: 0; gap: 7px;
+    color: var(--cf-mid); font-weight: 500; font-size: 12.5px;
+}
+body.cf-page-estrutura .mb-badge-pendente::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--cf-alerta);
+}
+body.cf-page-estrutura .mb-pessoa-nome--vazio { color: var(--cf-sec); font-weight: 500; font-style: italic; }
+body.cf-page-estrutura .mb-coord-badge,
+body.cf-page-estrutura #cf-membros .tb-badge.tb-ok { color: var(--cf-ink); font-weight: 600; border: none; padding: 0; }
+body.cf-page-estrutura .mb-lattes-link { color: var(--cf-mid); }
+
+/* Orçamento: sem borda verde, barras em grafite, "não distribuído" com ponto âmbar */
+body.cf-page-estrutura .cf-orc-env { border-left-color: var(--cf-linha) !important; border-left-width: 1px !important; }
+body.cf-page-estrutura .cf-orc-pct-barra > span { background: var(--cf-ink) !important; }
+body.cf-page-estrutura .cf-orc-pct-barra.cf-orc-pct-alerta > span { background: var(--cf-alerta) !important; }
+body.cf-page-estrutura .cf-orc-rateio-sobra,
+body.cf-page-estrutura .cf-orc-rateio-sobra td,
+body.cf-page-estrutura .cf-orc-sobra-rot { color: var(--cf-mid) !important; }
+body.cf-page-estrutura .cf-orc-sobra-rot .fi { color: var(--cf-alerta); }
+body.cf-page-estrutura #cf-tab-pane-0 .tb-cab-tit { flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
+body.cf-page-estrutura #cf-tab-pane-0 .tb-cab-tit h3 { white-space: nowrap; }
+@media (max-width: 1500px) {
+    body.cf-page-estrutura #cf-tab-pane-0 .tb-cab { flex-wrap: wrap; }
+}

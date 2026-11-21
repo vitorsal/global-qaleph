@@ -125,13 +125,55 @@
             reduz_assimetrias: d.reduz_assimetrias === true,
             justificativa_nao_execucao: texto(d.justificativa_nao_execucao),
             indicadores: lista(d.indicadores).map(normalizarIndicador),
+            bruto: d,
+            ehDocumento: texto(d.tipo) === 'plano_estrategico',
 
             progresso: Math.max(0, Math.min(100, numero(d.progresso) || 0)),
         };
     }
 
     function planosDoTema(t) {
-        return estado.planos.filter(p => p.tema === t.nome);
+        return estado.planos.filter(p => p.tema === t.nome && !p.ehDocumento);
+    }
+
+    function documentoDoTema(t) {
+        return estado.planos.find(p => p.tema === t.nome && p.ehDocumento) || null;
+    }
+
+    // Indicadores da ação no formato único usado pela tela e pela ficha.
+    function indicadoresDe(pl) {
+        return window.CGT.indicadoresDaAcao(pl.bruto || {});
+    }
+
+    function metaAtingida(i, final) {
+        return window.CGT.metaCumprida(i, final);
+    }
+
+    function metasDe(planos) {
+        const m = window.CGT.metasDoPlano(planos.map(p => p.bruto || {}), 'ano_2');
+        return { q: m.metas_estipuladas, at: m.metas_cumpridas };
+    }
+
+    function orcamentoDoTema(t) {
+        const vals = estado.planos.filter(p => p.tema === t.nome).map(p => p.orcamento || 0);
+        return vals.length ? Math.max.apply(null, vals) : 0;
+    }
+
+    function mesAno(iso) {
+        const m = /^(\d{4})-(\d{2})/.exec(String(iso || ''));
+        return m ? m[2] + '/' + m[1] : '';
+    }
+
+    function curtaMoeda(v) {
+        if (!v) return '—';
+        return v >= 1e6 ? 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi' : fmtMoeda(v);
+    }
+
+    function barraMetas(at, q) {
+        const pct = q ? Math.min(100, at / q * 100) : 0;
+        return '<span class="pa2-metas"><span class="pa2-barra" role="img" aria-label="' + at + ' de ' + q + ' metas do 2º ano atingidas">'
+            + '<span style="width:' + pct.toFixed(1) + '%"></span></span>'
+            + '<span class="pa2-metas-n">' + (q ? at + ' de ' + q : '—') + '</span></span>';
     }
 
     function ordemPlano(a, b) {
@@ -259,61 +301,42 @@
     }
 
     function renderKPIs() {
-        const elMetas = document.getElementById('pa-kpi-metas');
-        const elPctBadge = document.getElementById('pa-kpi-pct-badge');
-        const elBarFill = document.getElementById('pa-kpi-bar-fill');
-        const elMetasSub = document.getElementById('pa-kpi-metas-sub');
-        const elAssimetrias = document.getElementById('pa-kpi-assimetrias');
-        const elAssimetriasSub = document.getElementById('pa-kpi-assimetrias-sub');
-        const elOds = document.getElementById('pa-kpi-ods');
-        const elOdsSub = document.getElementById('pa-kpi-ods-sub');
-        const elPeis = document.getElementById('pa-kpi-peis');
-        const elPeisSub = document.getElementById('pa-kpi-peis-sub');
-
-        let atingidas = 0;
-        let totalMetas = 197;
-        let pctAtingidas = 0;
-        let totalAcoes = 38;
-        let acoesAssimetrias = 14;
-        let pctAssimetrias = '36,8%';
-        let totalPeis = 6;
-        let peisAprovados = 6;
-
-        if (estado.carregado) {
-            const r = metasDaRede();
-            atingidas = r.linhas.filter(m => m.falta === 0).length;
-            totalMetas = r.linhas.length || 197;
-            pctAtingidas = totalMetas > 0 ? Math.round((atingidas / totalMetas) * 100) : 0;
-            totalAcoes = estado.planos.length || 38;
-        }
-
-        if (elMetas) {
-            elMetas.innerHTML = `<strong>${atingidas} de ${totalMetas}</strong> <span class="pa-kpi-rotulo-val">Metas Atingidas</span> <span class="pa-kpi-pct">(${pctAtingidas}%)</span>`;
-        }
-        if (elPctBadge) elPctBadge.textContent = `${pctAtingidas}%`;
-        if (elBarFill) elBarFill.style.width = `${pctAtingidas}%`;
-        if (elMetasSub) elMetasSub.textContent = `${totalAcoes} Ações ativas distribuídas nos 4 Temas Estratégicos.`;
-
-        if (elAssimetrias) {
-            elAssimetrias.innerHTML = `<strong>${acoesAssimetrias} de ${totalAcoes}</strong> <span class="pa-kpi-rotulo-val">Ações com foco em Assimetrias</span>`;
-        }
-        if (elAssimetriasSub) {
-            elAssimetriasSub.textContent = `${pctAssimetrias} do plano direcionado à integração regional das IES Associadas.`;
-        }
-
-        if (elOds) {
-            elOds.innerHTML = `<strong>17 ODS &amp; 38</strong> <span class="pa-kpi-rotulo-val">Políticas Alinhadas</span>`;
-        }
-        if (elOdsSub) {
-            elOdsSub.textContent = `Cobertura total nos 4 Temas Estratégicos da Rede.`;
-        }
-
-        if (elPeis) {
-            elPeis.innerHTML = `<strong>${peisAprovados} / ${totalPeis}</strong> <span class="pa-kpi-rotulo-val">Planos de Internacionalização Aprovados</span>`;
-        }
-        if (elPeisSub) {
-            elPeisSub.textContent = `100% das IES com adesão formal concluída.`;
-        }
+        const host = document.getElementById('pa-metas');
+        if (!host) return;
+        if (!estado.carregado || !estado.temas.length) { host.hidden = true; return; }
+        const acoes = estado.planos.filter(p => !p.ehDocumento);
+        const inds = acoes.reduce((l, p) => l.concat(indicadoresDe(p)), []);
+        if (!inds.length) { host.hidden = true; return; }
+        const quali = inds.filter(i => i.qualitativo).length;
+        const m = metasDe(acoes);
+        const pct = m.q ? m.at / m.q * 100 : 0;
+        const naBase = inds.filter(i => !i.qualitativo && (window.CGT.numMeta(i.atual) || 0) === 0).length;
+        const quantTot = inds.length - quali;
+        host.hidden = false;
+        host.innerHTML = '<div class="gv-head">'
+              + '<div><h2 class="gv-tit">Metas do Plano de Ação</h2>'
+              + '<p class="gv-sub">' + estado.temas.length + ' temas · ' + acoes.length + ' ações · '
+              + inds.length + ' indicadores (' + quantTot + ' quantitativos, ' + quali + ' qualitativos)</p></div>'
+            + '</div>'
+            + '<div class="pa2-metas-rede">'
+              + '<div><span class="pa2-lbl">Metas do 2º ano atingidas</span>'
+              + '<div class="pa2-grande">' + m.at + ' <span>de ' + m.q + '</span></div></div>'
+              + '<div>'
+                + '<div class="pa2-regua" role="img" aria-label="' + Math.round(pct) + '% das metas do 2º ano atingidas; a Avaliação Intermediária exige 80%">'
+                  + '<span class="pa2-regua-fill" style="width:' + pct.toFixed(1) + '%"></span>'
+                  + '<span class="pa2-regua-80"></span>'
+                + '</div>'
+                + '<div class="pa2-regua-rot"><span>0%</span><span class="pa2-regua-80-rot">80% · exigência da Avaliação Intermediária (Edital 13/2025, 27.6)</span></div>'
+                + (naBase > quantTot / 2
+                    ? '<p class="pa2-aviso"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>'
+                      + naBase + ' dos ' + quantTot + ' indicadores quantitativos ainda estão em 0, a situação da linha de base. '
+                      + 'Sem atualizar a situação atual, a Avaliação Intermediária não tem como medir o avanço.</p>'
+                    : '')
+              + '</div>'
+            + '</div>'
+            + '<p class="pa2-nota">Entram os indicadores quantitativos com meta do 2º ano maior que zero e os qualitativos com meta escrita. '
+            + 'O quantitativo conta como cumprido quando a situação atual alcança a meta; o qualitativo, quando for marcado como cumprido. '
+            + 'Para atualizar, abra a ação.</p>';
     }
 
     function renderMetas() {
@@ -495,12 +518,18 @@
     }
 
     function renderPlano(p) {
-        const num = p.numero === null ? '' : esc(p.numero) + '. ';
-        return `
-            <button type="button" class="pa-lista-row" data-detalhe-plano="${esc(p.id)}">
-                <span class="pa-lista-titulo">${num}${esc(p.titulo)}</span>
-                <i class="fi fi-rr-angle-right pa-lista-seta" aria-hidden="true"></i>
-            </button>`;
+        const inds = indicadoresDe(p);
+        const m = metasDe([p]);
+        const per = [mesAno(p.data_inicio), mesAno(p.data_fim)].filter(Boolean).join(' – ');
+        return '<tr>'
+            + '<td class="pa2-mut">' + (p.numero === null ? '' : esc(p.numero)) + '</td>'
+            + '<th scope="row"><button type="button" class="pa2-link" data-ficha-plano="' + esc(p.id) + '">' + esc(p.titulo) + '</button></th>'
+            + '<td>' + esc(p.ies || '—') + '</td>'
+            + '<td class="pa2-per">' + esc(per || '—') + '</td>'
+            + '<td class="pa2-num">' + inds.length + '</td>'
+            + '<td>' + barraMetas(m.at, m.q) + '</td>'
+            + '<td><button type="button" class="pa2-abrir" data-ficha-plano="' + esc(p.id) + '" aria-label="Abrir a ação ' + esc(p.titulo) + '">Abrir <span aria-hidden="true">↗</span></button></td>'
+            + '</tr>';
     }
 
     function renderTema(t) {
@@ -511,7 +540,9 @@
         const corpoId = 'pa-corpo-' + String(t.id).replace(/[^A-Za-z0-9_-]/g, '-');
         const progClass = progresso > 50 ? 'verde' : progresso >= 1 ? 'ambar' : '';
 
-        const coordTxt = t.coordenador ? `Coord.: ${esc(t.coordenador)}` : 'Coord.: não designado';
+        const coordTxt = t.coordenador ? `Coordenação: ${esc(t.coordenador)}` : 'Coordenação não designada';
+        const iesDoTema = [...new Set(todas.map(p => p.ies).filter(Boolean))];
+        const metasTema = metasDe(todas);
         const acoesTxt = todas.length === 1 ? '1 ação vinculada' : `${todas.length} ações vinculadas`;
         const qProjetos = projetosDoTemaCount(t);
 
@@ -536,22 +567,28 @@
             </div>` : '';
 
         const objHtml = t.objetivos ? `
-            <div class="pa-align-obj-row">
-                <span class="pa-align-col-label">Objetivo:</span>
-                <span class="pa-align-obj-val">${esc(t.objetivos)}</span>
+            <div class="pa2-objetivo">
+                <span class="pa2-lbl">Objetivo</span>
+                <p class="pa2-obj-txt">${esc(t.objetivos)}</p>
+                ${t.objetivos.length > 320 ? '<button type="button" class="pa2-ler" data-ler-tudo>ler tudo</button>' : ''}
             </div>` : '';
 
         const metaPanelHtml = (t.ods.length || t.politicas.length || t.objetivos) ? `
-            <div class="pa-align-grid">
+            ${objHtml}
+            ${(t.ods.length || t.politicas.length) ? `<div class="pa-align-grid pa2-align">
                 ${odsColHtml}
                 ${polColHtml}
-                ${!t.ods.length || !t.politicas.length ? '' : ''}
-            </div>
-            ${objHtml}` : '';
+            </div>` : ''}` : '';
 
-        const planosHtml = planos.length
-            ? planos.map(renderPlano).join('')
-            : `<div class="pa-vazio" style="padding:14px">${todas.length ? 'Nenhuma ação corresponde aos filtros selecionados.' : 'Nenhuma ação cadastrada neste tema.'}</div>`;
+        const doc = documentoDoTema(t);
+        const planosHtml = (planos.length
+            ? '<div class="pa2-tabela-wrap"><table class="pa2-tabela"><thead><tr>'
+              + '<th scope="col" class="pa2-c-n">Nº</th><th scope="col">Ação</th><th scope="col" class="pa2-c-ies">IES</th>'
+              + '<th scope="col" class="pa2-c-per">Período</th><th scope="col" class="pa2-c-ind">Indicadores</th>'
+              + '<th scope="col" class="pa2-c-metas">Metas do 2º ano</th><th scope="col" class="pa2-c-abrir"><span class="gv-sr">Abrir</span></th>'
+              + '</tr></thead><tbody>' + planos.map(renderPlano).join('') + '</tbody></table></div>'
+            : `<div class="pa-vazio" style="padding:14px">${todas.length ? 'Nenhuma ação corresponde aos filtros selecionados.' : 'Nenhuma ação cadastrada neste tema.'}</div>`)
+            + (doc ? '<p class="pa2-doc"><button type="button" class="gv-btn" data-detalhe-plano="' + esc(doc.id) + '">Documento do plano do tema</button></p>' : '');
 
         const iesBadgesHtml = (t.ies_participantes || []).map(sigla =>
             `<span class="pa-ies-badge ${sigla === 'UFG' ? 'pa-ies-badge--coord' : ''}">${esc(sigla)}${sigla === 'UFG' ? ' (Coord.)' : ''}</span>`
@@ -568,19 +605,14 @@
                             <span class="pa-tema-titulo">${esc(t.nome)}</span>
                         </div>
                         <div class="pa-tema-coord-row">
-                            <span class="pa-tema-coord"><i class="fi fi-rr-user" aria-hidden="true"></i> ${coordTxt}</span>
-                        </div>
-                        <div class="pa-tema-ies-row">
-                            <div class="pa-tema-ies-chips">${iesBadgesHtml}</div>
+                            <span class="pa-tema-coord">${coordTxt}</span>
                         </div>
                     </button>
 
-                    <div class="pa-tema-prog" title="Progresso de metas: ${progresso}%">
-                        <span class="pa-tema-prog-val">${progresso}%</span>
-                        <div class="pa-tema-prog-bar">
-                            <div class="pa-tema-prog-fill ${progClass}" style="width:${progresso}%"></div>
-                        </div>
-                    </div>
+                    <span class="pa2-col pa2-col-acoes"><span class="pa2-col-k">Ações</span>${todas.length}</span>
+                    <span class="pa2-col pa2-col-ies"><span class="pa2-col-k">IES</span>${esc(iesDoTema.join(', ') || '—')}</span>
+                    <span class="pa2-col pa2-col-orc"><span class="pa2-col-k">Orçamento</span>${esc(curtaMoeda(orcamentoDoTema(t)))}</span>
+                    <span class="pa2-col pa2-col-metas"><span class="pa2-col-k">Metas do 2º ano</span>${barraMetas(metasTema.at, metasTema.q)}</span>
 
                     ${acoesDoTemaHTML(t)}
 
@@ -602,12 +634,12 @@
                             <button type="button" class="pa-tema-tab pa-tema-tab--active"
                                     role="tab" aria-selected="true"
                                     data-tema-id="${esc(t.id)}" data-target="tab-acoes-${esc(t.id)}">
-                                Ações da Rede <span class="pa-tab-count">(${planos.length})</span>
+                                Ações <span class="pa-tab-count">· ${planos.length}</span>
                             </button>
                             <button type="button" class="pa-tema-tab"
                                     role="tab" aria-selected="false"
                                     data-tema-id="${esc(t.id)}" data-target="tab-projetos-${esc(t.id)}">
-                                Projetos de Pesquisa <span class="pa-tab-count">(${qProjetos})</span>
+                                Projetos de pesquisa <span class="pa-tab-count">· ${qProjetos}</span>
                             </button>
                         </div>
                     </div>
@@ -1844,6 +1876,18 @@
             btn.addEventListener('click', () => abrirDetalhePlano(btn.dataset.detalhePlano));
         });
 
+        host.querySelectorAll('[data-ficha-plano]').forEach(btn => {
+            btn.addEventListener('click', () => window.PA_FICHA.abrir(btn.dataset.fichaPlano));
+        });
+
+        host.querySelectorAll('[data-ler-tudo]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const box = btn.closest('.pa2-objetivo');
+                const aberto = box.classList.toggle('pa2-objetivo--aberto');
+                btn.textContent = aberto ? 'mostrar menos' : 'ler tudo';
+            });
+        });
+
         host.querySelectorAll('[data-detalhe-projeto]').forEach(btn => {
             btn.addEventListener('click', () => abrirDetalheProjeto(btn.dataset.detalheProjeto));
         });
@@ -1928,6 +1972,221 @@
             window.location.href = '/redes/cadastro.html?' + paramsTema.toString();
         }
     }
+
+    // ── Ficha da ação: tela cheia, folha A4 ───────────────────────────────
+    window.PA_FICHA = (function () {
+        let atual = null;
+        let sujo = false;
+
+        function overlay() {
+            let el = document.getElementById('pa-ficha');
+            if (el) return el;
+            el = document.createElement('div');
+            el.id = 'pa-ficha';
+            el.className = 'pa2-ficha';
+            el.hidden = true;
+            el.setAttribute('role', 'dialog');
+            el.setAttribute('aria-modal', 'true');
+            el.setAttribute('aria-labelledby', 'pa-ficha-tit');
+            el.innerHTML = '<div class="pa2-ficha-barra">'
+                + '<button type="button" class="gv-btn" data-f="fechar">✕ Fechar</button>'
+                + '<span class="pa2-ficha-onde" id="pa-ficha-onde"></span>'
+                + '<span class="pa2-ficha-esp"></span>'
+                + '<button type="button" class="gv-btn" data-f="ant" aria-label="Ação anterior">‹ Anterior</button>'
+                + '<button type="button" class="gv-btn" data-f="prox" aria-label="Próxima ação">Próxima ›</button>'
+                + '<span class="pa2-ficha-sep" aria-hidden="true"></span>'
+                + '<button type="button" class="gv-btn" data-f="imprimir">Imprimir / PDF</button>'
+                + '<button type="button" class="gv-btn" data-f="editar">Editar ação</button>'
+                + '<button type="button" class="gv-btn gv-btn--primario" data-f="salvar" disabled>Salvar situação atual</button>'
+                + '</div>'
+                + '<div class="pa2-ficha-palco"><article class="pa2-folha" id="pa-ficha-folha"></article></div>';
+            document.body.appendChild(el);
+            el.addEventListener('click', ev => {
+                const b = ev.target.closest('[data-f]');
+                if (!b) return;
+                const f = b.dataset.f;
+                if (f === 'fechar') fechar();
+                else if (f === 'ant') mover(-1);
+                else if (f === 'prox') mover(1);
+                else if (f === 'imprimir') imprimir();
+                else if (f === 'salvar') salvar();
+                else if (f === 'editar') {
+                    const pl = estado.planos.find(x => x.id === atual);
+                    if (pl) abrirPainelDaAcao({ dataset: { acaoPlano: pl.id } });
+                }
+            });
+            el.addEventListener('input', ev => {
+                if (!ev.target.matches('[data-ind]')) return;
+                sujo = true;
+                el.querySelector('[data-f="salvar"]').disabled = false;
+            });
+            document.addEventListener('keydown', ev => {
+                if (ev.key === 'Escape' && !el.hidden) fechar();
+            });
+            return el;
+        }
+
+        function irmas(pl) {
+            return planosDoTema({ nome: pl.tema }).filter(aplicaFiltros).sort(ordemPlano);
+        }
+
+        function confirmaDescartar() {
+            return !sujo || window.confirm('Há alterações na situação atual que não foram salvas. Descartar?');
+        }
+
+        function render() {
+            const pl = estado.planos.find(x => x.id === atual);
+            const el = overlay();
+            if (!pl) return;
+            const tema = estado.temas.find(t => t.nome === pl.tema) || { nome: pl.tema, numero: null, coordenador: '' };
+            const lista = irmas(pl);
+            const pos = lista.findIndex(x => x.id === pl.id);
+            const inds = indicadoresDe(pl);
+            const m = metasDe([pl]);
+            const per = [mesAno(pl.data_inicio), mesAno(pl.data_fim)].filter(Boolean).join(' – ');
+            const sit = STATUS_LABEL[pl.status] || (pl.status ? pl.status.replace(/_/g, ' ') : '—');
+            const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede && window.CGT_ROTAS.rede()) || '';
+            document.getElementById('pa-ficha-onde').innerHTML = 'Tema ' + esc(tema.numero === null ? '—' : tema.numero) + ' · ' + esc(tema.nome)
+                + ' <span aria-hidden="true">/</span> <strong>Ação ' + (pos + 1) + ' de ' + lista.length + '</strong>';
+            el.querySelector('[data-f="ant"]').disabled = pos <= 0;
+            el.querySelector('[data-f="prox"]').disabled = pos < 0 || pos >= lista.length - 1;
+            el.querySelector('[data-f="editar"]').hidden = !podeEditarPlano(pl);
+            el.querySelector('[data-f="salvar"]').hidden = !podeEditarPlano(pl);
+            el.querySelector('[data-f="salvar"]').disabled = true;
+            sujo = false;
+
+            const linhas = inds.map((i, k) => {
+                const at = metaAtingida(i, false);
+                return '<tr>'
+                    + '<th scope="row">' + esc(i.nome || '—') + '</th>'
+                    + '<td class="pa2-mut">' + (i.qualitativo ? 'Qualitativo' : 'Quantitativo') + '</td>'
+                    + '<td class="pa2-num"><input class="pa2-campo" data-ind="' + k + '" value="' + esc(i.atual == null ? '' : String(i.atual)) + '"'
+                    + (i.qualitativo ? '' : ' inputmode="decimal"')
+                    + ' aria-label="Situação atual: ' + esc(i.nome || '') + '"' + (podeEditarPlano(pl) ? '' : ' readonly') + '></td>'
+                    + '<td class="pa2-num">' + (at === true ? '<span class="gv-dot gv-dot--ok" title="meta atingida"></span> ' : '') + esc(i.meta2 == null ? '—' : String(i.meta2)) + '</td>'
+                    + '<td class="pa2-num">' + esc(i.metaFinal == null ? '—' : String(i.metaFinal)) + '</td>'
+                    + '</tr>';
+            }).join('');
+
+            document.getElementById('pa-ficha-folha').innerHTML = ''
+                + '<header class="pa2-folha-cab">'
+                  + '<div class="pa2-folha-topo"><span class="pa2-lbl">Plano de Ação · Tema ' + esc(tema.numero === null ? '—' : tema.numero)
+                  + (pl.numero !== null ? ' · Ação ' + esc(pl.numero) : '') + '</span>'
+                  + '<span class="pa2-mut">Rede ' + esc(rede.toUpperCase()) + ' · Edital CAPES 13/2025</span></div>'
+                  + '<h1 id="pa-ficha-tit">' + esc(pl.titulo) + '</h1>'
+                  + '<p class="pa2-mut">' + esc(tema.nome) + (tema.coordenador ? ' · Coordenação do tema: ' + esc(tema.coordenador) : '') + '</p>'
+                + '</header>'
+                + '<dl class="pa2-folha-dados">'
+                  + '<div><dt class="pa2-lbl">IES</dt><dd><strong>' + esc(pl.ies || '—') + '</strong></dd></div>'
+                  + '<div><dt class="pa2-lbl">Período</dt><dd>' + esc(per || '—') + '</dd></div>'
+                  + '<div><dt class="pa2-lbl">Situação</dt><dd>' + esc(sit) + '</dd></div>'
+                  + '<div><dt class="pa2-lbl">Reduz assimetrias</dt><dd>' + (pl.reduz_assimetrias ? 'Sim' : 'Não') + '</dd></div>'
+                + '</dl>'
+                + '<section><h2 class="pa2-lbl">Descrição</h2>'
+                  + (pl.descricao ? '<p class="pa2-folha-desc">' + esc(pl.descricao) + '</p>' : '<p class="pa2-mut">Sem descrição cadastrada.</p>')
+                + '</section>'
+                + (pl.justificativa_nao_execucao
+                    ? '<section><h2 class="pa2-lbl">Justificativa de não execução</h2><p class="pa2-folha-desc">' + esc(pl.justificativa_nao_execucao) + '</p></section>'
+                    : '')
+                + '<section>'
+                  + '<div class="pa2-folha-ind-cab"><h2 class="pa2-lbl">Indicadores e metas · ' + inds.length + '</h2>'
+                  + (m.q ? '<span class="pa2-mut">Metas do 2º ano atingidas: <strong>' + m.at + ' de ' + m.q + '</strong></span>' : '') + '</div>'
+                  + (inds.length
+                      ? '<table class="pa2-folha-tab"><thead><tr><th scope="col">Indicador</th><th scope="col">Tipo</th>'
+                        + '<th scope="col" class="pa2-num">Situação atual</th><th scope="col" class="pa2-num">Meta 2º ano</th>'
+                        + '<th scope="col" class="pa2-num">Meta final</th></tr></thead><tbody>' + linhas + '</tbody></table>'
+                        + '<p class="pa2-mut pa2-folha-nota">Só a situação atual se edita nesta ficha. Indicador e metas mudam em "Editar ação".</p>'
+                      : '<p class="pa2-mut">Nenhum indicador cadastrado.</p>')
+                + '</section>'
+                + '<p class="pa2-erro" id="pa-ficha-erro" role="alert" hidden></p>';
+            el.querySelector('.pa2-ficha-palco').scrollTop = 0;
+        }
+
+        function abrir(id) {
+            atual = id;
+            const el = overlay();
+            render();
+            el.hidden = false;
+            document.body.style.overflow = 'hidden';
+            el.querySelector('[data-f="fechar"]').focus();
+        }
+
+        function fechar() {
+            if (!confirmaDescartar()) return;
+            const el = overlay();
+            el.hidden = true;
+            document.body.style.overflow = '';
+            const volta = document.querySelector('[data-ficha-plano="' + CSS.escape(atual || '') + '"]');
+            atual = null;
+            sujo = false;
+            if (volta) volta.focus();
+        }
+
+        function mover(d) {
+            if (!confirmaDescartar()) return;
+            const pl = estado.planos.find(x => x.id === atual);
+            if (!pl) return;
+            const lista = irmas(pl);
+            const pos = lista.findIndex(x => x.id === pl.id);
+            const alvo = lista[pos + d];
+            if (alvo) { atual = alvo.id; render(); }
+        }
+
+        function imprimir() {
+            document.body.classList.add('pa2-imprimindo');
+            window.print();
+            setTimeout(() => document.body.classList.remove('pa2-imprimindo'), 300);
+        }
+
+        async function salvar() {
+            const pl = estado.planos.find(x => x.id === atual);
+            const el = overlay();
+            if (!pl) return;
+            const valores = {};
+            el.querySelectorAll('[data-ind]').forEach(inp => { valores[inp.dataset.ind] = inp.value.trim(); });
+            const imp = Array.isArray(pl.bruto.indicadores_metas) ? pl.bruto.indicadores_metas : [];
+            const form = Array.isArray(pl.bruto.indicadores) ? pl.bruto.indicadores : [];
+            const novoImp = imp.map((i, k) => Object.assign({}, i, { situacao_atual: valores[k] !== undefined ? valores[k] : i.situacao_atual }));
+            const novoForm = form.map((i, k) => {
+                const v = valores[imp.length + k];
+                if (v === undefined) return i;
+                const quali = String(i.natureza || '').toLowerCase() === 'qualitativo';
+                const n = window.CGT.numMeta(v);
+                return Object.assign({}, i, quali ? { situacao_atual: v } : { situacao_atual: v, valor: n === null ? i.valor : n });
+            });
+            const corpo = {};
+            if (imp.length) corpo.indicadores_metas = novoImp;
+            if (form.length) corpo.indicadores = novoForm;
+            const btn = el.querySelector('[data-f="salvar"]');
+            const erro = document.getElementById('pa-ficha-erro');
+            btn.disabled = true;
+            try {
+                const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+                const token = localStorage.getItem('cgt_token');
+                const res = await fetch('/api/planejamento/' + encodeURIComponent(rede) + '/planos/' + encodeURIComponent(pl.id), {
+                    method: 'PUT',
+                    headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
+                    body: JSON.stringify(corpo),
+                });
+                if (!res.ok) {
+                    const j = await res.json().catch(() => ({}));
+                    throw new Error(typeof j.detail === 'string' ? j.detail : 'Não foi possível salvar.');
+                }
+                Object.assign(pl.bruto, corpo);
+                sujo = false;
+                if (window.CGT_FORM && window.CGT_FORM.toast) window.CGT_FORM.toast('Situação atual salva.');
+                render();
+                renderMetas();
+                renderTemas();
+            } catch (e) {
+                erro.textContent = e.message || 'Não foi possível salvar.';
+                erro.hidden = false;
+                btn.disabled = false;
+            }
+        }
+
+        return { abrir, fechar };
+    })();
 
     function renderAll() {
         const barraFiltros = document.getElementById('pa-filtros-bar');

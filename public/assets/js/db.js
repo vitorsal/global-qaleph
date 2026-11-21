@@ -591,7 +591,80 @@
     return isNaN(d) ? String(iso) : d.toLocaleDateString('pt-br');
   }
 
+  // ── Metas do Plano de Ação ──────────────────────────────────────────────
+  // As metas vivem dentro de cada ação, em `indicadores_metas` (importação:
+  // titulo/tipo/situacao_atual/meta_2_ano/meta_final) ou em `indicadores`
+  // (formulário: nome/natureza/situacao_atual|valor/meta_intermediaria/meta_final).
+  // Quantitativos contam com meta numérica > 0; qualitativos, com meta escrita.
+  function numMeta(v) {
+    if (v === null || v === undefined || v === '') return null;
+    const t = String(v).trim();
+    const n = Number(t.indexOf(',') >= 0 ? t.replace(/\./g, '').replace(',', '.') : t);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function indicadoresDaAcao(a) {
+    const imp = Array.isArray(a && a.indicadores_metas) ? a.indicadores_metas : [];
+    const form = Array.isArray(a && a.indicadores) ? a.indicadores : [];
+    return imp.map(i => ({
+      nome: i.titulo || i.nome || '',
+      qualitativo: /quali/i.test(String(i.tipo || i.natureza || '')),
+      atual: i.situacao_atual,
+      meta2: i.meta_2_ano !== undefined ? i.meta_2_ano : i.meta_intermediaria,
+      metaFinal: i.meta_final,
+      cumprida2: i.cumprida_2_ano === true,
+      cumpridaFinal: i.cumprida_final === true,
+    })).concat(form.map(i => ({
+      nome: i.nome || i.titulo || '',
+      qualitativo: String(i.natureza || i.tipo || '').toLowerCase() === 'qualitativo',
+      atual: (i.valor !== undefined && i.valor !== null && i.valor !== '') ? i.valor : i.situacao_atual,
+      meta2: i.meta_intermediaria !== undefined ? i.meta_intermediaria : i.meta_2_ano,
+      metaFinal: i.meta_final !== undefined ? i.meta_final : i.meta_5_ano,
+      cumprida2: i.cumprida_2_ano === true,
+      cumpridaFinal: i.cumprida_final === true,
+    })));
+  }
+
+  // Meta atingida? Quantitativo: situação atual >= meta (meta > 0; meta 0 não conta).
+  // Qualitativo: conta sempre que houver meta escrita, e só vale como cumprida quando
+  // alguém marcar (`cumprida_2_ano` / `cumprida_final` = true no indicador).
+  // Devolve null quando o indicador não entra na conta.
+  function metaCumprida(i, final) {
+    const meta = final ? i.metaFinal : i.meta2;
+    if (i.qualitativo) {
+      if (meta === null || meta === undefined || String(meta).trim() === '') return null;
+      return final ? i.cumpridaFinal : i.cumprida2;
+    }
+    const m = numMeta(meta);
+    if (m === null || m <= 0) return null;
+    return (numMeta(i.atual) || 0) >= m;
+  }
+
+  function metasDoPlano(planos, marco) {
+    const final = /5|final/.test(String(marco || ''));
+    let estipuladas = 0;
+    let cumpridas = 0;
+    (planos || []).forEach(a => {
+      if (!a || a.tipo === 'plano_estrategico') return;
+      indicadoresDaAcao(a).forEach(i => {
+        const ok = metaCumprida(i, final);
+        if (ok === null) return;
+        estipuladas++;
+        if (ok) cumpridas++;
+      });
+    });
+    return {
+      metas_estipuladas: estipuladas,
+      metas_cumpridas: cumpridas,
+      percentual_global: estipuladas ? Math.round(cumpridas / estipuladas * 1000) / 10 : 0,
+    };
+  }
+
   window.CGT = {
+    metasDoPlano,
+    metaCumprida,
+    indicadoresDaAcao,
+    numMeta,
     PREFIXO,
     get REDE() { return (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || REDE; },
     LAYOUT,

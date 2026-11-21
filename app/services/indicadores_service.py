@@ -31,6 +31,7 @@ from app.schemas.indicadores import (
     DimensaoIndicadorUpdate,
 )
 from app.services.filtros_service import aplicar_filtros_cruzados
+from app.services.planejamento_service import deserializar_campo
 
 
 # ── Dimensão Indicador ─────────────────────────────────────────────────────
@@ -780,35 +781,125 @@ def obter_cobertura_item_14_5(db: Session, rede_id: str) -> CoberturaDistribuica
     )
 
 
+def _numero_meta(valor: Any) -> float | None:
+    """Converte '1.234,5', '12', 3 ou 2.5 em número; texto qualitativo vira None."""
+    if valor is None or valor == "":
+        return None
+    if isinstance(valor, int | float):
+        return float(valor)
+    texto_val = str(valor).strip()
+    if "," in texto_val:
+        texto_val = texto_val.replace(".", "").replace(",", ".")
+    try:
+        return float(texto_val)
+    except ValueError:
+        return None
+
+
+def _indicadores_da_acao(acao: Any) -> list[dict[str, Any]]:
+    """Indicadores da ação nos dois formatos gravados hoje.
+
+    `indicadores_metas` (importação): titulo, tipo, situacao_atual, meta_2_ano, meta_final.
+    `indicadores` (formulário): nome, natureza, situacao_atual|valor, meta_intermediaria, meta_final.
+    """
+    saida: list[dict[str, Any]] = []
+    for item in deserializar_campo(getattr(acao, "indicadores_metas", None), []) or []:
+        if not isinstance(item, dict):
+            continue
+        saida.append(
+            {
+                "nome": item.get("titulo") or item.get("nome") or "",
+                "qualitativo": "quali"
+                in str(item.get("tipo") or item.get("natureza") or "").lower(),
+                "atual": item.get("situacao_atual"),
+                "meta2": item.get("meta_2_ano", item.get("meta_intermediaria")),
+                "meta_final": item.get("meta_final"),
+                "cumprida2": item.get("cumprida_2_ano") is True,
+                "cumprida_final": item.get("cumprida_final") is True,
+            }
+        )
+    for item in deserializar_campo(getattr(acao, "indicadores", None), []) or []:
+        if not isinstance(item, dict):
+            continue
+        valor = item.get("valor")
+        saida.append(
+            {
+                "nome": item.get("nome") or item.get("titulo") or "",
+                "qualitativo": str(item.get("natureza") or "").lower() == "qualitativo",
+                "atual": valor if valor not in (None, "") else item.get("situacao_atual"),
+                "meta2": item.get("meta_intermediaria", item.get("meta_2_ano")),
+                "meta_final": item.get("meta_final", item.get("meta_5_ano")),
+                "cumprida2": item.get("cumprida_2_ano") is True,
+                "cumprida_final": item.get("cumprida_final") is True,
+            }
+        )
+    return saida
+
+
+def _meta_cumprida(ind: dict[str, Any], final: bool) -> bool | None:
+    """True/False se o indicador entra na conta; None se não entra.
+
+    Quantitativo: meta numérica > 0, cumprida quando a situação atual alcança a meta.
+    Qualitativo: entra quando há meta escrita; só é cumprido quando marcado
+    (`cumprida_2_ano` / `cumprida_final` = true no indicador).
+    """
+    meta = ind["meta_final"] if final else ind["meta2"]
+    if ind["qualitativo"]:
+        if meta is None or str(meta).strip() == "":
+            return None
+        return ind["cumprida_final"] if final else ind["cumprida2"]
+    meta_num = _numero_meta(meta)
+    if meta_num is None or meta_num <= 0:
+        return None
+    return (_numero_meta(ind["atual"]) or 0.0) >= meta_num
+
+
+def contar_metas_das_acoes(acoes: list[Any], marco: str) -> tuple[int, int, list[dict[str, Any]]]:
+    """Conta as metas do marco (quantitativas com meta > 0 e qualitativas com meta escrita).
+
+    Marcos do 2º ano (ano_1, ano_2, ano_2_intermediario, ano_3) comparam com a meta do
+    2º ano; ano_5/final, com a meta final. Documentos de plano (`plano_estrategico`)
+    não são ações e ficam fora.
+    """
+    final = "5" in str(marco) or "final" in str(marco).lower()
+    estipuladas = 0
+    cumpridas = 0
+    nao_cumpridas: list[dict[str, Any]] = []
+    for a in acoes:
+        if str(getattr(a, "tipo", "") or "") == "plano_estrategico":
+            continue
+        for ind in _indicadores_da_acao(a):
+            ok = _meta_cumprida(ind, final)
+            if ok is None:
+                continue
+            estipuladas += 1
+            if ok:
+                cumpridas += 1
+            else:
+                nao_cumpridas.append(
+                    {
+                        "id": str(getattr(a, "id", "")),
+                        "titulo": getattr(a, "titulo", None),
+                        "tema_nome": getattr(a, "tema_nome", None),
+                        "indicador": ind["nome"],
+                        "qualitativo": ind["qualitativo"],
+                        "atual": ind["atual"],
+                        "meta": ind["meta_final"] if final else ind["meta2"],
+                    }
+                )
+    return estipuladas, cumpridas, nao_cumpridas
+
+
 def obter_cumprimento_metas_marco(
     db: Session, rede_id: str, marco: str
 ) -> CumprimentoMetasMarcoResponse:
-    """Calcula cumprimento de metas em um marco (ano_1, ano_2_intermediario, ano_3, ano_5_final)."""
-    acoes = (
-        db.query(PlanoAcao)
-        .filter(PlanoAcao.rede_id == rede_id, PlanoAcao.marco_ano_avaliacao == marco)
-        .all()
-    )
-    estipuladas = len(acoes)
-    cumpridas = 0
-    nao_cumpridas: list[dict[str, Any]] = []
-
-    for a in acoes:
-        progresso = int(a.progresso or 0)
-        if progresso >= 80:
-            cumpridas += 1
-        else:
-            nao_cumpridas.append(
-                {
-                    "id": str(a.id),
-                    "titulo": a.titulo,
-                    "tema_nome": getattr(a, "tema_nome", None),
-                    "progresso": progresso,
-                }
-            )
+    """Cumprimento das metas dos indicadores do Plano de Ação em um marco (Edital 27.6)."""
+    acoes = db.query(PlanoAcao).filter(PlanoAcao.rede_id == rede_id).all()
+    estipuladas, cumpridas, nao_cumpridas = contar_metas_das_acoes(acoes, marco)
 
     pct_global = round((cumpridas / estipuladas) * 100.0, 2) if estipuladas > 0 else 0.0
-    atende = pct_global >= 80.0 if estipuladas > 0 else True
+    # Sem metas cadastradas não há como afirmar que a rede atende aos 80%.
+    atende = pct_global >= 80.0 if estipuladas > 0 else False
     return CumprimentoMetasMarcoResponse(
         rede_id=rede_id,
         marco=marco,
