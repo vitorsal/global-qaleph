@@ -5,7 +5,6 @@ auth.py — Router de autenticação Google OAuth nativa, emissão de JWT e reso
 
 import time
 from collections import defaultdict
-from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -15,14 +14,15 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import gerar_hash_cpf, obter_usuario_logado
 from app.schemas.auth import (
-    GoogleAuthPayload,
-    LoginAdminPayload,
+    AuthConfigResponse,
     AuthLoginResponse,
     AuthMeResponse,
+    GoogleAuthPayload,
+    LoginAdminPayload,
     MinhasRedesResponse,
-    AuthConfigResponse,
 )
 from app.services import auth_service
+
 
 router = APIRouter(prefix="/api/auth", tags=["Autenticação"])
 
@@ -41,13 +41,17 @@ def _check_rate(uid: str) -> None:
     _buckets[uid].append(agora)
 
 
-@router.get("/config", response_model=AuthConfigResponse, summary="Configurações públicas de autenticação")
+@router.get(
+    "/config", response_model=AuthConfigResponse, summary="Configurações públicas de autenticação"
+)
 def auth_config() -> AuthConfigResponse:
     """Retorna as credenciais públicas para inicialização do Google Identity Services no frontend."""
     return AuthConfigResponse(google_client_id=settings.GOOGLE_CLIENT_ID)
 
 
-@router.post("/google", response_model=AuthLoginResponse, summary="Login com Google OAuth e emissão de JWT")
+@router.post(
+    "/google", response_model=AuthLoginResponse, summary="Login com Google OAuth e emissão de JWT"
+)
 def login_google(
     payload: GoogleAuthPayload,
     db: Session = Depends(get_db),
@@ -60,7 +64,11 @@ def login_google(
     return AuthLoginResponse(**resultado)
 
 
-@router.post("/login-admin", response_model=AuthLoginResponse, summary="Login administrativo temporário com usuário e senha")
+@router.post(
+    "/login-admin",
+    response_model=AuthLoginResponse,
+    summary="Login administrativo temporário com usuário e senha",
+)
 def login_admin(
     payload: LoginAdminPayload,
     db: Session = Depends(get_db),
@@ -73,9 +81,13 @@ def login_admin(
     return AuthLoginResponse(**resultado)
 
 
-@router.get("/me", response_model=AuthMeResponse, summary="Perfil do usuário e resolução da sessão corrente")
+@router.get(
+    "/me", response_model=AuthMeResponse, summary="Perfil do usuário e resolução da sessão corrente"
+)
 def obter_me(
-    rede: Optional[str] = Query(None, description="Sigla da rede para resolução do papel (ex: 'demo')"),
+    rede: str | None = Query(
+        None, description="Sigla da rede para resolução do papel (ex: 'demo')"
+    ),
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> AuthMeResponse:
@@ -86,7 +98,11 @@ def obter_me(
     return AuthMeResponse(**resultado)
 
 
-@router.get("/minhas-redes", response_model=MinhasRedesResponse, summary="Lista as redes acessíveis pelo usuário")
+@router.get(
+    "/minhas-redes",
+    response_model=MinhasRedesResponse,
+    summary="Lista as redes acessíveis pelo usuário",
+)
 def minhas_redes(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
@@ -114,4 +130,3 @@ def hash_cpf(
     """CPF nunca é persistido em texto claro — apenas o hash HMAC-SHA-256."""
     _check_rate(user.get("uid", user.get("sub", "")))
     return HashCpfResponse(hash=gerar_hash_cpf(payload.cpf))
-

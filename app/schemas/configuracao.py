@@ -3,9 +3,9 @@
 configuracao.py — Schemas Pydantic para configuração do painel da rede (PainelConfig).
 """
 
-from datetime import date
 import re
-from typing import Any, Dict, Optional
+from datetime import date
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -27,20 +27,18 @@ def _normalizar_data_vigencia(valor: Any) -> Any:
 class PainelConfigBase(BaseModel):
     """Atributos do cabeçalho e configuração da rede."""
 
-    rede_nome: Optional[str] = Field(None, description="Nome da rede por extenso")
-    periodo_inicio: Optional[date] = Field(
+    rede_nome: str | None = Field(None, description="Nome da rede por extenso")
+    periodo_inicio: date | None = Field(
         None, description="Início da vigência (AAAA-MM ou AAAA-MM-DD)"
     )
-    periodo_fim: Optional[date] = Field(
-        None, description="Fim da vigência (AAAA-MM ou AAAA-MM-DD)"
-    )
-    tecnico_capes: Optional[Dict[str, Any]] = Field(
+    periodo_fim: date | None = Field(None, description="Fim da vigência (AAAA-MM ou AAAA-MM-DD)")
+    tecnico_capes: dict[str, Any] | None = Field(
         None, description="Dados do técnico CAPES vinculado"
     )
-    data_assinatura_termo_outorga: Optional[date] = Field(
+    data_assinatura_termo_outorga: date | None = Field(
         None, description="Data de assinatura do Termo de Outorga"
     )
-    data_ata_primeira_reuniao: Optional[date] = Field(
+    data_ata_primeira_reuniao: date | None = Field(
         None, description="Data da ata da primeira reunião do Comitê Gestor"
     )
 
@@ -53,12 +51,12 @@ class PainelConfigBase(BaseModel):
 class PainelConfigUpdate(BaseModel):
     """Campos permitidos para atualização parcial da configuração."""
 
-    rede_nome: Optional[str] = None
-    periodo_inicio: Optional[date] = None
-    periodo_fim: Optional[date] = None
-    tecnico_capes: Optional[Dict[str, Any]] = None
-    data_assinatura_termo_outorga: Optional[date] = None
-    data_ata_primeira_reuniao: Optional[date] = None
+    rede_nome: str | None = None
+    periodo_inicio: date | None = None
+    periodo_fim: date | None = None
+    tecnico_capes: dict[str, Any] | None = None
+    data_assinatura_termo_outorga: date | None = None
+    data_ata_primeira_reuniao: date | None = None
 
     @field_validator("periodo_inicio", "periodo_fim", mode="before")
     @classmethod
@@ -70,6 +68,6 @@ class PainelConfigResponse(PainelConfigBase):
     """Retorno completo da configuração do painel da rede."""
 
     rede_id: str
-    atualizado_em: Optional[date] = None
+    atualizado_em: date | None = None
 
     model_config = ConfigDict(from_attributes=True)

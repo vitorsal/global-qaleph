@@ -7,14 +7,15 @@ Inclui templates HTML de alta usabilidade para alertas de prazos e pendências C
 import base64
 import logging
 import re
-from typing import List, Union, Tuple, Optional, Any
 from email.message import EmailMessage
 from email.mime.text import MIMEText
+from typing import Any
 
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
 from app.core.config import settings
+
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +52,7 @@ def _sem_quebra(s: str) -> str:
     return re.sub(r"[\r\n]+", " ", str(s or "")).strip()
 
 
-async def send_email_async(to: Union[str, List[str]], subject: str, html_body: str) -> bool:
+async def send_email_async(to: str | list[str], subject: str, html_body: str) -> bool:
     """
     Serviço assíncrono para envio de e-mails usando aiosmtplib (com fallback para Gmail API / dev mock).
     Retorna True se enviado com sucesso ou registrado em log de desenvolvimento.
@@ -89,7 +90,11 @@ async def send_email_async(to: Union[str, List[str]], subject: str, html_body: s
                 use_tls=settings.SMTP_USE_SSL,
                 timeout=15,
             )
-            logger.info("[aiosmtplib] E-mail assíncrono enviado com sucesso para %s: %s", destinatarios_limpos, assunto_limpo)
+            logger.info(
+                "[aiosmtplib] E-mail assíncrono enviado com sucesso para %s: %s",
+                destinatarios_limpos,
+                assunto_limpo,
+            )
             return True
         except Exception as e:
             logger.warning("[aiosmtplib] Falha no envio via SMTP: %s. Tentando fallback...", e)
@@ -106,7 +111,11 @@ async def send_email_async(to: Union[str, List[str]], subject: str, html_body: s
 
                 raw = base64.urlsafe_b64encode(msg_mime.as_bytes()).decode("ascii")
                 service.users().messages().send(userId="me", body={"raw": raw}).execute()
-            logger.info("[gmail] E-mails enviados via Gmail API para %s: %s", destinatarios_limpos, assunto_limpo)
+            logger.info(
+                "[gmail] E-mails enviados via Gmail API para %s: %s",
+                destinatarios_limpos,
+                assunto_limpo,
+            )
             return True
     except Exception as e:
         logger.warning("[gmail] Falha no fallback Gmail API: %s", e)
@@ -150,15 +159,16 @@ def send_email(to: str, subject: str, html_body: str) -> bool:
 
 # ── Templates HTML de Alta Usabilidade ───────────────────────────────────────
 
+
 def gerar_template_alerta_prazo(
     rede_nome: str,
     nome_peca: str,
     dias_restantes: int,
-    data_limite: Union[str, Any],
+    data_limite: str | Any,
     completude_pct: float,
-    itens_pendentes: List[str],
-    link_acesso: Optional[str] = None,
-) -> Tuple[str, str]:
+    itens_pendentes: list[str],
+    link_acesso: str | None = None,
+) -> tuple[str, str]:
     """
     Gera o assunto e o corpo HTML para notificação de proximidade de prazos
     e pendências de preenchimento da prestação de contas CAPES,
@@ -175,6 +185,3 @@ def gerar_template_alerta_prazo(
         itens_pendentes=itens_pendentes,
         link_acesso=link_acesso,
     )
-
-
-    return assunto, html

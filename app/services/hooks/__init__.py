@@ -5,5 +5,5 @@ Pacote services.hooks — Gatilhos de ciclo de vida (Lifecycle Hooks) e listener
 
 from app.services.hooks.hooks_init import registrar_hooks
 
-__all__ = ["registrar_hooks"]
 
+__all__ = ["registrar_hooks"]

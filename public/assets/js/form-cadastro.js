@@ -52,9 +52,9 @@
       if (window.CGT_ESTADO_DASH && Array.isArray(window.CGT_ESTADO_DASH.temasRede) && window.CGT_ESTADO_DASH.temasRede.length) {
         return window.CGT_ESTADO_DASH.temasRede.map(t => ({ valor: t.nome || t.chave, label: t.nome || t.chave }));
       }
-      if (window.CGT_DB && typeof window.CGT_DB.lerColecao === 'function') {
+      if (window.CGT && typeof window.CGT.carregar === 'function') {
         try {
-          const docs = await window.CGT_DB.lerColecao('temas');
+          const docs = await window.CGT.carregar('temas');
           if (Array.isArray(docs) && docs.length) {
             return docs.map(d => {
               const nome = d.nome || d.titulo || d.id;
@@ -728,10 +728,11 @@
     if (colecao === 'producao_cientifica') return `/api/producoes/${r}`;
     if (colecao === 'propriedade_intelectual') return `/api/producoes/${r}/propriedade-intelectual`;
     if (colecao === 'setor_nao_academico' || colecao === 'parceiros_nao_academicos') return `/api/impacto/${r}/parceiros`;
-    if (colecao === 'producoes_impacto_sociedade') return `/api/impacto/${r}/producoes`;
+    if (colecao === 'producoes_impacto' || colecao === 'producoes_impacto_sociedade') return `/api/impacto/${r}/producoes`;
     if (colecao === 'contrapartidas') return `/api/orcamento/${r}/contrapartidas`;
     if (colecao === 'faps') return `/api/orcamento/${r}/faps`;
     if (colecao === 'bolsas_cotas') return `/api/orcamento/${r}/bolsas-cotas`;
+    if (colecao === 'despesas') return `/api/orcamento/${r}/registrar-despesa`;
     if (colecao === 'comunicacao') return `/api/governanca/${r}/comunicacao`;
     if (colecao === 'plano_governanca_rede' || colecao === 'governanca') return `/api/governanca/${r}/plano`;
     if (colecao === 'marcos_governanca') return `/api/governanca/${r}/marcos`;
@@ -1419,15 +1420,15 @@
       }
     }
 
-    if ((cfg.campos || []).some(c => (c.nome === 'tema_id' || c.nome === 'tema' || c.nome === 'tema_vinculado') && c.tipo === 'select' && (!c.opcoes || !c.opcoes.length))) {
+    if ((cfg.campos || []).some(c => (c.nome === 'tema_id' || c.nome === 'tema' || c.nome === 'tema_nome' || c.nome === 'tema_vinculado') && c.tipo === 'select' && (!c.opcoes || !c.opcoes.length))) {
       obterTemasDaRede().then(listaTemas => {
         const temas = Array.isArray(listaTemas) ? listaTemas : [];
         (cfg.campos || []).forEach(c => {
-          if ((c.nome === 'tema_id' || c.nome === 'tema' || c.nome === 'tema_vinculado') && c.tipo === 'select') {
+          if ((c.nome === 'tema_id' || c.nome === 'tema' || c.nome === 'tema_nome' || c.nome === 'tema_vinculado') && c.tipo === 'select') {
             if (!temas.length && c.nome !== 'tema_vinculado') return;
             const select = form.elements[c.nome];
             if (select && select.tagName === 'SELECT') {
-              const valorAtual = select.value || (cfg.valores && (cfg.valores[c.nome] || cfg.valores.tema_id || cfg.valores.tema)) || '';
+              const valorAtual = select.value || (cfg.valores && (cfg.valores[c.nome] || cfg.valores.tema_id || cfg.valores.tema || cfg.valores.tema_nome)) || '';
               const opcoesBase = temas.map(t => ({
                 val: t.valor || t.nome || t.id,
                 rot: t.label || t.nome || t.titulo || (t.valor || t.nome || t.id),
@@ -1450,6 +1451,30 @@
           }
         });
       });
+    }
+
+    if ((cfg.campos || []).some(c => c.nome === 'repasse_id' && c.tipo === 'select')) {
+      if (window.CGT && typeof window.CGT.carregar === 'function') {
+        window.CGT.carregar('repasses').then(repasses => {
+          const lista = Array.isArray(repasses) ? repasses : [];
+          const select = form.elements.repasse_id;
+          if (!select || select.tagName !== 'SELECT') return;
+          const valorAtual = select.value || (cfg.valores && cfg.valores.repasse_id) || '';
+          let html = '<option value="">Selecione o repasse…</option>';
+          if (valorAtual && !lista.some(r => String(r.id) === String(valorAtual))) {
+            html += '<option value="' + esc(valorAtual) + '" selected>' + esc(valorAtual) + '</option>';
+          }
+          html += lista.map(r => {
+            const idStr = String(r.id || '');
+            const partes = [r.numero_auxpe || r.numero_processo || idStr.slice(0, 8), r.ies, r.ano].filter(Boolean);
+            const rot = partes.join(' — ');
+            const sel = idStr === String(valorAtual) ? ' selected' : '';
+            return '<option value="' + esc(idStr) + '"' + sel + '>' + esc(rot) + '</option>';
+          }).join('');
+          select.innerHTML = html;
+          if (valorAtual) select.value = valorAtual;
+        }).catch(() => {});
+      }
     }
 
     const btnCancelar = host.querySelector('[data-fc-cancelar]');

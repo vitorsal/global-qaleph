@@ -10,15 +10,19 @@ Avisa faltando 30, 15, 7 e 1 dia — e no dia da suspensão.
 
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import text
 
 from app.core.database import SessionLocal
-from app.services.notificacao_service import (
-    AlvoNotificacao, Mensagem, notificar, get_rede_info,
-)
 from app.services.email_templates import destaque, paragrafo, url_modulo
+from app.services.notificacao_service import (
+    AlvoNotificacao,
+    Mensagem,
+    get_rede_info,
+    notificar,
+)
+
 
 logger = logging.getLogger(__name__)
 
@@ -34,10 +38,9 @@ def _dias_de_contrato(config: dict, hoje: str) -> int | None:
     else:
         return None
     try:
-        diff = (
-            datetime.strptime(fim_iso, "%Y-%m-%d").replace(tzinfo=timezone.utc)
-            - datetime.strptime(hoje, "%Y-%m-%d").replace(tzinfo=timezone.utc)
-        )
+        diff = datetime.strptime(fim_iso, "%Y-%m-%d").replace(tzinfo=UTC) - datetime.strptime(
+            hoje, "%Y-%m-%d"
+        ).replace(tzinfo=UTC)
         return diff.days
     except (ValueError, TypeError):
         return None
@@ -45,6 +48,7 @@ def _dias_de_contrato(config: dict, hoje: str) -> int | None:
 
 def _hoje_sp() -> str:
     from zoneinfo import ZoneInfo
+
     return datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%Y-%m-%d")
 
 
@@ -111,7 +115,9 @@ def executar():
 
                 notificar(
                     db,
-                    AlvoNotificacao(rede=rede_id, papeis=["comite_administrativo", "comite_gestor"]),
+                    AlvoNotificacao(
+                        rede=rede_id, papeis=["comite_administrativo", "comite_gestor"]
+                    ),
                     Mensagem(
                         tipo="contrato_a_vencer",
                         titulo=titulo,

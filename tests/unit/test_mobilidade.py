@@ -50,6 +50,23 @@ class TestMobilidadeInOut(unittest.TestCase):
             Pedido.rede_id == self.rede_id,
             Pedido.id.in_([_uuid_teste("TEST-P01"), _uuid_teste("TEST-P02")]),
         ).delete(synchronize_session=False)
+        from sqlalchemy import text as sql_text
+
+        self.db.execute(
+            sql_text(
+                "INSERT INTO tema (nome, rede_id, coordenador_aposentado) "
+                "VALUES ('Tema-Transição-Energética', :r, false) ON CONFLICT DO NOTHING"
+            ),
+            {"r": self.rede_id},
+        )
+        self.db.execute(
+            sql_text(
+                "INSERT INTO projeto (id, rede_id, tema_id, titulo) "
+                "VALUES ('PROJ-01', :r, 'Tema-Transição-Energética', 'Projeto Teste') "
+                "ON CONFLICT DO NOTHING"
+            ),
+            {"r": self.rede_id},
+        )
         self.db.commit()
 
     # ── 1. Diagnóstico de Mobilidade Agregado ──────────────────────────────────

@@ -537,14 +537,41 @@ def parse_data_config(valor: Any, fallback: date) -> date:
     return fallback
 
 
-def calcular_datas_marcos_capes(config: PainelConfig | None) -> dict[str, date]:
-    """Calcula os 5 prazos normativos dos marcos (GC-011): 60d, +12m, +24m, +36m e periodo_fim + 90d."""
+def _obter_data_base_outorga_cg(
+    config: PainelConfig | None,
+    db: Session | None = None,
+    rede_id: str | None = None,
+) -> date:
+    """Obtém a data base do Termo de Outorga do CG (assinatura + envio à CAPES, Edital 25.3)."""
     hoje = date.today()
-    data_outorga = (
+    data_config = (
         parse_data_config(config.data_assinatura_termo_outorga, hoje)
         if (config and config.data_assinatura_termo_outorga)
-        else hoje
+        else None
     )
+    if db is not None and rede_id:
+        row = db.execute(
+            text(
+                "SELECT data_assinatura, data_envio_capes FROM termos "
+                "WHERE rede_id = :r AND tipo = 'outorga_comite_gestor' "
+                "ORDER BY data_envio_capes DESC NULLS LAST, data_assinatura DESC NULLS LAST LIMIT 1"
+            ),
+            {"r": rede_id},
+        ).fetchone()
+        if row:
+            datas = [d for d in (row[0], row[1]) if d is not None]
+            if datas:
+                return max(datas)
+    return data_config or hoje
+
+
+def calcular_datas_marcos_capes(
+    config: PainelConfig | None,
+    db: Session | None = None,
+    rede_id: str | None = None,
+) -> dict[str, date]:
+    """Calcula os prazos normativos dos marcos (GC-011 / MET-11): 60d da assinatura+envio CG, +12m/+24m/+36m e periodo_fim + 90d."""
+    data_outorga = _obter_data_base_outorga_cg(config, db=db, rede_id=rede_id)
     periodo_inicio = (
         parse_data_config(config.periodo_inicio, data_outorga)
         if (config and config.periodo_inicio)
@@ -562,7 +589,33 @@ def calcular_datas_marcos_capes(config: PainelConfig | None) -> dict[str, date]:
         TipoMarcoEnum.RELATORIO_ANO_3.value: adicionar_meses(periodo_inicio, 36),
         TipoMarcoEnum.AVALIACAO_FINAL_ANO_5.value: periodo_fim + timedelta(days=90),
         TipoMarcoEnum.INDICADORES_EVOLUCAO.value: adicionar_meses(periodo_inicio, 12),
+        "_periodo_inicio": periodo_inicio,
+        "_periodo_fim": periodo_fim,
     }
+
+
+def recalcular_marcos_pendentes(db: Session, rede_id: str) -> int:
+    """Recalcula `data_limite_capes` dos marcos pendentes ao alterar `painel_config` (MET-11)."""
+    config = db.query(PainelConfig).filter(PainelConfig.rede_id == rede_id).first()
+    datas = calcular_datas_marcos_capes(config, db=db, rede_id=rede_id)
+    marcos = (
+        db.query(MarcoGovernanca)
+        .filter(
+            MarcoGovernanca.rede_id == rede_id,
+            MarcoGovernanca.status_entrega.in_(["PENDENTE", "EM_ELABORACAO"]),
+        )
+        .all()
+    )
+    atualizados = 0
+    for marco in marcos:
+        nova_data = datas.get(marco.tipo_marco)
+        if nova_data and marco.data_limite_capes != nova_data:
+            marco.data_limite_capes = nova_data
+            marco.atualizado_em = datetime.now(UTC)
+            atualizados += 1
+    if atualizados:
+        db.commit()
+    return atualizados
 
 
 def inicializar_marcos_padrao(db: Session, rede_id: str) -> list[MarcoGovernancaResponse]:
@@ -571,7 +624,7 @@ def inicializar_marcos_padrao(db: Session, rede_id: str) -> list[MarcoGovernanca
     caso ainda não tenham sido gerados.
     """
     config = db.query(PainelConfig).filter(PainelConfig.rede_id == rede_id).first()
-    datas_marcos = calcular_datas_marcos_capes(config)
+    datas_marcos = calcular_datas_marcos_capes(config, db=db, rede_id=rede_id)
 
     marcos_config = [
         (

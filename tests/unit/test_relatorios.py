@@ -6,13 +6,13 @@ cálculo de completude (% de preenchimento) e exportação (JSON, CSV, XLSX, PDF
 
 import io
 import unittest
-from datetime import date
-from fastapi.testclient import TestClient
-import openpyxl
 
-from app.main import app
-from app.core.security import criar_jwt
+import openpyxl
+from fastapi.testclient import TestClient
+
 from app.core.database import SessionLocal
+from app.core.security import criar_jwt
+from app.main import app
 from app.models import RelatorioPrestacaoContas
 
 
@@ -20,12 +20,14 @@ class TestRelatoriosPrestacaoContas(unittest.TestCase):
     def setUp(self):
         self.db = SessionLocal()
         self.rede_id = "demo"
-        token = criar_jwt({
-            "sub": "admin-relatorios-test",
-            "email": "gestor.relatorios@ufg.br",
-            "nome": "Gestor de Relatórios",
-            "plataforma": True,
-        })
+        token = criar_jwt(
+            {
+                "sub": "admin-relatorios-test",
+                "email": "gestor.relatorios@ufg.br",
+                "nome": "Gestor de Relatórios",
+                "plataforma": True,
+            }
+        )
         self.headers = {"Authorization": f"Bearer {token}"}
         self.client = TestClient(app)
 
@@ -50,7 +52,7 @@ class TestRelatoriosPrestacaoContas(unittest.TestCase):
         data = res.json()
 
         self.assertEqual(data["rede_id"], self.rede_id)
-        self.assertEqual(data["total_relatorios"], 5)
+        self.assertEqual(data["total_relatorios"], 7)
         self.assertEqual(data["relatorios_concluidos"], 0)
         self.assertEqual(data["completude_global"], 0.0)
 
@@ -59,7 +61,7 @@ class TestRelatoriosPrestacaoContas(unittest.TestCase):
             "RELATORIO_ANUAL_MONITORAMENTO": 4,
             "AVALIACAO_INTERMEDIARIA": 4,
             "AVALIACAO_FINAL": 4,
-            "INDICADORES_EVOLUCAO": 5,
+            "INDICADORES_EVOLUCAO": 7,
         }
 
         obtidos = {r["tipo_relatorio"]: r["campos_totais"] for r in data["relatorios"]}
@@ -129,7 +131,7 @@ class TestRelatoriosPrestacaoContas(unittest.TestCase):
         res_status = self.client.get(f"/api/relatorios/{self.rede_id}/status", headers=self.headers)
         data_status = res_status.json()
         self.assertEqual(data_status["relatorios_concluidos"], 1)
-        self.assertEqual(data_status["completude_global"], 20.0)  # (100 + 0 + 0 + 0 + 0) / 5 = 20.0%
+        self.assertEqual(data_status["completude_global"], 14.3)  # 100 / 7 = 14.3%
 
     def test_preenchimento_avaliacao_intermediaria_ano_2(self):
         """Avaliação Intermediária (Ano 2) com seus 4 componentes estruturantes."""
@@ -142,7 +144,9 @@ class TestRelatoriosPrestacaoContas(unittest.TestCase):
                 "parecer_governanca": "Comitê Gestor reuniu-se ordinariamente com ata homologada.",
             }
         }
-        res = self.client.put(f"/api/relatorios/{self.rede_id}/{tipo}", json=payload, headers=self.headers)
+        res = self.client.put(
+            f"/api/relatorios/{self.rede_id}/{tipo}", json=payload, headers=self.headers
+        )
         self.assertEqual(res.status_code, 200)
         data = res.json()
         self.assertEqual(data["campos_preenchidos"], 4)
@@ -154,7 +158,9 @@ class TestRelatoriosPrestacaoContas(unittest.TestCase):
 
     def test_exportacao_json(self):
         tipo = "INDICADORES_EVOLUCAO"
-        res = self.client.get(f"/api/relatorios/{self.rede_id}/{tipo}/exportar?formato=json", headers=self.headers)
+        res = self.client.get(
+            f"/api/relatorios/{self.rede_id}/{tipo}/exportar?formato=json", headers=self.headers
+        )
         self.assertEqual(res.status_code, 200)
         data = res.json()
         self.assertEqual(data["tipo_relatorio"], tipo)
@@ -163,7 +169,9 @@ class TestRelatoriosPrestacaoContas(unittest.TestCase):
 
     def test_exportacao_csv(self):
         tipo = "PRESTACAO_CONTAS_FINANCEIRA"
-        res = self.client.get(f"/api/relatorios/{self.rede_id}/{tipo}/exportar?formato=csv", headers=self.headers)
+        res = self.client.get(
+            f"/api/relatorios/{self.rede_id}/{tipo}/exportar?formato=csv", headers=self.headers
+        )
         self.assertEqual(res.status_code, 200)
         self.assertIn("text/csv", res.headers.get("content-type", ""))
         self.assertIn("Comprovantes TED", res.text)
@@ -171,9 +179,14 @@ class TestRelatoriosPrestacaoContas(unittest.TestCase):
 
     def test_exportacao_xlsx(self):
         tipo = "AVALIACAO_FINAL"
-        res = self.client.get(f"/api/relatorios/{self.rede_id}/{tipo}/exportar?formato=xlsx", headers=self.headers)
+        res = self.client.get(
+            f"/api/relatorios/{self.rede_id}/{tipo}/exportar?formato=xlsx", headers=self.headers
+        )
         self.assertEqual(res.status_code, 200)
-        self.assertIn("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", res.headers.get("content-type", ""))
+        self.assertIn(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            res.headers.get("content-type", ""),
+        )
 
         # Validar leitura da planilha Excel com openpyxl
         wb = openpyxl.load_workbook(io.BytesIO(res.content))
@@ -185,16 +198,20 @@ class TestRelatoriosPrestacaoContas(unittest.TestCase):
 
     def test_exportacao_pdf_txt(self):
         tipo = "RELATORIO_ANUAL_MONITORAMENTO"
-        res = self.client.get(f"/api/relatorios/{self.rede_id}/{tipo}/exportar?formato=pdf", headers=self.headers)
+        res = self.client.get(
+            f"/api/relatorios/{self.rede_id}/{tipo}/exportar?formato=pdf", headers=self.headers
+        )
         self.assertEqual(res.status_code, 200)
         self.assertIn("RELATÓRIO OFICIAL DE PRESTAÇÃO DE CONTAS", res.text)
 
     def test_exportacao_formato_invalido(self):
-        res = self.client.get(f"/api/relatorios/{self.rede_id}/AVALIACAO_FINAL/exportar?formato=xml", headers=self.headers)
+        res = self.client.get(
+            f"/api/relatorios/{self.rede_id}/AVALIACAO_FINAL/exportar?formato=xml",
+            headers=self.headers,
+        )
         self.assertEqual(res.status_code, 400)
         self.assertIn("Formato de exportação 'xml' inválido", res.json()["detail"])
 
 
 if __name__ == "__main__":
     unittest.main()
-

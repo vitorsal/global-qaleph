@@ -1218,7 +1218,8 @@
                 if (!Number.isNaN(dtFim.getTime())) {
                     const diffDias = Math.round((dtFim - hoje) / 86400000);
                     if (diffDias >= -60 && diffDias <= 60 && st !== 'concluida' && st !== 'cancelada') {
-                        retorno60.push({ nome, ies: d.ies || '', dias: diffDias, data: String(dtFimStr).slice(0, 10) });
+                        const vencido = String(d.situacao_retorno || '').toLowerCase() === 'vencido' || diffDias < 0;
+                        retorno60.push({ nome, ies: d.ies || '', dias: diffDias, data: String(dtFimStr).slice(0, 10), vencido });
                     }
                 }
             }
@@ -1242,7 +1243,7 @@
                 + '<strong style="font-size:12.5px;">Retorno em até 60 dias (' + retorno60.length + ')</strong>'
                 + (retorno60.length
                     ? '<ul style="margin:6px 0 0 16px;font-size:12px;">'
-                      + retorno60.slice(0, 5).map(r => '<li>' + esc(r.nome) + (r.ies ? ' (' + esc(r.ies) + ')' : '') + ' — ' + esc(r.data) + '</li>').join('')
+                      + retorno60.slice(0, 5).map(r => '<li>' + esc(r.nome) + (r.ies ? ' (' + esc(r.ies) + ')' : '') + ' — ' + esc(r.data) + (r.vencido ? ' <span class="tb-badge tb-danger">retorno vencido</span>' : '') + '</li>').join('')
                       + '</ul>'
                     : '<p style="margin:6px 0 0;font-size:12px;color:#64748b;">Sem retornos pendentes na janela.</p>')
               + '</div>'

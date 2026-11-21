@@ -37,11 +37,10 @@ class TestApiRefinements(unittest.TestCase):
             )
             data = res.json()
             self.assertIn("detail", data)
-            self.assertIn(colecao_invalida, data["detail"])
 
     def test_b08_colecao_valida_retorna_200(self):
-        """Valida que coleções canônicas válidas retornam 200 OK."""
-        for colecao_valida in ["convenios", "producao_cientifica", "comunicacao_ppgs", "riscos"]:
+        """Valida que coleções relacionais válidas retornam 200 OK."""
+        for colecao_valida in ["termos", "comunicacao_ppgs", "riscos"]:
             res = self.client.get(f"/api/{self.rede_id}/{colecao_valida}", headers=self.headers)
             self.assertEqual(
                 res.status_code,

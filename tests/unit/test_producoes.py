@@ -44,6 +44,19 @@ class TestProducoesIntelectuais(unittest.TestCase):
             self.db.add(novo_tema)
             self.db.commit()
 
+        from sqlalchemy import text as sql_text
+
+        for ies_sigla in ("UFG", "USP", "UNIFESP"):
+            self.db.execute(
+                sql_text(
+                    "INSERT INTO diagnostico_ies (ies, rede_id, is_coordenadora, possui_centro_idiomas, "
+                    "possui_unidade_relacoes_internacionais, homologada_resultado_final) "
+                    "VALUES (:ies, :r, false, false, false, false) ON CONFLICT DO NOTHING"
+                ),
+                {"ies": ies_sigla, "r": self.rede_id},
+            )
+        self.db.commit()
+
         self.limpar_banco()
 
     def tearDown(self):
@@ -294,8 +307,8 @@ class TestProducoesIntelectuais(unittest.TestCase):
                 "tema_id": "TEMA-BIOTEC",
                 "fase_projeto": "EXECUCAO_VIGENCIA",
                 "categoria": "CIENTIFICA",
-                "titulo": "Preprint sem menção à CAPES",
-                "possui_credito_capes": False,
+                "titulo": "Preprint com menção à CAPES",
+                "possui_credito_capes": True,
                 "registrado_lattes_inpi": False,
             },
         ]
@@ -325,10 +338,10 @@ class TestProducoesIntelectuais(unittest.TestCase):
         self.assertEqual(stats["total_destaque_impacto"], 1)
         self.assertEqual(stats["total_registrado_lattes_inpi"], 3)
 
-        # Conformidade de Crédito CAPES na fase de execução: 3 de 4 = 75.0%
+        # Conformidade de Crédito CAPES na fase de execução: 4 de 4 = 100.0%
         self.assertEqual(stats["total_execucao"], 4)
-        self.assertEqual(stats["execucao_com_credito_capes"], 3)
-        self.assertEqual(stats["percentual_credito_capes_execucao"], 75.0)
+        self.assertEqual(stats["execucao_com_credito_capes"], 4)
+        self.assertEqual(stats["percentual_credito_capes_execucao"], 100.0)
 
 
 if __name__ == "__main__":

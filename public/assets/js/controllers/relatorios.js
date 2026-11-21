@@ -774,8 +774,8 @@
                 const metas = resMetas.status === 'fulfilled' ? resMetas.value : null;
                 const elMetas80 = document.getElementById('rl-marco-metas-80');
                 if (elMetas80 && metas) {
-                    const pctM = Math.round(Number(metas.percentual_cumprimento) || 0);
-                    const atinge80 = pctM >= 80;
+                    const pctM = Math.round(Number(metas.percentual_global ?? metas.percentual_cumprimento) || 0);
+                    const atinge80 = metas.atende_80_porcento != null ? Boolean(metas.atende_80_porcento) : pctM >= 80;
                     elMetas80.innerHTML = 'Cumprimento agregado de metas (' + esc(marcoSlug) + '): '
                         + '<strong style="color:' + (atinge80 ? '#15803d' : '#b45309') + ';">' + pctM + '%</strong> '
                         + (atinge80 ? '(atinge o mínimo de 80%)' : '(abaixo de 80% — exige justificativa)');

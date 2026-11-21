@@ -7,18 +7,19 @@ mutações (INSERT, UPDATE, DELETE) na tabela `auditoria_mutacao` e preencher
 `criado_por` / `atualizado_por` quando o contexto de usuário estiver definido.
 """
 
+import uuid
 from contextvars import ContextVar
 from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum
 from typing import Any
-import uuid
 
 from sqlalchemy import event, inspect
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal, get_db
 from app.models.auditoria import AuditoriaMutacao
+
 
 _audit_context: ContextVar[dict[str, Any] | None] = ContextVar("audit_context", default=None)
 
@@ -62,13 +63,13 @@ def _serializar_valor(valor: Any) -> Any:
         return None
     if isinstance(valor, uuid.UUID):
         return str(valor)
-    if isinstance(valor, (datetime, date)):
+    if isinstance(valor, datetime | date):
         return valor.isoformat()
     if isinstance(valor, Decimal):
         return float(valor)
     if isinstance(valor, Enum):
         return valor.value
-    if isinstance(valor, (list, tuple)):
+    if isinstance(valor, list | tuple):
         return [_serializar_valor(v) for v in valor]
     if isinstance(valor, dict):
         return {str(k): _serializar_valor(v) for k, v in valor.items()}
@@ -79,15 +80,17 @@ def _extrair_pk(obj: Any) -> str | None:
     mapper = inspect(type(obj))
     pks = [getattr(obj, col.key, None) for col in mapper.primary_key]
     valores = [str(v) for v in pks if v is not None]
-    return ":".join(valores) if valores else None
+    if len(valores) != 1:
+        return None
+    try:
+        return str(uuid.UUID(valores[0]))
+    except (ValueError, TypeError):
+        return None
 
 
 def _snapshot_colunas(obj: Any) -> dict[str, Any]:
     mapper = inspect(type(obj))
-    return {
-        col.key: _serializar_valor(getattr(obj, col.key, None))
-        for col in mapper.column_attrs
-    }
+    return {col.key: _serializar_valor(getattr(obj, col.key, None)) for col in mapper.column_attrs}
 
 
 def _registrar_auditoria(
@@ -101,6 +104,8 @@ def _registrar_auditoria(
     rede_id = getattr(obj, "rede_id", None)
     if rede_id is not None:
         rede_id = str(rede_id)
+    if obj.__tablename__ == "painel_config":
+        rede_id = None
 
     session.add(
         AuditoriaMutacao(
@@ -117,9 +122,7 @@ def _registrar_auditoria(
 
 
 @event.listens_for(Session, "before_flush")
-def registrar_auditoria_before_flush(
-    session: Session, flush_context: Any, instances: Any
-) -> None:
+def registrar_auditoria_before_flush(session: Session, flush_context: Any, instances: Any) -> None:
     """Captura INSERT, UPDATE e DELETE antes do flush e grava em `auditoria_mutacao`."""
     ctx = get_audit_context()
     usuario_label = ctx.get("usuario_label") or session.info.get("audit_usuario_label")
@@ -129,9 +132,9 @@ def registrar_auditoria_before_flush(
             continue
         if usuario_label:
             if hasattr(obj, "criado_por") and getattr(obj, "criado_por", None) is None:
-                setattr(obj, "criado_por", usuario_label)
+                obj.criado_por = usuario_label
             if hasattr(obj, "atualizado_por") and getattr(obj, "atualizado_por", None) is None:
-                setattr(obj, "atualizado_por", usuario_label)
+                obj.atualizado_por = usuario_label
         _registrar_auditoria(
             session=session,
             obj=obj,
@@ -156,15 +159,17 @@ def registrar_auditoria_before_flush(
             hist = attr.history
             if hist.has_changes():
                 anterior[attr.key] = _serializar_valor(hist.deleted[0]) if hist.deleted else None
-                novo[attr.key] = _serializar_valor(hist.added[0]) if hist.added else _serializar_valor(
-                    getattr(obj, attr.key, None)
+                novo[attr.key] = (
+                    _serializar_valor(hist.added[0])
+                    if hist.added
+                    else _serializar_valor(getattr(obj, attr.key, None))
                 )
 
         if not anterior and not novo:
             continue
 
         if usuario_label and hasattr(obj, "atualizado_por"):
-            setattr(obj, "atualizado_por", usuario_label)
+            obj.atualizado_por = usuario_label
             novo["atualizado_por"] = usuario_label
 
         _registrar_auditoria(

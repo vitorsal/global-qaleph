@@ -7,7 +7,7 @@ e Missões de Trabalho Internacionais (duração entre 7 e 20 dias e nível de a
 """
 
 from datetime import date, datetime, timedelta
-from enum import Enum
+from enum import StrEnum
 from typing import Any, Literal
 from uuid import UUID
 
@@ -19,7 +19,7 @@ from app.core.geografia import derivar_continente_por_pais, is_pais_brics
 # ── Enums do Edital CAPES ───────────────────────────────────────────────────
 
 
-class ModalidadeBolsaEnum(str, Enum):
+class ModalidadeBolsaEnum(StrEnum):
     DOUTORADO_SANDUICHE_EXTERIOR = "DOUTORADO_SANDUICHE_EXTERIOR"
     PROFESSOR_VISITANTE_SENIOR = "PROFESSOR_VISITANTE_SENIOR"
     PROFESSOR_VISITANTE_JUNIOR = "PROFESSOR_VISITANTE_JUNIOR"
@@ -30,14 +30,14 @@ class ModalidadeBolsaEnum(str, Enum):
     DOUTORADO_SANDUICHE_BRASIL = "DOUTORADO_SANDUICHE_BRASIL"
 
 
-class GrupoPaisPortaria132Enum(str, Enum):
+class GrupoPaisPortaria132Enum(StrEnum):
     A = "A"
     B = "B"
     C = "C"
     D = "D"
 
 
-class CategoriaBeneficiarioEnum(str, Enum):
+class CategoriaBeneficiarioEnum(StrEnum):
     POS_GRADUANDO = "pos_graduando"
     DOCENTE = "docente"
     PESQUISADOR = "pesquisador"
@@ -45,13 +45,13 @@ class CategoriaBeneficiarioEnum(str, Enum):
     TECNICO = "tecnico"
 
 
-class FormatoMobilidadeEnum(str, Enum):
+class FormatoMobilidadeEnum(StrEnum):
     PRESENCIAL = "presencial"
     VIRTUAL = "virtual"
     HIBRIDO = "hibrido"
 
 
-class StatusBolsaEnum(str, Enum):
+class StatusBolsaEnum(StrEnum):
     PLANEJADA = "planejada"
     CONCEDIDA = "concedida"
     IMPLEMENTADA = "implementada"
@@ -64,7 +64,7 @@ class StatusBolsaEnum(str, Enum):
     FINALIZADA = "finalizada"
 
 
-class FonteRecursoEnum(str, Enum):
+class FonteRecursoEnum(StrEnum):
     CAPES = "capes"
     FAP = "fap"
     CONTRAPARTIDA_IES = "contrapartida_ies"

@@ -6,8 +6,9 @@ Carrega configurações via Pydantic Settings a partir dos arquivos .env.
 
 import os
 from pathlib import Path
-from typing import Optional
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
 
 # Diretórios base do projeto
 AUTOMACAO_DIR = Path(__file__).resolve().parent.parent
@@ -28,14 +29,16 @@ class Settings(BaseSettings):
     POSTGRES_USER: str = "qaleph_user"
     POSTGRES_PASSWORD: str = "qaleph_secure_pass_2026"
     POSTGRES_PORT: int = 5432
-    DATABASE_URL: str = "postgresql+psycopg://qaleph_user:qaleph_secure_pass_2026@localhost:5432/qaleph_global"
+    DATABASE_URL: str = (
+        "postgresql+psycopg://qaleph_user:qaleph_secure_pass_2026@localhost:5432/qaleph_global"
+    )
 
     # Segurança & Autenticação
     JWT_SECRET: str = "chave_secreta_jwt_qaleph_global_2026_desenvolvimento"
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRATION_HOURS: int = 168  # 7 dias
-    GOOGLE_CLIENT_ID: Optional[str] = ""
-    CPF_HMAC_KEY: Optional[str] = None
+    GOOGLE_CLIENT_ID: str | None = ""
+    CPF_HMAC_KEY: str | None = None
     ADMIN_USER: str = "admin@qaleph.io"
     ADMIN_PASSWORD: str = "admin_temporario_2026"
 
@@ -43,9 +46,9 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = str(ROOT_DIR / "uploads")
 
     # Gmail API (OAuth2 com refresh token)
-    GMAIL_CLIENT_ID: Optional[str] = ""
-    GMAIL_CLIENT_SECRET: Optional[str] = ""
-    GMAIL_REFRESH_TOKEN: Optional[str] = ""
+    GMAIL_CLIENT_ID: str | None = ""
+    GMAIL_CLIENT_SECRET: str | None = ""
+    GMAIL_REFRESH_TOKEN: str | None = ""
 
     # Endereço público do sistema
     SITE_URL: str = "https://global.qaleph.com"
@@ -53,10 +56,10 @@ class Settings(BaseSettings):
     FROM_NAME: str = "Global.Qaleph"
 
     # SMTP / Disparo de E-mails Assíncronos (aiosmtplib)
-    SMTP_HOST: Optional[str] = ""
+    SMTP_HOST: str | None = ""
     SMTP_PORT: int = 587
-    SMTP_USER: Optional[str] = ""
-    SMTP_PASSWORD: Optional[str] = ""
+    SMTP_USER: str | None = ""
+    SMTP_PASSWORD: str | None = ""
     SMTP_USE_TLS: bool = True
     SMTP_USE_SSL: bool = False
 
@@ -67,9 +70,7 @@ class Settings(BaseSettings):
     CGT_INTERVALO_DOMINIO_S: float = 2.0
 
     model_config = SettingsConfigDict(
-        env_file=str(ENV_FILE),
-        env_file_encoding="utf-8",
-        extra="ignore"
+        env_file=str(ENV_FILE), env_file_encoding="utf-8", extra="ignore"
     )
 
     @property
@@ -80,10 +81,11 @@ class Settings(BaseSettings):
     @property
     def upload_path(self) -> str:
         """Retorna o caminho de uploads adaptado para Docker (/app/uploads) ou Windows local."""
-        if os.name == "nt" and (self.UPLOAD_DIR.startswith("/app") or self.UPLOAD_DIR.startswith("\\app")):
+        if os.name == "nt" and (
+            self.UPLOAD_DIR.startswith("/app") or self.UPLOAD_DIR.startswith("\\app")
+        ):
             return str(ROOT_DIR / "uploads")
         return self.UPLOAD_DIR
 
 
 settings = Settings()
-

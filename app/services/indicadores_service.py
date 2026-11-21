@@ -8,6 +8,7 @@ from datetime import date
 from typing import Any
 
 from fastapi import HTTPException
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -683,6 +684,7 @@ def obter_painel_consolidado(
     ies: str | None = None,
     tema_id: str | None = None,
     ano: int | None = None,
+    brics_excludente: bool = False,
 ) -> dict[str, Any]:
     """Endpoint SSOT consolidado para o Painel Geral, Dimensões, Orçamento e Relatórios."""
     from app.services import orcamento_service
@@ -704,7 +706,12 @@ def obter_painel_consolidado(
 
     return {
         "rede_id": rede_id,
-        "filtros": {"ies": ies, "tema_id": tema_id, "ano": ano},
+        "filtros": {
+            "ies": ies,
+            "tema_id": tema_id,
+            "ano": ano,
+            "brics_excludente": brics_excludente,
+        },
         "financeiro": resumo_fin.model_dump(),
         "contrapartidas_gaia": contrapartidas_gaia,
         "metas_80": alertas_metas,
@@ -712,6 +719,32 @@ def obter_painel_consolidado(
         "assimetrias_regionais": assimetrias,
         "dimensoes": resumo_dimensoes,
     }
+
+
+def obter_equidade_ppg_ies(db: Session, rede_id: str) -> list[dict[str, Any]]:
+    """Retorna a distribuição equitativa ponderada por PPGs a partir de vw_equidade_ppg_ies (MET-13)."""
+    try:
+        rows = db.execute(
+            text(
+                "SELECT ies, total_ppgs, valor_alocado, valor_executado, "
+                "alocado_por_ppg, executado_por_ppg "
+                "FROM vw_equidade_ppg_ies WHERE rede_id = :r ORDER BY ies"
+            ),
+            {"r": rede_id},
+        ).fetchall()
+        return [
+            {
+                "ies": r[0],
+                "total_ppgs": int(r[1] or 0),
+                "valor_alocado": float(r[2] or 0),
+                "valor_executado": float(r[3] or 0),
+                "alocado_por_ppg": float(r[4] or 0),
+                "executado_por_ppg": float(r[5] or 0),
+            }
+            for r in rows
+        ]
+    except Exception:
+        return []
 
 
 def obter_cobertura_item_14_5(db: Session, rede_id: str) -> CoberturaDistribuicaoEquitativaResponse:

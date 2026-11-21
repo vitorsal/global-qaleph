@@ -478,6 +478,23 @@
             const fallbackDisc = discRecorte.length > 0 ? (discRecorte.length / 4) : 0;
             const mediaExibir = somaBaseDisc > 0 ? somaBaseDisc : fallbackDisc;
             kpiDisc.textContent = 'Média: ' + fmtDec(mediaExibir, 1) + ' disc./ano';
+
+            const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE);
+            if (redeId) {
+                const token = localStorage.getItem('cgt_token');
+                const qs = estado.filtros.ies ? '?ies=' + encodeURIComponent(estado.filtros.ies) : '';
+                fetch('/api/curriculo/' + encodeURIComponent(redeId) + '/disciplinas/media-matriculados' + qs, {
+                    headers: token ? { Authorization: 'Bearer ' + token } : {},
+                    credentials: 'include',
+                })
+                    .then(r => (r.ok ? r.json() : null))
+                    .then(res => {
+                        if (res && typeof res.media_disciplinas_por_periodo === 'number') {
+                            kpiDisc.textContent = 'Média: ' + fmtDec(res.media_disciplinas_por_periodo, 1) + ' disc./período';
+                        }
+                    })
+                    .catch(() => {});
+            }
         }
 
         if (!itens.length || somaTotal === 0) {

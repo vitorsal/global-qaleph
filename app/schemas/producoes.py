@@ -5,7 +5,7 @@ Modelos em modo de Gestão e Acompanhamento da Rede Aprovada (registros ilimitad
 """
 
 from datetime import date, datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 from uuid import UUID
 
@@ -15,26 +15,26 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 # ── Enums do Edital CAPES ───────────────────────────────────────────────────
 
 
-class FaseProjetoEnum(str, Enum):
+class FaseProjetoEnum(StrEnum):
     DIAGNOSTICO_2017_2024 = "DIAGNOSTICO_2017_2024"
     EXECUCAO_VIGENCIA = "EXECUCAO_VIGENCIA"
 
 
-class CategoriaProducaoEnum(str, Enum):
+class CategoriaProducaoEnum(StrEnum):
     CIENTIFICA = "CIENTIFICA"
     TECNOLOGICA = "TECNOLOGICA"
     IMPACTO_SOCIEDADE = "IMPACTO_SOCIEDADE"
     DIVULGACAO = "DIVULGACAO"
 
 
-class TipoProducaoManualEnum(str, Enum):
+class TipoProducaoManualEnum(StrEnum):
     ARTISTICO_CULTURAL = "ARTISTICO_CULTURAL"
     BIBLIOGRAFICA = "BIBLIOGRAFICA"
     TECNICA = "TECNICA"
     TRABALHO_DE_CONCLUSAO = "TRABALHO_DE_CONCLUSAO"
 
 
-class SubtipoProducaoEnum(str, Enum):
+class SubtipoProducaoEnum(StrEnum):
     ARTIGO = "artigo"
     CAPITULO = "capitulo"
     LIVRO = "livro"

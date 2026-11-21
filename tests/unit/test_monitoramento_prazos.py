@@ -42,7 +42,17 @@ class TestMonitoramentoPrazos(unittest.TestCase):
         self.headers = {"Authorization": f"Bearer {token}"}
         self.client = TestClient(app)
 
-        # Configuração da rede no painel
+        # Configuração da rede no painel (garantindo registro pai em redes)
+        from sqlalchemy import text as sql_text
+
+        self.db.execute(
+            sql_text(
+                "INSERT INTO redes (id, nome) VALUES (:r, 'Rede Piloto CAPES') "
+                "ON CONFLICT (id) DO NOTHING"
+            ),
+            {"r": self.rede_id},
+        )
+        self.db.commit()
         cfg = PainelConfig(rede_id=self.rede_id, rede_nome="Rede Piloto CAPES")
         self.db.add(cfg)
         self.db.commit()

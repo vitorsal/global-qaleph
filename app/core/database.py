@@ -4,10 +4,13 @@ database.py — Configuração de conexão com o banco de dados PostgreSQL via S
 Fornece a engine, a fábrica de sessões SessionLocal e a dependência get_db().
 """
 
-from typing import Generator
+from collections.abc import Generator
+
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, declarative_base, Session
+from sqlalchemy.orm import Session, declarative_base, sessionmaker
+
 from app.core.config import settings
+
 
 # Normalização de URL para garantir driver psycopg3
 db_url = settings.DATABASE_URL
@@ -15,21 +18,11 @@ if db_url.startswith("postgresql://"):
     db_url = db_url.replace("postgresql://", "postgresql+psycopg://", 1)
 
 # Criação da Engine SQLAlchemy 2.0
-engine = create_engine(
-    db_url,
-    pool_pre_ping=True,
-    pool_size=10,
-    max_overflow=20,
-    future=True
-)
+engine = create_engine(db_url, pool_pre_ping=True, pool_size=10, max_overflow=20, future=True)
 
 # Fábrica de sessões síncronas
 SessionLocal = sessionmaker(
-    bind=engine,
-    autocommit=False,
-    autoflush=False,
-    expire_on_commit=False,
-    future=True
+    bind=engine, autocommit=False, autoflush=False, expire_on_commit=False, future=True
 )
 
 Base = declarative_base()
@@ -45,4 +38,3 @@ def get_db() -> Generator[Session, None, None]:
         yield db
     finally:
         db.close()
-

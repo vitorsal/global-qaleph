@@ -3683,6 +3683,7 @@
                 plano_acao_pei: estado.dados.plano_acao_pei || [],
                 riscos: estado.dados.riscos || [],
                 comunicacao: estado.dados.comunicacao || [],
+                marcos_governanca: estado.dados.marcos_governanca || [],
                 diagnostico: diagnosticoDaRede(),
             }, {
                 atualizarBlocos: (porBloco) => {

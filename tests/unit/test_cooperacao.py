@@ -54,6 +54,24 @@ class TestCooperacao(unittest.TestCase):
             DimensaoIndicador.rede_id == self.rede_id,
             DimensaoIndicador.nome.like("%Teste Cooperacao%"),
         ).delete()
+        from sqlalchemy import text as sql_text
+
+        for ppg in ("PPG-CIENCIA-COMP", "PPG-FISICA-UFG", "PPG-QUIMICA-UFG", "PPG-ECOLOGIA"):
+            self.db.execute(
+                sql_text(
+                    "INSERT INTO ppg_rede (rede_id, codigo_ppg, criado_em) "
+                    "VALUES (:r, :p, NOW()) ON CONFLICT DO NOTHING"
+                ),
+                {"r": self.rede_id, "p": ppg},
+            )
+        for tm in ("TEMA-ENERGIA", "TEMA-1"):
+            self.db.execute(
+                sql_text(
+                    "INSERT INTO tema (nome, rede_id, coordenador_aposentado) "
+                    "VALUES (:t, :r, false) ON CONFLICT DO NOTHING"
+                ),
+                {"t": tm, "r": self.rede_id},
+            )
         self.db.commit()
 
     # ── 1. Parcerias e Acordos de Cooperação ────────────────────────────────
@@ -408,7 +426,7 @@ class TestCooperacao(unittest.TestCase):
                 "nome_rede": "Consórcio BRICS Sustentabilidade",
                 "sigla": "CBS",
                 "pais_sede": "China",
-                "papel_ies": "membro_pleno",
+                "papel_ies": "coordenadora",
                 "qtd_paises": 5,
                 "ano_ingresso": 2026,
             },

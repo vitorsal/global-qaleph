@@ -5,14 +5,14 @@ orcamento.py — Schemas Pydantic para validação e serialização de dados or�
 
 import contextlib
 from datetime import date, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-class InstrumentoRepasseEnum(str, Enum):
+class InstrumentoRepasseEnum(StrEnum):
     """Instrumentos de repasse financeiro admitidos na rede."""
 
     DESCENTRALIZACAO_ORCAMENTARIA = "descentralizacao_orcamentaria"
@@ -72,7 +72,7 @@ def _validar_instrumento_repasse_e_nivel(
     return inst
 
 
-class CodigoContrapartidaEnum(str, Enum):
+class CodigoContrapartidaEnum(StrEnum):
     """Códigos oficiais de contrapartida institucional (incisos I a VIII)."""
 
     I_ATIVIDADES_LETIVAS_INT = "I_ATIVIDADES_LETIVAS_INT"
@@ -85,7 +85,7 @@ class CodigoContrapartidaEnum(str, Enum):
     VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS = "VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS"
 
 
-class ItemFomentoFapEnum(str, Enum):
+class ItemFomentoFapEnum(StrEnum):
     """Itens elegíveis de fomento por Fundações de Amparo à Pesquisa (FAPs)."""
 
     MOBILIDADE_NACIONAL = "MOBILIDADE_NACIONAL"
@@ -717,7 +717,7 @@ class ContrapartidaCreate(BaseModel):
     )
     descricao: str = Field(..., min_length=2, description="Descrição da contrapartida")
     valor_estimado: float = Field(0, ge=0, description="Valor financeiro estimado")
-    exercicio: int = Field(..., ge=2000, le=2100, description="Ano de exercício")
+    exercicio: int = Field(..., ge=2026, le=2030, description="Ano de exercício")
     responsavel: str | None = None
     status: str = Field(
         "ofertada", description="'ofertada', 'em_execucao', 'cumprida', 'nao_cumprida'"
@@ -780,7 +780,7 @@ class FapCreate(BaseModel):
     valor_estimado: float = Field(0, ge=0)
     valor_repassado: float | None = Field(0, ge=0)
     valor_executado: float | None = Field(0, ge=0)
-    exercicio: int = Field(..., ge=2000, le=2100)
+    exercicio: int = Field(..., ge=2026, le=2030)
     status: str = Field("vigente", description="'negociacao', 'vigente', 'encerrado'")
     tema_id: str | None = None
     numero_act: str | None = None
@@ -895,6 +895,7 @@ class TetoOrcamentarioResponse(BaseModel):
     teto_total_4_anos: float
     valor_aprovado_atual: float = 0.0
     percentual_utilizado: float = 0.0
+    memoria_calculo: str | None = None
 
 
 class ParametrosOrcamentariosPayload(BaseModel):

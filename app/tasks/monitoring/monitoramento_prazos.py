@@ -236,21 +236,39 @@ async def _verificar_janelas_complementares_async(
 
             data_fim = getattr(b, "data_fim", None)
             data_retorno = getattr(b, "data_retorno_brasil", None)
-            if isinstance(data_fim, date) and data_retorno is None:
-                limite_retorno = data_fim + timedelta(days=60)
+            limite_retorno = getattr(b, "data_retorno_previsto", None) or (
+                data_fim + timedelta(days=60) if isinstance(data_fim, date) else None
+            )
+            situacao_ret = str(getattr(b, "situacao_retorno", "") or "").lower()
+            if (
+                isinstance(limite_retorno, date)
+                and data_retorno is None
+                and situacao_ret != "regularizado"
+            ):
                 dias_rest = (limite_retorno - hoje_ref).days
-                if dias_rest in JANELAS_DIAS_ALERTA or forcar_disparo:
+                if dias_rest < 0 and situacao_ret != "vencido" and hasattr(b, "situacao_retorno"):
+                    b.situacao_retorno = "vencido"
+                    if not dry_run:
+                        db.add(b)
+                        db.commit()
+                if dias_rest in (JANELAS_DIAS_ALERTA | {-1}) or forcar_disparo:
                     eventos.append(
                         {
                             "categoria": "RETORNO_BOLSA_60_DIAS",
                             "nome_peca": f"Retorno ao Brasil (60 dias) — {beneficiario}",
                             "data_limite": limite_retorno,
                             "dias_restantes": dias_rest,
-                            "pendencia": f"Registrar data_retorno_brasil até {limite_retorno.isoformat()}",
+                            "pendencia": (
+                                f"Prazo vencido (D+1): retorno previsto em {limite_retorno.isoformat()}"
+                                if dias_rest < 0
+                                else f"Registrar data_retorno_brasil até {limite_retorno.isoformat()}"
+                            ),
                         }
                     )
 
-            intersticio_fim = getattr(b, "intersticio_fim", None)
+            intersticio_fim = getattr(b, "intersticio_adiado_ate", None) or getattr(
+                b, "intersticio_fim", None
+            )
             if isinstance(intersticio_fim, date):
                 dias_interst = (intersticio_fim - hoje_ref).days
                 if dias_interst in JANELAS_DIAS_ALERTA or forcar_disparo:
@@ -328,6 +346,35 @@ async def _verificar_janelas_complementares_async(
         logger.debug(
             "[monitoramento_prazos] Ignorando consulta de pareceres em %s: %s", rede_id, exc
         )
+
+    # 5d. Substituição de Pró-Reitor sem comunicação à CAPES (DOC-16 / Edital 11.2)
+    try:
+        from app.models.governanca import MembroComite
+
+        prs_sem_comunic = (
+            db.query(MembroComite)
+            .filter(
+                MembroComite.rede_id == rede_id,
+                MembroComite.papel.in_(["comite_gestor_prpg", "pro_reitor"]),
+                MembroComite.data_inicio.isnot(None),
+                MembroComite.data_comunicacao_capes.is_(None),
+            )
+            .all()
+        )
+        for m in prs_sem_comunic:
+            dt_ini = getattr(m, "data_inicio", None)
+            if isinstance(dt_ini, date) and (hoje_ref - dt_ini).days <= 60:
+                eventos.append(
+                    {
+                        "categoria": "SUBSTITUICAO_PR_SEM_COMUNICACAO_CAPES",
+                        "nome_peca": f"Comunicação de Substituição de PR — {getattr(m, 'nome', 'Membro')}",
+                        "data_limite": dt_ini + timedelta(days=15),
+                        "dias_restantes": (dt_ini + timedelta(days=15) - hoje_ref).days,
+                        "pendencia": f"Registrar data_comunicacao_capes para {getattr(m, 'nome', 'PR')} ({getattr(m, 'ies', '')})",
+                    }
+                )
+    except Exception as exc:
+        logger.debug("[monitoramento_prazos] Ignorando consulta de PRs em %s: %s", rede_id, exc)
 
     if not eventos:
         return []

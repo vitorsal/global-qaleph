@@ -3,8 +3,9 @@
 redes.py — Router para governança de redes e vigência.
 """
 
-from typing import List, Dict, Any
-from fastapi import APIRouter, Depends, status, HTTPException
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -18,18 +19,19 @@ from app.schemas.redes import (
 )
 from app.services import redes_service
 
+
 router = APIRouter(prefix="/api/redes", tags=["Redes e Plataforma"])
 
 
 @router.get(
     "/",
-    response_model=List[Dict[str, Any]],
+    response_model=list[dict[str, Any]],
     summary="Lista todas as redes provisionadas (somente plataforma)",
 )
 def listar_redes_plataforma(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """Lista todas as redes provisionadas e seus dados de coordenação."""
     return redes_service.listar_redes(db=db, user=user)
 
@@ -39,7 +41,7 @@ def obter_rede(
     rede_id: str,
     user: dict = Depends(obter_usuario_opcional),
     db: Session = Depends(get_db),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Retorna os dados cadastrais e de configuração da rede."""
     row = db.execute(
         text("SELECT id, nome, ativa, config FROM redes WHERE id = :r"),
@@ -54,7 +56,6 @@ def obter_rede(
         "ativa": bool(row[2]),
         **config,
     }
-
 
 
 @router.post(
@@ -73,7 +74,11 @@ def criar_rede(
     return CriarRedeResponse(**resultado)
 
 
-@router.put("/{rede_id}/vigencia", response_model=DefinirVigenciaResponse, summary="Define a vigência da rede")
+@router.put(
+    "/{rede_id}/vigencia",
+    response_model=DefinirVigenciaResponse,
+    summary="Define a vigência da rede",
+)
 def definir_vigencia(
     rede_id: str,
     payload: DefinirVigenciaPayload,

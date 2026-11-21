@@ -6,14 +6,16 @@ Todos os horários em UTC. O fuso de referência é America/Sao_Paulo (UTC-3,
 sem horário de verão desde 2019).
 """
 
-import sys
 import subprocess
-from datetime import datetime, timezone
+import sys
+from datetime import UTC, datetime
 
 from app.core.config import settings
 
+
 try:
     from apscheduler.schedulers.background import BackgroundScheduler
+
     scheduler = BackgroundScheduler()
     _HAS_APSCHEDULER = True
 except ImportError:
@@ -29,7 +31,7 @@ def executar_ciclo_coletores(rede: str = None, so: str = None):
     if so:
         cmd.extend(["--so", so])
 
-    print(f"[{datetime.now(timezone.utc).isoformat()}] [Scheduler] Executando: {' '.join(cmd)}")
+    print(f"[{datetime.now(UTC).isoformat()}] [Scheduler] Executando: {' '.join(cmd)}")
     try:
         resultado = subprocess.run(cmd, capture_output=True, text=True, check=False)
         print(f"[Scheduler] Saída (código {resultado.returncode}):\n{resultado.stdout}")
@@ -42,6 +44,7 @@ def executar_ciclo_coletores(rede: str = None, so: str = None):
 def _rodar_job(modulo: str):
     """Wrapper genérico: importa e executa o job pelo nome do módulo."""
     import importlib
+
     mod = importlib.import_module(modulo)
     mod.executar()
 
@@ -65,44 +68,48 @@ def iniciar_scheduler():
     # Horários em UTC (BRT + 3h).
     jobs = [
         # 06:00 BRT → 09:00 UTC — documento comprobatório do membro
-        ("app.tasks.cron.cobrar_documento", {"hour": 9, "minute": 0},
-         "cobrar_documento_membro"),
-
+        ("app.tasks.cron.cobrar_documento", {"hour": 9, "minute": 0}, "cobrar_documento_membro"),
         # 06:30 BRT → 09:30 UTC — pedido aprovado → prestação pendente
-        ("app.tasks.cron.prestacao_pendente", {"hour": 9, "minute": 30},
-         "marcar_prestacao_pendente"),
-
+        (
+            "app.tasks.cron.prestacao_pendente",
+            {"hour": 9, "minute": 30},
+            "marcar_prestacao_pendente",
+        ),
         # 07:00 BRT → 10:00 UTC — contrato a vencer
-        ("app.tasks.cron.contrato_vencer", {"hour": 10, "minute": 0},
-         "avisar_contrato_a_vencer"),
-
-        # 07:30 BRT → 10:30 UTC — prazos de prestação/relatório/repasse/parceria/governança
-        ("app.tasks.cron.notificar_prazos", {"hour": 10, "minute": 30},
-         "notificar_prazos"),
-
+        ("app.tasks.cron.contrato_vencer", {"hour": 10, "minute": 0}, "avisar_contrato_a_vencer"),
+        # Varredura legada notificar_prazos desativada após migração para monitoramento_prazos_capes (MET-19).
         # 07:45 BRT → 10:45 UTC — monitoramento proativo de prazos e pendências CAPES (30, 15, 7 dias)
-        ("app.tasks.monitoring.monitoramento_prazos", {"hour": 10, "minute": 45},
-         "monitoramento_prazos_capes"),
-
+        (
+            "app.tasks.monitoring.monitoramento_prazos",
+            {"hour": 10, "minute": 45},
+            "monitoramento_prazos_capes",
+        ),
         # 08:00 BRT → 11:00 UTC — prazos do termo de outorga (bolsa)
-        ("app.tasks.cron.prazos_bolsa", {"hour": 11, "minute": 0},
-         "prazos_da_bolsa"),
-
+        ("app.tasks.cron.prazos_bolsa", {"hour": 11, "minute": 0}, "prazos_da_bolsa"),
         # segunda 09:00 BRT → 12:00 UTC — cadastro incompleto
-        ("app.tasks.cron.cadastro_incompleto", {"hour": 12, "minute": 0, "day_of_week": "mon"},
-         "lembrar_cadastro_incompleto"),
-
+        (
+            "app.tasks.cron.cadastro_incompleto",
+            {"hour": 12, "minute": 0, "day_of_week": "mon"},
+            "lembrar_cadastro_incompleto",
+        ),
         # quarta 09:00 BRT → 12:00 UTC — etapas e dimensões da rede
-        ("app.tasks.cron.dados_rede", {"hour": 12, "minute": 0, "day_of_week": "wed"},
-         "lembrar_dados_da_rede"),
-
+        (
+            "app.tasks.cron.dados_rede",
+            {"hour": 12, "minute": 0, "day_of_week": "wed"},
+            "lembrar_dados_da_rede",
+        ),
         # terça 10:00 BRT → 13:00 UTC — ficha do beneficiário
-        ("app.tasks.cron.beneficiario_ficha", {"hour": 13, "minute": 0, "day_of_week": "tue"},
-         "lembrar_beneficiario_da_ficha"),
-
+        (
+            "app.tasks.cron.beneficiario_ficha",
+            {"hour": 13, "minute": 0, "day_of_week": "tue"},
+            "lembrar_beneficiario_da_ficha",
+        ),
         # seg-sex 18:00 BRT → 21:00 UTC — resumo de cadastros do dia
-        ("app.tasks.cron.resumo_cadastros", {"hour": 21, "minute": 0, "day_of_week": "mon-fri"},
-         "resumo_de_cadastros"),
+        (
+            "app.tasks.cron.resumo_cadastros",
+            {"hour": 21, "minute": 0, "day_of_week": "mon-fri"},
+            "resumo_de_cadastros",
+        ),
     ]
 
     for modulo, cron_kwargs, job_id in jobs:

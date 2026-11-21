@@ -94,10 +94,11 @@
             "opcoes": [
               "missoes_trabalho",
               "manutencao_projetos",
+              "acoes_institucionais",
               "bolsas"
             ],
             "frente": true,
-            "dica": "Rubrica oficial do Edital 13/2025: 'missoes_trabalho' | 'manutencao_projetos' | 'bolsas'"
+            "dica": "Rubrica oficial do Edital 13/2025: 'missoes_trabalho' | 'manutencao_projetos' | 'acoes_institucionais' | 'bolsas'"
           },
           {
             "nome": "instrumento_repasse",
@@ -148,18 +149,6 @@
             "dica": "Apenas custeio, missões ou bolsas (capital é vedado pelo item 13.5 I)."
           },
           {
-            "nome": "tipo_recurso_auxpe",
-            "label": "Tipo de Recurso AUXPE/TED",
-            "tipo": "select",
-            "opcoes": [
-              "custeio_auxpe",
-              "bolsas",
-              "ted_convenio"
-            ],
-            "frente": true,
-            "dica": "Classificação conforme Manual AUXPE."
-          },
-          {
             "nome": "solicitado",
             "label": "Solicitado (R$)",
             "tipo": "moeda",
@@ -187,15 +176,6 @@
             "nome": "coordenador",
             "label": "Coordenador Responsável",
             "tipo": "texto"
-          },
-          {
-            "nome": "papel",
-            "label": "Papel da IES",
-            "tipo": "select",
-            "opcoes": [
-              "Coordenadora",
-              "Associada"
-            ]
           },
           {
             "nome": "vedacao_verificada",
@@ -288,7 +268,7 @@
           },
           {
             "nome": "coordenador_regime_vinculo",
-            "label": "Regime de Vínculo do Coordenador",
+            "label": "Regime de Vínculo do Coordenador (política interna)",
             "tipo": "select",
             "opcoes": [
               "efetivo_permanente",
@@ -299,7 +279,7 @@
               "aposentado"
             ],
             "frente": true,
-            "dica": "Regime de vínculo institucional (aposentado é vedado pelo Manual 7.1.1)."
+            "dica": "Política interna de qualificação do coordenador de tema (aposentado é vedado pelo Manual 7.1.1)."
           },
           {
             "nome": "coordenador_ppg",
@@ -308,10 +288,30 @@
             "frente": true
           },
           {
-            "nome": "coordenadores",
-            "label": "Histórico de Coordenadores",
-            "tipo": "lista",
-            "dica": "Histórico de coordenadores que atuaram no tema."
+            "nome": "indicado_por_reuniao_id",
+            "label": "Indicação pelo Comitê Gestor (ID da Reunião)",
+            "tipo": "texto",
+            "dica": "UUID da reunião do CG que indicou o coordenador de tema (Anexo I def. 5)."
+          },
+          {
+            "nome": "coordenador_data_titulacao",
+            "label": "Data de Titulação do Doutorado (Coordenador)",
+            "tipo": "data"
+          },
+          {
+            "nome": "coordenador_declaracao_cadin",
+            "label": "Declaração de Ausência de Restrição no CADIN (Anexo X)",
+            "tipo": "booleano"
+          },
+          {
+            "nome": "coordenador_adimplente_capes",
+            "label": "Declaração de Adimplência CAPES (Anexo X)",
+            "tipo": "booleano"
+          },
+          {
+            "nome": "numero_auxpe",
+            "label": "Número do AUXPE do Tema",
+            "tipo": "texto"
           },
           {
             "nome": "ano_referencia",
@@ -585,7 +585,7 @@
             }
           },
           {
-            "nome": "arquivo",
+            "nome": "arquivo_id",
             "label": "Arquivo do PEI / PDI (PDF)",
             "tipo": "arquivo",
             "accept": "application/pdf",
@@ -1014,8 +1014,16 @@
             "tipo": "select",
             "opcoes": [
               {
+                "valor": "ano_1",
+                "label": "Ano 1"
+              },
+              {
                 "valor": "ano_2_intermediario",
                 "label": "Ano 2 — Avaliação Intermediária"
+              },
+              {
+                "valor": "ano_3",
+                "label": "Ano 3"
               },
               {
                 "valor": "ano_5_final",
@@ -1257,7 +1265,7 @@
       }
     },
     "diagnostico_swot": {
-      "titulo": "SWOT",
+      "titulo": "SWOT (apoio interno)",
       "variantes": {
         "": [
           {
@@ -2820,7 +2828,7 @@
             "obrigatorio": true,
             "frente": true,
             "colSpan": 4,
-            "dica": "Classificação oficial do Manual 6.2.5."
+            "dica": "Classificação oficial do Manual 6.2.5 (TRABALHO_DE_CONCLUSAO é complementar)."
           },
           {
             "nome": "categoria",
@@ -2862,6 +2870,7 @@
             "frente": true,
             "colSpan": 4,
             "placeholder": "Selecione o subtipo…",
+            "dica": "Subtipos 'dissertacao' e 'tese' são complementares (política interna).",
             "enum": "SubtipoProducaoEnum"
           },
           {
@@ -3227,6 +3236,37 @@
             "nome": "codigo_sucupira_ppg",
             "label": "Codigo sucupira ppg",
             "dica": "Chave de integração."
+          },
+          {
+            "nome": "data_titulacao_doutorado",
+            "label": "Data de Titulação do Doutorado",
+            "tipo": "data"
+          },
+          {
+            "nome": "endereco_profissional",
+            "label": "Endereço Profissional",
+            "tipo": "texto"
+          },
+          {
+            "nome": "telefone",
+            "label": "Telefone de Contato",
+            "tipo": "texto"
+          },
+          {
+            "nome": "procurador_nome",
+            "label": "Nome do Procurador (se aplicável)",
+            "tipo": "texto"
+          },
+          {
+            "nome": "procurador_documento",
+            "label": "CPF / Documento do Procurador",
+            "tipo": "texto"
+          },
+          {
+            "nome": "procuracao_arquivo_id",
+            "label": "Procuração (PDF)",
+            "tipo": "arquivo",
+            "accept": "application/pdf"
           },
           {
             "nome": "cadastro_completo",
@@ -3607,6 +3647,36 @@
             "dica": "Permitido apenas para Professor Visitante no Brasil (até 3 períodos)."
           },
           {
+            "nome": "periodos",
+            "label": "Períodos do PVB Fracionado",
+            "tipo": "lista",
+            "visivelQuando": {
+              "campo": "modalidade",
+              "valor": "PROFESSOR_VISITANTE_BRASIL"
+            },
+            "colunas": [
+              {
+                "nome": "inicio",
+                "label": "Início",
+                "tipo": "data"
+              },
+              {
+                "nome": "fim",
+                "label": "Fim",
+                "tipo": "data"
+              }
+            ],
+            "dica": "Soma dos períodos deve ser <= 12 meses em 1 ano (Edital 13.4-I)."
+          },
+          {
+            "nome": "qtd_dependentes",
+            "label": "Quantidade de Dependentes (Portaria 1/2020 Art. 5º)",
+            "tipo": "numero",
+            "min": 0,
+            "max": 2,
+            "valorPadrao": 0
+          },
+          {
             "nome": "duracao_acumulada_meses",
             "label": "Duração Acumulada (meses — máx. 36)",
             "tipo": "numero",
@@ -3614,11 +3684,6 @@
             "max": 36,
             "step": 0.5,
             "dica": "Soma das durações em caso de renovação (limite normativo: 36 meses)."
-          },
-          {
-            "nome": "valor_mensal",
-            "label": "Valor Mensal (R$ / Moeda)",
-            "tipo": "moeda"
           },
           {
             "nome": "valor_mensalidade",
@@ -3671,6 +3736,31 @@
             "tipo": "moeda",
             "readonly": true,
             "dica": "Calculado automaticamente a partir dos benefícios dos Anexos VI/VII."
+          },
+          {
+            "nome": "data_retorno_previsto",
+            "label": "Data Prevista de Retorno (Término + 60 dias)",
+            "tipo": "data",
+            "readonly": true,
+            "visivelQuando": {
+              "campo": "tipo_fluxo",
+              "valor": "OUT"
+            }
+          },
+          {
+            "nome": "situacao_retorno",
+            "label": "Situação do Retorno ao Brasil",
+            "tipo": "select",
+            "opcoes": [
+              "no_prazo",
+              "vencido",
+              "regularizado"
+            ],
+            "readonly": true,
+            "visivelQuando": {
+              "campo": "tipo_fluxo",
+              "valor": "OUT"
+            }
           },
           {
             "nome": "data_retorno_brasil",
@@ -4341,7 +4431,7 @@
             "dica": "mídia de veiculação"
           },
           {
-            "nome": "ies",
+            "nome": "instituicao_id",
             "label": "IES responsável",
             "tipo": "select",
             "opcoes": [],
@@ -5287,12 +5377,14 @@
             "opcoes": [
               "adesao_coordenadora",
               "adesao_associada",
+              "outorga_comite_gestor",
+              "instrumento_repasse_institucional",
               "outorga_projeto",
               "outorga_bolsista_exterior",
               "outorga_bolsista_brasil"
             ],
             "frente": true,
-            "dica": "adesao_coordenadora (Anexo VIII) | adesao_associada (IX) | outorga_projeto (X) | outorga_bolsista_exterior (XI) | outorga_bolsista_brasil (XII)"
+            "dica": "adesao_coordenadora (VIII) | adesao_associada (IX) | outorga_comite_gestor | instrumento_repasse_institucional | outorga_projeto (X) | outorga_bolsista_exterior (XI) | outorga_bolsista_brasil (XII)"
           },
           {
             "nome": "numero_processo",
@@ -5348,12 +5440,18 @@
             "frente": true
           },
           {
+            "nome": "data_envio_pela_capes",
+            "label": "Data de Envio pela CAPES (Marco 30d Desistência)",
+            "tipo": "data",
+            "frente": true
+          },
+          {
             "nome": "arquivo_id",
             "label": "Termo Assinado (PDF)",
             "tipo": "arquivo",
             "accept": "application/pdf",
             "frente": true,
-            "dica": "PDF assinado"
+            "dica": "PDF assinado (até 5 MB — Edital 20.2)"
           },
           {
             "nome": "assinatura_dirigente_maximo",
@@ -5382,6 +5480,54 @@
               ]
             },
             "dica": "Obrigatória nos Termos de Adesão (Anexos VIII e IX)."
+          },
+          {
+            "nome": "nome_dirigente",
+            "label": "Nome do Dirigente Máximo Signatário",
+            "tipo": "texto",
+            "visivelQuando": {
+              "campo": "tipo",
+              "valores": [
+                "adesao_coordenadora",
+                "adesao_associada"
+              ]
+            }
+          },
+          {
+            "nome": "data_assinatura_dirigente",
+            "label": "Data da Assinatura (Dirigente Máximo)",
+            "tipo": "data",
+            "visivelQuando": {
+              "campo": "tipo",
+              "valores": [
+                "adesao_coordenadora",
+                "adesao_associada"
+              ]
+            }
+          },
+          {
+            "nome": "nome_pro_reitor",
+            "label": "Nome do Pró-Reitor Signatário",
+            "tipo": "texto",
+            "visivelQuando": {
+              "campo": "tipo",
+              "valores": [
+                "adesao_coordenadora",
+                "adesao_associada"
+              ]
+            }
+          },
+          {
+            "nome": "data_assinatura_pro_reitor",
+            "label": "Data da Assinatura (Pró-Reitor)",
+            "tipo": "data",
+            "visivelQuando": {
+              "campo": "tipo",
+              "valores": [
+                "adesao_coordenadora",
+                "adesao_associada"
+              ]
+            }
           },
           {
             "nome": "codigo_validacao_capes",
@@ -5416,11 +5562,13 @@
         "": [
           {
             "nome": "repasse_id",
-            "label": "Repasse / Termo Vinculado (UUID)",
-            "tipo": "texto",
+            "label": "Repasse / Termo Vinculado",
+            "tipo": "select",
+            "opcoes": [],
+            "placeholder": "Selecione o repasse…",
             "obrigatorio": true,
             "frente": true,
-            "dica": "UUID do repasse AUXPE/TED/Convênio que lastreia a despesa (FIN-007)."
+            "dica": "Repasse AUXPE/TED/Convênio que lastreia a despesa (FIN-007)."
           },
           {
             "nome": "data_despesa",
@@ -5586,23 +5734,6 @@
             "dica": "Id de projetos a que o lançamento pertence."
           },
           {
-            "nome": "tema",
-            "label": "Tema",
-            "frente": true,
-            "dica": "Tema estratégico do lançamento — casa com temas.nome."
-          },
-          {
-            "nome": "ies",
-            "label": "Ies",
-            "frente": true,
-            "dica": "sigla da IES que lançou a despesa."
-          },
-          {
-            "nome": "pedido_id",
-            "label": "Pedido id",
-            "dica": "pedido que autorizou o gasto."
-          },
-          {
             "nome": "valor",
             "label": "Valor (R$)",
             "tipo": "moeda",
@@ -5621,90 +5752,102 @@
           },
           {
             "nome": "vedacoes_verificadas",
-            "label": "Checklist das 19 Vedações (Manual AUXPE 3.2.4 / Edital 13.5)",
+            "label": "Checklist das Vedações (Manual AUXPE 3.2.4 / Edital 13.5)",
             "tipo": "checklist",
             "obrigatorio": true,
             "largo": true,
             "frente": true,
             "opcoes": [
               {
-                "valor": "VED_01",
-                "label": "VED_01 — Não envolve pagamento de salários, vencimentos ou remuneração de pessoal com vínculo"
+                "valor": "MAN_I",
+                "label": "MAN_I — Não envolve despesas de capital ou aquisição de bens permanentes"
               },
               {
-                "valor": "VED_02",
-                "label": "VED_02 — Não envolve pró-labore, gratificações ou horas extras a servidores/coordenadores"
+                "valor": "MAN_II",
+                "label": "MAN_II — Não envolve obras, reformas ou intervenções em infraestrutura"
               },
               {
-                "valor": "VED_03",
-                "label": "VED_03 — Não envolve contratação/pagamento a parentes até 3º grau, cônjuges ou companheiros"
+                "valor": "MAN_III",
+                "label": "MAN_III — Não envolve pró-labore, gratificações ou remunerações a pessoal da IES/IP"
               },
               {
-                "valor": "VED_04",
-                "label": "VED_04 — Não envolve taxas administrativas, gerenciais, operacionais ou overhead"
+                "valor": "MAN_IV",
+                "label": "MAN_IV — Não envolve consultoria/remuneração para palestras, simpósios ou workshops"
               },
               {
-                "valor": "VED_05",
-                "label": "VED_05 — Não envolve despesas de capital, material permanente ou equipamentos"
+                "valor": "MAN_V",
+                "label": "MAN_V — Não envolve taxas administrativas, acadêmicas ou institucionais (tuition/bench fees)"
               },
               {
-                "valor": "VED_06",
-                "label": "VED_06 — Não envolve obras, construções, reformas ou benfeitorias em imóveis"
+                "valor": "MAN_VI",
+                "label": "MAN_VI — Não envolve taxas de inscrição em eventos"
               },
               {
-                "valor": "VED_07",
-                "label": "VED_07 — Não envolve aquisição de imóveis, terrenos ou veículos automotores"
+                "valor": "MAN_VII",
+                "label": "MAN_VII — Não envolve contratação/complementação salarial de pessoal técnico/administrativo de rotina"
               },
               {
-                "valor": "VED_08",
-                "label": "VED_08 — Não envolve manutenção rotineira de equipamentos/instalações ou serviços contínuos"
+                "valor": "MAN_VIII",
+                "label": "MAN_VIII — Não envolve manutenção institucional rotineira (expediente, água, luz, telefonia, internet)"
               },
               {
-                "valor": "VED_09",
-                "label": "VED_09 — Não envolve tributos, multas, juros, encargos moratórios ou tarifas bancárias"
+                "valor": "MAN_IX",
+                "label": "MAN_IX — Não envolve capacitação linguística, cursos de idiomas ou correlatos"
               },
               {
-                "valor": "VED_10",
-                "label": "VED_10 — Não envolve publicidade/propaganda não vinculada às entregas ou brindes"
+                "valor": "MAN_X",
+                "label": "MAN_X — Não envolve itens de apoio não técnico a eventos (crachás, pastas, certificados, ornamentação, coquetéis)"
               },
               {
-                "valor": "VED_11",
-                "label": "VED_11 — Não envolve bebidas alcoólicas, tabaco ou confraternização fora das hipóteses"
+                "valor": "MAN_XI",
+                "label": "MAN_XI — Não envolve solenidades, coquetéis, churrascos, festividades ou buffet comemorativo"
               },
               {
-                "valor": "VED_12",
-                "label": "VED_12 — Não envolve água, energia elétrica, telefone, internet ou condomínio institucional"
+                "valor": "MAN_XII",
+                "label": "MAN_XII — Não envolve assinaturas, anuidades, periódicos ou filiações"
               },
               {
-                "valor": "VED_13",
-                "label": "VED_13 — Não envolve material de consumo rotineiro de escritório, limpeza ou copa"
+                "valor": "MAN_XIII",
+                "label": "MAN_XIII — Não envolve locação de máquinas e equipamentos de uso rotineiro"
               },
               {
-                "valor": "VED_14",
-                "label": "VED_14 — Não envolve transferência a terceiros sem amparo ou subcontratação integral"
+                "valor": "MAN_XIV",
+                "label": "MAN_XIV — Não envolve tradução/revisão contínua ou institucional sem vínculo com entregas do Programa"
               },
               {
-                "valor": "VED_15",
-                "label": "VED_15 — Não foi realizada fora da vigência ou antes da liberação dos recursos"
+                "valor": "MAN_XV",
+                "label": "MAN_XV — Não envolve apoio técnico que substitua atividades permanentes ou configure vínculo continuado"
               },
               {
-                "valor": "VED_16",
-                "label": "VED_16 — Não envolve passagens em classe executiva/primeira classe sem amparo"
+                "valor": "MAN_XVI",
+                "label": "MAN_XVI — Não envolve divulgação promocional genérica ou brindes"
               },
               {
-                "valor": "VED_17",
-                "label": "VED_17 — Não envolve pagamento em duplicidade de diárias, passagens ou auxílio-moradia"
+                "valor": "MAN_XVII",
+                "label": "MAN_XVII — Não envolve atividades sociais ou turísticas"
               },
               {
-                "valor": "VED_18",
-                "label": "VED_18 — Possui comprovação fiscal idônea e cotação exigida"
+                "valor": "MAN_XVIII",
+                "label": "MAN_XVIII — Não envolve pagamento de qualquer modalidade de bolsa"
               },
               {
-                "valor": "VED_19",
-                "label": "VED_19 — Está em acordo com o plano de trabalho aprovado e objetivos da rede"
+                "valor": "MAN_XIX",
+                "label": "MAN_XIX — Não envolve taxas bancárias, multas, juros ou correção monetária"
+              },
+              {
+                "valor": "NEPOTISMO",
+                "label": "NEPOTISMO — Não envolve contratação de cônjuge, companheiro ou parente até 3º grau (nem empresa de sócios)"
+              },
+              {
+                "valor": "REMARCACAO_BAGAGEM",
+                "label": "REMARCACAO_BAGAGEM — Não envolve remarcação de passagem ou excesso de bagagem"
+              },
+              {
+                "valor": "TAXA_GERENCIAMENTO",
+                "label": "TAXA_GERENCIAMENTO — Não envolve taxas de gerenciamento ou apoio administrativo genérico"
               }
             ],
-            "dica": "Todas as 19 vedações do Manual AUXPE devem ser verificadas e confirmadas."
+            "dica": "Todas as vedações do Manual AUXPE 3.2.4 devem ser verificadas e confirmadas."
           },
           {
             "nome": "arquivo_id",
@@ -5759,11 +5902,15 @@
             "tipo": "select",
             "opcoes": [
               "auxpe",
+              "ted_simec",
+              "convenio_transfere_gov",
+              "descentralizacao_orcamentaria",
               "ted",
-              "convenio"
+              "convenio",
+              "outro"
             ],
             "frente": true,
-            "dica": "'auxpe' | 'ted' | 'convenio'."
+            "dica": "'auxpe' | 'ted_simec' | 'convenio_transfere_gov' | 'descentralizacao_orcamentaria' | 'ted' | 'convenio' | 'outro'."
           },
           {
             "nome": "ies",
@@ -5789,8 +5936,8 @@
             "nome": "ano",
             "label": "Exercício / Ano",
             "tipo": "numero",
-            "min": 2020,
-            "max": 2040,
+            "min": 2026,
+            "max": 2029,
             "obrigatorio": true,
             "frente": true
           },
@@ -6149,6 +6296,12 @@
             "frente": true
           },
           {
+            "nome": "data_envio_pela_capes",
+            "label": "Data de Envio pela CAPES (Marco 30d Desistência)",
+            "tipo": "data",
+            "frente": true
+          },
+          {
             "nome": "tema_id",
             "label": "Tema Estratégico",
             "tipo": "select",
@@ -6343,12 +6496,7 @@
             "label": "Regime de Vínculo (Anexo X)",
             "tipo": "select",
             "opcoes": [
-              "efetivo_permanente",
-              "substituto",
-              "visitante",
-              "voluntario",
-              "temporario",
-              "aposentado"
+              "efetivo_permanente"
             ],
             "frente": true
           },
@@ -6401,6 +6549,13 @@
             "frente": true
           },
           {
+            "nome": "declaracao_saude",
+            "label": "Declaração de Saúde Física e Mental (Anexo X Cl. 3ª-V)",
+            "tipo": "booleano",
+            "obrigatorio": true,
+            "frente": true
+          },
+          {
             "nome": "vigencia_inicio",
             "label": "Início da Vigência",
             "tipo": "data",
@@ -6433,7 +6588,7 @@
       "variantes": {
         "": [
           {
-            "nome": "tema",
+            "nome": "tema_nome",
             "label": "Tema Estratégico",
             "tipo": "select",
             "opcoes": [],

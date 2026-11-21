@@ -5,7 +5,7 @@ Modelos para Comitês (Gestor e Administrativo), Membros, Instrumentos de Gestã
 """
 
 from datetime import date, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
@@ -15,12 +15,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 # ── Enums ───────────────────────────────────────────────────────────────────
 
 
-class TipoComiteEnum(str, Enum):
+class TipoComiteEnum(StrEnum):
     GESTOR = "GESTOR"
     ADMINISTRATIVO = "ADMINISTRATIVO"
 
 
-class PapelComiteEnum(str, Enum):
+class PapelComiteEnum(StrEnum):
     PRESIDENTE = "PRESIDENTE"
     MEMBRO_PRO_REITORIA = "MEMBRO_PRO_REITORIA"
     MEMBRO_RI = "MEMBRO_RI"
@@ -29,7 +29,7 @@ class PapelComiteEnum(str, Enum):
     REPRESENTANTE_PPG = "REPRESENTANTE_PPG"
 
 
-class TipoMarcoEnum(str, Enum):
+class TipoMarcoEnum(StrEnum):
     ATA_INICIAL_60_DIAS = "ATA_INICIAL_60_DIAS"
     RELATORIO_ANO_1 = "RELATORIO_ANO_1"
     AVALIACAO_INTERMEDIARIA_ANO_2 = "AVALIACAO_INTERMEDIARIA_ANO_2"
@@ -38,7 +38,7 @@ class TipoMarcoEnum(str, Enum):
     INDICADORES_EVOLUCAO = "INDICADORES_EVOLUCAO"
 
 
-class StatusEntregaEnum(str, Enum):
+class StatusEntregaEnum(StrEnum):
     PENDENTE = "PENDENTE"
     ENTREGUE = "ENTREGUE"
     APROVADA_CAPES = "APROVADA_CAPES"
@@ -389,7 +389,7 @@ class MarcoGovernancaResponse(BaseModel):
 # ── Schemas de Comunicação (Subdomínio de Governança) ────────────────────────
 
 
-class TipoMidiaComunicacaoEnum(str, Enum):
+class TipoMidiaComunicacaoEnum(StrEnum):
     SITE_INSTITUCIONAL = "SITE_INSTITUCIONAL"
     REDE_SOCIAL = "REDE_SOCIAL"
     IMPRENSA = "IMPRENSA"
@@ -397,7 +397,7 @@ class TipoMidiaComunicacaoEnum(str, Enum):
     OUTRO = "OUTRO"
 
 
-class IdiomaComunicacaoEnum(str, Enum):
+class IdiomaComunicacaoEnum(StrEnum):
     PORTUGUES = "PORTUGUES"
     INGLES = "INGLES"
     ESPANHOL = "ESPANHOL"

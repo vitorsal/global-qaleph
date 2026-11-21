@@ -4,14 +4,14 @@ diagnostico.py — Schemas Pydantic para Diagnóstico por IES e Governança inst
 """
 
 from datetime import date
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
-class RegiaoBrasilEnum(str, Enum):
+class RegiaoBrasilEnum(StrEnum):
     """Regiões geográficas oficiais do Brasil (IBGE)."""
 
     NORTE = "NORTE"

@@ -5,7 +5,7 @@ Inclui estruturas de dados para cálculo de completude (% de preenchimento) e ex
 """
 
 from datetime import date, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 # ── 1. Enums Oficiais ────────────────────────────────────────────────────────
 
 
-class TipoRelatorioPrestacaoEnum(str, Enum):
+class TipoRelatorioPrestacaoEnum(StrEnum):
     PRESTACAO_CONTAS_ANUAL = "PRESTACAO_CONTAS_ANUAL"
     PRESTACAO_CONTAS_FINAL = "PRESTACAO_CONTAS_FINAL"
     PRESTACAO_CONTAS_FINANCEIRA = "PRESTACAO_CONTAS_FINANCEIRA"
@@ -25,7 +25,7 @@ class TipoRelatorioPrestacaoEnum(str, Enum):
     INDICADORES_EVOLUCAO = "INDICADORES_EVOLUCAO"
 
 
-class StatusRelatorioEnum(str, Enum):
+class StatusRelatorioEnum(StrEnum):
     PENDENTE = "PENDENTE"
     EM_PREENCHIMENTO = "EM_PREENCHIMENTO"
     CONCLUIDO = "CONCLUIDO"
@@ -33,7 +33,7 @@ class StatusRelatorioEnum(str, Enum):
     APROVADO = "APROVADO"
 
 
-class FormatoExportacaoEnum(str, Enum):
+class FormatoExportacaoEnum(StrEnum):
     JSON = "json"
     CSV = "csv"
     XLSX = "xlsx"

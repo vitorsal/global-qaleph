@@ -10,7 +10,6 @@ o acesso na tabela `auditoria_acesso_dados`.
 import logging
 import re
 import uuid
-from typing import Optional
 
 from fastapi import Request
 from sqlalchemy import text
@@ -20,10 +19,11 @@ from app.core.database import SessionLocal
 from app.core.security import decodificar_jwt
 from app.models.auditoria import AuditoriaAcessoDados
 
+
 logger = logging.getLogger(__name__)
 
 # Padrões de rotas que retornam dados pessoais: (regex, tabela, grupo_rede, grupo_registro)
-_ROTAS_DADOS_PESSOAIS: tuple[tuple[re.Pattern[str], str, int, Optional[int]], ...] = (
+_ROTAS_DADOS_PESSOAIS: tuple[tuple[re.Pattern[str], str, int, int | None], ...] = (
     (
         re.compile(r"^/api/lgpd/(?P<rede>[^/]+)/beneficiarios(?:/(?P<reg>[^/]+))?"),
         "beneficiarios",
@@ -81,7 +81,7 @@ _ROTAS_DADOS_PESSOAIS: tuple[tuple[re.Pattern[str], str, int, Optional[int]], ..
 )
 
 
-def _extrair_ip(request: Request) -> Optional[str]:
+def _extrair_ip(request: Request) -> str | None:
     forwarded = request.headers.get("x-forwarded-for")
     if forwarded:
         return forwarded.split(",")[0].strip()[:45]
@@ -90,7 +90,7 @@ def _extrair_ip(request: Request) -> Optional[str]:
     return None
 
 
-def _extrair_usuario_uuid(request: Request) -> Optional[uuid.UUID]:
+def _extrair_usuario_uuid(request: Request) -> uuid.UUID | None:
     auth = request.headers.get("authorization")
     if not auth or not auth.startswith("Bearer "):
         return None
@@ -104,7 +104,7 @@ def _extrair_usuario_uuid(request: Request) -> Optional[uuid.UUID]:
         return None
 
 
-def _match_rota_pessoal(path: str) -> Optional[tuple[str, Optional[str], Optional[str]]]:
+def _match_rota_pessoal(path: str) -> tuple[str, str | None, str | None] | None:
     for pattern, tabela, _, _ in _ROTAS_DADOS_PESSOAIS:
         m = pattern.match(path)
         if m:
@@ -134,7 +134,7 @@ class AuditoriaAcessoDadosMiddleware(BaseHTTPMiddleware):
 
         try:
             with SessionLocal() as db:
-                usuario_id: Optional[uuid.UUID] = None
+                usuario_id: uuid.UUID | None = None
                 if candidato_uid is not None:
                     existe = db.execute(
                         text("SELECT 1 FROM usuarios WHERE id = :uid"),

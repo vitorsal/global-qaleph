@@ -32,6 +32,18 @@ router = APIRouter(prefix="/api/indicadores", tags=["Indicadores e Metas"])
 
 
 @router.get(
+    "/{rede_id}/equidade-ppg",
+    summary="Retorna distribuição equitativa ponderada por PPGs por IES (MET-13)",
+)
+def obter_equidade_ppg_ies_endpoint(
+    rede_id: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(exigir_membro_da_rede),
+):
+    return indicadores_service.obter_equidade_ppg_ies(db=db, rede_id=rede_id)
+
+
+@router.get(
     "/{rede_id}/cobertura-item-14-5",
     response_model=CoberturaDistribuicaoEquitativaResponse,
     summary="Verifica cobertura equitativa por IES em missões e bolsas (FIN-009)",
@@ -138,11 +150,19 @@ def obter_painel_consolidado(
     ies: str | None = Query(None, description="Filtrar por IES"),
     tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
     ano: int | None = Query(None, description="Filtrar por ano"),
+    brics_excludente: bool = Query(
+        False, description="Quando true, exclui países BRICS dos blocos geográficos padrão (DIM-06)"
+    ),
     user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ):
     return indicadores_service.obter_painel_consolidado(
-        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+        db=db,
+        rede_id=rede_id,
+        ies=ies,
+        tema_id=tema_id,
+        ano=ano,
+        brics_excludente=brics_excludente,
     )
 
 

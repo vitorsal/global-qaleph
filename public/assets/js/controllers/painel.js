@@ -1572,9 +1572,13 @@
                 .catch(() => {});
         }
 
-        fetch('/api/indicadores/' + encodeURIComponent(redeEq) + '/cobertura-item-14-5', { headers: headersEq, credentials: 'include' })
-            .then(r => (r.ok ? r.json() : null))
-            .then(eq => {
+        Promise.all([
+            fetch('/api/indicadores/' + encodeURIComponent(redeEq) + '/cobertura-item-14-5', { headers: headersEq, credentials: 'include' })
+                .then(r => (r.ok ? r.json() : null)).catch(() => null),
+            fetch('/api/indicadores/' + encodeURIComponent(redeEq) + '/equidade-ppg', { headers: headersEq, credentials: 'include' })
+                .then(r => (r.ok ? r.json() : [])).catch(() => []),
+        ])
+            .then(([eq, eqPpg]) => {
                 const body = el('pn-eq-body');
                 const badge = el('pn-eq-badge');
                 if (!body || !eq) return;
@@ -1584,8 +1588,16 @@
                 const semMissao = (eq.ies_sem_beneficiario_missao || []);
                 const semBolsa = (eq.ies_sem_beneficiario_bolsa || []);
                 const temasDesc = (eq.temas_com_ies_descoberta || []);
+                const ppgHtml = Array.isArray(eqPpg) && eqPpg.length
+                    ? '<div style="margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;">'
+                      + '<strong>Equidade ponderada por PPG (MET-13):</strong> '
+                      + eqPpg.map(x => esc(x.ies) + ' (' + x.total_ppgs + ' PPGs: R$ '
+                          + Number(x.alocado_por_ppg || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                          + '/PPG)').join(' · ')
+                      + '</div>'
+                    : '';
                 if (eq.atende_item_14_5) {
-                    body.innerHTML = '<p style="margin:0;color:#15803d;">Todas as IES da rede possuem beneficiários contemplados em missões e bolsas.</p>';
+                    body.innerHTML = '<p style="margin:0;color:#15803d;">Todas as IES da rede possuem beneficiários contemplados em missões e bolsas.</p>' + ppgHtml;
                 } else {
                     body.innerHTML = ''
                         + '<div style="display:grid;gap:6px;">'
@@ -1594,7 +1606,8 @@
                           + (temasDesc.length
                               ? '<div><strong>Temas com IES descoberta:</strong> ' + temasDesc.map(t => esc((t.tema || t.tema_id || 'Tema') + ' (' + ((t.ies_descobertas || []).join(', ')) + ')')).join(' · ') + '</div>'
                               : '')
-                        + '</div>';
+                        + '</div>'
+                        + ppgHtml;
                 }
             })
             .catch(() => {});

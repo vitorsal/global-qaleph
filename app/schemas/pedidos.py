@@ -11,7 +11,8 @@ de bolsas de mobilidade acadêmica (Dimensão 5):
 * Jovem Talento / Pós-Doc (IN): mínimo de 6 meses.
 """
 
-from typing import Optional, List, Dict, Any, Union
+from typing import Any
+
 from pydantic import BaseModel, Field, model_validator
 
 
@@ -44,10 +45,10 @@ def remover_acentos(texto: str) -> str:
 
 
 def identificar_modalidade_bolsa(
-    item_ou_modalidade: Optional[str],
-    rubrica: Optional[str] = None,
-    calculo: Optional[str] = None,
-) -> Optional[str]:
+    item_ou_modalidade: str | None,
+    rubrica: str | None = None,
+    calculo: str | None = None,
+) -> str | None:
     """
     Identifica se o item/modalidade do pedido corresponde a uma bolsa CAPES
     e retorna o código canônico da modalidade.
@@ -72,14 +73,24 @@ def identificar_modalidade_bolsa(
         return MODALIDADE_CAPACITACAO_CURTA
 
     # 3. Professor Visitante no Brasil (IN)
-    if "professor" in texto and "visitante" in texto and ("brasil" in texto or " in" in texto or "estrangeiro" in texto):
+    if (
+        "professor" in texto
+        and "visitante" in texto
+        and ("brasil" in texto or " in" in texto or "estrangeiro" in texto)
+    ):
         return MODALIDADE_PROF_VISITANTE_IN
     if "visitante" in texto and "brasil" in texto:
         return MODALIDADE_PROF_VISITANTE_IN
 
     # 4. Professor Visitante no Exterior (OUT - Sênior ou Júnior)
     if "professor" in texto and ("visitante" in texto or "senior" in texto or "junior" in texto):
-        if "exterior" in texto or "senior" in texto or "junior" in texto or "out" in texto or "saida" in texto:
+        if (
+            "exterior" in texto
+            or "senior" in texto
+            or "junior" in texto
+            or "out" in texto
+            or "saida" in texto
+        ):
             return MODALIDADE_PROF_VISITANTE_OUT
         if rub == "bolsas" and "brasil" not in texto:
             return MODALIDADE_PROF_VISITANTE_OUT
@@ -108,8 +119,8 @@ def identificar_modalidade_bolsa(
 
 def validar_regras_duracao_capes(
     modalidade_canonica: str,
-    duracao_meses: Optional[float],
-    duracao_dias: Optional[int] = None,
+    duracao_meses: float | None,
+    duracao_dias: int | None = None,
 ):
     """
     Aplica as travas estritas de vigência da CAPES:
@@ -124,52 +135,50 @@ def validar_regras_duracao_capes(
 
     # 1. Doutorado Sanduíche: 4 a 9 meses
     if modalidade_canonica == MODALIDADE_DOUTORADO_SANDUICHE:
-        if duracao_meses is not None:
-            if duracao_meses < 4.0 or duracao_meses > 9.0:
-                raise ValueError(
-                    f"A vigência para Doutorado Sanduíche deve ser de 4 a 9 meses (informado: {duracao_meses} meses)."
-                )
+        if duracao_meses is not None and (duracao_meses < 4.0 or duracao_meses > 9.0):
+            raise ValueError(
+                f"A vigência para Doutorado Sanduíche deve ser de 4 a 9 meses (informado: {duracao_meses} meses)."
+            )
 
     # 2. Professor Visitante (Sênior / Júnior - OUT): 2 a 10 meses
     elif modalidade_canonica == MODALIDADE_PROF_VISITANTE_OUT:
-        if duracao_meses is not None:
-            if duracao_meses < 2.0 or duracao_meses > 10.0:
-                raise ValueError(
-                    f"A vigência para Professor Visitante no Exterior (Sênior/Júnior) deve ser de 2 a 10 meses (informado: {duracao_meses} meses)."
-                )
+        if duracao_meses is not None and (duracao_meses < 2.0 or duracao_meses > 10.0):
+            raise ValueError(
+                f"A vigência para Professor Visitante no Exterior (Sênior/Júnior) deve ser de 2 a 10 meses (informado: {duracao_meses} meses)."
+            )
 
     # 3. Capacitação Curta: 15 dias a 3 meses (0.5 a 3 meses)
     elif modalidade_canonica == MODALIDADE_CAPACITACAO_CURTA:
-        if duracao_meses is not None:
-            if duracao_meses < 0.5 or duracao_meses > 3.0:
-                raise ValueError(
-                    f"A vigência para Capacitação Curta deve ser entre 15 dias e 3 meses / 0,5 a 3 meses (informado: {duracao_meses} meses)."
-                )
-        if duracao_dias is not None:
-            if duracao_dias < 15 or duracao_dias > 90:
-                raise ValueError(
-                    f"A vigência em dias para Capacitação Curta deve ser entre 15 e 90 dias (informado: {duracao_dias} dias)."
-                )
+        if duracao_meses is not None and (duracao_meses < 0.5 or duracao_meses > 3.0):
+            raise ValueError(
+                f"A vigência para Capacitação Curta deve ser entre 15 dias e 3 meses / 0,5 a 3 meses (informado: {duracao_meses} meses)."
+            )
+        if duracao_dias is not None and (duracao_dias < 15 or duracao_dias > 90):
+            raise ValueError(
+                f"A vigência em dias para Capacitação Curta deve ser entre 15 e 90 dias (informado: {duracao_dias} dias)."
+            )
 
     # 4. Professor Visitante no Brasil (IN): até 12 meses
     elif modalidade_canonica == MODALIDADE_PROF_VISITANTE_IN:
-        if duracao_meses is not None:
-            if duracao_meses > 12.0 or duracao_meses <= 0:
-                raise ValueError(
-                    f"A vigência para Professor Visitante no Brasil (IN) deve ser de até 12 meses (informado: {duracao_meses} meses)."
-                )
+        if duracao_meses is not None and (duracao_meses > 12.0 or duracao_meses <= 0):
+            raise ValueError(
+                f"A vigência para Professor Visitante no Brasil (IN) deve ser de até 12 meses (informado: {duracao_meses} meses)."
+            )
 
     # 5. Jovem Talento / Pós-Doc (IN): mínimo de 6 meses
     elif modalidade_canonica in (MODALIDADE_JOVEM_TALENTO, MODALIDADE_POS_DOC_IN):
-        rotulo = "Jovem Talento" if modalidade_canonica == MODALIDADE_JOVEM_TALENTO else "Pós-Doutorado (IN)"
-        if duracao_meses is not None:
-            if duracao_meses < 6.0:
-                raise ValueError(
-                    f"A vigência para {rotulo} deve ser de no mínimo 6 meses (informado: {duracao_meses} meses)."
-                )
+        rotulo = (
+            "Jovem Talento"
+            if modalidade_canonica == MODALIDADE_JOVEM_TALENTO
+            else "Pós-Doutorado (IN)"
+        )
+        if duracao_meses is not None and duracao_meses < 6.0:
+            raise ValueError(
+                f"A vigência para {rotulo} deve ser de no mínimo 6 meses (informado: {duracao_meses} meses)."
+            )
 
 
-def extrair_meses_do_payload(dados: dict) -> Optional[float]:
+def extrair_meses_do_payload(dados: dict) -> float | None:
     """Extrai o número de meses da bolsa de diferentes estruturas possíveis no payload do pedido."""
     # 1. Campo direto no topo
     if dados.get("meses") is not None:
@@ -190,7 +199,11 @@ def extrair_meses_do_payload(dados: dict) -> Optional[float]:
     campos_valores = dados.get("campos_valores")
     if isinstance(campos_valores, list):
         for item in campos_valores:
-            if isinstance(item, dict) and item.get("nome") in ("meses", "duracao_meses", "tempo_bolsa"):
+            if isinstance(item, dict) and item.get("nome") in (
+                "meses",
+                "duracao_meses",
+                "tempo_bolsa",
+            ):
                 try:
                     return float(item.get("valor"))
                 except (ValueError, TypeError):
@@ -204,7 +217,7 @@ def extrair_meses_do_payload(dados: dict) -> Optional[float]:
     return None
 
 
-def extrair_dias_do_payload(dados: dict) -> Optional[int]:
+def extrair_dias_do_payload(dados: dict) -> int | None:
     """Extrai dias calculados ou informados diretamente no pedido."""
     if dados.get("duracao_dias") is not None:
         try:
@@ -253,21 +266,25 @@ def validar_payload_pedido_bolsa(payload: dict) -> dict:
 
 # ── Schemas Pydantic para Solicitação / Implementação de Bolsas ──────────────
 
+
 class SolicitacaoBolsaPayload(BaseModel):
     """Payload específico para solicitação ou implementação de bolsas no Módulo de Pedidos."""
+
     instituicao_id: str = Field(..., description="IES solicitante (sigla)")
-    modalidade: str = Field(..., description="Modalidade da bolsa (Doutorado Sanduíche, Professor Visitante, etc.)")
-    beneficiario_nome: Optional[str] = Field(None, description="Nome do beneficiário")
-    beneficiario_email: Optional[str] = Field(None, description="E-mail do beneficiário")
-    beneficiario_cpf: Optional[str] = Field(None, description="CPF do beneficiário (quando couber)")
-    duracao_meses: Optional[float] = Field(None, description="Duração em meses")
-    duracao_dias: Optional[int] = Field(None, description="Duração em dias (ex: capacitação curta)")
-    data_inicio: Optional[str] = Field(None, description="Data prevista de início (AAAA-MM-DD)")
-    pais_destino: Optional[str] = Field(None, description="País de destino ou origem")
-    tema_id: Optional[str] = Field(None, description="Tema estratégico associado")
-    projeto_id: Optional[str] = Field(None, description="Projeto orçamentário associado")
-    valor: Optional[float] = Field(None, description="Valor estimado ou calculado")
-    observacoes: Optional[str] = Field(None, description="Justificativa ou observações")
+    modalidade: str = Field(
+        ..., description="Modalidade da bolsa (Doutorado Sanduíche, Professor Visitante, etc.)"
+    )
+    beneficiario_nome: str | None = Field(None, description="Nome do beneficiário")
+    beneficiario_email: str | None = Field(None, description="E-mail do beneficiário")
+    beneficiario_cpf: str | None = Field(None, description="CPF do beneficiário (quando couber)")
+    duracao_meses: float | None = Field(None, description="Duração em meses")
+    duracao_dias: int | None = Field(None, description="Duração em dias (ex: capacitação curta)")
+    data_inicio: str | None = Field(None, description="Data prevista de início (AAAA-MM-DD)")
+    pais_destino: str | None = Field(None, description="País de destino ou origem")
+    tema_id: str | None = Field(None, description="Tema estratégico associado")
+    projeto_id: str | None = Field(None, description="Projeto orçamentário associado")
+    valor: float | None = Field(None, description="Valor estimado ou calculado")
+    observacoes: str | None = Field(None, description="Justificativa ou observações")
 
     @model_validator(mode="after")
     def validar_vigencia_capes(self) -> "SolicitacaoBolsaPayload":
@@ -279,30 +296,30 @@ class SolicitacaoBolsaPayload(BaseModel):
 
 class PedidoGenericoPayload(BaseModel):
     """Schema Pydantic genérico para pedidos com validação de regras de bolsas da CAPES."""
-    id: Optional[str] = None
-    rubrica: Optional[str] = None
-    item: Optional[str] = None
-    item_id: Optional[str] = None
-    descricao: Optional[str] = None
-    status: Optional[str] = "rascunho"
-    valor: Optional[float] = None
-    meses: Optional[float] = None
-    data_inicio: Optional[str] = None
-    data_ida: Optional[str] = None
-    data_volta: Optional[str] = None
-    ies: Optional[str] = None
-    tema: Optional[str] = None
-    projeto_id: Optional[str] = None
-    beneficiario: Optional[str] = None
-    beneficiario_email: Optional[str] = None
-    beneficiario_id: Optional[str] = None
-    calculo_campos: Optional[Dict[str, Any]] = None
-    memoria_calculo: Optional[Dict[str, Any]] = None
-    campos_valores: Optional[Union[List[Dict[str, Any]], Dict[str, Any]]] = None
+
+    id: str | None = None
+    rubrica: str | None = None
+    item: str | None = None
+    item_id: str | None = None
+    descricao: str | None = None
+    status: str | None = "rascunho"
+    valor: float | None = None
+    meses: float | None = None
+    data_inicio: str | None = None
+    data_ida: str | None = None
+    data_volta: str | None = None
+    ies: str | None = None
+    tema: str | None = None
+    projeto_id: str | None = None
+    beneficiario: str | None = None
+    beneficiario_email: str | None = None
+    beneficiario_id: str | None = None
+    calculo_campos: dict[str, Any] | None = None
+    memoria_calculo: dict[str, Any] | None = None
+    campos_valores: list[dict[str, Any]] | dict[str, Any] | None = None
 
     @model_validator(mode="after")
     def validar_regras_bolsa(self) -> "PedidoGenericoPayload":
         payload_dict = self.model_dump(exclude_none=True)
         validar_payload_pedido_bolsa(payload_dict)
         return self
-

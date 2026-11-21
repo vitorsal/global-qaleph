@@ -180,16 +180,31 @@
             return true;
         });
 
+        const todosMarcos = (d.marcos_governanca || []).map(item => {
+            const dados = item.dados || item;
+            return {
+                id: item.id || dados.id,
+                ano: Number(dados.ano) || null,
+                _original: item,
+            };
+        });
+        const marcosFiltrados = todosMarcos.filter(m => {
+            if (estado.filtroAno && m.ano && String(m.ano) !== estado.filtroAno) return false;
+            return true;
+        });
+
         return {
             todosGovIES,
             todosPEI,
             todosRiscos,
             todasComunic,
+            todosMarcos,
             docGovernanca,
             govIESFiltrados,
             peiFiltrados,
             riscosFiltrados,
             comunicFiltradas,
+            marcosFiltrados,
         };
     }
 
@@ -686,12 +701,14 @@
         const c2 = document.getElementById('gov-tab-count-2');
         const c3 = document.getElementById('gov-tab-count-3');
         const c4 = document.getElementById('gov-tab-count-4');
+        const c5 = document.getElementById('gov-tab-count-5');
 
         if (c0) c0.textContent = String(recorte.peiFiltrados.length);
         if (c1) c1.textContent = String(recorte.govIESFiltrados.length);
         if (c2) c2.textContent = '7 pilares';
         if (c3) c3.textContent = String(recorte.riscosFiltrados.length);
         if (c4) c4.textContent = String(recorte.comunicFiltradas.length);
+        if (c5) c5.textContent = String((recorte.marcosFiltrados || []).length);
 
         if (typeof estado.atualizarBlocos === 'function') {
             estado.atualizarBlocos([
@@ -719,6 +736,11 @@
                 {
                     docs: recorte.comunicFiltradas.map(c => c._original),
                     totalOriginal: recorte.todasComunic.length,
+                },
+
+                {
+                    docs: (recorte.marcosFiltrados || []).map(m => m._original || m),
+                    totalOriginal: (recorte.todosMarcos || []).length,
                 },
             ]);
         }

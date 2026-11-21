@@ -256,7 +256,7 @@
                 label: (b.labels && b.labels[c.nome]) || 'PDF assinado',
                 accept: 'application/pdf',
                 maxBytes: ehTermos ? 1 * 1024 * 1024 : undefined,
-                dicaArquivo: ehTermos ? 'PDF, até 1 MB.' : 'PDF, até 10 MB.',
+                dicaArquivo: ehTermos ? 'PDF, até 5 MB.' : 'PDF, até 10 MB.',
                 obrigatorio: (b.obrigatorios || []).indexOf(c.nome) >= 0,
                 largo: true,
             })

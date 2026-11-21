@@ -7,7 +7,7 @@ import contextlib
 import json
 import re
 from datetime import date, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
@@ -42,7 +42,7 @@ def _mascarar_cpf_resposta(v: str | None) -> str | None:
     return "***.***.***-**"
 
 
-class SituacaoPpgEnum(str, Enum):
+class SituacaoPpgEnum(StrEnum):
     """Situação cadastral do Programa de Pós-Graduação na CAPES."""
 
     EM_FUNCIONAMENTO = "em_funcionamento"
@@ -50,7 +50,7 @@ class SituacaoPpgEnum(str, Enum):
     DESATIVADO = "desativado"
 
 
-class NaturezaPpgEnum(str, Enum):
+class NaturezaPpgEnum(StrEnum):
     """Natureza do Programa de Pós-Graduação na CAPES."""
 
     ACADEMICO = "ACADEMICO"

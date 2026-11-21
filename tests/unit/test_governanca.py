@@ -4,31 +4,30 @@ test_governanca.py — Testes automatizados para a Dimensão:
 Governança e Gestão da Rede (Comitês, Membros, Instrumentos e Marcos dos 5 Anos).
 """
 
-import uuid
 import unittest
 from datetime import date, timedelta
+
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from app.main import app
-from app.core.security import criar_jwt
 from app.core.database import SessionLocal
+from app.core.security import criar_jwt
+from app.main import app
 from app.models import (
+    AcaoComunicacao,
     ComiteRede,
+    DiagnosticoIes,
+    MarcoGovernanca,
     MembroComite,
     PlanoGovernanca,
-    MarcoGovernanca,
-    AcaoComunicacao,
-    DiagnosticoIes,
-    PainelConfig,
 )
 from app.schemas.governanca import (
-    MembroComiteCreate,
     MarcoGovernancaCreate,
-    TipoComiteEnum,
+    MembroComiteCreate,
     PapelComiteEnum,
-    TipoMarcoEnum,
     StatusEntregaEnum,
+    TipoComiteEnum,
+    TipoMarcoEnum,
 )
 
 
@@ -36,16 +35,30 @@ class TestGovernanca(unittest.TestCase):
     def setUp(self):
         self.db = SessionLocal()
         self.rede_id = "demo"
-        token = criar_jwt({
-            "sub": "admin-governanca-test",
-            "email": "gestor.governanca@ufg.br",
-            "nome": "Gestor de Governança",
-            "plataforma": True,
-        })
+        token = criar_jwt(
+            {
+                "sub": "admin-governanca-test",
+                "email": "gestor.governanca@ufg.br",
+                "nome": "Gestor de Governança",
+                "plataforma": True,
+            }
+        )
         self.headers = {"Authorization": f"Bearer {token}"}
         self.client = TestClient(app)
 
-        # Garantir IES Coordenadora (UFG) e IES Associada (USP)
+        # Garantir IES Coordenadora (UFG) e IES Associadas (USP, IF GOIANO)
+        from sqlalchemy import text as sql_text
+
+        for ies_sigla, is_coord in (("UFG", True), ("USP", False), ("IF GOIANO", False)):
+            self.db.execute(
+                sql_text(
+                    "INSERT INTO diagnostico_ies (ies, rede_id, is_coordenadora, possui_centro_idiomas, "
+                    "possui_unidade_relacoes_internacionais, homologada_resultado_final) "
+                    "VALUES (:ies, :r, :coord, false, false, false) ON CONFLICT DO NOTHING"
+                ),
+                {"ies": ies_sigla, "r": self.rede_id, "coord": is_coord},
+            )
+        self.db.commit()
         self.configurar_ies()
         self.limpar_banco()
 
@@ -55,10 +68,14 @@ class TestGovernanca(unittest.TestCase):
 
     def configurar_ies(self):
         # IES Coordenadora
-        coord = self.db.query(DiagnosticoIes).filter(
-            DiagnosticoIes.rede_id == self.rede_id,
-            DiagnosticoIes.ies == "UFG",
-        ).first()
+        coord = (
+            self.db.query(DiagnosticoIes)
+            .filter(
+                DiagnosticoIes.rede_id == self.rede_id,
+                DiagnosticoIes.ies == "UFG",
+            )
+            .first()
+        )
         if not coord:
             coord = DiagnosticoIes(
                 rede_id=self.rede_id,
@@ -72,10 +89,14 @@ class TestGovernanca(unittest.TestCase):
             coord.papel = "coordenadora"
 
         # IES Associada
-        assoc = self.db.query(DiagnosticoIes).filter(
-            DiagnosticoIes.rede_id == self.rede_id,
-            DiagnosticoIes.ies == "USP",
-        ).first()
+        assoc = (
+            self.db.query(DiagnosticoIes)
+            .filter(
+                DiagnosticoIes.rede_id == self.rede_id,
+                DiagnosticoIes.ies == "USP",
+            )
+            .first()
+        )
         if not assoc:
             assoc = DiagnosticoIes(
                 rede_id=self.rede_id,
@@ -217,15 +238,25 @@ class TestGovernanca(unittest.TestCase):
         )
         self.assertEqual(res_put.status_code, 200)
         plano_atualizado = res_put.json()
-        self.assertEqual(plano_atualizado["organograma_deliberativo"], payload_update["organograma_deliberativo"])
-        self.assertEqual(plano_atualizado["politica_distribuicao_recursos"], payload_update["politica_distribuicao_recursos"])
-        self.assertEqual(plano_atualizado["contrapartidas_institucionais"], payload_update["contrapartidas_institucionais"])
+        self.assertEqual(
+            plano_atualizado["organograma_deliberativo"], payload_update["organograma_deliberativo"]
+        )
+        self.assertEqual(
+            plano_atualizado["politica_distribuicao_recursos"],
+            payload_update["politica_distribuicao_recursos"],
+        )
+        self.assertEqual(
+            plano_atualizado["contrapartidas_institucionais"],
+            payload_update["contrapartidas_institucionais"],
+        )
 
     # ── 3. Marcos e Entregas (Checklist dos 5 Anos) ─────────────────────────
 
     def test_inicializar_e_listar_marcos(self):
         """Testa geração automática dos 6 marcos obrigatórios do Edital CAPES."""
-        res_init = self.client.post(f"/api/governanca/{self.rede_id}/marcos/inicializar", headers=self.headers)
+        res_init = self.client.post(
+            f"/api/governanca/{self.rede_id}/marcos/inicializar", headers=self.headers
+        )
         self.assertEqual(res_init.status_code, 200)
         marcos = res_init.json()
         self.assertEqual(len(marcos), 6)
@@ -256,7 +287,9 @@ class TestGovernanca(unittest.TestCase):
             "data_limite_capes": data_futura,
             "status_entrega": "PENDENTE",
         }
-        res_create = self.client.post(f"/api/governanca/{self.rede_id}/marcos", json=payload, headers=self.headers)
+        res_create = self.client.post(
+            f"/api/governanca/{self.rede_id}/marcos", json=payload, headers=self.headers
+        )
         self.assertEqual(res_create.status_code, 201)
         marco_id = res_create.json()["id"]
 
@@ -336,17 +369,25 @@ class TestGovernanca(unittest.TestCase):
             "url_comprovacao": "https://instagram.com/p/capesglobal",
         }
 
-        res1 = self.client.post(f"/api/governanca/{self.rede_id}/comunicacao", json=a1, headers=self.headers)
+        res1 = self.client.post(
+            f"/api/governanca/{self.rede_id}/comunicacao", json=a1, headers=self.headers
+        )
         self.assertEqual(res1.status_code, 201)
-        res2 = self.client.post(f"/api/governanca/{self.rede_id}/comunicacao", json=a2, headers=self.headers)
+        res2 = self.client.post(
+            f"/api/governanca/{self.rede_id}/comunicacao", json=a2, headers=self.headers
+        )
         self.assertEqual(res2.status_code, 201)
-        res3 = self.client.post(f"/api/governanca/{self.rede_id}/comunicacao", json=a3, headers=self.headers)
+        res3 = self.client.post(
+            f"/api/governanca/{self.rede_id}/comunicacao", json=a3, headers=self.headers
+        )
         self.assertEqual(res3.status_code, 201)
 
         acao2_id = res2.json()["id"]
 
         # 2. Listar e verificar ordenação decrescente por data_publicacao
-        res_list = self.client.get(f"/api/governanca/{self.rede_id}/comunicacao", headers=self.headers)
+        res_list = self.client.get(
+            f"/api/governanca/{self.rede_id}/comunicacao", headers=self.headers
+        )
         self.assertEqual(res_list.status_code, 200)
         acoes = res_list.json()
         self.assertEqual(len(acoes), 3)
@@ -363,15 +404,21 @@ class TestGovernanca(unittest.TestCase):
         self.assertEqual(acoes[2]["tipo_midia"], "REDE_SOCIAL")
 
         # 3. Remover ação
-        res_del = self.client.delete(f"/api/governanca/{self.rede_id}/comunicacao/{acao2_id}", headers=self.headers)
+        res_del = self.client.delete(
+            f"/api/governanca/{self.rede_id}/comunicacao/{acao2_id}", headers=self.headers
+        )
         self.assertEqual(res_del.status_code, 204)
 
         # 4. Verificar se a contagem caiu para 2
-        res_list2 = self.client.get(f"/api/governanca/{self.rede_id}/comunicacao", headers=self.headers)
+        res_list2 = self.client.get(
+            f"/api/governanca/{self.rede_id}/comunicacao", headers=self.headers
+        )
         self.assertEqual(len(res_list2.json()), 2)
 
         # 5. Tentar remover novamente -> 404
-        res_del_404 = self.client.delete(f"/api/governanca/{self.rede_id}/comunicacao/{acao2_id}", headers=self.headers)
+        res_del_404 = self.client.delete(
+            f"/api/governanca/{self.rede_id}/comunicacao/{acao2_id}", headers=self.headers
+        )
         self.assertEqual(res_del_404.status_code, 404)
 
     def test_validacao_acoes_comunicacao(self):
@@ -383,7 +430,11 @@ class TestGovernanca(unittest.TestCase):
             "idioma": "PORTUGUES",
             "titulo_acao": "Entrevista",
         }
-        res1 = self.client.post(f"/api/governanca/{self.rede_id}/comunicacao", json=payload_midia_invalida, headers=self.headers)
+        res1 = self.client.post(
+            f"/api/governanca/{self.rede_id}/comunicacao",
+            json=payload_midia_invalida,
+            headers=self.headers,
+        )
         self.assertEqual(res1.status_code, 422)
 
         # idioma inválido
@@ -393,7 +444,11 @@ class TestGovernanca(unittest.TestCase):
             "idioma": "MANDARIM",  # Não existe no Enum
             "titulo_acao": "Workshop Internacional",
         }
-        res2 = self.client.post(f"/api/governanca/{self.rede_id}/comunicacao", json=payload_idioma_invalido, headers=self.headers)
+        res2 = self.client.post(
+            f"/api/governanca/{self.rede_id}/comunicacao",
+            json=payload_idioma_invalido,
+            headers=self.headers,
+        )
         self.assertEqual(res2.status_code, 422)
 
         # título muito curto (< 2 chars)
@@ -403,7 +458,11 @@ class TestGovernanca(unittest.TestCase):
             "idioma": "OUTRO",
             "titulo_acao": "X",
         }
-        res3 = self.client.post(f"/api/governanca/{self.rede_id}/comunicacao", json=payload_titulo_curto, headers=self.headers)
+        res3 = self.client.post(
+            f"/api/governanca/{self.rede_id}/comunicacao",
+            json=payload_titulo_curto,
+            headers=self.headers,
+        )
         self.assertEqual(res3.status_code, 422)
 
     def test_compartilhamento_infraestrutura_e_paridade_comite_gestor(self):
@@ -468,4 +527,3 @@ class TestGovernanca(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

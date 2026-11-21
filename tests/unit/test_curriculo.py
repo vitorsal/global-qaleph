@@ -6,14 +6,15 @@ Valida disciplinas, cálculo da média de matriculados (FAQ Q26), iniciativas e 
 
 import unittest
 from datetime import date
+
 from app.core.database import SessionLocal
-from app.models import DiagnosticoIes, DisciplinaIoc, IniciativaIoc
+from app.models import DisciplinaIoc, IniciativaIoc
 from app.schemas.curriculo import (
     DisciplinaIocCreate,
     IniciativaIocCreate,
 )
-from app.services import curriculo_service, diagnostico_service
 from app.schemas.diagnostico import DiagnosticoIesUpdate
+from app.services import curriculo_service, diagnostico_service
 
 
 class TestCurriculoIoC(unittest.TestCase):
@@ -30,6 +31,16 @@ class TestCurriculoIoC(unittest.TestCase):
         # Limpa dados da rede de teste
         self.db.query(DisciplinaIoc).filter(DisciplinaIoc.rede_id == self.rede_id).delete()
         self.db.query(IniciativaIoc).filter(IniciativaIoc.rede_id == self.rede_id).delete()
+        from sqlalchemy import text as sql_text
+
+        for ppg in ("PPG-01", "PPG-02"):
+            self.db.execute(
+                sql_text(
+                    "INSERT INTO ppg_rede (rede_id, codigo_ppg, criado_em) "
+                    "VALUES (:r, :p, NOW()) ON CONFLICT DO NOTHING"
+                ),
+                {"r": self.rede_id, "p": ppg},
+            )
         self.db.commit()
 
     def test_centro_idiomas_institucional(self):
@@ -53,28 +64,68 @@ class TestCurriculoIoC(unittest.TestCase):
         # Cria disciplinas em 5 períodos
         # 2024-1: 10
         curriculo_service.criar_disciplina(
-            self.db, self.rede_id,
-            DisciplinaIocCreate(ppg_id="PPG-01", nome="D1", idioma="Inglês", ano_letivo=2024, semestre=1, matriculados=10)
+            self.db,
+            self.rede_id,
+            DisciplinaIocCreate(
+                ppg_id="PPG-01",
+                nome="D1",
+                idioma="Inglês",
+                ano_letivo=2024,
+                semestre=1,
+                matriculados=10,
+            ),
         )
         # 2024-2: 20
         curriculo_service.criar_disciplina(
-            self.db, self.rede_id,
-            DisciplinaIocCreate(ppg_id="PPG-01", nome="D2", idioma="Inglês", ano_letivo=2024, semestre=2, matriculados=20)
+            self.db,
+            self.rede_id,
+            DisciplinaIocCreate(
+                ppg_id="PPG-01",
+                nome="D2",
+                idioma="Inglês",
+                ano_letivo=2024,
+                semestre=2,
+                matriculados=20,
+            ),
         )
         # 2025-1: 30
         curriculo_service.criar_disciplina(
-            self.db, self.rede_id,
-            DisciplinaIocCreate(ppg_id="PPG-01", nome="D3", idioma="Francês", ano_letivo=2025, semestre=1, matriculados=30)
+            self.db,
+            self.rede_id,
+            DisciplinaIocCreate(
+                ppg_id="PPG-01",
+                nome="D3",
+                idioma="Francês",
+                ano_letivo=2025,
+                semestre=1,
+                matriculados=30,
+            ),
         )
         # 2025-2: 40
         curriculo_service.criar_disciplina(
-            self.db, self.rede_id,
-            DisciplinaIocCreate(ppg_id="PPG-02", nome="D4", idioma="Inglês", ano_letivo=2025, semestre=2, matriculados=40)
+            self.db,
+            self.rede_id,
+            DisciplinaIocCreate(
+                ppg_id="PPG-02",
+                nome="D4",
+                idioma="Inglês",
+                ano_letivo=2025,
+                semestre=2,
+                matriculados=40,
+            ),
         )
         # 2026-1: 50
         curriculo_service.criar_disciplina(
-            self.db, self.rede_id,
-            DisciplinaIocCreate(ppg_id="PPG-02", nome="D5", idioma="Espanhol", ano_letivo=2026, semestre=1, matriculados=50)
+            self.db,
+            self.rede_id,
+            DisciplinaIocCreate(
+                ppg_id="PPG-02",
+                nome="D5",
+                idioma="Espanhol",
+                ano_letivo=2026,
+                semestre=1,
+                matriculados=50,
+            ),
         )
 
         res = curriculo_service.calcular_media_matriculados(self.db, self.rede_id)
@@ -89,7 +140,8 @@ class TestCurriculoIoC(unittest.TestCase):
     def test_iniciativas_e_estatisticas(self):
         # Iniciativa 1: Histórico 2017-2024
         inic1 = curriculo_service.criar_iniciativa(
-            self.db, self.rede_id,
+            self.db,
+            self.rede_id,
             IniciativaIocCreate(
                 instituicao_id="UFG",
                 nome="Workshop EMI",
@@ -98,7 +150,7 @@ class TestCurriculoIoC(unittest.TestCase):
                 docentes=15,
                 discentes=5,
                 tecnicos=2,
-            )
+            ),
         )
         self.assertTrue(inic1.is_periodo_historico)
         self.assertFalse(inic1.is_vigencia_edital)
@@ -106,7 +158,8 @@ class TestCurriculoIoC(unittest.TestCase):
 
         # Iniciativa 2: Vigência >= 2026
         inic2 = curriculo_service.criar_iniciativa(
-            self.db, self.rede_id,
+            self.db,
+            self.rede_id,
             IniciativaIocCreate(
                 instituicao_id="UFG",
                 nome="Currículo Internacional ODS",
@@ -115,7 +168,7 @@ class TestCurriculoIoC(unittest.TestCase):
                 docentes=5,
                 discentes=45,
                 tecnicos=0,
-            )
+            ),
         )
         self.assertFalse(inic2.is_periodo_historico)
         self.assertTrue(inic2.is_vigencia_edital)
@@ -130,4 +183,3 @@ class TestCurriculoIoC(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

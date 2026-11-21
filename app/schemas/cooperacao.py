@@ -9,7 +9,7 @@ Modelos e validações para:
 
 import contextlib
 from datetime import date, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
@@ -21,7 +21,7 @@ from app.core.geografia import derivar_continente_por_pais, is_pais_brics
 # ── Enums do Edital CAPES ───────────────────────────────────────────────────
 
 
-class RegiaoGeograficaEnum(str, Enum):
+class RegiaoGeograficaEnum(StrEnum):
     AFRICA = "AFRICA"
     AMERICA_NORTE = "AMERICA_NORTE"
     AMERICA_LATINA_CARIBE = "AMERICA_LATINA_CARIBE"
@@ -30,23 +30,23 @@ class RegiaoGeograficaEnum(str, Enum):
     OCEANIA = "OCEANIA"
 
 
-class TipoParceriaEnum(str, Enum):
+class TipoParceriaEnum(StrEnum):
     ACADEMICA_CIENTIFICA = "ACADEMICA_CIENTIFICA"
     MULTISSETORIAL_INOVACAO = "MULTISSETORIAL_INOVACAO"
 
 
-class TipoTitulacaoEnum(str, Enum):
+class TipoTitulacaoEnum(StrEnum):
     COTUTELA = "COTUTELA"
     DUPLA_TITULACAO = "DUPLA_TITULACAO"
 
 
-class TipoParticipacaoBancaEnum(str, Enum):
+class TipoParticipacaoBancaEnum(StrEnum):
     EXAMINADOR_EXTERNO = "examinador_externo"
     COORIENTADOR_ESTRANGEIRO = "coorientador_estrangeiro"
     PRESIDENTE_CONVIDADO = "presidente_convidado"
 
 
-class NivelAbrangenciaEnum(str, Enum):
+class NivelAbrangenciaEnum(StrEnum):
     INSTITUCIONAL = "institucional"
     PPG = "ppg"
     REDE_TEMATICA = "rede_tematica"
@@ -376,12 +376,12 @@ class ResumoCotutelasResponse(BaseModel):
 # ── 5. Bancas com Participação Internacional ────────────────────────────────
 
 
-class NivelBancaEnum(str, Enum):
+class NivelBancaEnum(StrEnum):
     MESTRADO = "Mestrado"
     DOUTORADO = "Doutorado"
 
 
-class FormatoBancaEnum(str, Enum):
+class FormatoBancaEnum(StrEnum):
     PRESENCIAL = "Presencial"
     REMOTA = "Remota / Videoconferência"
     HIBRIDA = "Híbrida"

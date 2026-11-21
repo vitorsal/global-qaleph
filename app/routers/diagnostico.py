@@ -57,6 +57,27 @@ def validar_notas_ppg_endpoint(
 
 
 @router.get(
+    "/{rede_id}/resumo-idhm",
+    summary="Retorna contagem de PPGs em municípios com IDH-M <= 0,699 (DIM-01 / Critério 3.1.2)",
+)
+def obter_resumo_idhm_endpoint(
+    rede_id: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(exigir_membro_da_rede),
+):
+    from sqlalchemy import text
+
+    row = db.execute(
+        text("SELECT COUNT(*) FROM tema_ppg WHERE rede_id = :r AND idhm_ate_0699 = true"),
+        {"r": rede_id},
+    ).fetchone()
+    return {
+        "rede_id": rede_id,
+        "total_ppgs_idhm_ate_0699": int(row[0] or 0) if row else 0,
+    }
+
+
+@router.get(
     "/{rede_id}/progresso",
     response_model=ProgressoDiagnosticoResponse,
     summary="Retorna progresso dos 10 blocos do diagnóstico por IES (DIM-021)",

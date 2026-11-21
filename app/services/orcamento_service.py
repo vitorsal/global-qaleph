@@ -2417,6 +2417,13 @@ def obter_teto_rede(db: Session, rede_id: str) -> TetoOrcamentarioResponse:
     aprovado_atual = sum(float(o.aprovado or 0.0) for o in linhas)
     pct = round((aprovado_atual / teto_total) * 100.0, 2) if teto_total > 0 else 0.0
 
+    memoria = (
+        f"Teto anual = 100.000 × min({int(calc['porte_agregado_ppgs'])}, "
+        f"12×{int(calc['qtd_ies'])}={12 * int(calc['qtd_ies'])}) "
+        f"+ 1.000.000 × {int(calc['qtd_ies'])} = R$ {float(calc['teto_anual']):,.2f}; "
+        f"Teto 4 anos = 4 × R$ {float(calc['teto_anual']):,.2f} = R$ {teto_total:,.2f}"
+    )
+
     return TetoOrcamentarioResponse(
         rede_id=rede_id,
         qtd_ies=int(calc["qtd_ies"]),
@@ -2426,6 +2433,7 @@ def obter_teto_rede(db: Session, rede_id: str) -> TetoOrcamentarioResponse:
         teto_total_4_anos=teto_total,
         valor_aprovado_atual=round(aprovado_atual, 2),
         percentual_utilizado=pct,
+        memoria_calculo=memoria,
     )
 
 

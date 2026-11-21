@@ -9,13 +9,15 @@ Os hooks rodam em background (FastAPI BackgroundTasks) para não bloquear a resp
 
 import logging
 from collections import defaultdict
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 from sqlalchemy.orm import Session
 
+
 logger = logging.getLogger(__name__)
 
-EventHandler = Callable[[Session, str, str, Optional[dict], Optional[dict]], None]
+EventHandler = Callable[[Session, str, str, dict | None, dict | None], None]
 
 _handlers: dict[str, list[EventHandler]] = defaultdict(list)
 
@@ -30,8 +32,8 @@ def dispatch(
     rede: str,
     colecao: str,
     doc_id: str,
-    antes: Optional[dict[str, Any]],
-    depois: Optional[dict[str, Any]],
+    antes: dict[str, Any] | None,
+    depois: dict[str, Any] | None,
 ) -> None:
     """Executa todos os handlers da coleção. Falha de um não derruba os outros."""
     for handler in _handlers.get(colecao, []):
@@ -40,7 +42,10 @@ def dispatch(
         except Exception:
             logger.error(
                 "[events] handler %s falhou para %s/%s/%s",
-                handler.__name__, rede, colecao, doc_id,
+                handler.__name__,
+                rede,
+                colecao,
+                doc_id,
                 exc_info=True,
             )
 
@@ -49,8 +54,8 @@ def dispatch_global(
     db: Session,
     colecao: str,
     doc_id: str,
-    antes: Optional[dict[str, Any]],
-    depois: Optional[dict[str, Any]],
+    antes: dict[str, Any] | None,
+    depois: dict[str, Any] | None,
 ) -> None:
     """Dispatch para coleções globais (sem rede), como 'chamados' e 'usuarios'."""
     for handler in _handlers.get(colecao, []):
@@ -59,6 +64,8 @@ def dispatch_global(
         except Exception:
             logger.error(
                 "[events] handler %s falhou para %s/%s",
-                handler.__name__, colecao, doc_id,
+                handler.__name__,
+                colecao,
+                doc_id,
                 exc_info=True,
             )

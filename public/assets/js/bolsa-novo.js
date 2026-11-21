@@ -23,6 +23,32 @@
     '0.5','1','2','3','4','5','6','7','8','9','10','11','12'
   ];
 
+  const VIGENCIAS_POR_MODALIDADE = {
+    doutorado_sanduiche_ext:    { unidade: 'meses', opcoes: ['4','5','6','7','8','9'] },
+    professor_visitante_junior: { unidade: 'meses', opcoes: ['2','3','4','5','6','7','8','9','10'] },
+    professor_visitante_senior: { unidade: 'meses', opcoes: ['2','3','4','5','6','7','8','9','10'] },
+    capacitacao:                { unidade: 'dias',  opcoes: ['15','30','45','60','75','90'] },
+    pos_doutorado:              { unidade: 'meses', opcoes: ['6','7','8','9','10','11','12'] },
+    doutorado_sanduiche_br:     { unidade: 'meses', opcoes: ['6','7','8','9','10'] },
+    professor_visitante:        { unidade: 'meses', opcoes: ['0.5','1','2','3','4','5','6','7','8','9','10','11','12'] },
+    jovem_talento:              { unidade: 'meses', opcoes: ['6','7','8','9','10','11','12'] },
+  };
+
+  function opcoesVigenciaHTML(modalidade) {
+    const cfg = VIGENCIAS_POR_MODALIDADE[modalidade];
+    if (!cfg) {
+      return VIGENCIAS.map(v =>
+        '<option value="' + v + '">' + (v === '0.5' ? '0,5 mês' : v + (v === '1' ? ' mês' : ' meses')) + '</option>'
+      ).join('');
+    }
+    if (cfg.unidade === 'dias') {
+      return cfg.opcoes.map(v => '<option value="' + v + '">' + v + ' dias</option>').join('');
+    }
+    return cfg.opcoes.map(v =>
+      '<option value="' + v + '">' + (v === '0.5' ? '0,5 mês' : v + (v === '1' ? ' mês' : ' meses')) + '</option>'
+    ).join('');
+  }
+
   const DOCS_EXTERIOR = [
     { nome: 'Plano de Trabalho no Exterior (PDF)',                              obrigatorio: true  },
     { nome: 'Carta de Aceite da Instituição Parceira no Exterior (PDF)',        obrigatorio: true  },
@@ -149,14 +175,12 @@
       + '</div>'
     + '</div>';
 
-    const vigenciaOpts = VIGENCIAS.map(v =>
-      '<option value="' + v + '">' + (v === '0.5' ? '0,5 mês' : v + (v === '1' ? ' mês' : ' meses')) + '</option>'
-    ).join('');
+    const vigenciaOpts = opcoesVigenciaHTML('');
 
     const corpoS2 = localidadeCards
       + modalidadeBloco
       + '<div class="srv-form-group">'
-          + '<label class="srv-form-label" for="bn-vigencia">Vigência (Meses) <span class="pdc-req">*</span></label>'
+          + '<label class="srv-form-label" for="bn-vigencia" id="bn-vigencia-label">Vigência (Meses) <span class="pdc-req">*</span></label>'
           + '<select class="srv-form-input" id="bn-vigencia" required>'
               + '<option value="">Selecione…</option>' + vigenciaOpts
           + '</select>'
@@ -250,7 +274,7 @@
     professor_visitante_senior: 'PROFESSOR_VISITANTE_OUT',
     capacitacao:                'CAPACITACAO_CURTA',
     pos_doutorado:              'POS_DOC_IN',
-    doutorado_sanduiche_br:     'DOUTORADO_SANDUICHE',
+    doutorado_sanduiche_br:     'DOUTORADO_SANDUICHE_BRASIL',
     professor_visitante:        'PROFESSOR_VISITANTE_IN',
     jovem_talento:              'JOVEM_TALENTO',
   };
@@ -369,12 +393,14 @@
       const anexos = await subirAnexosBolsa(modal, ctx, rede);
       ctx.anexos = anexos;
 
+      const isCapacitacao = dados.modalidade === 'capacitacao';
       const payload = {
         instituicao_id: ctx.sessao.ies_origem || escopo.ies || 'COMITE_GESTOR',
         beneficiario_id: dados.bolsista_doc || null,
         beneficiario_nome: dados.bolsista_nome,
         modalidade: mapearModalidadeCapes(dados.modalidade, dados.localidade),
-        duracao_meses: dados.vigencia ? Number(dados.vigencia) : null,
+        duracao_meses: !isCapacitacao && dados.vigencia ? Number(dados.vigencia) : null,
+        duracao_dias: isCapacitacao && dados.vigencia ? Number(dados.vigencia) : null,
         tipo_fluxo: dados.localidade === 'brasil' ? 'IN' : 'OUT',
         status: status === 'rascunho' ? 'rascunho' : 'planejada',
         tema_id: dados.tema || escopo.tema || null,
@@ -535,6 +561,25 @@
       const dAviso  = modal.querySelector('#bn-docs-aviso');
       if (!selLoc) return;
 
+      const selVig = modal.querySelector('#bn-vigencia');
+      const lblVig = modal.querySelector('#bn-vigencia-label');
+
+      function atualizarVigenciaPorModalidade(modVal) {
+        if (!selVig) return;
+        const atual = selVig.value;
+        const cfg = VIGENCIAS_POR_MODALIDADE[modVal];
+        if (lblVig) {
+          lblVig.innerHTML = (cfg && cfg.unidade === 'dias' ? 'Vigência (Dias)' : 'Vigência (Meses)')
+            + ' <span class="pdc-req">*</span>';
+        }
+        selVig.innerHTML = '<option value="">Selecione…</option>' + opcoesVigenciaHTML(modVal);
+        if (atual && (!cfg || cfg.opcoes.includes(atual))) selVig.value = atual;
+      }
+
+      if (selMod) {
+        selMod.addEventListener('change', () => atualizarVigenciaPorModalidade(selMod.value));
+      }
+
       function atualizar(val) {
         const eExt = val === 'exterior';
         const eBr  = val === 'brasil';
@@ -544,6 +589,7 @@
           const opts = (MODALIDADES[val] || []);
           selMod.innerHTML = '<option value="">Selecione a modalidade…</option>'
             + opts.map(o => '<option value="' + esc(o.valor) + '">' + esc(o.label) + '</option>').join('');
+          atualizarVigenciaPorModalidade(selMod.value);
         }
 
         if (dExt)   dExt.hidden   = !eExt;
@@ -589,7 +635,14 @@
       }
       if (rascunho.modalidade) {
         const mod = modal.querySelector('#bn-modalidade');
-        if (mod) mod.value = rascunho.modalidade;
+        if (mod) {
+          mod.value = rascunho.modalidade;
+          mod.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+      if (rascunho.vigencia) {
+        const vig = modal.querySelector('#bn-vigencia');
+        if (vig) vig.value = String(rascunho.vigencia);
       }
     }
 

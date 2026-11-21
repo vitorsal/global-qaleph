@@ -7,7 +7,7 @@ Modelos e validações para:
 """
 
 from datetime import date, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 # ── Enums do Edital CAPES ───────────────────────────────────────────────────
 
 
-class TipoEntidadeNaoAcademicaEnum(str, Enum):
+class TipoEntidadeNaoAcademicaEnum(StrEnum):
     EMPRESA = "EMPRESA"
     GOVERNO = "GOVERNO"
     TERCEIRO_SETOR = "TERCEIRO_SETOR"
@@ -26,7 +26,7 @@ class TipoEntidadeNaoAcademicaEnum(str, Enum):
     INSTITUICAO_CULTURAL = "INSTITUICAO_CULTURAL"
 
 
-class EixoAtuacaoD7Enum(str, Enum):
+class EixoAtuacaoD7Enum(StrEnum):
     ENSINO = "ensino"
     PESQUISA = "pesquisa"
     EXTENSAO = "extensao"

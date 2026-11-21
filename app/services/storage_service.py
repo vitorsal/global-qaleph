@@ -58,7 +58,7 @@ EXTENSOES_PERMITIDAS: dict[str, set[str]] = {
 
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 MAX_FILE_SIZE_POR_CATEGORIA: dict[str, int] = {
-    "termos": 1 * 1024 * 1024,  # 1 MB para Termo de outorga
+    "termos": 5 * 1024 * 1024,  # 5 MB para Termo de outorga (Edital 20.2)
 }
 
 

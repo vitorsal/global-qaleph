@@ -216,6 +216,22 @@
         if (kAtual) kAtual.textContent = fmtPct(atualMed);
         if (kEvol) kEvol.textContent = fmtDelta(evolucao);
         if (kIdh) kIdh.textContent = total ? String(destaques) : '—';
+
+        const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE);
+        if (kIdh && redeId) {
+            const token = localStorage.getItem('cgt_token');
+            fetch('/api/diagnostico/' + encodeURIComponent(redeId) + '/resumo-idhm', {
+                headers: token ? { Authorization: 'Bearer ' + token } : {},
+                credentials: 'include',
+            })
+                .then(r => (r.ok ? r.json() : null))
+                .then(res => {
+                    if (res && typeof res.total_ppgs_idhm_ate_0699 === 'number') {
+                        kIdh.textContent = String(res.total_ppgs_idhm_ate_0699);
+                    }
+                })
+                .catch(() => {});
+        }
     }
 
     function cardIes(r) {

@@ -4,7 +4,7 @@ configuracao_service.py — Regras de negócio para configuração do painel da 
 """
 
 from datetime import date
-from fastapi import HTTPException
+
 from sqlalchemy.orm import Session
 
 from app.models import PainelConfig
@@ -40,4 +40,12 @@ def atualizar(db: Session, rede_id: str, dados: PainelConfigUpdate) -> PainelCon
     config.atualizado_em = date.today()
     db.commit()
     db.refresh(config)
+
+    if any(
+        k in update_dict for k in ("data_assinatura_termo_outorga", "periodo_inicio", "periodo_fim")
+    ):
+        from app.services import governanca_service
+
+        governanca_service.recalcular_marcos_pendentes(db, rede_id)
+
     return config

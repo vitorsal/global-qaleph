@@ -7,14 +7,15 @@ Projetos de Cooperação Internacional na Pós-Graduação e Infraestrutura Inst
 
 import unittest
 from datetime import date
+
 from app.core.database import SessionLocal
-from app.models import DiagnosticoIes, EventoIaH, PresencaEstrangeiro, ProjetoCooperacaoAcademica
-from app.schemas.diagnostico import DiagnosticoIesUpdate
+from app.models import EventoIaH, PresencaEstrangeiro, ProjetoCooperacaoAcademica
 from app.schemas.casa import (
     EventoIaHCreate,
     PresencaEstrangeiroCreate,
     ProjetoCooperacaoAcademicaCreate,
 )
+from app.schemas.diagnostico import DiagnosticoIesUpdate
 from app.services import casa_service, diagnostico_service
 
 
@@ -31,8 +32,22 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
     def setUp(self):
         # Limpa registros das tabelas de teste
         self.db.query(EventoIaH).filter(EventoIaH.rede_id == self.rede_id).delete()
-        self.db.query(PresencaEstrangeiro).filter(PresencaEstrangeiro.rede_id == self.rede_id).delete()
-        self.db.query(ProjetoCooperacaoAcademica).filter(ProjetoCooperacaoAcademica.rede_id == self.rede_id).delete()
+        self.db.query(PresencaEstrangeiro).filter(
+            PresencaEstrangeiro.rede_id == self.rede_id
+        ).delete()
+        self.db.query(ProjetoCooperacaoAcademica).filter(
+            ProjetoCooperacaoAcademica.rede_id == self.rede_id
+        ).delete()
+        from sqlalchemy import text as sql_text
+
+        for ppg in ("PPG-QUI-01", "PPG-ECO-02"):
+            self.db.execute(
+                sql_text(
+                    "INSERT INTO ppg_rede (rede_id, codigo_ppg, criado_em) "
+                    "VALUES (:r, :p, NOW()) ON CONFLICT DO NOTHING"
+                ),
+                {"r": self.rede_id, "p": ppg},
+            )
         self.db.commit()
 
     def test_infraestrutura_coordenadora_unidade_ri(self):
@@ -57,7 +72,8 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
         """Valida criação, validação de tipo e regras temporais de eventos acadêmicos no campus."""
         # Evento Histórico (2022)
         ev1 = casa_service.criar_evento(
-            self.db, self.rede_id,
+            self.db,
+            self.rede_id,
             EventoIaHCreate(
                 instituicao_id="UFG",
                 titulo="I Seminário Internacional de Sustentabilidade",
@@ -66,7 +82,7 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
                 descricao="Debates sobre metas climáticas sediados no auditório central da UFG",
                 publico_estimado=250,
                 publico_internacional=35,
-            )
+            ),
         )
         self.assertEqual(ev1.tipo_evento, "seminario")
         self.assertTrue(ev1.is_periodo_historico)
@@ -74,7 +90,8 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
 
         # Evento na Vigência do Edital (2026)
         ev2 = casa_service.criar_evento(
-            self.db, self.rede_id,
+            self.db,
+            self.rede_id,
             EventoIaHCreate(
                 instituicao_id="UFG",
                 titulo="Congresso Mundial de Inteligência Artificial",
@@ -83,7 +100,7 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
                 descricao="Congresso científico internacional no campus com palestrantes convidados",
                 publico_estimado=500,
                 publico_internacional=120,
-            )
+            ),
         )
         self.assertEqual(ev2.tipo_evento, "congresso")
         self.assertFalse(ev2.is_periodo_historico)
@@ -104,7 +121,8 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
         """
         # Estrangeiro 1: Professor visitante (IaH válida - histórico)
         casa_service.criar_presenca(
-            self.db, self.rede_id,
+            self.db,
+            self.rede_id,
             PresencaEstrangeiroCreate(
                 instituicao_id="UFG",
                 identificador="PASS-US-001",
@@ -114,12 +132,13 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
                 tipo_vinculo="visitante_convidado",
                 is_mobilidade_formal=False,
                 data_inicio=date(2023, 3, 1),
-            )
+            ),
         )
 
         # Estrangeiro 2: Pesquisador colaborador (IaH válida - vigência)
         casa_service.criar_presenca(
-            self.db, self.rede_id,
+            self.db,
+            self.rede_id,
             PresencaEstrangeiroCreate(
                 instituicao_id="UFG",
                 identificador="PASS-FR-002",
@@ -129,12 +148,13 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
                 tipo_vinculo="cooperacao_sem_bolsa",
                 is_mobilidade_formal=False,
                 data_inicio=date(2026, 4, 1),
-            )
+            ),
         )
 
         # Estrangeiro 3: Bolsista de mobilidade formal (DEVE SER EXCLUÍDO DA IAH)
         casa_service.criar_presenca(
-            self.db, self.rede_id,
+            self.db,
+            self.rede_id,
             PresencaEstrangeiroCreate(
                 instituicao_id="UFG",
                 identificador="PASS-DE-003",
@@ -144,7 +164,7 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
                 tipo_vinculo="mobilidade_formal",
                 is_mobilidade_formal=True,
                 data_inicio=date(2026, 5, 1),
-            )
+            ),
         )
 
         # Contabilização oficial
@@ -161,7 +181,8 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
         """Valida cadastro de projetos de cooperação acadêmica com membro estrangeiro (Anexo III 6.2.4)."""
         # Projeto 1: Fomento internacional com data_inicio
         p1 = casa_service.criar_projeto_cooperacao(
-            self.db, self.rede_id,
+            self.db,
+            self.rede_id,
             ProjetoCooperacaoAcademicaCreate(
                 instituicao_id="UFG",
                 ppg_id="PPG-QUI-01",
@@ -171,7 +192,7 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
                 pais_parceiro="Reino Unido",
                 data_inicio=date(2023, 8, 1),
                 descricao="Pesquisa conjunta em síntese de catalisadores",
-            )
+            ),
         )
         self.assertEqual(p1.fomento, "internacional")
         self.assertTrue(p1.is_periodo_historico)
@@ -179,7 +200,8 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
 
         # Projeto 2: Fomento ambos com data_assinatura
         p2 = casa_service.criar_projeto_cooperacao(
-            self.db, self.rede_id,
+            self.db,
+            self.rede_id,
             ProjetoCooperacaoAcademicaCreate(
                 instituicao_id="UFG",
                 ppg_id="PPG-ECO-02",
@@ -189,7 +211,7 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
                 pais_parceiro="Argentina",
                 data_assinatura=date(2026, 2, 10),
                 descricao="Desenvolvimento de modelos de transição energética sustentável",
-            )
+            ),
         )
         self.assertEqual(p2.fomento, "ambos")
         self.assertFalse(p2.is_periodo_historico)
@@ -205,4 +227,3 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
