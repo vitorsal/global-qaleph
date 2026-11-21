@@ -48,6 +48,11 @@ venv/
 # ── Arquivos enviados (Uploads locais) ──────────────────────────────────
 uploads/
 
+# ── Testes e relatórios ───────────────────────────────────────────────
+playwright-report/
+playwright-results.xml
+test-results/
+
 # Backups locais de dados (não versionar)
 backups/
 
