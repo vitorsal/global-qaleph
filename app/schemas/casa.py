@@ -13,6 +13,14 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 # ── 1. Eventos Internacionais no Campus ────────────────────────────────────────
 
+
+def _para_bool(v):
+    """Aceita booleano, 'sim'/'nao' e 'true'/'false' vindos do formulário."""
+    if isinstance(v, str):
+        return v.strip().lower() in ("sim", "true", "1", "on")
+    return bool(v)
+
+
 TIPOS_EVENTO_VALIDOS = {
     "seminario": "seminario",
     "seminário": "seminario",
@@ -55,6 +63,15 @@ class EventoIaHBase(BaseModel):
     tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
     ano: int | None = Field(None, description="Ano de realização")
     arquivo_id: UUID | None = Field(None, description="ID da programação/lista de presença (PDF)")
+    is_seminario_anual_rede: bool = Field(
+        False,
+        description="Seminário anual de intercâmbio de melhores práticas da Rede (Edital 7.3)",
+    )
+
+    @field_validator("is_seminario_anual_rede", mode="before")
+    @classmethod
+    def _sim_nao_para_bool(cls, v):
+        return _para_bool(v)
 
     @field_validator("tipo_evento")
     @classmethod
@@ -86,6 +103,12 @@ class EventoIaHUpdate(BaseModel):
     tema_id: str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
+    is_seminario_anual_rede: bool | None = None
+
+    @field_validator("is_seminario_anual_rede", mode="before")
+    @classmethod
+    def _sim_nao_para_bool_update(cls, v):
+        return None if v is None else _para_bool(v)
 
     @field_validator("tipo_evento")
     @classmethod
@@ -278,6 +301,9 @@ from app.schemas.cooperacao import (  # noqa: E402, F401
 # ── 4. Acolhimento Institucional em Casa (acolhimento_iah) ─────────────────────
 
 
+CAMPOS_EXTRAS_ACOLHIMENTO = ("periodicidade", "equipe_responsavel", "paises_representados")
+
+
 class AcolhimentoIahBase(BaseModel):
     """Ações de acolhimento institucional em casa (Dimensão 4)."""
 
@@ -293,8 +319,25 @@ class AcolhimentoIahBase(BaseModel):
     arquivo_id: str | None = None
     tema_id: str | None = None
     ano: int | None = None
+    # Sem coluna própria: gravados em dados_extras pelo serviço.
+    periodicidade: str | None = None
+    equipe_responsavel: str | None = None
+    paises_representados: str | list[str] | None = None
 
     model_config = ConfigDict(extra="ignore")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _mapear_atendidos(cls, data):
+        """O formulário envia `atendidos`; a coluna é `qtd_atendidos`. Sem isto o número se perdia."""
+        if (
+            isinstance(data, dict)
+            and data.get("qtd_atendidos") in (None, "")
+            and data.get("atendidos") not in (None, "")
+        ):
+            data = dict(data)
+            data["qtd_atendidos"] = data["atendidos"]
+        return data
 
     @field_validator(
         "data_inicio",
@@ -324,7 +367,16 @@ class AcolhimentoIahUpdate(AcolhimentoIahBase):
 class AcolhimentoIahResponse(AcolhimentoIahBase):
     id: UUID
     rede_id: str
+    dados_extras: dict | None = None
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @model_validator(mode="after")
+    def _expor_extras(self):
+        extras = self.dados_extras or {}
+        for campo in CAMPOS_EXTRAS_ACOLHIMENTO:
+            if getattr(self, campo) in (None, "") and extras.get(campo) not in (None, ""):
+                setattr(self, campo, extras[campo])
+        return self

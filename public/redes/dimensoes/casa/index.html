@@ -15,6 +15,9 @@
     <link rel="stylesheet" href="/assets/css/relatorios.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/telas.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=99059626">
+    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=99059626">
+    <link rel="stylesheet" href="/assets/css/curriculo-painel.css?v=99059626">
+    <link rel="stylesheet" href="/assets/css/casa-painel.css?v=99059626">
     <script src="/assets/js/rotas.js?v=99059626"></script>
     <script defer src="/assets/js/nav.js?v=99059626"></script>
     <script defer src="/assets/js/gate.js?v=99059626"></script>
@@ -31,41 +34,19 @@
     <script defer src="/assets/js/suporte.js?v=99059626"></script>
 </head>
 <body>
-<main id="conteudo" class="tl-main cg-main-amplo">
+<main id="conteudo" class="tl-main cg-main-amplo gv-pagina">
     <section class="tl-secao" id="dm-indicadores" style="display:none;"></section>
     <section class="tl-secao tl-card" id="dm-diagnostico" style="display:none;"></section>
 
-    <div class="cv-filtros-bar ioc-filtros-bar casa-filtros-bar cg-filtros-retravel" id="casa-filtros-bar" role="search" aria-label="Filtros gerenciais de Internacionalização em Casa" aria-hidden="true">
+    <div class="cv-filtros-bar ioc-filtros-bar casa-filtros-bar cg-filtros-retravel" id="casa-filtros-bar" role="search" aria-label="Filtros de Internacionalização em casa" aria-hidden="true">
         <div class="cv-filtros-row">
             <div class="cv-filtro-grupo">
                 <label for="casa-filtro-ies">IES da Rede</label>
-                <select id="casa-filtro-ies" class="cv-select">
-                    <option value="">Todas as IES</option>
-                </select>
-            </div>
-            <div class="cv-filtro-grupo ioc-filtro-grupo-ppg">
-                <label for="casa-filtro-categoria">Categoria</label>
-                <select id="casa-filtro-categoria" class="cv-select">
-                    <option value="">Todas as categorias</option>
-                    <option value="evento">Eventos no Campus &amp; Virtuais/COIL</option>
-                    <option value="visitante">Visitantes &amp; Estrangeiros Presentes nas IES</option>
-                    <option value="acolhimento">Programas &amp; Ações de Acolhimento</option>
-                    <option value="evento_presencial">↳ Somente Eventos Presenciais</option>
-                    <option value="evento_virtual">↳ Somente Eventos Virtuais / COIL</option>
-                    <option value="visitante_docente">↳ Somente Docentes e Pesquisadores</option>
-                    <option value="visitante_pg">↳ Somente Pós-Graduandos Regulares</option>
-                </select>
+                <select id="casa-filtro-ies" class="cv-select"><option value="">Todas as IES</option></select>
             </div>
             <div class="cv-filtro-grupo">
-                <label for="casa-filtro-periodo">Período</label>
-                <select id="casa-filtro-periodo" class="cv-select">
-                    <option value="">Todos os períodos</option>
-                    <option value="base">Linha de Base (2017–2024)</option>
-                    <option value="vigencia">Vigência CAPES-Global (2025–2026)</option>
-                    <option value="2025">Ano 2025</option>
-                    <option value="2024">Ano 2024</option>
-                    <option value="2023">Ano 2023</option>
-                </select>
+                <label for="casa-filtro-ano">Ano</label>
+                <select id="casa-filtro-ano" class="cv-select"><option value="">Ano mais recente / presentes hoje</option></select>
             </div>
             <div class="cv-filtros-acoes">
                 <div class="cv-chips-ativos" id="casa-chips-ativos"></div>
@@ -76,121 +57,30 @@
         </div>
     </div>
 
-    <div class="cv-row-2col ioc-row-2col">
+    <!-- Base ainda vazia: roteiro de primeiros passos -->
+    <section class="tl-secao tl-card coop-card gv-card" id="cs-roteiro" aria-labelledby="cs-rot-tit" hidden></section>
 
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="casa-secao-eventos-ies">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3>Distribuição de Eventos Internacionais no Campus por IES</h3>
-                </div>
-                <div class="ioc-head-controls">
-                    <div class="ioc-metrica-switch" id="casa-eventos-metrica-toggle" role="group" aria-label="Alternar métrica de eventos">
-                        <button type="button" class="ioc-switch-btn active" data-metrica="eventos">Eventos</button>
-                        <button type="button" class="ioc-switch-btn" data-metrica="publico_total">Público Total</button>
-                        <button type="button" class="ioc-switch-btn" data-metrica="publico_int">Público Int.</button>
-                    </div>
-                </div>
-            </div>
-            <div class="cv-chart-body" id="casa-chart-eventos-ies"></div>
-        </section>
-
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="casa-secao-presenca-ies">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3>Presença de Docentes e Pesquisadores Estrangeiros nas IES</h3>
-                </div>
-                <span class="cv-badge-meta ioc-badge-ok" id="casa-badge-presenca">0 estrangeiros</span>
-            </div>
-            <div class="cv-chart-body" id="casa-chart-presenca-ies"></div>
-        </section>
+    <div class="gv-row">
+        <section class="tl-secao tl-card coop-card gv-card" id="cs-eventos" aria-labelledby="cs-ev-tit" hidden></section>
+        <section class="tl-secao tl-card coop-card gv-card" id="cs-estrangeiros" aria-labelledby="cs-es-tit" hidden></section>
     </div>
 
-    <div class="cv-row-2col ioc-row-2col">
+    <!-- Acolhimento: estrutura (governanca_ies) × ações por eixo -->
+    <section class="tl-secao tl-card coop-card gv-card" id="cs-acolhimento" aria-labelledby="cs-ac-tit">
+        <div class="gv-loading"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando acolhimento…</div>
+    </section>
 
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="casa-secao-acolhimento">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3>Capacidade de Acolhimento Institucional por IES</h3>
-                </div>
-                <span class="cv-badge-meta ioc-badge-ok" id="casa-badge-acolhimento">0 programas · 0 atendidos</span>
+    <!-- Registros: uma aba por bloco da dimensão -->
+    <section class="tl-secao tl-card ioc-tabs-card" id="casa-secao-tabelas" aria-labelledby="cs-reg-tit">
+        <header class="ioc-tabs-header">
+            <div class="ioc-tabs-info">
+                <h3 class="ioc-tabs-tit" id="cs-reg-tit">Registros</h3>
             </div>
-            <div class="cv-chart-body" id="casa-chart-acolhimento"></div>
-        </section>
-
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="casa-secao-origem">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3>Origem dos Pesquisadores e Visitantes por Continente / País</h3>
-                </div>
-                <span class="cv-badge-meta" id="casa-badge-origem">0 países · 0 regiões</span>
-            </div>
-            <div class="cv-chart-body" id="casa-chart-origem"></div>
-        </section>
-    </div>
-
-    <section class="tl-secao tl-card ioc-tabs-card coop-card casa-tabelas-recolhidas" id="casa-secao-tabelas">
-        <div class="ioc-tabs-header casa-tabs-header">
-            <div class="casa-tabs-top-bar">
-                <div class="coop-card-tit ioc-tabs-title-wrap" id="casa-tabs-tit-wrap">
-                    <h3>Registros de Acolhimento, Presença Externa e Eventos no Campus</h3>
-                    <span class="casa-tabs-chevron" aria-hidden="true"><i class="fi fi-rr-angle-small-down"></i></span>
-                </div>
-                <div class="casa-tabs-acoes" id="casa-tabs-acoes" role="toolbar" aria-label="Ações das tabelas de internacionalização em casa">
-                    <div class="casa-busca-wrap">
-                        <i class="fi fi-rr-search casa-busca-icon" aria-hidden="true"></i>
-                        <input type="search" id="casa-tb-busca" class="tb-busca casa-tb-busca" placeholder="Buscar registros…" aria-label="Buscar registros nas tabelas">
-                    </div>
-                    <details class="tb-export-menu casa-export-menu" id="casa-export-menu">
-                        <summary class="tb-btn tb-export-btn casa-tb-btn-exportar" title="Exportar dados da tabela ativa">
-                            <i class="fi fi-rr-download" aria-hidden="true"></i>
-                            <span>Exportar</span>
-                            <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
-                        </summary>
-                        <div class="tb-export-lista" role="menu">
-                            <button type="button" class="tb-export-item" data-casa-exp="xlsx" role="menuitem">
-                                <i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)
-                            </button>
-                            <button type="button" class="tb-export-item" data-casa-exp="csv" role="menuitem">
-                                <i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV (.csv)
-                            </button>
-                        </div>
-                    </details>
-                    <details class="dm-cad-menu tb-export-menu casa-cad-menu" id="casa-cad-menu">
-                        <summary class="tb-btn tb-btn-cadastrar dm-btn-cadastrar-topbar dm-cad-menu-btn casa-tb-btn-cadastrar" title="Cadastrar novo registro">
-                            <i class="fi fi-rr-plus" aria-hidden="true"></i>
-                            <span>Cadastrar</span>
-                            <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
-                        </summary>
-                        <div class="dm-cad-menu-lista" role="menu">
-                            <button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">
-                                <i class="fi fi-rr-calendar-star" aria-hidden="true"></i> Evento no Campus / Virtual
-                            </button>
-                            <button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">
-                                <i class="fi fi-rr-user-graduate" aria-hidden="true"></i> Estrangeiro Presente na IES
-                            </button>
-                            <button type="button" class="dm-cad-menu-item" data-cad-tab="2" role="menuitem">
-                                <i class="fi fi-rr-hand-holding-heart" aria-hidden="true"></i> Programa / Ação de Acolhimento
-                            </button>
-                        </div>
-                    </details>
-                </div>
-            </div>
-            <div class="ioc-tabs-nav" id="casa-tabs-nav" role="tablist" aria-label="Abas de Internacionalização em Casa">
-                <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="0" id="casa-tab-btn-0">
-                    <span>Eventos no Campus &amp; Atividades Virtuais</span>
-                    <span class="ioc-tab-count" id="casa-tab-count-0">18</span>
-                </button>
-                <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="1" id="casa-tab-btn-1">
-                    <span>Estrangeiros Presentes nas IES</span>
-                    <span class="ioc-tab-count" id="casa-tab-count-1">25</span>
-                </button>
-                <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="2" id="casa-tab-btn-2">
-                    <span>Programas e Ações de Acolhimento</span>
-                    <span class="ioc-tab-count" id="casa-tab-count-2">12</span>
-                </button>
-            </div>
+            <nav class="ioc-tabs-nav" id="casa-tabs-nav" role="tablist" aria-label="Tipos de registro de Internacionalização em casa"></nav>
+        </header>
+        <div class="ioc-tabs-content-wrap ioc-blocos-tabbed">
+            <div id="dm-blocos"></div>
         </div>
-        <div id="dm-blocos" class="ioc-blocos-tabbed casa-blocos-recolhidos"></div>
     </section>
 
     <dialog class="mb-modal cv-modal casa-modal" id="casa-modal-cadastro" aria-labelledby="casa-modal-titulo">

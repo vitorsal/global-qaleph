@@ -241,7 +241,7 @@
     if (colecao === 'curriculo_internacional' && doc.registro === 'acolhimento') {
       return Object.assign({}, doc, {
         titulo: doc.titulo || doc.nome || '',
-        tipo: doc.tipo != null ? String(doc.tipo).toLowerCase() : '',
+        tipo: doc.tipo != null ? String(doc.tipo).toUpperCase() : '',
         ies: doc.ies || doc.instituicao_id || '',
         data_inicio: doc.data_inicio || '',
         data_fim: doc.data_fim || '',
@@ -283,6 +283,7 @@
         paises_representados: doc.paises_representados != null ? doc.paises_representados : '',
         tema_vinculado: doc.tema_vinculado || doc.tema || '',
         seminario_anual_rede: normBool(doc.seminario_anual_rede),
+        is_seminario_anual_rede: doc.is_seminario_anual_rede === true || doc.is_seminario_anual_rede === 'sim',
       });
     }
     if (colecao === 'curriculo_internacional' && doc.registro === 'curso') {

@@ -13,7 +13,11 @@
 
     // ── Domínio ─────────────────────────────────────────────────────────────
 
+    // Os 10 recursos do formulário de governanca_ies. Registros importados da
+    // proposta gravaram o rótulo por extenso em vez do código: recursoId() aceita os dois.
     const RECURSOS = [
+        ['escritorio_ri', 'Escritório de RI'],
+        ['laboratorio_linguas', 'Laboratório de línguas'],
         ['centro_apoio', 'Apoio ao estrangeiro'],
         ['coil', 'COIL'],
         ['plataformas', 'Plataformas de mobilidade'],
@@ -85,6 +89,20 @@
         'Não possui': { rotulo: 'Não possui', nivel: 'critico' },
     };
 
+    const RECURSO_POR_TEXTO = {
+        'escritorio de internacionalizacao': 'escritorio_ri',
+        'laboratorio de linguas': 'laboratorio_linguas',
+        'centro de apoio a estrangeiros': 'centro_apoio',
+        'centro de acolhimento de estrangeiros': 'centro_apoio',
+        'collaborative online international learning (coil)': 'coil',
+        'plataformas e ferramentas para intercambio': 'plataformas',
+        'repositorios e acesso a base de dados internacionais': 'repositorios',
+        'programas de mobilidade internacional ofertados pela ies/ip': 'prog_mobilidade',
+        'programas de apoio a delegacoes internacionais': 'delegacoes',
+        'atividades de imersao cultural': 'imersao',
+        'materiais de boas-vindas e instrucionais para estrangeiros': 'boas_vindas',
+    };
+
     const DIAS_URGENTE = 30;
     const PESSOAS_VISIVEIS = 8;
 
@@ -125,6 +143,28 @@
 
     function semAcento(v) {
         return String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+    }
+
+    function recursoId(v) {
+        const s = semAcento(v);
+        if (RECURSOS.some(([id]) => id === s)) return s;
+        return RECURSO_POR_TEXTO[s] || '';
+    }
+
+    // unidade_ri / centro_linguistico: o formulário grava 'sim' | 'nao' | 'em_inclusao' |
+    // 'parceria_externa'; a importação da proposta gravou o nome da unidade (ex.: "Centro de Línguas (CL)").
+    function situacaoEstrutura(v, parcial) {
+        const s = semAcento(v);
+        if (!s) return null;
+        if (s === 'nao' || s === 'nao possui' || s === 'n') return false;
+        if (s === parcial) return 'parcial';
+        return true;
+    }
+
+    function nomeEstrutura(v) {
+        const t = String(v || '').trim();
+        const s = semAcento(t);
+        return (!t || ['sim', 'nao', 'em_inclusao', 'parceria_externa'].indexOf(s) >= 0) ? '' : t;
     }
 
     function preenchido(v) { return v != null && String(v).trim() !== ''; }
@@ -260,8 +300,9 @@
             const d = dd(item);
             return {
                 ies: d.ies || '', k: chave(d.ies), ano: Number(d.ano) || null,
-                unidade_ri: semAcento(d.unidade_ri), centro: semAcento(d.centro_linguistico),
-                recursos: Array.isArray(d.recursos) ? d.recursos : [],
+                ri: situacaoEstrutura(d.unidade_ri, 'em_inclusao'), riNome: nomeEstrutura(d.unidade_ri),
+                centro: situacaoEstrutura(d.centro_linguistico, 'parceria_externa'), centroNome: nomeEstrutura(d.centro_linguistico),
+                recursos: Array.from(new Set((Array.isArray(d.recursos) ? d.recursos : []).map(recursoId).filter(Boolean))),
                 _o: item,
             };
         });
@@ -325,7 +366,7 @@
             const d = dd(item);
             return {
                 nome: d.nome || d.email || '', email: d.email || '', ies: d.ies || d.ies_origem || '',
-                cargo: d.cargo || d.funcao_rede || '', papel: d.papel || '',
+                cargo: d.cargo || (d.funcao_rede && d.funcao_rede !== d.papel && !ROTULO_PAPEL[d.funcao_rede] ? d.funcao_rede : ''), papel: d.papel || '',
                 ativo: d.ativo !== false && semAcento(d.status) !== 'inativo',
             };
         }).filter(p => p.ativo && p.nome && passaIES(p.ies))
@@ -643,8 +684,8 @@
         const linhas = r.iesLista.map(sigla => {
             const k = chave(sigla);
             const reg = r.regPorIES[k];
-            const ri = !reg || !reg.unidade_ri ? null : reg.unidade_ri === 'sim' ? true : reg.unidade_ri === 'em_inclusao' ? 'parcial' : false;
-            const cl = !reg || !reg.centro ? null : reg.centro === 'sim' ? true : reg.centro === 'parceria_externa' ? 'parcial' : false;
+            const ri = reg ? reg.ri : null;
+            const cl = reg ? reg.centro : null;
             const cede = r.compart.filter(c => c.cede === k).length;
             const recebe = r.compart.filter(c => c.recebe === k).length;
             const comp = [cede ? 'cede ' + cede : '', recebe ? 'recebe ' + recebe : ''].filter(Boolean).join(' · ');
@@ -652,27 +693,27 @@
             const st = p ? (PEI_STATUS[p.status] || { rotulo: p.status || 'Sem situação', nivel: 'neutro' }) : { rotulo: 'Não enviado', nivel: 'critico' };
             return '<tr>'
                 + '<th scope="row">' + esc(sigla) + (reg && reg.ano ? '<span class="gv-ano">' + reg.ano + '</span>' : '') + '</th>'
-                + '<td class="c">' + marca(ri, 'Unidade de RI') + '</td>'
-                + '<td class="c">' + marca(cl, 'Centro de idiomas') + '</td>'
+                + '<td class="c" title="' + esc(reg && reg.riNome || '') + '">' + marca(ri, 'Unidade de RI' + (reg && reg.riNome ? ' (' + reg.riNome + ')' : '')) + '</td>'
+                + '<td class="c" title="' + esc(reg && reg.centroNome || '') + '">' + marca(cl, 'Centro de idiomas' + (reg && reg.centroNome ? ' (' + reg.centroNome + ')' : '')) + '</td>'
                 + '<td class="gv-sep"></td>'
                 + RECURSOS.map(([id, rot]) => '<td class="c">' + marca(reg ? reg.recursos.indexOf(id) >= 0 : null, rot) + '</td>').join('')
-                + '<td class="n">' + (reg ? reg.recursos.filter(x => RECURSOS.some(([id]) => id === x)).length + '/8' : '–') + '</td>'
+                + '<td class="n">' + (reg ? reg.recursos.length + '/' + RECURSOS.length : '–') + '</td>'
                 + '<td class="' + (comp ? '' : 'mudo') + '">' + esc(comp || '—') + '</td>'
                 + '<td>' + pill(st.rotulo, st.nivel) + '</td>'
                 + '</tr>';
         }).join('');
 
-        const comRI = r.iesLista.filter(s => { const g = r.regPorIES[chave(s)]; return g && g.unidade_ri === 'sim'; }).length;
-        const comCL = r.iesLista.filter(s => { const g = r.regPorIES[chave(s)]; return g && g.centro === 'sim'; }).length;
+        const comRI = r.iesLista.filter(s => { const g = r.regPorIES[chave(s)]; return g && g.ri === true; }).length;
+        const comCL = r.iesLista.filter(s => { const g = r.regPorIES[chave(s)]; return g && g.centro === true; }).length;
 
         const html = '<header class="gv-head"><div>'
             + '<h3 class="gv-tit" id="gv-infra-tit">Infraestrutura das IES</h3>'
-            + '<p class="gv-sub">' + esc(comRI + ' de ' + r.iesLista.length + ' com unidade de RI oficial · ' + comCL + ' com centro de idiomas próprio') + '</p>'
+            + '<p class="gv-sub">' + esc(comRI + ' de ' + r.iesLista.length + ' com unidade de RI · ' + comCL + ' com centro de idiomas') + '</p>'
             + '</div>' + legenda + '</header>'
             + (r.iesLista.length ? '<div class="gv-tabela-scroll"><table class="gv-infra">'
                 + '<thead><tr class="gv-grupo">'
                 + '<td></td><th scope="colgroup" colspan="2">Estrutura</th><td></td>'
-                + '<th scope="colgroup" colspan="8">Recursos de acolhimento e mobilidade</th><td colspan="3"></td>'
+                + '<th scope="colgroup" colspan="' + RECURSOS.length + '">Recursos de internacionalização</th><td colspan="3"></td>'
                 + '</tr><tr>'
                 + '<th scope="col" class="l">IES</th>'
                 + '<th scope="col">Unidade de RI</th><th scope="col">Centro de idiomas</th><td class="gv-sep"></td>'

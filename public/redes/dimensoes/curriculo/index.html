@@ -15,6 +15,8 @@
     <link rel="stylesheet" href="/assets/css/relatorios.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/telas.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=99059626">
+    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=99059626">
+    <link rel="stylesheet" href="/assets/css/curriculo-painel.css?v=99059626">
     <script src="/assets/js/rotas.js?v=99059626"></script>
     <script defer src="/assets/js/nav.js?v=99059626"></script>
     <script defer src="/assets/js/gate.js?v=99059626"></script>
@@ -31,115 +33,59 @@
     <script defer src="/assets/js/suporte.js?v=99059626"></script>
 </head>
 <body>
-<main id="conteudo" class="tl-main cg-main-amplo">
+<main id="conteudo" class="tl-main cg-main-amplo gv-pagina">
     <section class="tl-secao" id="dm-indicadores" style="display:none;"></section>
     <section class="tl-secao tl-card" id="dm-diagnostico" style="display:none;"></section>
 
-    <div class="cv-filtros-bar ioc-filtros-bar cg-filtros-retravel" id="ioc-filtros-bar" role="search" aria-label="Filtros globais de análise curricular" aria-hidden="true">
+    <div class="cv-filtros-bar ioc-filtros-bar cg-filtros-retravel" id="cr-filtros-bar" role="search" aria-label="Filtros do currículo" aria-hidden="true">
         <div class="cv-filtros-row">
-            <div class="cv-filtro-grupo ioc-filtro-grupo-ies">
-                <label for="ioc-filtro-ies">IES da Rede</label>
-                <select id="ioc-filtro-ies" class="cv-select">
-                    <option value="">Todas as IES</option>
-                </select>
+            <div class="cv-filtro-grupo">
+                <label for="cr-filtro-ies">IES da Rede</label>
+                <select id="cr-filtro-ies" class="cv-select"><option value="">Todas as IES</option></select>
             </div>
-            <div class="cv-filtro-grupo ioc-filtro-grupo-ppg">
-                <label for="ioc-filtro-ppg">Programa de Pós-Graduação (PPG)</label>
-                <select id="ioc-filtro-ppg" class="cv-select">
-                    <option value="">Todos os PPGs</option>
-                </select>
+            <div class="cv-filtro-grupo">
+                <label for="cr-filtro-idioma">Idioma</label>
+                <select id="cr-filtro-idioma" class="cv-select"><option value="">Todos os idiomas</option></select>
             </div>
-            <div class="cv-filtro-grupo ioc-filtro-grupo-idioma">
-                <label for="ioc-filtro-idioma">Idioma de Ensino / Oferta</label>
-                <select id="ioc-filtro-idioma" class="cv-select">
-                    <option value="">Todos os idiomas</option>
-                </select>
+            <div class="cv-filtro-grupo">
+                <label for="cr-filtro-ano">Ano</label>
+                <select id="cr-filtro-ano" class="cv-select"><option value="">Ano mais recente</option></select>
             </div>
             <div class="cv-filtros-acoes">
-                <div class="cv-chips-ativos" id="ioc-chips-ativos"></div>
-                <button type="button" class="tb-btn cv-btn-limpar" id="ioc-btn-limpar" style="display:none;">
+                <div class="cv-chips-ativos" id="cr-chips-ativos"></div>
+                <button type="button" class="tb-btn cv-btn-limpar" id="cr-btn-limpar" style="display:none;">
                     <i class="fi fi-rr-refresh" aria-hidden="true"></i> Limpar filtros
                 </button>
             </div>
         </div>
     </div>
 
-    <div class="cv-row-2col ioc-row-2col">
+    <!-- Base ainda vazia: roteiro de primeiros passos -->
+    <section class="tl-secao tl-card coop-card gv-card" id="cr-roteiro" aria-labelledby="cr-rot-tit" hidden></section>
 
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="ioc-secao-oferta-ies">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3>Disciplinas em Língua Estrangeira por IES</h3>
-                </div>
-                <div class="ioc-head-controls">
-                    <div class="ioc-metrica-switch" id="ioc-oferta-metrica-toggle" role="group" aria-label="Alternar métrica do gráfico">
-                        <button type="button" class="ioc-switch-btn active" data-metrica="media_disc">Média 4 anos</button>
-                        <button type="button" class="ioc-switch-btn" data-metrica="media_disc_alunos">Discentes/ano</button>
-                        <button type="button" class="ioc-switch-btn" data-metrica="ofertas_catalogo">Catálogo ativo</button>
-                    </div>
-                </div>
-            </div>
-            <div class="cv-chart-body" id="ioc-chart-oferta-ies"></div>
-        </section>
+    <!-- Páginas dos PPGs em língua estrangeira (universo: PPGs da rede) -->
+    <section class="tl-secao tl-card coop-card gv-card" id="cr-paginas" aria-labelledby="cr-pag-tit">
+        <div class="gv-loading"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando PPGs da rede…</div>
+    </section>
 
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="ioc-secao-idiomas">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3>Distribuição dos Idiomas de Ensino na Rede</h3>
-                </div>
-                <div class="ioc-head-controls" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <span class="cv-badge-meta" id="ioc-kpi-media-disciplinas" title="Média de disciplinas em língua estrangeira (4 períodos)">Média: — disc./ano</span>
-                    <span class="cv-badge-meta" id="ioc-badge-idiomas">4 idiomas</span>
-                </div>
-            </div>
-            <div class="cv-chart-body" id="ioc-chart-idiomas"></div>
-        </section>
+    <div class="gv-row">
+        <section class="tl-secao tl-card coop-card gv-card" id="cr-disciplinas" aria-labelledby="cr-disc-tit" hidden></section>
+        <section class="tl-secao tl-card coop-card gv-card" id="cr-idiomas" aria-labelledby="cr-id-tit" hidden></section>
     </div>
 
-    <div class="cv-row-2col ioc-row-2col">
+    <section class="tl-secao tl-card coop-card gv-card" id="cr-capacitacao" aria-labelledby="cr-cap-tit" hidden></section>
 
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="ioc-secao-capacitacao">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3>Capacitação Linguística e Diversificação Curricular</h3>
-                </div>
-                <span class="cv-badge-meta" id="ioc-badge-capacitacao">17 iniciativas</span>
+    <!-- Registros: uma aba por bloco da dimensão -->
+    <section class="tl-secao tl-card ioc-tabs-card" id="ioc-secao-tabelas" aria-labelledby="cr-reg-tit">
+        <header class="ioc-tabs-header">
+            <div class="ioc-tabs-info">
+                <h3 class="ioc-tabs-tit" id="cr-reg-tit">Registros</h3>
             </div>
-            <div class="cv-chart-body" id="ioc-chart-capacitacao"></div>
-        </section>
-
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="ioc-secao-cobertura-ppgs">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3>Cobertura das Páginas dos PPGs em Língua Estrangeira</h3>
-                </div>
-                <span class="cv-badge-meta ioc-badge-ok" id="ioc-badge-cobertura-ppgs">100% verificados</span>
-            </div>
-            <div class="cv-chart-body" id="ioc-chart-cobertura-ppgs"></div>
-        </section>
-    </div>
-
-    <section class="tl-secao tl-card ioc-tabs-card coop-card" id="ioc-secao-tabelas">
-        <div class="ioc-tabs-header">
-            <div class="coop-card-tit ioc-tabs-title-wrap">
-                <h3>Detalhamento Curricular e Multilinguismo da Rede</h3>
-            </div>
-            <div class="ioc-tabs-nav" id="ioc-tabs-nav" role="tablist" aria-label="Abas de detalhamento curricular">
-                <button type="button" class="ioc-tab-btn active" role="tab" aria-selected="true" data-tab="0" id="ioc-tab-btn-0">
-                    <span>Páginas dos PPGs</span>
-                    <span class="ioc-tab-count" id="ioc-tab-count-0">46</span>
-                </button>
-                <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="1" id="ioc-tab-btn-1">
-                    <span>Disciplinas em Língua Estrangeira</span>
-                    <span class="ioc-tab-count" id="ioc-tab-count-1">17</span>
-                </button>
-                <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="2" id="ioc-tab-btn-2">
-                    <span>Cursos e Iniciativas de Multilinguismo</span>
-                    <span class="ioc-tab-count" id="ioc-tab-count-2">17</span>
-                </button>
-            </div>
+            <nav class="ioc-tabs-nav" id="ioc-tabs-nav" role="tablist" aria-label="Tipos de registro do currículo"></nav>
+        </header>
+        <div class="ioc-tabs-content-wrap ioc-blocos-tabbed">
+            <div id="dm-blocos"></div>
         </div>
-        <div id="dm-blocos" class="ioc-blocos-tabbed"></div>
     </section>
 </main>
 

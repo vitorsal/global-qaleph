@@ -177,15 +177,33 @@ class RiscoPayload(_ColecaoBase):
 class ComunicacaoPpgPayload(_ColecaoBase):
     ies: str | None = None
     ppg: str | None = None
+    codigo_sucupira: str | None = None
     nota: str | None = None
-    url_pagina: str | None = None
+    link: str | None = None
     idiomas: list[str] | str | None = None
     situacao_pagina: str | None = None
-    data_verificacao: date | None = None
+    traducao_verificada_em: date | None = None
     observacoes: str | None = None
     tema_id: str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def mapear_nomes_antigos(cls, data: Any) -> Any:
+        """Aceita url_pagina/data_verificacao (nomes antigos) para as colunas link/traducao_verificada_em.
+
+        Com extra="ignore", os nomes que não batiam com o modelo eram descartados
+        e o link da página nunca chegava ao banco.
+        """
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        if not out.get("link") and out.get("url_pagina"):
+            out["link"] = out["url_pagina"]
+        if not out.get("traducao_verificada_em") and out.get("data_verificacao"):
+            out["traducao_verificada_em"] = out["data_verificacao"]
+        return out
 
 
 class AcolhimentoIahPayload(_ColecaoBase):

@@ -1072,7 +1072,7 @@
             titulo: 'Evento',
             exclusivo: true,
             campos: ['instituicao_id', 'titulo', 'tipo_evento', 'data_realizacao',
-                     'publico_estimado', 'publico_internacional', 'descricao', 'tema_id', 'arquivo_id'],
+                     'publico_estimado', 'publico_internacional', 'is_seminario_anual_rede', 'descricao', 'tema_id', 'arquivo_id'],
             obrigatorios: ['instituicao_id', 'titulo', 'tipo_evento', 'data_realizacao', 'descricao'],
             ajustes: {
               instituicao_id: { tipo: 'select', label: 'IES da Rede', span: 2, colSpan: 4, opcoes: [], placeholder: 'Selecione a IES…' },
@@ -1091,6 +1091,7 @@
               data_realizacao: { tipo: 'data', label: 'Data de realização', span: 3, colSpan: 6 },
               publico_estimado: { tipo: 'numero', label: 'Público Total Estimado', min: 0, span: 3, colSpan: 6 },
               publico_internacional: { tipo: 'numero', label: 'Público Internacional', min: 0, span: 3, colSpan: 6 },
+              is_seminario_anual_rede: { tipo: 'checkbox', label: 'Este é o seminário anual da Rede (Edital, item 7.3)', colSpan: 12 },
               descricao: { tipo: 'area', label: 'Descrição das atividades no campus', span: 6, colSpan: 12, largo: true },
             },
           },

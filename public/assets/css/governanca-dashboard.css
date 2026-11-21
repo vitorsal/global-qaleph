@@ -197,7 +197,7 @@ html.darkmode .gv-pagina {
 .gv-tl-scroll { overflow-x: auto; }
 .gv-tl {
     position: relative;
-    min-width: 860px;
+    min-width: 700px;
     height: 190px;
     margin: 0 70px;
 }

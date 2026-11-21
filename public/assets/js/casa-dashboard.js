@@ -1,360 +1,439 @@
-
+/*
+ * casa-dashboard.js — Painel da Dimensão 4 (Internacionalização em casa).
+ *
+ * Ordem da página: eventos no campus (com o seminário anual da Rede, Edital 7.3)
+ * e estrangeiros na rede → acolhimento (estrutura de governanca_ies × ações por
+ * eixo) → registros. Com a base vazia, um roteiro de primeiros passos substitui
+ * os cards de síntese; a estrutura de acolhimento continua visível.
+ *
+ * Recebe os dados de controllers/dimensao.js via window.CGT_ATUALIZAR_CASA.
+ * Usa as classes gv-* de governanca-dashboard.css, cr-* de curriculo-painel.css
+ * e cs-* de casa-painel.css.
+ */
 (() => {
     'use strict';
 
-    const IES_ORDEM = [];
-    const IES_PAPEL = {};
+    const ROTULO_ABA = ['Eventos', 'Estrangeiros', 'Acolhimento'];
 
-    function sincronizarIesDaRede(diagnostico) {
-        IES_ORDEM.length = 0;
-        Object.keys(IES_PAPEL).forEach(k => delete IES_PAPEL[k]);
-        (diagnostico || []).forEach(item => {
-            const dd = (item && item.dados) || item || {};
-            const sigla = String(dd.sigla || (item && item.id) || dd.ies || '').trim();
-            if (!sigla || IES_ORDEM.includes(sigla)) return;
-            IES_ORDEM.push(sigla);
-            IES_PAPEL[sigla] = String(dd.papel || '').toLowerCase() === 'coordenadora' ? 'Coordenadora' : 'Associada';
-        });
-    }
-
-    const IES_CORES = {
-        'UFG':       { cor: '#16a34a', bg: '#f0fdf4', border: '#bbf7d0', Papel: 'Coordenadora' },
-        'UNIFESP':   { cor: '#2563eb', bg: '#eff6ff', border: '#bfdbfe', Papel: 'Associada' },
-        'UFRRJ':     { cor: '#0d9488', bg: '#f0fdfa', border: '#99f6e4', Papel: 'Associada' },
-        'UNISC':     { cor: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe', Papel: 'Associada' },
-        'IF Goiano': { cor: '#d97706', bg: '#fffbeb', border: '#fde68a', Papel: 'Associada' },
-        'URCA':      { cor: '#e11d48', bg: '#fff1f2', border: '#fecdd3', Papel: 'Associada' },
-    };
-
-    const CONTINENTE_CORES = {
-        'América Latina e Caribe': { cor: '#0f172a', bg: '#f8fafc', icone: 'fi-rr-earth-americas' },
-        'Europa':                  { cor: '#334155', bg: '#f8fafc', icone: 'fi-rr-earth-europa' },
-        'África':                  { cor: '#64748b', bg: '#f8fafc', icone: 'fi-rr-earth-africa' },
-        'América do Norte':        { cor: '#94a3b8', bg: '#f8fafc', icone: 'fi-rr-flag' },
-        'Oceania':                 { cor: '#cbd5e1', bg: '#f8fafc', icone: 'fi-rr-globe' },
-        'Ásia':                    { cor: '#475569', bg: '#f8fafc', icone: 'fi-rr-globe' },
-    };
-
-    const PAIS_PARA_CONTINENTE = {
-        'Argentina': 'América Latina e Caribe',
-        'Colômbia': 'América Latina e Caribe',
-        'Chile': 'América Latina e Caribe',
-        'Peru': 'América Latina e Caribe',
-        'Uruguai': 'América Latina e Caribe',
-        'Honduras': 'América Latina e Caribe',
-        'México': 'América Latina e Caribe',
-        'Venezuela': 'América Latina e Caribe',
-        'Cuba': 'América Latina e Caribe',
-        'Bolívia': 'América Latina e Caribe',
-        'Paraguai': 'América Latina e Caribe',
-        'Equador': 'América Latina e Caribe',
-        'França': 'Europa',
-        'Alemanha': 'Europa',
-        'Portugal': 'Europa',
-        'Espanha': 'Europa',
-        'Reino Unido': 'Europa',
-        'Itália': 'Europa',
-        'Países Baixos': 'Europa',
-        'Bélgica': 'Europa',
-        'Suíça': 'Europa',
-        'Suécia': 'Europa',
-        'Noruega': 'Europa',
-        'Estados Unidos': 'América do Norte',
-        'Canadá': 'América do Norte',
-        'Moçambique': 'África',
-        'Angola': 'África',
-        'Guiné-Bissau': 'África',
-        'Cabo Verde': 'África',
-        'África do Sul': 'África',
-        'Austrália': 'Oceania',
-        'Nova Zelândia': 'Oceania',
-        'China': 'Ásia',
-        'Japão': 'Ásia',
-        'Índia': 'Ásia',
-    };
-
-    const EIXOS_META = [
-        { chave: 'unidade_ri',         curto: 'Unidade RI',       icone: 'fi-rr-building',           campoDetalhe: 'unidade_ri' },
-        { chave: 'ple_idiomas',        curto: 'Idiomas / PLE',    icone: 'fi-rr-comment-alt',        campoDetalhe: 'centro_idiomas_ple' },
-        { chave: 'centro_acolhimento', curto: 'Acolhimento',      icone: 'fi-rr-hand-holding-heart', campoDetalhe: 'nucleo_acolhimento' },
-        { chave: 'apoio_delegacoes',   curto: 'Delegações',       icone: 'fi-rr-users-alt',          campoDetalhe: 'apoio_delegacoes' },
-        { chave: 'imersao_cultural',   curto: 'Buddy / Cultura',  icone: 'fi-rr-smile-beam',         campoDetalhe: 'imersao_cultural' },
-        { chave: 'guia_bilingue',      curto: 'Guia Bilíngue',    icone: 'fi-rr-book-alt',           campoDetalhe: 'material_bilingue' },
+    // Recursos de governanca_ies que dizem respeito ao acolhimento. O banco tem
+    // registros com o código do formulário e com o rótulo por extenso.
+    const ESTRUTURA = [
+        { id: 'centro_apoio', rotulo: 'Apoio ao estrangeiro', textos: ['centro de apoio a estrangeiros', 'centro de acolhimento de estrangeiros'] },
+        { id: 'boas_vindas', rotulo: 'Boas-vindas', textos: ['materiais de boas-vindas e instrucionais para estrangeiros'] },
+        { id: 'imersao', rotulo: 'Imersão cultural', textos: ['atividades de imersao cultural'] },
+        { id: 'delegacoes', rotulo: 'Delegações', textos: ['programas de apoio a delegacoes internacionais'] },
     ];
 
-    const estado = {
-        curriculo_internacional: [],
-        presencas_internacionais: [],
-        diagnostico: [],
-        governanca_ies: [],
-        atualizarBlocos: null,
-        filtroIES: '',
-        filtroCategoria: '',
-        filtroPeriodo: '',
-        filtroContinente: '',
-        metricaEventos: 'eventos',
-        recortePresenca: 'todos',
-        abaAtiva: -1,
-        inicializado: false,
-        filtroAberto: false,
+    const EIXOS = [
+        { id: 'ALJ', rotulo: 'Moradia', desc: 'Alojamento / moradia' },
+        { id: 'AUX', rotulo: 'Auxílio', desc: 'Apoio financeiro / material' },
+        { id: 'PSI', rotulo: 'Psicossocial', desc: 'Apoio psicossocial' },
+        { id: 'PLE', rotulo: 'Português', desc: 'Português para estrangeiros' },
+        { id: 'VAM', rotulo: 'Migração', desc: 'Visitas e adaptação migratória / regularização' },
+    ];
+
+    const CATEGORIAS = [
+        ['docente', 'Docentes'],
+        ['pesquisador', 'Pesquis.'],
+        ['pos_graduando', 'Pós-grad.'],
+        ['tecnico', 'Técnicos'],
+    ];
+
+    const REGIAO = {
+        africa: 'África', america_norte: 'América do Norte', america_latina_caribe: 'América Latina',
+        asia: 'Ásia', europa: 'Europa', oceania: 'Oceania',
     };
 
-    function esc(s) {
-        if (window.CGT && typeof window.CGT.esc === 'function') return window.CGT.esc(String(s ?? ''));
-        return String(s ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+    const estado = {
+        eventos: [],
+        acolhimentos: [],
+        presencas: [],
+        governancaIES: [],
+        diagnostico: [],
+        regiaoPorPais: null,
+        atualizarBlocos: null,
+        filtros: { ies: '', ano: '' },
+        filtroAberto: false,
+        abaAtiva: 0,
+        inicializado: false,
+    };
+
+    // ── Utilidades ──────────────────────────────────────────────────────────
+
+    function esc(v) {
+        return String(v == null ? '' : v)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function dd(item) { return (item && (item.dados || item)) || {}; }
+    function chave(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+    function semAcento(v) {
+        return String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+    }
+    function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+    function fmtInt(n) { return num(n).toLocaleString('pt-BR'); }
+    function plural(n, um, varios) { return fmtInt(n) + ' ' + (n === 1 ? um : varios); }
+    function anoDe(v) { const m = String(v || '').match(/^(\d{4})/); return m ? Number(m[1]) : null; }
+    function verdadeiro(v) { return v === true || ['sim', 'true', '1'].indexOf(semAcento(v)) >= 0; }
+
+    function pill(texto, nivel) {
+        return '<span class="gv-pill"><span class="gv-dot gv-dot--' + (nivel || 'neutro') + '" aria-hidden="true"></span>' + esc(texto) + '</span>';
+    }
+    function botao(texto, acao, primario) {
+        return '<button type="button" class="gv-btn' + (primario ? ' gv-btn--primario' : '') + '" data-cs-acao="' + esc(acao) + '">' + esc(texto) + '</button>';
+    }
+    function cabecalho(id, titulo, sub, direita) {
+        return '<header class="gv-head"><div><h3 class="gv-tit" id="' + id + '">' + esc(titulo) + '</h3>'
+            + (sub ? '<p class="gv-sub">' + sub + '</p>' : '') + '</div>' + (direita || '') + '</header>';
+    }
+    function mostrar(id, html) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (html == null) { el.hidden = true; el.innerHTML = ''; return; }
+        el.hidden = false;
+        el.innerHTML = html;
+    }
+    function marca(v, nome) {
+        return '<span class="gv-m gv-m--' + (v ? 'on' : 'off') + '" role="img" aria-label="' + esc(nome + ': ' + (v ? 'possui' : 'não possui')) + '"></span>';
     }
 
-    function fmtInt(n) {
-        const v = Number(n);
-        if (!isFinite(v)) return '0';
-        return Math.round(v).toLocaleString('pt-BR');
-    }
-
-    function fmtDec(n, casas = 1) {
-        const v = Number(n);
-        if (!isFinite(v)) return '0,0';
-        return v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
-    }
-
-    function ehEventoVirtual(ev) {
-        const mod = String(ev.modalidade || '').toLowerCase();
-        if (mod === 'virtual' || mod === 'online' || mod === 'coil') return true;
-        if (mod === 'presencial') return false;
-
-        if (String(ev.titulo || '').toUpperCase().includes('COIL') || String(ev.titulo || '').toUpperCase().includes('VIRTUAL')) {
-            return true;
+    async function carregarRegioes() {
+        if (estado.regiaoPorPais) return;
+        estado.regiaoPorPais = {};
+        try {
+            const j = await fetch('/assets/dados/paises.json').then(r => r.json());
+            (j.paises || []).forEach(p => { estado.regiaoPorPais[semAcento(p.nome)] = p.regiao; });
+        } catch (e) {
+            console.warn('[casa] países sem região', e);
         }
-        return Boolean(ev.transmissao_online) && mod !== 'hibrido';
     }
 
-    function normalizarEvento(ev) {
-        const virtual = ehEventoVirtual(ev);
-        const modRaw = String(ev.modalidade || '').toLowerCase();
-        const modalidade_label = modRaw === 'hibrido'
-            ? 'Híbrido / Online'
-            : (virtual ? 'Virtual / COIL' : 'Presencial no Campus');
-        const publico_estimado = Number(ev.publico_estimado || ev.publico_total || 0);
-        const publico_internacional = Number(ev.publico_internacional || 0);
-        const ano = Number(ev.ano || String(ev.data_inicio || '').slice(0, 4) || 2024);
-        const periodo = ev.periodo || (ano >= 2025 ? 'vigencia' : 'base');
-        return Object.assign({}, ev, {
-            _virtual: virtual,
-            modalidade_label: ev.modalidade_label || modalidade_label,
-            publico_estimado,
-            publico_total: publico_estimado,
-            publico_internacional,
-            ano,
-            periodo,
+    // ── Recorte ─────────────────────────────────────────────────────────────
+
+    function iesDaRede() {
+        const lista = [];
+        const vistos = new Set();
+        const add = (s) => { const t = String(s || '').trim(); const k = chave(t); if (t && !vistos.has(k)) { vistos.add(k); lista.push(t); } };
+        estado.diagnostico.forEach(item => { const d = dd(item); add(d.sigla || d.ies || item.id); });
+        estado.governancaIES.forEach(item => add(dd(item).ies));
+        return lista;
+    }
+
+    function estruturaPorIES() {
+        // Registro mais recente de cada IES.
+        const porIES = {};
+        estado.governancaIES.forEach(item => {
+            const d = dd(item);
+            const k = chave(d.ies);
+            if (!k) return;
+            if (!porIES[k] || num(d.ano) > num(porIES[k].ano)) porIES[k] = d;
         });
-    }
-
-    function normalizarPresenca(pr) {
-        const cat = String(pr.categoria || 'pesquisador').toLowerCase();
-        const catMap = {
-            docente: 'Docente Visitante',
-            pesquisador: 'Pesquisador',
-            pos_graduando: 'Pós-Graduando',
-            tecnico: 'Técnico',
-        };
-        const pais = pr.pais || pr.pais_origem || 'Não informado';
-        const ies = pr.ies || pr.instituicao_id || '';
-        const inicio = pr.inicio || pr.data_inicio || '';
-        const continente = pr.continente || PAIS_PARA_CONTINENTE[pais] || 'Outros';
-        const ano = Number(pr.ano || String(inicio || '').slice(0, 4) || 2024);
-        const periodo = pr.periodo || (ano >= 2025 ? 'vigencia' : 'base');
-        const qtd_representada = Number(pr.qtd_representada || 1);
-        return Object.assign({}, pr, {
-            ies,
-            pais,
-            inicio,
-            nome: pr.nome || pr.descricao || pr.identificador || 'Pesquisador / Visitante Internacional',
-            categoria_label: pr.categoria_label || catMap[cat] || cat,
-            continente,
-            ano,
-            periodo,
-            qtd_representada,
+        const out = {};
+        Object.keys(porIES).forEach(k => {
+            const textos = (Array.isArray(porIES[k].recursos) ? porIES[k].recursos : []).map(semAcento);
+            out[k] = ESTRUTURA.map(e => textos.some(t => t === e.id || e.textos.indexOf(t) >= 0));
         });
+        return out;
     }
 
-    function normalizarAcolhimento(ac) {
-        const tipoMap = {
-            ALJ: 'Alojamento / Moradia',
-            AUX: 'Apoio financeiro / material',
-            PSI: 'Apoio psicossocial',
-            PLE: 'Português para estrangeiros',
-            VAM: 'Visitas e adaptação migratória / regularização',
-            recepcao: 'Recepção e Orientação',
-            moradia: 'Moradia e Assistência',
-            apoio_linguistico: 'Apoio Linguístico (PLE)',
-            integracao_cultural: 'Integração Cultural',
-            alimentacao: 'Alimentação / RU',
-            outro: 'Apoio Psicossocial / Guia',
-        };
-        const atendidos = Number(ac.atendidos || ac.estrangeiros_atendidos || 0);
-        const ano = Number(ac.ano || String(ac.data_inicio || '').slice(0, 4) || 2024);
-        const periodo = ac.periodo || (ano >= 2025 ? 'vigencia' : 'base');
-        return Object.assign({}, ac, {
-            tipo_label: ac.tipo_label || tipoMap[ac.tipo] || ac.modalidade || 'Recepção e Acolhimento',
-            atendidos,
-            estrangeiros_atendidos: atendidos,
-            periodicidade: ac.periodicidade || 'Contínua',
-            equipe_responsavel: ac.equipe_responsavel || ('Unidade de RI / ' + (ac.ies || 'IES')),
-            data_inicio: ac.data_inicio || (ano + '-03-01'),
-            ano,
-            periodo,
+    function extrairRecorte() {
+        const f = estado.filtros;
+        const fIES = chave(f.ies);
+        const passaIES = (s) => !fIES || chave(s) === fIES;
+        const todasIES = iesDaRede();
+
+        const eventosTodos = estado.eventos.map(item => {
+            const d = dd(item);
+            return {
+                ies: d.instituicao_id || d.ies || '', titulo: d.titulo || '',
+                ano: num(d.ano) || anoDe(d.data_realizacao || d.data_inicio),
+                publico: num(d.publico_estimado), internacional: num(d.publico_internacional),
+                seminario: verdadeiro(d.is_seminario_anual_rede),
+                _o: item,
+            };
+        }).filter(e => passaIES(e.ies));
+        const anosEv = Array.from(new Set(eventosTodos.map(e => e.ano).filter(Boolean))).sort((a, b) => b - a);
+        const anoRef = f.ano ? Number(f.ano) : (anosEv[0] || new Date().getFullYear());
+        const eventos = eventosTodos.filter(e => e.ano === anoRef);
+
+        const hoje = new Date().toISOString().slice(0, 10);
+        const presencasTodas = estado.presencas.map(item => {
+            const d = dd(item);
+            return {
+                ies: d.instituicao_id || d.ies || '', categoria: semAcento(d.categoria),
+                pais: d.pais_origem || d.pais || '',
+                inicio: String(d.data_inicio || d.inicio || '').slice(0, 10), fim: String(d.data_fim || d.fim || '').slice(0, 10),
+                formal: verdadeiro(d.is_mobilidade_formal) || d.tipo_vinculo === 'mobilidade_formal',
+                _o: item,
+            };
+        }).filter(p => passaIES(p.ies));
+        // Mobilidade formal conta na Dimensão 5, não aqui.
+        const presentes = presencasTodas.filter(p => {
+            if (p.formal) return false;
+            if (f.ano) {
+                const a = Number(f.ano);
+                return (!p.inicio || anoDe(p.inicio) <= a) && (!p.fim || anoDe(p.fim) >= a);
+            }
+            return (!p.inicio || p.inicio <= hoje) && (!p.fim || p.fim >= hoje);
         });
-    }
 
-    function obterDiagCasaPorIES(sigla) {
-        const docDiag = (estado.diagnostico || []).find(d => (d.sigla || d.id) === sigla);
-        const fb = {
-            docentes: 0, pos_graduandos: 0, tecnicos: 0, total: 0,
-            infra_acolhimento: { score: 0, total_eixos: 6, status: 'Não informado', eixos: {} },
-        };
-        const pi = (docDiag && docDiag.presenca_internacional) || {};
-        const inf = (docDiag && docDiag.infra_acolhimento) || fb.infra_acolhimento || {};
-
-        const docentes = isFinite(Number(pi.docentes)) ? Number(pi.docentes) : fb.docentes;
-        const pos_graduandos = isFinite(Number(pi.pos_graduandos)) ? Number(pi.pos_graduandos) : fb.pos_graduandos;
-        const tecnicos = isFinite(Number(pi.tecnicos)) ? Number(pi.tecnicos) : fb.tecnicos;
-        const total = isFinite(Number(pi.total)) ? Number(pi.total) : (docentes + pos_graduandos + tecnicos);
+        const acolhimentosTodos = estado.acolhimentos.map(item => {
+            const d = dd(item);
+            const extras = d.dados_extras || {};
+            return {
+                ies: d.ies || d.instituicao_id || '', eixo: String(d.tipo || '').toUpperCase(),
+                ano: num(d.ano) || anoDe(d.data_inicio),
+                atendidos: num(d.qtd_atendidos != null ? d.qtd_atendidos : (d.atendidos != null ? d.atendidos : extras.atendidos)),
+                _o: item,
+            };
+        }).filter(a => passaIES(a.ies));
+        const acolhimentos = acolhimentosTodos.filter(a => !f.ano || a.ano === Number(f.ano));
 
         return {
-            sigla,
-            docentes,
-            pos_graduandos,
-            tecnicos,
-            total,
-            infra: Object.assign({}, fb.infra_acolhimento, inf, {
-                eixos: Object.assign({}, (fb.infra_acolhimento && fb.infra_acolhimento.eixos) || {}, inf.eixos || {}),
-            }),
+            todasIES, iesLista: todasIES.filter(passaIES), anoRef, anosEv,
+            eventosTodos, eventos, presencasTodas, presentes, acolhimentosTodos, acolhimentos,
+            estrutura: estruturaPorIES(),
         };
     }
 
-    function passaFiltroPeriodo(item) {
-        if (!estado.filtroPeriodo) return true;
-        if (estado.filtroPeriodo === 'base') return item.periodo === 'base' || Number(item.ano) <= 2024;
-        if (estado.filtroPeriodo === 'vigencia') return item.periodo === 'vigencia' || Number(item.ano) >= 2025;
-        return String(item.ano) === String(estado.filtroPeriodo);
+    function baseVazia() {
+        return !estado.eventos.length && !estado.presencas.length && !estado.acolhimentos.length;
     }
 
-    function obterDadosFiltrados() {
-        const todosCurr = estado.curriculo_internacional || [];
-        const todosEventos = todosCurr
-            .filter(r => r.registro === 'evento')
-            .map(normalizarEvento);
-        const todosAcolhimentos = todosCurr
-            .filter(r => r.registro === 'acolhimento')
-            .map(normalizarAcolhimento);
-        const todasPresencas = (estado.presencas_internacionais || [])
-            .map(normalizarPresenca);
+    // ── Roteiro da base vazia ───────────────────────────────────────────────
 
-        const cat = estado.filtroCategoria;
-
-        const eventosFiltrados = todosEventos.filter(ev => {
-            if (estado.filtroIES && ev.ies !== estado.filtroIES) return false;
-            if (!passaFiltroPeriodo(ev)) return false;
-            if (cat === 'evento_presencial' && ev._virtual) return false;
-            if (cat === 'evento_virtual' && !ev._virtual) return false;
-            return true;
-        });
-
-        const presencasFiltradas = todasPresencas.filter(pr => {
-            if (estado.filtroIES && pr.ies !== estado.filtroIES) return false;
-            if (!passaFiltroPeriodo(pr)) return false;
-            if (estado.filtroContinente && pr.continente !== estado.filtroContinente) return false;
-            if (cat === 'visitante_docente' && pr.categoria !== 'docente' && pr.categoria !== 'pesquisador') return false;
-            if (cat === 'visitante_pg' && pr.categoria !== 'pos_graduando') return false;
-            return true;
-        });
-
-        const acolhimentosFiltrados = todosAcolhimentos.filter(ac => {
-            if (estado.filtroIES && ac.ies !== estado.filtroIES) return false;
-            if (!passaFiltroPeriodo(ac)) return false;
-            return true;
-        });
-
-        return {
-            todosEventos,
-            todosAcolhimentos,
-            todasPresencas,
-            eventosFiltrados,
-            presencasFiltradas,
-            acolhimentosFiltrados,
-        };
+    function renderRoteiro() {
+        const etapas = [
+            ['Eventos no campus', 'Seminários, congressos, aulas magnas e colóquios realizados nas IES, com público total e estrangeiro.', 'Cadastrar evento', 0],
+            ['Estrangeiros presentes', 'Docentes, pesquisadores, pós-graduandos e técnicos estrangeiros nas IES, com país e vínculo.', 'Cadastrar estrangeiro', 1],
+            ['Ações de acolhimento', 'Moradia, auxílio, apoio psicossocial, português e regularização migratória, com número de atendidos.', 'Cadastrar ação', 2],
+        ];
+        mostrar('cs-roteiro', '<div class="gv-onb">'
+            + '<h3 class="gv-onb-tit" id="cs-rot-tit">Ainda não há registros de internacionalização em casa</h3>'
+            + '<p class="gv-onb-txt">Esta dimensão mostra o que acontece no campus: eventos, estrangeiros presentes e o acolhimento oferecido a eles.</p>'
+            + '<ol class="gv-etapas">' + etapas.map((e, i) => '<li class="gv-etapa">'
+                + '<span class="gv-etapa-num" aria-hidden="true">' + (i + 1) + '</span>'
+                + '<div class="gv-etapa-txt"><strong>' + esc(e[0]) + '</strong><span>' + esc(e[1]) + '</span></div>'
+                + botao(e[2], 'cad:' + e[3], i === 0) + '</li>').join('')
+            + '</ol></div>');
     }
 
-    function popularSelects() {
-        const selIES = document.getElementById('casa-filtro-ies');
-        if (!selIES) return;
-        const valAtual = selIES.value || estado.filtroIES;
-        selIES.innerHTML = '<option value="">Todas as IES</option>'
-            + IES_ORDEM.map(sigla => {
-                return '<option value="' + esc(sigla) + '">' + esc(sigla) + ' — ' + esc(IES_PAPEL[sigla] || 'Associada') + '</option>';
-            }).join('');
-        selIES.value = valAtual;
+    // ── Eventos ─────────────────────────────────────────────────────────────
+
+    function renderEventos(r) {
+        const total = r.eventos.reduce((n, e) => n + e.publico, 0);
+        const intl = r.eventos.reduce((n, e) => n + e.internacional, 0);
+        const seminario = r.eventosTodos.find(e => e.ano === r.anoRef && e.seminario);
+        const aviso = seminario
+            ? '<div class="cs-aviso">' + pill('Realizado', 'ok') + '<span>Seminário anual da rede de ' + r.anoRef + ': ' + esc(seminario.titulo) + (seminario.ies ? ' (' + esc(seminario.ies) + ')' : '') + '</span></div>'
+            : '<div class="cs-aviso">' + pill('Pendente', 'aviso') + '<span>Seminário anual da rede de ' + r.anoRef + ' ainda não registrado (Edital, item 7.3)</span></div>';
+
+        const linhas = r.iesLista.map(s => {
+            const k = chave(s);
+            const da = r.eventos.filter(e => chave(e.ies) === k);
+            return { s, n: da.length, intl: da.reduce((t, e) => t + e.internacional, 0) };
+        }).sort((a, b) => b.n - a.n || b.intl - a.intl);
+        const maxN = Math.max(1, ...linhas.map(l => l.n));
+        const maxI = Math.max(1, ...linhas.map(l => l.intl));
+
+        const sub = plural(r.eventos.length, 'evento', 'eventos') + ' em ' + r.anoRef
+            + (r.eventos.length ? ' · ' + fmtInt(total) + ' participantes, ' + fmtInt(intl) + ' estrangeiros' + (total ? ' (' + Math.round(intl / total * 100) + '%)' : '') : '');
+        const html = cabecalho('cs-ev-tit', 'Eventos no campus', esc(sub), botao('Ver eventos', 'aba:0'))
+            + aviso
+            + (r.eventos.length
+                ? '<div class="cs-subhead"><h4 class="cr-lbl">Por IES</h4><div class="cr-legenda" aria-hidden="true"><span><i class="cr-sw"></i>Eventos</span><span><i class="cr-sw cr-sw--base"></i>Público estrangeiro</span></div></div>'
+                + '<div class="cr-linhas">' + linhas.map(l => '<div class="cr-linha cs-linha-ev"><span class="cr-ies">' + esc(l.s) + '</span>'
+                    + '<div class="cr-dupla" role="img" aria-label="' + esc(l.s + ': ' + l.n + ' eventos, ' + l.intl + ' estrangeiros no público') + '">'
+                    + '<div class="gv-barra cr-fina"><span style="width:' + (l.n / maxN * 100) + '%"></span></div>'
+                    + '<div class="gv-barra cr-fina"><span class="cr-base" style="width:' + (l.intl / maxI * 100) + '%"></span></div></div>'
+                    + '<span class="cr-n"><strong>' + l.n + '</strong> <span class="cr-mudo">· ' + fmtInt(l.intl) + ' estr.</span></span></div>').join('') + '</div>'
+                : '<p class="gv-vazio">Nenhum evento registrado em ' + r.anoRef + '.</p>');
+        mostrar('cs-eventos', html);
     }
 
-    function ativarAba(idx, forcarAbertura = false) {
-        const numIdx = typeof idx === 'number' ? idx : -1;
-        estado.abaAtiva = numIdx;
+    // ── Estrangeiros ────────────────────────────────────────────────────────
+
+    function renderEstrangeiros(r) {
+        const p = r.presentes;
+        const quando = estado.filtros.ano ? 'em ' + estado.filtros.ano : 'agora';
+        const paisesCont = {};
+        p.forEach(x => { if (x.pais) paisesCont[x.pais] = (paisesCont[x.pais] || 0) + 1; });
+        const paises = Object.entries(paisesCont).sort((a, b) => b[1] - a[1]);
+        const sub = plural(p.length, 'presente', 'presentes') + ' ' + quando + (paises.length ? ' · ' + plural(paises.length, 'país', 'países') : '');
+
+        if (!p.length) {
+            mostrar('cs-estrangeiros', cabecalho('cs-es-tit', 'Estrangeiros na rede', esc(sub), botao('Ver pessoas', 'aba:1'))
+                + '<p class="gv-vazio">Nenhum estrangeiro presente ' + quando + '. Mobilidade formal é contada na Dimensão 5.</p>');
+            return;
+        }
+
+        const linhas = r.iesLista.map(s => {
+            const k = chave(s);
+            const da = p.filter(x => chave(x.ies) === k);
+            const cats = CATEGORIAS.map(([id]) => da.filter(x => x.categoria === id).length);
+            return { s, cats, total: da.length };
+        }).sort((a, b) => b.total - a.total);
+        const tabela = '<div class="gv-tabela-scroll"><table class="cr-tabela cs-tabela-es"><thead><tr><th scope="col" class="l">IES</th>'
+            + CATEGORIAS.map(([, rot]) => '<th scope="col">' + esc(rot) + '</th>').join('') + '<th scope="col">Total</th></tr></thead><tbody>'
+            + linhas.map(l => '<tr><th scope="row" class="l">' + esc(l.s) + '</th>'
+                + l.cats.map(n => '<td class="' + (n ? '' : 'cs-zero') + '">' + n + '</td>').join('')
+                + '<td><strong>' + l.total + '</strong></td></tr>').join('')
+            + '</tbody></table></div>';
+
+        const maxP = Math.max(1, ...paises.map(x => x[1]));
+        const reg = {};
+        p.forEach(x => {
+            const rg = (estado.regiaoPorPais || {})[semAcento(x.pais)];
+            const nome = REGIAO[rg] || 'Outros';
+            reg[nome] = (reg[nome] || 0) + 1;
+        });
+        const resumoReg = Object.entries(reg).sort((a, b) => b[1] - a[1]).map(([n, q]) => n + ' ' + q).join(' · ');
+
+        const origem = '<div class="cs-origem"><h4 class="cr-lbl">Países de origem</h4><div class="cr-linhas">'
+            + paises.slice(0, 6).map(([nome, q]) => '<div class="cr-linha cr-linha--larga"><span>' + esc(nome) + '</span>'
+                + '<div class="gv-barra" role="img" aria-label="' + esc(nome) + ': ' + q + '"><span style="width:' + (q / maxP * 100) + '%"></span></div>'
+                + '<span class="cr-n">' + q + '</span></div>').join('')
+            + '</div>'
+            + (paises.length > 6 ? '<p class="cr-nota-rodape">E mais ' + plural(paises.length - 6, 'país', 'países') + '.</p>' : '')
+            + (resumoReg ? '<p class="cr-nota-rodape">' + esc(resumoReg) + '</p>' : '')
+            + '</div>';
+
+        mostrar('cs-estrangeiros', cabecalho('cs-es-tit', 'Estrangeiros na rede', esc(sub), botao('Ver pessoas', 'aba:1')) + tabela + origem);
+    }
+
+    // ── Acolhimento ─────────────────────────────────────────────────────────
+
+    function renderAcolhimento(r, vazia) {
+        const est = r.estrutura;
+        const atendidos = r.acolhimentos.reduce((n, a) => n + a.atendidos, 0);
+        const comApoio = r.iesLista.filter(s => est[chave(s)] && est[chave(s)][0]).length;
+        const sub = vazia
+            ? comApoio + ' de ' + r.iesLista.length + ' IES com centro de apoio a estrangeiros · nenhuma ação de acolhimento registrada'
+            : 'Estrutura de cada IES e ações registradas por eixo · ' + plural(atendidos, 'estrangeiro atendido', 'estrangeiros atendidos') + (estado.filtros.ano ? ' em ' + estado.filtros.ano : '');
+
+        const linhas = r.iesLista.map(s => {
+            const k = chave(s);
+            const acoes = r.acolhimentos.filter(a => chave(a.ies) === k);
+            return {
+                s,
+                estr: est[k] || null,
+                eixos: EIXOS.map(e => acoes.some(a => a.eixo === e.id)),
+                atend: acoes.reduce((n, a) => n + a.atendidos, 0),
+                temAcao: acoes.length > 0,
+            };
+        }).sort((a, b) => b.atend - a.atend || (b.estr ? b.estr.filter(Boolean).length : 0) - (a.estr ? a.estr.filter(Boolean).length : 0));
+
+        const legenda = '<div class="gv-legenda" aria-hidden="true"><span><span class="gv-m gv-m--on"></span>Possui</span><span><span class="gv-m gv-m--off"></span>Não possui</span></div>';
+        const cabecalhoTabela = '<thead><tr class="gv-grupo"><td></td><th scope="colgroup" colspan="' + ESTRUTURA.length + '">Estrutura da IES</th>'
+            + (vazia ? '' : '<td></td><th scope="colgroup" colspan="' + EIXOS.length + '">Ações registradas por eixo</th><td></td>')
+            + '</tr><tr><th scope="col" class="l">IES</th>'
+            + ESTRUTURA.map(e => '<th scope="col">' + esc(e.rotulo) + '</th>').join('')
+            + (vazia ? '' : '<td class="gv-sep"></td>' + EIXOS.map(e => '<th scope="col" title="' + esc(e.desc) + '">' + esc(e.rotulo) + '<br><span class="cs-sigla">' + e.id + '</span></th>').join('')
+                + '<th scope="col" class="n">Atendidos</th>')
+            + '</tr></thead>';
+        const corpo = '<tbody>' + linhas.map(l => '<tr><th scope="row">' + esc(l.s) + '</th>'
+            + (l.estr ? ESTRUTURA.map((e, i) => '<td class="c">' + marca(l.estr[i], e.rotulo) + '</td>').join('')
+                : '<td class="c mudo" colspan="' + ESTRUTURA.length + '">Infraestrutura não cadastrada</td>')
+            + (vazia ? '' : '<td class="gv-sep"></td>' + EIXOS.map((e, i) => '<td class="c">' + marca(l.eixos[i], e.rotulo) + '</td>').join('')
+                + '<td class="n' + (l.temAcao ? '' : ' mudo') + '">' + (l.temAcao ? fmtInt(l.atend) : '—') + '</td>')
+            + '</tr>').join('') + '</tbody>';
+
+        const html = '<header class="gv-head"><div><h3 class="gv-tit" id="cs-ac-tit">' + (vazia ? 'Estrutura de acolhimento das IES' : 'Acolhimento') + '</h3>'
+            + '<p class="gv-sub">' + esc(sub) + '</p></div>' + legenda + '</header>'
+            + '<div class="gv-tabela-scroll"><table class="gv-infra cs-acolh' + (vazia ? ' cs-acolh--estrutura' : '') + '">' + cabecalhoTabela + corpo + '</table></div>'
+            + '<p class="cr-nota-rodape">A estrutura vem do cadastro de infraestrutura de cada IES (Governança).'
+            + (vazia ? ' As ações por eixo aparecem aqui quando forem registradas.' : ' As ações vêm dos registros de acolhimento.') + '</p>';
+        mostrar('cs-acolhimento', html);
+    }
+
+    // ── Registros (abas) ────────────────────────────────────────────────────
+
+    function renderAbas(r) {
         const nav = document.getElementById('casa-tabs-nav');
+        const fAno = estado.filtros.ano ? Number(estado.filtros.ano) : null;
+        const docs = [
+            r.eventosTodos.filter(e => !fAno || e.ano === fAno).map(e => e._o),
+            r.presencasTodas.map(p => p._o),
+            r.acolhimentos.map(a => a._o),
+        ];
         if (nav) {
-            nav.querySelectorAll('.ioc-tab-btn').forEach(btn => {
-                const tabIdx = Number(btn.getAttribute('data-tab'));
-                const ativo = (numIdx >= 0 && tabIdx === numIdx);
-                btn.classList.toggle('active', ativo);
-                btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
-            });
+            nav.innerHTML = ROTULO_ABA.map((rot, i) => {
+                const ativo = i === estado.abaAtiva;
+                return '<button type="button" class="ioc-tab-btn' + (ativo ? ' active' : '') + '" role="tab" data-tab="' + i + '" id="casa-tab-btn-' + i + '"'
+                    + ' aria-selected="' + ativo + '" tabindex="' + (ativo ? 0 : -1) + '" aria-controls="bloco-' + i + '">'
+                    + esc(rot) + ' <span class="ioc-tab-count">' + docs[i].length + '</span></button>';
+            }).join('');
         }
-        const secaoTabelas = document.getElementById('casa-secao-tabelas');
-        if (secaoTabelas) {
-            secaoTabelas.classList.toggle('casa-tabelas-recolhidas', numIdx < 0);
-        }
-        const hostBlocos = document.getElementById('dm-blocos');
-        if (hostBlocos) {
-            hostBlocos.classList.toggle('casa-blocos-recolhidos', numIdx < 0);
-            hostBlocos.querySelectorAll('.dm-bloco').forEach((sec, i) => {
-                const ativo = (numIdx >= 0 && i === numIdx);
-                sec.classList.toggle('ioc-bloco-ativo', ativo);
-                if (ativo && forcarAbertura) {
-                    sec.classList.remove('tb-bloco-colapsado');
-                    const tit = sec.querySelector('[data-tb-colapsar]');
-                    if (tit) {
-                        tit.setAttribute('aria-expanded', 'true');
-                        tit.setAttribute('title', 'Clique para recolher a tabela');
-                    }
-                }
-            });
+        if (typeof estado.atualizarBlocos === 'function') {
+            estado.atualizarBlocos([
+                { docs: docs[0], totalOriginal: estado.eventos.length },
+                { docs: docs[1], totalOriginal: estado.presencas.length },
+                { docs: docs[2], totalOriginal: estado.acolhimentos.length },
+            ]);
         }
     }
 
-    function contarFiltrosAtivos() {
-        return [estado.filtroIES, estado.filtroCategoria, estado.filtroPeriodo, estado.filtroContinente]
-            .filter(Boolean).length;
+    function ativarAba(idx, focar) {
+        estado.abaAtiva = Number(idx) || 0;
+        document.querySelectorAll('#casa-tabs-nav .ioc-tab-btn').forEach(btn => {
+            const ativo = Number(btn.getAttribute('data-tab')) === estado.abaAtiva;
+            btn.classList.toggle('active', ativo);
+            btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
+            btn.tabIndex = ativo ? 0 : -1;
+            if (ativo && focar) btn.focus();
+        });
+        document.querySelectorAll('#dm-blocos > .dm-bloco').forEach((sec, i) => {
+            sec.classList.toggle('ioc-bloco-ativo', i === estado.abaAtiva);
+            sec.setAttribute('role', 'tabpanel');
+            sec.setAttribute('aria-labelledby', 'casa-tab-btn-' + i);
+        });
     }
+
+    function abrirAba(idx) {
+        ativarAba(idx);
+        const sec = document.getElementById('casa-secao-tabelas');
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function cadastrar(idx) {
+        abrirAba(idx);
+        if (typeof window.CGT_CASA_CADASTRAR === 'function') window.CGT_CASA_CADASTRAR(Number(idx));
+    }
+
+    // ── Filtros ─────────────────────────────────────────────────────────────
+
+    function popularFiltros(r) {
+        const f = estado.filtros;
+        const selIes = document.getElementById('casa-filtro-ies');
+        if (selIes) {
+            selIes.innerHTML = '<option value="">Todas as IES (' + r.todasIES.length + ')</option>'
+                + r.todasIES.map(s => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('');
+            selIes.value = f.ies;
+        }
+        const selAno = document.getElementById('casa-filtro-ano');
+        if (selAno) {
+            const anos = new Set(r.anosEv);
+            estado.acolhimentos.forEach(a => { const d = dd(a); const x = num(d.ano) || anoDe(d.data_inicio); if (x) anos.add(x); });
+            estado.presencas.forEach(p => { const x = anoDe(dd(p).data_inicio); if (x) anos.add(x); });
+            selAno.innerHTML = '<option value="">Ano mais recente / presentes hoje</option>'
+                + Array.from(anos).sort((a, b) => b - a).map(a => '<option value="' + a + '">' + a + '</option>').join('');
+            selAno.value = f.ano;
+        }
+    }
+
+    function contarFiltros() { return Object.values(estado.filtros).filter(Boolean).length; }
 
     function atualizarBotaoFiltros() {
         const btn = document.getElementById('casa-filtros-toggle');
         const painel = document.getElementById('casa-filtros-bar');
-        const count = contarFiltrosAtivos();
+        const n = contarFiltros();
         if (btn) {
             const badge = btn.querySelector('.cg-filtros-badge');
             if (badge) {
-                if (count > 0) {
-                    badge.textContent = count;
-                    badge.removeAttribute('hidden');
-                    badge.setAttribute('aria-label', count + (count === 1 ? ' filtro ativo' : ' filtros ativos'));
-                } else {
-                    badge.textContent = '';
-                    badge.setAttribute('hidden', '');
-                }
+                if (n) { badge.textContent = n; badge.removeAttribute('hidden'); badge.setAttribute('aria-label', n + (n === 1 ? ' filtro ativo' : ' filtros ativos')); }
+                else { badge.textContent = ''; badge.setAttribute('hidden', ''); }
             }
-            btn.classList.toggle('cg-toggle-ativo', count > 0);
+            btn.classList.toggle('cg-toggle-ativo', n > 0);
             btn.setAttribute('aria-expanded', estado.filtroAberto ? 'true' : 'false');
         }
         if (painel) {
@@ -363,780 +442,105 @@
         }
     }
 
-    function injetarBotaoToggle() {
+    function injetarBotaoFiltros() {
         if (document.getElementById('casa-filtros-toggle')) return;
-        const topbarAcoes = document.querySelector('.cgt-topbar-acoes');
-        if (!topbarAcoes) return;
+        const acoes = document.querySelector('.cgt-topbar-acoes');
+        if (!acoes) return;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.id = 'casa-filtros-toggle';
         btn.className = 'cg-filtros-toggle-btn';
         btn.setAttribute('aria-controls', 'casa-filtros-bar');
         btn.setAttribute('aria-expanded', 'false');
-        btn.setAttribute('title', 'Mostrar ou ocultar filtros');
-        btn.innerHTML =
-            '<svg class="cg-filtros-toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor"'
-            + ' stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
-            + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/>'
-            + '</svg>'
-            + '<span>Filtros</span>'
-            + '<span class="cg-filtros-badge" hidden role="status" aria-atomic="true"></span>';
-        btn.addEventListener('click', () => {
-            estado.filtroAberto = !estado.filtroAberto;
-            atualizarBotaoFiltros();
-        });
-        topbarAcoes.prepend(btn);
+        btn.innerHTML = '<svg class="cg-filtros-toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
+            + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/></svg>'
+            + '<span>Filtros</span><span class="cg-filtros-badge" hidden role="status" aria-atomic="true"></span>';
+        btn.addEventListener('click', () => { estado.filtroAberto = !estado.filtroAberto; atualizarBotaoFiltros(); });
+        acoes.prepend(btn);
     }
 
-    function ligarEventosUI() {
+    function renderChips() {
+        const host = document.getElementById('casa-chips-ativos');
+        const limpar = document.getElementById('casa-btn-limpar');
+        const f = estado.filtros;
+        const chips = [];
+        if (f.ies) chips.push(['ies', 'IES: ' + f.ies]);
+        if (f.ano) chips.push(['ano', 'Ano: ' + f.ano]);
+        if (host) {
+            host.innerHTML = chips.map(([t, rot]) => '<span class="cv-chip">' + esc(rot)
+                + '<button type="button" class="cv-chip-x" data-cs-acao="limpar:' + t + '" aria-label="Remover filtro ' + esc(rot) + '">&times;</button></span>').join('');
+        }
+        if (limpar) limpar.style.display = chips.length ? '' : 'none';
+    }
+
+    // ── Eventos e orquestração ──────────────────────────────────────────────
+
+    function aoClicar(ev) {
+        const alvo = ev.target.closest('[data-cs-acao]');
+        if (!alvo) return;
+        const [tipo, arg] = alvo.getAttribute('data-cs-acao').split(':');
+        if (tipo === 'cad') cadastrar(arg);
+        else if (tipo === 'aba') abrirAba(arg);
+        else if (tipo === 'limpar') { estado.filtros[arg] = ''; atualizarTudo(); }
+    }
+
+    function ligarEventos() {
         if (estado.inicializado) return;
         estado.inicializado = true;
-
-        injetarBotaoToggle();
-
-        const selIES = document.getElementById('casa-filtro-ies');
-        const selCat = document.getElementById('casa-filtro-categoria');
-        const selPer = document.getElementById('casa-filtro-periodo');
-        const btnLimpar = document.getElementById('casa-btn-limpar');
-
-        if (selIES) {
-            selIES.addEventListener('change', () => {
-                estado.filtroIES = selIES.value;
-                atualizarDashboard();
-            });
-        }
-
-        if (selCat) {
-            selCat.addEventListener('change', () => {
-                estado.filtroCategoria = selCat.value;
-                if (selCat.value.startsWith('evento')) ativarAba(0);
-                else if (selCat.value.startsWith('visitante')) ativarAba(1);
-                else if (selCat.value === 'acolhimento') ativarAba(2);
-                atualizarDashboard();
-            });
-        }
-
-        if (selPer) {
-            selPer.addEventListener('change', () => {
-                estado.filtroPeriodo = selPer.value;
-                atualizarDashboard();
-            });
-        }
-
-        if (btnLimpar) {
-            btnLimpar.addEventListener('click', () => {
-                estado.filtroIES = '';
-                estado.filtroCategoria = '';
-                estado.filtroPeriodo = '';
-                estado.filtroContinente = '';
-                if (selIES) selIES.value = '';
-                if (selCat) selCat.value = '';
-                if (selPer) selPer.value = '';
-                atualizarDashboard();
-            });
-        }
-
-        const toggleEv = document.getElementById('casa-eventos-metrica-toggle');
-        if (toggleEv) {
-            toggleEv.querySelectorAll('.ioc-switch-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    estado.metricaEventos = btn.getAttribute('data-metrica') || 'eventos';
-                    toggleEv.querySelectorAll('.ioc-switch-btn').forEach(b => b.classList.toggle('active', b === btn));
-                    const recorte = obterDadosFiltrados();
-                    renderGraficoEventosIES(recorte);
-                });
-            });
-        }
-
-        const togglePres = document.getElementById('casa-presenca-metrica-toggle');
-        if (togglePres) {
-            togglePres.querySelectorAll('.ioc-switch-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    estado.recortePresenca = btn.getAttribute('data-recorte') || 'todos';
-                    togglePres.querySelectorAll('.ioc-switch-btn').forEach(b => b.classList.toggle('active', b === btn));
-                    const recorte = obterDadosFiltrados();
-                    renderGraficoPresencaIES(recorte);
-                });
-            });
-        }
-
-        const navTabs = document.getElementById('casa-tabs-nav');
-        if (navTabs) {
-            navTabs.querySelectorAll('.ioc-tab-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const tabIdx = Number(btn.getAttribute('data-tab') || 0);
-
-                    if (estado.abaAtiva === tabIdx) {
-                        ativarAba(-1);
-                    } else {
-                        ativarAba(tabIdx, true);
-                    }
-                });
-            });
-        }
-
-        const titWrap = document.querySelector('#casa-secao-tabelas .ioc-tabs-title-wrap');
-        if (titWrap) {
-            titWrap.style.cursor = 'pointer';
-            titWrap.setAttribute('title', 'Clique para recolher ou expandir as tabelas de detalhamento');
-            titWrap.addEventListener('click', () => {
-                if (estado.abaAtiva >= 0) {
-                    ativarAba(-1);
-                } else {
-                    ativarAba(0, true);
-                }
-            });
-        }
-
-        const buscaFixo = document.getElementById('casa-tb-busca');
-        if (buscaFixo && !buscaFixo._ligado) {
-            buscaFixo._ligado = true;
-            buscaFixo.addEventListener('input', ev => {
-                const termo = ev.target.value;
-                if (termo && termo.trim() && estado.abaAtiva < 0) {
-                    ativarAba(0, true);
-                }
-                const blocos = document.querySelectorAll('#dm-blocos .dm-bloco');
-                blocos.forEach(bloco => {
-                    const inputInterno = bloco.querySelector('.tb-busca');
-                    if (inputInterno) {
-                        inputInterno.value = termo;
-                        inputInterno.dispatchEvent(new Event('input', { bubbles: true }));
-                    }
-                });
-            });
-            buscaFixo.addEventListener('keydown', ev => {
-                if (ev.key === 'Escape') {
-                    buscaFixo.value = '';
-                    buscaFixo.dispatchEvent(new Event('input', { bubbles: true }));
-                }
-            });
-        }
-
-        const menuExport = document.getElementById('casa-export-menu');
-        if (menuExport && !menuExport._ligado) {
-            menuExport._ligado = true;
-            menuExport.querySelectorAll('[data-casa-exp]').forEach(btn => {
-                btn.addEventListener('click', (ev) => {
-                    ev.stopPropagation();
-                    menuExport.removeAttribute('open');
-                    const formato = btn.getAttribute('data-casa-exp');
-                    const tabIdx = (typeof estado.abaAtiva === 'number' && estado.abaAtiva >= 0) ? estado.abaAtiva : 0;
-                    const blocos = document.querySelectorAll('#dm-blocos .dm-bloco');
-                    const blocoAlvo = blocos[tabIdx] || blocos[0];
-                    if (blocoAlvo) {
-                        const btnExp = blocoAlvo.querySelector(`[data-exp="${formato}"]`);
-                        if (btnExp) {
-                            btnExp.click();
-                        }
-                    }
-                });
-            });
-        }
-
-        const menuCad = document.getElementById('casa-cad-menu');
-        if (menuCad && !menuCad._ligado) {
-            menuCad._ligado = true;
-            menuCad.querySelectorAll('.dm-cad-menu-item').forEach(btn => {
-                btn.addEventListener('click', (ev) => {
-                    ev.stopPropagation();
-                    menuCad.removeAttribute('open');
-                    const tabIdx = Number(btn.getAttribute('data-cad-tab') || 0);
-                    ativarAba(tabIdx, true);
-                    setTimeout(() => {
-                        const blocos = document.querySelectorAll('#dm-blocos .dm-bloco');
-                        const blocoAlvo = blocos[tabIdx] || blocos[0];
-                        if (blocoAlvo) {
-                            const btnCad = blocoAlvo.querySelector('.tb-btn-cadastrar, [data-cadastro]');
-                            if (btnCad) {
-                                btnCad.click();
-                                return;
-                            }
-                        }
-                        if (typeof window.CGT_CASA_ABRIR_CADASTRO === 'function') {
-                            window.CGT_CASA_ABRIR_CADASTRO(tabIdx);
-                        }
-                    }, 80);
-                });
-            });
-        }
-
-        if (!document._casaMenusLigados) {
-            document._casaMenusLigados = true;
-            document.addEventListener('click', (e) => {
-                const exp = document.getElementById('casa-export-menu');
-                if (exp && exp.open && !exp.contains(e.target)) {
-                    exp.removeAttribute('open');
-                }
-                const cad = document.getElementById('casa-cad-menu');
-                if (cad && cad.open && !cad.contains(e.target)) {
-                    cad.removeAttribute('open');
-                }
+        injetarBotaoFiltros();
+        const main = document.getElementById('conteudo');
+        if (main) main.addEventListener('click', aoClicar);
+        [['casa-filtro-ies', 'ies'], ['casa-filtro-ano', 'ano']].forEach(([id, campo]) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('change', () => { estado.filtros[campo] = el.value; atualizarTudo(); });
+        });
+        const limpar = document.getElementById('casa-btn-limpar');
+        if (limpar) limpar.addEventListener('click', () => { estado.filtros = { ies: '', ano: '' }; atualizarTudo(); });
+        const nav = document.getElementById('casa-tabs-nav');
+        if (nav) {
+            nav.addEventListener('click', (ev) => { const b = ev.target.closest('.ioc-tab-btn'); if (b) ativarAba(b.getAttribute('data-tab')); });
+            nav.addEventListener('keydown', (ev) => {
+                const n = ROTULO_ABA.length;
+                let alvo = null;
+                if (ev.key === 'ArrowRight') alvo = (estado.abaAtiva + 1) % n;
+                else if (ev.key === 'ArrowLeft') alvo = (estado.abaAtiva - 1 + n) % n;
+                else if (ev.key === 'Home') alvo = 0;
+                else if (ev.key === 'End') alvo = n - 1;
+                if (alvo != null) { ev.preventDefault(); ativarAba(alvo, true); }
             });
         }
     }
 
-    function renderBarraFiltrosStatus(recorte) {
-        const chipsHost = document.getElementById('casa-chips-ativos');
-        const btnLimpar = document.getElementById('casa-btn-limpar');
-        const pillResumo = document.getElementById('casa-resumo-filtro');
-
-        const chips = [];
-        if (estado.filtroIES) {
-            chips.push({ tipo: 'ies', label: 'IES: ' + estado.filtroIES });
+    function atualizarTudo() {
+        const r = extrairRecorte();
+        popularFiltros(r);
+        renderChips();
+        atualizarBotaoFiltros();
+        const vazia = baseVazia();
+        if (vazia) {
+            renderRoteiro();
+            ['cs-eventos', 'cs-estrangeiros'].forEach(id => mostrar(id, null));
+        } else {
+            mostrar('cs-roteiro', null);
+            renderEventos(r);
+            renderEstrangeiros(r);
         }
-        if (estado.filtroCategoria) {
-            const mapCat = {
-                evento: 'Eventos',
-                visitante: 'Visitantes / Estrangeiros',
-                acolhimento: 'Acolhimento',
-                evento_presencial: 'Eventos Presenciais',
-                evento_virtual: 'Eventos Virtuais / COIL',
-                visitante_docente: 'Docentes / Pesquisadores',
-                visitante_pg: 'Pós-Graduandos',
-            };
-            chips.push({ tipo: 'cat', label: mapCat[estado.filtroCategoria] || estado.filtroCategoria });
-        }
-        if (estado.filtroPeriodo) {
-            const mapPer = {
-                base: 'Linha de Base (2017–2024)',
-                vigencia: 'Vigência (2025–2026)',
-            };
-            chips.push({ tipo: 'per', label: mapPer[estado.filtroPeriodo] || ('Ano ' + estado.filtroPeriodo) });
-        }
-        if (estado.filtroContinente) {
-            chips.push({ tipo: 'cont', label: 'Origem: ' + estado.filtroContinente });
-        }
-
-        if (chipsHost) {
-            chipsHost.innerHTML = chips.map(c =>
-                '<span class="cv-chip-ativo">'
-                + esc(c.label)
-                + '<button type="button" data-remover-chip="' + esc(c.tipo) + '" aria-label="Remover filtro">×</button>'
-                + '</span>'
-            ).join('');
-            chipsHost.querySelectorAll('[data-remover-chip]').forEach(b => {
-                b.addEventListener('click', () => {
-                    const t = b.getAttribute('data-remover-chip');
-                    if (t === 'ies') {
-                        estado.filtroIES = '';
-                        const s = document.getElementById('casa-filtro-ies');
-                        if (s) s.value = '';
-                    } else if (t === 'cat') {
-                        estado.filtroCategoria = '';
-                        const s = document.getElementById('casa-filtro-categoria');
-                        if (s) s.value = '';
-                    } else if (t === 'per') {
-                        estado.filtroPeriodo = '';
-                        const s = document.getElementById('casa-filtro-periodo');
-                        if (s) s.value = '';
-                    } else if (t === 'cont') {
-                        estado.filtroContinente = '';
-                    }
-                    atualizarDashboard();
-                });
-            });
-        }
-
-        if (btnLimpar) {
-            btnLimpar.style.display = chips.length ? '' : 'none';
-        }
-
-        if (pillResumo) {
-            const totalEfetivo = recorte.presencasFiltradas.reduce((acc, p) => acc + (p.qtd_representada || 1), 0);
-            const iesTxt = estado.filtroIES ? estado.filtroIES : (IES_ORDEM.length + ' IES');
-            pillResumo.textContent = iesTxt
-                + ' · ' + recorte.eventosFiltrados.length + ' Eventos'
-                + ' · ' + fmtInt(totalEfetivo) + ' Estrangeiros'
-                + ' · ' + recorte.acolhimentosFiltrados.length + ' Ações';
-        }
-    }
-
-    function renderGraficoEventosIES(recorte) {
-        const host = document.getElementById('casa-chart-eventos-ies');
-        const legHost = document.getElementById('casa-legenda-ies');
-        if (!host) return;
-
-        const metrica = estado.metricaEventos;
-        const linhas = IES_ORDEM.map(sigla => {
-            const evs = recorte.eventosFiltrados.filter(e => e.ies === sigla);
-            const pres = evs.filter(e => !e._virtual);
-            const virt = evs.filter(e => e._virtual);
-
-            let valPres = 0;
-            let valVirt = 0;
-            if (metrica === 'publico_total') {
-                valPres = pres.reduce((s, e) => s + (e.publico_estimado || 0), 0);
-                valVirt = virt.reduce((s, e) => s + (e.publico_estimado || 0), 0);
-            } else if (metrica === 'publico_int') {
-                valPres = pres.reduce((s, e) => s + (e.publico_internacional || 0), 0);
-                valVirt = virt.reduce((s, e) => s + (e.publico_internacional || 0), 0);
-            } else {
-                valPres = pres.length;
-                valVirt = virt.length;
-            }
-
-            return {
-                sigla,
-                valPres,
-                valVirt,
-                total: valPres + valVirt,
-                qtdEventos: evs.length,
-                publicoTotal: evs.reduce((s, e) => s + (e.publico_estimado || 0), 0),
-                publicoInt: evs.reduce((s, e) => s + (e.publico_internacional || 0), 0),
-            };
-        });
-
-        const maxVal = Math.max(1, ...linhas.map(l => l.total));
-        const somaPres = linhas.reduce((s, l) => s + l.valPres, 0);
-        const somaVirt = linhas.reduce((s, l) => s + l.valVirt, 0);
-        const somaTotal = somaPres + somaVirt;
-
-        const sufixoUnid = metrica === 'eventos'
-            ? 'eventos'
-            : (metrica === 'publico_int' ? 'part. int.' : 'participantes');
-
-        host.innerHTML = ''
-            + '<div class="casa-ev-legend-top">'
-              + '<span class="casa-ev-total-pill">Total Rede: <strong>' + fmtInt(somaTotal) + ' ' + esc(sufixoUnid) + '</strong></span>'
-            + '</div>'
-            + '<div class="ioc-bars-list casa-bars-list">'
-              + linhas.map(l => {
-                  let valPrincipal = l.total;
-                  let txtPrincipal = fmtInt(l.total);
-                  let txtSecundario = fmtInt(l.publicoInt) + ' int.';
-
-                  if (metrica === 'publico_total') {
-                      valPrincipal = l.publicoTotal;
-                      txtPrincipal = fmtInt(l.publicoTotal);
-                      txtSecundario = l.qtdEventos + (l.qtdEventos === 1 ? ' evento' : ' eventos');
-                  } else if (metrica === 'publico_int') {
-                      valPrincipal = l.publicoInt;
-                      txtPrincipal = fmtInt(l.publicoInt);
-                      txtSecundario = l.qtdEventos + (l.qtdEventos === 1 ? ' evento' : ' eventos');
-                  } else {
-                      valPrincipal = l.qtdEventos;
-                      txtPrincipal = fmtInt(l.qtdEventos);
-                      txtSecundario = fmtInt(l.publicoTotal) + ' part.';
-                  }
-
-                  const pct = Math.max(valPrincipal > 0 ? 5 : 0, Math.min(100, Math.round((valPrincipal / maxVal) * 100)));
-                  const isSel = estado.filtroIES === l.sigla;
-                  const isDimmed = estado.filtroIES && !isSel;
-                  const tooltipRow = `${l.sigla}: ${txtPrincipal} (${txtSecundario}) · Clique para filtrar`;
-
-                  return '<div class="ioc-bar-row casa-bar-row' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
-                      + ' data-ies-click="' + esc(l.sigla) + '"'
-                      + ' title="' + esc(tooltipRow) + '">'
-                      + '<div class="ioc-bar-label">'
-                        + '<strong class="ioc-ies-sigla">' + esc(l.sigla) + '</strong>'
-                      + '</div>'
-                      + '<div class="ioc-bar-track">'
-                        + '<div class="ioc-bar-fill casa-bar-fill" style="width:' + pct + '%;"></div>'
-                      + '</div>'
-                      + '<div class="ioc-bar-value">'
-                        + '<strong>' + txtPrincipal + '</strong>'
-                        + '<small>' + txtSecundario + '</small>'
-                      + '</div>'
-                    + '</div>';
-              }).join('')
-            + '</div>';
-
-        host.querySelectorAll('[data-ies-click]').forEach(row => {
-            row.addEventListener('click', () => {
-                const sigla = row.getAttribute('data-ies-click');
-                estado.filtroIES = (estado.filtroIES === sigla) ? '' : sigla;
-                const sel = document.getElementById('casa-filtro-ies');
-                if (sel) sel.value = estado.filtroIES;
-                atualizarDashboard();
-            });
-        });
-
-        if (legHost) {
-            legHost.innerHTML = '';
-        }
-    }
-
-    function renderGraficoPresencaIES(recorte) {
-        const host = document.getElementById('casa-chart-presenca-ies');
-        const badge = document.getElementById('casa-badge-presenca');
-        if (!host) return;
-
-        const temFiltroDinamico = Boolean(estado.filtroPeriodo || estado.filtroContinente || estado.filtroCategoria.startsWith('visitante_'));
-
-        const linhas = IES_ORDEM.map(sigla => {
-            const diag = obterDiagCasaPorIES(sigla);
-            let docentes = diag.docentes;
-            let posGrad = diag.pos_graduandos;
-            let tecnicos = diag.tecnicos;
-
-            if (temFiltroDinamico) {
-                const prs = recorte.presencasFiltradas.filter(p => p.ies === sigla);
-                docentes = prs
-                    .filter(p => p.categoria === 'docente' || p.categoria === 'pesquisador')
-                    .reduce((s, p) => s + (p.qtd_representada || 1), 0);
-                posGrad = prs
-                    .filter(p => p.categoria === 'pos_graduando')
-                    .reduce((s, p) => s + (p.qtd_representada || 1), 0);
-                tecnicos = prs
-                    .filter(p => p.categoria === 'tecnico')
-                    .reduce((s, p) => s + (p.qtd_representada || 1), 0);
-            }
-
-            const total = docentes + posGrad + tecnicos;
-            const registrosAtivos = recorte.presencasFiltradas.filter(p => p.ies === sigla).length;
-
-            return {
-                sigla,
-                docentes,
-                posGrad,
-                tecnicos,
-                total,
-                registrosAtivos,
-            };
-        });
-
-        const somaDoc = linhas.reduce((s, l) => s + l.docentes, 0);
-        const somaPG = linhas.reduce((s, l) => s + l.posGrad, 0);
-        const somaTec = linhas.reduce((s, l) => s + l.tecnicos, 0);
-        const somaGeral = somaDoc + somaPG + somaTec;
-
-        if (badge) {
-            badge.textContent = fmtInt(somaGeral) + ' estrangeiros';
-        }
-
-        const maxTotal = Math.max(1, ...linhas.map(l => l.total));
-
-        const tbodyHTML = linhas.map(l => {
-            const isSel = estado.filtroIES === l.sigla;
-            const isDimmed = estado.filtroIES && !isSel;
-            const pct = l.total > 0 ? Math.max(3, Math.round((l.total / maxTotal) * 100)) : 0;
-            const pctRede = somaGeral > 0 ? ((l.total / somaGeral) * 100).toFixed(1) : '0';
-            const tooltipRow = `${l.sigla}: ${fmtInt(l.total)} estrangeiros (${pctRede}% da Rede) · Clique para filtrar`;
-
-            return '<tr class="casa-tb-row' + (isSel ? ' is-selected' : '') + (isDimmed ? ' is-dimmed' : '') + '"'
-                + ' data-pres-ies="' + esc(l.sigla) + '"'
-                + ' title="' + esc(tooltipRow) + '">'
-                + '<td class="casa-tb-col-ies">'
-                  + '<strong class="casa-tb-ies-sigla">' + esc(l.sigla) + '</strong>'
-                + '</td>'
-                + '<td class="casa-tb-col-num">' + fmtInt(l.docentes) + '</td>'
-                + '<td class="casa-tb-col-num">' + fmtInt(l.posGrad) + '</td>'
-                + '<td class="casa-tb-col-num">' + fmtInt(l.tecnicos) + '</td>'
-                + '<td class="casa-tb-col-total">'
-                  + '<div class="casa-sparkline-cell">'
-                    + '<strong class="casa-sparkline-val">' + fmtInt(l.total) + '</strong>'
-                    + '<div class="casa-sparkline-track" title="' + pctRede + '% do total da Rede">'
-                      + '<div class="casa-sparkline-bar" style="width:' + pct + '%;"></div>'
-                    + '</div>'
-                  + '</div>'
-                + '</td>'
-              + '</tr>';
-        }).join('');
-
-        const tfootHTML = ''
-            + '<tr class="casa-tb-tfoot-row">'
-              + '<td class="casa-tb-col-ies"><strong>Total Rede</strong></td>'
-              + '<td class="casa-tb-col-num"><strong>' + fmtInt(somaDoc) + '</strong></td>'
-              + '<td class="casa-tb-col-num"><strong>' + fmtInt(somaPG) + '</strong></td>'
-              + '<td class="casa-tb-col-num"><strong>' + fmtInt(somaTec) + '</strong></td>'
-              + '<td class="casa-tb-col-total">'
-                + '<div class="casa-sparkline-cell">'
-                  + '<strong class="casa-sparkline-val">' + fmtInt(somaGeral) + '</strong>'
-                  + '<div class="casa-sparkline-track" title="100% da Rede">'
-                    + '<div class="casa-sparkline-bar casa-sparkline-bar-full" style="width:100%;"></div>'
-                  + '</div>'
-                + '</div>'
-              + '</td>'
-            + '</tr>';
-
-        host.innerHTML = ''
-            + '<div class="casa-pres-table-wrap">'
-              + '<table class="casa-pres-table">'
-                + '<thead>'
-                  + '<tr>'
-                    + '<th class="casa-tb-col-ies">IES</th>'
-                    + '<th class="casa-tb-col-num">Docentes/Pesq.</th>'
-                    + '<th class="casa-tb-col-num">Pós-Grad.</th>'
-                    + '<th class="casa-tb-col-num">Técnicos</th>'
-                    + '<th class="casa-tb-col-total">Total</th>'
-                  + '</tr>'
-                + '</thead>'
-                + '<tbody>' + tbodyHTML + '</tbody>'
-                + '<tfoot>' + tfootHTML + '</tfoot>'
-              + '</table>'
-            + '</div>';
-
-        host.querySelectorAll('[data-pres-ies]').forEach(row => {
-            row.addEventListener('click', () => {
-                const sigla = row.getAttribute('data-pres-ies');
-                estado.filtroIES = (estado.filtroIES === sigla) ? '' : sigla;
-                const sel = document.getElementById('casa-filtro-ies');
-                if (sel) sel.value = estado.filtroIES;
-                atualizarDashboard();
-            });
-        });
-    }
-
-    const SERVICOS_ACOLHIMENTO_LISTA = [
-        { sigla: 'ALJ', nome: 'Alojamento' },
-        { sigla: 'AUX', nome: 'Auxílio Permanência' },
-        { sigla: 'PSI', nome: 'Apoio Psicológico' },
-        { sigla: 'PLE', nome: 'Português p/ Estrangeiros' },
-        { sigla: 'VAM', nome: 'Vistos e Migração' },
-    ];
-
-    function renderPainelCapacidadeAcolhimento(recorte) {
-        const host = document.getElementById('casa-chart-acolhimento');
-        const badge = document.getElementById('casa-badge-acolhimento');
-        if (!host) return;
-
-        const iesVisiveis = estado.filtroIES ? [estado.filtroIES] : IES_ORDEM;
-        const totalAtendidos = recorte.acolhimentosFiltrados.reduce((s, a) => s + (a.atendidos || 0), 0);
-        const totalAcoes = recorte.acolhimentosFiltrados.length;
-
-        if (badge) {
-            badge.textContent = totalAcoes + ' programas · ' + fmtInt(totalAtendidos) + ' atendidos';
-        }
-
-        const linhasHTML = iesVisiveis.map(sigla => {
-            const diag = obterDiagCasaPorIES(sigla);
-            const inf = diag.infra || {};
-            const eixos = inf.eixos || {};
-            const acoesIES = recorte.acolhimentosFiltrados.filter(a => a.ies === sigla);
-            const atendidosIES = acoesIES.reduce((s, a) => s + (a.atendidos || 0), 0);
-            const vagasInformadas = acoesIES.reduce((s, a) => s + Number(a.vagas || a.vagas_previstas || 0), 0);
-            const vagasIES = vagasInformadas;
-            const corIES = (IES_CORES[sigla] && IES_CORES[sigla].cor) || '#16a34a';
-            const score = Object.values(eixos).filter(Boolean).length;
-            const totalEixos = inf.total_eixos || 6;
-
-            const linhasEixos = EIXOS_META.map(em => {
-                const ativo = Boolean(eixos[em.chave]);
-                const detalhe = inf[em.campoDetalhe] || em.curto;
-                return (ativo ? '✓ ' : '○ ') + em.curto + (detalhe && detalhe !== em.curto ? ': ' + detalhe : '');
-            }).join('\n');
-            const tooltipScore = `${sigla} — Capacidade de Acolhimento (${score}/${totalEixos} eixos atendidos):\n\n${linhasEixos}`;
-
-            const pillsHTML = SERVICOS_ACOLHIMENTO_LISTA.map(srv =>
-                '<span class="casa-servico-pill" title="' + esc(srv.sigla + ': ' + srv.nome) + '">' + esc(srv.sigla) + '</span>'
-            ).join('');
-
-            return '<div class="casa-acolh-card' + (estado.filtroIES === sigla ? ' is-selected' : '') + '" data-acolh-ies="' + esc(sigla) + '">'
-                + '<div class="casa-acolh-top">'
-                  + '<div class="casa-acolh-ies">'
-                    + '<strong class="casa-acolh-sigla">' + esc(sigla) + '</strong>'
-                    + '<div class="casa-acolh-pills" aria-label="Serviços oferecidos">' + pillsHTML + '</div>'
-                  + '</div>'
-                  + '<div class="casa-acolh-metrics">'
-                    + '<span class="casa-acolh-atendidos" title="Capacidade: ' + fmtInt(atendidosIES) + ' atendidos de ' + fmtInt(vagasIES) + ' vagas previstas">'
-                      + '<strong>' + fmtInt(atendidosIES) + ' / ' + fmtInt(vagasIES) + '</strong> vagas'
-                    + '</span>'
-                    + '<span class="casa-acolh-score ' + (score === totalEixos ? 'score-full' : 'score-high') + '"'
-                      + ' title="' + esc(tooltipScore) + '"'
-                      + ' aria-label="' + esc(tooltipScore) + '">'
-                      + score + '/' + totalEixos + ' eixos'
-                    + '</span>'
-                  + '</div>'
-                + '</div>'
-              + '</div>';
-        }).join('');
-
-        const legendaHTML = '<div class="casa-acolh-footer-legenda" role="note" aria-label="Legenda dos serviços de acolhimento">'
-            + '<span class="casa-acolh-leg-item"><strong>ALJ:</strong> Alojamento</span>'
-            + '<span class="casa-acolh-leg-sep">|</span>'
-            + '<span class="casa-acolh-leg-item"><strong>AUX:</strong> Auxílio Permanência</span>'
-            + '<span class="casa-acolh-leg-sep">|</span>'
-            + '<span class="casa-acolh-leg-item"><strong>PSI:</strong> Apoio Psicológico</span>'
-            + '<span class="casa-acolh-leg-sep">|</span>'
-            + '<span class="casa-acolh-leg-item"><strong>PLE:</strong> Português p/ Estrangeiros</span>'
-            + '<span class="casa-acolh-leg-sep">|</span>'
-            + '<span class="casa-acolh-leg-item"><strong>VAM:</strong> Vistos e Migração</span>'
-          + '</div>';
-
-        const totIesAc = iesVisiveis.length;
-        const iesComEstrutura = iesVisiveis.filter(sg => {
-            const ex = (obterDiagCasaPorIES(sg).infra || {}).eixos || {};
-            return Boolean(ex.unidade_ri) && Boolean(ex.ple_idiomas);
-        }).length;
-        const pctEstrutura = totIesAc > 0 ? Math.round((iesComEstrutura / totIesAc) * 100) : 0;
-
-        host.innerHTML = ''
-            + '<div class="casa-acolh-header-kpis">'
-              + '<div class="casa-acolh-kpi' + (pctEstrutura === 100 ? ' casa-acolh-kpi-full' : '') + '">'
-                + '<i class="fi fi-rr-shield-check" aria-hidden="true"></i>'
-                + '<div><strong>' + pctEstrutura + '% das IES</strong><span>Com Escritório de RI e Oferta de PLE/Idiomas</span></div>'
-              + '</div>'
-            + '</div>'
-            + '<div class="casa-acolh-list">' + linhasHTML + '</div>'
-            + legendaHTML;
-
-        host.querySelectorAll('[data-acolh-ies]').forEach(card => {
-            card.addEventListener('click', () => {
-                const sigla = card.getAttribute('data-acolh-ies');
-                estado.filtroIES = (estado.filtroIES === sigla) ? '' : sigla;
-                const sel = document.getElementById('casa-filtro-ies');
-                if (sel) sel.value = estado.filtroIES;
-                atualizarDashboard();
-            });
-        });
-    }
-
-    function renderGraficoOrigem(recorte) {
-        const host = document.getElementById('casa-chart-origem');
-        const badge = document.getElementById('casa-badge-origem');
-        if (!host) return;
-
-        const basePresencas = (estado.presencas_internacionais || []).map(normalizarPresenca).filter(pr => {
-            if (estado.filtroIES && pr.ies !== estado.filtroIES) return false;
-            if (!passaFiltroPeriodo(pr)) return false;
-            if (estado.filtroCategoria === 'visitante_docente' && pr.categoria !== 'docente' && pr.categoria !== 'pesquisador') return false;
-            if (estado.filtroCategoria === 'visitante_pg' && pr.categoria !== 'pos_graduando') return false;
-            return true;
-        });
-
-        const mapaCont = new Map();
-        const todosPaisesSet = new Set();
-
-        basePresencas.forEach(pr => {
-            const cont = pr.continente || 'América Latina e Caribe';
-            const qtd = Number(pr.qtd_representada || 1);
-            if (!mapaCont.has(cont)) {
-                mapaCont.set(cont, { continente: cont, total: 0, registros: 0, paises: new Map() });
-            }
-            const item = mapaCont.get(cont);
-            item.total += qtd;
-            item.registros += 1;
-            if (pr.pais) {
-                todosPaisesSet.add(pr.pais);
-                item.paises.set(pr.pais, (item.paises.get(pr.pais) || 0) + qtd);
-            }
-        });
-
-        const fatias = [...mapaCont.values()].sort((a, b) => b.total - a.total);
-        const somaTotal = fatias.reduce((s, f) => s + f.total, 0);
-
-        if (badge) {
-            badge.textContent = todosPaisesSet.size + ' países · ' + fatias.length + ' regiões';
-        }
-
-        if (!fatias.length || somaTotal === 0) {
-            host.innerHTML = '<div class="ioc-empty-box">Nenhum registro de presença internacional para os filtros selecionados.</div>';
-            return;
-        }
-
-        const legendaHTML = fatias.map(f => {
-            const pct = (f.total / somaTotal) * 100;
-            const metaCor = CONTINENTE_CORES[f.continente] || { cor: '#64748b', bg: '#f8fafc' };
-            const topPaises = [...f.paises.entries()]
-                .sort((a, b) => b[1] - a[1])
-                .map(([p, q]) => p + ' (' + q + ')')
-                .join(', ');
-            const ativo = estado.filtroContinente === f.continente;
-            const pctFmt = fmtDec(pct, 1);
-            const totalFmt = fmtInt(f.total);
-            const rotuloVisitantes = f.total === 1 ? 'visitante' : 'visitantes';
-
-            return '<div class="casa-origem-card casa-origem-leg-item' + (ativo ? ' is-selected active' : '') + '"'
-                + ' data-cont-leg="' + esc(f.continente) + '"'
-                + ' role="listitem"'
-                + ' tabindex="0"'
-                + ' title="' + esc(f.continente) + ': ' + totalFmt + ' ' + rotuloVisitantes + ' (' + pctFmt + '%) — Clique para filtrar">'
-                + '<div class="casa-origem-top">'
-                  + '<div class="casa-origem-info">'
-                    + '<span class="casa-origem-swatch" style="background:' + metaCor.cor + ';"></span>'
-                    + '<strong class="casa-origem-nome">' + esc(f.continente) + '</strong>'
-                  + '</div>'
-                  + '<div class="casa-origem-metrics">'
-                    + '<span class="casa-origem-pct">' + pctFmt + '%</span>'
-                    + '<span class="casa-origem-val"><strong>' + totalFmt + '</strong> <small>' + rotuloVisitantes + '</small></span>'
-                  + '</div>'
-                + '</div>'
-                + (topPaises ? '<div class="casa-origem-paises" title="Principais países: ' + esc(topPaises) + '">' + esc(topPaises) + '</div>' : '')
-                + '<div class="casa-origem-bar-track" aria-hidden="true">'
-                  + '<div class="casa-origem-bar-fill" style="width:' + Math.min(100, Math.max(1.5, pct)).toFixed(1) + '%; background:' + metaCor.cor + ';"></div>'
-                + '</div>'
-              + '</div>';
-        }).join('');
-
-        host.innerHTML = '<div class="casa-origem-list" role="list">' + legendaHTML + '</div>';
-
-        host.querySelectorAll('[data-cont-leg]').forEach(el => {
-            const handleToggle = () => {
-                const cont = el.getAttribute('data-cont-leg');
-                estado.filtroContinente = (estado.filtroContinente === cont) ? '' : cont;
-                atualizarDashboard();
-            };
-            el.addEventListener('click', handleToggle);
-            el.addEventListener('keydown', e => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    handleToggle();
-                }
-            });
-        });
-    }
-
-    function atualizarTabelasAbas(recorte) {
-        const c0 = document.getElementById('casa-tab-count-0');
-        const c1 = document.getElementById('casa-tab-count-1');
-        const c2 = document.getElementById('casa-tab-count-2');
-
-        if (c0) c0.textContent = String(recorte.eventosFiltrados.length);
-        if (c1) c1.textContent = String(recorte.presencasFiltradas.length);
-        if (c2) c2.textContent = String(recorte.acolhimentosFiltrados.length);
-
-        if (typeof estado.atualizarBlocos === 'function') {
-            estado.atualizarBlocos([
-                {
-                    docs: recorte.eventosFiltrados,
-                    totalOriginal: recorte.todosEventos.length,
-                },
-                {
-                    docs: recorte.presencasFiltradas,
-                    totalOriginal: recorte.todasPresencas.length,
-                },
-                {
-                    docs: recorte.acolhimentosFiltrados,
-                    totalOriginal: recorte.todosAcolhimentos.length,
-                },
-            ]);
-        }
-
+        renderAcolhimento(r, vazia);
+        renderAbas(r);
         ativarAba(estado.abaAtiva);
     }
 
-    function atualizarDashboard() {
-        atualizarBotaoFiltros();
-        const recorte = obterDadosFiltrados();
-        renderBarraFiltrosStatus(recorte);
-        renderGraficoEventosIES(recorte);
-        renderGraficoPresencaIES(recorte);
-        renderPainelCapacidadeAcolhimento(recorte);
-        renderGraficoOrigem(recorte);
-        atualizarTabelasAbas(recorte);
-    }
-
-    window.CGT_CASA_ABA_ATIVA = function () {
-        return (typeof estado.abaAtiva === 'number' && estado.abaAtiva >= 0) ? estado.abaAtiva : 0;
-    };
-
     window.CGT_ATUALIZAR_CASA = function (dados, opcoes) {
-        estado.curriculo_internacional = Array.isArray(dados && dados.curriculo_internacional)
-            ? dados.curriculo_internacional : [];
-        estado.presencas_internacionais = Array.isArray(dados && dados.presencas_internacionais)
-            ? dados.presencas_internacionais : [];
-        estado.diagnostico = Array.isArray(dados && dados.diagnostico)
-            ? dados.diagnostico : [];
-        estado.governanca_ies = Array.isArray(dados && dados.governanca_ies)
-            ? dados.governanca_ies : [];
-        sincronizarIesDaRede(estado.diagnostico);
-        if (opcoes && typeof opcoes.atualizarBlocos === 'function') {
-            estado.atualizarBlocos = opcoes.atualizarBlocos;
-        }
-
-        popularSelects();
-        ligarEventosUI();
-        atualizarDashboard();
+        const d = dados || {};
+        const curr = Array.isArray(d.curriculo_internacional) ? d.curriculo_internacional : [];
+        estado.eventos = curr.filter(x => dd(x).registro === 'evento');
+        estado.acolhimentos = curr.filter(x => dd(x).registro === 'acolhimento');
+        estado.presencas = Array.isArray(d.presencas_internacionais) ? d.presencas_internacionais : [];
+        estado.governancaIES = Array.isArray(d.governanca_ies) ? d.governanca_ies : [];
+        estado.diagnostico = Array.isArray(d.diagnostico) ? d.diagnostico : [];
+        if (opcoes && typeof opcoes.atualizarBlocos === 'function') estado.atualizarBlocos = opcoes.atualizarBlocos;
+        ligarEventos();
+        atualizarTudo();
+        if (!estado.regiaoPorPais) carregarRegioes().then(() => { if (estado.presencas.length) atualizarTudo(); });
     };
 })();

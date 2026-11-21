@@ -1,0 +1,40 @@
+/*
+ * casa-painel.css — Painel da Dimensão 4 (Internacionalização em casa).
+ * Complementa governanca-dashboard.css (gv-*) e curriculo-painel.css (cr-*).
+ */
+
+.cs-aviso {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--gv-surface);
+    font-size: 13.5px;
+    color: var(--gv-ink);
+}
+
+.cs-subhead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+.cs-subhead .cr-lbl { margin: 0; }
+
+.cs-linha-ev { grid-template-columns: 90px minmax(0, 1fr) 110px; }
+
+.cs-tabela-es { min-width: 0; }
+.cs-tabela-es th, .cs-tabela-es td { padding: 10px 6px; }
+.cs-tabela-es thead th { font-size: 11px; }
+.cs-tabela-es td.cs-zero { color: var(--gv-mid); }
+
+.cs-origem { margin-top: 20px; }
+
+.cs-acolh { min-width: 860px; }
+.cs-acolh thead th { width: auto; padding-left: 6px !important; padding-right: 6px !important; }
+.cs-acolh--estrutura { min-width: 0; max-width: 760px; }
+.cs-sigla { font-size: 11px; color: var(--gv-mid); }

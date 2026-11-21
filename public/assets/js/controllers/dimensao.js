@@ -3359,14 +3359,14 @@
                 cfg.excluirRegistro = (doc) => excluirConvenio(doc, b);
             }
             if (DIM.slug === 'curriculo') {
-                cfg.colapsavel = true;
-                cfg.colapsadoPadrao = true;
+                // As abas já alternam os blocos; recolher escondia a tabela.
+                cfg.colapsavel = false;
                 cfg.sempreBusca = true;
                 cfg.abrirModal = (doc, cadCfg) => abrirModalCadastroCurriculo(doc, cadCfg, b, i);
             }
             if (DIM.slug === 'casa') {
-                cfg.colapsavel = true;
-                cfg.colapsadoPadrao = true;
+                // As abas já alternam os blocos; recolher escondia a tabela.
+                cfg.colapsavel = false;
                 cfg.sempreBusca = true;
                 cfg.abrirModal = (doc, cadCfg) => abrirModalCadastroCasa(doc, cadCfg, b, i);
             }
@@ -3459,7 +3459,7 @@
 
     function aplicarEstadoVazio(semDados) {
         // Governança tem roteiro próprio de primeiros passos (governanca-dashboard.js).
-        if (DIM && DIM.slug === 'governanca') semDados = false;
+        if (DIM && (DIM.slug === 'governanca' || DIM.slug === 'curriculo' || DIM.slug === 'casa')) semDados = false;
         if (!document.getElementById('dm-sem-dados-css')) {
             const st = document.createElement('style');
             st.id = 'dm-sem-dados-css';
@@ -3535,6 +3535,9 @@
         }
         if (DIM && DIM.slug === 'governanca') {
             s.add('membros');
+        }
+        if (DIM && DIM.slug === 'curriculo') {
+            s.add('tema_ppg');
         }
         if (DIM && DIM.slug === 'mobilidade') {
             s.add('bolsas');
@@ -3628,9 +3631,14 @@
         }
 
         if (DIM.slug === 'curriculo' && typeof window.CGT_ATUALIZAR_CURRICULO === 'function') {
+            window.CGT_CURRICULO_CADASTRAR = (idx) => {
+                const i = Number(idx) || 0;
+                abrirModalCadastroCurriculo(null, null, DIM.blocos[i], i);
+            };
             window.CGT_ATUALIZAR_CURRICULO({
                 comunicacao_ppgs: estado.dados.comunicacao_ppgs || [],
                 curriculo_internacional: estado.dados.curriculo_internacional || [],
+                tema_ppg: estado.dados.tema_ppg || [],
                 diagnostico: diagnosticoDaRede(),
             }, {
                 atualizarBlocos: (porBloco) => {
@@ -3640,6 +3648,10 @@
         }
 
         if (DIM.slug === 'casa' && typeof window.CGT_ATUALIZAR_CASA === 'function') {
+            window.CGT_CASA_CADASTRAR = (idx) => {
+                const i = Number(idx) || 0;
+                abrirModalCadastroCasa(null, null, DIM.blocos[i], i);
+            };
             window.CGT_ATUALIZAR_CASA({
                 curriculo_internacional: estado.dados.curriculo_internacional || [],
                 presencas_internacionais: estado.dados.presencas_internacionais || [],

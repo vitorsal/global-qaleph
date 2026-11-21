@@ -353,7 +353,13 @@
           const j = await rAcolh.json().catch(() => []);
           const docs = Array.isArray(j) ? j : (Array.isArray(j && j.documentos) ? j.documentos.map(x => ({ id: x.id, ...(x.dados || {}) })) : []);
           docs.forEach(d => {
-            if (d) itens.push(Object.assign({}, d, { registro: 'acolhimento' }));
+            if (!d) return;
+            const extras = d.dados_extras || {};
+            itens.push(Object.assign({}, extras, d, {
+              registro: 'acolhimento',
+              ies: d.ies || d.instituicao_id || '',
+              atendidos: d.atendidos ?? d.qtd_atendidos ?? extras.atendidos ?? '',
+            }));
           });
         }
         MOTIVOS.set(colecao, null);

@@ -1,0 +1,179 @@
+/*
+ * painel-inicio.css — Página inicial da rede (/painel/).
+ * Faixas de largura total alternando branco e cinza; conteúdo em até 1040px.
+ * Usa as variáveis de style-global.css, então funciona no modo escuro.
+ */
+
+.pi-main {
+    --pi-ink: var(--color-text, #1a1a1a);
+    --pi-mid: var(--color-text-mid, #5f5f5c);
+    --pi-soft: var(--color-text-muted, #8a8a86);
+    --pi-a: var(--color-bg-card, #ffffff);
+    --pi-b: var(--color-surface, #f3f3f1);
+    --pi-trilho: var(--color-border, #dcdcdc);
+    --pi-hover: rgba(0, 0, 0, .045);
+    --pi-aviso: #b45309;
+    --pi-critico: #9f1d1d;
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    color: var(--pi-ink);
+    font-family: var(--font-main, 'Inter', sans-serif);
+}
+html.darkmode .pi-main {
+    --pi-hover: rgba(255, 255, 255, .06);
+    --pi-aviso: #fbbf24;
+    --pi-critico: #f87171;
+}
+
+/* O layout global dá 48px de respiro lateral ao <main>; aqui as faixas vão de ponta a ponta. */
+body.has-cg-sidebar > main.pi-main {
+    max-width: none;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+.pi-faixa { padding: 64px 32px; }
+.pi-faixa--a { background: var(--pi-a); }
+.pi-faixa--b { background: var(--pi-b); }
+.pi-faixa:first-child { padding-top: 72px; }
+.pi-faixa:last-child { padding-bottom: 80px; }
+.pi-miolo { max-width: 1040px; margin: 0 auto; }
+.pi-duas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 64px;
+    align-items: start;
+}
+@media (max-width: 640px) {
+    .pi-faixa { padding: 40px 16px; }
+    .pi-duas { gap: 40px; }
+}
+
+.pi-carregando { margin: 0; font-size: 14px; color: var(--pi-mid); }
+.pi-sr {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ── Identidade ─────────────────────────────────────────────────────── */
+
+.pi-id { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+.pi-id-meta { margin: 0; font-size: 13px; color: var(--pi-mid); }
+.pi-id-nome { margin: 0; font-size: 56px; line-height: 60px; font-weight: 700; letter-spacing: -.03em; color: var(--pi-ink); }
+.pi-id-resumo { margin: 0; max-width: 640px; font-size: 17px; line-height: 26px; color: var(--pi-ink); opacity: .85; }
+.pi-id-ies { margin: 0; font-size: 14px; color: var(--pi-mid); }
+
+.pi-regua { position: relative; height: 14px; }
+.pi-regua-eixo, .pi-regua-passado {
+    position: absolute; left: 0; top: 6px; height: 2px;
+}
+.pi-regua-eixo { right: 0; background: var(--pi-trilho); }
+.pi-regua-passado { background: var(--pi-ink); }
+.pi-regua-ponto {
+    position: absolute; top: 2px;
+    width: 10px; height: 10px; margin-left: -5px;
+    border-radius: 50%;
+    box-sizing: border-box;
+    background: var(--pi-a);
+    border: 1.5px solid var(--pi-soft);
+    cursor: default;
+}
+.pi-regua-ponto:focus-visible { outline: 2px solid var(--pi-ink); outline-offset: 2px; }
+.pi-regua-ponto--feito, .pi-regua-ponto--hoje { background: var(--pi-ink); border-color: var(--pi-ink); }
+.pi-regua-ponto--proximo { background: var(--pi-aviso); border-color: var(--pi-aviso); }
+.pi-regua-legenda {
+    display: flex; justify-content: space-between; gap: 12px;
+    margin-top: 10px;
+    font-size: 13px; color: var(--pi-mid);
+}
+.pi-regua-legenda strong { color: var(--pi-ink); font-weight: 600; }
+
+/* ── Comuns ─────────────────────────────────────────────────────────── */
+
+.pi-lbl {
+    margin: 0 0 20px;
+    font-size: 12px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .08em;
+    color: var(--pi-mid);
+}
+.pi-numero { display: flex; align-items: baseline; gap: 10px; margin-bottom: 16px; }
+.pi-numero--colado { margin-bottom: 6px; }
+.pi-big { font-size: 44px; line-height: 48px; font-weight: 600; letter-spacing: -.02em; }
+.pi-mid { font-size: 14px; color: var(--pi-mid); }
+.pi-vazio { margin: 0; font-size: 14px; color: var(--pi-mid); }
+.pi-mudo { color: var(--pi-soft) !important; }
+.pi-n { font-variant-numeric: tabular-nums; }
+
+.pi-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; box-sizing: border-box; }
+.pi-dot--ok { background: var(--pi-ink); }
+.pi-dot--vazio { border: 1.5px solid var(--pi-soft); }
+.pi-dot--aviso { background: var(--pi-aviso); }
+.pi-dot--critico { background: var(--pi-critico); }
+
+.pi-linha {
+    display: grid;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 10px;
+    margin: 0 -10px;
+    border-radius: 10px;
+    color: var(--pi-ink);
+    text-decoration: none;
+}
+.pi-linha:hover { background: var(--pi-hover); color: var(--pi-ink); }
+.pi-linha:focus-visible { outline: 2px solid var(--pi-ink); outline-offset: 0; }
+.pi-linha-txt { font-size: 14.5px; line-height: 21px; min-width: 0; }
+.pi-linha-txt small { display: block; font-size: 13px; color: var(--pi-mid); }
+.pi-seta { color: var(--pi-soft); font-size: 16px; }
+.pi-linha:hover .pi-seta { color: var(--pi-ink); }
+.pi-linha--pend { grid-template-columns: 8px minmax(0, 1fr) 16px; }
+.pi-linha--tema { grid-template-columns: minmax(0, 1fr) auto; }
+.pi-valor { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--pi-mid); white-space: nowrap; }
+
+.pi-link {
+    display: inline-block;
+    border: 0; background: none; padding: 0 0 1px;
+    font: 500 14px var(--font-main, 'Inter', sans-serif);
+    color: var(--pi-ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--pi-trilho);
+    cursor: pointer;
+}
+.pi-link:hover { border-bottom-color: var(--pi-ink); color: var(--pi-ink); }
+.pi-link:focus-visible { outline: 2px solid var(--pi-ink); outline-offset: 2px; }
+
+/* ── Conformidade ───────────────────────────────────────────────────── */
+
+.pi-barra { height: 4px; border-radius: 100px; background: var(--pi-trilho); overflow: hidden; margin-bottom: 20px; }
+.pi-barra > span { display: block; height: 100%; background: var(--pi-ink); }
+#pi-criterios { margin-bottom: 20px; display: flex; flex-direction: column; gap: 16px; }
+#pi-criterios[hidden] { display: none; }
+.pi-criterio-head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.pi-criterio-head small { font-weight: 400; color: var(--pi-mid); }
+.pi-criterio ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pi-criterio li { display: flex; align-items: center; gap: 10px; font-size: 13.5px; line-height: 20px; color: var(--pi-mid); }
+.pi-criterio li.ok { color: var(--pi-ink); }
+
+/* ── Dimensões ──────────────────────────────────────────────────────── */
+
+.pi-linha--dim { grid-template-columns: 8px 32px 220px minmax(0, 1fr) 16px; }
+.pi-dim-num { font-size: 13px; color: var(--pi-soft); font-variant-numeric: tabular-nums; }
+.pi-dim-nome { font-size: 15px; font-weight: 500; }
+.pi-dim-fato { font-size: 14px; color: var(--pi-ink); opacity: .85; }
+@media (max-width: 720px) {
+    .pi-linha--dim { grid-template-columns: 8px 28px minmax(0, 1fr) 16px; }
+    .pi-dim-fato { grid-column: 3; grid-row: 2; font-size: 13px; }
+}
+
+/* ── Orçamento ──────────────────────────────────────────────────────── */
+
+.pi-orc-sub { margin: 0 0 20px; }
+.pi-segmentos { display: flex; gap: 2px; height: 8px; border-radius: 100px; overflow: hidden; margin-bottom: 14px; }
+.pi-legenda { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--pi-mid); margin-bottom: 16px; }
+.pi-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.pi-legenda i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.pi-orc-anos { margin: 0 0 20px; font-size: 13px; color: var(--pi-mid); }

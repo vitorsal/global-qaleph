@@ -1,238 +1,444 @@
-
+/*
+ * curriculo-dashboard.js — Painel da Dimensão 3 (Internacionalização do currículo).
+ *
+ * Ordem da página: páginas dos PPGs em língua estrangeira (universo = PPGs da
+ * rede em tema_ppg) → disciplinas em L.E. por IES (linha de base × ano) e
+ * idiomas → capacitação linguística e diversificação curricular → registros.
+ * Com a base vazia, um roteiro de primeiros passos substitui os cards de síntese.
+ *
+ * Recebe os dados de controllers/dimensao.js via window.CGT_ATUALIZAR_CURRICULO.
+ * Usa as classes gv-* de governanca-dashboard.css e cr-* de curriculo-painel.css.
+ */
 (() => {
     'use strict';
 
-    const IES_ORDEM = [];
-
-    function sincronizarIesDaRede(diagnostico) {
-        IES_ORDEM.length = 0;
-        (diagnostico || []).forEach(item => {
-            const dd = (item && item.dados) || item || {};
-            const sigla = String(dd.sigla || (item && item.id) || dd.ies || '').trim();
-            if (sigla && !IES_ORDEM.includes(sigla)) IES_ORDEM.push(sigla);
-        });
-    }
-
-    const IES_CORES = {
-        'UFG':       '#1e293b',
-        'UNIFESP':   '#334155',
-        'UFRRJ':     '#475569',
-        'UNISC':     '#64748b',
-        'IF Goiano': '#94a3b8',
-        'URCA':      '#0f172a',
+    const ROTULO_ABA = ['Páginas dos PPGs', 'Disciplinas', 'Cursos e iniciativas'];
+    const TIPO_INICIATIVA = {
+        capacitacao_linguistica: { rotulo: 'Capacitação linguística', desc: 'Cursos de idiomas, PLE e preparatórios de proficiência' },
+        diversificacao_curricular: { rotulo: 'Diversificação curricular', desc: 'COIL e perspectivas globais nas matrizes' },
     };
-
-    const IDIOMA_CORES = {
-        'Inglês':                    '#0f172a',
-        'Espanhol':                  '#334155',
-        'Português p/ Estrangeiros': '#64748b',
-        'Português':                 '#64748b',
-        'PLE':                       '#64748b',
-        'Francês':                   '#cbd5e1',
-        'Alemão':                    '#94a3b8',
-        'Italiano':                  '#475569',
-    };
-
-    const TIPO_CURSO_LABEL = {
-        'idioma_estrangeiro':     'Idioma Estrangeiro / IsF',
-        'portugues_estrangeiros': 'Português p/ Estrangeiros (PLE)',
-        'intercultural':          'Intercultural / COIL',
-        'preparatorio':           'Preparatório PDSE / Cotutela',
-    };
+    const PPGS_LISTA_INICIAL = 6;
 
     const estado = {
-        ppgs: [],
+        paginas: [],
         disciplinas: [],
         cursos: [],
-        todosCurriculo: [],
+        ppgsRede: [],
         diagnostico: [],
         atualizarBlocos: null,
-        filtros: {
-            ies: '',
-            ppg: '',
-            idioma: '',
-        },
-        metricaOferta: 'media_disc',
-        abaAtiva: 0,
-        inicializado: false,
+        filtros: { ies: '', idioma: '', ano: '' },
         filtroAberto: false,
+        abaAtiva: 0,
+        listaPpgsAberta: false,
+        inicializado: false,
+        recorte: null,
     };
 
-    function esc(s) {
-        return String(s == null ? '' : s)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
-    }
+    // ── Utilidades ──────────────────────────────────────────────────────────
 
-    function fmtDec(n, casas = 1) {
-        const v = Number(n) || 0;
-        return v.toLocaleString('pt-BR', {
-            minimumFractionDigits: casas,
-            maximumFractionDigits: casas,
-        });
+    function esc(v) {
+        return String(v == null ? '' : v)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
-
-    function fmtInt(n) {
-        return (Number(n) || 0).toLocaleString('pt-BR');
+    function dd(item) { return (item && (item.dados || item)) || {}; }
+    function chave(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+    function semAcento(v) {
+        return String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
     }
+    function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+    function fmtDec(n) { return (Math.round(n * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 }); }
+    function fmtInt(n) { return num(n).toLocaleString('pt-BR'); }
+    function plural(n, um, varios) { return fmtInt(n) + ' ' + (n === 1 ? um : varios); }
+    function anoDe(v) { const m = String(v || '').match(/^(\d{4})/); return m ? Number(m[1]) : null; }
+    function fmtData(iso) { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
 
     function normalizarIdioma(raw) {
-        const s = String(raw || '').trim();
+        const s = semAcento(raw);
         if (!s) return '';
-        const low = s.toLowerCase();
-        if (low.includes('ingl')) return 'Inglês';
-        if (low.includes('espan')) return 'Espanhol';
-        if (low.includes('franc')) return 'Francês';
-        if (low.includes('portugu')) return 'Português p/ Estrangeiros';
-        if (low.includes('alem')) return 'Alemão';
-        if (low.includes('ital')) return 'Italiano';
-        return s;
+        if (s.includes('ingl') || s === 'en') return 'Inglês';
+        if (s.includes('espan') || s === 'es') return 'Espanhol';
+        if (s.includes('franc') || s === 'fr') return 'Francês';
+        if (s.includes('portugu') || s.includes('ple')) return 'Português (PLE)';
+        if (s.includes('alem')) return 'Alemão';
+        if (s.includes('ital')) return 'Italiano';
+        if (s.includes('libras')) return 'Libras';
+        return 'Outro';
+    }
+    function idiomasDe(doc) {
+        const bruto = Array.isArray(doc.idiomas) ? doc.idiomas
+            : (typeof doc.idiomas === 'string' ? doc.idiomas.split(/[,;/]+/) : []);
+        if (doc.idioma) bruto.push(doc.idioma);
+        return Array.from(new Set(bruto.map(normalizarIdioma).filter(Boolean)));
     }
 
-    function extrairIdiomasDoc(doc) {
-        if (!doc) return [];
+    function pill(texto, nivel) {
+        return '<span class="gv-pill"><span class="gv-dot gv-dot--' + (nivel || 'neutro') + '" aria-hidden="true"></span>' + esc(texto) + '</span>';
+    }
+    function botao(texto, acao, primario) {
+        return '<button type="button" class="gv-btn' + (primario ? ' gv-btn--primario' : '') + '" data-cr-acao="' + esc(acao) + '">' + esc(texto) + '</button>';
+    }
+    function cabecalho(id, titulo, sub, direita) {
+        return '<header class="gv-head"><div><h3 class="gv-tit" id="' + id + '">' + esc(titulo) + '</h3>'
+            + (sub ? '<p class="gv-sub">' + sub + '</p>' : '') + '</div>' + (direita || '') + '</header>';
+    }
+    function mostrar(id, html) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (html == null) { el.hidden = true; el.innerHTML = ''; return; }
+        el.hidden = false;
+        el.innerHTML = html;
+    }
+
+    // ── Recorte ─────────────────────────────────────────────────────────────
+
+    function iesDaRede() {
         const lista = [];
-        if (Array.isArray(doc.idiomas)) {
-            doc.idiomas.forEach(i => {
-                const n = normalizarIdioma(i);
-                if (n && !lista.includes(n)) lista.push(n);
-            });
-        } else if (typeof doc.idiomas === 'string' && doc.idiomas.trim()) {
-            doc.idiomas.split(/[,;/]+/).forEach(i => {
-                const n = normalizarIdioma(i);
-                if (n && !lista.includes(n)) lista.push(n);
-            });
-        }
-        if (doc.idioma) {
-            const n = normalizarIdioma(doc.idioma);
-            if (n && !lista.includes(n)) lista.push(n);
-        }
+        const vistos = new Set();
+        const add = (s) => { const t = String(s || '').trim(); const k = chave(t); if (t && !vistos.has(k)) { vistos.add(k); lista.push(t); } };
+        estado.diagnostico.forEach(item => { const d = dd(item); add(d.sigla || d.ies || item.id); });
+        estado.ppgsRede.forEach(p => add(p.ies));
         return lista;
     }
 
-    function classeBadgeIdioma(idioma) {
-        const n = normalizarIdioma(idioma).toLowerCase();
-        if (n.includes('ingl')) return 'ci-idioma-ingles';
-        if (n.includes('espan')) return 'ci-idioma-espanhol';
-        if (n.includes('franc')) return 'ci-idioma-frances';
-        if (n.includes('portugu')) return 'ci-idioma-portugues';
-        if (n.includes('alem')) return 'ci-idioma-alemao';
-        if (n.includes('ital')) return 'ci-idioma-italiano';
-        return '';
+    function statusPagina(pg) {
+        if (!pg) return 'sem';
+        const sit = semAcento(pg.situacao_pagina);
+        const temLink = !!String(pg.link || pg.url_pagina || '').trim();
+        if (temLink && (sit.startsWith('publicada') || (!sit && (pg.traducao_verificada_em || pg.data_verificacao)))) return 'verificada';
+        if (temLink || sit) return 'andamento';
+        return 'sem';
     }
 
-    function obterBaselineIes(sigla) {
-        const padrao = { media_disciplinas_4anos: 0, media_discentes_4anos: 0, periodos: '' };
-        const docDiag = (estado.diagnostico || []).find(d => (d.sigla || d.id) === sigla);
-        const cle = (docDiag && docDiag.curriculo_lingua_estrangeira) || {};
-        const mediaDisc = typeof cle.media_disciplinas_4anos === 'number'
-            ? cle.media_disciplinas_4anos
-            : padrao.media_disciplinas_4anos;
-        const mediaAlunos = typeof cle.media_discentes_4anos === 'number'
-            ? cle.media_discentes_4anos
-            : padrao.media_discentes_4anos;
+    function extrairRecorte() {
+        const f = estado.filtros;
+        const fIES = chave(f.ies);
+        const fAno = f.ano ? Number(f.ano) : null;
+        const passaIES = (s) => !fIES || chave(s) === fIES;
+
+        const todasIES = iesDaRede();
+
+        // PPGs da rede (tema_ppg pode repetir o PPG em mais de um tema).
+        const ppgs = [];
+        const vistos = new Set();
+        estado.ppgsRede.forEach(p => {
+            const k = p.codigo_ppg || chave(p.ies) + '|' + semAcento(p.nome_ppg);
+            if (!vistos.has(k)) { vistos.add(k); ppgs.push(p); }
+        });
+
+        // Liga cada PPG à página cadastrada: pelo código Sucupira; senão, por IES + nome.
+        const porCodigo = {};
+        const porNome = {};
+        estado.paginas.forEach(item => {
+            const d = dd(item);
+            if (d.codigo_sucupira) porCodigo[String(d.codigo_sucupira).trim()] = d;
+            porNome[chave(d.ies) + '|' + semAcento(d.ppg)] = d;
+        });
+        const ppgsComStatus = ppgs.map(p => {
+            const pg = porCodigo[p.codigo_ppg] || porNome[chave(p.ies) + '|' + semAcento(p.nome_ppg)];
+            return { nome: p.nome_ppg || '', ies: p.ies || '', nota: String(p.nota || ''), status: statusPagina(pg), idiomas: pg ? idiomasDe(pg) : [] };
+        }).filter(p => passaIES(p.ies) && (!f.idioma || p.status === 'sem' || p.idiomas.includes(f.idioma)));
+
+        // Páginas cadastradas que não correspondem a PPG da lista (rede sem tema_ppg, nome divergente).
+        const semVinculo = ppgs.length ? [] : estado.paginas.map(dd).filter(d => passaIES(d.ies)).map(d => ({
+            nome: d.ppg || '', ies: d.ies || '', nota: String(d.nota || ''), status: statusPagina(d), idiomas: idiomasDe(d),
+        }));
+        const universo = ppgs.length ? ppgsComStatus : semVinculo;
+
+        const disciplinasTodas = estado.disciplinas.map(item => {
+            const d = dd(item);
+            return {
+                ies: d.ies || d.instituicao_id || '', idioma: normalizarIdioma(d.idioma),
+                ano: num(d.ano_letivo) || null, matriculados: num(d.matriculados != null ? d.matriculados : d.discentes_matriculados),
+                _o: item,
+            };
+        }).filter(d => passaIES(d.ies) && (!f.idioma || d.idioma === f.idioma));
+        const anosDisc = Array.from(new Set(disciplinasTodas.map(d => d.ano).filter(Boolean))).sort((a, b) => b - a);
+        const anoRef = fAno || anosDisc[0] || new Date().getFullYear();
+        const disciplinas = disciplinasTodas.filter(d => d.ano === anoRef);
+
+        const cursos = estado.cursos.map(item => {
+            const d = dd(item);
+            return {
+                ies: d.ies || d.instituicao_id || '', tipo: d.tipo || '',
+                ano: num(d.ano) || anoDe(d.data_inicio),
+                docentes: num(d.docentes != null ? d.docentes : d.docentes_envolvidos),
+                discentes: num(d.discentes != null ? d.discentes : d.discentes_matriculados),
+                tecnicos: num(d.tecnicos != null ? d.tecnicos : d.tecnicos_envolvidos),
+                _o: item,
+            };
+        }).filter(c => passaIES(c.ies) && (!fAno || c.ano === fAno));
+
+        const baseline = {};
+        estado.diagnostico.forEach(item => {
+            const d = dd(item);
+            const cle = d.curriculo_lingua_estrangeira || {};
+            if (typeof cle.media_disciplinas_4anos === 'number') baseline[chave(d.sigla || d.ies || item.id)] = cle.media_disciplinas_4anos;
+        });
+
         return {
-            media_disciplinas_4anos: mediaDisc,
-            media_discentes_4anos: mediaAlunos,
-            periodos: (docDiag && docDiag.periodos_apurados) || padrao.periodos,
+            todasIES, iesLista: todasIES.filter(passaIES), universo, temListaPpgs: ppgs.length > 0,
+            disciplinasTodas, disciplinas, anoRef, anosDisc, cursos, baseline,
+            paginasDocs: estado.paginas.filter(item => passaIES(dd(item).ies)),
         };
     }
 
-    function docPassaFiltros(doc, opcoes = {}) {
+    function baseVazia() {
+        return !estado.paginas.length && !estado.disciplinas.length && !estado.cursos.length;
+    }
+
+    // ── Roteiro da base vazia ───────────────────────────────────────────────
+
+    function renderRoteiro(r) {
+        const nPpgs = r.universo.length;
+        const etapas = [
+            ['Páginas dos PPGs em língua estrangeira',
+                nPpgs ? 'Para cada um dos ' + nPpgs + ' PPGs da rede, informe o link da página em outro idioma.' : 'Informe o link da página em outro idioma de cada PPG da rede.',
+                'Cadastrar páginas', 0],
+            ['Disciplinas em língua estrangeira', 'Disciplinas da pós ofertadas em outro idioma, com PPG, semestre e número de matriculados.', 'Cadastrar disciplina', 1],
+            ['Capacitação linguística e diversificação curricular', 'Cursos de idiomas, PLE, COIL e outras iniciativas, com docentes, discentes e técnicos envolvidos.', 'Cadastrar iniciativa', 2],
+        ];
+        mostrar('cr-roteiro', '<div class="gv-onb">'
+            + '<h3 class="gv-onb-tit" id="cr-rot-tit">Ainda não há registros de internacionalização do currículo</h3>'
+            + '<p class="gv-onb-txt">O Anexo III avalia três coisas nesta dimensão.'
+            + (nPpgs ? ' A lista dos ' + nPpgs + ' PPGs da rede já está no sistema, então o primeiro passo é rápido.' : '') + '</p>'
+            + '<ol class="gv-etapas">' + etapas.map((e, i) => '<li class="gv-etapa">'
+                + '<span class="gv-etapa-num" aria-hidden="true">' + (i + 1) + '</span>'
+                + '<div class="gv-etapa-txt"><strong>' + esc(e[0]) + '</strong><span>' + esc(e[1]) + '</span></div>'
+                + botao(e[2], 'cad:' + e[3], i === 0) + '</li>').join('')
+            + '</ol></div>');
+    }
+
+    // ── Páginas dos PPGs ────────────────────────────────────────────────────
+
+    function linhaPpg(p) {
+        return '<li><span class="cr-nota" aria-label="Nota ' + esc(p.nota || 'não informada') + '">' + esc(p.nota || '–') + '</span>'
+            + '<span class="cr-ppg-nome">' + esc(p.nome) + '</span><span class="cr-ppg-ies">' + esc(p.ies) + '</span></li>';
+    }
+
+    function renderPaginas(r) {
+        const u = r.universo;
+        if (!u.length) {
+            mostrar('cr-paginas', cabecalho('cr-pag-tit', 'Páginas dos PPGs em língua estrangeira', 'Nenhum PPG cadastrado na Estrutura da Rede', botao('Cadastrar página', 'cad:0'))
+                + '<p class="gv-vazio">Cadastre os PPGs da rede na Estrutura da Rede para acompanhar quais já têm página em outro idioma.</p>');
+            return;
+        }
+        const ver = u.filter(p => p.status === 'verificada').length;
+        const and = u.filter(p => p.status === 'andamento').length;
+        const sem = u.length - ver - and;
+        const pct = (n) => (n / u.length * 100).toFixed(1) + '%';
+
+        const porIES = r.iesLista.map(s => {
+            const k = chave(s);
+            const da = u.filter(p => chave(p.ies) === k);
+            const v = da.filter(p => p.status === 'verificada').length;
+            return { s, v, t: da.length };
+        }).filter(x => x.t > 0).sort((a, b) => (b.v / b.t) - (a.v / a.t) || b.t - a.t);
+
+        const notaN = (p) => { const n = Number(p.nota); return Number.isFinite(n) ? n : 0; };
+        const semPagina = u.filter(p => p.status === 'sem').sort((a, b) => notaN(b) - notaN(a) || a.nome.localeCompare(b.nome, 'pt-BR'));
+        const visiveis = estado.listaPpgsAberta ? semPagina : semPagina.slice(0, PPGS_LISTA_INICIAL);
+
+        const titulo = r.temListaPpgs ? 'Páginas dos PPGs em língua estrangeira' : 'Páginas dos PPGs em língua estrangeira (cadastradas)';
+        const sub = esc(ver + ' de ' + u.length + ' PPGs com página verificada · ' + Math.round(ver / u.length * 100) + '%');
+        const html = cabecalho('cr-pag-tit', titulo, sub, botao('Cadastrar página', 'cad:0'))
+            + '<div class="cr-stack" role="img" aria-label="' + ver + ' verificadas, ' + and + ' em andamento, ' + sem + ' sem página">'
+            + '<span class="v" style="width:' + pct(ver) + '"></span><span class="p" style="width:' + pct(and) + '"></span></div>'
+            + '<div class="gv-pills">' + pill(plural(ver, 'verificada', 'verificadas'), 'ok') + pill(and + ' em andamento', 'aviso') + pill(sem + ' sem página', 'neutro') + '</div>'
+            + '<div class="cr-cols">'
+            + '<div><h4 class="cr-lbl">Por IES</h4><div class="cr-linhas">'
+            + porIES.map(x => '<div class="cr-linha"><span class="cr-ies">' + esc(x.s) + '</span>'
+                + '<div class="gv-barra" role="img" aria-label="' + esc(x.s) + ': ' + x.v + ' de ' + x.t + '"><span style="width:' + (x.v / x.t * 100) + '%"></span></div>'
+                + '<span class="cr-n">' + x.v + '/' + x.t + '</span></div>').join('')
+            + '</div></div>'
+            + '<div><h4 class="cr-lbl">Sem página, por nota CAPES</h4>'
+            + (semPagina.length
+                ? '<ul class="cr-ppg-lista">' + visiveis.map(linhaPpg).join('') + '</ul>'
+                + (semPagina.length > PPGS_LISTA_INICIAL ? '<div class="gv-mais">' + botao(estado.listaPpgsAberta ? 'Mostrar menos' : 'Ver todos (' + semPagina.length + ')', 'lista-ppgs') + '</div>' : '')
+                : '<p class="gv-vazio">Todos os PPGs têm página cadastrada.</p>')
+            + '</div></div>';
+        mostrar('cr-paginas', html);
+    }
+
+    // ── Disciplinas por IES ─────────────────────────────────────────────────
+
+    function renderDisciplinas(r) {
+        const linhas = r.iesLista.map(s => {
+            const k = chave(s);
+            const base = Object.prototype.hasOwnProperty.call(r.baseline, k) ? r.baseline[k] : null;
+            const atual = r.disciplinas.filter(d => chave(d.ies) === k).length;
+            return { s, base, atual };
+        }).sort((a, b) => b.atual - a.atual || (b.base || 0) - (a.base || 0));
+        const max = Math.max(1, ...linhas.map(l => Math.max(l.atual, l.base || 0)));
+        const temBase = linhas.some(l => l.base != null);
+        const matric = r.disciplinas.reduce((n, d) => n + d.matriculados, 0);
+
+        const legenda = '<div class="cr-legenda" aria-hidden="true">'
+            + (temBase ? '<span><i class="cr-sw cr-sw--base"></i>Linha de base</span>' : '')
+            + '<span><i class="cr-sw"></i>' + r.anoRef + '</span></div>';
+        const html = cabecalho('cr-disc-tit', 'Disciplinas em língua estrangeira',
+            esc(plural(r.disciplinas.length, 'disciplina', 'disciplinas') + ' em ' + r.anoRef + ' · ' + plural(matric, 'discente matriculado', 'discentes matriculados')), legenda)
+            + '<div class="cr-linhas">' + linhas.map(l => '<div class="cr-linha cr-linha--dupla"><span class="cr-ies">' + esc(l.s) + '</span>'
+                + '<div class="cr-dupla" role="img" aria-label="' + esc(l.s + ': ' + (l.base != null ? 'linha de base ' + fmtDec(l.base) + ' por ano, ' : '') + l.atual + ' em ' + r.anoRef) + '">'
+                + (temBase ? '<div class="gv-barra cr-fina"><span class="cr-base" style="width:' + ((l.base || 0) / max * 100) + '%"></span></div>' : '')
+                + '<div class="gv-barra cr-fina"><span style="width:' + (l.atual / max * 100) + '%"></span></div></div>'
+                + '<span class="cr-n">' + (temBase ? '<span class="cr-mudo">' + (l.base != null ? fmtDec(l.base) : '–') + ' → </span>' : '') + '<strong>' + l.atual + '</strong></span></div>').join('')
+            + '</div>'
+            + (temBase
+                ? '<p class="cr-nota-rodape">Linha de base: média anual dos 4 períodos apurados no diagnóstico.</p>'
+                : '<p class="cr-nota-rodape">Sem linha de base: o diagnóstico das IES ainda não tem a média de disciplinas em língua estrangeira.</p>');
+        mostrar('cr-disciplinas', html);
+    }
+
+    // ── Idiomas ─────────────────────────────────────────────────────────────
+
+    function renderIdiomas(r) {
+        const cont = {};
+        r.disciplinas.forEach(d => { if (d.idioma) cont[d.idioma] = (cont[d.idioma] || 0) + 1; });
+        const itens = Object.entries(cont).sort((a, b) => b[1] - a[1]);
+        const total = r.disciplinas.length;
+        const max = Math.max(1, ...itens.map(i => i[1]));
+        const pagIdiomas = {};
+        r.universo.filter(p => p.status === 'verificada').forEach(p => p.idiomas.forEach(i => { pagIdiomas[i] = (pagIdiomas[i] || 0) + 1; }));
+        const rodapePag = Object.entries(pagIdiomas).sort((a, b) => b[1] - a[1]).map(([i, n]) => n + ' em ' + i.toLowerCase()).join(', ');
+
+        const corpo = itens.length
+            ? '<div class="cr-linhas">' + itens.map(([nome, n]) => '<div class="cr-linha cr-linha--larga"><span>' + esc(nome) + '</span>'
+                + '<div class="gv-barra" role="img" aria-label="' + esc(nome) + ': ' + n + '"><span style="width:' + (n / max * 100) + '%"></span></div>'
+                + '<span class="cr-n">' + n + ' <span class="cr-mudo">· ' + Math.round(n / total * 100) + '%</span></span></div>').join('') + '</div>'
+            : '<p class="gv-vazio">Nenhuma disciplina em ' + r.anoRef + '.</p>';
+        mostrar('cr-idiomas', cabecalho('cr-id-tit', 'Idiomas de ensino', esc('Disciplinas cadastradas em ' + r.anoRef)) + corpo
+            + (rodapePag ? '<p class="cr-nota-rodape">Páginas de PPG verificadas: ' + esc(rodapePag) + '.</p>' : ''));
+    }
+
+    // ── Capacitação e diversificação ────────────────────────────────────────
+
+    function renderCapacitacao(r) {
+        if (!r.cursos.length) {
+            mostrar('cr-capacitacao', cabecalho('cr-cap-tit', 'Capacitação linguística e diversificação curricular', 'Nenhuma iniciativa registrada', botao('Cadastrar iniciativa', 'cad:2'))
+                + '<p class="gv-vazio">Registre cursos de idiomas, PLE, COIL e outras iniciativas formativas.</p>');
+            return;
+        }
+        const grupos = {};
+        r.cursos.forEach(c => {
+            const k = TIPO_INICIATIVA[c.tipo] ? c.tipo : 'outros';
+            const g = grupos[k] || (grupos[k] = { n: 0, docentes: 0, discentes: 0, tecnicos: 0 });
+            g.n += 1; g.docentes += c.docentes; g.discentes += c.discentes; g.tecnicos += c.tecnicos;
+        });
+        const ordem = Object.keys(TIPO_INICIATIVA).concat(['outros']).filter(k => grupos[k]);
+        const tot = ordem.reduce((t, k) => ({ n: t.n + grupos[k].n, docentes: t.docentes + grupos[k].docentes, discentes: t.discentes + grupos[k].discentes, tecnicos: t.tecnicos + grupos[k].tecnicos }), { n: 0, docentes: 0, discentes: 0, tecnicos: 0 });
+        const nIES = new Set(r.cursos.map(c => chave(c.ies)).filter(Boolean)).size;
+        const celulas = (g) => '<td>' + fmtInt(g.n) + '</td><td>' + fmtInt(g.docentes) + '</td><td>' + fmtInt(g.discentes) + '</td><td>' + fmtInt(g.tecnicos) + '</td>';
+        const html = cabecalho('cr-cap-tit', 'Capacitação linguística e diversificação curricular',
+            esc(plural(tot.n, 'iniciativa', 'iniciativas') + (estado.filtros.ano ? ' em ' + estado.filtros.ano : '') + ' em ' + plural(nIES, 'IES', 'IES')), botao('Ver iniciativas', 'aba:2'))
+            + '<div class="gv-tabela-scroll"><table class="cr-tabela"><thead><tr>'
+            + '<th scope="col" class="l">Tipo</th><th scope="col">Iniciativas</th><th scope="col">Docentes</th><th scope="col">Discentes</th><th scope="col">Técnicos</th>'
+            + '</tr></thead><tbody>'
+            + ordem.map(k => {
+                const info = TIPO_INICIATIVA[k] || { rotulo: 'Outros tipos', desc: 'Registros com tipo antigo ou não informado' };
+                return '<tr><th scope="row" class="l">' + esc(info.rotulo) + '<span>' + esc(info.desc) + '</span></th>' + celulas(grupos[k]) + '</tr>';
+            }).join('')
+            + (ordem.length > 1 ? '<tr class="cr-total"><th scope="row" class="l">Total</th>' + celulas(tot) + '</tr>' : '')
+            + '</tbody></table></div>';
+        mostrar('cr-capacitacao', html);
+    }
+
+    // ── Registros (abas) ────────────────────────────────────────────────────
+
+    function renderAbas(r) {
+        const nav = document.getElementById('ioc-tabs-nav');
+        const docs = [
+            r.paginasDocs,
+            r.disciplinasTodas.filter(d => !estado.filtros.ano || d.ano === Number(estado.filtros.ano)).map(d => d._o),
+            r.cursos.map(c => c._o),
+        ];
+        if (nav) {
+            nav.innerHTML = ROTULO_ABA.map((rot, i) => {
+                const ativo = i === estado.abaAtiva;
+                return '<button type="button" class="ioc-tab-btn' + (ativo ? ' active' : '') + '" role="tab" data-tab="' + i + '" id="ioc-tab-btn-' + i + '"'
+                    + ' aria-selected="' + ativo + '" tabindex="' + (ativo ? 0 : -1) + '" aria-controls="bloco-' + i + '">'
+                    + esc(rot) + ' <span class="ioc-tab-count">' + docs[i].length + '</span></button>';
+            }).join('');
+        }
+        if (typeof estado.atualizarBlocos === 'function') {
+            estado.atualizarBlocos([
+                { docs: docs[0], totalOriginal: estado.paginas.length },
+                { docs: docs[1], totalOriginal: estado.disciplinas.length },
+                { docs: docs[2], totalOriginal: estado.cursos.length },
+            ]);
+        }
+    }
+
+    function ativarAba(idx, focar) {
+        estado.abaAtiva = Number(idx) || 0;
+        document.querySelectorAll('#ioc-tabs-nav .ioc-tab-btn').forEach(btn => {
+            const ativo = Number(btn.getAttribute('data-tab')) === estado.abaAtiva;
+            btn.classList.toggle('active', ativo);
+            btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
+            btn.tabIndex = ativo ? 0 : -1;
+            if (ativo && focar) btn.focus();
+        });
+        document.querySelectorAll('#dm-blocos > .dm-bloco').forEach((sec, i) => {
+            sec.classList.toggle('ioc-bloco-ativo', i === estado.abaAtiva);
+            sec.setAttribute('role', 'tabpanel');
+            sec.setAttribute('aria-labelledby', 'ioc-tab-btn-' + i);
+        });
+    }
+
+    function abrirAba(idx) {
+        ativarAba(idx);
+        const sec = document.getElementById('ioc-secao-tabelas');
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function cadastrar(idx) {
+        abrirAba(idx);
+        if (typeof window.CGT_CURRICULO_CADASTRAR === 'function') window.CGT_CURRICULO_CADASTRAR(Number(idx));
+    }
+
+    // ── Filtros ─────────────────────────────────────────────────────────────
+
+    function popularFiltros(r) {
         const f = estado.filtros;
-        const iesDoc = String(doc.ies || doc.instituicao_id || '').trim();
-        const ppgDoc = String(doc.ppg || '').trim();
-        const idiomasDoc = extrairIdiomasDoc(doc);
-
-        if (!opcoes.ignorarIes && f.ies && iesDoc !== f.ies) return false;
-        if (!opcoes.ignorarPpg && f.ppg && ppgDoc.toLowerCase() !== f.ppg.toLowerCase()) return false;
-        if (!opcoes.ignorarIdioma && f.idioma && !idiomasDoc.includes(f.idioma)) return false;
-        return true;
-    }
-
-    function popularFiltrosSelects() {
-        const selIes = document.getElementById('ioc-filtro-ies');
-        const selPpg = document.getElementById('ioc-filtro-ppg');
-        const selIdioma = document.getElementById('ioc-filtro-idioma');
-
+        const selIes = document.getElementById('cr-filtro-ies');
         if (selIes) {
-            const valorAtual = estado.filtros.ies;
-            selIes.innerHTML = '<option value="">Todas as IES</option>'
-                + IES_ORDEM.map(sigla => {
-                    const qtdPpgs = estado.ppgs.filter(p => p.ies === sigla).length;
-                    return '<option value="' + esc(sigla) + '"' + (sigla === valorAtual ? ' selected' : '') + '>'
-                        + esc(sigla) + ' (' + qtdPpgs + ' PPGs)</option>';
-                }).join('');
+            selIes.innerHTML = '<option value="">Todas as IES (' + r.todasIES.length + ')</option>'
+                + r.todasIES.map(s => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('');
+            selIes.value = f.ies;
         }
-
-        if (selPpg) {
-            const iesFiltro = estado.filtros.ies;
-            const ppgsBase = iesFiltro
-                ? estado.ppgs.filter(p => p.ies === iesFiltro)
-                : estado.ppgs;
-
-            const mapaPpg = new Map();
-            ppgsBase.forEach(p => {
-                const nome = String(p.ppg || '').trim();
-                if (!nome) return;
-                if (!mapaPpg.has(nome)) {
-                    mapaPpg.set(nome, { nome, ies: p.ies, nota: p.nota });
-                }
-            });
-
-            if (estado.filtros.ppg && !Array.from(mapaPpg.keys()).some(k => k.toLowerCase() === estado.filtros.ppg.toLowerCase())) {
-                estado.filtros.ppg = '';
-            }
-
-            const listaOrdenada = Array.from(mapaPpg.values()).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-            selPpg.innerHTML = '<option value="">Todos os PPGs</option>'
-                + listaOrdenada.map(item => {
-                    const sel = item.nome.toLowerCase() === estado.filtros.ppg.toLowerCase() ? ' selected' : '';
-                    const sufixoIes = !iesFiltro && item.ies ? ' · ' + item.ies : '';
-                    return '<option value="' + esc(item.nome) + '"' + sel + '>'
-                        + esc(item.nome + sufixoIes) + '</option>';
-                }).join('');
+        const selId = document.getElementById('cr-filtro-idioma');
+        if (selId) {
+            const idiomas = new Set();
+            estado.disciplinas.forEach(d => { const i = normalizarIdioma(dd(d).idioma); if (i) idiomas.add(i); });
+            estado.paginas.forEach(p => idiomasDe(dd(p)).forEach(i => idiomas.add(i)));
+            selId.innerHTML = '<option value="">Todos os idiomas</option>'
+                + Array.from(idiomas).sort().map(i => '<option value="' + esc(i) + '">' + esc(i) + '</option>').join('');
+            selId.value = f.idioma;
         }
-
-        if (selIdioma) {
-            const idiomasSet = new Set(['Inglês', 'Espanhol', 'Francês', 'Português p/ Estrangeiros']);
-            estado.ppgs.forEach(d => extrairIdiomasDoc(d).forEach(i => idiomasSet.add(i)));
-            estado.disciplinas.forEach(d => extrairIdiomasDoc(d).forEach(i => idiomasSet.add(i)));
-            estado.cursos.forEach(d => extrairIdiomasDoc(d).forEach(i => idiomasSet.add(i)));
-
-            const listaIdiomas = Array.from(idiomasSet);
-            const valorAtual = estado.filtros.idioma;
-            selIdioma.innerHTML = '<option value="">Todos os idiomas</option>'
-                + listaIdiomas.map(id => (
-                    '<option value="' + esc(id) + '"' + (id === valorAtual ? ' selected' : '') + '>' + esc(id) + '</option>'
-                )).join('');
+        const selAno = document.getElementById('cr-filtro-ano');
+        if (selAno) {
+            const anos = new Set();
+            estado.disciplinas.forEach(d => { const a = num(dd(d).ano_letivo); if (a) anos.add(a); });
+            estado.cursos.forEach(c => { const d = dd(c); const a = num(d.ano) || anoDe(d.data_inicio); if (a) anos.add(a); });
+            selAno.innerHTML = '<option value="">Ano mais recente</option>'
+                + Array.from(anos).sort((a, b) => b - a).map(a => '<option value="' + a + '">' + a + '</option>').join('');
+            selAno.value = f.ano;
         }
     }
 
-    function contarFiltrosAtivos() {
-        return [estado.filtros.ies, estado.filtros.ppg, estado.filtros.idioma]
-            .filter(Boolean).length;
-    }
+    function contarFiltros() { return Object.values(estado.filtros).filter(Boolean).length; }
 
     function atualizarBotaoFiltros() {
-        const btn = document.getElementById('ioc-filtros-toggle');
-        const painel = document.getElementById('ioc-filtros-bar');
-        const count = contarFiltrosAtivos();
+        const btn = document.getElementById('cr-filtros-toggle');
+        const painel = document.getElementById('cr-filtros-bar');
+        const n = contarFiltros();
         if (btn) {
             const badge = btn.querySelector('.cg-filtros-badge');
             if (badge) {
-                if (count > 0) {
-                    badge.textContent = count;
-                    badge.removeAttribute('hidden');
-                    badge.setAttribute('aria-label', count + (count === 1 ? ' filtro ativo' : ' filtros ativos'));
-                } else {
-                    badge.textContent = '';
-                    badge.setAttribute('hidden', '');
-                }
+                if (n) { badge.textContent = n; badge.removeAttribute('hidden'); badge.setAttribute('aria-label', n + (n === 1 ? ' filtro ativo' : ' filtros ativos')); }
+                else { badge.textContent = ''; badge.setAttribute('hidden', ''); }
             }
-            btn.classList.toggle('cg-toggle-ativo', count > 0);
+            btn.classList.toggle('cg-toggle-ativo', n > 0);
             btn.setAttribute('aria-expanded', estado.filtroAberto ? 'true' : 'false');
         }
         if (painel) {
@@ -241,650 +447,112 @@
         }
     }
 
-    function injetarBotaoToggle() {
-        if (document.getElementById('ioc-filtros-toggle')) return;
-        const topbarAcoes = document.querySelector('.cgt-topbar-acoes');
-        if (!topbarAcoes) return;
+    function injetarBotaoFiltros() {
+        if (document.getElementById('cr-filtros-toggle')) return;
+        const acoes = document.querySelector('.cgt-topbar-acoes');
+        if (!acoes) return;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.id = 'ioc-filtros-toggle';
+        btn.id = 'cr-filtros-toggle';
         btn.className = 'cg-filtros-toggle-btn';
-        btn.setAttribute('aria-controls', 'ioc-filtros-bar');
+        btn.setAttribute('aria-controls', 'cr-filtros-bar');
         btn.setAttribute('aria-expanded', 'false');
-        btn.setAttribute('title', 'Mostrar ou ocultar filtros');
-        btn.innerHTML =
-            '<svg class="cg-filtros-toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor"'
-            + ' stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
-            + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/>'
-            + '</svg>'
-            + '<span>Filtros</span>'
-            + '<span class="cg-filtros-badge" hidden role="status" aria-atomic="true"></span>';
-        btn.addEventListener('click', () => {
-            estado.filtroAberto = !estado.filtroAberto;
-            atualizarBotaoFiltros();
-        });
-        topbarAcoes.prepend(btn);
+        btn.innerHTML = '<svg class="cg-filtros-toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
+            + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/></svg>'
+            + '<span>Filtros</span><span class="cg-filtros-badge" hidden role="status" aria-atomic="true"></span>';
+        btn.addEventListener('click', () => { estado.filtroAberto = !estado.filtroAberto; atualizarBotaoFiltros(); });
+        acoes.prepend(btn);
     }
 
-    function renderChipsFiltros() {
-        const hostChips = document.getElementById('ioc-chips-ativos');
-        const btnLimpar = document.getElementById('ioc-btn-limpar');
-        const pillResumo = document.getElementById('ioc-resumo-filtro');
-        if (!hostChips) return;
-
+    function renderChips() {
+        const host = document.getElementById('cr-chips-ativos');
+        const limpar = document.getElementById('cr-btn-limpar');
+        const f = estado.filtros;
         const chips = [];
-        if (estado.filtros.ies) {
-            chips.push({ chave: 'ies', label: 'IES: ' + estado.filtros.ies });
+        if (f.ies) chips.push(['ies', 'IES: ' + f.ies]);
+        if (f.idioma) chips.push(['idioma', 'Idioma: ' + f.idioma]);
+        if (f.ano) chips.push(['ano', 'Ano: ' + f.ano]);
+        if (host) {
+            host.innerHTML = chips.map(([t, rot]) => '<span class="cv-chip">' + esc(rot)
+                + '<button type="button" class="cv-chip-x" data-cr-acao="limpar:' + t + '" aria-label="Remover filtro ' + esc(rot) + '">&times;</button></span>').join('');
         }
-        if (estado.filtros.ppg) {
-            chips.push({ chave: 'ppg', label: 'PPG: ' + estado.filtros.ppg });
-        }
-        if (estado.filtros.idioma) {
-            chips.push({ chave: 'idioma', label: 'Idioma: ' + estado.filtros.idioma });
-        }
+        if (limpar) limpar.style.display = chips.length ? '' : 'none';
+    }
 
-        hostChips.innerHTML = chips.map(c => (
-            '<span class="cv-chip-filtro">'
-            + esc(c.label)
-            + '<button type="button" data-remover-filtro="' + esc(c.chave) + '" aria-label="Remover filtro ' + esc(c.label) + '">&times;</button>'
-            + '</span>'
-        )).join('');
+    // ── Eventos e orquestração ──────────────────────────────────────────────
 
-        hostChips.querySelectorAll('[data-remover-filtro]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const k = btn.getAttribute('data-remover-filtro');
-                if (k && Object.prototype.hasOwnProperty.call(estado.filtros, k)) {
-                    estado.filtros[k] = '';
-                    popularFiltrosSelects();
-                    atualizarTudo();
-                }
+    function aoClicar(ev) {
+        const alvo = ev.target.closest('[data-cr-acao]');
+        if (!alvo) return;
+        const [tipo, arg] = alvo.getAttribute('data-cr-acao').split(':');
+        if (tipo === 'cad') cadastrar(arg);
+        else if (tipo === 'aba') abrirAba(arg);
+        else if (tipo === 'lista-ppgs') { estado.listaPpgsAberta = !estado.listaPpgsAberta; renderPaginas(estado.recorte); }
+        else if (tipo === 'limpar') { estado.filtros[arg] = ''; atualizarTudo(); }
+    }
+
+    function ligarEventos() {
+        if (estado.inicializado) return;
+        estado.inicializado = true;
+        injetarBotaoFiltros();
+        const main = document.getElementById('conteudo');
+        if (main) main.addEventListener('click', aoClicar);
+        [['cr-filtro-ies', 'ies'], ['cr-filtro-idioma', 'idioma'], ['cr-filtro-ano', 'ano']].forEach(([id, campo]) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('change', () => { estado.filtros[campo] = el.value; atualizarTudo(); });
+        });
+        const limpar = document.getElementById('cr-btn-limpar');
+        if (limpar) limpar.addEventListener('click', () => { estado.filtros = { ies: '', idioma: '', ano: '' }; atualizarTudo(); });
+        const nav = document.getElementById('ioc-tabs-nav');
+        if (nav) {
+            nav.addEventListener('click', (ev) => { const b = ev.target.closest('.ioc-tab-btn'); if (b) ativarAba(b.getAttribute('data-tab')); });
+            nav.addEventListener('keydown', (ev) => {
+                const n = ROTULO_ABA.length;
+                let alvo = null;
+                if (ev.key === 'ArrowRight') alvo = (estado.abaAtiva + 1) % n;
+                else if (ev.key === 'ArrowLeft') alvo = (estado.abaAtiva - 1 + n) % n;
+                else if (ev.key === 'Home') alvo = 0;
+                else if (ev.key === 'End') alvo = n - 1;
+                if (alvo != null) { ev.preventDefault(); ativarAba(alvo, true); }
             });
-        });
-
-        if (btnLimpar) {
-            btnLimpar.style.display = chips.length ? 'inline-flex' : 'none';
         }
-
-        if (pillResumo) {
-            const ppgsFiltrados = estado.ppgs.filter(d => docPassaFiltros(d)).length;
-            const discFiltradas = estado.disciplinas.filter(d => docPassaFiltros(d)).length;
-            const cursosFiltrados = estado.cursos.filter(d => docPassaFiltros(d)).length;
-            pillResumo.textContent = ppgsFiltrados + ' PPGs · ' + discFiltradas + ' disciplinas · ' + cursosFiltrados + ' cursos';
-        }
-    }
-
-    function renderOfertaPorIes() {
-        const host = document.getElementById('ioc-chart-oferta-ies');
-        const hostLegenda = document.getElementById('ioc-legenda-ies');
-        if (!host) return;
-
-        const iesVisiveis = estado.filtros.ies ? [estado.filtros.ies] : IES_ORDEM;
-        const temFiltroCatalogo = !!(estado.filtros.ppg || estado.filtros.idioma);
-
-        const linhasIes = IES_ORDEM.map(sigla => {
-            const base = obterBaselineIes(sigla);
-            const discCat = estado.disciplinas.filter(d => d.ies === sigla && docPassaFiltros(d, { ignorarIes: true }));
-            const alunosCat = discCat.reduce((acc, d) => acc + (Number(d.discentes_matriculados) || 0), 0);
-            return {
-                sigla,
-                cor: IES_CORES[sigla] || '#1B6B3A',
-                mediaDisc: base.media_disciplinas_4anos,
-                mediaAlunos: base.media_discentes_4anos,
-                qtdCatalogo: discCat.length,
-                alunosCatalogo: alunosCat,
-            };
-        });
-
-        const somaMediaDisc = linhasIes
-            .filter(r => iesVisiveis.includes(r.sigla))
-            .reduce((a, r) => a + r.mediaDisc, 0);
-        const somaMediaAlunos = linhasIes
-            .filter(r => iesVisiveis.includes(r.sigla))
-            .reduce((a, r) => a + r.mediaAlunos, 0);
-        const discFiltradas = estado.disciplinas.filter(d => docPassaFiltros(d));
-        const somaAlunosCat = discFiltradas.reduce((a, d) => a + (Number(d.discentes_matriculados) || 0), 0);
-
-        const metrica = temFiltroCatalogo && estado.metricaOferta === 'media_disc'
-            ? estado.metricaOferta
-            : estado.metricaOferta;
-
-        const linhasOrdenadas = linhasIes.slice().sort((a, b) => {
-            if (metrica === 'media_disc_alunos') return b.mediaAlunos - a.mediaAlunos;
-            if (metrica === 'ofertas_catalogo') return b.qtdCatalogo - a.qtdCatalogo || b.alunosCatalogo - a.alunosCatalogo;
-            return b.mediaDisc - a.mediaDisc;
-        });
-
-        const maxVal = Math.max(
-            1,
-            ...linhasOrdenadas.map(r => {
-                if (metrica === 'media_disc_alunos') return r.mediaAlunos;
-                if (metrica === 'ofertas_catalogo') return r.qtdCatalogo;
-                return r.mediaDisc;
-            })
-        );
-
-        const barrasHtml = linhasOrdenadas.map(r => {
-            let valPrincipal = r.mediaDisc;
-            let txtPrincipal = fmtDec(r.mediaDisc, 1) + ' disc./ano';
-            let txtDetalheTooltip = fmtDec(r.mediaAlunos, 1) + ' discentes/ano';
-
-            if (metrica === 'media_disc_alunos') {
-                valPrincipal = r.mediaAlunos;
-                txtPrincipal = fmtDec(r.mediaAlunos, 1) + ' alunos/ano';
-                txtDetalheTooltip = fmtDec(r.mediaDisc, 1) + ' disc./ano';
-            } else if (metrica === 'ofertas_catalogo') {
-                valPrincipal = r.qtdCatalogo;
-                txtPrincipal = r.qtdCatalogo + (r.qtdCatalogo === 1 ? ' disciplina' : ' disciplinas');
-                txtDetalheTooltip = r.alunosCatalogo + ' discentes matric.';
-            }
-
-            const pct = Math.max(valPrincipal > 0 ? 6 : 2, Math.round((valPrincipal / maxVal) * 100));
-            const isAtiva = estado.filtros.ies === r.sigla;
-            const opacidade = estado.filtros.ies && !isAtiva ? '0.42' : '1';
-            const tooltipRow = `${r.sigla}: ${txtPrincipal} (${txtDetalheTooltip}) · Clique para filtrar`;
-
-            return '<div class="ioc-bar-row' + (isAtiva ? ' is-active' : '') + '" data-ies-bar="' + esc(r.sigla) + '" style="opacity:' + opacidade + ';" title="' + esc(tooltipRow) + '">'
-                + '<div class="ioc-bar-ies">'
-                  + '<span>' + esc(r.sigla) + '</span>'
-                + '</div>'
-                + '<div class="ioc-bar-track">'
-                  + '<div class="ioc-bar-fill" style="width:' + pct + '%;"></div>'
-                + '</div>'
-                + '<div class="ioc-bar-metrics">'
-                  + '<strong>' + txtPrincipal + '</strong>'
-                + '</div>'
-                + '</div>';
-        }).join('');
-
-        host.innerHTML = '<div class="ioc-bars-list">' + barrasHtml + '</div>';
-
-        host.querySelectorAll('[data-ies-bar]').forEach(row => {
-            row.addEventListener('click', () => {
-                const sigla = row.getAttribute('data-ies-bar');
-                estado.filtros.ies = estado.filtros.ies === sigla ? '' : sigla;
-                popularFiltrosSelects();
-                atualizarTudo();
-            });
-        });
-
-        if (hostLegenda) {
-            hostLegenda.innerHTML = '';
-        }
-    }
-
-    function renderDistribuicaoIdiomas() {
-        const host = document.getElementById('ioc-chart-idiomas');
-        const badge = document.getElementById('ioc-badge-idiomas');
-        if (!host) return;
-
-        const discRecorte = estado.disciplinas.filter(d => docPassaFiltros(d, { ignorarIdioma: true }));
-        const cursosRecorte = estado.cursos.filter(d => docPassaFiltros(d, { ignorarIdioma: true }));
-        const ppgsRecorte = estado.ppgs.filter(d => docPassaFiltros(d, { ignorarIdioma: true }));
-
-        const mapa = new Map();
-        function acumular(idioma, tipo, discentes) {
-            if (!idioma) return;
-            if (!mapa.has(idioma)) {
-                mapa.set(idioma, {
-                    idioma,
-                    cor: IDIOMA_CORES[idioma] || '#64748B',
-                    disciplinas: 0,
-                    cursos: 0,
-                    ppgs: 0,
-                    discentes: 0,
-                });
-            }
-            const item = mapa.get(idioma);
-            if (tipo === 'disciplina') item.disciplinas += 1;
-            if (tipo === 'curso') item.cursos += 1;
-            if (tipo === 'ppg') item.ppgs += 1;
-            item.discentes += (Number(discentes) || 0);
-        }
-
-        discRecorte.forEach(d => {
-            extrairIdiomasDoc(d).forEach(id => acumular(id, 'disciplina', d.discentes_matriculados));
-        });
-        cursosRecorte.forEach(c => {
-            extrairIdiomasDoc(c).forEach(id => acumular(id, 'curso', c.discentes_matriculados || c.inscritos));
-        });
-        ppgsRecorte.forEach(p => {
-            extrairIdiomasDoc(p).forEach(id => acumular(id, 'ppg', 0));
-        });
-
-        const itens = Array.from(mapa.values())
-            .map(it => {
-
-                const ofertasEnsino = it.disciplinas + it.cursos;
-                return Object.assign(it, {
-                    ofertasEnsino,
-                    pesoGrafico: ofertasEnsino > 0 ? ofertasEnsino : it.ppgs,
-                });
-            })
-            .filter(it => it.pesoGrafico > 0)
-            .sort((a, b) => b.pesoGrafico - a.pesoGrafico || b.discentes - a.discentes);
-
-        const somaOfertasEnsino = itens.reduce((acc, it) => acc + it.ofertasEnsino, 0);
-        const usandoPpgsFallback = somaOfertasEnsino === 0;
-        const somaTotal = itens.reduce((acc, it) => acc + (usandoPpgsFallback ? it.ppgs : it.ofertasEnsino), 0);
-
-        if (badge) {
-            badge.textContent = itens.length + (itens.length === 1 ? ' idioma ofertado' : ' idiomas ofertados');
-        }
-
-        const kpiDisc = document.getElementById('ioc-kpi-media-disciplinas');
-        if (kpiDisc) {
-            const iesVis = estado.filtros.ies ? [estado.filtros.ies] : IES_ORDEM;
-            const somaBaseDisc = iesVis.reduce((acc, sigla) => acc + obterBaselineIes(sigla).media_disciplinas_4anos, 0);
-            const fallbackDisc = discRecorte.length > 0 ? (discRecorte.length / 4) : 0;
-            const mediaExibir = somaBaseDisc > 0 ? somaBaseDisc : fallbackDisc;
-            kpiDisc.textContent = 'Média: ' + fmtDec(mediaExibir, 1) + ' disc./ano';
-
-            const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE);
-            if (redeId) {
-                const token = localStorage.getItem('cgt_token');
-                const qs = estado.filtros.ies ? '?ies=' + encodeURIComponent(estado.filtros.ies) : '';
-                fetch('/api/curriculo/' + encodeURIComponent(redeId) + '/disciplinas/media-matriculados' + qs, {
-                    headers: token ? { Authorization: 'Bearer ' + token } : {},
-                    credentials: 'include',
-                })
-                    .then(r => (r.ok ? r.json() : null))
-                    .then(res => {
-                        if (res && typeof res.media_disciplinas_por_periodo === 'number') {
-                            kpiDisc.textContent = 'Média: ' + fmtDec(res.media_disciplinas_por_periodo, 1) + ' disc./período';
-                        }
-                    })
-                    .catch(() => {});
-            }
-        }
-
-        if (!itens.length || somaTotal === 0) {
-            host.innerHTML = '<div class="ci-vazio">Nenhuma oferta encontrada para os filtros selecionados.</div>';
-            return;
-        }
-
-        const raio = 68;
-        const circ = 2 * Math.PI * raio;
-        let offsetAcumulado = 0;
-
-        const fatiasSvg = itens.map(it => {
-            const val = usandoPpgsFallback ? it.ppgs : it.ofertasEnsino;
-            const fracao = val / somaTotal;
-            const comp = fracao * circ;
-            const dashArray = `${Math.max(0, comp - 2)} ${circ}`;
-            const dashOffset = -offsetAcumulado;
-            offsetAcumulado += comp;
-
-            const isAtivo = estado.filtros.idioma === it.idioma;
-            const opacidade = estado.filtros.idioma && !isAtivo ? '0.35' : '1';
-            const pct = Math.round(fracao * 100);
-
-            const detPartes = [];
-            if (it.disciplinas > 0) detPartes.push(it.disciplinas + (it.disciplinas === 1 ? ' disciplina' : ' disciplinas'));
-            if (it.cursos > 0) detPartes.push(it.cursos + (it.cursos === 1 ? ' curso' : ' cursos'));
-            if (it.ppgs > 0) detPartes.push(it.ppgs + (it.ppgs === 1 ? ' PPG' : ' PPGs'));
-            if (it.discentes > 0) detPartes.push(fmtInt(it.discentes) + ' discentes');
-            const detTexto = detPartes.length ? detPartes.join(' · ') : (val + ' ofertas');
-            const sliceTooltip = `${it.idioma} (${pct}%): ${detTexto}`;
-
-            return `<circle class="ioc-donut-slice" cx="100" cy="100" r="${raio}" fill="none"`
-                + ` stroke="${it.cor}" stroke-width="${isAtivo ? 28 : 24}"`
-                + ` stroke-dasharray="${dashArray}" stroke-dashoffset="${dashOffset}"`
-                + ` style="opacity:${opacidade};" data-idioma-slice="${esc(it.idioma)}">`
-                + `<title>${esc(sliceTooltip)}</title>`
-                + `</circle>`;
-        }).join('');
-
-        const itemDestaque = estado.filtros.idioma
-            ? (itens.find(i => i.idioma === estado.filtros.idioma) || itens[0])
-            : null;
-
-        const centroValor = itemDestaque
-            ? Math.round(((usandoPpgsFallback ? itemDestaque.ppgs : itemDestaque.ofertasEnsino) / somaTotal) * 100) + '%'
-            : somaTotal;
-        const centroLabel = itemDestaque
-            ? itemDestaque.idioma
-            : (usandoPpgsFallback ? 'Páginas PPG' : 'Ofertas Ensino');
-
-        const legendaHtml = itens.map(it => {
-            const val = usandoPpgsFallback ? it.ppgs : it.ofertasEnsino;
-            const pct = Math.round((val / somaTotal) * 100);
-            const isAtivo = estado.filtros.idioma === it.idioma;
-
-            const detPartes = [];
-            if (it.disciplinas > 0) detPartes.push(it.disciplinas + (it.disciplinas === 1 ? ' disciplina' : ' disciplinas'));
-            if (it.cursos > 0) detPartes.push(it.cursos + (it.cursos === 1 ? ' curso' : ' cursos'));
-            if (it.ppgs > 0) detPartes.push(it.ppgs + (it.ppgs === 1 ? ' PPG' : ' PPGs'));
-            if (it.discentes > 0) detPartes.push(fmtInt(it.discentes) + ' discentes');
-            const detTexto = detPartes.length ? detPartes.join(' · ') : (val + ' ofertas');
-            const tooltip = `${it.idioma}: ${detTexto} (${pct}%) · Clique para filtrar`;
-
-            return '<button type="button" class="ioc-idioma-item ioc-idioma-pill' + (isAtivo ? ' is-active' : '') + '"'
-                + ' data-idioma-item="' + esc(it.idioma) + '"'
-                + ' title="' + esc(tooltip) + '"'
-                + ' aria-label="' + esc(tooltip) + '">'
-                + '<span class="ioc-idioma-swatch" style="background:' + it.cor + ';"></span>'
-                + '<span class="ioc-idioma-name">' + esc(it.idioma) + '</span>'
-                + '<span class="ioc-idioma-sep" aria-hidden="true">|</span>'
-                + '<span class="ioc-idioma-pct">' + pct + '%</span>'
-                + '</button>';
-        }).join('');
-
-        host.innerHTML = ''
-            + '<div class="ioc-donut-layout">'
-              + '<div class="ioc-donut-svg-wrap">'
-                + '<svg viewBox="0 0 200 200" role="img" aria-label="Gráfico de rosca de distribuição de idiomas">'
-                  + '<circle cx="100" cy="100" r="' + raio + '" fill="none" stroke="var(--color-border-light,#e2e8f0)" stroke-width="24"></circle>'
-                  + '<g transform="rotate(-90 100 100)">' + fatiasSvg + '</g>'
-                  + '<text x="100" y="93" text-anchor="middle" dominant-baseline="central" style="font-size:24px;font-weight:800;fill:var(--color-text,#0f172a);">' + esc(String(centroValor)) + '</text>'
-                  + '<text x="100" y="115" text-anchor="middle" dominant-baseline="central" style="font-size:10.5px;font-weight:600;fill:var(--color-text-muted,#64748b);">' + esc(centroLabel.slice(0, 18)) + '</text>'
-                + '</svg>'
-              + '</div>'
-              + '<div class="ioc-idioma-list">' + legendaHtml + '</div>'
-            + '</div>';
-
-        host.querySelectorAll('[data-idioma-slice], [data-idioma-item]').forEach(el => {
-            el.addEventListener('click', () => {
-                const id = el.getAttribute('data-idioma-slice') || el.getAttribute('data-idioma-item');
-                estado.filtros.idioma = estado.filtros.idioma === id ? '' : id;
-                popularFiltrosSelects();
-                atualizarTudo();
-            });
-        });
-    }
-
-    function renderPainelCapacitacao() {
-        const host = document.getElementById('ioc-chart-capacitacao');
-        const badge = document.getElementById('ioc-badge-capacitacao');
-        if (!host) return;
-
-        const cursosFiltrados = estado.cursos.filter(d => docPassaFiltros(d));
-        const discFiltradas = estado.disciplinas.filter(d => docPassaFiltros(d));
-
-        const totalIniciativas = cursosFiltrados.length;
-        const discentesCursos = cursosFiltrados.reduce((a, c) => a + (Number(c.discentes_matriculados || c.inscritos) || 0), 0);
-        const docentesCursos = cursosFiltrados.reduce((a, c) => a + (Number(c.docentes_envolvidos) || 0), 0);
-        const tecnicosCursos = cursosFiltrados.reduce((a, c) => a + (Number(c.tecnicos_envolvidos) || 0), 0);
-
-        const discentesDisc = discFiltradas.reduce((a, d) => a + (Number(d.discentes_matriculados) || 0), 0);
-        const docentesDisc = discFiltradas.reduce((a, d) => a + (Number(d.docentes_envolvidos) || 0), 0);
-
-        if (badge) {
-            badge.textContent = totalIniciativas + (totalIniciativas === 1 ? ' iniciativa ativa' : ' iniciativas ativas');
-        }
-
-        const porTipo = {};
-        cursosFiltrados.forEach(c => {
-            const t = c.tipo || 'idioma_estrangeiro';
-            if (!porTipo[t]) porTipo[t] = { qtd: 0, discentes: 0 };
-            porTipo[t].qtd += 1;
-            porTipo[t].discentes += (Number(c.discentes_matriculados || c.inscritos) || 0);
-        });
-
-        const modCardsHtml = Object.keys(TIPO_CURSO_LABEL).map(tipoKey => {
-            const info = porTipo[tipoKey] || { qtd: 0, discentes: 0 };
-            if (!info.qtd) return '';
-            return '<div class="ioc-cap-mod-card">'
-                + '<div class="ioc-cap-mod-head">'
-                  + '<span class="ioc-cap-mod-title">' + esc(TIPO_CURSO_LABEL[tipoKey]) + '</span>'
-                  + '<strong class="ioc-cap-mod-qtd">' + info.qtd + '</strong>'
-                + '</div>'
-                + '<div class="ioc-cap-mod-sub">' + fmtInt(info.discentes) + ' discentes matriculados</div>'
-                + '</div>';
-        }).filter(Boolean).join('');
-
-        host.innerHTML = ''
-            + '<div class="ioc-cap-kpis">'
-              + '<div class="ioc-cap-kpi-box">'
-                + '<div class="lbl">Iniciativas Ativas</div>'
-                + '<div class="val">' + fmtInt(totalIniciativas) + '</div>'
-                + '<div class="sub">Cursos, PLE, IsF e COIL</div>'
-              + '</div>'
-              + '<div class="ioc-cap-kpi-box">'
-                + '<div class="lbl">Discentes Envolvidos</div>'
-                + '<div class="val">' + fmtInt(discentesCursos) + '</div>'
-                + '<div class="sub">+' + fmtInt(discentesDisc) + ' em disc. L.E.</div>'
-              + '</div>'
-              + '<div class="ioc-cap-kpi-box">'
-                + '<div class="lbl">Docentes Envolvidos</div>'
-                + '<div class="val">' + fmtInt(docentesCursos) + '</div>'
-                + '<div class="sub">+' + fmtInt(docentesDisc) + ' ministrando em L.E.</div>'
-              + '</div>'
-              + '<div class="ioc-cap-kpi-box">'
-                + '<div class="lbl">Técnicos (SRI/IsF)</div>'
-                + '<div class="val">' + fmtInt(tecnicosCursos) + '</div>'
-                + '<div class="sub">Suporte administrativo e RI</div>'
-              + '</div>'
-            + '</div>'
-            + (modCardsHtml ? '<div class="ioc-cap-mod-grid">' + modCardsHtml + '</div>' : '');
-    }
-
-    function renderCoberturaPpgs() {
-        const host = document.getElementById('ioc-chart-cobertura-ppgs');
-        const badge = document.getElementById('ioc-badge-cobertura-ppgs');
-        if (!host) return;
-
-        const universoPpgs = estado.ppgs.filter(d => docPassaFiltros(d, { ignorarIdioma: true }));
-        const ppgsVerificados = estado.ppgs.filter(d => {
-            if (!docPassaFiltros(d)) return false;
-            const idiomas = extrairIdiomasDoc(d);
-            return Boolean(d.link) && idiomas.length > 0;
-        });
-
-        const totalUniverso = universoPpgs.length || 1;
-        const qtdVerificados = ppgsVerificados.length;
-        const pct = Math.round((qtdVerificados / totalUniverso) * 100);
-
-        if (badge) {
-            badge.textContent = qtdVerificados + ' de ' + universoPpgs.length + ' PPGs (' + pct + '%)';
-        }
-
-        const contIdiomaPpg = { 'Inglês': 0, 'Espanhol': 0, 'Francês': 0 };
-        universoPpgs.forEach(p => {
-            extrairIdiomasDoc(p).forEach(id => {
-                contIdiomaPpg[id] = (contIdiomaPpg[id] || 0) + 1;
-            });
-        });
-
-        const pillsIdiomasHtml = Object.entries(contIdiomaPpg)
-            .filter(([, qtd]) => qtd > 0)
-            .map(([id, qtd]) => {
-                const pctId = Math.round((qtd / totalUniverso) * 100);
-                return '<span class="ci-idioma-badge ioc-cob-pill" title="' + esc(id) + ': ' + qtd + ' de ' + totalUniverso + ' PPGs (' + pctId + '%)">'
-                    + esc(id) + ': <strong>' + qtd + '</strong>'
-                    + '</span>';
-            }).join('');
-
-        const cardsIesHtml = IES_ORDEM.map(sigla => {
-            const todosIes = estado.ppgs.filter(p => p.ies === sigla);
-            const filtradosIes = ppgsVerificados.filter(p => p.ies === sigla);
-            const totIes = todosIes.length || 1;
-            const qtdIes = estado.filtros.ies && estado.filtros.ies !== sigla
-                ? todosIes.filter(p => !estado.filtros.idioma || extrairIdiomasDoc(p).includes(estado.filtros.idioma)).length
-                : filtradosIes.length;
-            const pctIes = Math.round((qtdIes / totIes) * 100);
-            const ativo = estado.filtros.ies === sigla;
-
-            return '<div class="ioc-cob-ies-card' + (ativo ? ' is-active' : '') + '" data-cob-ies="' + esc(sigla) + '" title="Clique para filtrar os PPGs da ' + esc(sigla) + '">'
-                + '<div class="ioc-cob-ies-top">'
-                  + '<strong>' + esc(sigla) + '</strong>'
-                  + '<span>' + qtdIes + '/' + todosIes.length + ' PPGs (' + pctIes + '%)</span>'
-                + '</div>'
-                + '<div class="ioc-cob-bar-bg">'
-                  + '<div class="ioc-cob-bar-fill" style="width:' + pctIes + '%;"></div>'
-                + '</div>'
-                + '</div>';
-        }).join('');
-
-        host.innerHTML = ''
-            + '<div class="ioc-cob-hero">'
-              + '<span class="ioc-cob-hero-title">' + qtdVerificados + ' de ' + universoPpgs.length + ' PPGs com cobertura L.E.</span>'
-              + '<div class="ioc-cob-lang-pills">' + pillsIdiomasHtml + '</div>'
-            + '</div>'
-            + '<div class="ioc-cob-ies-grid">' + cardsIesHtml + '</div>';
-
-        host.querySelectorAll('[data-cob-ies]').forEach(card => {
-            card.addEventListener('click', () => {
-                const sigla = card.getAttribute('data-cob-ies');
-                estado.filtros.ies = estado.filtros.ies === sigla ? '' : sigla;
-                popularFiltrosSelects();
-                atualizarTudo();
-            });
-        });
-    }
-
-    function aplicarAbaAtivaDom() {
-        const idx = estado.abaAtiva;
-        const botoes = document.querySelectorAll('#ioc-tabs-nav .ioc-tab-btn');
-        botoes.forEach(btn => {
-            const tabIdx = Number(btn.getAttribute('data-tab'));
-            const ativo = tabIdx === idx;
-            btn.classList.toggle('active', ativo);
-            btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
-        });
-
-        const blocos = document.querySelectorAll('#dm-blocos .dm-bloco');
-        blocos.forEach((bloco, i) => {
-            bloco.classList.toggle('ioc-bloco-ativo', i === idx);
-        });
-    }
-
-    function renderTabelasUnificadas() {
-        const ppgsFiltrados = estado.ppgs.filter(d => docPassaFiltros(d));
-        const discFiltradas = estado.disciplinas.filter(d => docPassaFiltros(d));
-        const cursosFiltrados = estado.cursos.filter(d => docPassaFiltros(d));
-
-        const c0 = document.getElementById('ioc-tab-count-0');
-        const c1 = document.getElementById('ioc-tab-count-1');
-        const c2 = document.getElementById('ioc-tab-count-2');
-        if (c0) c0.textContent = String(ppgsFiltrados.length);
-        if (c1) c1.textContent = String(discFiltradas.length);
-        if (c2) c2.textContent = String(cursosFiltrados.length);
-
-        if (typeof estado.atualizarBlocos === 'function') {
-            estado.atualizarBlocos([
-                { docs: ppgsFiltrados, totalOriginal: estado.ppgs.length },
-                { docs: discFiltradas, totalOriginal: estado.disciplinas.length },
-                { docs: cursosFiltrados, totalOriginal: estado.cursos.length },
-            ]);
-        }
-
-        aplicarAbaAtivaDom();
     }
 
     function atualizarTudo() {
+        const r = extrairRecorte();
+        estado.recorte = r;
+        popularFiltros(r);
+        renderChips();
         atualizarBotaoFiltros();
-        renderChipsFiltros();
-        renderOfertaPorIes();
-        renderDistribuicaoIdiomas();
-        renderPainelCapacitacao();
-        renderCoberturaPpgs();
-        renderTabelasUnificadas();
+        renderPaginas(r);
+        if (baseVazia()) {
+            renderRoteiro(r);
+            ['cr-disciplinas', 'cr-idiomas', 'cr-capacitacao'].forEach(id => mostrar(id, null));
+        } else {
+            mostrar('cr-roteiro', null);
+            renderDisciplinas(r);
+            renderIdiomas(r);
+            renderCapacitacao(r);
+        }
+        renderAbas(r);
+        ativarAba(estado.abaAtiva);
     }
 
-    function vincularEventosDom() {
-        if (estado.inicializado) return;
-        estado.inicializado = true;
-
-        injetarBotaoToggle();
-
-        const selIes = document.getElementById('ioc-filtro-ies');
-        const selPpg = document.getElementById('ioc-filtro-ppg');
-        const selIdioma = document.getElementById('ioc-filtro-idioma');
-        const btnLimpar = document.getElementById('ioc-btn-limpar');
-
-        if (selIes) {
-            selIes.addEventListener('change', () => {
-                estado.filtros.ies = selIes.value || '';
-                popularFiltrosSelects();
-                atualizarTudo();
-            });
-        }
-        if (selPpg) {
-            selPpg.addEventListener('change', () => {
-                estado.filtros.ppg = selPpg.value || '';
-                atualizarTudo();
-            });
-        }
-        if (selIdioma) {
-            selIdioma.addEventListener('change', () => {
-                estado.filtros.idioma = selIdioma.value || '';
-                atualizarTudo();
-            });
-        }
-        if (btnLimpar) {
-            btnLimpar.addEventListener('click', () => {
-                estado.filtros.ies = '';
-                estado.filtros.ppg = '';
-                estado.filtros.idioma = '';
-                popularFiltrosSelects();
-                atualizarTudo();
-            });
-        }
-
-        const switchBtns = document.querySelectorAll('#ioc-oferta-metrica-toggle .ioc-switch-btn');
-        switchBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                switchBtns.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                estado.metricaOferta = btn.getAttribute('data-metrica') || 'media_disc';
-                renderOfertaPorIes();
-            });
-        });
-
-        const tabBtns = document.querySelectorAll('#ioc-tabs-nav .ioc-tab-btn');
-        tabBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const novoIdx = Number(btn.getAttribute('data-tab')) || 0;
-                const eraMesmo = estado.abaAtiva === novoIdx;
-                estado.abaAtiva = novoIdx;
-                aplicarAbaAtivaDom();
-                if (eraMesmo) {
-                    const bloco = document.getElementById('bloco-' + novoIdx);
-                    if (bloco && bloco.classList.contains('tb-bloco-colapsado')) {
-                        const tit = bloco.querySelector('[data-tb-colapsar]');
-                        if (tit) tit.click();
-                    }
-                }
-            });
-        });
-
-        const titWrap = document.querySelector('.ioc-tabs-title-wrap');
-        if (titWrap) {
-            titWrap.style.cursor = 'pointer';
-            titWrap.setAttribute('title', 'Clique para recolher ou expandir a tabela ativa');
-            titWrap.addEventListener('click', () => {
-                const blocoAtivo = document.querySelector('#dm-blocos .dm-bloco.ioc-bloco-ativo');
-                if (blocoAtivo) {
-                    const titColapso = blocoAtivo.querySelector('[data-tb-colapsar]');
-                    if (titColapso) titColapso.click();
-                }
-            });
-        }
-    }
-
-    window.CGT_CURRICULO_ABA_ATIVA = function () {
-        return typeof estado.abaAtiva === 'number' ? estado.abaAtiva : 0;
-    };
+    window.CGT_CURRICULO_ABA_ATIVA = function () { return estado.abaAtiva; };
 
     window.CGT_ATUALIZAR_CURRICULO = function (dados, opcoes) {
         const d = dados || {};
-        estado.ppgs = Array.isArray(d.comunicacao_ppgs) ? d.comunicacao_ppgs : [];
-        estado.todosCurriculo = Array.isArray(d.curriculo_internacional) ? d.curriculo_internacional : [];
-        estado.diagnostico = Array.isArray(d.diagnostico) ? d.diagnostico : [];
-        sincronizarIesDaRede(estado.diagnostico);
-        estado.atualizarBlocos = opcoes && typeof opcoes.atualizarBlocos === 'function'
-            ? opcoes.atualizarBlocos
-            : null;
-
         const tipoReg = typeof window.CGT_TIPO_REGISTRO === 'function'
             ? window.CGT_TIPO_REGISTRO
             : (x => String((x && x.registro) || '').toLowerCase());
-
-        estado.disciplinas = estado.todosCurriculo.filter(x => tipoReg(x) === 'disciplina');
-        estado.cursos = estado.todosCurriculo.filter(x => tipoReg(x) === 'curso');
-
-        vincularEventosDom();
-        popularFiltrosSelects();
+        const curr = Array.isArray(d.curriculo_internacional) ? d.curriculo_internacional : [];
+        estado.paginas = Array.isArray(d.comunicacao_ppgs) ? d.comunicacao_ppgs : [];
+        estado.disciplinas = curr.filter(x => tipoReg(x) === 'disciplina');
+        estado.cursos = curr.filter(x => tipoReg(x) === 'curso');
+        estado.ppgsRede = (Array.isArray(d.tema_ppg) ? d.tema_ppg : []).map(dd);
+        estado.diagnostico = Array.isArray(d.diagnostico) ? d.diagnostico : [];
+        if (opcoes && typeof opcoes.atualizarBlocos === 'function') estado.atualizarBlocos = opcoes.atualizarBlocos;
+        ligarEventos();
         atualizarTudo();
     };
 })();

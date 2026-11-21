@@ -20,6 +20,7 @@ from app.models import (
     ProjetoCooperacaoAcademica,
 )
 from app.schemas.casa import (
+    CAMPOS_EXTRAS_ACOLHIMENTO,
     AcolhimentoIahCreate,
     AcolhimentoIahUpdate,
     ContagemEstrangeirosResponse,
@@ -57,6 +58,7 @@ def formatar_evento_response(evento: EventoIaH) -> EventoIaHResponse:
         tema_id=evento.tema_id,
         ano=evento.ano if evento.ano is not None else ano,
         arquivo_id=evento.arquivo_id,
+        is_seminario_anual_rede=bool(getattr(evento, "is_seminario_anual_rede", False)),
         is_periodo_historico=2017 <= ano <= 2024,
         is_vigencia_edital=ano >= 2026,
         criado_em=evento.criado_em,
@@ -123,6 +125,7 @@ def criar_evento(db: Session, rede_id: str, dados: EventoIaHCreate) -> EventoIaH
         tema_id=dados.tema_id,
         ano=dados.ano if dados.ano is not None else dados.data_realizacao.year,
         arquivo_id=dados.arquivo_id,
+        is_seminario_anual_rede=bool(dados.is_seminario_anual_rede),
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
@@ -681,9 +684,7 @@ def listar_acolhimento(
     return query.order_by(AcolhimentoIah.criado_em.desc()).all()
 
 
-def obter_acolhimento(
-    db: Session, rede_id: str, acolhimento_id: UUID
-) -> AcolhimentoIah:
+def obter_acolhimento(db: Session, rede_id: str, acolhimento_id: UUID) -> AcolhimentoIah:
     """Obtém uma ação de acolhimento pelo ID."""
     reg = (
         db.query(AcolhimentoIah)
@@ -701,11 +702,13 @@ def obter_acolhimento(
     return reg
 
 
-def criar_acolhimento(
-    db: Session, rede_id: str, dados: AcolhimentoIahCreate
-) -> AcolhimentoIah:
+def criar_acolhimento(db: Session, rede_id: str, dados: AcolhimentoIahCreate) -> AcolhimentoIah:
     """Cria nova ação de acolhimento na tabela acolhimento_iah."""
     payload = dados.model_dump()
+    extras = {k: payload.pop(k) for k in CAMPOS_EXTRAS_ACOLHIMENTO if k in payload}
+    extras = {k: v for k, v in extras.items() if v not in (None, "", [])}
+    if extras:
+        payload["dados_extras"] = extras
     if not payload.get("instituicao_id") and payload.get("ies"):
         payload["instituicao_id"] = payload["ies"]
     if not payload.get("ies") and payload.get("instituicao_id"):
@@ -724,7 +727,13 @@ def atualizar_acolhimento(
 ) -> AcolhimentoIah:
     """Atualiza parcialmente uma ação de acolhimento."""
     reg = obter_acolhimento(db, rede_id, acolhimento_id)
-    for k, v in dados.model_dump(exclude_unset=True).items():
+    mudancas = dados.model_dump(exclude_unset=True)
+    extras = dict(reg.dados_extras or {})
+    for k in CAMPOS_EXTRAS_ACOLHIMENTO:
+        if k in mudancas:
+            extras[k] = mudancas.pop(k)
+    reg.dados_extras = {k: v for k, v in extras.items() if v not in (None, "", [])} or None
+    for k, v in mudancas.items():
         setattr(reg, k, v)
     reg.atualizado_em = datetime.now(UTC)
     db.commit()
@@ -732,9 +741,7 @@ def atualizar_acolhimento(
     return reg
 
 
-def remover_acolhimento(
-    db: Session, rede_id: str, acolhimento_id: UUID
-) -> None:
+def remover_acolhimento(db: Session, rede_id: str, acolhimento_id: UUID) -> None:
     """Remove uma ação de acolhimento."""
     reg = obter_acolhimento(db, rede_id, acolhimento_id)
     db.delete(reg)
