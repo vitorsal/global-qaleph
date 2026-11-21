@@ -503,7 +503,9 @@
               const v = typeof o === 'string' ? o : o.valor;
               const bruto = typeof o === 'string' ? o : (o.label !== undefined ? o.label : o.valor);
               const t = formatarLabelOpcao(bruto, v);
-              return '<option value="' + esc(v) + '">' + esc(t) + '</option>';
+              const des = (typeof o === 'object' && o.desabilitado)
+                ? ' disabled data-motivo="' + esc(o.motivo || '') + '"' : '';
+              return '<option value="' + esc(v) + '"' + des + '>' + esc(t) + '</option>';
             }).join('')
           + '</select>';
         break;
@@ -710,7 +712,254 @@
     }
     return secaoHTML + '<label class="' + largura + '" data-campo="' + esc(c.nome) + '">'
       + '<span class="fc-rot">' + esc(c.label) + sufixoRot + '</span>'
-      + controle + '</label>';
+      + controle
+      + (c.ajuda ? '<small class="fc-ajuda">' + esc(c.ajuda) + '</small>' : '')
+      + '</label>';
+  }
+
+
+  // ── Modal pequeno (padrão nov/2026) ──────────────────────────────────────
+  // Dentro de um <dialog> que não seja tela cheia/A4: listas de 2 a 4 opções
+  // viram controle segmentado; listas longas (12+) viram busca com sugestões.
+  // O <select> original continua no formulário (valor, validação, eventos).
+  function emModalPequeno(el) {
+    const d = el.closest('dialog');
+    return !!d && !d.classList.contains('gov-modal-tela-cheia') && !el.closest('.a4-page');
+  }
+
+  function normBusca(s) {
+    return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  }
+
+  function rotuloDoCampo(sel) {
+    const lbl = sel.closest('label');
+    const r = lbl && lbl.querySelector('.fc-rot');
+    return r ? r.textContent.replace(/[*?]/g, '').trim() : (sel.name || '');
+  }
+
+  function segmentado(sel) {
+    sel._fcEnriquecido = 'seg';
+    sel.classList.add('fc-nativo-oculto');
+    sel.tabIndex = -1;
+    const wrap = document.createElement('div');
+    wrap.className = 'fc-seg';
+    wrap.setAttribute('role', 'radiogroup');
+    wrap.setAttribute('aria-label', rotuloDoCampo(sel));
+    sel.insertAdjacentElement('afterend', wrap);
+    const montar = () => {
+      const ops = Array.from(sel.options).filter(o => o.value !== '');
+      wrap.innerHTML = ops.map(o => '<button type="button" role="radio" data-v="' + esc(o.value) + '"'
+        + (o.disabled ? ' disabled title="' + esc(o.dataset.motivo || 'Indisponível') + '"' : '')
+        + '>' + esc(o.textContent) + '</button>').join('');
+      sincronizar();
+    };
+    const sincronizar = () => {
+      wrap.querySelectorAll('button').forEach(b => {
+        const on = b.dataset.v === sel.value;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+        b.tabIndex = on || (!sel.value && b === wrap.querySelector('button:not([disabled])')) ? 0 : -1;
+      });
+    };
+    // Só uma opção disponível num campo obrigatório: já vem marcada.
+    const autoUnica = () => {
+      const livres = Array.from(sel.options).filter(o => o.value !== '' && !o.disabled);
+      if (!sel.value && sel.required && livres.length === 1) {
+        sel.value = livres[0].value;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    };
+    wrap.addEventListener('click', ev => {
+      const b = ev.target.closest('button[data-v]');
+      if (!b || b.disabled) return;
+      ev.preventDefault();
+      sel.value = b.dataset.v;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    wrap.addEventListener('keydown', ev => {
+      if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+      const bs = Array.from(wrap.querySelectorAll('button:not([disabled])'));
+      if (!bs.length) return;
+      ev.preventDefault();
+      const i = Math.max(0, bs.indexOf(document.activeElement));
+      const prox = bs[(i + (ev.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length];
+      prox.focus(); prox.click();
+    });
+    sel.addEventListener('change', sincronizar);
+    sel.addEventListener('invalid', () => { const b = wrap.querySelector('button:not([disabled])'); if (b) b.focus(); });
+    if (sel.form) sel.form.addEventListener('reset', () => setTimeout(sincronizar, 0));
+    new MutationObserver(() => { montar(); autoUnica(); }).observe(sel, { childList: true });
+    montar();
+    autoUnica();
+  }
+
+  function buscaComSugestoes(sel) {
+    sel._fcEnriquecido = 'busca';
+    sel.classList.add('fc-nativo-oculto');
+    sel.tabIndex = -1;
+    const id = 'fc-lb-' + (sel.name || 'x') + '-' + Math.random().toString(36).slice(2, 6);
+    const box = document.createElement('div');
+    box.className = 'fc-busca';
+    box.innerHTML = '<input type="text" class="fc-busca-inp" role="combobox" aria-autocomplete="list" aria-expanded="false"'
+      + ' aria-controls="' + id + '" autocomplete="off" spellcheck="false" placeholder="Buscar por sigla ou nome…"'
+      + ' aria-label="' + esc(rotuloDoCampo(sel)) + '">'
+      + '<button type="button" class="fc-busca-limpar" aria-label="Limpar escolha" hidden>×</button>'
+      + '<ul class="fc-busca-lista" role="listbox" id="' + id + '" hidden></ul>';
+    sel.insertAdjacentElement('afterend', box);
+    const inp = box.querySelector('input');
+    const lista = box.querySelector('ul');
+    const limpar = box.querySelector('.fc-busca-limpar');
+    let ativo = -1;
+    let itens = [];
+
+    const textoDe = (o) => o ? o.textContent.trim() : '';
+    const mostrarEscolha = () => {
+      const o = sel.selectedOptions[0];
+      const tem = !!(o && o.value);
+      inp.value = tem ? textoDe(o) : (inp.dataset.digitando ? inp.value : '');
+      limpar.hidden = !tem;
+      box.classList.toggle('tem-valor', tem);
+    };
+    const fechar = () => { lista.hidden = true; inp.setAttribute('aria-expanded', 'false'); ativo = -1; inp.removeAttribute('aria-activedescendant'); };
+    const marcarAtivo = (i) => {
+      ativo = i;
+      lista.querySelectorAll('li').forEach((li, k) => li.classList.toggle('on', k === i));
+      const li = lista.children[i];
+      if (li) { inp.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
+    };
+    const abrir = () => {
+      const q = normBusca(inp.value.trim());
+      const ops = Array.from(sel.options).filter(o => o.value !== '');
+      itens = ops.filter(o => !q || normBusca(o.value + ' ' + o.textContent).includes(q))
+        .sort((a, b) => (a.disabled - b.disabled)
+          || ((normBusca(b.value).startsWith(q) ? 1 : 0) - (normBusca(a.value).startsWith(q) ? 1 : 0)))
+        .slice(0, 8);
+      if (!itens.length) {
+        lista.innerHTML = '<li class="fc-busca-vazio" role="presentation">Nada encontrado para “' + esc(inp.value.trim()) + '”.</li>';
+      } else {
+        lista.innerHTML = itens.map((o, k) => {
+          const partes = textoDe(o).split(' — ');
+          const sigla = partes.length > 1 ? partes[0] : o.value;
+          const resto = o.disabled ? (o.dataset.motivo || 'indisponível') : (partes.length > 1 ? partes.slice(1).join(' — ') : textoDe(o));
+          return '<li role="option" id="' + id + '-' + k + '" data-v="' + esc(o.value) + '"'
+            + (o.disabled ? ' aria-disabled="true" class="is-des"' : '') + '>'
+            + '<strong>' + esc(sigla) + '</strong><span>' + esc(resto) + '</span></li>';
+        }).join('');
+      }
+      lista.hidden = false;
+      inp.setAttribute('aria-expanded', 'true');
+      const primeiro = itens.findIndex(o => !o.disabled);
+      marcarAtivo(primeiro);
+    };
+    const escolher = (v) => {
+      const o = Array.from(sel.options).find(x => x.value === v);
+      if (!o || o.disabled) return;
+      sel.value = v;
+      delete inp.dataset.digitando;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      mostrarEscolha();
+      fechar();
+    };
+    inp.addEventListener('input', () => {
+      inp.dataset.digitando = '1';
+      if (sel.value) { sel.value = ''; sel.dispatchEvent(new Event('change', { bubbles: true })); limpar.hidden = true; box.classList.remove('tem-valor'); }
+      abrir();
+    });
+    // A lista só abre quando a pessoa clica no campo ou digita (não ao receber foco).
+    inp.addEventListener('click', () => { if (lista.hidden && !sel.value) abrir(); });
+    inp.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        if (lista.hidden) { abrir(); return; }
+        const passo = ev.key === 'ArrowDown' ? 1 : -1;
+        let i = ativo;
+        for (let n = 0; n < itens.length; n++) {
+          i = (i + passo + itens.length) % itens.length;
+          if (!itens[i].disabled) { marcarAtivo(i); break; }
+        }
+      } else if (ev.key === 'Enter') {
+        if (!lista.hidden && ativo >= 0 && itens[ativo]) { ev.preventDefault(); escolher(itens[ativo].value); }
+      } else if (ev.key === 'Escape') {
+        if (!lista.hidden) { ev.preventDefault(); ev.stopPropagation(); fechar(); }
+      }
+    });
+    lista.addEventListener('mousedown', ev => {
+      const li = ev.target.closest('li[data-v]');
+      ev.preventDefault();
+      if (li && !li.classList.contains('is-des')) escolher(li.dataset.v);
+    });
+    inp.addEventListener('blur', () => setTimeout(fechar, 120));
+    limpar.addEventListener('click', () => {
+      sel.value = ''; inp.value = ''; delete inp.dataset.digitando;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      mostrarEscolha(); inp.focus();
+    });
+    sel.addEventListener('change', mostrarEscolha);
+    sel.addEventListener('invalid', () => inp.focus());
+    // O modal é reaproveitado entre aberturas: ao fechar, recolhe a lista.
+    const dlg = sel.closest('dialog');
+    if (dlg) dlg.addEventListener('close', () => { fechar(); if (!sel.value) { inp.value = ''; delete inp.dataset.digitando; } });
+    if (sel.form) sel.form.addEventListener('reset', () => setTimeout(() => { delete inp.dataset.digitando; mostrarEscolha(); }, 0));
+    new MutationObserver(mostrarEscolha).observe(sel, { childList: true });
+    mostrarEscolha();
+  }
+
+  // O <label> envolve o <select> escondido: um clique no rótulo (ou numa sugestão)
+  // "ativaria" o select e abriria a lista nativa. Desvia para o controle novo.
+  function desviarRotulo(sel) {
+    const lbl = sel.closest('label');
+    if (!lbl || lbl._fcDesviado) return;
+    lbl._fcDesviado = true;
+    lbl.addEventListener('click', ev => {
+      if (!sel._fcEnriquecido) return;
+      const t = ev.target;
+      if (t.closest('input, button, textarea, a, .fc-campo-ajuda')) return;
+      ev.preventDefault();
+      if (t.closest('.fc-busca-lista, .fc-seg')) return;
+      const proxy = lbl.querySelector('.fc-busca-inp, .fc-seg button.on, .fc-seg button:not([disabled])');
+      if (proxy) proxy.focus();
+    });
+  }
+
+  function enriquecerControles(form) {
+    if (!form || !emModalPequeno(form)) return;
+    form.classList.add('fc-modal-padrao');
+    const tentar = (sel) => {
+      if (sel._fcEnriquecido || sel.disabled || sel.dataset.readonly || sel.dataset.semEnriquecer !== undefined) return;
+      const n = Array.from(sel.options).filter(o => o.value !== '').length;
+      if (sel.dataset.seg !== undefined && n >= 2) segmentado(sel);
+      else if (n >= 2 && n <= 4) segmentado(sel);
+      else if (n >= 12) buscaComSugestoes(sel);
+      if (sel._fcEnriquecido) desviarRotulo(sel);
+    };
+    form.querySelectorAll('select:not([multiple])').forEach(sel => {
+      tentar(sel);
+      // Opções que chegam depois (listas carregadas da API).
+      if (!sel._fcEnriquecido) {
+        const obs = new MutationObserver(() => { tentar(sel); if (sel._fcEnriquecido) obs.disconnect(); });
+        obs.observe(sel, { childList: true });
+      }
+    });
+    // Dica: no modal pequeno vai por extenso abaixo do campo, sem o ícone "?".
+    form.querySelectorAll('.fc-grade > label .fc-campo-ajuda').forEach(ic => {
+      const lbl = ic.closest('label');
+      const txt = (ic.getAttribute('aria-label') || '').trim();
+      ic.remove();
+      if (!txt || txt === 'Ajuda' || lbl.querySelector('.fc-ajuda')) return;
+      const sm = document.createElement('small');
+      sm.className = 'fc-ajuda';
+      sm.textContent = txt.charAt(0).toUpperCase() + txt.slice(1);
+      lbl.appendChild(sm);
+    });
+    // Foco inicial no primeiro campo (não no botão de fechar).
+    setTimeout(() => {
+      const d = form.closest('dialog');
+      if (!d || !d.open) return;
+      const alvo = form.querySelector('.fc-busca-inp, .fc-seg button.on, .fc-seg button:not([disabled]), input:not([type=hidden]):not([type=file]):not(.fc-data-picker), select:not(.fc-nativo-oculto), textarea');
+      const atual = document.activeElement;
+      const ruim = !atual || !form.contains(atual) || atual.classList.contains('fc-nativo-oculto');
+      if (alvo && ruim) alvo.focus({ preventScroll: true });
+    }, 30);
   }
 
   const ARQ_MAX_BYTES = 10 * 1024 * 1024;
@@ -1126,11 +1375,11 @@
             + htmlMais
           + '</div>'
           + '<div class="mb-acoes fc-rodape no-print">'
-            + '<button type="submit" class="mb-btn mb-btn-primario">Salvar</button>'
+            + '<span class="mb-status" role="status" aria-live="polite"></span>'
             + (cfg.aoCancelar || cfg.id
                 ? '<button type="button" class="mb-btn mb-btn-secundario" data-fc-cancelar>Cancelar</button>'
                 : '')
-            + '<span class="mb-status" role="status" aria-live="polite"></span>'
+            + '<button type="submit" class="mb-btn mb-btn-primario">' + esc(cfg.textoSalvar || 'Salvar') + '</button>'
           + '</div>'
         + '</form>'
       + '</details>';
@@ -1890,6 +2139,7 @@
     const reavaliarCondicionais = ligarCondicionais();
 
     ligarMascarasData(form);
+    enriquecerControles(form);
 
     if (cfg.colecao === 'governanca_ies') {
       const chkSem = form.querySelector('input[type="checkbox"][name="sem_recursos"]');
@@ -2385,6 +2635,7 @@
     ligarMascarasData,
     resolverEndpointRelacional,
     derivarGeografiaDePaisesRegiao,
+    enriquecerControles,
   };
   window.CGT_MASCARA_DATA = ligarMascarasData;
 })();

@@ -738,6 +738,32 @@
     }
   }
 
+
+  // Orçamento da rede: rateio por exercício e rubrica (orcamento-painel.js).
+  async function iniciarOrcamento(host, rede, params, retorno) {
+    const editar = (params.get('modo') || '').toLowerCase() === 'edicao';
+    const titulo = editar ? 'Editar orçamento' : 'Cadastrar orçamento';
+    const voltar = () => navegarDeVolta(retorno, rede, null);
+    montarBarraNoCabecalho({ dimensaoTexto: '', entidadeTexto: titulo, aoVoltar: voltar });
+    document.title = titulo + ' · CAPES Global';
+    const carregar = (c) => window.CGT.carregar(c).catch(() => []);
+    const [orcamento, temas, termos, redeCfg] = await Promise.all([
+      carregar('orcamento'), carregar('temas'), carregar('termos'),
+      (window.CGT.configRede ? window.CGT.configRede({ estrito: false }).catch(() => null) : Promise.resolve(null)),
+    ]);
+    if (!host) return;
+    host.innerHTML = '';
+    window.CGT_ORC_PAINEL.montar(host, {
+      modo: editar ? 'edicao' : 'novo',
+      envIdx: params.get('env') || 0,
+      linhaIdx: params.get('linha'),
+      dados: { orcamento: orcamento || [], temas: temas || [], termos: termos || [] },
+      rede: redeCfg,
+      aoFechar: voltar,
+      aoSalvar: async () => {},
+    });
+  }
+
   async function iniciar() {
     const params = new URLSearchParams(window.location.search);
     const redeParam = params.get('rede');
@@ -779,6 +805,11 @@
           + '  <p>O parâmetro <code>colecao</code> não foi informado na URL.</p>'
           + '</div>';
       }
+      return;
+    }
+
+    if (colecao === 'orcamento' && window.CGT_ORC_PAINEL) {
+      await iniciarOrcamento(host, rede, params, retorno);
       return;
     }
 

@@ -142,13 +142,13 @@
             obrigatorios: ['sigla', 'papel'],
             lista: 'instituicoes',
             labels: {
-                sigla: 'Nome da Instituição',
-                papel: 'Coordenadora ou Associada',
+                sigla: 'Instituição',
+                papel: 'Papel na rede',
             },
             tipos: {
                 papel: [
-                    { valor: 'coordenadora', label: 'Coordenadora' },
                     { valor: 'associada', label: 'Associada' },
+                    { valor: 'coordenadora', label: 'Coordenadora' },
                 ],
             },
         },
@@ -157,8 +157,12 @@
             singular: 'tema', rotulo: 'nome',
             campos: ['nome', 'coordenador'],
             obrigatorios: ['nome'],
-            labels: { coordenador: 'Coordenador do Tema' },
-            dicas: { coordenador: 'Indique quem coordenará este Tema na rede (user_id, e-mail ou nome)' },
+            labels: { nome: 'Nome do tema', coordenador: 'Coordenador do tema' },
+            dicas: {
+                nome: 'Use o nome do tema como está na proposta.',
+                coordenador: 'Pode ser definido depois.',
+            },
+            placeholders: { nome: 'Ex.: Saúde Única', coordenador: 'Nome ou e-mail' },
             chave: 'nome',
             completa: { onde: 'Plano de Ação', href: '../plano-acao/' },
             porque: 'O tema precisa existir antes de alguém coordená-lo.',
@@ -929,6 +933,183 @@
         return { fonte: valSelect || 'capes', fonte_nome: textoNome };
     }
 
+    // ── Orçamento em formato A4 (nov/2026) ───────────────────────────────────
+    // Rateio agrupado por exercício e rubrica. Cada linha editável continua sendo
+    // um tr.cf-orc-linha com .cf-orc-tema/.cf-orc-ano/.cf-orc-valor/.cf-orc-rubrica,
+    // então a gravação (dotacoesDoEnvelope/envelopePayloadDoForm) não muda.
+    // Linhas de IES (escopo 'ies') aparecem fixas: entram na soma e não são apagadas.
+    const ROTULO_RUBRICA_ORC = {
+        missoes_trabalho: 'Missões de trabalho',
+        acoes_institucionais: 'Ações institucionais',
+        manutencao_projetos: 'Manutenção de projetos',
+        bolsas: 'Bolsas',
+        bolsas_mobilidade: 'Bolsas de mobilidade',
+        '': 'Sem rubrica',
+    };
+    const ORDEM_RUBRICA_ORC = ['acoes_institucionais', 'bolsas', 'bolsas_mobilidade', 'manutencao_projetos', 'missoes_trabalho', ''];
+
+    function linhaOrcA4HTML(d, idx) {
+        d = d || {};
+        const temas = comEscolhido((estado.dados.temas || [])
+            .map(function (t) { return t.nome; }).filter(Boolean), d.tema);
+        const valor = (d.valor != null && d.valor !== '') ? window.CGT.numeroParaMoeda(d.valor) : '';
+        const travada = Number(d.executado) > 0;
+        return '<tr class="cf-orc-linha"'
+            + (d.id ? ' data-id="' + esc(d.id) + '"' : '')
+            + (idx != null ? ' data-idx="' + idx + '"' : '')
+            + (travada ? ' data-travada="1"' : '') + '>'
+            + '<td class="cf-orc-c-dot"><span class="gv-dot gv-dot--aviso cf-orc-dup-dot" aria-hidden="true"></span></td>'
+            + '<td><select class="cf-orc-tema" aria-label="Destino">'
+              + opcoesOrcHTML(temas, 'Selecione o tema…', d.tema) + '</select>'
+              + '<input type="hidden" class="cf-orc-ano" value="' + esc(d.ano || '') + '">'
+              + '<input type="hidden" class="cf-orc-rubrica" value="' + esc(d.rubrica || '') + '"></td>'
+            + '<td class="cf-orc-c-valor"><span class="fc-moeda"><span class="fc-moeda-simbolo">R$</span>'
+              + '<input type="text" inputmode="decimal" class="fc-moeda-campo cf-orc-valor" placeholder="0,00"'
+              + ' value="' + esc(valor) + '" aria-label="Valor"></span></td>'
+            + '<td class="cf-orc-c-x">' + (travada
+                ? '<span class="cf-orc-travada" title="Já tem gasto lançado — altere na tela de Orçamento"><i class="fi fi-rr-lock" aria-hidden="true"></i></span>'
+                : '<button type="button" class="cf-orc-x" data-orc-tirar aria-label="Tirar esta linha">✕</button>') + '</td>'
+            + '</tr>';
+    }
+
+    function linhaFixaA4HTML(f) {
+        return '<tr class="cf-orc-fixa" data-id="' + esc(f.id) + '" data-valor="' + Number(f.valor || 0) + '"'
+            + ' data-ano="' + esc(f.ano || '') + '" data-rubrica="' + esc(f.rubrica || '') + '" data-destino="ies:' + esc(f.ies) + '">'
+            + '<td class="cf-orc-c-dot"><span class="gv-dot gv-dot--aviso cf-orc-dup-dot" aria-hidden="true"></span></td>'
+            + '<td><span class="cf-orc-fixa-dest">' + esc(f.ies) + ' <span>(IES)</span></span></td>'
+            + '<td class="cf-orc-c-valor"><span class="cf-orc-fixa-valor">' + esc(window.CGT.numeroParaMoeda(f.valor)) + '</span></td>'
+            + '<td class="cf-orc-c-x"><span class="cf-orc-travada" title="Linha de IES: altere na tela de Orçamento"><i class="fi fi-rr-lock" aria-hidden="true"></i></span></td>'
+            + '</tr>';
+    }
+
+    function blocoRubricaA4HTML(ano, rub, linhas, fixas) {
+        const n = linhas.length + fixas.length;
+        return '<details class="cf-orc-rub" data-rubrica="' + esc(rub) + '"' + (n ? '' : '') + '>'
+            + '<summary><span class="cf-orc-car" aria-hidden="true"></span>'
+              + '<span class="cf-orc-rub-nome">' + esc(ROTULO_RUBRICA_ORC[rub] || rub) + '</span>'
+              + '<span class="cf-orc-n" data-orc-n></span><span class="cf-orc-sub" data-orc-sub></span></summary>'
+            + '<div class="cf-orc-rub-corpo">'
+              + '<table class="cf-orc-tab"><thead><tr><th class="cf-orc-c-dot"></th><th>Destino · tema ou IES</th><th class="cf-orc-c-valor">Valor</th><th class="cf-orc-c-x"></th></tr></thead>'
+              + '<tbody>' + fixas.map(linhaFixaA4HTML).join('') + linhas.map(function (l) { return linhaOrcA4HTML(l, l._idx); }).join('') + '</tbody></table>'
+              + (rub ? '<button type="button" class="cf-orc-mais" data-orc-linha data-ano="' + esc(ano) + '" data-rubrica="' + esc(rub) + '">+ Acrescentar linha</button>' : '')
+            + '</div></details>';
+    }
+
+    function blocoAnoA4HTML(ano, linhas, fixas, aberto) {
+        // Grupos vazios só para as rubricas que o backend aceita (edital 13/2025);
+        // as demais aparecem quando já têm linhas.
+        const ACEITAS = ['bolsas', 'manutencao_projetos', 'missoes_trabalho'];
+        const temLinha = function (r) {
+            return linhas.concat(fixas).some(function (l) { return String(l.rubrica || '') === r; });
+        };
+        const rubs = ORDEM_RUBRICA_ORC.filter(function (r) {
+            return r === '' ? linhas.some(function (l) { return !l.rubrica; }) : (ACEITAS.indexOf(r) >= 0 || temLinha(r));
+        });
+        // rubricas fora da lista (ex.: valores antigos) entram também
+        linhas.concat(fixas).forEach(function (l) { if (l.rubrica && rubs.indexOf(l.rubrica) < 0) rubs.push(l.rubrica); });
+        return '<details class="cf-orc-ano-bloco" data-ano="' + esc(ano) + '"' + (aberto ? ' open' : '') + '>'
+            + '<summary><span class="cf-orc-car" aria-hidden="true"></span><b>' + esc(ano || 'Sem exercício') + '</b>'
+              + '<span class="cf-orc-n" data-orc-n></span><span class="cf-orc-sub" data-orc-sub></span></summary>'
+            + rubs.map(function (r) {
+                return blocoRubricaA4HTML(ano, r,
+                    linhas.filter(function (l) { return String(l.rubrica || '') === r; }),
+                    fixas.filter(function (f) { return String(f.rubrica || '') === r; }));
+            }).join('')
+            + '<p class="cf-orc-dup-aviso" hidden><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>'
+              + '<span data-orc-dup-txt></span> <button type="button" class="cf-orc-link" data-orc-dedup>Manter uma e remover as outras</button></p>'
+            + '</details>';
+    }
+
+    function rateioA4HTML(dados) {
+        const linhas = (dados.linhas || []).map(function (l, i) { return Object.assign({}, l, { _idx: i }); });
+        const fixas = dados.fixas || [];
+        const anosSet = new Set(linhas.concat(fixas).map(function (l) { return String(l.ano || ''); }).filter(Boolean));
+        if (!anosSet.size) {
+            const ex = exerciciosDaRede();
+            if (ex.length) anosSet.add(String(ex[0]));
+        }
+        const anos = Array.from(anosSet).sort();
+        const semAno = linhas.filter(function (l) { return !l.ano; });
+        return '<div class="cf-orc-anos">'
+            + anos.map(function (a, i) {
+                return blocoAnoA4HTML(a,
+                    linhas.filter(function (l) { return String(l.ano || '') === a; }),
+                    fixas.filter(function (f) { return String(f.ano || '') === a; }), i === 0);
+            }).join('')
+            + (semAno.length ? blocoAnoA4HTML('', semAno, [], true) : '')
+            + '</div>'
+            + '<button type="button" class="cf-orc-link cf-orc-mais-ano" data-orc-ano>+ Acrescentar exercício</button>';
+    }
+
+    // Subtotais, contagens, repetidas e o resumo do rodapé.
+    function atualizarRateioA4(form) {
+        if (!form) return;
+        const fmt = window.CGT.fmtMoeda;
+        const valorDe = function (tr) {
+            return tr.classList.contains('cf-orc-fixa') ? Number(tr.dataset.valor || 0) : moeda(tr.querySelector('.cf-orc-valor'));
+        };
+        const destinoDe = function (tr) {
+            if (tr.classList.contains('cf-orc-fixa')) return tr.dataset.destino;
+            const s = tr.querySelector('.cf-orc-tema');
+            return 'tema:' + (s ? s.value : '');
+        };
+        let distrib = 0;
+        const porAno = [];
+        form.querySelectorAll('.cf-orc-ano-bloco').forEach(function (ab) {
+            let somaAno = 0, nAno = 0, dups = 0, dupValor = 0;
+            const vistos = {};
+            const nomesDup = {};
+            ab.querySelectorAll('.cf-orc-rub').forEach(function (rb) {
+                let s = 0, n = 0;
+                rb.querySelectorAll('tbody tr').forEach(function (tr) {
+                    const v = valorDe(tr);
+                    tr.classList.remove('is-dup');
+                    if (!v) return;
+                    s += v; n++;
+                    const k = rb.dataset.rubrica + '|' + destinoDe(tr) + '|' + v.toFixed(2);
+                    if (vistos[k]) {
+                        tr.classList.add('is-dup'); dups++; dupValor += v;
+                        const nome = destinoDe(tr).replace(/^(tema|ies):/, '');
+                        nomesDup[nome] = (nomesDup[nome] || 1) + 1;
+                    } else vistos[k] = true;
+                });
+                const nEl = rb.querySelector('[data-orc-n]');
+                const sEl = rb.querySelector('[data-orc-sub]');
+                if (nEl) nEl.textContent = n + (n === 1 ? ' linha' : ' linhas');
+                if (sEl) sEl.textContent = n ? fmt(s) : '—';
+                somaAno += s; nAno += n;
+            });
+            const nEl = ab.querySelector(':scope > summary [data-orc-n]');
+            const sEl = ab.querySelector(':scope > summary [data-orc-sub]');
+            if (nEl) nEl.innerHTML = (dups ? '<span class="gv-dot gv-dot--aviso" aria-hidden="true"></span> ' + dups + (dups === 1 ? ' linha repetida · ' : ' linhas repetidas · ') : '')
+                + nAno + (nAno === 1 ? ' linha' : ' linhas');
+            if (sEl) sEl.textContent = fmt(somaAno);
+            const av = ab.querySelector('.cf-orc-dup-aviso');
+            if (av) {
+                av.hidden = !dups;
+                const t = av.querySelector('[data-orc-dup-txt]');
+                if (t) t.textContent = Object.keys(nomesDup).map(function (k) { return k + ' aparece ' + nomesDup[k] + ' vezes com o mesmo valor'; }).join('; ') + '.';
+            }
+            distrib += somaAno;
+            if (ab.dataset.ano) porAno.push({ ano: ab.dataset.ano, v: somaAno, dupValor: dupValor });
+        });
+        const res = form.querySelector('.cf-orc-resumo');
+        if (!res) return;
+        const total = moeda(form.querySelector('.cf-orc-total'));
+        const dupTot = porAno.reduce(function (a, b) { return a + b.dupValor; }, 0);
+        const dif = total - distrib;
+        const tons = ['#1a1a1a', '#3f3f3d', '#6b6b68', '#9a9a96', '#b8b8b3', '#d6d6d2'];
+        res.innerHTML = '<div class="cf-orc-res-l1"><span>Distribuído <strong>' + fmt(distrib) + '</strong> de ' + fmt(total)
+            + (Math.abs(dif) > 0.004 ? (dif > 0 ? ' · faltam ' + fmt(dif) : ' · passa em ' + fmt(-dif)) : '') + '</span>'
+            + (dupTot ? '<span class="cf-orc-res-dup"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>linhas repetidas somam ' + fmt(dupTot) + '</span>' : '')
+            + '</div>'
+            + (porAno.length ? '<div class="cf-orc-res-barra">' + porAno.map(function (a, i) {
+                return '<span style="flex:' + Math.max(a.v, 0.0001) + ';background:' + tons[i % tons.length] + '" title="' + esc(a.ano + ' · ' + fmt(a.v)) + '"></span>';
+            }).join('') + '</div><div class="cf-orc-res-anos">' + porAno.map(function (a) {
+                return '<span>' + esc(a.ano) + ' · ' + (a.v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi</span>';
+            }).join('') + '</div>' : '');
+    }
+
     function envelopeOrcHTML(primeiro, dados) {
         dados = dados || {};
         const anos = comEscolhido(exerciciosDaRede().map(String),
@@ -976,30 +1157,10 @@
               + '</label>'
               + '<input type="hidden" class="cf-orc-exercicio" value="' + esc(ex) + '">'
             + '</div>'
-            + '<details class="cf-orc-detalhes" open>'
-              + '<summary class="cf-orc-detalhes-sum">'
-                + '<i class="fi fi-rr-angle-small-right cf-orc-det-arrow" aria-hidden="true"></i>'
-                + '<span>Detalhamento do rateio (separar por tema, ano, valor repassado e rubrica)</span>'
-                + '<span class="tb-badge tb-neutro cf-orc-detalhes-badge"' + (linhas.length ? '' : ' style="display:none;"') + '>'
-                  + (linhas.length ? linhas.length + ' linha' + (linhas.length === 1 ? '' : 's') : '') + '</span>'
-              + '</summary>'
-              + '<div class="cf-orc-detalhes-conteudo">'
-                + '<div class="cf-orc-rolagem">'
-                  + '<table class="cf-orc-tabela"><thead><tr>'
-                    + '<th>Tema</th><th>Ano</th><th class="cf-orc-th-valor">Valor repassado</th>'
-                    + '<th>Rubrica</th><th></th>'
-                  + '</tr></thead><tbody>'
-                  + (linhas.length ? linhas.map(linhaOrcHTML).join('') : linhaOrcHTML())
-                  + '</tbody></table>'
-                + '</div>'
-                + '<div class="cf-orc-det-rodape">'
-                  + '<button type="button" class="cf-orc-mais" data-orc-linha>'
-                    + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
-                    + 'Acrescentar linha</button>'
-                  + '<p class="cf-orc-confere" role="status" aria-live="polite"></p>'
-                + '</div>'
-              + '</div>'
-            + '</details>'
+            + '<div class="cf-orc-rateio">'
+              + '<div class="cf-orc-rateio-cab"><h2>Rateio por exercício</h2><span class="cf-orc-n" data-orc-total-linhas></span></div>'
+              + rateioA4HTML(dados)
+            + '</div>'
             + '</fieldset>';
     }
 
@@ -1042,7 +1203,7 @@
             const ch = fonte + '\u0000' + nome;
             if (!grupos.has(ch)) {
                 grupos.set(ch, { fonte: fonte, fonte_nome: nome, total: 0,
-                                 exercicio: null, linhas: [], ids: [] });
+                                 exercicio: null, linhas: [], fixas: [], ids: [] });
             }
             const g = grupos.get(ch);
             g.total += Number(l.aprovado) || 0;
@@ -1052,6 +1213,11 @@
                     id: l.id, valor: l.aprovado, ano: l.exercicio && String(l.exercicio),
                     tema: l.tema || (l.escopo === 'tema' ? l.nome : ''),
                     rubrica: l.rubrica || '', executado: l.executado,
+                });
+            } else if (l.escopo === 'ies' && l.rubrica) {
+                g.fixas.push({
+                    id: l.id, valor: l.aprovado, ano: l.exercicio && String(l.exercicio),
+                    ies: l.ies || l.instituicao_id || l.nome || '', rubrica: l.rubrica,
                 });
             } else if (!g.exercicio) {
                 g.exercicio = l.exercicio;
@@ -1098,6 +1264,10 @@
             soma += v;
             if (v > 0) linhasComValor++;
         });
+        env.querySelectorAll('.cf-orc-fixa').forEach(function (tr) { soma += Number(tr.dataset.valor || 0); linhasComValor++; });
+        const tl = env.querySelector('[data-orc-total-linhas]');
+        if (tl) tl.textContent = linhasComValor + (linhasComValor === 1 ? ' linha' : ' linhas');
+        atualizarRateioA4(env.closest('form'));
         const resto = total - soma;
         const faixa = env.querySelector('.cf-orc-confere');
         const badge = env.querySelector('.cf-orc-detalhes-badge');
@@ -1108,6 +1278,7 @@
             badge.style.display = linhasComValor ? '' : 'none';
         }
 
+        if (!faixa) return;
         if (!total && !soma) {
             faixa.textContent = '';
             faixa.className = 'cf-orc-confere';
@@ -1154,6 +1325,7 @@
             });
         });
 
+        env.querySelectorAll('.cf-orc-fixa').forEach(function (tr) { soma += Number(tr.dataset.valor || 0); });
         const resto = moeda(env.querySelector('.cf-orc-total')) - soma;
         if (resto > 0.004) {
             fora.push({ de: null, d: linhaParaDotacao({ valor: resto }, dados) });
@@ -1298,12 +1470,15 @@
         painel.innerHTML = ''
             + '<form class="mb-form cf-orc">'
               + '<div class="cf-orc-envelopes">' + corpo + '</div>'
-              + '<div class="mb-acoes">'
-                + '<button type="button" class="mb-btn mb-btn-secundario" data-orc-fechar>Cancelar</button>'
-                + '<button type="submit" class="mb-btn mb-btn-primario">'
-                  + (modo === 'edicao' ? 'Salvar alterações' : 'Cadastrar orçamento')
-                  + '</button>'
-                + '<span class="mb-status" role="status" aria-live="polite"></span>'
+              + '<div class="mb-acoes cf-orc-rodape">'
+                + '<div class="cf-orc-rodape-in">'
+                  + '<div class="cf-orc-resumo" aria-live="polite"></div>'
+                  + '<span class="mb-status" role="status" aria-live="polite"></span>'
+                  + '<button type="button" class="mb-btn mb-btn-secundario" data-orc-fechar>Cancelar</button>'
+                  + '<button type="submit" class="mb-btn mb-btn-primario">'
+                    + (modo === 'edicao' ? 'Salvar alterações' : 'Salvar orçamento')
+                    + '</button>'
+                + '</div>'
               + '</div>'
             + '</form>';
 
@@ -1350,27 +1525,42 @@
             const tirar = ev.target.closest('[data-orc-tirar]');
             if (tirar) {
                 const env = tirar.closest('.cf-orc-env');
-                const corpoTabela = tirar.closest('tbody');
-                if (corpoTabela.querySelectorAll('tr').length > 1) {
-                    tirar.closest('tr').remove();
-                } else {
-                    const tr = tirar.closest('tr');
-                    delete tr.dataset.id;
-                    tr.querySelectorAll('input, select').forEach(function (c) {
-                        c.value = '';
-                    });
-                }
+                tirar.closest('tr').remove();
                 conferirEnvelope(env);
                 return;
             }
             const maisLinha = ev.target.closest('[data-orc-linha]');
             if (maisLinha) {
                 const env = maisLinha.closest('.cf-orc-env');
-                const alvo = env.querySelector('tbody');
-                alvo.insertAdjacentHTML('beforeend', linhaOrcHTML());
-                const campo = alvo.lastElementChild.querySelector('input');
+                const alvo = maisLinha.closest('.cf-orc-rub').querySelector('tbody');
+                alvo.insertAdjacentHTML('beforeend', linhaOrcA4HTML({
+                    ano: maisLinha.dataset.ano, rubrica: maisLinha.dataset.rubrica,
+                }));
+                const campo = alvo.lastElementChild.querySelector('select');
                 if (campo) campo.focus();
                 conferirEnvelope(env);
+                return;
+            }
+            const dedup = ev.target.closest('[data-orc-dedup]');
+            if (dedup) {
+                const bloco = dedup.closest('.cf-orc-ano-bloco');
+                bloco.querySelectorAll('tr.cf-orc-linha.is-dup:not([data-travada])').forEach(function (tr) { tr.remove(); });
+                conferirEnvelope(dedup.closest('.cf-orc-env'));
+                return;
+            }
+            const maisAno = ev.target.closest('[data-orc-ano]');
+            if (maisAno) {
+                const env = maisAno.closest('.cf-orc-env');
+                const cont = env.querySelector('.cf-orc-anos');
+                const tem = Array.from(cont.querySelectorAll('.cf-orc-ano-bloco'))
+                    .map(function (b) { return Number(b.dataset.ano) || 0; });
+                const livres = exerciciosDaRede().filter(function (a) { return tem.indexOf(a) < 0; });
+                const prox = livres.length ? livres[0] : (Math.max.apply(null, tem.concat([new Date().getFullYear() - 1])) + 1);
+                cont.querySelectorAll('.cf-orc-ano-bloco[open]').forEach(function (b) { b.open = false; });
+                cont.insertAdjacentHTML('beforeend', blocoAnoA4HTML(String(prox), [], [], true));
+                conferirEnvelope(env);
+                const novo = cont.lastElementChild;
+                if (novo) novo.scrollIntoView({ block: 'start', behavior: suavidade() });
                 return;
             }
         });
@@ -1492,6 +1682,8 @@
                 envsAlvo.forEach(function (env) { alvo.push.apply(alvo, dotacoesDoEnvelope(env)); });
                 const sobreviventes = new Set();
                 try {
+                    // Linhas fixas (IES) não passam pelo formulário: continuam como estão.
+                    form.querySelectorAll('.cf-orc-fixa').forEach(function (tr) { if (tr.dataset.id) sobreviventes.add(tr.dataset.id); });
                     for (const item of alvo) {
                         const r = await gravarDotacao(item.d, modo === 'novo');
                         if (r.erro) { erro = r.erro; break; }
@@ -1539,19 +1731,19 @@
         if (b.colecao === 'diagnostico') {
             return {
                 titulo: 'Cadastrar IES da Rede',
-                subt: 'Adicione uma instituição de ensino superior associada ou coordenadora',
+                subt: 'Inclua uma instituição associada ou a coordenadora da rede.',
             };
         }
         if (b.colecao === 'temas') {
             return {
-                titulo: 'Cadastrar Tema Estratégico',
-                subt: 'Defina um tema estratégico de pesquisa e desenvolvimento da Rede',
+                titulo: 'Cadastrar tema estratégico',
+                subt: 'Tema de pesquisa e desenvolvimento da rede.',
             };
         }
         if (b.colecao === 'orcamento') {
             return {
-                titulo: 'Cadastrar Orçamento',
-                subt: 'Informe o valor total aprovado, a agência e o detalhamento do rateio',
+                titulo: 'Cadastrar orçamento',
+                subt: 'Estrutura da Rede · Rateio orçamentário',
             };
         }
         if (b.colecao === 'termos') {
@@ -1607,7 +1799,7 @@
         if (painel.firstChild) return painel;
 
         if (b.painel === 'orcamento') {
-            montarPainelOrcamento(painel, { modo: 'novo' });
+            irParaOrcamentoA4('novo');
             return painel;
         }
 
@@ -1619,18 +1811,46 @@
         campos = campos.map(c => ((b.dicas && c.nome in b.dicas)
             ? Object.assign({}, c, { dica: b.dicas[c.nome] })
             : c));
+        if (b.placeholders) {
+            campos = campos.map(c => (b.placeholders[c.nome]
+                ? Object.assign({}, c, { placeholder: b.placeholders[c.nome] })
+                : c));
+        }
         if (b.labels) {
             campos = campos.map(c => (b.labels[c.nome]
                 ? Object.assign({}, c, { label: b.labels[c.nome] })
                 : c));
         }
-        const opcoes = opcoesDoBloco(b);
+        let opcoes = opcoesDoBloco(b);
+        if (b.colecao === 'diagnostico' && opcoes) {
+            const k = (v) => chave(v).replace(/ /g, '');
+            const naRede = new Map(iesDaRede().map(i => [k(i.sigla), i]));
+            const propria = docEdicao ? k(docEdicao.sigla || docEdicao.id) : '';
+            opcoes = opcoes.map(o => {
+                const ja = naRede.get(k(o.valor));
+                return (ja && k(o.valor) !== propria)
+                    ? Object.assign({}, o, { desabilitado: true, motivo: 'já na rede · ' + (ja.papel || 'associada') })
+                    : o;
+            });
+        }
         if (opcoes && opcoes.length) {
             const alvo = b.lista === 'instituicoes' ? 'sigla' : 'tema';
             campos = comOpcoes(campos, alvo, opcoes, { obrigatorio: true });
         }
         Object.keys(b.tipos || {}).forEach(nome => {
-            campos = comOpcoes(campos, nome, b.tipos[nome], { obrigatorio: true });
+            let ops = b.tipos[nome];
+            let extras = { obrigatorio: true };
+            if (b.colecao === 'diagnostico' && nome === 'papel') {
+                const coord = iesDaRede().find(i => String(i.papel || '').toLowerCase() === 'coordenadora');
+                const propria = docEdicao && String(docEdicao.sigla || docEdicao.id) === (coord && coord.sigla);
+                if (coord && !propria) {
+                    ops = ops.map(o => (o.valor === 'coordenadora'
+                        ? Object.assign({}, o, { desabilitado: true, motivo: coord.sigla + ' já é a coordenadora' })
+                        : o));
+                    extras = Object.assign(extras, { ajuda: 'A ' + coord.sigla + ' já é a coordenadora. Para trocar, edite a ' + coord.sigla + ' primeiro.' });
+                }
+            }
+            campos = comOpcoes(campos, nome, ops, extras);
         });
         if (b.colecao === 'termos') {
             // IES só se aplica à adesão da associada (Anexo IX).
@@ -1652,6 +1872,7 @@
             fixos: escopo,
             derivar: derivarDoBloco(b),
             aberto: true,
+            textoSalvar: docEdicao ? 'Salvar alterações' : 'Cadastrar ' + (b.acao || b.singular),
             aoCancelar: function () {
                 fecharModalCadastro(b.colecao);
             },
@@ -1709,8 +1930,25 @@
         return painel.querySelector('form');
     }
 
+    // Orçamento abre na folha A4 do sistema (redes/cadastro.html?colecao=orcamento).
+    function irParaOrcamentoA4(modo, envIdx, linhaIdx) {
+        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || '';
+        const p = new URLSearchParams();
+        if (rede) p.set('rede', rede);
+        p.set('colecao', 'orcamento');
+        if (modo === 'edicao') p.set('modo', 'edicao');
+        if (envIdx !== undefined && envIdx !== null && envIdx !== '') p.set('env', String(envIdx));
+        if (linhaIdx !== undefined && linhaIdx !== null && linhaIdx !== '') p.set('linha', String(linhaIdx));
+        p.set('retorno', window.location.pathname + '?aba=2');
+        window.location.href = '/redes/cadastro.html?' + p.toString();
+    }
+
     function abrirPeloBotao(sec, b, escopo) {
         if (b.colecao === 'orcamento') {
+            irParaOrcamentoA4('novo');
+            return;
+        }
+        if (b.colecao === 'orcamento-modal-antigo') {
             const modal = (sec && sec.querySelector('#cf-modal-orcamento')) || document.getElementById('cf-modal-orcamento');
             if (!modal) return;
             const painel = modal.querySelector('.cf-implant-form') || document.getElementById('cf-cad-orcamento');
@@ -1718,8 +1956,8 @@
 
             const modalTit = modal.querySelector('#cf-modal-tit-orcamento');
             const modalSubt = modal.querySelector('.cf-modal-subt');
-            if (modalTit) modalTit.textContent = 'Cadastrar Orçamento';
-            if (modalSubt) modalSubt.textContent = 'Informe o valor total, agência financiadora e o detalhamento do rateio';
+            if (modalTit) modalTit.textContent = 'Cadastrar orçamento';
+            if (modalSubt) modalSubt.textContent = 'Estrutura da Rede · Rateio orçamentário';
 
             montarPainelOrcamento(painel, { modo: 'novo' });
 
@@ -1787,6 +2025,31 @@
         }
     }
 
+    // Casca do modal pequeno padrão (mesma do cadastro): cabeçalho branco,
+    // campos em uma coluna, rodapé com "Remover" discreto à esquerda.
+    function cascaModalPadrao(o) {
+        return ''
+            + '<div class="cf-modal-caixa mb-modal-caixa">'
+              + '<div class="cf-modal-header mb-modal-header">'
+                + '<div><h3>' + esc(o.titulo) + '</h3>'
+                + (o.subt ? '<span class="cf-modal-subt mb-modal-subt">' + esc(o.subt) + '</span>' : '') + '</div>'
+                + '<button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar aria-label="Fechar">'
+                  + '<i class="fi fi-rr-cross" aria-hidden="true"></i></button>'
+              + '</div>'
+              + '<div class="cf-modal-body mb-modal-body">'
+                + '<form class="mb-form fc-form fc-modal-padrao" novalidate>'
+                  + '<div class="fc-grade">' + o.corpo + '</div>'
+                  + '<div class="mb-acoes fc-rodape">'
+                    + (o.remover ? '<button type="button" class="fc-remover" data-modal-remover>' + esc(o.remover) + '</button>' : '')
+                    + '<span class="mb-status" role="status" aria-live="polite"></span>'
+                    + '<button type="button" class="mb-btn mb-btn-secundario" data-modal-fechar>Cancelar</button>'
+                    + '<button type="submit" class="mb-btn mb-btn-primario">Salvar alterações</button>'
+                  + '</div>'
+                + '</form>'
+              + '</div>'
+            + '</div>';
+    }
+
     function abrirModalEditarIes(iesId) {
         const doc = (estado.dados.diagnostico || []).find(d => String(d.id || d.sigla) === String(iesId));
         if (!doc) return;
@@ -1805,45 +2068,26 @@
         const nomeCompleto = doc.nome_completo || porSigla[sigla] || '';
         const papelAtual = doc.papel || 'associada';
 
-        modal.innerHTML = ''
-            + '<div class="cf-modal-head">'
-              + '<div>'
-                + '<h3>Editar Instituição</h3>'
-                + '<div class="sub">' + esc(sigla) + (nomeCompleto ? ' — ' + esc(nomeCompleto) : '') + '</div>'
-              + '</div>'
-              + '<button type="button" class="close" data-modal-fechar aria-label="Fechar">&times;</button>'
-            + '</div>'
-            + '<form class="mb-form cf-modal-form">'
-              + '<div class="cf-modal-body">'
-                + '<div class="mb-linha" style="grid-template-columns: 1fr;">'
-                  + '<label>Nome da Instituição<span class="mb-req">*</span>'
-                    + '<input type="text" value="' + esc(sigla + (nomeCompleto ? ' — ' + nomeCompleto : '')) + '" disabled'
-                      + ' style="opacity: 0.85; cursor: not-allowed; background: var(--color-bg-alt, #fafafa);">'
-                  + '</label>'
-                + '</div>'
-                + '<div class="mb-linha" style="grid-template-columns: 1fr; margin-top: 16px;">'
-                  + '<label>Coordenadora ou Associada<span class="mb-req">*</span>'
-                    + '<select name="papel" required>'
-                      + '<option value="coordenadora"' + (papelAtual === 'coordenadora' ? ' selected' : '') + '>Coordenadora</option>'
-                      + '<option value="associada"' + (papelAtual !== 'coordenadora' ? ' selected' : '') + '>Associada</option>'
-                    + '</select>'
-                  + '</label>'
-                + '</div>'
-                + '<div class="mb-status" id="cf-modal-status" style="margin-top: 14px;" aria-live="polite"></div>'
-              + '</div>'
-              + '<div class="cf-modal-foot">'
-                + '<button type="button" class="mb-btn tb-btn-danger" data-modal-remover>'
-                  + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover da rede'
-                + '</button>'
-                + '<div class="cf-modal-foot-btns">'
-                  + '<button type="button" class="mb-btn mb-btn-secundario" data-modal-fechar>Cancelar</button>'
-                  + '<button type="submit" class="mb-btn mb-btn-primario">Salvar</button>'
-                + '</div>'
-              + '</div>'
-            + '</form>';
+        const coordOutra = iesDaRede().find(i => String(i.papel || '').toLowerCase() === 'coordenadora'
+            && String(i.sigla) !== String(sigla));
+        modal.className = 'cf-modal mb-modal';
+        modal.innerHTML = cascaModalPadrao({
+            titulo: 'Editar instituição',
+            subt: sigla + (nomeCompleto ? ' — ' + nomeCompleto : ''),
+            remover: 'Remover da rede',
+            corpo: ''
+                + '<label data-campo="papel"><span class="fc-rot">Papel na rede</span>'
+                  + '<select name="papel" required>'
+                    + '<option value="associada"' + (papelAtual !== 'coordenadora' ? ' selected' : '') + '>Associada</option>'
+                    + '<option value="coordenadora"' + (papelAtual === 'coordenadora' ? ' selected' : '')
+                      + (coordOutra ? ' disabled data-motivo="' + esc(coordOutra.sigla) + ' já é a coordenadora"' : '') + '>Coordenadora</option>'
+                  + '</select>'
+                  + (coordOutra ? '<small class="fc-ajuda">A ' + esc(coordOutra.sigla) + ' já é a coordenadora. Para trocar, edite a ' + esc(coordOutra.sigla) + ' primeiro.</small>' : '')
+                + '</label>',
+        });
 
         const form = modal.querySelector('form');
-        const st = modal.querySelector('#cf-modal-status');
+        const st = modal.querySelector('.mb-status');
         const fecharBtns = modal.querySelectorAll('[data-modal-fechar]');
         fecharBtns.forEach(b => b.addEventListener('click', () => modal.close()));
 
@@ -1898,6 +2142,7 @@
             }
         });
 
+        if (window.CGT_FORM && window.CGT_FORM.enriquecerControles) window.CGT_FORM.enriquecerControles(form);
         modal.showModal();
     }
 
@@ -2027,41 +2272,23 @@
         const temaCoord = doc.coordenador || doc.coordenador_id || '';
         const oldId = doc.id || idDaChave(doc.nome) || doc.nome;
 
-        modal.innerHTML = ''
-            + '<div class="cf-modal-head">'
-              + '<div>'
-                + '<h3>Editar Tema Estratégico</h3>'
-                + '<div class="sub">' + esc(temaNome) + '</div>'
-              + '</div>'
-              + '<button type="button" class="close" data-modal-fechar aria-label="Fechar">&times;</button>'
-            + '</div>'
-            + '<form class="mb-form cf-modal-form">'
-              + '<div class="cf-modal-body">'
-                + '<div class="mb-linha" style="grid-template-columns: 1fr;">'
-                  + '<label>Nome do Tema Estratégico<span class="mb-req">*</span>'
-                    + '<input type="text" name="nome" value="' + esc(temaNome) + '" required autocomplete="off">'
-                  + '</label>'
-                + '</div>'
-                + '<div class="mb-linha" style="grid-template-columns: 1fr; margin-top: 12px;">'
-                  + '<label>Coordenador do Tema (user_id ou nome)'
-                    + '<input type="text" name="coordenador" value="' + esc(temaCoord) + '" placeholder="user_id, nome ou e-mail" autocomplete="off">'
-                  + '</label>'
-                + '</div>'
-                + '<div class="mb-status" id="cf-modal-tema-status" style="margin-top: 14px;" aria-live="polite"></div>'
-              + '</div>'
-              + '<div class="cf-modal-foot">'
-                + '<button type="button" class="mb-btn tb-btn-danger" data-modal-remover>'
-                  + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover tema'
-                + '</button>'
-                + '<div class="cf-modal-foot-btns">'
-                  + '<button type="button" class="mb-btn mb-btn-secundario" data-modal-fechar>Cancelar</button>'
-                  + '<button type="submit" class="mb-btn mb-btn-primario">Salvar</button>'
-                + '</div>'
-              + '</div>'
-            + '</form>';
+        modal.className = 'cf-modal mb-modal';
+        modal.innerHTML = cascaModalPadrao({
+            titulo: 'Editar tema estratégico',
+            subt: temaNome,
+            remover: 'Remover tema',
+            corpo: ''
+                + '<label data-campo="nome"><span class="fc-rot">Nome do tema</span>'
+                  + '<input type="text" name="nome" value="' + esc(temaNome) + '" required autocomplete="off">'
+                  + '<small class="fc-ajuda">Ao renomear, as ações do plano passam para o novo nome.</small>'
+                + '</label>'
+                + '<label data-campo="coordenador"><span class="fc-rot">Coordenador do tema</span>'
+                  + '<input type="text" name="coordenador" value="' + esc(temaCoord) + '" placeholder="Nome ou e-mail" autocomplete="off">'
+                + '</label>',
+        });
 
         const form = modal.querySelector('form');
-        const st = modal.querySelector('#cf-modal-tema-status');
+        const st = modal.querySelector('.mb-status');
         const fecharBtns = modal.querySelectorAll('[data-modal-fechar]');
         fecharBtns.forEach(b => b.addEventListener('click', () => modal.close()));
 
@@ -2166,6 +2393,7 @@
             }
         });
 
+        if (window.CGT_FORM && window.CGT_FORM.enriquecerControles) window.CGT_FORM.enriquecerControles(form);
         modal.showModal();
         const inputNome = form.querySelector('input[name="nome"]');
         if (inputNome) {
@@ -2662,6 +2890,10 @@
     }
 
     function abrirEdicaoDetalhesOrcamento(sec, b, escopo, linhaIdx, envIdx) {
+        irParaOrcamentoA4('edicao', envIdx || 0, linhaIdx);
+    }
+
+    function abrirEdicaoDetalhesOrcamentoModalAntigo(sec, b, escopo, linhaIdx, envIdx) {
         const modal = (sec && sec.querySelector('#cf-modal-orcamento')) || document.getElementById('cf-modal-orcamento');
         if (!modal) return;
         const painel = modal.querySelector('.cf-implant-form') || document.getElementById('cf-cad-orcamento');
@@ -2669,8 +2901,8 @@
 
         const modalTit = modal.querySelector('#cf-modal-tit-orcamento');
         const modalSubt = modal.querySelector('.cf-modal-subt');
-        if (modalTit) modalTit.textContent = 'Editar Orçamento da Rede';
-        if (modalSubt) modalSubt.textContent = 'Ajuste os valores aprovados e o detalhamento do rateio';
+        if (modalTit) modalTit.textContent = 'Editar orçamento';
+        if (modalSubt) modalSubt.textContent = 'Estrutura da Rede · Rateio orçamentário';
 
         const doBanco = envelopesDoBanco();
         const eIdx = parseInt(envIdx || '0', 10);
@@ -2688,10 +2920,11 @@
         if (!form) return;
 
         if (linhaIdx !== undefined && linhaIdx !== null && linhaIdx !== '') {
-            const linhas = form.querySelectorAll('.cf-orc-linha');
             const idx = parseInt(linhaIdx, 10);
-            const tr = linhas[idx];
+            const tr = form.querySelector('.cf-orc-linha[data-idx="' + idx + '"]');
             if (tr) {
+                let d = tr.parentElement;
+                while (d && d !== form) { if (d.tagName === 'DETAILS') d.open = true; d = d.parentElement; }
                 tr.scrollIntoView({ block: 'nearest', behavior: suavidade() });
                 const campo = tr.querySelector('.cf-orc-valor') || tr.querySelector('input, select');
                 if (campo) {
@@ -3130,7 +3363,7 @@
                 + (antes
                     ? '<p class="cf-implant-vazio">Cadastre antes: '
                       + esc(antes.titulo) + '.</p>'
-                    : '<dialog class="cf-modal mb-modal" id="cf-modal-' + b.colecao + '" aria-labelledby="cf-modal-tit-' + b.colecao + '">'
+                    : '<dialog class="cf-modal mb-modal' + (b.colecao === 'orcamento' ? ' cf-modal-a4' : '') + '" id="cf-modal-' + b.colecao + '" aria-labelledby="cf-modal-tit-' + b.colecao + '">'
                         + '<div class="cf-modal-caixa mb-modal-caixa">'
                           + '<div class="cf-modal-header mb-modal-header">'
                             + '<div>'
@@ -3336,49 +3569,51 @@
                 + '<div id="cf-tema-ppgs-paginacao">' + paginacaoHtml() + '</div>';
         }
 
-        const optTemas = ['<option value="">Selecione o Tema…</option>']
+        const optTemas = ['<option value="">Selecione o tema…</option>']
             .concat(temas.map(t => '<option value="' + esc(t) + '">' + esc(t) + '</option>'))
             .join('');
         const optIes = ['<option value="">Selecione a IES…</option>']
             .concat(iesLista.map(i => '<option value="' + esc(i.sigla) + '">' + esc(i.sigla + (i.nome ? ' — ' + i.nome : '')) + '</option>'))
             .join('');
-        const optNotas = ['<option value="">Selecione a nota…</option>']
-            .concat(['3', '4', '5', '6', '7'].map(n => '<option value="' + n + '">Nota ' + n + '</option>'))
+        const optNotas = ['<option value=""></option>']
+            .concat(['3', '4', '5', '6', '7'].map(n => '<option value="' + n + '">' + n + '</option>'))
             .join('');
 
         const modalHtml = '<dialog class="cf-modal mb-modal" id="modal-tema-ppg" aria-labelledby="modal-tema-ppg-tit">'
             + '<div class="cf-modal-caixa mb-modal-caixa">'
               + '<div class="cf-modal-header mb-modal-header">'
                 + '<div>'
-                  + '<h3 id="modal-tema-ppg-tit">Vincular Programa de Pós-Graduação (PPG)</h3>'
-                  + '<span class="cf-modal-subt mb-modal-subt">Associe o PPG cadastrado na Plataforma Sucupira a um Tema Estratégico e IES da Rede</span>'
+                  + '<h3 id="modal-tema-ppg-tit">Vincular PPG</h3>'
+                  + '<span class="cf-modal-subt mb-modal-subt">Programa da Plataforma Sucupira ligado a um tema e a uma IES da rede.</span>'
                 + '</div>'
-                + '<button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar aria-label="Fechar modal">'
+                + '<button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar aria-label="Fechar">'
                   + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
                 + '</button>'
               + '</div>'
               + '<div class="cf-modal-body mb-modal-body">'
-                + '<form id="form-tema-ppg" class="fc-form" style="display: grid; gap: 12px;">'
-                  + '<div id="tema-ppg-status" style="display:none; padding: 8px 12px; border-radius: 7px; font-weight: 600;"></div>'
+                + '<form id="form-tema-ppg" class="mb-form fc-form fc-modal-padrao">'
                   + '<input type="hidden" name="vinculo_id" value="">'
-                  + '<label class="fc-campo"><span>Tema Estratégico *</span>'
-                    + '<select name="tema_nome" required>' + optTemas + '</select>'
-                  + '</label>'
-                  + '<label class="fc-campo"><span>IES Participante *</span>'
-                    + '<select name="ies" required>' + optIes + '</select>'
-                  + '</label>'
-                  + '<label class="fc-campo"><span>Código Sucupira *</span>'
-                    + '<input type="text" name="codigo_ppg" required placeholder="Ex.: 52001016001P0">'
-                  + '</label>'
-                  + '<label class="fc-campo"><span>Nome Oficial do Programa (PPG) *</span>'
-                    + '<input type="text" name="nome_ppg" required placeholder="Ex.: PPG em Engenharia Elétrica">'
-                  + '</label>'
-                  + '<label class="fc-campo"><span>Nota CAPES *</span>'
-                    + '<select name="nota" required>' + optNotas + '</select>'
-                  + '</label>'
-                  + '<div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">'
+                  + '<div class="fc-grade">'
+                    + '<label data-campo="ies"><span class="fc-rot">IES</span>'
+                      + '<select name="ies" required>' + optIes + '</select>'
+                    + '</label>'
+                    + '<label data-campo="tema_nome"><span class="fc-rot">Tema</span>'
+                      + '<select name="tema_nome" required data-sem-enriquecer>' + optTemas + '</select>'
+                    + '</label>'
+                    + '<label data-campo="codigo_ppg"><span class="fc-rot">Código Sucupira</span>'
+                      + '<input type="text" name="codigo_ppg" required placeholder="Ex.: 52001016001P0" autocomplete="off" spellcheck="false">'
+                    + '</label>'
+                    + '<label data-campo="nome_ppg"><span class="fc-rot">Nome do programa</span>'
+                      + '<input type="text" name="nome_ppg" required placeholder="Ex.: Engenharia Elétrica" autocomplete="off">'
+                    + '</label>'
+                    + '<label data-campo="nota"><span class="fc-rot">Nota CAPES</span>'
+                      + '<select name="nota" required data-seg>' + optNotas + '</select>'
+                    + '</label>'
+                  + '</div>'
+                  + '<div class="mb-acoes fc-rodape">'
+                    + '<span class="mb-status" id="tema-ppg-status" role="status" aria-live="polite"></span>'
                     + '<button type="button" class="mb-btn mb-btn-secundario" data-modal-cancelar>Cancelar</button>'
-                    + '<button type="submit" class="tb-btn tb-btn-cadastro">Salvar Vínculo</button>'
+                    + '<button type="submit" class="mb-btn mb-btn-primario" id="tema-ppg-salvar">Vincular PPG</button>'
                   + '</div>'
                 + '</form>'
               + '</div>'
@@ -3403,6 +3638,9 @@
         pane0.appendChild(sec);
 
         const modal = sec.querySelector('#modal-tema-ppg');
+        if (window.CGT_FORM && window.CGT_FORM.enriquecerControles) {
+            window.CGT_FORM.enriquecerControles(sec.querySelector('#form-tema-ppg'));
+        }
         const fecharModal = () => {
             if (!modal) return;
             if (typeof modal.close === 'function') modal.close();
@@ -3412,9 +3650,11 @@
         const abrirModal = (item) => {
             if (!modal) return;
             const st = modal.querySelector('#tema-ppg-status');
-            if (st) { st.style.display = 'none'; st.textContent = ''; }
+            if (st) { st.textContent = ''; st.className = 'mb-status'; }
             const tit = modal.querySelector('#modal-tema-ppg-tit');
-            if (tit) tit.textContent = item ? 'Editar vínculo de PPG' : 'Vincular Programa de Pós-Graduação (PPG)';
+            if (tit) tit.textContent = item ? 'Editar vínculo de PPG' : 'Vincular PPG';
+            const btnSalvar = modal.querySelector('#tema-ppg-salvar');
+            if (btnSalvar) btnSalvar.textContent = item ? 'Salvar alterações' : 'Vincular PPG';
             if (formModal) {
                 formModal.reset();
                 const el = formModal.elements;
@@ -3434,12 +3674,15 @@
                     el.codigo_ppg.value = item.codigo_ppg || '';
                     el.nome_ppg.value = item.nome_ppg || '';
                 }
+                // Controles do modal padrão (segmentado/busca) acompanham os selects.
+                ['ies', 'tema_nome', 'nota'].forEach(n => el[n] && el[n].dispatchEvent(new Event('change')));
             }
             if (typeof modal.showModal === 'function') {
                 try { if (!modal.open) modal.showModal(); } catch (_) { modal.setAttribute('open', ''); }
             } else {
                 modal.setAttribute('open', '');
             }
+            if (formModal && formModal.elements.ies) formModal.elements.ies.focus();
         };
 
         const btnNovo = sec.querySelector('#btn-novo-tema-ppg');
@@ -3596,10 +3839,8 @@
                 };
                 if (!payload.tema_nome || !payload.ies || !payload.codigo_ppg || !payload.nome_ppg || !(payload.nota >= 3 && payload.nota <= 7)) {
                     if (st) {
-                        st.style.display = 'block';
-                        st.style.background = '#FEF2F2';
-                        st.style.color = '#B91C1C';
-                        st.textContent = 'Preencha todos os campos obrigatórios (Tema, IES, Código Sucupira, Nome Oficial e Nota CAPES 3–7).';
+                        st.className = 'mb-status mb-erro';
+                        st.textContent = 'Preencha IES, tema, código, nome e nota.';
                     }
                     return;
                 }
@@ -3634,10 +3875,8 @@
                     renderImplantacao();
                 } catch (err) {
                     if (st) {
-                        st.style.display = 'block';
-                        st.style.background = '#FEF2F2';
-                        st.style.color = '#B91C1C';
-                        st.textContent = err.message || 'Erro ao salvar vínculo de PPG.';
+                        st.className = 'mb-status mb-erro';
+                        st.textContent = err.message || 'Não foi possível salvar o vínculo.';
                     }
                 }
             });

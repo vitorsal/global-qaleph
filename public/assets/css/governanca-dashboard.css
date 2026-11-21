@@ -460,3 +460,38 @@ html.darkmode .gv-rg-3 { background: #d4d4d4; color: #1e1e1e; }
 @media (prefers-reduced-motion: reduce) {
     .gv-aviso { transition: none; }
 }
+
+/* ── Abas de registros: controle segmentado padrão (nov/2026) ──────────────
+   Vale para todas as telas com .gv-pagina (Governança, Currículo, Casa,
+   Cooperação, Mobilidade, Produção…). O :is() com um id fictício dá a estas
+   regras peso de id, acima dos ajustes antigos por id (#gov-tabs-nav etc.). */
+.gv-pagina :is(.ioc-tabs-nav, #gv-abas) {
+    display: inline-flex; flex-wrap: wrap; align-self: flex-start; gap: 2px;
+    width: auto; max-width: 100%; padding: 3px; margin: 0;
+    background: #ececea; border: 1px solid var(--gv-line-soft, #e4e4e0); border-radius: 9px;
+    border-bottom: 1px solid var(--gv-line-soft, #e4e4e0) !important; overflow: visible;
+}
+.gv-pagina :is(.ioc-tabs-nav, #gv-abas) .ioc-tab-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    min-height: 32px; padding: 0 14px; margin: 0 !important;
+    border: 0 !important; border-radius: 6px;
+    background: none !important; box-shadow: none !important;
+    color: #6b6b68 !important; font-size: 13.5px; font-weight: 500; white-space: nowrap;
+}
+.gv-pagina :is(.ioc-tabs-nav, #gv-abas) .ioc-tab-btn::after, .gv-pagina :is(.ioc-tabs-nav, #gv-abas) .ioc-tab-btn::before { display: none !important; }
+.gv-pagina :is(.ioc-tabs-nav, #gv-abas) .ioc-tab-btn:hover { color: var(--gv-ink, #1a1a1a) !important; }
+.gv-pagina :is(.ioc-tabs-nav, #gv-abas) .ioc-tab-btn.active,
+.gv-pagina :is(.ioc-tabs-nav, #gv-abas) .ioc-tab-btn[aria-selected="true"] {
+    background: var(--color-bg-card, #fff) !important; color: var(--gv-ink, #1a1a1a) !important; font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.07) !important;
+}
+.gv-pagina :is(.ioc-tabs-nav, #gv-abas) .ioc-tab-btn:focus-visible { outline: 2px solid var(--gv-ink, #1a1a1a); outline-offset: 1px; }
+.gv-pagina :is(.ioc-tabs-nav, #gv-abas) .ioc-tab-btn > i { display: none; }
+.gv-pagina :is(.ioc-tabs-nav, #gv-abas) .ioc-tab-count {
+    background: transparent !important; border: 0 !important; color: inherit !important;
+    padding: 0 !important; min-width: 0 !important; font-size: inherit; font-weight: inherit; opacity: .75;
+}
+.gv-pagina :is(.ioc-tabs-nav, #gv-abas) .ioc-tab-count::before { content: "· "; }
+html.darkmode .gv-pagina :is(.ioc-tabs-nav, #gv-abas) { background: rgba(255,255,255,.05); }
+html.darkmode .gv-pagina :is(.ioc-tabs-nav, #gv-abas) .ioc-tab-btn.active,
+html.darkmode .gv-pagina :is(.ioc-tabs-nav, #gv-abas) .ioc-tab-btn[aria-selected="true"] { background: rgba(255,255,255,.14) !important; box-shadow: none !important; }

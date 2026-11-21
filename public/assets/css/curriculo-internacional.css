@@ -7234,7 +7234,7 @@ dialog.cf-modal::backdrop {
     backdrop-filter: blur(2px) !important;
 }
 
-dialog#cf-modal-orcamento {
+dialog#cf-modal-orcamento:not(.cf-modal-a4) {
     max-width: 840px !important;
 }
 
@@ -11400,3 +11400,298 @@ body.cf-page-estrutura #cf-tab-pane-0 .tb-cab-tit h3 { white-space: nowrap; }
 @media (max-width: 1500px) {
     body.cf-page-estrutura #cf-tab-pane-0 .tb-cab { flex-wrap: wrap; }
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   Modal pequeno — padrão do sistema (nov/2026)
+   Vale para todo <dialog class="mb-modal|cf-modal"> que não seja tela cheia.
+   Cabeçalho branco, rótulos em frase, 28px entre campos, rodapé Cancelar +
+   ação principal à direita, cor só no ponto de erro.
+   ══════════════════════════════════════════════════════════════════════ */
+dialog:is(.mb-modal, .cf-modal):not(.gov-modal-tela-cheia):not(.cf-modal-a4) {
+    --mp-ink: #1a1a1a; --mp-mid: #5f5f5c; --mp-mut: #8a8a86;
+    --mp-line: #d6d6d2; --mp-soft: #f0f0ec; --mp-bg: #fff;
+    border-radius: 14px !important;
+    border: 0 !important;
+    box-shadow: 0 24px 60px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.06) !important;
+    background: var(--mp-bg) !important;
+    font-family: var(--font-main, 'Inter', sans-serif);
+    color: var(--mp-ink);
+}
+dialog:is(.mb-modal, .cf-modal):not(.gov-modal-tela-cheia):not(.cf-modal-a4):has(form.fc-modal-padrao):not(:has(.fc-linhas, .fc-checklist-box, table)) {
+    width: min(560px, calc(100vw - 32px)) !important;
+    max-width: min(560px, calc(100vw - 32px)) !important;
+}
+dialog:is(.mb-modal, .cf-modal):not(.gov-modal-tela-cheia):not(.cf-modal-a4)::backdrop { background: rgba(26,26,26,.38); }
+dialog:is(.mb-modal, .cf-modal):not(.gov-modal-tela-cheia):not(.cf-modal-a4) :is(.mb-modal-header, .cf-modal-header) {
+    align-items: flex-start !important;
+    gap: 16px;
+    padding: 22px 24px 4px !important;
+    background: var(--mp-bg) !important;
+    border-bottom: 0 !important;
+}
+dialog:is(.mb-modal, .cf-modal):not(.gov-modal-tela-cheia):not(.cf-modal-a4) :is(.mb-modal-header, .cf-modal-header) h3 {
+    font-size: 18px !important; font-weight: 600 !important; color: var(--mp-ink) !important; line-height: 1.3;
+}
+dialog:is(.mb-modal, .cf-modal):not(.gov-modal-tela-cheia):not(.cf-modal-a4) :is(.mb-modal-subt, .cf-modal-subt) {
+    margin-top: 4px !important; font-size: 13.5px !important; color: var(--mp-mid) !important; line-height: 1.45;
+}
+dialog:is(.mb-modal, .cf-modal):not(.gov-modal-tela-cheia):not(.cf-modal-a4) :is(.mb-modal-fechar, .cf-modal-fechar) {
+    width: 36px !important; height: 36px !important; flex: none; border-radius: 8px !important; color: var(--mp-mid) !important; margin: -6px -8px 0 0;
+}
+dialog:is(.mb-modal, .cf-modal):not(.gov-modal-tela-cheia):not(.cf-modal-a4) :is(.mb-modal-fechar, .cf-modal-fechar):hover { background: #f3f3f1 !important; color: var(--mp-ink) !important; }
+dialog:is(.mb-modal, .cf-modal):not(.gov-modal-tela-cheia):not(.cf-modal-a4) :is(.mb-modal-body, .cf-modal-body):has(form.fc-modal-padrao) { padding: 22px 24px 0 !important; }
+
+/* Grade: uma coluna, 28px entre campos, 6px entre rótulo e campo */
+form.fc-modal-padrao.mb-form { gap: 28px !important; row-gap: 28px !important; }
+form.fc-modal-padrao .fc-grade { display: flex !important; flex-direction: column !important; gap: 28px !important; row-gap: 28px !important; padding-left: 0 !important; }
+form.fc-modal-padrao .fc-grade > label,
+form.fc-modal-padrao .fc-grade > div { display: flex !important; flex-direction: column !important; gap: 6px !important; margin: 0 !important; padding-left: 0 !important; width: 100% !important; }
+form.fc-modal-padrao .fc-rot {
+    margin: 0 !important; font-size: 13.5px !important; font-weight: 600 !important; color: var(--mp-ink, #1a1a1a) !important;
+    text-transform: none !important; letter-spacing: 0 !important; line-height: 1.35;
+}
+form.fc-modal-padrao .fc-rot .mb-req { display: none !important; }
+form.fc-modal-padrao label:not(:has(:is(input, select, textarea)[required])) > .fc-rot::after {
+    content: "opcional"; margin-left: 6px; font-size: 12.5px; font-weight: 400; color: var(--mp-mut, #8a8a86);
+}
+form.fc-modal-padrao .fc-campo-ajuda { color: var(--mp-mut, #8a8a86) !important; }
+form.fc-modal-padrao .fc-ajuda, form.fc-modal-padrao .fc-dica-campo { font-size: 12.5px !important; color: var(--mp-mid, #5f5f5c) !important; line-height: 1.4; }
+
+/* Campos */
+form.fc-modal-padrao :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not(.fc-data-picker), select:not(.fc-nativo-oculto), textarea),
+form.fc-modal-padrao .fc-busca input.fc-busca-inp.fc-busca-inp.fc-busca-inp.fc-busca-inp {
+    min-height: 40px !important; padding: 0 12px !important; box-sizing: border-box;
+    border: 1px solid var(--mp-line, #d6d6d2) !important; border-radius: 8px !important;
+    background: #fff !important; color: var(--mp-ink, #1a1a1a) !important;
+    font: 400 14px var(--font-main, 'Inter', sans-serif) !important; box-shadow: none !important;
+}
+form.fc-modal-padrao textarea { padding: 10px 12px !important; min-height: 88px !important; }
+form.fc-modal-padrao .fc-data-wrap { border-radius: 8px !important; }
+form.fc-modal-padrao .fc-data-wrap input { border: 0 !important; min-height: 38px !important; }
+form.fc-modal-padrao .fc-data-wrap { border: 1px solid var(--mp-line, #d6d6d2) !important; }
+form.fc-modal-padrao :is(input, select, textarea):focus,
+form.fc-modal-padrao :is(input, select, textarea):focus-visible,
+form.fc-modal-padrao .fc-data-wrap:focus-within {
+    outline: 0 !important; border-color: var(--mp-ink, #1a1a1a) !important; box-shadow: 0 0 0 3px rgba(26,26,26,.12) !important;
+}
+form.fc-modal-padrao .fc-data-wrap input:focus { box-shadow: none !important; }
+form.fc-modal-padrao ::placeholder { color: var(--mp-mut, #8a8a86); }
+
+/* Select original escondido (continua valendo para valor e validação) */
+.fc-nativo-oculto { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0 !important; pointer-events: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+form.fc-modal-padrao .fc-grade > label { position: relative; }
+
+/* Controle segmentado */
+.fc-seg { display: inline-flex; flex-wrap: wrap; align-self: flex-start; gap: 2px; padding: 3px; background: #ececea; border: 1px solid #e4e4e0; border-radius: 9px; }
+.fc-seg button { min-height: 32px; padding: 0 16px; border: 0; border-radius: 6px; background: none; font: 500 13.5px var(--font-main, 'Inter', sans-serif); color: #6b6b68; cursor: pointer; }
+.fc-seg button:hover:not([disabled]):not(.on) { color: #1a1a1a; }
+.fc-seg button.on { background: #fff; color: #1a1a1a; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.07); }
+.fc-seg button[disabled] { color: #b8b8b3; cursor: not-allowed; }
+.fc-seg button:focus-visible { outline: 2px solid #1a1a1a; outline-offset: 1px; }
+
+/* Busca com sugestões */
+.fc-busca { position: relative; }
+.fc-busca .fc-busca-inp { width: 100%; padding-left: 34px !important; padding-right: 36px !important;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a8a86' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 11px center !important; }
+.fc-busca.tem-valor .fc-busca-inp { font-weight: 500 !important; }
+.fc-busca-limpar { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; color: #8a8a86; font-size: 18px; line-height: 1; cursor: pointer; }
+.fc-busca-limpar:hover { background: #f3f3f1; color: #1a1a1a; }
+.fc-busca-lista { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; max-height: 300px; overflow-y: auto; margin: 0; padding: 0; list-style: none; background: #fff; border: 1px solid #e4e4e0; border-radius: 10px; box-shadow: 0 10px 24px rgba(0,0,0,.10); }
+.fc-busca-lista li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; padding: 9px 12px; border-bottom: 1px solid #f0f0ec; font-size: 13.5px; cursor: pointer; color: #1a1a1a; }
+.fc-busca-lista li:last-child { border-bottom: 0; }
+.fc-busca-lista li span { color: #5f5f5c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-busca-lista li.on { background: #f3f3f1; }
+.fc-busca-lista li.is-des { color: #8a8a86; cursor: default; }
+.fc-busca-lista li.is-des strong { font-weight: 500; }
+.fc-busca-lista li.fc-busca-vazio { display: block; color: #5f5f5c; cursor: default; }
+
+/* Rodapé: status à esquerda; Cancelar e ação principal à direita */
+form.fc-modal-padrao .mb-acoes {
+    display: flex !important; justify-content: flex-end !important; align-items: center !important; gap: 10px !important;
+    margin: 10px -24px 0 !important; padding: 16px 24px 20px !important; border-top: 1px solid var(--mp-soft, #f0f0ec) !important;
+}
+form.fc-modal-padrao .mb-acoes .mb-status { margin-right: auto; font-size: 13px; color: var(--mp-mid, #5f5f5c); }
+form.fc-modal-padrao .mb-acoes .mb-status.mb-erro { color: var(--mp-ink, #1a1a1a); display: inline-flex; align-items: center; gap: 6px; }
+form.fc-modal-padrao .mb-acoes .mb-status.mb-erro::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #b45309; flex: none; }
+form.fc-modal-padrao .mb-acoes .mb-btn {
+    min-height: 38px !important; padding: 0 16px !important; border-radius: 100px !important;
+    font: 500 14px var(--font-main, 'Inter', sans-serif) !important; box-shadow: none !important;
+}
+form.fc-modal-padrao .mb-acoes .mb-btn-secundario { background: #fff !important; border: 1px solid var(--mp-line, #d6d6d2) !important; color: var(--mp-ink, #1a1a1a) !important; }
+form.fc-modal-padrao .mb-acoes .mb-btn-secundario:hover { background: #f3f3f1 !important; }
+form.fc-modal-padrao .mb-acoes .mb-btn-primario { background: #1a1a1a !important; border: 1px solid #1a1a1a !important; color: #fff !important; font-weight: 600 !important; }
+form.fc-modal-padrao .mb-acoes .mb-btn-primario:hover { background: #000 !important; }
+form.fc-modal-padrao:invalid .mb-acoes .mb-btn-primario,
+form.fc-modal-padrao .mb-acoes .mb-btn-primario:disabled { background: #c9c9c4 !important; border-color: #c9c9c4 !important; }
+
+/* Modo escuro */
+html.darkmode dialog:is(.mb-modal, .cf-modal):not(.gov-modal-tela-cheia):not(.cf-modal-a4) { --mp-ink: #f1f1ef; --mp-mid: #a8a8a3; --mp-mut: #8a8a86; --mp-line: #3a3a37; --mp-soft: #2c2c2a; --mp-bg: #1f1f1d; }
+html.darkmode form.fc-modal-padrao :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select:not(.fc-nativo-oculto), textarea),
+html.darkmode .fc-busca-lista { background-color: #262624 !important; color: #f1f1ef !important; }
+html.darkmode .fc-seg { background: rgba(255,255,255,.06); border-color: #3a3a37; }
+html.darkmode .fc-seg button.on { background: rgba(255,255,255,.14); color: #fff; box-shadow: none; }
+html.darkmode .fc-busca-lista li { color: #f1f1ef; border-color: #2c2c2a; }
+html.darkmode .fc-busca-lista li.on { background: rgba(255,255,255,.06); }
+html.darkmode form.fc-modal-padrao .mb-acoes .mb-btn-primario { background: #f1f1ef !important; border-color: #f1f1ef !important; color: #1a1a1a !important; }
+html.darkmode form.fc-modal-padrao .mb-acoes .mb-btn-secundario { background: transparent !important; color: #f1f1ef !important; }
+form.fc-modal-padrao .fc-grade > label, form.fc-modal-padrao .fc-grade > label * { text-transform: none !important; letter-spacing: 0 !important; }
+form.fc-modal-padrao .fc-busca .fc-busca-inp {
+    padding-left: 34px !important; padding-right: 36px !important;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a8a86' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 11px center !important;
+}
+/* No modal a lista de sugestões entra no fluxo (o corpo do modal rola). */
+form.fc-modal-padrao .fc-busca-lista { position: static; margin-top: 4px; max-height: 264px; }
+
+form.fc-modal-padrao .fc-busca input.fc-busca-inp.fc-busca-inp.fc-busca-inp.fc-busca-inp.fc-busca-inp { padding: 0 36px 0 34px !important; }
+.fc-busca::before { content: ""; position: absolute; left: 11px; top: 12px; width: 16px; height: 16px; pointer-events: none; z-index: 1;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a8a86' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat center; }
+.fc-busca-limpar { top: 20px; }
+/* O <details> que envolve o formulário cortava o topo do primeiro rótulo. */
+details.fc-bloco:has(> form.fc-modal-padrao) { overflow: visible !important; padding-top: 2px !important; }
+form.fc-modal-padrao .fc-ajuda { font-weight: 400 !important; }
+/* Ação destrutiva no rodapé do modal pequeno: texto discreto à esquerda, sem vermelho. */
+form.fc-modal-padrao .mb-acoes .fc-remover {
+    margin-right: 4px; padding: 0; border: 0; background: none; cursor: pointer;
+    font: 500 13.5px var(--font-main, 'Inter', sans-serif); color: var(--mp-mid, #5f5f5c); text-decoration: underline; text-underline-offset: 3px;
+}
+form.fc-modal-padrao .mb-acoes .fc-remover:hover { color: var(--mp-ink, #1a1a1a); }
+form.fc-modal-padrao .mb-acoes .fc-remover ~ .mb-status { margin-right: auto; }
+form.fc-modal-padrao .mb-acoes .fc-remover + .mb-status:empty { margin-right: auto; }
+form.fc-modal-padrao .mb-acoes:has(.fc-remover) .mb-status { margin-right: auto; }
+form.fc-modal-padrao .mb-acoes:has(.fc-remover) .fc-remover { margin-right: 0; }
+/* Lista nativa no modal pequeno: seta discreta à direita. */
+form.fc-modal-padrao select:not(.fc-nativo-oculto):not([multiple]) {
+    appearance: none !important; -webkit-appearance: none !important; padding-right: 36px !important; cursor: pointer;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235f5f5c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 13px center !important;
+}
+form.fc-modal-padrao select:invalid:not(.fc-nativo-oculto) { color: var(--mp-mut, #8a8a86) !important; }
+form.fc-modal-padrao select option { color: #1a1a1a; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   Formulário A4 — tela cheia com papel central (nov/2026). Primeiro uso:
+   orçamento da rede (#cf-modal-orcamento.cf-modal-a4).
+   ══════════════════════════════════════════════════════════════════════ */
+dialog.cf-modal-a4 {
+    position: fixed !important; inset: 0 !important; margin: 0 !important;
+    width: 100vw !important; max-width: 100vw !important; height: 100vh !important; max-height: 100vh !important;
+    padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    background: #2b2b29 !important; color: #1a1a1a; font-family: var(--font-main, 'Inter', sans-serif);
+}
+dialog.cf-modal-a4::backdrop { background: rgba(26,26,26,.6); }
+dialog.cf-modal-a4 .cf-modal-caixa { height: 100%; max-height: none !important; display: flex; flex-direction: column; }
+dialog.cf-modal-a4 .cf-modal-header {
+    flex: none; align-items: center !important; padding: 12px 24px !important; gap: 16px;
+    background: #2b2b29 !important; border-bottom: 1px solid #3a3a37 !important;
+}
+dialog.cf-modal-a4 .cf-modal-header > div { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+dialog.cf-modal-a4 .cf-modal-header h3 { font-size: 14px !important; font-weight: 600 !important; color: #fff !important; }
+dialog.cf-modal-a4 .cf-modal-subt { margin: 0 !important; font-size: 13px !important; color: #b8b8b3 !important; }
+dialog.cf-modal-a4 .cf-modal-fechar { color: #d6d6d2 !important; margin: 0 !important; }
+dialog.cf-modal-a4 .cf-modal-fechar:hover { background: rgba(255,255,255,.08) !important; color: #fff !important; }
+dialog.cf-modal-a4 .cf-modal-body { flex: 1; overflow-y: auto; padding: 28px 16px 0 !important; background: #2b2b29; }
+dialog.cf-modal-a4 .cf-implant-form, dialog.cf-modal-a4 form.cf-orc { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+dialog.cf-modal-a4 form.cf-orc { display: block !important; }
+
+/* Papel */
+dialog.cf-modal-a4 .cf-orc-envelopes { width: 880px; max-width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+dialog.cf-modal-a4 .cf-orc-env {
+    margin: 0 !important; padding: 48px 64px 44px !important; border: 0 !important; border-radius: 6px !important;
+    background: #fff !important; box-shadow: 0 10px 40px rgba(0,0,0,.35) !important; min-width: 0;
+}
+dialog.cf-modal-a4 .cf-orc-cab { display: grid !important; grid-template-columns: 320px 200px auto; justify-content: start; gap: 24px !important; align-items: start; padding: 0 !important; border: 0 !important; background: none !important; }
+dialog.cf-modal-a4 .cf-orc-cab label { display: flex !important; flex-direction: column; gap: 6px; font-size: 13.5px !important; font-weight: 600 !important; color: #1a1a1a !important; text-transform: none !important; letter-spacing: 0 !important; }
+dialog.cf-modal-a4 .cf-orc-cab .mb-req { display: none !important; }
+dialog.cf-modal-a4 .cf-orc-cab :is(input, select), dialog.cf-modal-a4 .cf-orc-cab .fc-moeda {
+    min-height: 40px !important; border: 1px solid #d6d6d2 !important; border-radius: 8px !important; background: #fff !important;
+    font: 400 14px var(--font-main, 'Inter', sans-serif) !important; color: #1a1a1a !important; box-shadow: none !important; box-sizing: border-box;
+}
+dialog.cf-modal-a4 .cf-orc-cab select { padding: 0 34px 0 12px !important; appearance: none !important;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235f5f5c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center !important; }
+dialog.cf-modal-a4 .cf-orc-cab input:not(.fc-moeda-campo) { padding: 0 12px !important; }
+dialog.cf-modal-a4 .fc-moeda { display: flex !important; align-items: center; overflow: hidden; }
+dialog.cf-modal-a4 .fc-moeda-simbolo { padding: 0 0 0 12px !important; background: none !important; border: 0 !important; color: #8a8a86 !important; font-size: 14px !important; }
+dialog.cf-modal-a4 .fc-moeda-campo { flex: 1; min-width: 0; border: 0 !important; box-shadow: none !important; background: none !important; text-align: right; padding: 0 12px !important; min-height: 38px !important; font-variant-numeric: tabular-nums; }
+dialog.cf-modal-a4 .cf-orc-cab :is(select, .fc-moeda):focus-within, dialog.cf-modal-a4 .cf-orc-cab input:focus {
+    outline: 0 !important; border-color: #1a1a1a !important; box-shadow: 0 0 0 3px rgba(26,26,26,.12) !important;
+}
+
+/* Rateio */
+dialog.cf-modal-a4 .cf-orc-rateio { margin-top: 32px; padding-top: 24px; border-top: 1px solid #e4e4e0; }
+dialog.cf-modal-a4 .cf-orc-rateio-cab { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+dialog.cf-modal-a4 .cf-orc-rateio-cab h2 { margin: 0; font-size: 16px; font-weight: 600; color: #1a1a1a; }
+dialog.cf-modal-a4 .cf-orc-n { font-size: 13px; color: #5f5f5c; display: inline-flex; align-items: center; gap: 6px; }
+dialog.cf-modal-a4 .cf-orc-anos { display: flex; flex-direction: column; gap: 12px; }
+dialog.cf-modal-a4 .cf-orc-ano-bloco { border: 1px solid #e4e4e0; border-radius: 12px; overflow: hidden; background: #fff; }
+dialog.cf-modal-a4 .cf-orc-ano-bloco > summary,
+dialog.cf-modal-a4 .cf-orc-rub > summary {
+    list-style: none; cursor: pointer; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto 160px; gap: 12px; align-items: center;
+}
+dialog.cf-modal-a4 summary::-webkit-details-marker { display: none; }
+dialog.cf-modal-a4 .cf-orc-ano-bloco > summary { padding: 14px 16px; background: #fafaf8; }
+dialog.cf-modal-a4 .cf-orc-ano-bloco > summary b { font-size: 15px; font-weight: 600; }
+dialog.cf-modal-a4 .cf-orc-sub { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; font-size: 14px; color: #1a1a1a; }
+dialog.cf-modal-a4 .cf-orc-car::before { content: "▸"; font-size: 11px; color: #5f5f5c; }
+dialog.cf-modal-a4 details[open] > summary .cf-orc-car::before { content: "▾"; }
+dialog.cf-modal-a4 .cf-orc-rub { border-top: 1px solid #f0f0ec; }
+dialog.cf-modal-a4 .cf-orc-rub > summary { padding: 11px 16px 11px 34px; font-size: 13.5px; }
+dialog.cf-modal-a4 .cf-orc-rub > summary .cf-orc-sub { font-weight: 400; }
+dialog.cf-modal-a4 .cf-orc-rub[open] > summary .cf-orc-rub-nome, dialog.cf-modal-a4 .cf-orc-rub[open] > summary .cf-orc-sub { font-weight: 600; }
+dialog.cf-modal-a4 .cf-orc-rub-corpo { padding: 0 16px 14px 34px; }
+dialog.cf-modal-a4 .cf-orc-tab { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+dialog.cf-modal-a4 .cf-orc-tab th { padding: 6px 8px; border-bottom: 1px solid #e4e4e0; text-align: left; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #5f5f5c; background: none !important; }
+dialog.cf-modal-a4 .cf-orc-tab td { padding: 6px 8px; border-bottom: 1px solid #f0f0ec; vertical-align: middle; }
+dialog.cf-modal-a4 .cf-orc-c-dot { width: 14px; padding-right: 0 !important; }
+dialog.cf-modal-a4 .cf-orc-c-valor { width: 200px; text-align: right !important; }
+dialog.cf-modal-a4 .cf-orc-c-x { width: 32px; text-align: center !important; }
+dialog.cf-modal-a4 .cf-orc-dup-dot { visibility: hidden; }
+dialog.cf-modal-a4 tr.is-dup td { background: #f7f7f5; }
+dialog.cf-modal-a4 tr.is-dup .cf-orc-dup-dot { visibility: visible; }
+dialog.cf-modal-a4 .cf-orc-tab select.cf-orc-tema {
+    width: 100%; min-height: 34px; padding: 0 30px 0 10px; border: 1px solid #e4e4e0; border-radius: 7px; font: 13.5px var(--font-main, 'Inter', sans-serif); color: #1a1a1a; appearance: none;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%238a8a86' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+}
+dialog.cf-modal-a4 .cf-orc-tab .fc-moeda { min-height: 34px; border: 1px solid #e4e4e0; border-radius: 7px; background: #fff; }
+dialog.cf-modal-a4 .cf-orc-tab .fc-moeda-campo { min-height: 32px !important; font-size: 13.5px; }
+dialog.cf-modal-a4 .cf-orc-tab :is(select, .fc-moeda):focus-within { outline: 0; border-color: #1a1a1a; box-shadow: 0 0 0 3px rgba(26,26,26,.12); }
+dialog.cf-modal-a4 .cf-orc-fixa-dest { display: block; padding: 0 10px; }
+dialog.cf-modal-a4 .cf-orc-fixa-dest span, dialog.cf-modal-a4 .cf-orc-travada { color: #8a8a86; }
+dialog.cf-modal-a4 .cf-orc-fixa-valor { display: block; padding: 0 12px; font-variant-numeric: tabular-nums; }
+dialog.cf-modal-a4 .cf-orc-x { border: 0; background: none; color: #8a8a86; cursor: pointer; width: 28px; height: 28px; border-radius: 6px; }
+dialog.cf-modal-a4 .cf-orc-x:hover { background: #f3f3f1; color: #1a1a1a; }
+dialog.cf-modal-a4 .cf-orc-mais, dialog.cf-modal-a4 .cf-orc-link {
+    margin-top: 10px; padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; cursor: pointer;
+    font: 500 13px var(--font-main, 'Inter', sans-serif); color: #5f5f5c !important; text-decoration: underline; text-underline-offset: 3px;
+}
+dialog.cf-modal-a4 .cf-orc-mais:hover, dialog.cf-modal-a4 .cf-orc-link:hover { color: #1a1a1a !important; }
+dialog.cf-modal-a4 .cf-orc-mais-ano { margin-top: 14px; }
+dialog.cf-modal-a4 .cf-orc-dup-aviso { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; padding: 10px 16px 14px 34px; font-size: 13px; color: #1a1a1a; border-top: 1px solid #f0f0ec; }
+dialog.cf-modal-a4 .cf-orc-dup-aviso[hidden] { display: none; }
+dialog.cf-modal-a4 .cf-orc-dup-aviso .cf-orc-link { margin: 0; }
+
+/* Rodapé fixo */
+dialog.cf-modal-a4 .cf-orc-rodape {
+    position: sticky; bottom: 0; z-index: 3; display: block !important;
+    margin: 28px -16px 0 !important; padding: 0 !important; border-top: 1px solid #e4e4e0 !important;
+    background: #fff; box-shadow: 0 -8px 24px rgba(0,0,0,.18);
+}
+dialog.cf-modal-a4 .cf-orc-rodape-in { width: 880px; max-width: calc(100% - 32px); margin: 0 auto; padding: 14px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 12px; align-items: center; }
+dialog.cf-modal-a4 .cf-orc-rodape .mb-status:empty { display: none; }
+dialog.cf-modal-a4 .cf-orc-rodape .mb-status { font-size: 13px; color: #5f5f5c; }
+dialog.cf-modal-a4 .cf-orc-rodape .mb-status.mb-erro { color: #1a1a1a; }
+dialog.cf-modal-a4 .cf-orc-rodape .mb-status.mb-erro::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #b45309; margin-right: 6px; }
+dialog.cf-modal-a4 .cf-orc-rodape .mb-btn { min-height: 40px !important; padding: 0 18px !important; border-radius: 100px !important; font: 500 14px var(--font-main, 'Inter', sans-serif) !important; box-shadow: none !important; }
+dialog.cf-modal-a4 .cf-orc-rodape .mb-btn-secundario { background: #fff !important; border: 1px solid #d6d6d2 !important; color: #1a1a1a !important; }
+dialog.cf-modal-a4 .cf-orc-rodape .mb-btn-primario { background: #1a1a1a !important; border: 1px solid #1a1a1a !important; color: #fff !important; font-weight: 600 !important; }
+dialog.cf-modal-a4 .cf-orc-resumo { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13.5px; color: #1a1a1a; }
+dialog.cf-modal-a4 .cf-orc-res-l1 { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+dialog.cf-modal-a4 .cf-orc-res-dup { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+dialog.cf-modal-a4 .cf-orc-res-barra { display: flex; gap: 2px; height: 8px; border-radius: 100px; overflow: hidden; background: #ececea; }
+dialog.cf-modal-a4 .cf-orc-res-anos { display: flex; justify-content: space-between; font-size: 12px; color: #5f5f5c; }
+@media print {
+    dialog.cf-modal-a4 { background: #fff !important; }
+    dialog.cf-modal-a4 .cf-modal-header, dialog.cf-modal-a4 .cf-orc-rodape, dialog.cf-modal-a4 .cf-orc-x, dialog.cf-modal-a4 .cf-orc-mais, dialog.cf-modal-a4 .cf-orc-link { display: none !important; }
+}
+
+dialog.cf-modal-a4 .cf-orc-cab label[style*="display:none"], dialog.cf-modal-a4 .cf-orc-cab label[style*="display: none"] { display: none !important; }
+dialog.cf-modal-a4 .gv-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+dialog.cf-modal-a4 .gv-dot--aviso { background: #b45309; }

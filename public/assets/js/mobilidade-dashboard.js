@@ -70,7 +70,8 @@
         filtroModalidade: '',
         metricaFluxo: 'bolsas',
         abaGeo: 'cont',
-        abaAtiva: -1,
+        abaAtiva: 0,
+        completar: { categoria: true, formato: true, salvando: false, erro: '' },
         inicializado: false,
         filtroAberto: false,
     };
@@ -602,14 +603,13 @@
             badge.innerHTML = 'Total: <strong>' + fmtInt(somaTotal) + ' bolsas</strong>';
         }
 
-        const maxSqrt = Math.max(1, ...linhas.map(l => Math.sqrt(l.total)));
+        linhas.sort((a, b) => b.total - a.total);
+        const maxTot = Math.max(1, ...linhas.map(l => l.total));
 
         host.innerHTML = ''
             + '<div class="ioc-bars-list casa-bars-list mob-ies-bars-list">'
               + linhas.map(l => {
-                  const larguraTotalPct = l.total > 0
-                      ? Math.max(14, Math.min(100, (Math.sqrt(l.total) / maxSqrt) * 100))
-                      : 0;
+                  const larguraTotalPct = l.total > 0 ? Math.max(1, (l.total / maxTot) * 100) : 0;
                   const propOut = l.total > 0 ? (l.valOut / l.total) * larguraTotalPct : 0;
                   const propIn = l.total > 0 ? (l.valIn / l.total) * larguraTotalPct : 0;
 
@@ -636,7 +636,7 @@
                       + '</div>'
                       + '<div class="ioc-bar-value">'
                         + '<strong>' + fmtInt(l.total) + '</strong>'
-                        + '<small>' + fmtInt(l.valOut) + ' OUT · ' + fmtInt(l.valIn) + ' IN</small>'
+                        + '<small>' + (somaTotal ? Math.round(l.total / somaTotal * 100) : 0) + '%</small>'
                       + '</div>'
                     + '</div>';
               }).join('')
@@ -784,9 +784,9 @@
 
         host.innerHTML = ''
             + '<div class="d6-nota-esq mob-resumo-esq">'
-              + '<span class="d6-nota-lbl">Bolsas de mobilidade</span>'
+              + '<span class="d6-nota-lbl">Linha de base 2017–2024</span>'
               + '<div class="d6-nota-val"><strong>' + fmtInt(total) + '</strong></div>'
-              + '<span class="d6-nota-base">' + fmtInt(docs.length) + ' registros · ' + nIes + ' IES</span>'
+              + '<span class="d6-nota-base">bolsas · ' + fmtInt(docs.length) + ' registros · ' + nIes + ' IES</span>'
             + '</div>'
             + '<div class="mob-resumo-dir">'
               + '<div class="mob-fluxo-barra">'
@@ -829,22 +829,18 @@
         const b = (t) => '<strong>' + esc(t) + '</strong>';
         const linhas = [];
 
-        const temExec = (estado.bolsas_cotas || []).length || (estado.editais_internos || []).length
-            || (estado.bolsas || []).length || (estado.afastamentos || []).length;
+        const temExec = temExecucao();
         if (!temExec) {
-            linhas.push({ estado: 'pend', html: 'Execução 2026+ sem cotas, seleções ou bolsistas cadastrados', acao: 'exec', rotulo: 'Cadastrar' });
+            const orc = orcadoBolsas();
+            linhas.push({ estado: 'pend', html: 'Execução não iniciada' + (orc.valor ? ': ' + b(fmtMi(orc.valor)) + ' orçados em bolsas para ' + orc.exercicio + ',' : ':') + ' nenhuma cota ou seleção cadastrada', acao: 'exec', rotulo: 'Cadastrar' });
         }
-        const campos = [
-            [d => !d.pais, 'sem país (BRICS não identificável)'],
-            [d => !d.formato, 'sem formato informado'],
-            [d => !d.ano_informado, 'sem ano de referência'],
-            [d => !d.categoria_beneficiario, 'sem categoria do beneficiário'],
-            [d => d.com_acordo == null, 'sem indicação de acordo'],
-        ];
-        campos.forEach(([fn, txt]) => {
-            const q = sem(fn);
-            if (q) linhas.push({ estado: 'pend', html: b(fmtInt(q) + ' de ' + fmtInt(n)) + ' registros ' + txt, acao: 'diag', rotulo: 'Ver' });
-        });
+        const faltaCat = sem(d => !d.categoria_beneficiario);
+        const faltaFmt = sem(d => !d.formato);
+        if (faltaCat || faltaFmt) {
+            const oq = [faltaCat ? 'categoria do beneficiário' : '', faltaFmt ? 'formato' : ''].filter(Boolean).join(' e ');
+            linhas.push({ estado: 'pend', html: 'Linha de base sem ' + oq + ' (' + b(fmtInt(Math.max(faltaCat, faltaFmt))) + ' registros)', acao: 'completar', rotulo: 'Completar' });
+        }
+        linhas.push({ estado: 'info', html: 'País e BRICS: não se aplicam à linha de base agregada; serão medidos na execução' });
         const iesCom = new Set(todas.filter(d => d.qtd_bolsas > 0).map(d => d.instituicao_id));
         const semMob = IES_ORDEM.filter(i => !iesCom.has(i));
         linhas.push(semMob.length
@@ -862,8 +858,8 @@
             + '</div>'
             + '<ul class="sna-pend-lista">'
             + linhas.map(l => '<li class="sna-pend-item is-' + l.estado + '">'
-                + '<i class="fi ' + (l.estado === 'ok' ? 'fi-rr-check-circle' : 'fi-rr-exclamation') + '" aria-hidden="true"></i>'
-                + '<span class="sr-only">' + (l.estado === 'ok' ? 'Concluído: ' : 'Pendente: ') + '</span>'
+                + '<span class="gv-dot gv-dot--' + ({ ok: 'ok', pend: 'aviso', info: 'neutro' })[l.estado] + '" aria-hidden="true"></span>'
+                + '<span class="sr-only">' + ({ ok: 'Concluído: ', pend: 'Pendente: ', info: 'Informação: ' })[l.estado] + '</span>'
                 + '<span class="sna-pend-txt">' + l.html + '</span>'
                 + (l.acao ? '<button type="button" class="sna-pend-acao" data-mob-acao="' + l.acao + '">' + esc(l.rotulo) + '</button>' : '')
                 + '</li>').join('')
@@ -871,8 +867,9 @@
 
         host.querySelectorAll('[data-mob-acao]').forEach(btn => {
             btn.addEventListener('click', () => {
-                if (btn.getAttribute('data-mob-acao') === 'exec') {
-                    const sec = document.getElementById('mob-secao-execucao');
+                const acao = btn.getAttribute('data-mob-acao');
+                if (acao === 'exec' || acao === 'completar') {
+                    const sec = document.getElementById(acao === 'exec' ? 'mob-secao-execucao' : 'mob-completar');
                     if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 } else {
                     irParaTabelasMob(0);
@@ -951,6 +948,7 @@
             };
         });
 
+        linhas.sort((a, b) => b.total - a.total);
         const maxTotal = Math.max(1, ...linhas.map(l => l.total));
         const somaGeral = linhas.reduce((s, l) => s + l.total, 0);
 
@@ -961,7 +959,7 @@
         host.innerHTML = ''
             + '<div class="ioc-bars-list casa-bars-list mob-regioes-bars-list">'
               + linhas.map(l => {
-                  const pctLargura = l.total > 0 ? Math.max(8, (l.total / maxTotal) * 100) : 0;
+                  const pctLargura = l.total > 0 ? Math.max(1, (l.total / maxTotal) * 100) : 0;
                   const propOut = l.total > 0 ? (l.outTotal / l.total) * pctLargura : 0;
                   const propIn = l.total > 0 ? (l.inTotal / l.total) * pctLargura : 0;
                   const isSel = estado.filtroContinente === l.cod;
@@ -1015,130 +1013,159 @@
             || (estado.bolsas || []).length || (estado.afastamentos || []).length);
     }
 
+    // ── Orçamento de bolsas (rubrica bolsas_mobilidade; aceita o nome antigo "bolsas") ──
+    function fmtMi(v) {
+        const n = Number(v) || 0;
+        if (n >= 1e6) return 'R$ ' + (n / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' mi';
+        return 'R$ ' + Math.round(n).toLocaleString('pt-BR');
+    }
+    function orcadoBolsas() {
+        const linhas = (estado.orcamento || []).filter(o => /^bolsas(_mobilidade)?$/.test(String(o.rubrica || '')));
+        const anos = Array.from(new Set(linhas.map(o => String(o.exercicio)))).sort();
+        const atual = String(new Date().getFullYear());
+        const exercicio = anos.includes(atual) ? atual : (anos[0] || atual);
+        const doAno = linhas.filter(o => String(o.exercicio) === exercicio
+            && (!estado.filtroIES || o.escopo !== 'ies' || String(o.ies || o.instituicao_id || '') === estado.filtroIES));
+        return { exercicio, valor: doAno.reduce((s, o) => s + Number(o.aprovado || 0), 0), n: doAno.length };
+    }
+
     function renderCardExecucao(recorte) {
         const host = document.getElementById('mob-chart-execucao');
         const badge = document.getElementById('mob-badge-execucao');
         const retornoWrap = document.getElementById('mob-retorno-wrap');
         if (!host) return;
-
         if (retornoWrap) retornoWrap.hidden = !temExecucao();
-        if (!temExecucao()) {
-            if (badge) badge.textContent = 'Nada cadastrado';
-            host.innerHTML = ''
-                + '<div class="mob-exec-vazio">'
-                  + '<div><strong>A execução ainda não começou a ser registrada.</strong>'
-                  + '<span>Cadastre as seleções internas (editais e cotas) e os afastamentos dos bolsistas. '
-                  + 'Os prazos de retorno ao Brasil (60 dias) e o interstício passam a ser acompanhados aqui.</span></div>'
-                  + '<div class="mob-exec-vazio-acoes">'
-                    + '<button type="button" class="tb-btn" data-mob-cad="1"><i class="fi fi-rr-plus" aria-hidden="true"></i> Seleção interna</button>'
-                    + '<button type="button" class="tb-btn" data-mob-cad="2"><i class="fi fi-rr-plus" aria-hidden="true"></i> Afastamento</button>'
-                  + '</div>'
-                + '</div>';
-            host.querySelectorAll('[data-mob-cad]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    if (typeof window.CGT_MOBILIDADE_ABRIR_CADASTRO === 'function') {
-                        window.CGT_MOBILIDADE_ABRIR_CADASTRO(Number(btn.getAttribute('data-mob-cad')));
-                    }
-                });
-            });
-            return;
-        }
 
-        const totalVagasEditais = recorte.editaisFiltrados.reduce((s, ed) => s + (ed.vagas || 0), 0);
-        const totalInscritos = recorte.editaisFiltrados.reduce((s, ed) => s + (ed.inscritos || 0), 0);
-        const bolsasEmAndamento = recorte.afastamentosFiltrados.length;
-
-        const metaAnualMobilidade = (estado.bolsas_cotas || [])
+        const orc = orcadoBolsas();
+        const cotas = (estado.bolsas_cotas || [])
             .filter(c => !estado.filtroIES || String(c.ies || '') === estado.filtroIES)
-            .reduce((sum, c) => sum + (Number(c.quantidade) || 0), 0);
-        const cotasEmProcesso = totalVagasEditais;
-        const progressoCotasPct = metaAnualMobilidade > 0
-            ? Math.min(100, Math.round((cotasEmProcesso / metaAnualMobilidade) * 100))
-            : 0;
-        const metaTxt = metaAnualMobilidade > 0 ? String(metaAnualMobilidade) : '—';
-        const metaDescr = metaAnualMobilidade > 0
-            ? 'Percentual de cotas disponibilizadas perante as ' + metaAnualMobilidade + ' cotas de bolsa planejadas pela Rede.'
-            : 'Nenhuma cota de bolsa planejada cadastrada para a Rede.';
+            .reduce((s, c) => s + (Number(c.quantidade) || 0), 0);
+        const editais = recorte.editaisFiltrados;
+        const vagas = editais.reduce((s, ed) => s + (ed.vagas || 0), 0);
+        const inscritos = editais.reduce((s, ed) => s + (ed.inscritos || 0), 0);
+        const bolsistas = recorte.afastamentosFiltrados.length + (estado.bolsas || []).length;
 
-        const orcBolsas2026 = (estado.orcamento || [])
-            .filter(o => o.rubrica === 'bolsas' && String(o.exercicio) === '2026')
-            .reduce((s, o) => s + Number(o.aprovado || 0), 0);
+        const etapas = [
+            { n: 'Orçado ' + orc.exercicio, v: orc.valor ? fmtMi(orc.valor) : 'R$ 0', d: orc.n ? 'rubrica Bolsas de mobilidade · ' + orc.n + (orc.n === 1 ? ' linha' : ' linhas') : 'sem rubrica de bolsas no orçamento', st: orc.valor ? 'ok' : 'neutro' },
+            { n: 'Cotas', v: fmtInt(cotas), d: 'bolsas distribuídas por IES e modalidade', st: cotas ? 'ok' : (orc.valor ? 'aviso' : 'neutro') },
+            { n: 'Seleções', v: fmtInt(editais.length), d: editais.length ? fmtInt(vagas) + ' vagas · ' + fmtInt(inscritos) + ' inscritos' : 'editais internos publicados', st: editais.length ? 'ok' : (cotas ? 'aviso' : 'neutro') },
+            { n: 'Bolsistas', v: fmtInt(bolsistas), d: 'afastamentos e concessões ativas', st: bolsistas ? 'ok' : (editais.length ? 'aviso' : 'neutro') },
+            { n: 'Retorno', v: bolsistas ? '<span id="mob-exec-retorno-n">—</span>' : '—', d: 'retorno ao Brasil em 60 dias e interstício', st: 'neutro', html: true },
+        ];
+        document.querySelectorAll('[data-mob-cad-top]').forEach(btn => {
+            if (btn._ligado) return;
+            btn._ligado = true;
+            btn.addEventListener('click', () => {
+                if (typeof window.CGT_MOBILIDADE_ABRIR_CADASTRO === 'function') window.CGT_MOBILIDADE_ABRIR_CADASTRO(Number(btn.getAttribute('data-mob-cad-top')));
+            });
+        });
+        if (badge) badge.textContent = temExecucao() ? fmtInt(bolsistas) + (bolsistas === 1 ? ' bolsista' : ' bolsistas') : 'Não iniciada';
 
-        if (badge) {
-            badge.textContent = cotasEmProcesso + ' de ' + metaTxt + ' cotas ativadas';
+        host.innerHTML = '<ol class="mob2-etapas">' + etapas.map(e => '<li class="mob2-etapa' + (e.st === 'neutro' ? ' is-vazia' : '') + '">'
+                + '<span class="mob2-etapa-n"><span class="gv-dot gv-dot--' + e.st + '" aria-hidden="true"></span>' + esc(e.n) + '</span>'
+                + '<strong class="mob2-etapa-v">' + (e.html ? e.v : esc(e.v)) + '</strong>'
+                + '<span class="mob2-etapa-d">' + esc(e.d) + '</span>'
+            + '</li>').join('') + '</ol>'
+            + (!cotas && orc.valor
+                ? '<p class="mob2-nota"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span> O orçamento de ' + esc(orc.exercicio) + ' já prevê <strong>' + fmtMi(orc.valor) + '</strong> em bolsas de mobilidade, mas nenhuma cota foi distribuída.</p>'
+                : '');
+    }
+
+    // ── Completar a linha de base (preenchimento em lote, só ao clicar) ─────
+    // Categorias aceitas pelo cadastro: pos_graduando, docente, pesquisador, gestor, tecnico.
+    function categoriaPelaModalidade(mod) {
+        const m = String(mod || '').toLowerCase();
+        if (/gradua[çc][ãa]o/.test(m)) return '';
+        if (/p[óo]s-?doutorado|pesquisador/.test(m)) return 'pesquisador';
+        if (/doutorado|mestrado|p[óo]s-gradua/.test(m)) return 'pos_graduando';
+        if (/professor|c[áa]tedra/.test(m)) return 'docente';
+        if (/t[ée]cnic/.test(m)) return 'tecnico';
+        return '';
+    }
+    const ROT_CAT = { pos_graduando: 'pós-graduando', docente: 'docente', pesquisador: 'pesquisador', gestor: 'gestor', tecnico: 'técnico' };
+
+    function planoCompletar() {
+        const todas = estado.diagnostico_mobilidade || [];
+        const semCat = todas.filter(d => !d.categoria_beneficiario);
+        const cat = semCat.map(d => ({ d, v: categoriaPelaModalidade(d.modalidade) })).filter(x => x.v);
+        const manuais = {};
+        semCat.filter(d => !categoriaPelaModalidade(d.modalidade)).forEach(d => { const k = d.modalidade || 'sem modalidade'; manuais[k] = (manuais[k] || 0) + 1; });
+        const fmt = todas.filter(d => !d.formato);
+        return { total: todas.length, semCat: semCat.length, cat, manuais, fmt };
+    }
+
+    function renderCompletar() {
+        const sec = document.getElementById('mob-completar');
+        if (!sec) return;
+        const P = planoCompletar();
+        const C = estado.completar;
+        if (!P.total || (!P.semCat && !P.fmt.length)) { sec.hidden = true; return; }
+        sec.hidden = false;
+        const usarCat = C.categoria && P.cat.length > 0;
+        const usarFmt = C.formato && P.fmt.length > 0;
+        const nAplicar = (usarCat ? 1 : 0) + (usarFmt ? 1 : 0);
+        const porCat = {};
+        P.cat.forEach(x => { porCat[x.v] = (porCat[x.v] || 0) + 1; });
+        const manuaisTxt = Object.entries(P.manuais).sort((a, b) => b[1] - a[1])
+            .map(([k, n]) => k + ' (' + n + ')').join(', ');
+        const chk = (k, on, dis) => '<input type="checkbox" class="mob2-chk" data-comp="' + k + '"' + (on ? ' checked' : '') + (dis ? ' disabled' : '') + '>';
+
+        sec.innerHTML = '<div class="gv-head">'
+              + '<div><h2 class="gv-tit" id="mob-completar-tit">Completar a linha de base</h2>'
+              + '<p class="gv-sub">Os ' + fmtInt(P.total) + ' registros são agregados (IES × continente × modalidade). Nem todo campo cabe nesse nível. Veja o que dá para preencher em lote.</p></div>'
+              + '<button type="button" class="gv-btn gv-btn--primario" data-comp-aplicar' + (nAplicar && !C.salvando ? '' : ' disabled') + '>'
+                + (C.salvando ? 'Aplicando…' : 'Aplicar ' + nAplicar + (nAplicar === 1 ? ' preenchimento' : ' preenchimentos')) + '</button>'
+            + '</div>'
+            + '<div class="mob2-tab-wrap"><table class="mob2-tab"><thead><tr><th scope="col" class="mob2-c-sel"><span class="sr-only">Aplicar</span></th><th scope="col">Campo</th><th scope="col">Proposta</th><th scope="col" class="tb-num">Registros</th></tr></thead><tbody>'
+              + '<tr><td>' + chk('categoria', usarCat, !P.cat.length) + '</td><th scope="row">Categoria do beneficiário</th>'
+                + '<td>' + (P.semCat
+                    ? 'Deduzir da modalidade: ' + esc(Object.entries(porCat).map(([k, n]) => ROT_CAT[k] + ' ' + n).join(' · ')) + '.'
+                      + (manuaisTxt ? ' <span class="mob2-mut">Ficam para indicar à mão: ' + esc(manuaisTxt) + '.</span>' : '')
+                    : 'Já preenchida.') + '</td>'
+                + '<td class="tb-num">' + fmtInt(P.cat.length) + ' de ' + fmtInt(P.semCat) + '</td></tr>'
+              + '<tr><td>' + chk('formato', usarFmt, !P.fmt.length) + '</td><th scope="row">Formato</th>'
+                + '<td>' + (P.fmt.length ? 'Marcar como <strong>presencial</strong>: as modalidades da linha de base são estadias no exterior ou no Brasil.' : 'Já preenchido.') + '</td>'
+                + '<td class="tb-num">' + fmtInt(P.fmt.length) + '</td></tr>'
+              + '<tr class="is-na"><td></td><th scope="row">Com acordo</th><td>Não dá para deduzir. Fica “não informado” e não conta como pendência.</td><td class="tb-num">—</td></tr>'
+              + '<tr class="is-na"><td></td><th scope="row">País · BRICS · ano</th><td>Cada registro agrega um continente e o período 2017–2024. Não se aplica à linha de base.</td><td class="tb-num">—</td></tr>'
+            + '</tbody></table></div>'
+            + '<p class="mob2-erro" role="alert"' + (C.erro ? '' : ' hidden') + '>' + esc(C.erro) + '</p>';
+
+        sec.querySelectorAll('[data-comp]').forEach(c => c.addEventListener('change', () => {
+            estado.completar[c.getAttribute('data-comp')] = c.checked; renderCompletar();
+        }));
+        const btn = sec.querySelector('[data-comp-aplicar]');
+        if (btn) btn.addEventListener('click', aplicarCompletar);
+    }
+
+    async function aplicarCompletar() {
+        const P = planoCompletar();
+        const C = estado.completar;
+        const mapa = new Map();
+        if (C.categoria) P.cat.forEach(x => mapa.set(x.d.id, Object.assign(mapa.get(x.d.id) || {}, { categoria_beneficiario: x.v })));
+        if (C.formato) P.fmt.forEach(d => mapa.set(d.id, Object.assign(mapa.get(d.id) || {}, { formato: 'presencial' })));
+        if (!mapa.size) return;
+        if (!window.confirm('Atualizar ' + mapa.size + ' registros da linha de base?')) return;
+        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || location.pathname.split('/').filter(Boolean)[0];
+        const token = localStorage.getItem('cgt_token');
+        const headers = Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {});
+        C.salvando = true; C.erro = ''; renderCompletar();
+        let falhas = 0;
+        const porId = new Map((estado.diagnostico_mobilidade || []).map(d => [d.id, d]));
+        const ids = Array.from(mapa.keys());
+        for (let i = 0; i < ids.length; i += 8) {
+            await Promise.all(ids.slice(i, i + 8).map(async id => {
+                try {
+                    const r = await fetch('/api/mobilidade/' + encodeURIComponent(rede) + '/diagnostico/' + encodeURIComponent(id), { method: 'PUT', headers, body: JSON.stringify(mapa.get(id)) });
+                    if (!r.ok) throw new Error(String(r.status));
+                    Object.assign(porId.get(id) || {}, mapa.get(id));
+                } catch (e) { falhas++; }
+            }));
         }
-
-        const badgeMetaClasse = progressoCotasPct >= 100
-            ? 'tb-ok'
-            : (progressoCotasPct > 0 ? 'tb-alerta' : 'tb-neutro');
-
-        const valorOrcamentoFormatado = orcBolsas2026 > 0
-            ? 'R$ ' + (orcBolsas2026 / 1000000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mi'
-            : 'R$ 0';
-
-        host.innerHTML = ''
-            + '<div class="mob-exec-kpi-grid">'
-
-              + '<div class="mob-exec-kpi-card" tabindex="0">'
-                + '<div class="mob-exec-kpi-top">'
-                  + '<span class="mob-exec-kpi-label">COTAS EM SELEÇÃO</span>'
-                  + '<span class="tb-badge ' + badgeMetaClasse + ' mob-tooltip-trigger"'
-                    + ' data-tooltip="' + esc(metaDescr) + '"'
-                    + ' title="' + esc(metaDescr) + '">'
-                    + progressoCotasPct + '% da meta'
-                  + '</span>'
-                + '</div>'
-                + '<div class="mob-exec-kpi-score">'
-                  + '<strong class="mob-exec-kpi-num">' + cotasEmProcesso + ' / ' + metaTxt + '</strong>'
-                  + '<span class="mob-exec-kpi-target">bolsas ativadas</span>'
-                + '</div>'
-                + '<div class="mob-exec-kpi-bar-track" title="' + progressoCotasPct + '% da meta anual ativada">'
-                  + '<div class="mob-exec-kpi-bar-fill" style="width:' + Math.max(progressoCotasPct, 0) + '%;"></div>'
-                + '</div>'
-                + '<div class="mob-exec-kpi-meta">'
-                  + '<span>' + progressoCotasPct + '% da meta contratual</span>'
-                + '</div>'
-              + '</div>'
-
-              + '<div class="mob-exec-kpi-card" tabindex="0">'
-                + '<div class="mob-exec-kpi-top">'
-                  + '<span class="mob-exec-kpi-label">DEMANDA SELETIVA</span>'
-                  + '<span class="tb-badge tb-neutro mob-tooltip-trigger"'
-                    + ' data-tooltip="Total de editais internos publicados pela Rede com inscrições abertas ou homologadas."'
-                    + ' title="Total de editais internos publicados pela Rede com inscrições abertas ou homologadas.">'
-                    + recorte.editaisFiltrados.length + ' editais ativos'
-                  + '</span>'
-                + '</div>'
-                + '<div class="mob-exec-kpi-score">'
-                  + '<strong class="mob-exec-kpi-num">' + fmtInt(totalInscritos) + '</strong>'
-                  + '<span class="mob-exec-kpi-target">candidatos inscritos</span>'
-                + '</div>'
-                + '<div class="mob-exec-kpi-densidade">'
-                  + 'Relação: <strong>' + fmtDec(totalVagasEditais > 0 ? totalInscritos / totalVagasEditais : 0, 1) + ' cand./cota</strong>'
-                + '</div>'
-                + '<div class="mob-exec-kpi-meta">'
-                  + '<span>' + recorte.editaisFiltrados.length + ' editais ativos</span>'
-                + '</div>'
-              + '</div>'
-
-              + '<div class="mob-exec-kpi-card" tabindex="0">'
-                + '<div class="mob-exec-kpi-top">'
-                  + '<span class="mob-exec-kpi-label">RUBRICA BOLSAS CAPES</span>'
-                  + '<span class="tb-badge tb-ok mob-tooltip-trigger"'
-                    + ' data-tooltip="Dotação orçamentária aprovada para pagamento de bolsas de mobilidade no Exercício 2026."'
-                    + ' title="Dotação orçamentária aprovada para pagamento de bolsas de mobilidade no Exercício 2026.">'
-                    + 'Exercício 2026'
-                  + '</span>'
-                + '</div>'
-                + '<div class="mob-exec-kpi-score">'
-                  + '<strong class="mob-exec-kpi-num mob-exec-kpi-money">' + valorOrcamentoFormatado + '</strong>'
-                + '</div>'
-                + '<div class="mob-exec-kpi-meta mob-exec-kpi-meta-sub">'
-                  + '<i class="fi fi-rr-wallet" aria-hidden="true"></i>'
-                  + '<span>Orçamento Aprovado (Ano 1)</span>'
-                + '</div>'
-              + '</div>'
-            + '</div>';
+        C.salvando = false;
+        C.erro = falhas ? falhas + ' registros não foram atualizados. Tente de novo.' : '';
+        if (window.CGT_FORM && window.CGT_FORM.toast) window.CGT_FORM.toast(falhas ? 'Parte dos registros não foi atualizada.' : 'Linha de base atualizada.', falhas ? 'erro' : undefined);
+        atualizarDashboard();
     }
 
     function atualizarTabelasAbas(recorte) {
@@ -1167,7 +1194,7 @@
             ]);
         }
 
-        ativarAba(estado.abaAtiva);
+        ativarAba(estado.abaAtiva >= 0 ? estado.abaAtiva : 0, true);
     }
 
     // Formato só aparece quando há informação real; enquanto não houver, é
@@ -1231,6 +1258,8 @@
 
         const totalMon = retorno60.length + emIntersticio.length;
         if (badge) badge.textContent = totalMon + (totalMon === 1 ? ' monitorado' : ' monitorados');
+        const nRet = document.getElementById('mob-exec-retorno-n');
+        if (nRet) nRet.textContent = fmtInt(totalMon);
 
         if (!totalMon) {
             host.innerHTML = '<div class="ioc-loading-box">Nenhum bolsista com retorno nos próximos 60 dias ou interstício em curso.</div>';
@@ -1271,6 +1300,7 @@
         renderGraficoModalidades(recorte);
         renderGraficoFormato(recorte);
         renderCardExecucao(recorte);
+        renderCompletar();
         if (temExecucao()) renderCardRetornoIntersticio(recorte);
         atualizarTabelasAbas(recorte);
     }

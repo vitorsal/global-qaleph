@@ -480,7 +480,7 @@
             { campo: 'pais', label: 'País' },
             { campo: 'descricao', label: 'Objeto' },
             { campo: 'instituicao_id', label: 'IES' },
-            { campo: 'instrumento', label: 'Vínculo', tipo: 'badge', rotulos: {
+            { campo: 'instrumento', label: 'Instrumento', tipo: 'badge', rotulos: {
               MOU: 'Memorando',
               ACORDO_CONVENIO: 'Acordo / convênio',
               COTUTELA_DUPLA: 'Cotutela / dupla',
@@ -495,10 +495,7 @@
               REDES_CONSORCIOS: 'Redes e consórcios',
               OUTRO: 'Outro',
             } },
-            { campo: 'ano', label: 'Ano', tipo: 'numero' },
-            { campo: 'data_inicio', label: 'Início', tipo: 'data' },
-            { campo: 'data_fim', label: 'Fim', tipo: 'data' },
-            { campo: 'status', label: 'Status', tipo: 'badge' },
+            { campo: 'periodo', label: 'Período' },
           ],
           cadastro: {
             titulo: 'acordo / convênio',

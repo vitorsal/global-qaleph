@@ -1,0 +1,67 @@
+/*
+ * mobilidade-painel.css — Dimensão 5 (nov/2026).
+ * Sóbrio (gv-*): saída em tinta, entrada em cinza; cor só nos pontos de situação.
+ */
+.mob2-pagina { --mob-out: var(--gv-ink, #1a1a1a); --mob-in: #c9c9c4; }
+html.darkmode .mob2-pagina { --mob-in: #6b6b68; }
+
+/* Fluxo: tinta e cinza */
+.mob2-pagina .mob-bar-seg-out, .mob2-pagina .mob-fluxo-seg.mob-bar-seg-out, .mob2-pagina .mob-reg-dot-out { background: var(--mob-out) !important; }
+.mob2-pagina .mob-bar-seg-in, .mob2-pagina .mob-fluxo-seg.mob-bar-seg-in, .mob2-pagina .mob-reg-dot-in { background: var(--mob-in) !important; }
+.mob2-pagina .mob-bar-seg-in .casa-bar-seg-val { color: var(--gv-ink) !important; }
+.mob2-pagina .mob-bar-seg-out .casa-bar-seg-val { color: #fff !important; }
+.mob2-pagina .casa-bar-row:hover .mob-bar-seg-out, .mob2-pagina .casa-bar-row.selected .mob-bar-seg-out { background: #000 !important; }
+.mob2-pagina .casa-bar-row:hover .mob-bar-seg-in, .mob2-pagina .casa-bar-row.selected .mob-bar-seg-in { background: #b4b4ae !important; }
+.mob2-pagina .ioc-bar-value small { color: var(--gv-mid); }
+.mob2-pagina .sna-barras .sna-barra-fill, .mob2-pagina .sna-barra-fill { background: var(--gv-ink) !important; }
+.mob2-pagina #mob-secao-modalidades .mob-mod-col + .mob-mod-col .sna-barra-fill { background: #8a8a86 !important; }
+
+/* Situação: pontos e ações discretas */
+.mob2-pagina .sna-pend-item { align-items: center; }
+.mob2-pagina .sna-pend-item.is-info { color: var(--gv-mid); }
+.mob2-pagina .sna-pend-acao { background: none !important; border: 0 !important; padding: 0 !important; text-decoration: underline; color: var(--gv-mid) !important; font-size: 13px; cursor: pointer; box-shadow: none !important; }
+.mob2-pagina .sna-pend-acao:hover { color: var(--gv-ink) !important; }
+.mob2-pagina .sna-pend-cont { background: transparent !important; border: 0 !important; color: var(--gv-mid) !important; }
+
+/* Selos neutros e chaves segmentadas */
+.mob2-pagina .cv-badge-meta, .mob2-pagina .tb-badge { background: transparent !important; border: 0 !important; color: var(--gv-mid) !important; padding: 0 !important; font-weight: 500; }
+.mob2-pagina .ioc-metrica-switch, .mob2-pagina #mob-tabs-nav { display: inline-flex; gap: 2px; padding: 3px; background: #ececea; border: 1px solid var(--gv-line-soft); border-radius: 9px; }
+.mob2-pagina .ioc-metrica-switch .ioc-switch-btn, .mob2-pagina #mob-tabs-nav .ioc-tab-btn { min-height: 30px; padding: 0 12px; border: 0 !important; border-radius: 6px; background: none !important; color: #6b6b68 !important; font-weight: 500; box-shadow: none; }
+.mob2-pagina .ioc-metrica-switch .ioc-switch-btn.active, .mob2-pagina #mob-tabs-nav .ioc-tab-btn.active { background: var(--color-bg-card, #fff) !important; color: var(--gv-ink) !important; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.07); }
+.mob2-pagina #mob-tabs-nav .ioc-tab-count { background: transparent !important; border: 0 !important; color: inherit !important; padding: 0 !important; min-width: 0 !important; opacity: .75; }
+.mob2-pagina #mob-tabs-nav .ioc-tab-count::before { content: "· "; }
+html.darkmode .mob2-pagina .ioc-metrica-switch, html.darkmode .mob2-pagina #mob-tabs-nav { background: rgba(255,255,255,.05); }
+.mob2-pagina .mob-tabs-chevron { display: none; }
+.mob2-pagina #mob-tabs-tit-wrap { cursor: default; pointer-events: none; }
+.mob2-rodape { margin: 12px 0 0; font-size: 12.5px; color: var(--gv-mid); }
+
+/* Execução: etapas */
+.mob2-exec-acoes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mob2-badge { font-size: 13px; color: var(--gv-mid); margin-right: 4px; }
+.mob2-etapas { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--gv-line); border-radius: 12px; overflow: hidden; }
+.mob2-etapa { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-right: 1px solid var(--gv-line-soft); background: var(--color-bg-card, #fff); }
+.mob2-etapa:last-child { border-right: 0; }
+.mob2-etapa.is-vazia { background: var(--gv-surface, #fafaf8); }
+.mob2-etapa-n { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gv-mid); }
+.mob2-etapa-v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--gv-ink); }
+.mob2-etapa-d { font-size: 12.5px; line-height: 1.4; color: var(--gv-mid); }
+.mob2-nota { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 13px; color: var(--gv-mid); }
+.mob2-nota strong { color: var(--gv-ink); }
+@media (max-width: 900px) { .mob2-etapas { grid-template-columns: 1fr 1fr; } .mob2-etapa { border-bottom: 1px solid var(--gv-line-soft); } }
+
+/* Completar a linha de base */
+.mob2-completar { margin: 20px 0 !important; }
+.mob2-tab-wrap { overflow-x: auto; }
+.mob2-tab { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; }
+.mob2-tab thead th { padding: 8px; border-bottom: 1px solid var(--gv-line); text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gv-mid); white-space: nowrap; }
+.mob2-tab td, .mob2-tab tbody th { padding: 12px 8px; border-bottom: 1px solid var(--gv-line-soft); text-align: left; vertical-align: top; line-height: 1.5; }
+.mob2-tab tbody th { width: 210px; font-weight: 600; }
+.mob2-tab .tb-num { text-align: right; white-space: nowrap; width: 110px; font-variant-numeric: tabular-nums; }
+.mob2-tab tr.is-na { color: var(--gv-mid); }
+.mob2-c-sel { width: 32px; }
+.mob2-chk { width: 18px; height: 18px; accent-color: var(--gv-ink); margin: 2px 0 0; }
+.mob2-mut { color: var(--gv-mid); }
+.mob2-erro { margin: 8px 0 0; font-size: 13px; color: var(--gv-critico); }
+.mob2-pagina #mob-secao-execucao .coop-card-head, .mob2-completar .gv-head { display: flex; flex-direction: row; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.mob2-completar .gv-head { margin-bottom: 12px; }
+.mob2-completar .gv-head > div { flex: 1 1 520px; }

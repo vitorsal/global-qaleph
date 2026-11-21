@@ -226,6 +226,15 @@
         return INSTRUMENTOS[k] || INSTRUMENTO_NAO_INFORMADO;
     }
 
+    function periodoDe(c, ano) {
+        const ini = extrairAno(c.inicio || c.data_inicio);
+        const fim = extrairAno(c.fim || c.data_fim);
+        if (ini && fim) return ini === fim ? ini : ini + '–' + fim;
+        if (fim) return 'até ' + fim;
+        if (ini || ano) return 'desde ' + (ini || ano);
+        return '—';
+    }
+
     function normalizarDoc(c) {
         const paisBruto = String(c.pais == null ? '' : c.pais).trim();
         const achado = paisesByNome[chaveTexto(paisBruto)] || paisesByIso[paisBruto.toUpperCase()];
@@ -259,6 +268,7 @@
             _temaChave: temaChave,
             _temaLabel: temaBruto,
             tipo: esc(inst.label),
+            periodo: periodoDe(c, ano),
         });
     }
 
@@ -1270,6 +1280,259 @@
         });
     }
 
+    // ── Redesenho nov/2026: topo, países, IES × formalização, sem registro ──
+    const GRUPOS_FORMALIZACAO = [
+        { chave: 'formal', label: 'formais', tipos: ['ACORDO_CONVENIO', 'COTUTELA_DUPLA', 'MOU'], cls: 'is-formal' },
+        { chave: 'projeto', label: 'projetos financiados', tipos: ['PROJETO_FINANCIADO'], cls: 'is-projeto' },
+        { chave: 'colab', label: 'colaborações sem acordo', tipos: ['COLABORACAO', 'nao_informado'], cls: 'is-colab' },
+        { chave: 'prosp', label: 'em prospecção', tipos: ['PROSPECCAO'], cls: 'is-prosp' },
+    ];
+    function grupoFormalizacao(doc) {
+        return GRUPOS_FORMALIZACAO.find(g => g.tipos.includes(doc._tipoChave)) || GRUPOS_FORMALIZACAO[2];
+    }
+    function contarGrupos(docs) {
+        const c = { formal: 0, projeto: 0, colab: 0, prosp: 0 };
+        docs.forEach(d => { c[grupoFormalizacao(d).chave] += 1; });
+        return c;
+    }
+    function fmtN(n) { return Number(n || 0).toLocaleString('pt-BR'); }
+    function pctTxt(n, t) { return t ? Math.round(n / t * 100) + '%' : '0%'; }
+
+    function barraGruposHTML(c, total, largura) {
+        return '<div class="coop2-barra" style="width:' + (largura || 100) + '%" aria-hidden="true">'
+            + GRUPOS_FORMALIZACAO.map(g => c[g.chave] ? '<span class="coop2-seg ' + g.cls + '" style="flex:' + c[g.chave] + '" title="' + esc(c[g.chave] + ' ' + g.label) + '"></span>' : '').join('')
+            + '</div>';
+    }
+
+    function irPara(id) {
+        const el = document.getElementById(id);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderTopo() {
+        const host = document.getElementById('coop-resumo');
+        const sit = document.getElementById('coop-situacao');
+        if (!host) return;
+        const docs = filtrarDocs({});
+        const todos = estadoDash.todosDocs;
+        const total = docs.length;
+        const paises = new Set(docs.map(d => d._chavePais).filter(Boolean)).size;
+        const ies = new Set(docs.map(d => d.instituicao_id).filter(x => x && x !== 'Não informada')).size;
+        const brics = docs.filter(d => d._brics);
+        const c = contarGrupos(docs);
+        const porTipo = {};
+        docs.forEach(d => { porTipo[d._tipoChave] = (porTipo[d._tipoChave] || 0) + 1; });
+        const formaisDet = [['ACORDO_CONVENIO', 'acordo ou convênio'], ['COTUTELA_DUPLA', 'cotutela ou dupla titulação'], ['MOU', 'memorando de entendimento']]
+            .filter(([k]) => porTipo[k]).map(([k, l]) => l + ' (' + porTipo[k] + ')');
+
+        host.innerHTML = total ? ''
+            + '<div class="coop2-total">'
+              + '<span class="d6-nota-lbl">Parcerias</span>'
+              + '<strong class="coop2-total-n">' + fmtN(total) + '</strong>'
+              + '<span class="d6-nota-base">' + fmtN(paises) + ' países · ' + fmtN(ies) + ' IES' + (brics.length ? ' · ' + brics.length + ' com BRICS' : '') + '</span>'
+            + '</div>'
+            + '<div class="coop2-form">'
+              + '<span class="d6-nota-lbl">Grau de formalização</span>'
+              + barraGruposHTML(c, total)
+              + '<ul class="coop2-leg">' + GRUPOS_FORMALIZACAO.map(g => '<li><span class="coop2-sw ' + g.cls + '"></span><strong>' + fmtN(c[g.chave]) + '</strong> ' + esc(g.label) + '</li>').join('') + '</ul>'
+              + (formaisDet.length ? '<p class="coop2-nota">Formais = ' + esc(formaisDet.join(', ')) + '.</p>' : '')
+            + '</div>'
+            : '<div class="sna-vazio"><strong>Nenhuma parceria no recorte</strong><span>Ajuste ou limpe os filtros.</span></div>';
+
+        if (!sit) return;
+        // Situação: sempre sobre a base inteira, sem filtros.
+        const T = todos.length;
+        const cT = contarGrupos(todos);
+        const semArq = todos.filter(d => !d.arquivo_id && !d.arquivo).length;
+        const semAno = todos.filter(d => !d._ano).length;
+        const cotut = cotutelasDosAcordos(todos);
+        const cotIncomp = cotut.filter(d => !d.ppg_id || !Number(d.qtd_alunos_beneficiados)).length;
+        const vazias = [
+            ['bancas_internacionais', 'bancas'], ['projetos_cooperacao', 'projetos'],
+            ['redes_internacionais', 'redes'], ['visibilidade_internacional', 'eventos'],
+        ].filter(([k]) => !(estadoDash[k] || []).length).map(([, l]) => l);
+        const iesCom = new Set(todos.map(d => d.instituicao_id));
+        const iesSem = estadoDash.iesRede.filter(i => !iesCom.has(i));
+        const b = t => '<strong>' + esc(t) + '</strong>';
+        const L = [];
+        if (cT.colab) L.push({ st: 'pend', html: b(fmtN(cT.colab) + ' de ' + fmtN(T)) + ' parcerias (' + pctTxt(cT.colab, T) + ') sem acordo formal', acao: 'colab', rot: 'Ver' });
+        if (semArq) L.push({ st: 'pend', html: semArq === T ? 'Nenhuma parceria com documento anexado' : b(fmtN(semArq)) + ' parcerias sem documento anexado', acao: 'tabela', rot: 'Anexar' });
+        if (semAno) L.push({ st: 'pend', html: b(fmtN(semAno)) + ' sem ano de início', acao: 'tabela', rot: 'Completar' });
+        if (cotIncomp) L.push({ st: 'pend', html: b(cotIncomp + (cotIncomp === 1 ? ' cotutela' : ' cotutelas')) + ' sem PPG ou discentes', acao: 'cotutelas', rot: 'Completar' });
+        if (vazias.length) L.push({ st: 'info', html: vazias.join(', ').replace(/, ([^,]*)$/, ' e $1').replace(/^./, m => m.toUpperCase()) + ' ainda sem registro', acao: 'sem', rot: '' });
+        L.push(iesSem.length
+            ? { st: 'pend', html: b(iesSem.join(', ')) + ' sem parcerias' }
+            : { st: 'ok', html: b(iesCom.size + ' de ' + (estadoDash.iesRede.length || iesCom.size)) + ' IES com parcerias' });
+        const bricsT = todos.filter(d => d._brics);
+        if (bricsT.length) {
+            const pp = {};
+            bricsT.forEach(d => { pp[d._nomePais] = (pp[d._nomePais] || 0) + 1; });
+            L.push({ st: 'ok', html: b(bricsT.length) + ' parcerias com BRICS (' + esc(Object.entries(pp).sort((x, y) => y[1] - x[1]).map(([p, n]) => p + ' ' + n).join(', ')) + ')' });
+        }
+        const nPend = L.filter(l => l.st === 'pend').length;
+        const dot = { pend: 'aviso', ok: 'ok', info: 'neutro' };
+        sit.innerHTML = '<div class="sna-pend-head"><h3 class="sna-pend-tit">Situação da rede</h3>'
+            + '<span class="sna-pend-cont">' + (nPend ? nPend + (nPend === 1 ? ' pendência' : ' pendências') : 'Sem pendências') + '</span></div>'
+            + '<ul class="sna-pend-lista">' + L.map(l => '<li class="sna-pend-item is-' + l.st + '">'
+                + '<span class="gv-dot gv-dot--' + dot[l.st] + '" aria-hidden="true"></span>'
+                + '<span class="sr-only">' + ({ pend: 'Pendente: ', ok: 'Concluído: ', info: 'Informação: ' })[l.st] + '</span>'
+                + '<span class="sna-pend-txt">' + l.html + '</span>'
+                + (l.rot ? '<button type="button" class="sna-pend-acao" data-coop-acao="' + l.acao + '">' + esc(l.rot) + '</button>' : '')
+                + '</li>').join('') + '</ul>';
+        sit.querySelectorAll('[data-coop-acao]').forEach(btn => btn.addEventListener('click', () => {
+            const a = btn.getAttribute('data-coop-acao');
+            if (a === 'colab') {
+                estadoDash.filtros.tipo = 'COLABORACAO';
+                estadoDash.filtros.tipoLabel = INSTRUMENTOS.COLABORACAO.label;
+                atualizarDashboardCompleto();
+                irPara('coop-secao-tabelas');
+            } else if (a === 'cotutelas') irPara('coop-secao-cotutelas');
+            else if (a === 'sem') irPara('coop-sem-registro');
+            else irPara('coop-secao-tabelas');
+        }));
+    }
+
+    function renderPaises() {
+        const host = document.getElementById('coop-chart-paises');
+        const sub = document.getElementById('coop-paises-sub');
+        if (!host) return;
+        const docs = filtrarDocs({ pais: true });
+        const mapa = new Map();
+        docs.forEach(d => {
+            const k = d._chavePais;
+            if (!mapa.has(k)) mapa.set(k, { chave: k, nome: d._nomePais, n: 0 });
+            mapa.get(k).n += 1;
+        });
+        const lista = Array.from(mapa.values()).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'pt-BR'));
+        if (sub) sub.textContent = lista.length ? 'de ' + lista.length : '';
+        if (!lista.length) { host.innerHTML = '<div class="coop-chart-vazio">Nenhuma parceria no recorte.</div>'; return; }
+        const top = lista.slice(0, 10);
+        const max = top[0].n;
+        const cont = {};
+        docs.forEach(d => { const c = CONTINENTES.find(x => x.chave === d._regiao); const nm = c ? c.nome : 'Outros'; cont[nm] = (cont[nm] || 0) + 1; });
+        host.innerHTML = '<ul class="coop2-paises">' + top.map(p => '<li>'
+                + '<button type="button" class="coop2-pais' + (estadoDash.filtros.pais === p.chave ? ' is-sel' : '') + '" data-pais="' + esc(p.chave) + '" data-pais-nome="' + esc(p.nome) + '" aria-pressed="' + (estadoDash.filtros.pais === p.chave) + '">'
+                + '<span class="coop2-pais-n">' + esc(p.nome) + '</span>'
+                + '<span class="coop2-trilho"><span style="width:' + (p.n / max * 100).toFixed(1) + '%"></span></span>'
+                + '<strong>' + p.n + '</strong></button></li>').join('') + '</ul>'
+            + '<p class="coop2-rodape">' + esc(Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(' · ')) + '</p>';
+        host.querySelectorAll('[data-pais]').forEach(btn => btn.addEventListener('click', () => {
+            const k = btn.getAttribute('data-pais');
+            if (estadoDash.filtros.pais === k) { estadoDash.filtros.pais = ''; estadoDash.filtros.paisLabel = ''; }
+            else { estadoDash.filtros.pais = k; estadoDash.filtros.paisLabel = btn.getAttribute('data-pais-nome'); }
+            atualizarDashboardCompleto();
+        }));
+    }
+
+    function renderIesFormalizacao() {
+        const container = document.getElementById('coop-chart-instrumentos');
+        if (!container) return;
+        const docs = filtrarDocs({ ies: true });
+        if (!docs.length) { container.innerHTML = '<div class="coop-chart-vazio">Nenhuma parceria no recorte.</div>'; return; }
+        const porIes = {};
+        docs.forEach(d => { (porIes[d.instituicao_id] = porIes[d.instituicao_id] || []).push(d); });
+        estadoDash.iesRede.forEach(i => { porIes[i] = porIes[i] || []; });
+        const linhas = Object.entries(porIes).map(([ies, l]) => ({ ies, c: contarGrupos(l), t: l.length }))
+            .sort((a, b) => b.t - a.t || a.ies.localeCompare(b.ies, 'pt-BR'));
+        const max = Math.max(1, ...linhas.map(l => l.t));
+        const tot = contarGrupos(docs);
+        const cel = (n) => '<td class="tb-num' + (n ? '' : ' coop2-zero') + '">' + fmtN(n) + '</td>';
+        const semFormal = linhas.filter(l => l.t && !l.c.formal).map(l => l.ies);
+        const quaseSem = linhas.filter(l => l.t >= 5 && l.c.formal && l.c.colab / l.t >= .9).map(l => l.ies + ' (' + l.c.colab + ' de ' + l.t + ' sem acordo)');
+        container.innerHTML = '<div class="coop2-tab-wrap"><table class="coop2-tab">'
+            + '<thead><tr><th scope="col">IES</th><th scope="col" class="coop2-c-bar">Composição</th>'
+            + '<th scope="col" class="tb-num">Formais</th><th scope="col" class="tb-num">Projetos</th><th scope="col" class="tb-num">Colaborações</th><th scope="col" class="tb-num">Prospecção</th><th scope="col" class="tb-num">Total</th></tr></thead><tbody>'
+            + linhas.map(l => '<tr class="' + (estadoDash.filtros.ies === l.ies ? 'is-sel' : '') + '">'
+                + '<th scope="row"><button type="button" class="coop2-link-ies" data-ies="' + esc(l.ies) + '" aria-pressed="' + (estadoDash.filtros.ies === l.ies) + '">' + esc(l.ies) + '</button></th>'
+                + '<td>' + (l.t ? barraGruposHTML(l.c, l.t, l.t / max * 100) : '<span class="coop2-zero">sem parcerias</span>') + '</td>'
+                + cel(l.c.formal) + cel(l.c.projeto) + cel(l.c.colab) + cel(l.c.prosp)
+                + '<td class="tb-num"><strong>' + fmtN(l.t) + '</strong></td></tr>').join('')
+            + '<tr class="coop2-total-linha"><th scope="row">Rede</th><td></td>' + cel(tot.formal) + cel(tot.projeto) + cel(tot.colab) + cel(tot.prosp) + '<td class="tb-num"><strong>' + fmtN(docs.length) + '</strong></td></tr>'
+            + '</tbody></table></div>'
+            + '<div class="coop2-leg-linha"><ul class="coop2-leg">' + GRUPOS_FORMALIZACAO.map(g => '<li><span class="coop2-sw ' + g.cls + '"></span>' + esc(g.label.charAt(0).toUpperCase() + g.label.slice(1)) + '</li>').join('') + '</ul><span>Clique na IES para filtrar</span></div>'
+            + ((semFormal.length || quaseSem.length)
+                ? '<p class="coop2-rodape">' + esc([quaseSem.length ? quaseSem.join('; ') : '', semFormal.length ? semFormal.join(', ') + (semFormal.length === 1 ? ' não tem' : ' não têm') + ' nenhuma parceria formal' : ''].filter(Boolean).join('. ')) + '.</p>' : '');
+        container.querySelectorAll('[data-ies]').forEach(btn => btn.addEventListener('click', () => {
+            const s = btn.getAttribute('data-ies');
+            estadoDash.filtros.ies = estadoDash.filtros.ies === s ? '' : s;
+            popularSelectsGlobais();
+            atualizarDashboardCompleto();
+        }));
+    }
+
+    function cotutelasDosAcordos(docs) {
+        return (docs || []).filter(d => d._tipoChave === 'COTUTELA_DUPLA' || chaveTexto(d.finalidade || '').includes('cotutela'));
+    }
+
+    function renderCotutelasDosAcordos() {
+        const container = document.getElementById('coop-chart-cotutelas');
+        if (!container) return false;
+        if ((estadoDash.cotutelas || []).length) return false;
+        const lista = cotutelasDosAcordos(filtrarDocs({ tipo: true }));
+        if (!lista.length) {
+            container.innerHTML = '<div class="coop-chart-vazio">Nenhuma parceria de cotutela ou dupla titulação no recorte.</div>';
+            return true;
+        }
+        const tipoTit = (d) => {
+            const t = chaveTexto(d.tipo_titulacao || '');
+            return t.includes('dupla') ? 'Dupla titulação' : (t.includes('cotutela') ? 'Cotutela' : '');
+        };
+        const na = '<span class="coop2-zero">não informado</span>';
+        container.innerHTML = '<p class="coop2-nota">Lidos das parcerias com instrumento “cotutela / dupla titulação”.</p>'
+            + '<div class="coop2-tab-wrap"><table class="coop2-tab"><thead><tr><th scope="col">Parceiro</th><th scope="col">País</th><th scope="col">IES</th><th scope="col">Tipo</th><th scope="col">PPG</th><th scope="col" class="tb-num">Discentes</th><th scope="col"><span class="sr-only">Ação</span></th></tr></thead><tbody>'
+            + lista.map(d => '<tr><th scope="row">' + esc(d.nome_parceiro || '—') + '</th><td>' + esc(d._nomePais) + '</td><td>' + esc(d.instituicao_id) + '</td>'
+                + '<td>' + (tipoTit(d) ? esc(tipoTit(d)) : na) + '</td><td>' + (d.ppg_id ? esc(d.ppg_id) : na) + '</td>'
+                + '<td class="tb-num">' + (Number(d.qtd_alunos_beneficiados) ? fmtN(d.qtd_alunos_beneficiados) : '<span class="coop2-zero">—</span>') + '</td>'
+                + '<td class="tb-num"><button type="button" class="coop2-link" data-cot-id="' + esc(d.id) + '">' + ((d.ppg_id && Number(d.qtd_alunos_beneficiados)) ? 'Editar' : 'Completar') + '</button></td></tr>').join('')
+            + '</tbody></table></div>';
+        container.querySelectorAll('[data-cot-id]').forEach(btn => btn.addEventListener('click', () => {
+            if (typeof window.CGT_COOP_ABRIR_REGISTRO === 'function') window.CGT_COOP_ABRIR_REGISTRO(btn.getAttribute('data-cot-id'));
+        }));
+        return true;
+    }
+
+    function renderSemRegistro() {
+        const sec = document.getElementById('coop-sem-registro');
+        const itens = [
+            { k: 'bancas_internacionais', aba: 1, n: 'Bancas internacionais', d: 'Defesas com membro estrangeiro, presencial ou remoto.' },
+            { k: 'projetos_cooperacao', aba: 2, n: 'Projetos de cooperação', d: '' },
+            { k: 'redes_internacionais', aba: 3, n: 'Redes e consórcios', d: '' },
+            { k: 'visibilidade_internacional', aba: 4, n: 'Eventos e visibilidade', d: 'Eventos, prêmios e cargos em sociedades internacionais.' },
+        ];
+        const todos = estadoDash.todosDocs;
+        const nProj = todos.filter(d => d._tipoChave === 'PROJETO_FINANCIADO').length;
+        const nRede = todos.filter(d => chaveTexto(d.finalidade || '').includes('rede')).length;
+        itens[1].d = nProj ? nProj + (nProj === 1 ? ' parceria é' : ' parcerias são') + ' “projeto financiado” e podem virar projetos.' : 'Projetos conjuntos com financiamento.';
+        itens[2].d = nRede ? nRede + (nRede === 1 ? ' parceria tem' : ' parcerias têm') + ' finalidade “redes e consórcios”.' : 'Redes e consórcios internacionais.';
+        const vazios = itens.filter(i => !(estadoDash[i.k] || []).length);
+        const secPR = document.getElementById('coop-secao-projetos-redes');
+        const secBV = document.getElementById('coop-secao-bancas-visibilidade');
+        if (secPR) secPR.hidden = !(estadoDash.projetos_cooperacao.length || estadoDash.redes_internacionais.length);
+        if (secBV) secBV.hidden = !(estadoDash.bancas_internacionais.length || estadoDash.visibilidade_internacional.length);
+        const linha3 = document.querySelector('.coop-grid-linha3');
+        if (linha3) linha3.hidden = Boolean(secPR && secPR.hidden && secBV && secBV.hidden);
+        if (!sec) return;
+        sec.hidden = !vazios.length;
+        if (!vazios.length) return;
+        sec.innerHTML = '<div class="gv-head"><div><h2 class="gv-tit" id="coop-sr-tit">Ainda sem registro</h2>'
+            + '<p class="gv-sub">Itens da dimensão que a rede ainda não lançou.</p></div></div>'
+            + '<ul class="coop2-vazios" style="grid-template-columns:repeat(' + vazios.length + ',minmax(0,1fr))">' + vazios.map(v => '<li>'
+                + '<span class="coop2-vazio-n"><span class="gv-dot gv-dot--neutro" aria-hidden="true"></span>' + esc(v.n) + '</span>'
+                + '<span class="coop2-vazio-d">' + esc(v.d) + '</span>'
+                + '<button type="button" class="coop2-link" data-cad-aba="' + v.aba + '">Cadastrar</button></li>').join('') + '</ul>';
+        sec.querySelectorAll('[data-cad-aba]').forEach(btn => btn.addEventListener('click', () => {
+            if (typeof window.CGT_COOP_ABRIR_CADASTRO === 'function') window.CGT_COOP_ABRIR_CADASTRO(Number(btn.getAttribute('data-cad-aba')));
+        }));
+    }
+
+    function ajustarEvolucao() {
+        const sec = document.getElementById('coop-secao-evolucao');
+        if (!sec) return;
+        const T = estadoDash.todosDocs.length;
+        const comAno = estadoDash.todosDocs.filter(d => d._ano).length;
+        sec.hidden = !(T && comAno / T >= 0.5);
+    }
+
     function atualizarTabelaDetalhada() {
         if (typeof estadoDash.atualizarTabela !== 'function') return;
         const docsFiltrados = filtrarDocs({});
@@ -1279,11 +1542,15 @@
     async function atualizarDashboardCompleto() {
         atualizarBotaoFiltros();
         renderizarChipsAtivos();
+        renderTopo();
+        renderPaises();
+        ajustarEvolucao();
         renderGraficoEvolucao();
-        renderGraficoInstrumentos();
-        renderPainelCotutelas();
+        renderIesFormalizacao();
+        if (!renderCotutelasDosAcordos()) renderPainelCotutelas();
         renderPainelProjetosRedes();
         renderPainelBancasVisibilidade();
+        renderSemRegistro();
         atualizarTabelaDetalhada();
         await renderMapaCooperacao();
     }

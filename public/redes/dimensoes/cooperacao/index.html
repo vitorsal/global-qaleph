@@ -16,6 +16,8 @@
     <link rel="stylesheet" href="/assets/css/telas.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/convenios.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=99059626">
+    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=99059626">
+    <link rel="stylesheet" href="/assets/css/cooperacao-painel.css?v=99059626">
     <script src="/assets/js/rotas.js?v=99059626"></script>
     <script defer src="/assets/js/nav.js?v=99059626"></script>
     <script defer src="/assets/js/gate.js?v=99059626"></script>
@@ -33,7 +35,7 @@
     <script defer src="/assets/js/suporte.js?v=99059626"></script>
 </head>
 <body class="coop-body">
-<main id="conteudo" class="tl-main cg-main-amplo coop-dashboard-main">
+<main id="conteudo" class="tl-main cg-main-amplo coop-dashboard-main gv-pagina coop2-pagina">
 
     <section class="coop-barra-filtros cg-filtros-retravel" id="coop-barra-filtros" role="search" aria-label="Filtros Globais de Cooperação" aria-hidden="true">
         <div class="coop-filtros-controles">
@@ -87,18 +89,22 @@
     <div id="dm-indicadores" style="display:none;" hidden></div>
     <div id="dm-diagnostico" style="display:none;" hidden></div>
 
+    <section class="sna-sintese coop2-topo" id="coop-topo" aria-label="Resumo da cooperação e situação da rede">
+        <div class="coop2-resumo" id="coop-resumo"><div class="ioc-loading-box">Carregando…</div></div>
+        <div class="sna-pendencias" id="coop-situacao"></div>
+    </section>
     <div class="coop-grid-linha1">
 
         <section class="tl-secao tl-card coop-card coop-card-mapa" id="dm-mapa-secao">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3>Mapa de Cooperação Internacional</h3>
+                    <h3>Onde estão os parceiros</h3>
                 </div>
                 <div class="cv-mapa-acoes">
                     <div class="coop-modo-toggle" role="group" aria-label="Modo de visualização do mapa: Países, Continentes ou Blocos Econômicos">
                         <button type="button" class="coop-btn-modo ativo" data-modo-mapa="paises" title="Visualizar por Países">Países</button>
                         <button type="button" class="coop-btn-modo" data-modo-mapa="continentes" title="Visualizar por Continentes">Continentes</button>
-                        <button type="button" class="coop-btn-modo" data-modo-mapa="blocos" title="Visualizar por Blocos Econômicos">Blocos Econômicos</button>
+                        <button type="button" class="coop-btn-modo" data-modo-mapa="blocos" title="Visualizar por Blocos Econômicos">Blocos</button>
                     </div>
                     <span class="cv-mapa-pais-atual" id="cv-mapa-pais-atual" hidden style="display:none;"></span>
                     <button type="button" class="cv-btn-secundario" id="cv-mapa-voltar" hidden style="display:none;">
@@ -111,7 +117,7 @@
             </div>
 
             <div class="cv-mapa-legenda" id="cv-mapa-legenda">
-                <span class="ll">Acordos por país:</span>
+                <span class="ll">Parcerias por país</span>
                 <span class="li"><span class="sw" data-n="1"></span>1</span>
                 <span class="li"><span class="sw" data-n="2"></span>2</span>
                 <span class="li"><span class="sw" data-n="3"></span>3-4</span>
@@ -120,24 +126,21 @@
             <div class="coop-regioes-barra" id="cv-mapa-regioes-barra" role="group" aria-label="Filtro rápido por Continente ou Bloco Econômico" style="display:none;"></div>
         </section>
 
-        <section class="tl-secao tl-card coop-card coop-card-evolucao" id="coop-secao-evolucao">
+        <section class="tl-secao tl-card coop-card coop2-card-paises" id="coop-secao-paises" aria-labelledby="coop-paises-tit">
             <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3>Evolução Temporal de Acordos por Ano</h3>
-                </div>
+                <div class="coop-card-tit"><h3 id="coop-paises-tit">Principais países</h3></div>
+                <span class="coop2-sub" id="coop-paises-sub"></span>
             </div>
-            <div class="coop-chart-body" id="coop-chart-evolucao">
-                <div class="coop-chart-vazio">Carregando evolução temporal…</div>
-            </div>
+            <div class="coop-chart-body" id="coop-chart-paises"></div>
         </section>
     </div>
 
-    <div class="coop-grid-linha2">
+    <div class="coop2-coluna">
 
         <section class="tl-secao tl-card coop-card coop-card-instrumentos" id="coop-secao-instrumentos">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3>Distribuição por Tipo de Instrumento</h3>
+                    <h3>Parcerias por IES e grau de formalização</h3>
                 </div>
             </div>
             <div class="coop-chart-body" id="coop-chart-instrumentos">
@@ -145,10 +148,20 @@
             </div>
         </section>
 
+        <section class="tl-secao tl-card coop-card coop-card-evolucao" id="coop-secao-evolucao" hidden>
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3>Parcerias por ano de início</h3>
+                </div>
+            </div>
+            <div class="coop-chart-body" id="coop-chart-evolucao">
+                <div class="coop-chart-vazio">Carregando evolução temporal…</div>
+            </div>
+        </section>
         <section class="tl-secao tl-card coop-card coop-card-cotutelas" id="coop-secao-cotutelas">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3>Programas Conjuntos (Dupla Titulação / Cotutela)</h3>
+                    <h3>Programas conjuntos · cotutela e dupla titulação</h3>
                 </div>
             </div>
             <div class="coop-chart-body" id="coop-chart-cotutelas">
@@ -157,6 +170,7 @@
         </section>
     </div>
 
+    <section class="tl-secao tl-card gv-card coop2-sem-registro" id="coop-sem-registro" aria-labelledby="coop-sr-tit" hidden></section>
     <div class="coop-grid-linha2 coop-grid-linha3">
 
         <section class="tl-secao tl-card coop-card coop-card-projetos-redes" id="coop-secao-projetos-redes">
@@ -184,7 +198,7 @@
 
     <section class="tl-secao tl-card ioc-tabs-card coop-card coop-tabs-card" id="coop-secao-tabelas" aria-labelledby="coop-tabs-tit">
         <header class="ioc-tabs-header">
-            <h3 class="ioc-tabs-tit" id="coop-tabs-tit">Registros de cooperação e visibilidade</h3>
+            <h3 class="ioc-tabs-tit" id="coop-tabs-tit">Registros</h3>
             <nav class="ioc-tabs-nav" id="coop-tabs-nav" role="tablist" aria-label="Tipos de registro de cooperação"></nav>
         </header>
         <div id="dm-blocos" class="ioc-blocos-tabbed coop-secao-detalhamento"></div>

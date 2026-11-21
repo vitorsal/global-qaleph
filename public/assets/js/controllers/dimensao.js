@@ -1342,6 +1342,17 @@
         if (primeiro) primeiro.focus({ preventScroll: true });
     }
 
+    window.CGT_COOP_ABRIR_CADASTRO = function (tabIdx) {
+        const idx = Number(tabIdx) || 0;
+        const btn = document.getElementById('coop-aba-' + idx);
+        if (btn) btn.click();
+        abrirModalCadastroConvenio(null, null, DIM && DIM.blocos && DIM.blocos[idx]);
+    };
+    window.CGT_COOP_ABRIR_REGISTRO = function (id) {
+        const doc = (estado.dados.convenios || []).find(d => String(d.id) === String(id));
+        if (doc) abrirModalCadastroConvenio(doc, null, DIM && DIM.blocos && DIM.blocos[0]);
+    };
+
     window.CGT_MOBILIDADE_ABRIR_CADASTRO = function (tabIdx) {
         const idx = (typeof tabIdx === 'number') ? tabIdx : (window.CGT_MOB_ABA_ATIVA ? window.CGT_MOB_ABA_ATIVA() : 0);
         abrirModalCadastroMobilidade(null, null, DIM && DIM.blocos && DIM.blocos[idx], idx);
@@ -3719,11 +3730,11 @@
 
     // ── Cooperação: abas unificadas no lugar dos acordeões ──────────────────
     const ROTULOS_ABAS_COOP = {
-        convenios: 'Acordos e convênios',
-        bancas_internacionais: 'Bancas internacionais',
-        projetos_cooperacao: 'Projetos de cooperação',
-        redes_internacionais: 'Redes e consórcios',
-        visibilidade_internacional: 'Eventos e visibilidade',
+        convenios: 'Parcerias',
+        bancas_internacionais: 'Bancas',
+        projetos_cooperacao: 'Projetos',
+        redes_internacionais: 'Redes',
+        visibilidade_internacional: 'Eventos',
     };
     let abaCoopAtiva = 0;
 
