@@ -2534,12 +2534,24 @@
         }
       }
 
-      if (cfg.colecao === 'comunicacao' && dados.link !== undefined && String(dados.link).trim() !== '') {
-        const linkVal = String(dados.link).trim();
-        if (!/^https?:\/\/\S+$/i.test(linkVal)) {
-          status.textContent = 'O campo "Link da publicação / comprovação" deve iniciar com http:// ou https://.';
+      if (cfg.colecao === 'comunicacao') {
+        // O campo é url_comprovacao (a checagem antiga olhava "link" e nunca rodava).
+        const linkVal = String(dados.url_comprovacao || '').trim();
+        if (linkVal && !/^https?:\/\/\S+$/i.test(linkVal)) {
+          status.textContent = 'O link da publicação deve começar com http:// ou https://.';
           status.className = 'mb-status mb-erro';
-          const alvo = form.elements['link'];
+          const alvo = form.elements['url_comprovacao'];
+          if (alvo) alvo.focus();
+          return;
+        }
+        // Comprovação: basta o link ou o PDF.
+        const inpArq = form.querySelector('input[type="file"][name="arquivo_id"]');
+        const temNovoArq = !!(inpArq && inpArq.files && inpArq.files.length);
+        const temArqSalvo = !!(cfg.id && cfg.valores && cfg.valores.arquivo_id);
+        if (!linkVal && !temNovoArq && !temArqSalvo) {
+          status.textContent = 'Informe o link ou anexe o PDF da publicação.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['url_comprovacao'];
           if (alvo) alvo.focus();
           return;
         }

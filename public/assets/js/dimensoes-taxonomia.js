@@ -424,11 +424,11 @@
           campoData: 'data',
           colunas: [
             { campo: 'data', label: 'Data', tipo: 'data' },
-            { campo: 'titulo', label: 'Publicação / Ação' },
-            { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
+            { campo: 'titulo', label: 'Publicação' },
+            { campo: 'tipo', label: 'Tipo', tipo: 'badge', rotulos: { SITE_INSTITUCIONAL: 'Site institucional', REDE_SOCIAL: 'Rede social', IMPRENSA: 'Imprensa', EVENTO: 'Evento', OUTRO: 'Outro' } },
             { campo: 'canal', label: 'Canal' },
             { campo: 'ies', label: 'IES' },
-            { campo: 'idioma', label: 'Idioma', tipo: 'badge' },
+            { campo: 'idioma', label: 'Idioma', tipo: 'badge', rotulos: { PORTUGUES: 'Português', INGLES: 'Inglês', ESPANHOL: 'Espanhol', OUTRO: 'Outro' } },
             { campo: 'cita_capes', label: 'Cita CAPES', tipo: 'sim_nao' },
             { campo: 'link', label: 'Link', tipo: 'link' },
           ],
@@ -503,191 +503,92 @@
           cadastro: {
             titulo: 'acordo / convênio',
             exclusivo: true,
+            // Definição completa aqui (o catálogo de cadastro-campos.js não tem mais
+            // convenios). Visibilidade e exigências condicionais: convenios-a4.js.
             campos: [
               'instituicao_id',
               'nome_parceiro',
               'pais',
-              'nivel_abrangencia',
               'is_parceiro_nao_academico',
-              'finalidade',
               'instrumento',
+              'finalidade',
+              'nivel_abrangencia',
               'ppg_id',
               'tipo_titulacao',
               'qtd_alunos_beneficiados',
-              'tema_id',
-              'data_inicio',
-              'data_fim',
               'status',
+              'data_inicio',
+              'ano',
+              'data_fim',
               'descricao',
+              'tema_id',
               'arquivo_id'
             ],
-            obrigatorios: ['instituicao_id', 'nome_parceiro', 'pais', 'finalidade', 'data_inicio'],
+            obrigatorios: ['instituicao_id', 'nome_parceiro', 'pais', 'instrumento', 'finalidade', 'status'],
             ajustes: {
-              instituicao_id: {
-                tipo: 'select',
-                label: 'IES da rede',
-                placeholder: 'Selecione a IES…',
-                span: 2,
-                colSpan: 6,
-                dica: 'Sigla da IES participante da rede'
-              },
-              nome_parceiro: {
-                tipo: 'texto',
-                label: 'Nome do parceiro internacional',
-                placeholder: 'Ex: Universidad de Buenos Aires',
-                span: 4,
-                colSpan: 6,
-                dica: 'Instituição conveniada internacional'
-              },
-              pais: {
-                tipo: 'select',
-                label: 'País',
-                placeholder: 'Selecione o país…',
-                lista: 'paises',
-                span: 3,
-                colSpan: 6,
-                dica: 'País do parceiro (região geográfica e BRICS derivados automaticamente)'
-              },
-              nivel_abrangencia: {
-                tipo: 'select',
-                label: 'Nível de Abrangência',
-                span: 3,
-                colSpan: 6,
-                opcoes: [
-                  { valor: 'institucional', label: 'Institucional (Guarda-chuva da IES)' },
-                  { valor: 'ppg', label: 'Específico de PPG' },
-                  { valor: 'rede_tematica', label: 'Rede / Tema Estratégico' },
-                ],
-                dica: 'Alcance institucional do acordo'
-              },
-              is_parceiro_nao_academico: {
-                tipo: 'checkbox',
-                label: 'Parceiro não acadêmico (empresa, governo, ONG, etc.)',
-                span: 3,
-                colSpan: 6,
-                dica: 'Marque se o parceiro não for uma universidade/ICT'
-              },
-              tipo_parceria: {
-                tipo: 'select',
-                label: 'Tipo de parceria',
-                placeholder: 'Selecione o tipo de parceria…',
-                opcoes: [
-                  { valor: 'ACADEMICA_CIENTIFICA', label: 'Acadêmica / Científica' },
-                  { valor: 'MULTISSETORIAL_INOVACAO', label: 'Multissetorial / Inovação' },
-                ],
-                span: 3,
-                colSpan: 6,
-                dica: 'Categoria oficial do instrumento de cooperação'
-              },
-              finalidade: {
-                tipo: 'select',
-                label: 'Finalidade / Natureza do Acordo',
-                placeholder: 'Selecione a finalidade…',
-                opcoes: [
-                  { valor: 'COTUTELA_DUPLA_TITULACAO', label: 'Cotutela / Dupla Titulação' },
-                  { valor: 'MOBILIDADE', label: 'Mobilidade' },
-                  { valor: 'PESQUISA_CONJUNTA', label: 'Pesquisa Conjunta' },
-                  { valor: 'REDES_CONSORCIOS', label: 'Redes e Consórcios' },
-                  { valor: 'OUTRO', label: 'Outro' },
-                ],
-                span: 3,
-                colSpan: 6,
-                dica: 'Taxonomia detalhada preservada para a finalidade do acordo'
-              },
+              instituicao_id: { tipo: 'select', label: 'Instituição da rede', placeholder: 'Selecione a instituição…', lista: 'ies' },
+              nome_parceiro: { tipo: 'texto', label: 'Parceiro', placeholder: 'Ex: Universidad de Buenos Aires' },
+              pais: { tipo: 'select', label: 'País do parceiro', placeholder: 'Selecione o país…', lista: 'paises' },
+              is_parceiro_nao_academico: { tipo: 'checkbox', label: 'Parceiro não acadêmico (empresa, governo, ONG)' },
               instrumento: {
                 tipo: 'select',
                 label: 'Tipo de vínculo',
-                placeholder: 'Selecione o tipo de vínculo…',
+                placeholder: 'Selecione…',
                 opcoes: [
                   { valor: 'ACORDO_CONVENIO', label: 'Acordo / convênio formal' },
-                  { valor: 'MOU', label: 'Memorando de entendimento (MoU)' },
+                  { valor: 'MOU', label: 'Memorando de entendimento' },
                   { valor: 'COTUTELA_DUPLA', label: 'Cotutela / dupla titulação' },
                   { valor: 'PROJETO_FINANCIADO', label: 'Projeto com financiamento' },
                   { valor: 'COLABORACAO', label: 'Colaboração sem acordo formal' },
                   { valor: 'PROSPECCAO', label: 'Em prospecção' },
                 ],
-                span: 3,
-                colSpan: 6,
-                dica: 'Instrumento que formaliza a parceria (alimenta o gráfico por tipo de vínculo)'
               },
-              ppg_id: {
+              finalidade: {
                 tipo: 'select',
-                label: 'Programa de Pós-Graduação (PPG)',
-                placeholder: 'Selecione o PPG vinculado…',
-                opcoes: [],
-                visivelQuando: { campo: 'finalidade', valor: 'COTUTELA_DUPLA_TITULACAO' },
-                obrigatorioQuando: { campo: 'finalidade', valor: 'COTUTELA_DUPLA_TITULACAO' },
-                span: 2,
-                colSpan: 4,
-                dica: 'PPG participante da cotutela ou dupla titulação'
+                label: 'Finalidade',
+                placeholder: 'Selecione…',
+                opcoes: [
+                  { valor: 'PESQUISA_CONJUNTA', label: 'Pesquisa conjunta' },
+                  { valor: 'MOBILIDADE', label: 'Mobilidade' },
+                  { valor: 'REDES_CONSORCIOS', label: 'Redes e consórcios' },
+                  { valor: 'COTUTELA_DUPLA_TITULACAO', label: 'Cotutela / dupla titulação' },
+                  { valor: 'OUTRO', label: 'Outro' },
+                ],
               },
+              nivel_abrangencia: {
+                tipo: 'select',
+                label: 'Abrangência',
+                opcoes: [
+                  { valor: 'institucional', label: 'Institucional' },
+                  { valor: 'ppg', label: 'Um PPG' },
+                  { valor: 'rede_tematica', label: 'Rede ou tema' },
+                ],
+              },
+              ppg_id: { tipo: 'select', label: 'Programa', placeholder: 'Selecione o programa…', opcoes: [] },
               tipo_titulacao: {
                 tipo: 'select',
-                label: 'Tipo de Titulação',
-                placeholder: 'Selecione o tipo…',
+                label: 'Modalidade',
                 opcoes: [
                   { valor: 'COTUTELA', label: 'Cotutela' },
-                  { valor: 'DUPLA_TITULACAO', label: 'Dupla Titulação' },
+                  { valor: 'DUPLA_TITULACAO', label: 'Dupla titulação' },
                 ],
-                visivelQuando: { campo: 'finalidade', valor: 'COTUTELA_DUPLA_TITULACAO' },
-                obrigatorioQuando: { campo: 'finalidade', valor: 'COTUTELA_DUPLA_TITULACAO' },
-                span: 2,
-                colSpan: 4,
-                dica: 'Modalidade da titulação conjunta'
               },
-              qtd_alunos_beneficiados: {
-                tipo: 'numero',
-                label: 'Qtd. Alunos Beneficiados',
-                min: 0,
-                step: 1,
-                placeholder: '0',
-                visivelQuando: { campo: 'finalidade', valor: 'COTUTELA_DUPLA_TITULACAO' },
-                obrigatorioQuando: { campo: 'finalidade', valor: 'COTUTELA_DUPLA_TITULACAO' },
-                span: 2,
-                colSpan: 4,
-                dica: 'Total de discentes beneficiados'
-              },
-              tema_id: {
-                tipo: 'select',
-                label: 'Tema estratégico',
-                placeholder: 'Selecione o tema estratégico (opcional)…',
-                span: 3,
-                colSpan: 4,
-                dica: 'Tema estratégico da rede associado'
-              },
-              data_inicio: {
-                tipo: 'data',
-                label: 'Data de início',
-                span: 3,
-                colSpan: 4,
-                dica: 'Início da vigência'
-              },
-              data_fim: {
-                tipo: 'data',
-                label: 'Data de fim',
-                span: 3,
-                colSpan: 4,
-                dica: 'Deixe em branco se a vigência for indeterminada'
-              },
+              qtd_alunos_beneficiados: { tipo: 'numero', label: 'Discentes', min: 0, step: 1 },
               status: {
                 tipo: 'select',
-                label: 'Status',
+                label: 'Situação',
                 opcoes: [
                   { valor: 'ativo', label: 'Ativo' },
                   { valor: 'em_negociacao', label: 'Em negociação' },
                   { valor: 'encerrado', label: 'Encerrado' },
                 ],
-                span: 3,
-                colSpan: 4,
               },
-              descricao: {
-                tipo: 'area',
-                label: 'Objeto / Descrição resumida',
-                placeholder: 'Descreva resumidamente os objetivos e escopo do acordo de cooperação…',
-                colSpan: 12,
-                largo: true,
-                dica: 'Descrição do objeto do instrumento'
-              }
+              data_inicio: { tipo: 'data', label: 'Início' },
+              ano: { tipo: 'numero', label: 'Início', min: 1950, max: 2100, step: 1, placeholder: 'Ano' },
+              data_fim: { tipo: 'data', label: 'Fim' },
+              descricao: { tipo: 'area', label: 'Objeto', rows: 3, largo: true, placeholder: 'O que a parceria prevê, em duas ou três linhas.' },
+              tema_id: { tipo: 'select', label: 'Tema', placeholder: 'Todos os temas', opcoes: [] },
+              arquivo_id: { tipo: 'arquivo', label: 'Instrumento assinado', accept: 'application/pdf' },
             }
           },
         },
@@ -712,50 +613,54 @@
           cadastro: {
             titulo: 'Banca com Participação Internacional',
             exclusivo: true,
+            // Definição completa aqui (cadastro-campos.js não tem mais bancas).
+            // Layout, IES pelo programa e leitura do país: bancas-a4.js.
             campos: [
-              'ppg_id', 'nivel', 'titulo_trabalho',
-              'discente_nome', 'membro_estrangeiro_nome',
+              'ppg_id', 'nivel', 'titulo_trabalho', 'discente_nome',
+              'membro_estrangeiro_nome', 'tipo_participacao',
               'ies_estrangeira', 'pais_estrangeiro',
-              'data_defesa', 'formato', 'tipo_participacao',
+              'data_defesa', 'formato',
               'tema_id', 'arquivo_id',
             ],
             obrigatorios: [
-              'ppg_id', 'nivel', 'titulo_trabalho',
-              'discente_nome', 'membro_estrangeiro_nome',
+              'ppg_id', 'nivel', 'titulo_trabalho', 'discente_nome',
+              'membro_estrangeiro_nome', 'tipo_participacao',
               'ies_estrangeira', 'pais_estrangeiro',
               'data_defesa', 'formato',
             ],
             ajustes: {
-              ppg_id: { tipo: 'select', opcoes: [], label: 'Programa de Pós-Graduação (PPG)', colSpan: 8, placeholder: 'Selecione o PPG…' },
+              ppg_id: { tipo: 'select', opcoes: [], label: 'Programa', placeholder: 'Selecione o programa…' },
               nivel: {
-                tipo: 'select', label: 'Nível', colSpan: 4,
+                tipo: 'select', label: 'Nível',
                 opcoes: [
                   { valor: 'Mestrado', label: 'Mestrado' },
                   { valor: 'Doutorado', label: 'Doutorado' },
                 ],
               },
-              titulo_trabalho: { tipo: 'texto', label: 'Título do Trabalho', colSpan: 12, largo: true },
-              discente_nome: { tipo: 'texto', label: 'Nome do Discente', colSpan: 6 },
-              membro_estrangeiro_nome: { tipo: 'texto', label: 'Membro Estrangeiro da Banca', colSpan: 6 },
-              ies_estrangeira: { tipo: 'texto', label: 'IES Estrangeira', colSpan: 6 },
-              pais_estrangeiro: { tipo: 'select', lista: 'paises', opcoes: [], label: 'País da IES Estrangeira', colSpan: 6, placeholder: 'Selecione o país…' },
-              data_defesa: { tipo: 'data', label: 'Data da Defesa', colSpan: 6 },
+              titulo_trabalho: { tipo: 'texto', label: 'Título do trabalho', largo: true, placeholder: 'Título completo da dissertação ou tese' },
+              discente_nome: { tipo: 'texto', label: 'Discente', placeholder: 'Nome completo' },
+              membro_estrangeiro_nome: { tipo: 'texto', label: 'Membro estrangeiro', placeholder: 'Nome completo' },
+              tipo_participacao: {
+                tipo: 'select', label: 'Participação',
+                opcoes: [
+                  { valor: 'examinador_externo', label: 'Examinador externo' },
+                  { valor: 'coorientador_estrangeiro', label: 'Coorientador' },
+                  { valor: 'presidente_convidado', label: 'Presidente convidado' },
+                ],
+              },
+              ies_estrangeira: { tipo: 'texto', label: 'Instituição do membro', placeholder: 'Ex: Université de Lyon' },
+              pais_estrangeiro: { tipo: 'select', lista: 'paises', opcoes: [], label: 'País', placeholder: 'Selecione o país…' },
+              data_defesa: { tipo: 'data', label: 'Data da defesa' },
               formato: {
-                tipo: 'select', label: 'Formato', colSpan: 6,
+                tipo: 'select', label: 'Formato',
                 opcoes: [
                   { valor: 'Presencial', label: 'Presencial' },
-                  { valor: 'Remota / Videoconferência', label: 'Remota / Videoconferência' },
+                  { valor: 'Remota / Videoconferência', label: 'Remota' },
                   { valor: 'Híbrida', label: 'Híbrida' },
                 ],
               },
-              tipo_participacao: {
-                tipo: 'select', label: 'Tipo de Participação', colSpan: 6,
-                opcoes: [
-                  { valor: 'examinador_externo', label: 'Examinador Externo' },
-                  { valor: 'coorientador_estrangeiro', label: 'Coorientador Estrangeiro' },
-                  { valor: 'presidente_convidado', label: 'Presidente Convidado' },
-                ],
-              },
+              tema_id: { tipo: 'select', opcoes: [], label: 'Tema', placeholder: 'Todos os temas' },
+              arquivo_id: { tipo: 'arquivo', label: 'Ata da defesa', accept: 'application/pdf' },
             },
           },
         },

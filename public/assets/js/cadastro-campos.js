@@ -1385,197 +1385,6 @@
         ]
       }
     },
-    "bancas_internacionais": {
-      "titulo": "Banca com Participação Internacional",
-      "variantes": {
-        "": [
-          {
-            "nome": "instituicao_id",
-            "label": "IES da Rede",
-            "tipo": "select",
-            "opcoes": [],
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 4,
-            "placeholder": "Selecione a IES…"
-          },
-          {
-            "nome": "ppg_id",
-            "label": "Programa de Pós-Graduação (PPG)",
-            "tipo": "select",
-            "opcoes": [],
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 4,
-            "placeholder": "Selecione o PPG…",
-            "dica": "PPG cadastrado na Estrutura da Rede (tabela tema_ppg)"
-          },
-          {
-            "nome": "nivel",
-            "label": "Nível",
-            "tipo": "select",
-            "opcoes": [
-              {
-                "valor": "Mestrado",
-                "label": "Mestrado"
-              },
-              {
-                "valor": "Doutorado",
-                "label": "Doutorado"
-              }
-            ],
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 4
-          },
-          {
-            "nome": "titulo_trabalho",
-            "label": "Título do Trabalho",
-            "tipo": "texto",
-            "obrigatorio": true,
-            "frente": true,
-            "largo": true,
-            "colSpan": 12,
-            "placeholder": "Título completo da dissertação ou tese"
-          },
-          {
-            "nome": "discente_nome",
-            "label": "Nome do Discente",
-            "tipo": "texto",
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 6,
-            "placeholder": "Nome completo do(a) discente"
-          },
-          {
-            "nome": "membro_estrangeiro_nome",
-            "label": "Membro Estrangeiro da Banca",
-            "tipo": "texto",
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 6,
-            "placeholder": "Nome do(a) avaliador(a) estrangeiro(a)"
-          },
-          {
-            "nome": "ies_estrangeira",
-            "label": "IES Estrangeira",
-            "tipo": "texto",
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 6,
-            "placeholder": "Instituição de vínculo do membro estrangeiro"
-          },
-          {
-            "nome": "pais_estrangeiro",
-            "label": "País da IES Estrangeira",
-            "tipo": "select",
-            "lista": "paises",
-            "opcoes": [],
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 6,
-            "placeholder": "Selecione o país…"
-          },
-          {
-            "nome": "regiao_geografica",
-            "label": "Região Geográfica",
-            "tipo": "select",
-            "opcoes": [
-              "AFRICA",
-              "AMERICA_NORTE",
-              "AMERICA_LATINA_CARIBE",
-              "ASIA",
-              "EUROPA",
-              "OCEANIA"
-            ],
-            "enum": "RegiaoGeograficaEnum",
-            "readonly": true,
-            "colSpan": 4,
-            "dica": "Derivada automaticamente a partir do país."
-          },
-          {
-            "nome": "is_brics",
-            "label": "País BRICS?",
-            "tipo": "booleano",
-            "readonly": true,
-            "colSpan": 2,
-            "dica": "Derivado automaticamente a partir do país."
-          },
-          {
-            "nome": "data_defesa",
-            "label": "Data da Defesa",
-            "tipo": "data",
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 4
-          },
-          {
-            "nome": "ano",
-            "label": "Ano",
-            "tipo": "numero",
-            "min": 2017,
-            "max": 2040,
-            "frente": true,
-            "colSpan": 4
-          },
-          {
-            "nome": "tipo_participacao",
-            "label": "Tipo de Participação",
-            "tipo": "select",
-            "opcoes": [
-              "examinador_externo",
-              "coorientador_estrangeiro",
-              "presidente_convidado"
-            ],
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 4,
-            "enum": "TipoParticipacaoBancaEnum"
-          },
-          {
-            "nome": "formato",
-            "label": "Formato",
-            "tipo": "select",
-            "opcoes": [
-              {
-                "valor": "Presencial",
-                "label": "Presencial"
-              },
-              {
-                "valor": "Remota / Videoconferência",
-                "label": "Remota / Videoconferência"
-              },
-              {
-                "valor": "Híbrida",
-                "label": "Híbrida"
-              }
-            ],
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 6
-          },
-          {
-            "nome": "tema_id",
-            "label": "Tema Estratégico",
-            "tipo": "select",
-            "opcoes": [],
-            "obrigatorio": false,
-            "frente": true,
-            "colSpan": 6,
-            "placeholder": "Selecione o tema estratégico…"
-          },
-          {
-            "nome": "arquivo_id",
-            "label": "Ata / Comprovante da Defesa (PDF)",
-            "tipo": "arquivo",
-            "accept": "application/pdf",
-            "obrigatorio": false,
-            "frente": true,
-            "colSpan": 6
-          }
-        ]
-      }
-    },
     "producoes_impacto_sociedade": {
       "titulo": "produção de impacto na sociedade",
       "variantes": {
@@ -1660,230 +1469,6 @@
             "label": "Detalhes / Registros de PI",
             "tipo": "area",
             "largo": true
-          }
-        ]
-      }
-    },
-    "convenios": {
-      "titulo": "Acordo / Parceria Internacional",
-      "variantes": {
-        "": [
-          {
-            "nome": "instituicao_id",
-            "label": "IES da Rede",
-            "tipo": "select",
-            "opcoes": [],
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 6,
-            "placeholder": "Selecione a IES…",
-            "dica": "Sigla da IES participante da Rede vinculada à parceria"
-          },
-          {
-            "nome": "nome_parceiro",
-            "label": "Instituição Parceira",
-            "tipo": "texto",
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 6,
-            "placeholder": "Ex.: Universidad de Buenos Aires",
-            "dica": "Nome da instituição estrangeira ou parceira"
-          },
-          {
-            "nome": "pais",
-            "label": "País",
-            "tipo": "select",
-            "lista": "paises",
-            "opcoes": [],
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 6,
-            "placeholder": "Selecione o país…",
-            "dica": "País da instituição parceira (região geográfica e BRICS são derivados automaticamente)"
-          },
-          {
-            "nome": "regiao_geografica",
-            "label": "Região Geográfica",
-            "tipo": "select",
-            "opcoes": [
-              "AFRICA",
-              "AMERICA_NORTE",
-              "AMERICA_LATINA_CARIBE",
-              "ASIA",
-              "EUROPA",
-              "OCEANIA"
-            ],
-            "enum": "RegiaoGeograficaEnum",
-            "readonly": true,
-            "colSpan": 4,
-            "dica": "Derivada automaticamente a partir do país."
-          },
-          {
-            "nome": "is_brics",
-            "label": "País BRICS?",
-            "tipo": "booleano",
-            "readonly": true,
-            "colSpan": 2,
-            "dica": "Derivado automaticamente a partir do país."
-          },
-          {
-            "nome": "finalidade",
-            "label": "Finalidade / Natureza do Acordo",
-            "tipo": "select",
-            "opcoes": [
-              {
-                "valor": "COTUTELA_DUPLA_TITULACAO",
-                "label": "Cotutela / Dupla Titulação"
-              },
-              {
-                "valor": "MOBILIDADE",
-                "label": "Mobilidade"
-              },
-              {
-                "valor": "PESQUISA_CONJUNTA",
-                "label": "Pesquisa Conjunta"
-              },
-              {
-                "valor": "REDES_CONSORCIOS",
-                "label": "Redes e Consórcios"
-              },
-              {
-                "valor": "OUTRO",
-                "label": "Outro"
-              }
-            ],
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 6,
-            "placeholder": "Selecione a finalidade…",
-            "dica": "Taxonomia detalhada da finalidade/natureza do acordo de cooperação"
-          },
-          {
-            "nome": "ppg_id",
-            "label": "Programa de Pós-Graduação (PPG)",
-            "tipo": "select",
-            "opcoes": [],
-            "obrigatorio": false,
-            "frente": true,
-            "colSpan": 4,
-            "visivelQuando": {
-              "campo": "finalidade",
-              "valor": "COTUTELA_DUPLA_TITULACAO"
-            },
-            "obrigatorioQuando": {
-              "campo": "finalidade",
-              "valor": "COTUTELA_DUPLA_TITULACAO"
-            },
-            "placeholder": "Selecione o PPG vinculado…",
-            "dica": "PPG participante da cotutela ou dupla titulação"
-          },
-          {
-            "nome": "tipo_titulacao",
-            "label": "Tipo de Titulação",
-            "tipo": "select",
-            "opcoes": [
-              "COTUTELA",
-              "DUPLA_TITULACAO"
-            ],
-            "obrigatorio": false,
-            "frente": true,
-            "colSpan": 4,
-            "visivelQuando": {
-              "campo": "finalidade",
-              "valor": "COTUTELA_DUPLA_TITULACAO"
-            },
-            "obrigatorioQuando": {
-              "campo": "finalidade",
-              "valor": "COTUTELA_DUPLA_TITULACAO"
-            },
-            "placeholder": "Selecione o tipo…",
-            "enum": "TipoTitulacaoEnum"
-          },
-          {
-            "nome": "qtd_alunos_beneficiados",
-            "label": "Qtd. Alunos Beneficiados",
-            "tipo": "numero",
-            "min": 0,
-            "step": 1,
-            "obrigatorio": false,
-            "frente": true,
-            "colSpan": 4,
-            "visivelQuando": {
-              "campo": "finalidade",
-              "valor": "COTUTELA_DUPLA_TITULACAO"
-            },
-            "obrigatorioQuando": {
-              "campo": "finalidade",
-              "valor": "COTUTELA_DUPLA_TITULACAO"
-            },
-            "placeholder": "0"
-          },
-          {
-            "nome": "tema_id",
-            "label": "Tema Estratégico",
-            "tipo": "select",
-            "opcoes": [],
-            "obrigatorio": false,
-            "frente": true,
-            "colSpan": 4,
-            "placeholder": "Selecione o tema estratégico (opcional)…"
-          },
-          {
-            "nome": "data_inicio",
-            "label": "Data de início",
-            "tipo": "data",
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 4,
-            "dica": "Data de início ou assinatura"
-          },
-          {
-            "nome": "data_fim",
-            "label": "Data de fim",
-            "tipo": "data",
-            "obrigatorio": false,
-            "frente": true,
-            "colSpan": 4,
-            "dica": "Data de término da vigência"
-          },
-          {
-            "nome": "status",
-            "label": "Status",
-            "tipo": "select",
-            "opcoes": [
-              {
-                "valor": "ativo",
-                "label": "Ativo"
-              },
-              {
-                "valor": "em_negociacao",
-                "label": "Em negociação"
-              },
-              {
-                "valor": "encerrado",
-                "label": "Encerrado"
-              }
-            ],
-            "frente": true,
-            "colSpan": 4
-          },
-          {
-            "nome": "descricao",
-            "label": "Objeto / Descrição resumida",
-            "tipo": "area",
-            "largo": true,
-            "colSpan": 12,
-            "frente": true,
-            "placeholder": "Objeto resumido da parceria ou acordo de cooperação"
-          },
-          {
-            "nome": "arquivo_id",
-            "label": "Extrato / Instrumento Assinado (PDF)",
-            "tipo": "arquivo",
-            "accept": "application/pdf",
-            "obrigatorio": false,
-            "frente": true,
-            "colSpan": 6
           }
         ]
       }
@@ -4396,8 +3981,7 @@
         "": [
           {
             "nome": "titulo_acao",
-            "label": "Título da publicação / ação",
-            "secao": "DADOS GERAIS",
+            "label": "Título",
             "tipo": "texto",
             "obrigatorio": true,
             "frente": true,
@@ -4407,135 +3991,118 @@
           },
           {
             "nome": "tipo_midia",
-            "label": "Tipo de mídia / publicação",
+            "label": "Tipo",
             "tipo": "select",
             "opcoes": [
-              "SITE_INSTITUCIONAL",
-              "REDE_SOCIAL",
-              "IMPRENSA",
-              "EVENTO",
-              "OUTRO"
+              { "valor": "SITE_INSTITUCIONAL", "label": "Site institucional" },
+              { "valor": "REDE_SOCIAL", "label": "Rede social" },
+              { "valor": "IMPRENSA", "label": "Imprensa" },
+              { "valor": "EVENTO", "label": "Evento" },
+              { "valor": "OUTRO", "label": "Outro" }
             ],
             "obrigatorio": true,
             "frente": true,
-            "colSpan": 4,
-            "enum": "TipoMidiaComunicacaoEnum"
+            "colSpan": 6
           },
           {
             "nome": "canal",
-            "label": "Canal de divulgação",
+            "label": "Canal",
             "obrigatorio": true,
             "frente": true,
-            "colSpan": 4,
-            "placeholder": "Ex: Portal UFG, Instagram, Boletim...",
-            "dica": "mídia de veiculação"
+            "colSpan": 6,
+            "placeholder": "Ex: Portal UFG, Instagram, boletim"
           },
           {
             "nome": "instituicao_id",
-            "label": "IES responsável",
+            "label": "Instituição",
             "tipo": "select",
             "opcoes": [],
-            "obrigatorio": true,
+            "lista": "ies",
             "frente": true,
-            "colSpan": 4,
-            "dica": "sigla da IES responsável"
+            "colSpan": 6,
+            "placeholder": "Toda a rede"
           },
           {
             "nome": "data_publicacao",
-            "label": "Data de veiculação",
+            "label": "Data de publicação",
             "tipo": "data",
             "obrigatorio": true,
             "frente": true,
-            "colSpan": 4
+            "colSpan": 6
           },
           {
-            "nome": "ano",
-            "label": "Ano",
-            "tipo": "numero",
-            "min": 2020,
-            "max": 2040,
+            "nome": "tema_id",
+            "label": "Tema",
+            "tipo": "select",
+            "opcoes": [],
+            "obrigatorio": false,
             "frente": true,
-            "colSpan": 2
+            "colSpan": 6,
+            "placeholder": "Todos os temas"
           },
           {
             "nome": "idioma",
             "label": "Idioma",
             "tipo": "select",
             "opcoes": [
-              "PORTUGUES",
-              "INGLES",
-              "ESPANHOL",
-              "OUTRO"
+              { "valor": "PORTUGUES", "label": "Português" },
+              { "valor": "INGLES", "label": "Inglês" },
+              { "valor": "ESPANHOL", "label": "Espanhol" },
+              { "valor": "OUTRO", "label": "Outro" }
             ],
             "obrigatorio": true,
             "frente": true,
-            "colSpan": 6,
-            "enum": "IdiomaComunicacaoEnum"
-          },
-          {
-            "nome": "url_comprovacao",
-            "label": "Link da publicação / comprovação",
-            "secao": "PUBLICAÇÃO E COMPROVAÇÃO",
-            "tipo": "url",
-            "obrigatorio": false,
-            "placeholder": "https://...",
-            "frente": true,
-            "colSpan": 8,
-            "dica": "URL acessível (https://...)"
+            "colSpan": 6
           },
           {
             "nome": "cita_capes",
-            "label": "Menção explícita à CAPES",
+            "label": "Cita a CAPES",
             "tipo": "booleano",
-            "obrigatorio": false,
+            "obrigatorio": true,
             "frente": true,
-            "colSpan": 4,
-            "dica": "Exigência de crédito explícito ao financiamento do Programa CAPES-Global.Edu nas peças de divulgação."
+            "colSpan": 6
+          },
+          {
+            "nome": "url_comprovacao",
+            "label": "Link da publicação",
+            "tipo": "url",
+            "frente": true,
+            "largo": true,
+            "colSpan": 12,
+            "placeholder": "https://..."
           },
           {
             "nome": "arquivo_id",
-            "label": "Comprovante / PDF da Publicação",
+            "label": "PDF da publicação",
             "tipo": "arquivo",
             "accept": "application/pdf",
             "frente": true,
-            "colSpan": 6
-          },
-          {
-            "nome": "autor",
-            "label": "Autor / Responsável",
-            "secao": "MAIS DETALHES",
-            "obrigatorio": false,
-            "frente": true,
-            "colSpan": 6,
-            "placeholder": "Nome do autor, jornalista ou setor responsável"
-          },
-          {
-            "nome": "destaque",
-            "label": "Destaque no portal institucional",
-            "tipo": "booleano",
-            "obrigatorio": false,
-            "frente": true,
-            "colSpan": 6
-          },
-          {
-            "nome": "resumo",
-            "label": "Resumo / descrição da divulgação",
-            "tipo": "area",
-            "obrigatorio": false,
-            "rows": 4,
-            "frente": true,
-            "largo": true,
             "colSpan": 12
           },
           {
-            "nome": "tema_id",
-            "label": "Tema Estratégico",
-            "tipo": "select",
-            "opcoes": [],
-            "obrigatorio": false,
+            "nome": "autor",
+            "label": "Autor ou setor",
             "frente": true,
-            "colSpan": 6,
-            "placeholder": "Selecione o tema estratégico…"
+            "largo": true,
+            "colSpan": 12,
+            "placeholder": "Ex: Ascom UFG"
+          },
+          {
+            "nome": "resumo",
+            "label": "Resumo",
+            "tipo": "area",
+            "frente": true,
+            "largo": true,
+            "colSpan": 12,
+            "rows": 3,
+            "placeholder": "Do que trata a publicação, em duas ou três linhas."
+          },
+          {
+            "nome": "destaque",
+            "label": "Destacar no portal da rede",
+            "tipo": "checkbox",
+            "frente": true,
+            "colSpan": 12
           }
         ]
       }
@@ -4671,7 +4238,6 @@
           {
             "nome": "titulo",
             "label": "Descrição do risco",
-            "secao": "IDENTIFICAÇÃO DO RISCO",
             "obrigatorio": true,
             "frente": true,
             "largo": true,
@@ -4692,31 +4258,7 @@
             ],
             "obrigatorio": true,
             "frente": true,
-            "colSpan": 4
-          },
-          {
-            "nome": "instituicao_id",
-            "label": "IES Responsável",
-            "tipo": "select",
-            "opcoes": [],
-            "lista": "ies",
-            "frente": true,
-            "colSpan": 4,
-            "placeholder": "Selecione a IES…"
-          },
-          {
-            "nome": "ano_referencia",
-            "label": "Ano de Referência",
-            "tipo": "numero",
-            "frente": true,
-            "colSpan": 4
-          },
-          {
-            "nome": "prazo_mitigacao",
-            "label": "Prazo para Mitigação",
-            "tipo": "data",
-            "frente": true,
-            "colSpan": 4
+            "colSpan": 6
           },
           {
             "nome": "probabilidade",
@@ -4738,7 +4280,7 @@
             ],
             "obrigatorio": true,
             "frente": true,
-            "colSpan": 4
+            "colSpan": 6
           },
           {
             "nome": "impacto",
@@ -4760,21 +4302,40 @@
             ],
             "obrigatorio": true,
             "frente": true,
+            "colSpan": 6
+          },
+          {
+            "nome": "instituicao_id",
+            "label": "IES",
+            "tipo": "select",
+            "opcoes": [],
+            "lista": "ies",
+            "frente": true,
+            "colSpan": 4,
+            "placeholder": "Toda a rede"
+          },
+          {
+            "nome": "tema_id",
+            "label": "Tema",
+            "tipo": "select",
+            "opcoes": [],
+            "obrigatorio": false,
+            "frente": true,
+            "colSpan": 4,
+            "placeholder": "Todos os temas"
+          },
+          {
+            "nome": "ano_referencia",
+            "label": "Ano",
+            "tipo": "numero",
+            "min": 2000,
+            "step": 1,
+            "frente": true,
             "colSpan": 4
           },
           {
-            "nome": "responsavel",
-            "label": "Instância / Responsável",
-            "secao": "MITIGAÇÃO E CONTROLE",
-            "obrigatorio": true,
-            "frente": true,
-            "colSpan": 6,
-            "placeholder": "Ex: Comitê Gestor, Comitê Administrativo ou Coordenação de Tema",
-            "dica": "Órgão ou instância responsável pelo monitoramento"
-          },
-          {
             "nome": "status",
-            "label": "Status",
+            "label": "Situação",
             "tipo": "select",
             "opcoes": [
               {
@@ -4791,16 +4352,42 @@
               },
               {
                 "valor": "ocorrido_contingencia",
-                "label": "Ocorrido / Em contingência"
+                "label": "Ocorrido"
               }
             ],
             "obrigatorio": true,
             "frente": true,
-            "colSpan": 6
+            "colSpan": 12
+          },
+          {
+            "nome": "responsavel",
+            "label": "Instância responsável",
+            "tipo": "select",
+            "opcoes": [
+              {
+                "valor": "comite_gestor",
+                "label": "Comitê gestor"
+              },
+              {
+                "valor": "comite_administrativo",
+                "label": "Comitê administrativo"
+              },
+              {
+                "valor": "coordenacao_tema",
+                "label": "Coordenação de tema"
+              },
+              {
+                "valor": "outra",
+                "label": "Outra"
+              }
+            ],
+            "obrigatorio": true,
+            "frente": true,
+            "colSpan": 12
           },
           {
             "nome": "mitigacao",
-            "label": "Ação / Estratégia de mitigação",
+            "label": "Ação de mitigação",
             "tipo": "area",
             "obrigatorio": true,
             "frente": true,
@@ -4811,14 +4398,20 @@
             "dica": "Ação ou estratégia de mitigação adotada"
           },
           {
-            "nome": "tema_id",
-            "label": "Tema Estratégico",
-            "tipo": "select",
-            "opcoes": [],
-            "obrigatorio": false,
+            "nome": "prazo_mitigacao",
+            "label": "Prazo da mitigação",
+            "tipo": "data",
+            "frente": true,
+            "colSpan": 6
+          },
+          {
+            "nome": "evidencia_arquivo_id",
+            "label": "Evidência",
+            "tipo": "arquivo",
+            "accept": "application/pdf",
             "frente": true,
             "colSpan": 6,
-            "placeholder": "Selecione o tema estratégico…"
+            "dica": "PDF comprobatório"
           }
         ]
       }

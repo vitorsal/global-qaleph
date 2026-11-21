@@ -12,6 +12,25 @@
 #a4-page form.a4-familias .a4f-par { display: grid; gap: 16px; }
 #a4-page form.a4-familias .a4f-par--ato_normativo { grid-template-columns: minmax(0, 1fr) 210px; }
 #a4-page form.a4-familias .a4f-par--ano_inicio { grid-template-columns: 180px 180px; }
+#a4-page form.a4-familias .a4f-par--classificacao { grid-template-columns: 1fr 1fr; }
+#a4-page form.a4-familias .a4f-par--escopo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px; }
+#a4-page form.a4-familias .a4f-par--mitigacaodoc { grid-template-columns: 1fr 1fr; }
+#a4-page form.a4-familias .a4f-par--tipo { grid-template-columns: 1fr 1fr; }
+#a4-page form.a4-familias .a4f-par--quando { grid-template-columns: minmax(0, 1fr) 180px; }
+#a4-page form.a4-familias .a4f-par--idioma { grid-template-columns: auto minmax(0, 1fr); column-gap: 32px; }
+#a4-page form.a4-familias .a4f-par--quem { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+#a4-page form.a4-familias .a4f-par--vinculo { grid-template-columns: 1fr 1fr; }
+#a4-page form.a4-familias .a4f-par--cotutela { grid-template-columns: auto 140px; column-gap: 24px; }
+#a4-page form.a4-familias .a4f-par--vigencia { grid-template-columns: 180px 180px; column-gap: 24px; }
+#a4-page form.a4-familias .a4f-par--doc { grid-template-columns: 1fr 1fr; }
+#a4-page form.a4-familias .a4f-campo-medio { max-width: 340px; }
+#a4-page form.a4-familias .a4f-par--programa { grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; }
+#a4-page form.a4-familias .a4f-par--membro { grid-template-columns: minmax(0, 1fr) 260px; }
+#a4-page form.a4-familias .a4f-par--defesa { grid-template-columns: 180px minmax(0, 1fr); column-gap: 24px; }
+#a4-page form.a4-familias .a4f-inicio { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#a4-page form.a4-familias .a4f-inicio > .a4f-link { align-self: flex-start; font-size: 12.5px; font-weight: 400; }
+/* Campo trocado por outro (ex.: início por data ou só pelo ano) */
+#a4-page form.a4-familias label[data-campo][hidden], #a4-page form.a4-familias .a4f-par[hidden] { display: none !important; }
 
 /* Rótulo acima do campo, em frase; sem asterisco nem ícone "?" */
 #a4-page form.a4-familias label[data-campo] { display: flex !important; flex-direction: column !important; gap: 6px !important; min-width: 0; font-weight: 400; }

@@ -241,6 +241,8 @@ class AcordoCooperacaoUpdate(BaseModel):
     is_parceiro_nao_academico: bool | None = None
     tipo_titulacao: TipoTitulacaoEnum | None = None
     qtd_alunos_beneficiados: int | None = Field(None, ge=0)
+    # Sem este campo, trocar o PDF na edição era descartado.
+    arquivo_id: UUID | None = None
 
     @field_validator(
         "data_inicio",

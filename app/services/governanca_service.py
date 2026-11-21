@@ -864,6 +864,10 @@ def criar_acao_comunicacao(
         tema_id=dados.tema_id,
         ano=dados.ano if dados.ano is not None else dados.data_publicacao.year,
         arquivo_id=dados.arquivo_id,
+        canal=(dados.canal or "").strip() or None,
+        autor=(dados.autor or "").strip() or None,
+        destaque=bool(dados.destaque),
+        resumo=(dados.resumo or "").strip() or None,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
@@ -909,6 +913,15 @@ def atualizar_acao_comunicacao(
         acao.ano = dados.data_publicacao.year
     if dados.arquivo_id is not None:
         acao.arquivo_id = dados.arquivo_id
+    # canal/autor/resumo/destaque: antes eram aceitos na tela e descartados aqui.
+    if dados.canal is not None:
+        acao.canal = dados.canal.strip() or None
+    if dados.autor is not None:
+        acao.autor = dados.autor.strip() or None
+    if dados.resumo is not None:
+        acao.resumo = dados.resumo.strip() or None
+    if dados.destaque is not None:
+        acao.destaque = bool(dados.destaque)
     acao.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(acao)

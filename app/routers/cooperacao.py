@@ -130,7 +130,8 @@ def obter_acordo(
     user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> AcordoCooperacaoResponse:
-    return cooperacao_service.obter_acordo(db=db, rede_id=rede_id, acordo_id=acordo_id)
+    acordo = cooperacao_service.obter_acordo(db=db, rede_id=rede_id, acordo_id=acordo_id)
+    return cooperacao_service.preencher_cotutela_do_acordo(db, rede_id, acordo)
 
 
 @router.post(
@@ -392,6 +393,20 @@ def criar_banca(
 ) -> BancaInternacionalResponse:
     _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
     return cooperacao_service.criar_banca(db=db, rede_id=rede_id, dados=dados)
+
+
+@router.get(
+    "/{rede_id}/bancas/{banca_id}",
+    response_model=BancaInternacionalResponse,
+    summary="Obtém uma banca internacional (usada pela edição)",
+)
+def obter_banca(
+    rede_id: str,
+    banca_id: UUID,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> BancaInternacionalResponse:
+    return cooperacao_service.obter_banca(db=db, rede_id=rede_id, banca_id=banca_id)
 
 
 @router.put(

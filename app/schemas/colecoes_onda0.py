@@ -178,8 +178,9 @@ class RiscoPayload(_ColecaoBase):
     mitigacao: str | None = None
     instituicao_id: str | None = None
     tema_id: str | None = None
-    ano: int | None = None
-    arquivo_id: UUID | None = None
+    ano_referencia: int | None = None
+    prazo_mitigacao: date | None = None
+    evidencia_arquivo_id: UUID | None = None
 
 
 class ComunicacaoPpgPayload(_ColecaoBase):

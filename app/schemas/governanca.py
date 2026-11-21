@@ -486,6 +486,10 @@ class AcaoComunicacaoUpdate(BaseModel):
     tema_id: str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
+    canal: str | None = None
+    autor: str | None = None
+    destaque: bool | None = None
+    resumo: str | None = None
 
     @field_validator("tipo_midia", mode="before")
     @classmethod

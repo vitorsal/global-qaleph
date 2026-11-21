@@ -50,6 +50,7 @@ from app.schemas.cooperacao import (
     ResumoCotutelasResponse,
     VisibilidadeInternacionalCreate,
     VisibilidadeInternacionalUpdate,
+    _derivar_regiao_e_brics_por_pais,
 )
 from app.services.filtros_service import aplicar_filtros_cruzados
 
@@ -103,6 +104,38 @@ def obter_acordo(db: Session, rede_id: str, acordo_id: uuid.UUID) -> AcordoCoope
     return acordo
 
 
+def acordo_e_cotutela(acordo: AcordoCooperacao) -> bool:
+    return (acordo.finalidade or "").upper() == "COTUTELA_DUPLA_TITULACAO" or (
+        acordo.instrumento or ""
+    ).upper() == "COTUTELA_DUPLA"
+
+
+def preencher_cotutela_do_acordo(
+    db: Session, rede_id: str, acordo: AcordoCooperacao
+) -> AcordoCooperacao:
+    """Copia modalidade e nº de discentes da tabela de cotutelas para a resposta do acordo.
+
+    Esses dados vivem em cotutelas_dupla_titulacao; sem isto a edição abria vazia.
+    Os atributos são só da instância (não há colunas no acordo).
+    """
+    if not acordo_e_cotutela(acordo) or not acordo.ppg_id:
+        return acordo
+    cot = (
+        db.query(CotutelaDuplaTitulacao)
+        .filter(
+            CotutelaDuplaTitulacao.rede_id == rede_id,
+            CotutelaDuplaTitulacao.ppg_id == str(acordo.ppg_id).strip(),
+            CotutelaDuplaTitulacao.ies_estrangeira == acordo.nome_parceiro,
+        )
+        .order_by(CotutelaDuplaTitulacao.atualizado_em.desc())
+        .first()
+    )
+    if cot:
+        acordo.tipo_titulacao = cot.tipo_titulacao
+        acordo.qtd_alunos_beneficiados = cot.qtd_alunos_beneficiados
+    return acordo
+
+
 def _sincronizar_cotutela_do_acordo(
     db: Session,
     rede_id: str,
@@ -111,8 +144,9 @@ def _sincronizar_cotutela_do_acordo(
     tipo_titulacao: Any,
     qtd_alunos_beneficiados: int | None,
 ) -> None:
-    """Sincroniza registro em cotutelas_dupla_titulacao quando o acordo tem finalidade COTUTELA_DUPLA_TITULACAO."""
-    if (acordo.finalidade or "").upper() != "COTUTELA_DUPLA_TITULACAO":
+    """Sincroniza registro em cotutelas_dupla_titulacao quando o acordo é de cotutela
+    (finalidade COTUTELA_DUPLA_TITULACAO ou tipo de vínculo COTUTELA_DUPLA)."""
+    if not acordo_e_cotutela(acordo):
         return
     if not ppg_id or not str(ppg_id).strip():
         return
@@ -591,6 +625,9 @@ def criar_banca(
         membro_estrangeiro_nome=dados.membro_estrangeiro_nome,
         ies_estrangeira=dados.ies_estrangeira,
         pais_estrangeiro=dados.pais_estrangeiro,
+        # Derivados do país pelo schema; antes eram calculados e descartados.
+        regiao_geografica=dados.regiao_geografica,
+        is_brics=bool(dados.is_brics),
         data_defesa=dados.data_defesa,
         formato=dados.formato.value if hasattr(dados.formato, "value") else str(dados.formato),
         tipo_participacao=dados.tipo_participacao or "examinador_externo",
@@ -614,11 +651,17 @@ def atualizar_banca(
     dados: BancaInternacionalUpdate,
 ) -> BancaInternacional:
     banca = obter_banca(db, rede_id, banca_id)
-    for campo, valor in dados.model_dump(exclude_unset=True).items():
+    mudancas = dados.model_dump(exclude_unset=True)
+    for campo, valor in mudancas.items():
         if hasattr(banca, campo):
             if hasattr(valor, "value"):
                 valor = valor.value
             setattr(banca, campo, valor)
+    # Região/BRICS acompanham o país; o ano acompanha a data (filtro de ano do painel).
+    if mudancas.get("pais_estrangeiro"):
+        _derivar_regiao_e_brics_por_pais(banca, "pais_estrangeiro")
+    if mudancas.get("data_defesa") and "ano" not in mudancas:
+        banca.ano = banca.data_defesa.year
     banca.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(banca)

@@ -254,6 +254,17 @@
         natureza_vinculo: d.natureza_vinculo || d.tipo_vinculo || '',
       });
     }
+    if (c === 'comunicacao') {
+      // A API devolve data_publicacao/titulo_acao/tipo_midia/instituicao_id/
+      // url_comprovacao; a lista da Governança lê data/titulo/tipo/ies/link.
+      return Object.assign({}, d, {
+        data: d.data || d.data_publicacao || '',
+        titulo: d.titulo || d.titulo_acao || '',
+        tipo: d.tipo || d.tipo_midia || '',
+        ies: d.ies || d.instituicao_id || '',
+        link: d.link || d.url_comprovacao || '',
+      });
+    }
     if (c === 'producao_cientifica') {
       return Object.assign({}, d, {
         ies: d.ies || d.instituicao_id || '',

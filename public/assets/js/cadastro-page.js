@@ -37,6 +37,11 @@
         ppgs_envolvidos: doc.ppgs_envolvidos || '',
         beneficiarios_mobilidade: doc.beneficiarios_mobilidade != null ? doc.beneficiarios_mobilidade : (doc.beneficiarios || ''),
         descricao: doc.descricao || doc.objeto || '',
+        // A API devolve is_parceiro_nao_academico = null; a verdade está em tipo_parceria.
+        is_parceiro_nao_academico: String(doc.tipo_parceria || '').toUpperCase() === 'MULTISSETORIAL_INOVACAO',
+        ano: doc.ano != null && doc.ano !== '' ? String(doc.ano) : '',
+        data_inicio: doc.data_inicio || '',
+        data_fim: doc.data_fim || '',
       });
     }
     if (colecao === 'plano_acao_pei') {
@@ -69,19 +74,23 @@
       });
     }
     if (colecao === 'comunicacao') {
-      const mapaTipo = {
-        SITE_INSTITUCIONAL: 'noticia',
-        IMPRENSA: 'materia',
-        REDE_SOCIAL: 'post_social',
-        EVENTO: 'outro',
-        OUTRO: 'outro',
-      };
+      // Nomes da API (/api/governanca/{rede}/comunicacao), os mesmos do catálogo.
+      // Registros antigos podem vir com titulo/data/link/ies.
+      const up = (v) => (v != null && v !== '' ? String(v).toUpperCase() : '');
       return Object.assign({}, doc, {
-        titulo: doc.titulo || doc.titulo_acao || '',
-        data: doc.data || doc.data_publicacao || '',
-        tipo: doc.tipo || mapaTipo[String(doc.tipo_midia || '').toUpperCase()] || 'outro',
-        idioma: doc.idioma ? String(doc.idioma).toLowerCase() : '',
-        link: doc.link || doc.url_comprovacao || '',
+        titulo_acao: doc.titulo_acao || doc.titulo || '',
+        tipo_midia: up(doc.tipo_midia),
+        canal: doc.canal || '',
+        instituicao_id: doc.instituicao_id || doc.ies || '',
+        data_publicacao: doc.data_publicacao || doc.data || '',
+        idioma: up(doc.idioma),
+        url_comprovacao: doc.url_comprovacao || doc.link || '',
+        cita_capes: doc.cita_capes,
+        autor: doc.autor || '',
+        destaque: doc.destaque === true,
+        resumo: doc.resumo || '',
+        tema_id: doc.tema_id || '',
+        arquivo_id: doc.arquivo_id || '',
       });
     }
     if (colecao === 'governanca') {
@@ -107,29 +116,23 @@
       });
     }
     if (colecao === 'riscos') {
+      // responsavel: texto gravado (livre ou uma das 3 instâncias fixas) vira
+      // código do segmentado + sub-campo "Outra" (riscos-a4.js faz a leitura).
+      const R = window.CGT_RISCOS_A4;
       return Object.assign({}, doc, {
         titulo: doc.titulo || doc.descricao || '',
         categoria: doc.categoria || '',
         probabilidade: doc.probabilidade != null ? String(doc.probabilidade).toLowerCase() : '',
         impacto: doc.impacto != null ? String(doc.impacto).toLowerCase() : '',
-        responsavel: doc.responsavel || '',
+        responsavel: R ? R.codigoResponsavel(doc.responsavel) : (doc.responsavel || ''),
+        responsavel_texto: R ? R.textoResponsavel(doc.responsavel) : '',
         status: doc.status != null ? String(doc.status).toLowerCase() : '',
         mitigacao: doc.mitigacao || '',
-      });
-    }
-    if (colecao === 'comunicacao') {
-      return Object.assign({}, doc, {
-        titulo: doc.titulo || '',
-        tipo: doc.tipo != null ? String(doc.tipo).toLowerCase() : '',
-        canal: doc.canal || '',
-        ies: doc.ies || doc.instituicao_id || '',
-        data: doc.data || '',
-        idioma: doc.idioma != null ? String(doc.idioma).toLowerCase() : '',
-        link: doc.link || '',
-        cita_capes: doc.cita_capes,
-        autor: doc.autor || '',
-        destaque: doc.destaque,
-        resumo: doc.resumo || '',
+        instituicao_id: doc.instituicao_id || '',
+        tema_id: doc.tema_id || '',
+        ano_referencia: doc.ano_referencia != null && doc.ano_referencia !== '' ? String(doc.ano_referencia) : '',
+        prazo_mitigacao: doc.prazo_mitigacao || '',
+        evidencia_arquivo_id: doc.evidencia_arquivo_id || '',
       });
     }
     if (colecao === 'comunicacao_ppgs') {
@@ -1077,18 +1080,10 @@
       };
     }
 
-    if (Array.isArray(meta.campos) && meta.campos.some(c => c.nome === 'tema_rede' || c.nome === 'tema_id') && window.CGT && typeof window.CGT.carregar === 'function') {
-      try {
-        const temasLista = await window.CGT.carregar('temas');
-        if (Array.isArray(temasLista) && temasLista.length) {
-          const opcoesTemas = temasLista.slice().sort((a, b) => Number(a.numero || 0) - Number(b.numero || 0)).map(t => ({
-            valor: String(t.numero || t.id),
-            label: (t.numero ? 'Tema ' + t.numero + ': ' : '') + (t.nome || t.titulo || t.id)
-          }));
-          meta.campos = meta.campos.map(c => (c.nome === 'tema_rede' || c.nome === 'tema_id') ? Object.assign({}, c, { opcoes: opcoesTemas }) : c);
-        }
-      } catch (_) {}
-    }
+    // Opções de tema_id/tema_rede: o próprio form-cadastro.js preenche via
+    // obterTemasDaRede() quando o campo chega sem opções (usa o nome do tema,
+    // que é a chave real; temas do GAIA não têm "numero" nem "id" confiáveis,
+    // e o bloco antigo aqui gravava "undefined" como valor do select).
 
     if (!idResolvido && colecao === 'presencas_internacionais') {
       if (!valores || valores.qtd_representada == null || valores.qtd_representada === '') {
@@ -1366,7 +1361,16 @@
       exclusivo: meta.exclusivo,
       // Infraestrutura da IES: com "Sim", grava o nome da unidade (gov-ies-a4.js).
       derivar: (colecao === 'governanca_ies' && window.CGT_GOV_IES_A4)
-        ? window.CGT_GOV_IES_A4.derivar : meta.derivar,
+        ? window.CGT_GOV_IES_A4.derivar
+        : (colecao === 'riscos' && window.CGT_RISCOS_A4)
+          ? window.CGT_RISCOS_A4.derivar
+          : (colecao === 'bancas_internacionais' && window.CGT_BANCAS_A4)
+            // IES da rede pelo programa; ano pela data (bancas-a4.js).
+            ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_BANCAS_A4.derivar(d))
+          : (colecao === 'convenios' && window.CGT_CONVENIOS_A4)
+            // Região/BRICS (convenioCooperacao) + início, cotutela e PPG (convenios-a4.js).
+            ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_CONVENIOS_A4.derivar(d))
+            : meta.derivar,
       aberto: true,
       layoutA4: true,
       ajuda: meta.ajuda,
@@ -1390,6 +1394,29 @@
         rede: rede,
         id: idResolvido || '',
         temArquivo: !!(valores && (valores.arquivo || valores.arquivo_id)),
+      });
+    }
+
+    // Risco institucional: famílias, nível calculado e instância segmentada (riscos-a4.js).
+    if (colecao === 'riscos' && window.CGT_RISCOS_A4) {
+      window.CGT_RISCOS_A4.ajustar(host, { valores: valores || null });
+    }
+
+    // Banca internacional: famílias, segmentados, IES pelo programa (bancas-a4.js).
+    if (colecao === 'bancas_internacionais' && window.CGT_BANCAS_A4) {
+      window.CGT_BANCAS_A4.ajustar(host, { id: idResolvido || '' });
+    }
+
+    // Acordo de cooperação: famílias, início por data ou ano, cotutela e PPG (convenios-a4.js).
+    if (colecao === 'convenios' && window.CGT_CONVENIOS_A4) {
+      window.CGT_CONVENIOS_A4.ajustar(host, { id: idResolvido || '', valores: valores || null });
+    }
+
+    // Ação de comunicação: famílias, idioma e CAPES segmentados, link ou PDF (comunicacao-a4.js).
+    if (colecao === 'comunicacao' && window.CGT_COMUNICACAO_A4) {
+      window.CGT_COMUNICACAO_A4.ajustar(host, {
+        id: idResolvido || '',
+        temArquivo: !!(valores && valores.arquivo_id),
       });
     }
   }
