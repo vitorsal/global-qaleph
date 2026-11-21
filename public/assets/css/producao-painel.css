@@ -1,0 +1,69 @@
+/*
+ * producao-painel.css — Dimensão 6 (nov/2026).
+ * Sóbrio (gv-*): preto e cinzas; cor só nos pontos e no "acima da cota".
+ */
+.d6-pagina .sna-pend-item { align-items: center; }
+.d6-pagina .sna-pend-item > .gv-dot { margin: 0 2px; }
+.d6-pagina .sna-pend-acao { background: none !important; border: 0 !important; padding: 0 !important; text-decoration: underline; color: var(--gv-mid) !important; font-size: 13px; cursor: pointer; box-shadow: none !important; }
+.d6-pagina .sna-pend-acao:hover { color: var(--gv-ink) !important; }
+.d6-pagina .sna-pend-cont { background: transparent !important; border: 0 !important; color: var(--gv-mid) !important; }
+.d6-link { padding: 0; border: 0; background: none; font: inherit; color: var(--gv-mid); text-decoration: underline; cursor: pointer; }
+.d6-link:hover { color: var(--gv-ink); }
+
+/* Seletor segmentado */
+.d6-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: #ececea; border: 1px solid var(--gv-line-soft); border-radius: 9px; }
+.d6-seg button { border: 0; background: none; min-height: 30px; padding: 0 12px; border-radius: 6px; font: 500 13px var(--font-main, 'Inter', sans-serif); color: #6b6b68; cursor: pointer; white-space: nowrap; }
+.d6-seg button.on { background: var(--color-bg-card, #fff); color: var(--gv-ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.07); }
+.d6-seg button:focus-visible { outline: 2px solid var(--gv-ink); outline-offset: 1px; }
+html.darkmode .d6-seg { background: rgba(255,255,255,.05); }
+html.darkmode .d6-seg button.on { background: rgba(255,255,255,.14); box-shadow: none; }
+
+/* Evolução: filtro de IES e cores neutras */
+.d6-evo-ies { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; }
+.d6-evo-ies-lbl { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gv-mid); }
+.d6-pagina .d6-evo-nota { display: inline-flex; align-items: center; gap: 6px; }
+.d6-pagina .d6-visao-tab-btn.active { color: var(--gv-ink) !important; }
+
+/* Abas como controle segmentado */
+.d6-pagina #d6-tabs-nav { display: inline-flex; gap: 2px; padding: 3px; background: #ececea; border: 1px solid var(--gv-line-soft); border-radius: 9px; }
+.d6-pagina #d6-tabs-nav .ioc-tab-btn { min-height: 32px; padding: 0 14px; border: 0 !important; border-radius: 6px; background: none; color: #6b6b68; font-weight: 500; }
+.d6-pagina #d6-tabs-nav .ioc-tab-btn.active { background: var(--color-bg-card, #fff); color: var(--gv-ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.07); }
+.d6-pagina #d6-tabs-nav .ioc-tab-btn i { display: none; }
+.d6-pagina #d6-tabs-nav .ioc-tab-count { background: transparent !important; border: 0 !important; color: inherit !important; padding: 0 !important; min-width: 0 !important; opacity: .75; }
+.d6-pagina #d6-tabs-nav .ioc-tab-count::before { content: "· "; }
+
+/* Tabela por IES cabendo na largura */
+.d6-pagina .d6-ies-tabela { width: 100%; table-layout: auto; }
+.d6-pagina .d6-ies-tabela .d6-ies-sub { display: none; }
+.d6-pagina .d6-ies-tabela th, .d6-pagina .d6-ies-tabela td { padding-left: 8px !important; padding-right: 8px !important; }
+.d6-pagina .d6-ies-trilho { min-width: 80px; }
+
+/* Fila de revisão */
+.d6-fila { margin: 20px 0 !important; }
+.d6-fila-acoes { display: flex; gap: 10px; flex-wrap: wrap; }
+.d6-fila-filtros { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.d6-fila-wrap { overflow-x: auto; }
+.d6-fila-tab { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px; }
+.d6-fila-tab thead th { padding: 8px; border-bottom: 1px solid var(--gv-line); text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gv-mid); white-space: nowrap; }
+.d6-fila-tab td, .d6-fila-tab tbody th { padding: 10px 8px; border-bottom: 1px solid var(--gv-line-soft); text-align: left; font-weight: 400; vertical-align: middle; }
+.d6-fila-tab tr.is-editada { background: var(--gv-surface); }
+.d6-c-ano { width: 90px; } .d6-c-veic { width: 140px; } .d6-c-paises { width: 240px; } .d6-c-dest { width: 80px; }
+.d6-fila-ref { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13.5px; line-height: 1.45; }
+.d6-fila-meta { display: block; margin-top: 2px; font-size: 12px; color: var(--gv-mid); }
+.d6-fila-ano, .d6-fila-paises { width: 100%; min-height: 32px; padding: 0 9px; border: 1px solid var(--gv-line); border-radius: 8px; background: var(--color-bg-card, #fff); color: var(--gv-ink); font: 13px var(--font-main, 'Inter', sans-serif); box-sizing: border-box; }
+.d6-fila-ano { width: 76px; }
+.d6-sn { display: inline-flex; border: 1px solid var(--gv-line); border-radius: 8px; overflow: hidden; }
+.d6-sn button { border: 0; background: none; padding: 5px 12px; font: 500 12.5px var(--font-main, 'Inter', sans-serif); color: var(--gv-mid); cursor: pointer; }
+.d6-sn button.on { background: var(--gv-ink); color: var(--color-bg-card, #fff); }
+.d6-sn button:focus-visible, .d6-fila-dest:focus-visible { outline: 2px solid var(--gv-ink); outline-offset: 1px; }
+.d6-fila-dest { width: 18px; height: 18px; accent-color: var(--gv-ink); }
+.d6-fila-rodape { margin: 10px 0 0; font-size: 13px; color: var(--gv-mid); }
+.d6-fila-rodape strong { color: var(--gv-ink); }
+.d6-fila-erro { margin: 8px 0 0; font-size: 13px; color: var(--gv-critico); }
+.d6-fila-ano { width: 84px; padding: 0 8px; -moz-appearance: textfield; }
+.d6-fila-ano::-webkit-outer-spin-button, .d6-fila-ano::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.d6-pagina .d6-ies-trilho { background: var(--gv-line-soft, #ececea); }
+.d6-pagina .d6-ies-fill { background: var(--gv-ink); }
+.d6-pagina .d6-comp-meta { background: var(--gv-ink) !important; width: 2px !important; opacity: .55; }
+.d6-pagina .d6-ies-papel { background: transparent !important; border: 0 !important; color: var(--gv-mid) !important; padding: 0 !important; }
+.d6-pagina .d6-ies-trilho .d6-comp-meta { top: -3px !important; bottom: -3px !important; height: auto !important; opacity: 1; box-shadow: 0 0 0 1px var(--color-bg-card, #fff); }

@@ -1822,7 +1822,11 @@
             { campo: 'instituicao_id', label: 'IES' },
             { campo: 'tema_id', label: 'Tema' },
             { campo: 'pais', label: 'País' },
-            { campo: 'is_internacional', label: 'Internacional', tipo: 'sim_nao' },
+            { campo: 'eixos_atuacao', label: 'Eixos', vazio: 'não informado', rotulos: {
+                ensino: 'Ensino', pesquisa: 'Pesquisa', extensao: 'Extensão', inovacao: 'Inovação',
+                lideranca: 'Liderança', empreendedorismo: 'Empreendedorismo', economia_criativa: 'Economia criativa',
+                sustentabilidade_economica: 'Sustentabilidade econômica', consciencia_social_ambiental: 'Consciência social e ambiental',
+              } },
             { campo: 'justificativa', label: 'Justificativa / Objeto' },
           ],
 

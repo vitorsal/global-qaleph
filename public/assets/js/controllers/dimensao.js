@@ -2427,6 +2427,7 @@
             dadosConsolidado: null,
             recarregarArtigos: null,
             filtroAberto: false,
+            fila: { ies: '', semAno: false, todas: false, edits: new Map(), salvando: false, buscandoDoi: false },
         };
 
         host.innerHTML = ''
@@ -2464,6 +2465,8 @@
               + '<div class="sna-pendencias" id="d6-situacao"></div>'
             + '</section>'
 
+            + '<section class="tl-secao tl-card gv-card d6-fila" id="d6-fila" aria-labelledby="d6-fila-tit" hidden></section>'
+
             + '<section class="tl-secao tl-card cv-chart-card coop-card d6-card-evolucao" id="d6-card-evolucao">'
               + '<div class="coop-card-head">'
                 + '<div class="coop-card-tit">'
@@ -2475,6 +2478,7 @@
                   + '<button type="button" class="d6-visao-tab-btn" data-d6-visao="veic" role="tab">Veículo internacional</button>'
                 + '</div>'
               + '</div>'
+              + '<div class="d6-evo-ies" id="d6-evo-ies" role="group" aria-label="Filtrar a série por IES"></div>'
               + '<div class="cv-chart-body d6-evolucao-body" id="d6-evolucao-body">'
                 + '<div class="tb-carregando" style="padding:32px;text-align:center;color:var(--color-text-muted);">'
                   + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>Carregando série histórica...</div>'
@@ -2487,7 +2491,7 @@
             + '<section class="tl-secao tl-card ioc-tabs-card coop-card d6-tabs-card" id="d6-secao-tabelas">'
               + '<div class="ioc-tabs-header">'
                 + '<div class="coop-card-tit ioc-tabs-title-wrap">'
-                  + '<h3>Indicadores Consolidados e Base de Artigos</h3>'
+                  + '<h3>Indicadores por IES e base de produções</h3>'
                 + '</div>'
                 + '<div class="ioc-tabs-nav" id="d6-tabs-nav" role="tablist" aria-label="Abas de Produção Intelectual">'
                   + '<button type="button" class="ioc-tab-btn active" role="tab" aria-selected="true" data-d6-tab="0" id="d6-tab-btn-0">'
@@ -2496,7 +2500,7 @@
                     + '<span class="ioc-tab-count" id="d6-tab-count-0">0 IES</span>'
                   + '</button>'
                   + '<button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-d6-tab="1" id="d6-tab-btn-1">'
-                    + '<span>Base de Artigos Internacionalizados</span>'
+                    + '<span>Base de produções</span>'
                     + '<span class="ioc-tab-count" id="d6-tab-count-1">38.522</span>'
                   + '</button>'
                 + '</div>'
@@ -2754,10 +2758,10 @@
 
             const linhas = [];
             if (cons.total_sem_evidencia) {
-                linhas.push({ estado: 'pend', html: b(fmtN(cons.total_sem_evidencia)) + ' sem veículo nem coautoria internacional', acao: 0, rotulo: 'Ver por IES' });
+                linhas.push({ estado: 'pend', html: b(fmtN(cons.total_sem_evidencia)) + ' sem veículo nem coautoria internacional', acao: 'fila', rotulo: 'Revisar' });
             }
             if (cons.total_sem_ano) {
-                linhas.push({ estado: 'pend', html: b(fmtN(cons.total_sem_ano)) + ' sem ano de publicação', acao: 0, rotulo: 'Ver por IES' });
+                linhas.push({ estado: 'pend', html: b(fmtN(cons.total_sem_ano)) + ' sem ano de publicação', acao: 'ano', rotulo: 'Completar' });
             }
             itensIes.filter(i => Number(i.destaques || 0) > Number(i.destaques_cota || 3)).forEach(i => {
                 linhas.push({ estado: 'pend', html: b(i.ies) + ' com ' + fmtN(i.destaques) + ' destaques (cota: ' + (i.destaques_cota || 3) + ')', acao: 0, rotulo: 'Ver' });
@@ -2800,7 +2804,7 @@
                 + '</div>'
                 + '<ul class="sna-pend-lista">'
                 + linhas.map(l => '<li class="sna-pend-item is-' + l.estado + '">'
-                    + '<i class="fi ' + icone[l.estado] + '" aria-hidden="true"></i>'
+                    + '<span class="gv-dot gv-dot--' + ({ pend: 'aviso', ok: 'ok', info: 'neutro' })[l.estado] + '" aria-hidden="true"></span>'
                     + '<span class="sr-only">' + sr[l.estado] + '</span>'
                     + '<span class="sna-pend-txt">' + l.html + '</span>'
                     + (l.acao != null ? '<button type="button" class="sna-pend-acao" data-d6-ir="' + l.acao + '">' + esc(l.rotulo) + '</button>' : '')
@@ -2808,7 +2812,18 @@
                 + '</ul>';
 
             alvo.querySelectorAll('[data-d6-ir]').forEach(btn => {
-                btn.addEventListener('click', () => irParaTabelaD6(Number(btn.getAttribute('data-d6-ir'))));
+                btn.addEventListener('click', () => {
+                    const a = btn.getAttribute('data-d6-ir');
+                    if (a === 'fila' || a === 'ano') {
+                        estadoD6.fila.semAno = a === 'ano';
+                        estadoD6.fila.ies = '';
+                        renderFilaD6();
+                        const sec = host.querySelector('#d6-fila');
+                        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    } else {
+                        irParaTabelaD6(Number(a));
+                    }
+                });
             });
         }
 
@@ -2825,6 +2840,24 @@
                 btn.classList.toggle('active', ativo);
                 btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
             });
+
+            const iesHost = host.querySelector('#d6-evo-ies');
+            const itensCons = (estadoD6.dadosConsolidado && estadoD6.dadosConsolidado.itens) || [];
+            if (iesHost) {
+                const totRede = itensCons.reduce((s2, i) => s2 + Number(i.total || 0), 0);
+                iesHost.innerHTML = '<span class="d6-evo-ies-lbl">IES</span><div class="d6-seg">'
+                    + '<button type="button" data-evo-ies="REDE" aria-pressed="' + (estadoD6.iesSelecionada === 'REDE') + '"'
+                    + (estadoD6.iesSelecionada === 'REDE' ? ' class="on"' : '') + '>Rede · ' + fmtN(totRede) + '</button>'
+                    + itensCons.slice().sort((a, b) => String(a.ies).localeCompare(String(b.ies))).map(i =>
+                        '<button type="button" data-evo-ies="' + esc(i.ies) + '" aria-pressed="' + (estadoD6.iesSelecionada === i.ies) + '"'
+                        + (estadoD6.iesSelecionada === i.ies ? ' class="on"' : '') + '>' + esc(i.ies) + ' · ' + fmtN(i.total) + '</button>').join('')
+                    + '</div>';
+                iesHost.querySelectorAll('[data-evo-ies]').forEach(btn => btn.addEventListener('click', () => {
+                    const v = btn.getAttribute('data-evo-ies');
+                    estadoD6.iesSelecionada = (v === estadoD6.iesSelecionada && v !== 'REDE') ? 'REDE' : v;
+                    atualizarTudoD6(true);
+                }));
+            }
 
             const serie = obterSerieEvolucaoRecorte().filter(i => Number(i.total || 0) > 0);
             const r = obterConsolidadoRecorte();
@@ -2863,7 +2896,16 @@
                       + '<span class="d6-chart-leg-item"><span class="d6-evo-dot is-com"></span>' + esc(rotulo) + '</span>'
                       + '<span class="d6-chart-leg-item"><span class="d6-evo-dot is-sem"></span>Demais produções</span>'
                     + '</div>'
-                    + (r.semAno ? '<span class="d6-evo-nota">' + fmtN(r.semAno) + (r.semAno === 1 ? ' produção sem ano não aparece' : ' produções sem ano não aparecem') + ' na série</span>' : '');
+                    + (r.semAno ? '<span class="d6-evo-nota"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span> ' + fmtN(r.semAno) + (r.semAno === 1 ? ' produção sem ano fica' : ' produções sem ano ficam') + ' fora da série · '
+                        + '<button type="button" class="d6-link" data-evo-ano>completar o ano</button></span>' : '');
+                const btnAno = footerEl.querySelector('[data-evo-ano]');
+                if (btnAno) btnAno.addEventListener('click', () => {
+                    estadoD6.fila.semAno = true;
+                    estadoD6.fila.ies = estadoD6.iesSelecionada === 'REDE' ? '' : estadoD6.iesSelecionada;
+                    renderFilaD6();
+                    const sec = host.querySelector('#d6-fila');
+                    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
             }
         }
 
@@ -2885,7 +2927,7 @@
 
             const recorte = obterConsolidadoRecorte();
             const itens = (recorte.itens || []).slice().sort((a, b) => Number(b.nota_base || 0) - Number(a.nota_base || 0));
-            if (tabCount0) tabCount0.textContent = itens.length + ' IES';
+            if (tabCount0) tabCount0.textContent = itens.length;
 
             if (!itens.length) {
                 pane0.innerHTML = '<p class="cgt-sem-registro">Nenhuma instituição encontrada para o filtro selecionado.</p>';
@@ -2905,7 +2947,7 @@
                     + '<td class="tb-num">' + fmtN(item.total) + '</td>'
                     + '<td>' + barraIesHTML(item.coautoria_int, item.pct_coautoria, 50) + '</td>'
                     + '<td>' + barraIesHTML(item.veiculo_int, item.pct_veiculo, null) + '</td>'
-                    + '<td class="tb-num' + (semEv ? ' d6-alerta-txt' : ' d6-muted') + '">' + fmtN(semEv) + '</td>'
+                    + '<td class="tb-num' + (semEv ? '' : ' d6-muted') + '">' + fmtN(semEv) + '</td>'
                     + '<td class="tb-num"><span class="d6-dest' + classeDest + '">' + dest + '/' + cota + '</span></td>'
                     + '<td class="tb-num d6-nota-cel" title="Coautoria ' + fmtDec(item.pts_coautoria) + ' + veículo ' + fmtDec(item.pts_veiculo) + ' pts">'
                       + '<strong>' + fmtN(item.nota_base) + '</strong></td>'
@@ -3074,6 +3116,286 @@
             carregarPagina(1);
         }
 
+        // ── Fila de revisão: produções sem evidência de internacionalização ──
+        const SUBTIPO_D6 = { artigo: 'Artigo', livro: 'Livro ou capítulo', anais: 'Trabalho em anais', tese: 'Tese', patente: 'Patente', outro: 'Outro' };
+        const nomePaisD6 = (cod) => {
+            try { return new Intl.DisplayNames(['pt-BR'], { type: 'region' }).of(String(cod).toUpperCase()) || cod; } catch (e) { return cod; }
+        };
+        const temCoautD6 = (p) => Boolean(String(p.coautores_estrangeiros || '').trim())
+            || (Array.isArray(p.paises_coautores) && p.paises_coautores.some(c => c && String(c).toUpperCase() !== 'BR'));
+
+        function valorFila(p) {
+            const e = estadoD6.fila.edits.get(String(p.id)) || {};
+            return {
+                ano: e.ano !== undefined ? e.ano : (p.ano || ''),
+                veic: e.veic !== undefined ? e.veic : (p.is_veiculo_internacional === true ? true : (p.is_veiculo_internacional === false ? false : null)),
+                paises: e.paises !== undefined ? e.paises : (Array.isArray(p.paises_coautores) ? p.paises_coautores.filter(c => c && String(c).toUpperCase() !== 'BR') : []),
+                dest: e.dest !== undefined ? e.dest : p.is_destaque_impacto === true,
+                origem: e.origem || '',
+            };
+        }
+
+        function itensDaFila() {
+            const todas = estado.dados.producao_cientifica || [];
+            return todas.filter(p => estadoD6.fila.semAno ? !p.ano : (!p.is_veiculo_internacional && !temCoautD6(p)));
+        }
+
+        function alteracoesFila() {
+            const out = [];
+            const porId = new Map((estado.dados.producao_cientifica || []).map(p => [String(p.id), p]));
+            estadoD6.fila.edits.forEach((e, id) => {
+                const p = porId.get(id);
+                if (!p) return;
+                const corpo = {};
+                if (e.ano !== undefined && String(e.ano || '') !== String(p.ano || '')) {
+                    const n = parseInt(e.ano, 10);
+                    if (n >= 1990 && n <= 2040) corpo.ano = n;
+                }
+                if (e.veic !== undefined && e.veic !== null && e.veic !== (p.is_veiculo_internacional === true)) corpo.is_veiculo_internacional = e.veic;
+                if (e.paises !== undefined) {
+                    const antes = (p.paises_coautores || []).filter(c => String(c).toUpperCase() !== 'BR').map(String).sort().join(',');
+                    if (e.paises.slice().sort().join(',') !== antes) corpo.paises_coautores = e.paises.length ? ['BR'].concat(e.paises) : ['BR'];
+                }
+                if (e.dest !== undefined && e.dest !== (p.is_destaque_impacto === true)) corpo.is_destaque_impacto = e.dest;
+                if (Object.keys(corpo).length) out.push({ p, corpo });
+            });
+            return out;
+        }
+
+        function previaNotaFila() {
+            const cons = estadoD6.dadosConsolidado;
+            if (!cons || !Array.isArray(cons.itens)) return null;
+            let T = 0, C = 0, V = 0;
+            cons.itens.forEach(i => { T += Number(i.total || 0); C += Number(i.coautoria_int || 0); V += Number(i.veiculo_int || 0); });
+            const antes = calcNotaD6(T, C, V).nota;
+            alteracoesFila().forEach(({ p, corpo }) => {
+                const vAntes = p.is_veiculo_internacional === true;
+                const cAntes = temCoautD6(p);
+                const vDepois = corpo.is_veiculo_internacional !== undefined ? corpo.is_veiculo_internacional : vAntes;
+                const cDepois = corpo.paises_coautores !== undefined ? corpo.paises_coautores.some(c => c !== 'BR') || Boolean(String(p.coautores_estrangeiros || '').trim()) : cAntes;
+                V += (vDepois ? 1 : 0) - (vAntes ? 1 : 0);
+                C += (cDepois ? 1 : 0) - (cAntes ? 1 : 0);
+            });
+            const n = calcNotaD6(T, C, V);
+            return { antes, depois: Math.round((n.ptsCoaut + n.ptsVeic) * 10) / 10 };
+        }
+
+        function renderFilaD6() {
+            const sec = host.querySelector('#d6-fila');
+            if (!sec) return;
+            const F = estadoD6.fila;
+            if (!(estado.dados.producao_cientifica || []).length && !F.carregou) {
+                F.carregou = true;
+                window.CGT.carregar('producao_cientifica').then(l => {
+                    if (Array.isArray(l) && l.length) { estado.dados.producao_cientifica = l; renderFilaD6(); }
+                }).catch(() => {});
+                return;
+            }
+            const base = itensDaFila();
+            const todasSemEv = (estado.dados.producao_cientifica || []).filter(p => !p.is_veiculo_internacional && !temCoautD6(p));
+            if (!base.length && !F.semAno && !F.edits.size) { sec.hidden = true; sec.innerHTML = ''; return; }
+            sec.hidden = false;
+            const porIes = {};
+            base.forEach(p => { const k = p.ies || p.instituicao_id || '—'; porIes[k] = (porIes[k] || 0) + 1; });
+            if (F.ies && !porIes[F.ies]) F.ies = '';
+            const lista = base.filter(p => !F.ies || (p.ies || p.instituicao_id) === F.ies)
+                .sort((a, b) => String(a.ies).localeCompare(String(b.ies)) || String(a.titulo).localeCompare(String(b.titulo)));
+            const LIM = 10;
+            const visiveis = F.todas ? lista : lista.slice(0, LIM);
+            const mud = alteracoesFila();
+            const prev = mud.length ? previaNotaFila() : null;
+            const comDoi = lista.filter(p => p.doi).length;
+
+            const linhas = visiveis.map(p => {
+                const v = valorFila(p);
+                const id = esc(String(p.id));
+                const tipo = SUBTIPO_D6[p.subtipo] || (p.subtipo || '');
+                return '<tr' + (estadoD6.fila.edits.has(String(p.id)) ? ' class="is-editada"' : '') + '>'
+                    + '<th scope="row"><span class="d6-fila-ref" title="' + esc(p.titulo || '') + '">' + esc(p.titulo || '—') + '</span>'
+                      + '<span class="d6-fila-meta">' + esc([p.ies, tipo].filter(Boolean).join(' · '))
+                      + (p.doi ? ' · DOI ' + esc(p.doi) : '') + (v.origem ? ' · <em>sugestão do OpenAlex</em>' : '') + '</span></th>'
+                    + '<td><input type="number" class="d6-fila-ano" min="1990" max="2040" inputmode="numeric" placeholder="ano" value="' + esc(String(v.ano || '')) + '" data-fila-ano="' + id + '" aria-label="Ano de publicação"></td>'
+                    + '<td><span class="d6-sn" role="group" aria-label="Veículo internacional">'
+                      + '<button type="button" data-fila-veic="' + id + '" data-v="1" aria-pressed="' + (v.veic === true) + '"' + (v.veic === true ? ' class="on"' : '') + '>Sim</button>'
+                      + '<button type="button" data-fila-veic="' + id + '" data-v="0" aria-pressed="' + (v.veic === false) + '"' + (v.veic === false ? ' class="on"' : '') + '>Não</button>'
+                    + '</span></td>'
+                    + '<td><input type="text" class="d6-fila-paises" placeholder="sem coautor estrangeiro (ex.: US, PT)" value="' + esc(v.paises.join(', ')) + '"'
+                      + ' title="' + esc(v.paises.map(nomePaisD6).join(', ')) + '" data-fila-paises="' + id + '" aria-label="Países dos coautores estrangeiros (códigos ISO)"></td>'
+                    + '<td class="tb-num"><input type="checkbox" class="d6-fila-dest" data-fila-dest="' + id + '"' + (v.dest ? ' checked' : '') + ' aria-label="Destaque de impacto"></td>'
+                  + '</tr>';
+            }).join('');
+
+            const segIes = '<div class="d6-seg" role="group" aria-label="Filtrar por IES">'
+                + '<button type="button" data-fila-ies=""' + (!F.ies ? ' class="on"' : '') + ' aria-pressed="' + !F.ies + '">Todas · ' + base.length + '</button>'
+                + Object.keys(porIes).sort((a, b) => porIes[b] - porIes[a]).map(k =>
+                    '<button type="button" data-fila-ies="' + esc(k) + '"' + (F.ies === k ? ' class="on"' : '') + ' aria-pressed="' + (F.ies === k) + '">' + esc(k) + ' · ' + porIes[k] + '</button>').join('')
+                + '</div>';
+            const segModo = '<div class="d6-seg" role="group" aria-label="O que revisar">'
+                + '<button type="button" data-fila-modo="ev"' + (!F.semAno ? ' class="on"' : '') + '>Sem evidência · ' + todasSemEv.length + '</button>'
+                + '<button type="button" data-fila-modo="ano"' + (F.semAno ? ' class="on"' : '') + '>Sem ano · ' + (estado.dados.producao_cientifica || []).filter(p => !p.ano).length + '</button>'
+                + '</div>';
+
+            sec.innerHTML = '<div class="gv-head">'
+                  + '<div><h2 class="gv-tit" id="d6-fila-tit">' + (F.semAno ? 'Completar o ano das produções' : 'Revisar produções sem evidência de internacionalização') + '</h2>'
+                  + '<p class="gv-sub">' + (F.semAno
+                      ? 'Produções sem ano ficam fora da evolução anual.'
+                      : todasSemEv.length + ' produções não têm veículo internacional nem coautor estrangeiro informado. Confirme aqui, em lote.') + '</p></div>'
+                  + '<div class="d6-fila-acoes">'
+                    + (comDoi && !F.semAno ? '<button type="button" class="gv-btn" data-fila-doi' + (F.buscandoDoi ? ' disabled' : '') + '>'
+                        + (F.buscandoDoi ? 'Buscando…' : 'Buscar dados pelo DOI · ' + comDoi) + '</button>' : '')
+                    + '<button type="button" class="gv-btn gv-btn--primario" data-fila-salvar' + (mud.length && !F.salvando ? '' : ' disabled') + '>'
+                      + (F.salvando ? 'Salvando…' : (mud.length ? 'Salvar ' + mud.length + (mud.length === 1 ? ' alteração' : ' alterações') : 'Salvar')) + '</button>'
+                  + '</div>'
+                + '</div>'
+                + '<div class="d6-fila-filtros">' + segModo + segIes + '</div>'
+                + (lista.length
+                    ? '<div class="d6-fila-wrap"><table class="d6-fila-tab"><thead><tr>'
+                      + '<th scope="col">Produção</th><th scope="col" class="d6-c-ano">Ano</th><th scope="col" class="d6-c-veic">Veículo internacional</th>'
+                      + '<th scope="col" class="d6-c-paises">Países dos coautores</th><th scope="col" class="d6-c-dest tb-num">Destaque</th>'
+                      + '</tr></thead><tbody>' + linhas + '</tbody></table></div>'
+                    : '<p class="gv-vazio">Nada a revisar neste recorte.</p>')
+                + '<p class="d6-fila-rodape">'
+                  + (lista.length > LIM ? (F.todas ? '<button type="button" class="d6-link" data-fila-todas="0">mostrar menos</button>'
+                      : 'Mostrando ' + LIM + ' de ' + lista.length + ' · <button type="button" class="d6-link" data-fila-todas="1">mostrar todas</button>') : '')
+                  + (prev ? (lista.length > LIM ? ' · ' : '') + 'Prévia da nota da rede com as alterações marcadas: <strong>' + fmtN(Math.round(prev.antes)) + ' → ' + fmtDec(prev.depois) + '</strong>' : '')
+                + '</p>'
+                + '<p class="d6-fila-erro" id="d6-fila-erro" role="alert" hidden></p>';
+
+            ligarFilaD6(sec);
+        }
+
+        function editarFila(id, campo, valor) {
+            const e = estadoD6.fila.edits.get(id) || {};
+            e[campo] = valor;
+            estadoD6.fila.edits.set(id, e);
+        }
+
+        function ligarFilaD6(sec) {
+            sec.querySelectorAll('[data-fila-ies]').forEach(b => b.addEventListener('click', () => {
+                estadoD6.fila.ies = b.getAttribute('data-fila-ies'); estadoD6.fila.todas = false; renderFilaD6();
+            }));
+            sec.querySelectorAll('[data-fila-modo]').forEach(b => b.addEventListener('click', () => {
+                estadoD6.fila.semAno = b.getAttribute('data-fila-modo') === 'ano'; estadoD6.fila.ies = ''; renderFilaD6();
+            }));
+            sec.querySelectorAll('[data-fila-todas]').forEach(b => b.addEventListener('click', () => {
+                estadoD6.fila.todas = b.getAttribute('data-fila-todas') === '1'; renderFilaD6();
+            }));
+            sec.querySelectorAll('[data-fila-veic]').forEach(b => b.addEventListener('click', () => {
+                const id = b.getAttribute('data-fila-veic');
+                const v = b.getAttribute('data-v') === '1';
+                const atual = valorFila((estado.dados.producao_cientifica || []).find(p => String(p.id) === id) || {}).veic;
+                editarFila(id, 'veic', atual === v ? null : v);
+                renderFilaD6();
+            }));
+            sec.querySelectorAll('[data-fila-ano]').forEach(inp => inp.addEventListener('change', () => {
+                editarFila(inp.getAttribute('data-fila-ano'), 'ano', inp.value.trim()); renderFilaD6();
+            }));
+            sec.querySelectorAll('[data-fila-paises]').forEach(inp => inp.addEventListener('change', () => {
+                const cods = inp.value.split(/[\s,;]+/).map(c => c.trim().toUpperCase()).filter(c => /^[A-Z]{2}$/.test(c) && c !== 'BR');
+                editarFila(inp.getAttribute('data-fila-paises'), 'paises', Array.from(new Set(cods))); renderFilaD6();
+            }));
+            sec.querySelectorAll('[data-fila-dest]').forEach(chk => chk.addEventListener('change', () => {
+                editarFila(chk.getAttribute('data-fila-dest'), 'dest', chk.checked); renderFilaD6();
+            }));
+            const salvar = sec.querySelector('[data-fila-salvar]');
+            if (salvar) salvar.addEventListener('click', salvarFilaD6);
+            const doi = sec.querySelector('[data-fila-doi]');
+            if (doi) doi.addEventListener('click', buscarDoiD6);
+        }
+
+        async function salvarFilaD6() {
+            const mud = alteracoesFila();
+            if (!mud.length) return;
+            const token = localStorage.getItem('cgt_token');
+            const headers = Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {});
+            estadoD6.fila.salvando = true;
+            renderFilaD6();
+            const falhas = [];
+            for (const m of mud) {
+                try {
+                    const res = await fetch('/api/producoes/' + encodeURIComponent(rede) + '/' + encodeURIComponent(m.p.id), {
+                        method: 'PUT', headers, body: JSON.stringify(m.corpo),
+                    });
+                    if (!res.ok) throw new Error(String(res.status));
+                    Object.assign(m.p, m.corpo);
+                    estadoD6.fila.edits.delete(String(m.p.id));
+                } catch (e) {
+                    falhas.push(String(m.p.titulo || '').slice(0, 60));
+                }
+            }
+            estadoD6.fila.salvando = false;
+            await recarregarDadosD6();
+            if (window.CGT_FORM && window.CGT_FORM.toast) {
+                window.CGT_FORM.toast(falhas.length ? 'Algumas produções não foram salvas.' : 'Produções atualizadas.', falhas.length ? 'erro' : undefined);
+            }
+            if (falhas.length) {
+                const erro = host.querySelector('#d6-fila-erro');
+                if (erro) { erro.textContent = 'Não salvou: ' + falhas.join('; ') + '.'; erro.hidden = false; }
+            }
+        }
+
+        // Consulta pública ao OpenAlex (sem chave). Só sugere: nada é gravado sem "Salvar".
+        async function buscarDoiD6() {
+            const F = estadoD6.fila;
+            const lista = itensDaFila().filter(p => p.doi && (!F.ies || (p.ies || p.instituicao_id) === F.ies));
+            F.buscandoDoi = true;
+            renderFilaD6();
+            let achou = 0, falhou = 0;
+            for (const p of lista) {
+                try {
+                    const doiLimpo = String(p.doi).replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').trim();
+                    const r = await fetch('https://api.openalex.org/works/https://doi.org/' + encodeURIComponent(doiLimpo) + '?mailto=suporte@qaleph.io');
+                    if (!r.ok) { falhou++; continue; }
+                    const w = await r.json();
+                    const paises = new Set();
+                    (w.authorships || []).forEach(a => {
+                        (a.countries || []).forEach(c => c && paises.add(String(c).toUpperCase()));
+                        (a.institutions || []).forEach(i => i && i.country_code && paises.add(String(i.country_code).toUpperCase()));
+                    });
+                    paises.delete('BR');
+                    let paisVeic = '';
+                    const src = w.primary_location && w.primary_location.source;
+                    if (src && src.id) {
+                        const rs = await fetch('https://api.openalex.org/sources/' + encodeURIComponent(String(src.id).split('/').pop()) + '?mailto=suporte@qaleph.io');
+                        if (rs.ok) paisVeic = String(((await rs.json()) || {}).country_code || '').toUpperCase();
+                    }
+                    const id = String(p.id);
+                    if (paises.size) editarFila(id, 'paises', Array.from(paises));
+                    if (paisVeic) editarFila(id, 'veic', paisVeic !== 'BR');
+                    if (paises.size || paisVeic) { editarFila(id, 'origem', 'openalex'); achou++; }
+                } catch (e) {
+                    falhou++;
+                }
+            }
+            F.buscandoDoi = false;
+            renderFilaD6();
+            if (window.CGT_FORM && window.CGT_FORM.toast) {
+                window.CGT_FORM.toast(falhou && !achou
+                    ? 'Não foi possível consultar o OpenAlex deste computador.'
+                    : achou + ' sugestão(ões) preenchida(s). Confira e clique em Salvar.', falhou && !achou ? 'erro' : undefined);
+            }
+        }
+
+        async function recarregarDadosD6() {
+            try {
+                const token = localStorage.getItem('cgt_token');
+                const cab = token ? { Authorization: 'Bearer ' + token } : {};
+                const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+                    ? window.CGT_FILTROS_GLOBAIS.queryString() : '';
+                const [rEv, rCons, prods] = await Promise.all([
+                    fetch('/api/producoes/' + encodeURIComponent(rede) + '/evolucao-anual' + qs, { headers: cab }),
+                    fetch('/api/producoes/' + encodeURIComponent(rede) + '/consolidado-diagnostico' + qs, { headers: cab }),
+                    window.CGT.carregar('producao_cientifica').catch(() => null),
+                ]);
+                if (rEv.ok) estadoD6.dadosEvolucao = await rEv.json();
+                if (rCons.ok) estadoD6.dadosConsolidado = await rCons.json();
+                if (Array.isArray(prods)) estado.dados.producao_cientifica = prods;
+            } catch (e) {
+                console.warn('[CGT] recarga D6 falhou:', e);
+            }
+            atualizarTudoD6(true);
+        }
+
         function atualizarTudoD6(sincronizarArtigos) {
             const selArtIes = host.querySelector('#dm-filtro-ies');
             if (selArtIes && selArtIes.options.length <= 1) {
@@ -3090,6 +3412,7 @@
             renderSituacaoD6();
             renderGraficoEvolucao();
             renderAbaDesempenhoIES();
+            renderFilaD6();
             document.dispatchEvent(new CustomEvent('cgt:d6-recorte', {
                 detail: { ies: estadoD6.iesSelecionada, iesTema: obterIESParticipantesAtivas() },
             }));

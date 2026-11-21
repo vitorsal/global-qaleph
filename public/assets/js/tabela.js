@@ -370,6 +370,10 @@
                 const s = v.map(k => MAPA_RECURSOS[k] || rotulo(k)).join(', ');
                 return '<td' + attrCampo + '>' + (s ? esc(s) : '—') + '</td>';
             }
+            if (Array.isArray(v) && col.rotulos) {
+                const s = v.map(k => col.rotulos[k] || rotulo(k)).join(', ');
+                return '<td' + attrCampo + '>' + (s ? esc(s) : (col.vazio ? '<span class="tb-vazio">' + esc(col.vazio) + '</span>' : '—')) + '</td>';
+            }
             const s = achatar(v);
             return '<td' + attrCampo + '>' + (s ? esc(s) : '—') + '</td>';
         }
