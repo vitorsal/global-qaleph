@@ -48,8 +48,11 @@ def _resolver_comite_e_papel(membro_dados: dict[str, Any]) -> tuple[str, str] | 
         return ("GESTOR", "MEMBRO_PRO_REITORIA")
     if funcao == "coord_tema" or papel == "coord_tema":
         return ("ADMINISTRATIVO", "COORDENADOR_TEMA")
-    if funcao == "representante_ppg" or papel == "representante_ppg":
-        return ("ADMINISTRATIVO", "REPRESENTANTE_PPG")
+    if (
+        funcao in ("representante_programa", "representante_ppg")
+        or papel == "representante_programa"
+    ):
+        return ("ADMINISTRATIVO", "REPRESENTANTE_PROGRAMA")
     if funcao == "comite_administrativo" or papel == "comite_administrativo":
         return ("ADMINISTRATIVO", "MEMBRO_EXTERNO")
     return None
@@ -195,9 +198,9 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
         raise HTTPException(
             status_code=400, detail="Coordenação de Tema exige o preenchimento do tema."
         )
-    if dados.papel == "coord_projeto" and not dados.projeto_id:
+    if dados.papel == "representante_programa" and not dados.ies_origem:
         raise HTTPException(
-            status_code=400, detail="Coordenação de Projeto exige o preenchimento do projeto."
+            status_code=400, detail="Representante de Programa exige o preenchimento da IES."
         )
 
     nome_informado = (dados.nome or "").strip()
@@ -506,7 +509,7 @@ def reenviar_convite(db: Session, rede: str, email: str, user: dict) -> dict[str
     assunto, _titulo, corpo_html = build_convite(
         email=email,
         nome=dados_membro.get("nome") or "",
-        papel=dados_membro.get("papel") or "leitor",
+        papel=dados_membro.get("papel") or "beneficiario",
         rede=rede,
         rede_nome=rede_nome,
         tema=dados_membro.get("tema_id") or "",

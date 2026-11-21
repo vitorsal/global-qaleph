@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     CPF_HMAC_KEY: str | None = None
     ADMIN_USER: str = "admin@qaleph.io"
     ADMIN_PASSWORD: str = "admin_temporario_2026"
+    ADMIN_EMAILS: str = ""
+    CORS_ORIGINS: str = ""
 
     # Armazenamento de Arquivos
     UPLOAD_DIR: str = str(ROOT_DIR / "uploads")
@@ -77,6 +79,64 @@ class Settings(BaseSettings):
     def hmac_secret(self) -> str:
         """Retorna a chave HMAC específica para CPF ou o fallback para JWT_SECRET."""
         return self.CPF_HMAC_KEY or self.JWT_SECRET
+
+    @property
+    def admin_emails_set(self) -> set[str]:
+        """E-mails autorizados automaticamente como Administrador do Sistema (plataforma=True)."""
+        brutos = [self.ADMIN_USER or ""]
+        if self.ADMIN_EMAILS:
+            brutos.extend(self.ADMIN_EMAILS.split(","))
+        return {e.strip().lower() for e in brutos if e and e.strip()}
+
+    @property
+    def eh_producao(self) -> bool:
+        """Indica se a aplicação está rodando em modo de produção."""
+        return (self.ENVIRONMENT or "").strip().lower() == "production"
+
+    @property
+    def simulacao_dev_ativa(self) -> bool:
+        """Indica se a troca simulada de perfil (Dev) está habilitada."""
+        return not self.eh_producao or bool(self.DEBUG)
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Lista de origens permitidas no CORS (restrita em produção)."""
+        if self.CORS_ORIGINS:
+            origens = [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+            if origens:
+                return origens
+        if self.eh_producao:
+            return [self.SITE_URL] if self.SITE_URL else []
+        return [
+            "http://localhost",
+            "http://127.0.0.1",
+            "http://localhost:8000",
+            "http://127.0.0.1:8000",
+            *([self.SITE_URL] if self.SITE_URL else []),
+        ]
+
+    def validar_seguranca_producao(self) -> None:
+        """Impede inicialização em produção com segredos padrão de desenvolvimento."""
+        if not self.eh_producao:
+            return
+        inseguros: list[str] = []
+        if (
+            not self.JWT_SECRET
+            or self.JWT_SECRET == "chave_secreta_jwt_qaleph_global_2026_desenvolvimento"
+            or len(self.JWT_SECRET) < 32
+        ):
+            inseguros.append("JWT_SECRET")
+        if self.POSTGRES_PASSWORD == "qaleph_secure_pass_2026":
+            inseguros.append("POSTGRES_PASSWORD")
+        if not self.CPF_HMAC_KEY:
+            inseguros.append("CPF_HMAC_KEY")
+        if not self.GOOGLE_CLIENT_ID and self.ADMIN_PASSWORD == "admin_temporario_2026":
+            inseguros.append("GOOGLE_CLIENT_ID/ADMIN_PASSWORD")
+        if inseguros:
+            raise RuntimeError(
+                "Configuração insegura para ENVIRONMENT=production. "
+                f"Defina valores seguros para: {', '.join(inseguros)}."
+            )
 
     @property
     def upload_path(self) -> str:

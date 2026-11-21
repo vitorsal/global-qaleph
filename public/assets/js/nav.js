@@ -44,9 +44,15 @@
 
   const SO_REDE = ['comite_administrativo', 'comite_gestor', 'coord_tema'];
 
+  const OPERACIONAL_IES = ['comite_administrativo', 'comite_gestor', 'coord_tema', 'representante_programa'];
+
   const QUEM_PRESTA_CONTAS = ['comite_administrativo', 'comite_gestor'];
 
-  const QUEM_PEDE = ['comite_gestor', 'coord_tema', 'coord_projeto'];
+  const QUEM_GERE_ESTRUTURA = ['comite_administrativo', 'comite_gestor'];
+
+  const QUEM_PLANO_ACAO = ['comite_administrativo', 'comite_gestor', 'coord_tema', 'responsavel_plano_acao'];
+
+  const QUEM_PEDE = ['comite_gestor', 'comite_administrativo', 'coord_tema', 'representante_programa', 'beneficiario'];
 
   const QUEM_BAIXA_RELATORIO =
     QUEM_PRESTA_CONTAS.concat(QUEM_PEDE.filter(p => QUEM_PRESTA_CONTAS.indexOf(p) < 0));
@@ -56,22 +62,25 @@
       icone: 'fi-rr-chart-histogram', tom: 'warning', itens: [
       { key: 'dimensoes/governanca',           icon: 'fi-rr-bank',        label: 'Governança',
         papeis: QUEM_PRESTA_CONTAS },
-      { key: 'dimensoes/cooperacao',           icon: 'fi-rr-globe',       label: 'Cooperação' },
+      { key: 'dimensoes/cooperacao',           icon: 'fi-rr-globe',       label: 'Cooperação',
+        papeis: OPERACIONAL_IES },
       { key: 'dimensoes/curriculo',            icon: 'fi-rr-book-alt',    label: 'Currículo internacional',
-        papeis: SO_REDE },
+        papeis: OPERACIONAL_IES },
       { key: 'dimensoes/casa',                 icon: 'fi-rr-home',        label: 'Internacionalização em casa',
-        papeis: SO_REDE },
-      { key: 'dimensoes/mobilidade',           icon: 'fi-rr-plane',       label: 'Mobilidade' },
-      { key: 'dimensoes/producao',             icon: 'fi-rr-document',    label: 'Produção intelectual' },
+        papeis: OPERACIONAL_IES },
+      { key: 'dimensoes/mobilidade',           icon: 'fi-rr-plane',       label: 'Mobilidade',
+        papeis: OPERACIONAL_IES },
+      { key: 'dimensoes/producao',             icon: 'fi-rr-document',    label: 'Produção intelectual',
+        papeis: OPERACIONAL_IES },
       { key: 'dimensoes/setor-nao-academico',  icon: 'fi-rr-handshake',   label: 'Setor não acadêmico',
-        papeis: SO_REDE },
+        papeis: OPERACIONAL_IES },
     ] },
     { id: 'execucao', titulo: 'Execução',
       icone: 'fi-rr-pulse', tom: 'info', itens: [
       { key: 'plano-acao',    icon: 'fi-rr-checkbox',       label: 'Plano de Ação',
-        papeis: SO_REDE },
+        papeis: QUEM_PLANO_ACAO },
       { key: 'orcamento',     icon: 'fi-rr-money-check-edit', label: 'Orçamento',
-        papeis: SO_REDE },
+        papeis: OPERACIONAL_IES },
     ] },
 
     { id: 'contas', titulo: 'Prestação de contas',
@@ -82,7 +91,7 @@
 
     { id: 'ajustes', titulo: null, separar: true, itens: [
       { key: 'estrutura', icon: 'fi-rr-sitemap', label: 'Estrutura da Rede',
-        papeis: ['comite_administrativo'] },
+        papeis: QUEM_GERE_ESTRUTURA },
     ] },
   ];
 
@@ -108,12 +117,30 @@
             : '') +
         '</div>' +
         '<div class="cgt-topbar-acoes">' +
-
+          devPerfilHTML() +
           '<div class="cgt-idioma" data-qg-idioma="menu"></div>' +
           sinoHTML() +
           avatarHTML() +
         '</div>' +
       '</header>';
+  }
+
+  function devPerfilHTML() {
+    if (!REDE) return '';
+    return '' +
+      '<div class="cgt-escopo" id="cgt-dev-perfil" hidden>' +
+        '<i class="fi fi-rr-user-gear" aria-hidden="true"></i>' +
+        '<select class="cgt-escopo-sel" id="cgt-dev-perfil-sel"' +
+          ' aria-label="Simular perfil de acesso (desenvolvimento)">' +
+          '<option value="plataforma">Admin do Sistema (Plataforma)</option>' +
+          '<option value="comite_administrativo">Comitê Administrativo</option>' +
+          '<option value="comite_gestor">Comitê Gestor</option>' +
+          '<option value="coord_tema">Coordenação de Tema</option>' +
+          '<option value="representante_programa">Representante de Programa</option>' +
+          '<option value="responsavel_plano_acao">Responsável pelo Plano de Ação</option>' +
+          '<option value="beneficiario">Beneficiário</option>' +
+        '</select>' +
+      '</div>';
   }
 
   function escopoHTML() {
@@ -299,11 +326,54 @@
       document.querySelectorAll('.cg-nav-link[data-nav-key="' + i.key + '"]')
         .forEach(el => el.remove());
     }));
-    if (!sessao.plataforma && meu === 'coord_projeto') casaDoCoordProjeto();
+    if (!sessao.plataforma && meu === 'beneficiario') casaDoBeneficiario();
+    if (!sessao.plataforma && meu === 'responsavel_plano_acao') casaDoResponsavelPlano();
     montarEscopo(sessao);
+    montarSeletorDevPerfil(sessao);
 
     document.querySelectorAll('.cg-nav-grupo-bloco').forEach(bloco => {
       if (!bloco.querySelector('.cg-nav-link')) bloco.remove();
+    });
+  }
+
+  function montarSeletorDevPerfil(sessao) {
+    const host = document.getElementById('cgt-dev-perfil');
+    const sel = document.getElementById('cgt-dev-perfil-sel');
+    if (!host || !sel || !sessao || !sessao.simulacao_disponivel) return;
+
+    const atual = sessao.plataforma ? 'plataforma' : (sessao.papel || 'plataforma');
+    sel.value = atual;
+    host.title = sessao.simulacao_ativa
+      ? 'Simulando o perfil "' + atual + '" em modo de desenvolvimento'
+      : 'Alternar perfil de acesso para testes em desenvolvimento';
+    host.hidden = false;
+
+    if (sel.dataset.ligado === '1') return;
+    sel.dataset.ligado = '1';
+    sel.addEventListener('change', async () => {
+      const alvo = sel.value;
+      sel.disabled = true;
+      try {
+        const res = await fetch('/api/auth/dev-simular-papel', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ papel: alvo, rede: REDE || 'demo' }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Falha ao alternar perfil.');
+        }
+        const data = await res.json();
+        localStorage.removeItem('cgt_token');
+        localStorage.setItem('cgt_sessao_ativa', '1');
+        localStorage.setItem('cgt_usuario', JSON.stringify(data.usuario));
+        window.location.reload();
+      } catch (e) {
+        alert(e.message || 'Não foi possível alternar o perfil.');
+        sel.value = atual;
+        sel.disabled = false;
+      }
     });
   }
 
@@ -335,20 +405,31 @@
     host.hidden = false;
   }
 
-  function casaDoCoordProjeto() {
+  function casaDoBeneficiario() {
     const brand = document.querySelector('.cg-nav-brand');
     if (brand) {
-      brand.setAttribute('href', BASE + 'orcamento/');
-      brand.setAttribute('aria-label', 'Ir para Orçamento e Pedidos');
+      brand.setAttribute('href', BASE + 'meus-dados/');
+      brand.setAttribute('aria-label', 'Ir para Meus dados');
       const rotulo = brand.querySelector('span');
       const icone = brand.querySelector('i');
-      if (rotulo) rotulo.textContent = 'Orçamento';
-      if (icone) icone.className = 'fi fi-rr-money-check-edit';
-      brand.classList.toggle('active', currentKey === 'orcamento');
+      if (rotulo) rotulo.textContent = 'Meus dados';
+      if (icone) icone.className = 'fi fi-rr-user';
     }
-    document.querySelectorAll('.cg-nav-link[data-nav-key="capes-pedidos"]')
-      .forEach(el => el.remove());
-    if (currentKey === 'painel') window.location.replace(BASE + 'orcamento/');
+    if (currentKey === 'painel') window.location.replace(BASE + 'meus-dados/');
+  }
+
+  function casaDoResponsavelPlano() {
+    const brand = document.querySelector('.cg-nav-brand');
+    if (brand) {
+      brand.setAttribute('href', BASE + 'plano-acao/');
+      brand.setAttribute('aria-label', 'Ir para Plano de Ação');
+      const rotulo = brand.querySelector('span');
+      const icone = brand.querySelector('i');
+      if (rotulo) rotulo.textContent = 'Plano de Ação';
+      if (icone) icone.className = 'fi fi-rr-checkbox';
+      brand.classList.toggle('active', currentKey === 'plano-acao');
+    }
+    if (currentKey === 'painel') window.location.replace(BASE + 'plano-acao/');
   }
 
   function identificarRede() {
@@ -473,12 +554,9 @@
 
   async function carregarAvisos(uid) {
     try {
-      const token = localStorage.getItem('cgt_token');
       const res = await fetch(
         `/api/membros/${encodeURIComponent(REDE)}/notificacoes?uid=${encodeURIComponent(uid || '')}&limite=${SINO_LIMITE}`,
-        {
-          headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-        }
+        { credentials: 'same-origin' }
       );
       if (!res.ok) return [];
       const dados = await res.json();
@@ -491,12 +569,11 @@
 
   async function marcarLido(uid, id) {
     try {
-      const token = localStorage.getItem('cgt_token');
       await fetch(
         `/api/membros/${encodeURIComponent(REDE)}/notificacoes/${encodeURIComponent(id)}/lida?uid=${encodeURIComponent(uid || '')}`,
         {
           method: 'PUT',
-          headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+          credentials: 'same-origin',
         }
       );
     } catch (e) {

@@ -50,3 +50,8 @@ uploads/
 
 # Backups locais de dados (não versionar)
 backups/
+
+# ── Testes e relatórios ──
+playwright-report/
+playwright-results.xml
+test-results/

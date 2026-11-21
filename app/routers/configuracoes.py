@@ -7,12 +7,14 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import exigir_membro_da_rede
+from app.core.security import exigir_membro_da_rede, exigir_papeis
 from app.schemas.configuracao import PainelConfigResponse, PainelConfigUpdate
 from app.services import configuracao_service
 
 
 router = APIRouter(prefix="/api/configuracoes", tags=["Configurações"])
+
+PAPEIS_GESTAO_CONFIG = ("comite_administrativo", "comite_gestor")
 
 
 @router.get(
@@ -34,7 +36,7 @@ def obter(
 def atualizar(
     rede_id: str,
     payload: PainelConfigUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_CONFIG)),
     db: Session = Depends(get_db),
 ) -> PainelConfigResponse:
     """Aplica alterações parciais na configuração da rede."""

@@ -11,7 +11,7 @@ questiona ao chegar.
 
 ## A decisão
 
-Todos os dados de cada cliente moram em **tabelas relacionais do PostgreSQL** (79 tabelas)
+Todos os dados de cada cliente moram em **tabelas relacionais do PostgreSQL** (87 tabelas)
 com coluna `rede_id` obrigatória (`NOT NULL`, indexada e com integridade referencial).
 O antigo armazém JSONB genérico (`colecoes_documentos`) foi completamente descontinuado
 e removido (migration `2d3ae1f2a3b4`). Nada de cliente mora sem `rede_id`.
@@ -64,7 +64,7 @@ O resto vem junto:
 Ao contrário da fase inicial que combinava documentos semi-estruturados (`colecoes_documentos`)
 e tabelas fixas, a arquitetura agora é **100% relacional**:
 
-- **79 tabelas SQL tipadas**: Entidades de negócio (bolsas, missões, acordos, produção, orçamento, governança, etc.) possuem colunas com tipos de dados canônicos (`Date`, `Numeric`, `UUID`, `Integer`, `String`).
+- **87 tabelas SQL tipadas**: Entidades de negócio (bolsas, missões, acordos, produção, orçamento, governança, etc.) possuem colunas com tipos de dados canônicos (`Date`, `Numeric`, `UUID`, `Integer`, `String`).
 - **Integridade e Validação**: Relacionamentos formais com `FOREIGN KEY`, `ON DELETE CASCADE` ou `RESTRICT`, além de `CheckConstraint` para regras e status válidos.
 - **Performance**: Índices compostos cobrindo `(rede_id, ...)` para buscas otimizadas em todos os módulos e dashboards analíticos.
 

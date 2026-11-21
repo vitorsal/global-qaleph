@@ -17,6 +17,7 @@ from app.core.database import get_db
 from app.core.security import (
     obter_usuario_opcional,
     usuario_eh_plataforma,
+    verificar_papeis,
     verificar_pertencimento_rede,
 )
 from app.schemas.diagnostico import DiagnosticoIesCreate, SemearGovernancaPayload
@@ -50,6 +51,16 @@ class CallableSpec:
     requer_auth: bool = True
     requer_rede: bool = False
     requer_plataforma: bool = False
+    papeis_permitidos: tuple[str, ...] = ()
+
+
+_PAPEIS_GESTAO_REDE = ("comite_gestor", "comite_administrativo")
+_PAPEIS_OPERACAO_IES = (
+    "comite_gestor",
+    "comite_administrativo",
+    "coord_tema",
+    "representante_programa",
+)
 
 
 def _extrair_rede(payload: dict[str, Any]) -> str:
@@ -241,41 +252,119 @@ def _fn_semear_governanca(db: Session, payload: dict[str, Any], _user: dict | No
 
 CALLABLE_REGISTRY: dict[str, CallableSpec] = {
     "solicitarComiteGestor": CallableSpec(_fn_solicitar_comite_gestor, requer_auth=False),
-    "criarRede": CallableSpec(_fn_criar_rede, requer_auth=True, requer_rede=False),
+    "criarRede": CallableSpec(
+        _fn_criar_rede, requer_auth=True, requer_rede=False, requer_plataforma=True
+    ),
     "minhasRedes": CallableSpec(_fn_minhas_redes, requer_auth=True, requer_rede=False),
-    "definirVigencia": CallableSpec(_fn_definir_vigencia, requer_auth=True, requer_rede=True),
-    "cadastrarMembro": CallableSpec(_fn_cadastrar_membro, requer_auth=True, requer_rede=True),
-    "alterarMembro": CallableSpec(_fn_alterar_membro, requer_auth=True, requer_rede=True),
-    "desativarMembro": CallableSpec(_fn_desativar_membro, requer_auth=True, requer_rede=True),
-    "reenviarConvite": CallableSpec(_fn_reenviar_convite, requer_auth=True, requer_rede=True),
+    "definirVigencia": CallableSpec(
+        _fn_definir_vigencia,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
+    ),
+    "cadastrarMembro": CallableSpec(
+        _fn_cadastrar_membro,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
+    ),
+    "alterarMembro": CallableSpec(
+        _fn_alterar_membro,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
+    ),
+    "desativarMembro": CallableSpec(
+        _fn_desativar_membro,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
+    ),
+    "reenviarConvite": CallableSpec(
+        _fn_reenviar_convite,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
+    ),
     "descartarSolicitacaoComiteGestor": CallableSpec(
-        _fn_descartar_solicitacao, requer_auth=True, requer_rede=True
+        _fn_descartar_solicitacao,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
     ),
     "hashCpf": CallableSpec(_fn_hash_cpf, requer_auth=True, requer_rede=False),
-    "registrarOrcamento": CallableSpec(_fn_registrar_orcamento, requer_auth=True, requer_rede=True),
-    "registrarRepasse": CallableSpec(_fn_registrar_repasse, requer_auth=True, requer_rede=True),
-    "registrarDespesa": CallableSpec(_fn_registrar_despesa, requer_auth=True, requer_rede=True),
-    "corrigirLancamento": CallableSpec(_fn_corrigir_lancamento, requer_auth=True, requer_rede=True),
+    "registrarOrcamento": CallableSpec(
+        _fn_registrar_orcamento,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
+    ),
+    "registrarRepasse": CallableSpec(
+        _fn_registrar_repasse,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
+    ),
+    "registrarDespesa": CallableSpec(
+        _fn_registrar_despesa,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
+    ),
+    "corrigirLancamento": CallableSpec(
+        _fn_corrigir_lancamento,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
+    ),
     "gerarCronogramaRelatorios": CallableSpec(
-        _fn_gerar_cronograma, requer_auth=True, requer_rede=True
+        _fn_gerar_cronograma,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
     ),
     "registrarEnvioRelatorio": CallableSpec(
-        _fn_registrar_envio_relatorio, requer_auth=True, requer_rede=True
+        _fn_registrar_envio_relatorio,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_OPERACAO_IES,
     ),
     "registrarParecerRelatorio": CallableSpec(
-        _fn_registrar_parecer_relatorio, requer_auth=True, requer_rede=True
+        _fn_registrar_parecer_relatorio,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
     ),
     "registrarDevolucaoRelatorio": CallableSpec(
-        _fn_registrar_devolucao_relatorio, requer_auth=True, requer_rede=True
+        _fn_registrar_devolucao_relatorio,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
     ),
-    "salvarDiagnostico": CallableSpec(_fn_salvar_diagnostico, requer_auth=True, requer_rede=True),
+    "salvarDiagnostico": CallableSpec(
+        _fn_salvar_diagnostico,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_OPERACAO_IES,
+    ),
     "salvarDiagnosticoSwot": CallableSpec(
-        _fn_salvar_diagnostico_swot, requer_auth=True, requer_rede=True
+        _fn_salvar_diagnostico_swot,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
     ),
     "definirMetaDimensao": CallableSpec(
-        _fn_definir_meta_dimensao, requer_auth=True, requer_rede=True
+        _fn_definir_meta_dimensao,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
     ),
-    "semearGovernanca": CallableSpec(_fn_semear_governanca, requer_auth=True, requer_rede=True),
+    "semearGovernanca": CallableSpec(
+        _fn_semear_governanca,
+        requer_auth=True,
+        requer_rede=True,
+        papeis_permitidos=_PAPEIS_GESTAO_REDE,
+    ),
 }
 
 
@@ -319,7 +408,15 @@ def executar_function(
 
     if spec.requer_rede:
         rede = _extrair_rede(payload)
-        verificar_pertencimento_rede(db=db, user=user, rede_id=rede)
+        if spec.papeis_permitidos:
+            verificar_papeis(
+                db=db,
+                user=user,
+                rede_id=rede,
+                papeis_permitidos=spec.papeis_permitidos,
+            )
+        else:
+            verificar_pertencimento_rede(db=db, user=user, rede_id=rede)
 
     resultado = spec.handler(db, payload, user)
     return {"ok": True, "dados": resultado}

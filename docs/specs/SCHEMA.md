@@ -4,7 +4,7 @@ Referência de conteúdo das entidades e dados do Qaleph Global (CAPES-Global.ed
 `https://global.qaleph.com`.
 
 **Layout multi-rede relacional.** Todas as entidades moram em tabelas PostgreSQL nativas
-(79 tabelas relacionais) com `rede_id` obrigatório — partição lógica estrita por cliente.
+(87 tabelas relacionais) com `rede_id` obrigatório — partição lógica estrita por cliente.
 Ao longo deste documento, entidades como `beneficiarios`, `pedidos` ou `membros_rede`
 referem-se às tabelas relacionais filtradas pelo `rede_id` corrente, com `{rede}` valendo
 o primeiro segmento do endereço (`global.qaleph.com/{rede}/{módulo}`); nenhuma
@@ -292,14 +292,14 @@ de 2026 em diante, no acompanhamento.
 | `pei_arquivo` | string \| null | caminho no Storage do PDF do PEI |
 | `pei_arquivo_nome_original` | string \| null | nome do arquivo como veio da maquina de quem subiu |
 | `unidade_ri` | string | `'sim'` \| `'em_inclusao'` \| `'nao'` — unidade de relacoes internacionais no organograma |
-| `unidade_ri_arquivo` | string \| null | caminho no Storage do organograma ou ato de criacao |
+| `unidade_ri_arquivo` / `unidade_ri_arquivo_id` | string / UUID \| null | caminho no Storage / FK para `arquivos` do organograma ou ato de criacao (`GovernancaIesBase` e `GovernancaIesUpdate` aceitam ambos os nomes) |
 | `unidade_ri_arquivo_nome_original` | string \| null | nome original |
 | `centro_linguistico` | string | `'sim'` \| `'parceria_externa'` \| `'nao'` — centro de capacitacao linguistica |
-| `centro_linguistico_arquivo` | string \| null | caminho no Storage do ato de criacao ou do termo de parceria |
+| `centro_linguistico_arquivo` / `centro_linguistico_arquivo_id` | string / UUID \| null | caminho no Storage / FK para `arquivos` do ato de criacao ou do termo de parceria |
 | `centro_linguistico_arquivo_nome_original` | string \| null | nome original |
 | `recursos` | string[] | tipos de estrutura marcados, entre os oito do 6.2.1: `centro_apoio`, `coil`, `plataformas`, `repositorios`, `prog_mobilidade`, `delegacoes`, `imersao`, `boas_vindas` |
 | `recursos_descricao` | string \| null | descricao livre dos recursos marcados |
-| `recursos_arquivo` | string \| null | caminho no Storage do material comprobatorio |
+| `recursos_arquivo` / `recursos_arquivo_id` | string / UUID \| null | caminho no Storage / FK para `arquivos` do material comprobatorio |
 | `recursos_arquivo_nome_original` | string \| null | nome original |
 | `sem_recursos` | boolean | a IES declara que NAO possui recursos e infraestrutura. Diferente de `recursos: []`, que e' a ausencia de resposta |
 | `ppgs_nota_5` | number \| null | quantidade de PPGs nota 5 |
@@ -1552,7 +1552,7 @@ A cópia da ata da **primeira** reunião é a comprovação formal do início da
 | `participantes` | string[] | e-mails de `membros` |
 | `deliberacoes` | string | o que foi decidido |
 | `arquivo_ata` | string | URL da ata |
-| `data_envio_capes` | string | `'AAAA-MM-DD'` |
+| `data_envio_capes` | string | `'AAAA-MM-DD'` — validado em `ReuniaoPayload` para não ser anterior a `data` |
 | `ies` | string | sigla da IES quando a reunião é de instância local. **Escopo**. Vazio nas reuniões do Comitê Gestor, que são da Rede. |
 
 *Fonte: Edital 13/2025, item 25.3; Anexo I, definição 15*
@@ -1677,7 +1677,7 @@ o campo repetido.
 |---|---|---|
 | `uid` | string | id da identidade global |
 | `nome` / `email` | string | desnormalizados, para listar sem join |
-| `papel` | string | `comite_administrativo` \| `comite_gestor` \| `coord_tema` \| `coord_projeto` \| `tecnico` \| `leitor` |
+| `papel` | string | `comite_administrativo` \| `comite_gestor` \| `coord_tema` \| `representante_programa` \| `responsavel_plano_acao` \| `beneficiario` (Nível global: `usuarios.plataforma = true` para Administrador do Sistema) |
 | `ies_origem` | string | sigla |
 | `tema_id` / `projeto_id` | string \| null | escopo, quando o papel exige |
 | `cadastrado_por` | string | uid de quem cadastrou |
@@ -1703,7 +1703,7 @@ para cá em vez de sumir junto com a tela.
 | `nome` | string | nome |
 | `email` | string | **chave natural única** |
 | `ies` | string | sigla; popula o filtro |
-| `papeis` | string[] | `'comite_gestor'` \| `'comite_administrativo'` \| `'coord_tema'` \| `'coord_projeto'` |
+| `papeis` | string[] | `'comite_gestor'` \| `'comite_administrativo'` \| `'coord_tema'` \| `'representante_programa'` \| `'responsavel_plano_acao'` \| `'beneficiario'` |
 | `encerrado` | boolean | opcional; ocultos por padrão |
 | `atribuicoes` | object | Responsabilidades do ator e o objeto que ele coordena ({ responsabilidades: string, temas: string[], projetos: string[], data_designacao }). O organograma avaliado exige responsabilidade por ator e a designacao formal dos representantes. *(recomendado)* Consolidou o campo solto `responsabilidades`, que já era uma chave deste objeto. |
 | `beneficiario_id` | string | Id de beneficiarios da mesma pessoa. O SCHEMA declara que os dois cadastros 'hoje nao se ligam'. *(recomendado)* |

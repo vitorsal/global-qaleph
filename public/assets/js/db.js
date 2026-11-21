@@ -14,9 +14,10 @@
     comite_gestor_prpg: 'Comitê Gestor PRPG',
     comite_gestor_ri: 'Comitê Gestor RI',
     coord_tema: 'Coordenação de Tema',
-    coord_projeto: 'Coordenação de Projeto',
-    representante_ppg: 'Representante de PPG',
-    plataforma: 'Plataforma',
+    representante_programa: 'Representante de Programa',
+    responsavel_plano_acao: 'Responsável pelo Plano de Ação',
+    beneficiario: 'Beneficiário',
+    plataforma: 'Administrador do Sistema',
   };
 
   function papelLabel(id) {
@@ -123,6 +124,19 @@
     try { return await window.CGT_GATE.pronta; } catch (_) { return null; }
   }
 
+  const OPERACIONAL_IES = new Set([
+    'curriculo_internacional',
+    'producao_cientifica',
+    'propriedade_intelectual',
+    'mobilidade',
+    'bolsas',
+    'pedidos',
+    'acolhimento_iah',
+    'comunicacao_ppgs',
+    'editais_internos',
+    'documentos',
+  ]);
+
   function filtrosDoEscopo(colecao, s, fs) {
     const c = curto(colecao);
 
@@ -139,17 +153,26 @@
       return [where(CAMPO_IES[c] || 'ies', '==', s.ies_origem)];
     }
 
+    if (s.papel === 'representante_programa') {
+      if (FAIXA_RESTRITA.has(c)) return null;
+      if (s.ies_origem) return [where(CAMPO_IES[c] || 'ies', '==', s.ies_origem)];
+      return [];
+    }
+
+    if (s.papel === 'responsavel_plano_acao') {
+      if (FAIXA_RESTRITA.has(c) || c === 'pedidos') return null;
+      return [];
+    }
+
+    if (s.papel === 'beneficiario') {
+      if (c === 'pedidos' && s.email) return [where('criadoPor', '==', s.email)];
+      return null;
+    }
+
     if (FAIXA_RESTRITA.has(c)) return null;
 
     if (s.papel === 'coord_tema' && s.tema_id) {
       return [where('tema', '==', s.tema_id)];
-    }
-
-    if (s.papel === 'coord_projeto') {
-      if (TEM_PROJETO.has(c) && s.projeto_id) {
-        return [where('projeto_id', '==', s.projeto_id)];
-      }
-      if (s.tema_id) return [where('tema', '==', s.tema_id)];
     }
 
     console.warn(`[CGT] papel sem regra de escopo: ${s.papel} — ${c} nao carregada.`);
@@ -159,6 +182,19 @@
   function escopoDeEscrita(colecao, s) {
     const c = curto(colecao);
     if (!s) return null;
+
+    if (s.papel === 'responsavel_plano_acao') {
+      return c === 'planos' ? {} : null;
+    }
+
+    if (s.papel === 'beneficiario') {
+      return c === 'pedidos' && s.email ? { criadoPor: s.email } : null;
+    }
+
+    if (s.papel === 'representante_programa') {
+      if (!OPERACIONAL_IES.has(c)) return null;
+      return s.ies_origem ? { ies: s.ies_origem } : {};
+    }
 
     const CHAVE_DO_TEMA = { temas: 'nome', projetos: 'tema' };
     if (c in CHAVE_DO_TEMA) {
@@ -189,16 +225,6 @@
     }
 
     if (s.papel === 'coord_tema' && s.tema_id) return { tema: s.tema_id };
-
-    if (s.papel === 'coord_projeto') {
-
-      if (TEM_PROJETO.has(c) && s.projeto_id) {
-        return s.tema_id
-          ? { projeto_id: s.projeto_id, tema: s.tema_id }
-          : { projeto_id: s.projeto_id };
-      }
-      if (s.tema_id) return { tema: s.tema_id };
-    }
 
     return null;
   }
@@ -301,8 +327,7 @@
     const redeAlvo = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || REDE;
     if (!redeAlvo) return comMotivo(colecao, 'sem_rede');
     const c = curto(colecao);
-    const token = localStorage.getItem('cgt_token');
-    const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+    const headers = {};
     const rEnc = encodeURIComponent(redeAlvo);
     const qs = montarQueryFiltros(opcoes);
 
@@ -430,13 +455,12 @@
     const redeAlvo = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || REDE;
     if (!redeAlvo) return null;
     const c = curto(colecao);
-    const token = localStorage.getItem('cgt_token');
     const url = (c === 'painel' && docId === 'config')
       ? `/api/configuracoes/${encodeURIComponent(redeAlvo)}`
       : `/api/${encodeURIComponent(redeAlvo)}/${encodeURIComponent(c)}/${encodeURIComponent(docId)}`;
     try {
       const res = await fetch(url, {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        credentials: 'same-origin',
       });
       if (!res.ok) return null;
       const data = await res.json();
@@ -453,10 +477,9 @@
   async function configRede(opcoes) {
     const redeAlvo = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || REDE;
     if (!redeAlvo) return null;
-    const token = localStorage.getItem('cgt_token');
     try {
       const res = await fetch(`/api/redes/${encodeURIComponent(redeAlvo)}`, {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        credentials: 'same-origin',
       });
       if (!res.ok) {
         if (opcoes && opcoes.estrito) throw new Error('Falha ao carregar rede: ' + res.status);
@@ -700,6 +723,36 @@
       document.querySelectorAll('details.tb-export-menu[open]').forEach((m) => {
         if (m !== clicado) m.open = false;
       });
+
+      const linkArq = ev.target && ev.target.closest
+        ? ev.target.closest('a[href^="/api/files/"], a[href^="/uploads/"]')
+        : null;
+      if (!linkArq || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+
+      ev.preventDefault();
+      const url = linkArq.getAttribute('href');
+      fetch(url, { credentials: 'same-origin' })
+        .then((res) => {
+          if (res.status === 401) throw new Error('Sessão não autenticada para abrir este documento.');
+          if (!res.ok) throw new Error('Falha ao carregar arquivo (' + res.status + ').');
+          return res.blob();
+        })
+        .then((blob) => {
+          const objUrl = URL.createObjectURL(blob);
+          const nomeDownload = linkArq.getAttribute('download');
+          if (nomeDownload) {
+            const tmp = document.createElement('a');
+            tmp.href = objUrl;
+            tmp.download = nomeDownload;
+            document.body.appendChild(tmp);
+            tmp.click();
+            tmp.remove();
+          } else {
+            window.open(objUrl, '_blank', 'noopener');
+          }
+          setTimeout(() => URL.revokeObjectURL(objUrl), 60000);
+        })
+        .catch((err) => alert(err.message || 'Não foi possível abrir o arquivo.'));
     });
   }
 })();

@@ -5,7 +5,17 @@ uploads.py — Router padronizado para upload e entrega de arquivos locais com m
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -130,6 +140,34 @@ def obter_arquivo(
         categoria=categoria,
         filename=filename,
     )
+    return FileResponse(path=caminho)
+
+
+@legacy_router.get(
+    "/api/uploads-protegido/{rede}/{categoria}/{filename}",
+    summary="Entrega autenticada de uploads (Nginx X-Accel-Redirect)",
+    include_in_schema=False,
+)
+def servir_upload_protegido(
+    rede: str,
+    categoria: str,
+    filename: str,
+    request: Request,
+    user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Valida JWT + pertencimento à rede antes de liberar arquivo em /uploads/."""
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede)
+    caminho = storage_service.obter_caminho_arquivo(
+        rede=rede,
+        categoria=categoria,
+        filename=filename,
+    )
+    if request.headers.get("X-Nginx-Accel") == "1":
+        return Response(
+            status_code=200,
+            headers={"X-Accel-Redirect": f"/_protected_uploads/{rede}/{categoria}/{filename}"},
+        )
     return FileResponse(path=caminho)
 
 

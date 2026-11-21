@@ -52,15 +52,12 @@
     const colecoes = [...new Set(dimensoes().flatMap(d => (d.blocos || []).map(b => b.colecao)))]
       .filter(c => !PEND_REUSA[c] && !DIM_FIXAS.includes(c));
 
-    const token = localStorage.getItem('cgt_token');
     const [orcamento, temas, planos, convenios, resumo, ies, riscos, termos, reunioes,
       mobilidade, curriculo, comunicacao, listasDim] = await Promise.all([
       seguro('orcamento'), seguro('temas'), seguro('planos'), seguro('convenios'),
-      token
-        ? fetch('/api/producoes/' + encodeURIComponent(REDE) + '/resumo-painel', {
-            headers: { Authorization: 'Bearer ' + token },
-          }).then(r => (r.ok ? r.json() : null)).catch(() => null)
-        : Promise.resolve(null),
+      fetch('/api/producoes/' + encodeURIComponent(REDE) + '/resumo-painel', {
+        credentials: 'same-origin',
+      }).then(r => (r.ok ? r.json() : null)).catch(() => null),
       seguro('diagnostico'), seguro('riscos'), seguro('termos'), seguro('reunioes'),
       seguro('mobilidade'), seguro('curriculo_internacional'), seguro('comunicacao'),
       Promise.all(colecoes.map(seguro)),

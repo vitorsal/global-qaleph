@@ -13,7 +13,12 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import exigir_membro_da_rede
+from app.core.security import (
+    exigir_escopo_ies,
+    exigir_membro_da_rede,
+    exigir_papeis,
+    resolver_contexto_acesso,
+)
 from app.schemas.impacto import (
     ConsolidadoImpactoResponse,
     ParceiroNaoAcademicoCreate,
@@ -27,6 +32,13 @@ from app.services import impacto_service
 
 
 router = APIRouter(prefix="/api/impacto", tags=["Setor Não Acadêmico e Impacto Social/Tecnológico"])
+
+PAPEIS_ESCRITA_IMPACTO = (
+    "comite_administrativo",
+    "comite_gestor",
+    "coord_tema",
+    "representante_programa",
+)
 
 
 # ── 1. Visão Consolidada da Rede ─────────────────────────────────────────────
@@ -107,10 +119,12 @@ def obter_parceiro(
 def criar_parceiro(
     rede_id: str,
     dados: ParceiroNaoAcademicoCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_IMPACTO)),
     db: Session = Depends(get_db),
 ) -> ParceiroNaoAcademicoResponse:
     """Cadastro institucional de parceria não acadêmica (sem anexos ou contratos obrigatórios no cadastro inicial)."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    exigir_escopo_ies(ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies", None))
     return impacto_service.criar_parceiro(db=db, rede_id=rede_id, dados=dados)
 
 
@@ -123,9 +137,13 @@ def atualizar_parceiro(
     rede_id: str,
     parceiro_id: UUID,
     dados: ParceiroNaoAcademicoUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_IMPACTO)),
     db: Session = Depends(get_db),
 ) -> ParceiroNaoAcademicoResponse:
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = impacto_service.obter_parceiro(db=db, rede_id=rede_id, parceiro_id=parceiro_id)
+    exigir_escopo_ies(ctx, getattr(atual, "instituicao_id", None) or getattr(atual, "ies", None))
+    exigir_escopo_ies(ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies", None))
     return impacto_service.atualizar_parceiro(
         db=db, rede_id=rede_id, parceiro_id=parceiro_id, dados=dados
     )
@@ -139,9 +157,12 @@ def atualizar_parceiro(
 def deletar_parceiro(
     rede_id: str,
     parceiro_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_IMPACTO)),
     db: Session = Depends(get_db),
 ) -> None:
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = impacto_service.obter_parceiro(db=db, rede_id=rede_id, parceiro_id=parceiro_id)
+    exigir_escopo_ies(ctx, getattr(atual, "instituicao_id", None) or getattr(atual, "ies", None))
     impacto_service.deletar_parceiro(db=db, rede_id=rede_id, parceiro_id=parceiro_id)
 
 
@@ -214,13 +235,15 @@ def obter_producao_impacto(
 def criar_producao_impacto(
     rede_id: str,
     dados: ProducaoImpactoSociedadeCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_IMPACTO)),
     db: Session = Depends(get_db),
 ) -> ProducaoImpactoSociedadeResponse:
     """
     Cadastra produção intelectual/tecnológica de impacto na sociedade em modo de Acompanhamento e Gestão.
     Permite o registro livre e ilimitado de todas as produções da rede, sem travas numéricas.
     """
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    exigir_escopo_ies(ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies", None))
     return impacto_service.criar_producao_impacto(db=db, rede_id=rede_id, dados=dados)
 
 
@@ -233,9 +256,13 @@ def atualizar_producao_impacto(
     rede_id: str,
     producao_id: UUID,
     dados: ProducaoImpactoSociedadeUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_IMPACTO)),
     db: Session = Depends(get_db),
 ) -> ProducaoImpactoSociedadeResponse:
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = impacto_service.obter_producao_impacto(db=db, rede_id=rede_id, producao_id=producao_id)
+    exigir_escopo_ies(ctx, getattr(atual, "instituicao_id", None) or getattr(atual, "ies", None))
+    exigir_escopo_ies(ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies", None))
     return impacto_service.atualizar_producao_impacto(
         db=db, rede_id=rede_id, producao_id=producao_id, dados=dados
     )
@@ -249,7 +276,10 @@ def atualizar_producao_impacto(
 def deletar_producao_impacto(
     rede_id: str,
     producao_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_IMPACTO)),
     db: Session = Depends(get_db),
 ) -> None:
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = impacto_service.obter_producao_impacto(db=db, rede_id=rede_id, producao_id=producao_id)
+    exigir_escopo_ies(ctx, getattr(atual, "instituicao_id", None) or getattr(atual, "ies", None))
     impacto_service.deletar_producao_impacto(db=db, rede_id=rede_id, producao_id=producao_id)

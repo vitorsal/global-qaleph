@@ -47,16 +47,27 @@
         <div style="text-align: center; margin-bottom: 24px;">
             <i class="fi fi-rr-shield-check" style="font-size: 38px; color: var(--color-primary, #1e3a8a);" aria-hidden="true"></i>
             <h2 style="margin: 12px 0 6px; font-size: 20px; font-weight: 700; color: var(--color-text-title, #0f172a);">Acesso à Plataforma</h2>
-            <p style="margin: 0; font-size: 13.5px; color: var(--color-text-mid, #64748b);">Autenticação administrativa para criação e gestão de redes.</p>
+            <p style="margin: 0; font-size: 13.5px; color: var(--color-text-mid, #64748b);">Autenticação do Administrador do Sistema para criação e gestão de redes.</p>
         </div>
-        <form id="pl-login-form">
+        <div id="pl-google-area" style="margin-bottom: 16px;">
+            <div id="pl-google-wrapper" style="min-height: 44px; display: flex; justify-content: center;"></div>
+            <div id="pl-google-erro" style="display: none; padding: 10px 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; color: #dc2626; margin-top: 10px; font-size: 13px;"></div>
+            <div id="pl-google-aviso" style="display: none; background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(202, 138, 4, 0.35); border-radius: 8px; padding: 11px 13px; margin-top: 10px; font-size: 12.5px; line-height: 1.45;">
+                <strong>Login Google OAuth aguardando ativação:</strong> defina <code>GOOGLE_CLIENT_ID</code> e <code>ADMIN_EMAILS</code> no arquivo <code>.env</code> para habilitar o botão acima. Enquanto isso, utilize o acesso administrativo temporário abaixo.
+            </div>
+        </div>
+        <details id="pl-admin-alt-details" open>
+            <summary id="pl-admin-alt-summary" style="cursor: pointer; font-size: 12.5px; color: var(--color-text-mid, #64748b); margin-bottom: 12px; text-align: center; display: none;">
+                Acesso alternativo (usuário e senha administrativos)
+            </summary>
+            <form id="pl-login-form">
             <div id="pl-login-erro" style="display: none; padding: 10px 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; color: #dc2626; margin-bottom: 16px; font-size: 13px;"></div>
 
             <div style="margin-bottom: 16px;">
                 <label for="pl-usuario" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--color-text, #334155);">Usuário / E-mail</label>
                 <input type="text" id="pl-usuario" name="usuario" required autofocus
                     style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--color-border, #cbd5e1); border-radius: 6px; font-size: 14px; background: var(--color-bg-input, #fff); color: inherit;"
-                    value="admin@qaleph.io" placeholder="admin@qaleph.io">
+                    placeholder="usuario@instituicao.br">
             </div>
 
             <div style="margin-bottom: 22px;">
@@ -70,6 +81,7 @@
                 Entrar na Plataforma
             </button>
         </form>
+        </details>
     </div>
 
     <div id="pl-conteudo" style="display: none;"></div>

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import exigir_membro_da_rede
+from app.core.security import exigir_papeis
 from app.models import AuditoriaAcessoDados, BeneficiarioRede
 
 
@@ -54,7 +54,7 @@ def portabilidade_beneficiario(
     beneficiario_id: UUID,
     request: Request,
     db: Session = Depends(get_db),
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_gestor", "comite_administrativo")),
 ):
     b = (
         db.query(BeneficiarioRede)
@@ -101,7 +101,7 @@ def eliminar_dados_beneficiario(
     beneficiario_id: UUID,
     request: Request,
     db: Session = Depends(get_db),
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_gestor", "comite_administrativo")),
 ):
     b = (
         db.query(BeneficiarioRede)

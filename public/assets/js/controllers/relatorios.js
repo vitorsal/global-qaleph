@@ -97,7 +97,7 @@
     };
 
     const QUEM_PRESTA_CONTAS = ['comite_administrativo', 'comite_gestor'];
-    const QUEM_PEDE = ['comite_gestor', 'coord_tema', 'coord_projeto'];
+    const QUEM_PEDE = ['comite_gestor', 'comite_administrativo', 'coord_tema', 'representante_programa', 'beneficiario'];
 
     function prestaContas(s) {
         return !s || s.plataforma || QUEM_PRESTA_CONTAS.indexOf(s.papel) >= 0;

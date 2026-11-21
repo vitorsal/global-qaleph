@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import exigir_membro_da_rede
+from app.core.security import exigir_membro_da_rede, exigir_papeis
 from app.schemas.diagnostico import (
     DiagnosticoIesCreate,
     DiagnosticoIesResponse,
@@ -25,6 +25,8 @@ from app.services import diagnostico_service
 
 
 router = APIRouter(prefix="/api/diagnostico", tags=["Diagnóstico e Governança"])
+
+PAPEIS_GESTAO_DIAGNOSTICO = ("comite_administrativo", "comite_gestor")
 
 
 # ── Conformidade e Progresso do Diagnóstico (Passo 2.8) ────────────────────
@@ -144,7 +146,7 @@ def salvar_diagnostico(
     rede_id: str,
     payload: DiagnosticoIesCreate,
     response: Response,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_DIAGNOSTICO)),
     db: Session = Depends(get_db),
 ) -> DiagnosticoIesResponse:
     """Cria ou atualiza o diagnóstico inicial de uma IES."""
@@ -173,7 +175,7 @@ def atualizar_diagnostico(
     ies: str,
     payload: DiagnosticoIesUpdate,
     response: Response,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_DIAGNOSTICO)),
     db: Session = Depends(get_db),
 ) -> DiagnosticoIesResponse:
     """Aplica alterações parciais no diagnóstico de uma IES."""
@@ -197,7 +199,7 @@ def atualizar_diagnostico(
 def submeter_diagnostico(
     rede_id: str,
     ies: str,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_DIAGNOSTICO)),
     db: Session = Depends(get_db),
 ) -> DiagnosticoIesResponse:
     """Marca o diagnóstico como enviado, registrando a data de submissão."""
@@ -253,7 +255,7 @@ def obter_governanca(
 def salvar_governanca(
     rede_id: str,
     payload: GovernancaIesCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_DIAGNOSTICO)),
     db: Session = Depends(get_db),
 ) -> GovernancaIesResponse:
     """Cria ou atualiza o registro de governança para uma IES em um dado ano."""
@@ -270,7 +272,7 @@ def atualizar_governanca(
     rede_id: str,
     governanca_id: str,
     payload: GovernancaIesUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_DIAGNOSTICO)),
     db: Session = Depends(get_db),
 ) -> GovernancaIesResponse:
     """Aplica alterações parciais em um registro de governança existente."""
@@ -288,7 +290,7 @@ def atualizar_governanca(
 def semear_governanca(
     rede_id: str,
     payload: SemearGovernancaPayload,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_DIAGNOSTICO)),
     db: Session = Depends(get_db),
 ) -> list[GovernancaIesResponse]:
     """Copia registros de governança de um ano para outro, preservando rastreabilidade."""
@@ -303,7 +305,7 @@ def semear_governanca(
 def salvar_swot(
     rede_id: str,
     payload: SwotPayload,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_DIAGNOSTICO)),
     db: Session = Depends(get_db),
 ):
     """SWOT consolidado (documento único): forças, fraquezas, oportunidades, ameaças."""

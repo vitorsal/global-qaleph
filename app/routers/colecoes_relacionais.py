@@ -20,9 +20,13 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.events import dispatch
 from app.core.security import (
+    exigir_escopo_ies,
     exigir_membro_da_rede,
     gerar_hash_cpf,
     obter_usuario_logado,
+    resolver_contexto_acesso,
+    usuario_eh_plataforma,
+    verificar_papeis,
     verificar_pertencimento_rede,
 )
 from app.models.acesso import Pedido
@@ -92,15 +96,119 @@ def _validar_colecao(colecao: str) -> type:
 # para qualquer usuário logado — ex.: abrir um chamado de suporte).
 COLECOES_SO_PLATAFORMA = {"chamados"}
 
+# Coleções restritas a Comitê Administrativo e Comitê Gestor para escrita.
+COLECOES_GESTAO_ESCRITA = {
+    "riscos",
+    "reunioes",
+    "termos",
+    "repasses",
+    "bolsas_cotas",
+    "beneficiarios",
+    "diagnostico_swot",
+}
+
+# Coleções operacionais nas quais Representante de Programa também escreve (na sua IES).
+COLECOES_OPERACIONAL_IES = {
+    "acolhimento_iah",
+    "propriedade_intelectual",
+    "documentos",
+    "comunicacao_ppgs",
+    "editais_internos",
+}
+
+STATUS_DECISAO_PEDIDO = {
+    "aprovado",
+    "rejeitado",
+    "devolvido",
+    "prest_aprovada",
+    "prest_pendencia",
+    "em_execucao",
+    "executado",
+}
+
 
 def _exigir_pertencimento(
-    db: Session, user: dict, rede: str, colecao: str, criando: bool = False
-) -> None:
+    db: Session,
+    user: dict,
+    rede: str,
+    colecao: str,
+    criando: bool = False,
+    escrevendo: bool = False,
+) -> dict[str, Any]:
     if colecao in COLECOES_SO_PLATAFORMA:
-        if not criando and not user.get("plataforma"):
+        if not criando and not usuario_eh_plataforma(user):
             raise HTTPException(status_code=403, detail="Restrito à administração da plataforma.")
-        return
+        return {
+            "plataforma": usuario_eh_plataforma(user),
+            "papel": "plataforma" if usuario_eh_plataforma(user) else None,
+        }
+
+    if colecao == "solicitacoes_comite_gestor":
+        if criando:
+            return {"plataforma": usuario_eh_plataforma(user), "papel": None}
+        return verificar_papeis(db, user, rede, ("comite_administrativo", "comite_gestor"))
+
     verificar_pertencimento_rede(db=db, user=user, rede_id=rede)
+    if usuario_eh_plataforma(user):
+        return resolver_contexto_acesso(db, user, rede)
+
+    if escrevendo:
+        if colecao == "pedidos":
+            return verificar_papeis(
+                db,
+                user,
+                rede,
+                (
+                    "comite_administrativo",
+                    "comite_gestor",
+                    "coord_tema",
+                    "representante_programa",
+                    "beneficiario",
+                ),
+            )
+        if colecao in COLECOES_GESTAO_ESCRITA:
+            return verificar_papeis(db, user, rede, ("comite_administrativo", "comite_gestor"))
+        if colecao in COLECOES_OPERACIONAL_IES:
+            return verificar_papeis(
+                db,
+                user,
+                rede,
+                ("comite_administrativo", "comite_gestor", "coord_tema", "representante_programa"),
+            )
+
+    ctx = resolver_contexto_acesso(db, user, rede)
+    if colecao == "pedidos" and ctx.get("papel") == "responsavel_plano_acao":
+        raise HTTPException(
+            status_code=403,
+            detail="Responsável pelo Plano de Ação não possui acesso a pedidos financeiros.",
+        )
+    if colecao in ("beneficiarios", "repasses") and ctx.get("papel") in (
+        "beneficiario",
+        "responsavel_plano_acao",
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Seu perfil não possui acesso a esta coleção.",
+        )
+    return ctx
+
+
+def _pedido_pertence_ao_usuario(obj_ou_dict: Any, email_u: str) -> bool:
+    if not email_u:
+        return False
+    email_low = email_u.strip().lower()
+    if isinstance(obj_ou_dict, dict):
+        extras = obj_ou_dict
+    else:
+        extras = getattr(obj_ou_dict, "dados_extras", None) or {}
+    candidatos = [
+        extras.get("criadoPor") if isinstance(extras, dict) else None,
+        extras.get("criado_por") if isinstance(extras, dict) else None,
+        extras.get("beneficiario_email") if isinstance(extras, dict) else None,
+        extras.get("solicitante_email") if isinstance(extras, dict) else None,
+        extras.get("email") if isinstance(extras, dict) else None,
+    ]
+    return any(str(c or "").strip().lower() == email_low for c in candidatos)
 
 
 def _serializar_valor(v: Any) -> Any:
@@ -232,10 +340,12 @@ def listar_relacional(
     db: Session = Depends(get_db),
 ):
     modelo = _validar_colecao(colecao)
-    _exigir_pertencimento(db, user, rede, colecao)
+    ctx = _exigir_pertencimento(db, user, rede, colecao)
     q = db.query(modelo).filter(modelo.rede_id == rede)
 
     ies = request.query_params.get("ies")
+    if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
+        ies = exigir_escopo_ies(ctx, ies)
     if ies and hasattr(modelo, "ies"):
         q = q.filter(modelo.ies == ies)
     elif ies and hasattr(modelo, "instituicao_id"):
@@ -264,7 +374,11 @@ def listar_relacional(
     if hasattr(modelo, "criado_em"):
         q = q.order_by(modelo.criado_em.desc())
 
-    return [_serializar_linha(row) for row in q.all()]
+    linhas = [_serializar_linha(row) for row in q.all()]
+    if colecao == "pedidos" and ctx.get("papel") == "beneficiario":
+        email_u = ctx.get("email") or ""
+        linhas = [linha for linha in linhas if _pedido_pertence_ao_usuario(linha, email_u)]
+    return linhas
 
 
 def obter_relacional(
@@ -275,7 +389,7 @@ def obter_relacional(
     db: Session = Depends(get_db),
 ):
     modelo = _validar_colecao(colecao)
-    _exigir_pertencimento(db, user, rede, colecao)
+    ctx = _exigir_pertencimento(db, user, rede, colecao)
     if colecao in DOC_UNICO_POR_REDE and doc_id == DOC_UNICO_POR_REDE[colecao]:
         # Documento único da rede (ex.: SWOT consolidado): o front pede por "rede".
         row = db.query(modelo).filter(modelo.rede_id == rede).first()
@@ -284,7 +398,18 @@ def obter_relacional(
         row = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
     if not row:
         raise HTTPException(status_code=404, detail="Registro não encontrado.")
-    return _serializar_linha(row)
+    item = _serializar_linha(row)
+    if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
+        ies_item = item.get("ies") or item.get("instituicao_id") or item.get("ies_emissora")
+        if ies_item:
+            exigir_escopo_ies(ctx, str(ies_item))
+    if (
+        colecao == "pedidos"
+        and ctx.get("papel") == "beneficiario"
+        and not _pedido_pertence_ao_usuario(item, ctx.get("email") or "")
+    ):
+        raise HTTPException(status_code=403, detail="Acesso restrito aos próprios pedidos.")
+    return item
 
 
 def criar_relacional(
@@ -300,7 +425,28 @@ def criar_relacional(
             detail="Escrita de despesas migrada exclusivamente para POST /api/orcamento/{rede}/registrar-despesa (FIN-01).",
         )
     modelo = _validar_colecao(colecao)
-    _exigir_pertencimento(db, user, rede, colecao, criando=True)
+    ctx = _exigir_pertencimento(db, user, rede, colecao, criando=True, escrevendo=True)
+    if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
+        ies_payload = dados.get("ies") or dados.get("instituicao_id") or dados.get("ies_emissora")
+        ies_efetiva = exigir_escopo_ies(ctx, str(ies_payload) if ies_payload else None)
+        if ies_efetiva:
+            if hasattr(modelo, "ies") and not dados.get("ies"):
+                dados["ies"] = ies_efetiva
+            elif hasattr(modelo, "instituicao_id") and not dados.get("instituicao_id"):
+                dados["instituicao_id"] = ies_efetiva
+    if colecao == "pedidos" and ctx.get("papel") not in (
+        "comite_administrativo",
+        "comite_gestor",
+        "plataforma",
+    ):
+        status_novo = str(dados.get("status") or "").strip().lower()
+        if status_novo in STATUS_DECISAO_PEDIDO:
+            raise HTTPException(
+                status_code=403,
+                detail="Apenas Comitê Administrativo ou Comitê Gestor podem aprovar/rejeitar pedidos.",
+            )
+        if ctx.get("papel") == "beneficiario" and ctx.get("email"):
+            dados.setdefault("criadoPor", ctx["email"])
     schema_cls = SCHEMAS_RELACIONAIS.get(colecao)
     if schema_cls is not None:
         try:
@@ -382,7 +528,22 @@ def atualizar_relacional(
             detail="Escrita de despesas migrada exclusivamente para POST /api/orcamento/{rede}/registrar-despesa (FIN-01).",
         )
     modelo = _validar_colecao(colecao)
-    _exigir_pertencimento(db, user, rede, colecao)
+    ctx = _exigir_pertencimento(db, user, rede, colecao, escrevendo=True)
+    if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
+        ies_payload = dados.get("ies") or dados.get("instituicao_id") or dados.get("ies_emissora")
+        if ies_payload:
+            exigir_escopo_ies(ctx, str(ies_payload))
+    if colecao == "pedidos" and ctx.get("papel") not in (
+        "comite_administrativo",
+        "comite_gestor",
+        "plataforma",
+    ):
+        status_novo = str(dados.get("status") or "").strip().lower()
+        if status_novo in STATUS_DECISAO_PEDIDO:
+            raise HTTPException(
+                status_code=403,
+                detail="Apenas Comitê Administrativo ou Comitê Gestor podem aprovar/rejeitar pedidos.",
+            )
     schema_cls = SCHEMAS_RELACIONAIS.get(colecao)
     if schema_cls is not None:
         try:
@@ -392,6 +553,20 @@ def atualizar_relacional(
     uid = _parse_uuid(doc_id)
     obj = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
     if obj:
+        if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
+            ies_atual = (
+                getattr(obj, "ies", None)
+                or getattr(obj, "instituicao_id", None)
+                or getattr(obj, "ies_emissora", None)
+            )
+            if ies_atual:
+                exigir_escopo_ies(ctx, str(ies_atual))
+        if (
+            colecao == "pedidos"
+            and ctx.get("papel") == "beneficiario"
+            and not _pedido_pertence_ao_usuario(obj, ctx.get("email") or "")
+        ):
+            raise HTTPException(status_code=403, detail="Acesso restrito aos próprios pedidos.")
         antes = _serializar_linha(obj)
     else:
         antes = None
@@ -430,11 +605,26 @@ def excluir_relacional(
     db: Session = Depends(get_db),
 ):
     modelo = _validar_colecao(colecao)
-    _exigir_pertencimento(db, user, rede, colecao)
+    ctx = _exigir_pertencimento(db, user, rede, colecao, escrevendo=True)
     uid = _parse_uuid(doc_id)
     obj = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
     if not obj:
         raise HTTPException(status_code=404, detail="Registro não encontrado.")
+    if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
+        ies_atual = (
+            getattr(obj, "ies", None)
+            or getattr(obj, "instituicao_id", None)
+            or getattr(obj, "ies_emissora", None)
+        )
+        if ies_atual:
+            exigir_escopo_ies(ctx, str(ies_atual))
+    if colecao == "pedidos" and ctx.get("papel") == "beneficiario":
+        if not _pedido_pertence_ao_usuario(obj, ctx.get("email") or ""):
+            raise HTTPException(status_code=403, detail="Acesso restrito aos próprios pedidos.")
+        if getattr(obj, "status", "rascunho") != "rascunho":
+            raise HTTPException(
+                status_code=403, detail="Beneficiário só pode excluir pedidos em rascunho."
+            )
     antes = _serializar_linha(obj)
     db.delete(obj)
     db.commit()

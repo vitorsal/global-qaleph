@@ -42,6 +42,7 @@ class SessaoMembroResponse(BaseModel):
     foto: str | None = None
     plataforma: bool = False
     papel: str | None = None
+    funcao_rede: str | None = None
     tema_id: str | None = None
     projeto_id: str | None = None
     ies_origem: str | None = None
@@ -50,6 +51,18 @@ class SessaoMembroResponse(BaseModel):
     coordenadora: bool = False
     ativo: bool = True
     rede: str | None = None
+    simulacao_disponivel: bool = False
+    simulacao_ativa: bool = False
+    papel_real: str | None = None
+
+
+class DevSimularPapelPayload(BaseModel):
+    """Payload para alternar perfil de acesso em ambiente de desenvolvimento."""
+
+    papel: str = Field(..., description="'plataforma' ou um dos 6 papéis da rede")
+    rede: str | None = Field(None, description="Slug da rede alvo")
+    ies_origem: str | None = Field(None, description="Sigla da IES para simular escopo")
+    tema_id: str | None = Field(None, description="Tema estratégico para simular escopo")
 
 
 class AuthLoginResponse(BaseModel):
@@ -89,3 +102,4 @@ class AuthConfigResponse(BaseModel):
     """Configurações públicas para inicialização do Google Identity Services no frontend."""
 
     google_client_id: str | None = ""
+    admin_login_habilitado: bool = True

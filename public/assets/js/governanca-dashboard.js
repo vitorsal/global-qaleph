@@ -65,11 +65,10 @@
     const ROTULO_PAPEL = {
         comite_gestor: 'Comitê Gestor',
         comite_administrativo: 'Comitê Administrativo',
-        coord_tema: 'Coordenação de tema',
-        coord_projeto: 'Coordenação de projeto',
-        representante_ppg: 'Representante de PPG',
-        tecnico: 'Equipe técnica',
-        leitor: 'Leitura',
+        coord_tema: 'Coordenação de Tema',
+        representante_programa: 'Representante de Programa',
+        responsavel_plano_acao: 'Responsável pelo Plano de Ação',
+        beneficiario: 'Beneficiário',
     };
 
     const ROTULO_ABA = {

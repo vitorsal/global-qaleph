@@ -44,7 +44,9 @@ class DisciplinaIoc(Base):
     ano_letivo = Column(Integer, nullable=False)
     semestre = Column(Integer, nullable=False)
     matriculados = Column(Integer, nullable=False, default=0)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
@@ -77,7 +79,9 @@ class IniciativaIoc(Base):
     docentes = Column(Integer, nullable=False, default=0)
     discentes = Column(Integer, nullable=False, default=0)
     tecnicos = Column(Integer, nullable=False, default=0)
-    arquivo_id = Column(UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True)
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 

@@ -873,21 +873,11 @@
 
   let _enumsPromise = null;
 
-  function _obterTokenAuth() {
-    try {
-      return localStorage.getItem('cgt_token') || sessionStorage.getItem('cgt_token') || '';
-    } catch (_) {
-      return '';
-    }
-  }
-
   async function carregarEnums(force) {
     if (_enumsPromise && !force) return _enumsPromise;
     _enumsPromise = (async () => {
       try {
         const headers = { Accept: 'application/json' };
-        const token = _obterTokenAuth();
-        if (token) headers.Authorization = 'Bearer ' + token;
         const r = await fetch('/api/metadados/enums', {
           headers,
           credentials: 'include',

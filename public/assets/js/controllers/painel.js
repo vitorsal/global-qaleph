@@ -1465,10 +1465,8 @@
                     ? window.CGT_FILTROS_GLOBAIS.queryString()
                     : '';
                 try {
-                    const token = localStorage.getItem('cgt_token');
-                    if (!token) return null;
                     const r = await fetch('/api/producoes/' + encodeURIComponent(redeId) + '/resumo-painel' + qs, {
-                        headers: { Authorization: 'Bearer ' + token },
+                        credentials: 'same-origin',
                     });
                     if (r.ok) return await r.json();
                 } catch (e) {

@@ -20,18 +20,18 @@ O sistema opera 100% conteinerizado em Docker com 3 serviços desacoplados:
          ▼
 ┌──────────────────┐      ┌─────────────────────────────┐
 │  FastAPI (App)   │ ───► │  PostgreSQL 17              │
-│  (Porta 8000)    │      │  - 79 tabelas relacionais   │
+│  (Porta 8000)    │      │  - 87 tabelas relacionais   │
 └────────┬─────────┘      │  - Schema 100% tipado (SQL) │
          │                └─────────────────────────────┘
          ▼
 ┌──────────────────┐
-│   APScheduler    │ ───► Coletores (OpenAlex, ORCID, PTAX, ROR, Sucupira)
+│   APScheduler    │ ───► Coletores (OpenAlex, ORCID, PTAX, ROR, Sucupira, DOU, Dimensões)
 └──────────────────┘
 ```
 
 - **Multi-inquilino por `rede_id`**: isolamento lógico em todas as tabelas; o primeiro segmento da URL identifica o cliente: `/{rede}/{modulo}`.
 - **Autenticação**: Google OAuth 2.0 via Google Identity Services + sessão JWT própria emitida pelo FastAPI.
-- **Migrações e Schema Relacional**: Alembic com `upgrade head` automático no startup. O banco opera 100% estruturado e relacional (79 tabelas SQL tipadas), tendo migrado completamente as antigas coleções JSONB (`colecoes_documentos` removida).
+- **Migrações e Schema Relacional**: Alembic com `upgrade head` automático no startup. O banco opera 100% estruturado e relacional (87 tabelas SQL tipadas), tendo migrado completamente as antigas coleções JSONB (`colecoes_documentos` removida).
 
 ---
 
@@ -103,7 +103,7 @@ O banco é inicializado automaticamente:
 | `http://localhost/{rede}/orcamento/` | Execução financeira + Central de Pedidos |
 | `http://localhost/{rede}/relatorios/` | Marcos CAPES e comprovação documental |
 | `http://localhost/{rede}/dimensoes/` | Dashboards das 7 dimensões do Anexo III |
-| `http://localhost/{rede}/cadastro` | Página dedicada de cadastro/edição em folha A4 |
+| `http://localhost/{rede}/cadastro` | Página dedicada de cadastro/edição em folha A4 (PEI, Governança IES, Orçamento e coleções) |
 | `http://localhost/{rede}/meus-dados/` | Perfil e dados cadastrais do membro autenticado (layout A4) |
 | `http://localhost/health` | Healthcheck da aplicação (via Nginx) |
 
@@ -148,8 +148,8 @@ global/
 │   │   ├── events.py               # Dispatcher de lifecycle hooks
 │   │   └── security.py             # JWT, hashing, injeção de rede_id
 │   ├── db/migrations/
-│   │   └── versions/               # Migrações Alembic (initial_schema + ondas relacionais 1-5)
-│   ├── models/                     # SQLAlchemy 2.0 por domínio (79 tabelas relacionais)
+│   │   └── versions/               # Migrações Alembic (80 migrações até a Onda 7)
+│   ├── models/                     # SQLAlchemy 2.0 por domínio (87 tabelas relacionais)
 │   │   ├── acesso.py, arquivo.py, auditoria.py, base.py, casa.py, cooperacao.py
 │   │   ├── curriculo.py, governanca.py, impacto.py, indicadores.py, mobilidade.py
 │   │   ├── onda0_entidades.py, orcamento.py, plataforma.py, producao.py

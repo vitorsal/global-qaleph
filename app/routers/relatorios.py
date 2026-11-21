@@ -12,7 +12,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import exigir_membro_da_rede
+from app.core.security import exigir_membro_da_rede, exigir_papeis
 from app.models.relatorios import RelatorioPrestacaoContas
 from app.schemas.relatorios import (
     EnvioRelatorioPayload,
@@ -28,6 +28,8 @@ from app.services import relatorios_service
 
 
 router = APIRouter(prefix="/api/relatorios", tags=["Relatórios e Prestação de Contas"])
+
+PAPEIS_GESTAO_RELATORIOS = ("comite_administrativo", "comite_gestor")
 
 
 _MAPA_TIPO_REL = {
@@ -109,7 +111,7 @@ def listar_relatorios_rede(
 def criar_relatorio_rede(
     rede_id: str,
     dados: RelatorioPrestacaoContasCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_RELATORIOS)),
     db: Session = Depends(get_db),
 ):
     tipo_norm = dados.tipo_relatorio.value
@@ -177,7 +179,7 @@ def criar_relatorio_rede(
 def excluir_relatorio_rede(
     rede_id: str,
     rel_id: uuid.UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_RELATORIOS)),
     db: Session = Depends(get_db),
 ):
     rel = (
@@ -335,7 +337,7 @@ def salvar_relatorio_conteudo(
     rede_id: str,
     tipo_relatorio: str,
     dados: SalvarRelatorioPayload,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_RELATORIOS)),
     db: Session = Depends(get_db),
 ) -> RelatorioDetalheResponse:
     """Atualiza o conteúdo do relatório e atualiza os indicadores de preenchimento."""
@@ -356,7 +358,7 @@ def atualizar_relatorio_registro(
     rede_id: str,
     rel_id: uuid.UUID,
     dados: RelatorioPrestacaoContasUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_RELATORIOS)),
     db: Session = Depends(get_db),
 ):
     rel = (
@@ -382,7 +384,7 @@ def enviar_relatorio_capes(
     rede_id: str,
     rel_id: str,
     dados: EnvioRelatorioPayload,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_RELATORIOS)),
     db: Session = Depends(get_db),
 ):
     return relatorios_service.registrar_envio_relatorio(

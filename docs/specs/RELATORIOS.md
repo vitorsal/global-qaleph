@@ -56,9 +56,9 @@ papel de quem entrou (`MODO`, em `relatorios.js`; a lista espelha `nav.js`):
 
 | papel | peças da CAPES | dossiê dos pedidos |
 |---|---|---|
-| `comite_administrativo` | sim | não — ele decide pedido, não pede |
+| `comite_administrativo` | sim | sim — também acompanha e delibera pedidos |
 | `comite_gestor` | sim | sim — presta contas da rede **e** executa as rubricas institucionais |
-| `coord_tema`, `coord_projeto` | não — nenhuma das entidades das peças cai no escopo deles | sim |
+| `coord_tema`, `representante_programa`, `beneficiario` | não — nenhuma das entidades das peças cai no escopo deles | sim |
 
 A segunda metade existe porque faltava a saída do pedido para fora do sistema.
 O pedido só vivia dentro do painel lateral de Pedidos (hoje Aba 2 de `orcamento`), que fecha junto

@@ -94,13 +94,8 @@ def listar_membros_ativos(db: Session, rede: str) -> list[MembroAtivo]:
 
 
 def _respeita_escopo(m: MembroAtivo, alvo: AlvoNotificacao) -> bool:
-    if m.papel == "coord_tema" and alvo.tema_id and m.tema_id and m.tema_id != alvo.tema_id:
-        return False
     return not (
-        m.papel == "coord_projeto"
-        and alvo.projeto_id
-        and m.projeto_id
-        and m.projeto_id != alvo.projeto_id
+        m.papel == "coord_tema" and alvo.tema_id and m.tema_id and m.tema_id != alvo.tema_id
     )
 
 

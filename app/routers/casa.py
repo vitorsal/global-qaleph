@@ -11,7 +11,12 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import exigir_membro_da_rede
+from app.core.security import (
+    exigir_escopo_ies,
+    exigir_membro_da_rede,
+    exigir_papeis,
+    resolver_contexto_acesso,
+)
 from app.schemas.casa import (
     AcolhimentoIahCreate,
     AcolhimentoIahResponse,
@@ -29,6 +34,13 @@ from app.services import casa_service
 
 
 router = APIRouter(prefix="/api/casa", tags=["Internacionalização em Casa (IaH)"])
+
+PAPEIS_ESCRITA_CASA = (
+    "comite_administrativo",
+    "comite_gestor",
+    "coord_tema",
+    "representante_programa",
+)
 
 
 # ── 1. Eventos Internacionais no Campus ────────────────────────────────────────
@@ -89,10 +101,12 @@ def listar_eventos(
 def criar_evento(
     rede_id: str,
     dados: EventoIaHCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_CASA)),
     db: Session = Depends(get_db),
 ) -> EventoIaHResponse:
     """Cadastra novo evento internacional no campus (estritamente local, sem campos de viagens)."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    exigir_escopo_ies(ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies", None))
     return casa_service.criar_evento(db=db, rede_id=rede_id, dados=dados)
 
 
@@ -121,10 +135,14 @@ def atualizar_evento(
     rede_id: str,
     evento_id: UUID,
     dados: EventoIaHUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_CASA)),
     db: Session = Depends(get_db),
 ) -> EventoIaHResponse:
     """Atualização parcial de campos essenciais do evento no campus."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = casa_service.obter_evento(db=db, rede_id=rede_id, evento_id=evento_id)
+    exigir_escopo_ies(ctx, getattr(atual, "instituicao_id", None) or getattr(atual, "ies", None))
+    exigir_escopo_ies(ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies", None))
     return casa_service.atualizar_evento(
         db=db,
         rede_id=rede_id,
@@ -140,10 +158,13 @@ def atualizar_evento(
 def remover_evento(
     rede_id: str,
     evento_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_CASA)),
     db: Session = Depends(get_db),
 ):
     """Remove o evento cadastrado."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = casa_service.obter_evento(db=db, rede_id=rede_id, evento_id=evento_id)
+    exigir_escopo_ies(ctx, getattr(atual, "instituicao_id", None) or getattr(atual, "ies", None))
     casa_service.remover_evento(db=db, rede_id=rede_id, evento_id=evento_id)
     return {"sucesso": True, "mensagem": "Evento removido com sucesso."}
 
@@ -219,10 +240,12 @@ def listar_presencas(
 def criar_presenca(
     rede_id: str,
     dados: PresencaEstrangeiroCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_CASA)),
     db: Session = Depends(get_db),
 ) -> PresencaEstrangeiroResponse:
     """Cadastra presença de estrangeiro (com data de início/fim e classificação de vínculo)."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    exigir_escopo_ies(ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies", None))
     return casa_service.criar_presenca(db=db, rede_id=rede_id, dados=dados)
 
 
@@ -251,10 +274,14 @@ def atualizar_presenca(
     rede_id: str,
     presenca_id: UUID,
     dados: PresencaEstrangeiroUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_CASA)),
     db: Session = Depends(get_db),
 ) -> PresencaEstrangeiroResponse:
     """Atualização parcial de registro de presença de estrangeiro."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = casa_service.obter_presenca(db=db, rede_id=rede_id, presenca_id=presenca_id)
+    exigir_escopo_ies(ctx, getattr(atual, "instituicao_id", None) or getattr(atual, "ies", None))
+    exigir_escopo_ies(ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies", None))
     return casa_service.atualizar_presenca(
         db=db,
         rede_id=rede_id,
@@ -270,10 +297,13 @@ def atualizar_presenca(
 def remover_presenca(
     rede_id: str,
     presenca_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_CASA)),
     db: Session = Depends(get_db),
 ):
     """Remove registro de presença."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = casa_service.obter_presenca(db=db, rede_id=rede_id, presenca_id=presenca_id)
+    exigir_escopo_ies(ctx, getattr(atual, "instituicao_id", None) or getattr(atual, "ies", None))
     casa_service.remover_presenca(db=db, rede_id=rede_id, presenca_id=presenca_id)
     return {"sucesso": True, "mensagem": "Registro de presença removido com sucesso."}
 
@@ -309,9 +339,11 @@ def listar_acolhimento(
 def criar_acolhimento(
     rede_id: str,
     dados: AcolhimentoIahCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_CASA)),
     db: Session = Depends(get_db),
 ) -> AcolhimentoIahResponse:
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    exigir_escopo_ies(ctx, getattr(dados, "ies", None) or getattr(dados, "instituicao_id", None))
     reg = casa_service.criar_acolhimento(db=db, rede_id=rede_id, dados=dados)
     return AcolhimentoIahResponse.model_validate(reg)
 
@@ -340,9 +372,13 @@ def atualizar_acolhimento(
     rede_id: str,
     acolhimento_id: UUID,
     dados: AcolhimentoIahUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_CASA)),
     db: Session = Depends(get_db),
 ) -> AcolhimentoIahResponse:
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = casa_service.obter_acolhimento(db=db, rede_id=rede_id, acolhimento_id=acolhimento_id)
+    exigir_escopo_ies(ctx, getattr(atual, "ies", None) or getattr(atual, "instituicao_id", None))
+    exigir_escopo_ies(ctx, getattr(dados, "ies", None) or getattr(dados, "instituicao_id", None))
     reg = casa_service.atualizar_acolhimento(
         db=db, rede_id=rede_id, acolhimento_id=acolhimento_id, dados=dados
     )
@@ -357,7 +393,10 @@ def atualizar_acolhimento(
 def remover_acolhimento(
     rede_id: str,
     acolhimento_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_CASA)),
     db: Session = Depends(get_db),
 ) -> None:
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = casa_service.obter_acolhimento(db=db, rede_id=rede_id, acolhimento_id=acolhimento_id)
+    exigir_escopo_ies(ctx, getattr(atual, "ies", None) or getattr(atual, "instituicao_id", None))
     casa_service.remover_acolhimento(db=db, rede_id=rede_id, acolhimento_id=acolhimento_id)

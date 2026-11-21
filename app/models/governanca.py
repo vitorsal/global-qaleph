@@ -137,7 +137,7 @@ class MembroComite(Base):
     __tablename__ = "membros_comite"
     __table_args__ = (
         CheckConstraint(
-            "papel_comite IN ('PRESIDENTE', 'MEMBRO_PRO_REITORIA', 'MEMBRO_RI', 'MEMBRO_EXTERNO', 'COORDENADOR_TEMA', 'REPRESENTANTE_PPG')",
+            "papel_comite IN ('PRESIDENTE', 'MEMBRO_PRO_REITORIA', 'MEMBRO_RI', 'MEMBRO_EXTERNO', 'COORDENADOR_TEMA', 'REPRESENTANTE_PROGRAMA', 'REPRESENTANTE_PPG')",
             name="ck_membros_comite_papel",
         ),
         Index(

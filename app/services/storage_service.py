@@ -138,6 +138,20 @@ async def salvar_arquivo(
             detail=f"Arquivo excede o limite máximo permitido de {limite_mb} MB.",
         )
 
+    rede_norm = (rede or "").strip().lower() or None
+    rede_fk: str | None = None
+    if rede_norm:
+        try:
+            from app.models import PainelConfig
+
+            existe = db.execute(
+                select(PainelConfig.rede_id).where(PainelConfig.rede_id == rede_norm)
+            ).scalar()
+            if existe:
+                rede_fk = rede_norm
+        except Exception:
+            rede_fk = None
+
     data_upload = agora_utc()
     registro = Arquivo(
         id=arquivo_uuid,
@@ -146,6 +160,7 @@ async def salvar_arquivo(
         mime_type=mime_type[:255],
         tamanho_bytes=tamanho_bytes,
         data_upload=data_upload,
+        rede_id=rede_fk,
     )
 
     try:
@@ -214,6 +229,14 @@ def validar_acesso_arquivo(
         return
 
     redes_encontradas: set[str] = set()
+    try:
+        reg_arquivo = db.query(Arquivo).filter(Arquivo.id == arquivo_id).first()
+    except Exception:
+        reg_arquivo = None
+
+    if reg_arquivo is not None and getattr(reg_arquivo, "rede_id", None):
+        redes_encontradas.add(str(reg_arquivo.rede_id))
+
     for tabela in Base.metadata.tables.values():
         if "rede_id" not in tabela.c:
             continue
@@ -237,7 +260,12 @@ def validar_acesso_arquivo(
                 continue
 
     if not redes_encontradas:
-        return
+        if reg_arquivo is None:
+            raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+        raise HTTPException(
+            status_code=403,
+            detail="Acesso negado: arquivo sem vínculo com rede autorizada.",
+        )
 
     for rede_id in redes_encontradas:
         try:

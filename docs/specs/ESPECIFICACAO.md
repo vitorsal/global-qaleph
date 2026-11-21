@@ -14,7 +14,7 @@ O sistema opera de forma autônoma e autocontida via Docker Compose:
 
 1. **Proxy Reverso / Web Server:** Nginx (`qaleph_nginx`), servindo o frontend estático, arquivos de upload e roteando o tráfego da API.
 2. **Backend API & Automação:** Python FastAPI + SQLAlchemy 2.0 + APScheduler (`qaleph_app`), responsável pela autenticação JWT, regras de negócio, webhooks/eventos e rotinas cronometradas.
-3. **Banco de Dados:** PostgreSQL 17 (`qaleph_postgres`), com 79 tabelas relacionais fortemente tipadas, auditoria de acesso/mutação e integridade referencial nativa (tendo superado e removido o antigo armazém JSONB `colecoes_documentos`).
+3. **Banco de Dados:** PostgreSQL 17 (`qaleph_postgres`), com 87 tabelas relacionais fortemente tipadas, auditoria de acesso/mutação e integridade referencial nativa (tendo superado e removido o antigo armazém JSONB `colecoes_documentos`).
 4. **Armazenamento de Arquivos:** Volume local montado em `/app/uploads` e servido diretamente pelo Nginx em `/uploads/{rede}/{categoria}/`.
 
 ---
@@ -27,9 +27,9 @@ Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo
 |---|---|---|
 | `/{rede}/painel` | `/redes/painel/index.html` | Dashboard Executivo Direto (sem cards genéricos de KPI): Grid 50/50 superior com Radar de Maturidade da Internacionalização D1-D7 (média global 99%) à esquerda e Orçamento Consolidado (R$ 55.111.284,44 com rubricas e teto anual) à direita; Navegação por 3 Abas Executivas: Aba 1 (Temas Estratégicos & Orçamento Consolidado), Aba 2 (Cooperação & Produção Científica integrada) e Aba 3 (Checklist de Conformidade Anexo II - 14/26 preenchidos). |
 | `/{rede}/meus-dados` | `/redes/meus-dados/index.html` | Perfil e dados cadastrais do membro autenticado em layout A4 (upsert via `GET/PUT /api/membros/{rede}/meus-dados`, acessível pelo avatar no cabeçalho) |
-| `/{rede}/cadastro` | `/redes/cadastro.html` | Página dedicada de cadastro e edição de registros em folha A4 (`cadastro-page.js` + `a4-document.css`), utilizada pelos módulos de dimensões, estrutura, plano de ação, comunicação e orçamento |
+| `/{rede}/cadastro` | `/redes/cadastro.html` | Página dedicada de cadastro e edição de registros em folha A4 (`cadastro-page.js` + `a4-document.css` + `a4-familias.css`), com fluxos especializados para PEI (`pei-a4.js` / `pei-a4.css`), Governança por IES (`gov-ies-a4.js`) e Orçamento (`orcamento-painel.js`), utilizada pelos módulos de dimensões, estrutura, plano de ação, comunicação e orçamento |
 | `/{rede}/dimensoes` | `/redes/dimensoes/index.html` | Visão integrada e gráfico Radar das 7 dimensões do edital |
-| `/{rede}/dimensoes/{slug}` | `/redes/dimensoes/{slug}/index.html` | Páginas individuais das 7 dimensões do Anexo III (`governanca`, `cooperacao`, `curriculo`, `casa`, `mobilidade`, `producao`, `setor-nao-academico`).<br>• **D1 (Governança)**: Dashboard com Radar de Governança, Matriz de Riscos consolidada, Composição das Instâncias e controle de deliberações.<br>• **D2 (Cooperação)**: Dashboard com mapa D3 interativo (Países vs. Blocos Regionais), evolução temporal por IES, distribuição por instrumento e programas conjuntos de Dupla Titulação / Cotutela.<br>• **D5 (Mobilidade)**: Dashboard com Pirâmide de Mobilidade (In/Out), distribuição por modalidade de bolsa (Doutorado Sanduíche, Professor Visitante, etc.), IES participantes e países parceiros.<br>• **D7 (Setor Não Acadêmico)**: Dashboard com distribuição por setor de parceiros, estágios/desafios tecnológicos e ativos de transferência tecnológica (`producoes_impacto_sociedade`). |
+| `/{rede}/dimensoes/{slug}` | `/redes/dimensoes/{slug}/index.html` | Páginas individuais das 7 dimensões do Anexo III (`governanca`, `cooperacao`, `curriculo`, `casa`, `mobilidade`, `producao`, `setor-nao-academico`).<br>• **D1 (Governança)**: Dashboard (`governanca-dashboard.js` + `governanca-dashboard.css`) com Radar de Governança, Matriz de Riscos consolidada, Composição das Instâncias e controle de deliberações.<br>• **D2 (Cooperação)**: Dashboard (`mapa-cooperacao.js` + `cooperacao-painel.css`) com mapa D3 interativo (Países vs. Blocos Regionais), evolução temporal por IES, distribuição por instrumento e programas conjuntos de Dupla Titulação / Cotutela.<br>• **D5 (Mobilidade)**: Dashboard (`mobilidade-dashboard.js` + `mobilidade-painel.css`) com Pirâmide de Mobilidade (In/Out), distribuição por modalidade de bolsa (Doutorado Sanduíche, Professor Visitante, etc.), IES participantes e países parceiros.<br>• **D6 (Produção Científica)**: Dashboard (`producao-dashboard.js` + `producao-painel.css`) com métricas de produção internacionalizada, acesso aberto, DOI, vínculo CAPES e propriedade intelectual.<br>• **D7 (Setor Não Acadêmico)**: Dashboard (`setor-nao-academico-dashboard.js` + `setor-nao-academico-painel.css`) com distribuição por setor de parceiros, estágios/desafios tecnológicos e ativos de transferência tecnológica (`producoes_impacto_sociedade`). |
 | `/{rede}/dimensao/{slug}` | `/redes/dimensoes/{slug}/index.html` | Rota retrocompatível no singular para as 7 dimensões |
 | `/{rede}/diagnostico` | `/redes/diagnostico/index.html` | Matriz SWOT e diagnóstico institucional |
 | `/{rede}/plano-acao` | `/redes/plano-acao/index.html` | Painel Estratégico com 4 KPIs CAPES (Execução de Metas 0/197, Redução de Assimetrias 14/38, Impacto ODS 17/38, Prontidão PEI/PDI 6/6), barra de filtros globais centralizada e Accordion dos 4 Temas Estratégicos com sub-abas internas (Ações da Rede vs. Projetos & Metas) e card compacto de ação com truncamento em 3 linhas e modal de justificativa completa. |
@@ -98,7 +98,7 @@ de segurança em Python (`app/core/security.py`).
 ## Servidor (FastAPI & APScheduler)
 
 ### 1. Rotas REST (`app/routers/`)
-- `auth.py`: Autenticação Google OAuth2 nativa, fallback para login administrativo/avaliação (`/api/auth/login-admin`), resolução de perfil (`/api/auth/me`), listagem multi-rede (`/api/auth/minhas-redes`) e hash LGPD (`/api/auth/hash-cpf`).
+- `auth.py`: Autenticação Google OAuth2 nativa (com promoção automática via `ADMIN_EMAILS`), fallback para login administrativo/avaliação (`/api/auth/login-admin`), resolução de perfil (`/api/auth/me`), seletor de simulação de papel em dev (`/api/auth/dev-simular-papel`), listagem multi-rede (`/api/auth/minhas-redes`) e hash LGPD (`/api/auth/hash-cpf`).
 - `redes.py`: Criação e governança de redes (`/api/redes`), dados cadastrais (`/api/redes/{rede_id}`) e alteração de vigência (`/api/redes/definir-vigencia`).
 - `membros.py`: Cadastro, edição, desativação, reenvio de convites, feed de notificações (`/api/membros/...`) e perfil próprio do membro (`GET/PUT /api/membros/{rede}/meus-dados`).
 - `configuracoes.py`: Gestão de configurações de rede, vigência e PPGs.
@@ -114,7 +114,7 @@ de segurança em Python (`app/core/security.py`).
 - `relatorios.py`: Envio de relatórios parciais/finais, pareceres e devoluções com controle da regra dos 80%.
 - `planejamento.py` & `diagnostico.py`: Metas dimensionais, matriz SWOT e diagnósticos.
 - `coletores.py`: Endpoints de disparo e status de coletores automáticos (OpenAlex, Scopus, PTAX, ORCID).
-- `uploads.py`: Upload seguro multipart/form-data e entrega de arquivos (`/api/upload`, `/api/files/{id}`, `/api/uploads/{rede}/{categoria}`).
+- `uploads.py`: Upload seguro multipart/form-data e entrega autenticada de arquivos (`/api/upload`, `/api/files/{id}`, `/api/uploads/{rede}/{categoria}`, `/api/uploads-protegido/{rede}/{categoria}/{filename}` via `X-Accel-Redirect`).
 - `lgpd.py`: Endpoints de conformidade LGPD e auditoria de logs de acesso e exportação de dados.
 - `colecoes_relacionais.py`: CRUD REST relacional de compatibilidade para requisições de coleções (`/api/{rede}/{colecao}`). Mapeia coleções lógicas para os modelos SQLAlchemy correspondentes, convertendo e persistindo dados diretamente nas tabelas tipadas do banco com validação de schemas Pydantic v2 e integridade referencial.
 - `functions.py`: Rota de compatibilidade para callables do frontend (`/api/functions/{name}`). Mensagens de erro são tratadas com instruções orientadas ao gestor e opções de retry.
@@ -141,7 +141,7 @@ Executados via APScheduler integrado à aplicação:
 - `dados_rede`: Consolidação periódica de dados estatísticos da rede.
 - `beneficiario_ficha`: Disparo de links mágicos para coleta de dados de beneficiários.
 - `resumo_cadastros`: Resumo consolidado de cadastros para a coordenação.
-- `diario` (coletores): Ciclo diário de coleta automática (OpenAlex, ROR, ORCID, PTAX, Sucupira, Comunicação).
+- `diario` (coletores): Ciclo diário de coleta automática (OpenAlex, ROR, ORCID, PTAX, Sucupira, DOU Cooperação, Comunicação) e cálculo consolidado das dimensões (`dimensoes_calcular.py`).
 
 ---
 
@@ -149,7 +149,7 @@ Executados via APScheduler integrado à aplicação:
 
 Substitui o Firebase Storage por volume compartilhado no Docker:
 - Caminho em disco: `/app/uploads/{rede}/{categoria}/{filename}`
-- URL pública: `/uploads/{rede}/{categoria}/{filename}` (servida com cache de 30 dias pelo Nginx)
+- URL de acesso autenticado: `/uploads/{rede}/{categoria}/{filename}` (protegida por JWT e pertencimento à rede via FastAPI + Nginx `X-Accel-Redirect` em `/_protected_uploads/`)
 - Categorias protegidas: `membros`, `solicitacoes_comite_gestor`, `termos`, `cotutelas`, `setor_nao_academico`, `governanca_ies`, `pedidos`
 
 ---

@@ -68,9 +68,12 @@ Devem executar antes da primeira pintura gráfica da tela pelo navegador:
 <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
 <link rel="stylesheet" href="/assets/css/teste.css">
 <!-- CSS específicos por contexto/módulo quando aplicável:
-     /assets/css/telas.css, /assets/css/relatorios.css, /assets/css/painel.css,
-     /assets/css/a4-document.css (cadastro.html, meus-dados, plano-acao),
-     /assets/css/curriculo-internacional.css (dimensões & estrutura) -->
+     /assets/css/telas.css, /assets/css/relatorios.css, /assets/css/relatorios-painel.css,
+     /assets/css/painel.css, /assets/css/orcamento-painel.css, /assets/css/plano-acao-painel.css,
+     /assets/css/a4-document.css, /assets/css/a4-familias.css, /assets/css/pei-a4.css,
+     /assets/css/curriculo-internacional.css, /assets/css/governanca-dashboard.css,
+     /assets/css/cooperacao-painel.css, /assets/css/mobilidade-painel.css,
+     /assets/css/producao-painel.css, /assets/css/setor-nao-academico-painel.css -->
 ```
 
 ### Bloco 3: Núcleo de Segurança, Auth e Sessão (com `defer`)
@@ -120,6 +123,10 @@ Devem executar antes da primeira pintura gráfica da tela pelo navegador:
 | `cadastro-campos.js` | Schemas de campos e regras de validação para os formulários de cadastro. | `dimensoes-taxonomia.js` | `defer` |
 | `form-cadastro.js` | Construtor dinâmico de formulários (modais ou página A4) para inserção e edição de dados. | `cadastro-campos.js`, `db.js` | `defer` |
 | `cadastro-page.js` | Controlador da página dedicada em folha A4 (`/redes/cadastro.html`), sincronizado com os schemas Pydantic v2. | `form-cadastro.js`, `cadastro-campos.js`, `db.js` | `defer` (controller) |
+| `pei-a4.js` | Renderização e validação em folha A4 do Plano Estratégico de Internacionalização (`plano_acao_pei`). | `cadastro-page.js`, `db.js` | `defer` |
+| `gov-ies-a4.js` | Renderização e fluxo A4 de Governança por IES (`governanca_ies`), incluindo anexos comprobatórios. | `cadastro-page.js`, `db.js` | `defer` |
+| `orcamento-painel.js` | Painel executivo de orçamento, distribuição por rubrica/IES e gestão de pedidos (`orcamento` e `cadastro.html`). | `db.js`, `cadastro-campos.js` | `defer` |
+| `filtros-globais.js` | Barra de filtros globais (`ies`, `tema_id`, `ano`) sincronizada entre módulos. | `db.js` | `defer` |
 | `membros-ui.js` | Interface de gestão de membros, convites e equipe (Aba 3 de Estrutura). | `db.js`, `form-cadastro.js` | `defer` |
 | `tabela.js` | Componente de grid/tabela interativa com busca, paginação e ordenação. | `db.js` | `defer` |
 | `xlsx.js` | Utilitário de exportação de dados tabulares para planilhas `.xlsx`. | Nenhuma | `defer` |
@@ -127,7 +134,7 @@ Devem executar antes da primeira pintura gráfica da tela pelo navegador:
 | `aviso-cookies.js` | Banner LGPD de consentimento de cookies essenciais. | Nenhuma | `defer` |
 | `clarity.js` | Telemetria de uso (Microsoft Clarity). | Nenhuma | `defer` |
 | `painel-visuais.js` | Componentes de visualização do painel executivo (radar D1-D7, gráficos de orçamento, checklist Anexo II). | `db.js`, `dimensoes-taxonomia.js` | `defer` (controller) |
-| `governanca-dashboard.js`, `casa-dashboard.js`, `curriculo-dashboard.js`, `mobilidade-dashboard.js`, `setor-nao-academico-dashboard.js`, `mapa-cooperacao.js`, `convenios-mapa.js`, `d3d4-calc.js` | Dashboards analíticos, cálculos de indicadores e mapas D3 específicos das 7 Dimensões. | `db.js`, `dimensoes-taxonomia.js` | `defer` |
+| `governanca-dashboard.js`, `casa-dashboard.js`, `curriculo-dashboard.js`, `mobilidade-dashboard.js`, `producao-dashboard.js`, `setor-nao-academico-dashboard.js`, `mapa-cooperacao.js`, `convenios-mapa.js`, `d3d4-calc.js` | Dashboards analíticos, cálculos de indicadores e mapas D3 específicos das 7 Dimensões. | `db.js`, `dimensoes-taxonomia.js` | `defer` |
 | `pedido-itens.js`, `pedido-catalogo.js`, `pedido-tabelas.js`, `pedido-novo.js`, `bolsa-novo.js`, `pedido-dossie.js` | Suíte modular de criação de pedidos de custeio/bolsas, tabelas auxiliares e montagem do dossiê de impressão. | `db.js`, `cadastro-campos.js` | `defer` |
 | `relatorios-catalogo.js` | Catálogo das peças CAPES, cálculo de completude e mapeamento de pendências. | `db.js` | `defer` |
 

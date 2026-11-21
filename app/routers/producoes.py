@@ -11,7 +11,10 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import (
+    exigir_escopo_ies,
     exigir_membro_da_rede,
+    exigir_papeis,
+    resolver_contexto_acesso,
     verificar_pertencimento_rede,
 )
 from app.schemas.producoes import (
@@ -30,6 +33,13 @@ from app.services import producoes_service
 
 
 router = APIRouter(prefix="/api/producoes", tags=["Produção Intelectual e Tecnológica"])
+
+PAPEIS_ESCRITA_PRODUCOES = (
+    "comite_administrativo",
+    "comite_gestor",
+    "coord_tema",
+    "representante_programa",
+)
 
 
 # ── 1. Estatísticas, Consolidado e Artigos da Linha de Base ──────────────────
@@ -224,9 +234,11 @@ def listar_propriedade_intelectual(
 def criar_propriedade_intelectual(
     rede_id: str,
     dados: PropriedadeIntelectualCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_PRODUCOES)),
     db: Session = Depends(get_db),
 ) -> PropriedadeIntelectualResponse:
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    exigir_escopo_ies(ctx, getattr(dados, "ies", None) or getattr(dados, "instituicao_id", None))
     reg = producoes_service.criar_propriedade_intelectual(db=db, rede_id=rede_id, dados=dados)
     return PropriedadeIntelectualResponse.model_validate(reg)
 
@@ -255,9 +267,13 @@ def atualizar_propriedade_intelectual(
     rede_id: str,
     pi_id: UUID,
     dados: PropriedadeIntelectualUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_PRODUCOES)),
     db: Session = Depends(get_db),
 ) -> PropriedadeIntelectualResponse:
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = producoes_service.obter_propriedade_intelectual(db=db, rede_id=rede_id, pi_id=pi_id)
+    exigir_escopo_ies(ctx, getattr(atual, "ies", None) or getattr(atual, "instituicao_id", None))
+    exigir_escopo_ies(ctx, getattr(dados, "ies", None) or getattr(dados, "instituicao_id", None))
     reg = producoes_service.atualizar_propriedade_intelectual(
         db=db, rede_id=rede_id, pi_id=pi_id, dados=dados
     )
@@ -272,9 +288,12 @@ def atualizar_propriedade_intelectual(
 def remover_propriedade_intelectual(
     rede_id: str,
     pi_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_PRODUCOES)),
     db: Session = Depends(get_db),
 ) -> None:
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = producoes_service.obter_propriedade_intelectual(db=db, rede_id=rede_id, pi_id=pi_id)
+    exigir_escopo_ies(ctx, getattr(atual, "ies", None) or getattr(atual, "instituicao_id", None))
     producoes_service.remover_propriedade_intelectual(db=db, rede_id=rede_id, pi_id=pi_id)
 
 
@@ -301,13 +320,15 @@ def obter_producao(
 def criar_producao(
     rede_id: str,
     dados: ProducaoIntelectualCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_PRODUCOES)),
     db: Session = Depends(get_db),
 ) -> ProducaoIntelectualResponse:
     """
     Cadastra produção intelectual/tecnológica exigindo dados mínimos obrigatórios,
     sem qualquer trava ou limite de quantidade para acompanhamento contínuo da execução.
     """
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    exigir_escopo_ies(ctx, getattr(dados, "ies", None) or getattr(dados, "instituicao_id", None))
     return producoes_service.criar_producao(db=db, rede_id=rede_id, dados=dados)
 
 
@@ -320,9 +341,14 @@ def atualizar_producao(
     rede_id: str,
     producao_id: UUID,
     dados: ProducaoIntelectualUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_PRODUCOES)),
     db: Session = Depends(get_db),
 ) -> ProducaoIntelectualResponse:
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = producoes_service.obter_producao(db=db, rede_id=rede_id, producao_id=producao_id)
+    ies_atual = atual.get("ies") if isinstance(atual, dict) else getattr(atual, "ies", None)
+    exigir_escopo_ies(ctx, ies_atual)
+    exigir_escopo_ies(ctx, getattr(dados, "ies", None) or getattr(dados, "instituicao_id", None))
     return producoes_service.atualizar_producao(
         db=db, rede_id=rede_id, producao_id=producao_id, dados=dados
     )
@@ -336,7 +362,11 @@ def atualizar_producao(
 def deletar_producao(
     rede_id: str,
     producao_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_PRODUCOES)),
     db: Session = Depends(get_db),
 ) -> None:
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = producoes_service.obter_producao(db=db, rede_id=rede_id, producao_id=producao_id)
+    ies_atual = atual.get("ies") if isinstance(atual, dict) else getattr(atual, "ies", None)
+    exigir_escopo_ies(ctx, ies_atual)
     producoes_service.deletar_producao(db=db, rede_id=rede_id, producao_id=producao_id)

@@ -11,7 +11,12 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import exigir_membro_da_rede
+from app.core.security import (
+    exigir_escopo_ies,
+    exigir_membro_da_rede,
+    exigir_papeis,
+    resolver_contexto_acesso,
+)
 from app.schemas.curriculo import (
     DisciplinaIocCreate,
     DisciplinaIocResponse,
@@ -26,6 +31,13 @@ from app.services import curriculo_service
 
 
 router = APIRouter(prefix="/api/curriculo", tags=["Currículo Internacional (IoC)"])
+
+PAPEIS_ESCRITA_CURRICULO = (
+    "comite_administrativo",
+    "comite_gestor",
+    "coord_tema",
+    "representante_programa",
+)
 
 
 # ── 1. Disciplinas em Língua Estrangeira ───────────────────────────────────────
@@ -99,10 +111,12 @@ def listar_disciplinas(
 def criar_disciplina(
     rede_id: str,
     dados: DisciplinaIocCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_CURRICULO)),
     db: Session = Depends(get_db),
 ) -> DisciplinaIocResponse:
     """Cadastra nova disciplina ministrada em língua estrangeira no âmbito do PPG."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    exigir_escopo_ies(ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies", None))
     nova = curriculo_service.criar_disciplina(db=db, rede_id=rede_id, dados=dados)
     return DisciplinaIocResponse.model_validate(nova)
 
@@ -134,10 +148,14 @@ def atualizar_disciplina(
     rede_id: str,
     disciplina_id: UUID,
     dados: DisciplinaIocUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_CURRICULO)),
     db: Session = Depends(get_db),
 ) -> DisciplinaIocResponse:
     """Atualização parcial de campos essenciais da disciplina."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = curriculo_service.obter_disciplina(db=db, rede_id=rede_id, disciplina_id=disciplina_id)
+    exigir_escopo_ies(ctx, getattr(atual, "instituicao_id", None) or getattr(atual, "ies", None))
+    exigir_escopo_ies(ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies", None))
     disciplina = curriculo_service.atualizar_disciplina(
         db=db,
         rede_id=rede_id,
@@ -154,10 +172,13 @@ def atualizar_disciplina(
 def remover_disciplina(
     rede_id: str,
     disciplina_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_CURRICULO)),
     db: Session = Depends(get_db),
 ):
     """Remove a disciplina informada."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = curriculo_service.obter_disciplina(db=db, rede_id=rede_id, disciplina_id=disciplina_id)
+    exigir_escopo_ies(ctx, getattr(atual, "instituicao_id", None) or getattr(atual, "ies", None))
     curriculo_service.remover_disciplina(db=db, rede_id=rede_id, disciplina_id=disciplina_id)
     return {"sucesso": True, "mensagem": "Disciplina removida com sucesso."}
 
@@ -226,10 +247,12 @@ def listar_iniciativas(
 def criar_iniciativa(
     rede_id: str,
     dados: IniciativaIocCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_CURRICULO)),
     db: Session = Depends(get_db),
 ) -> IniciativaIocResponse:
     """Cadastra nova iniciativa com contagem precisa de docentes, discentes e técnicos."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    exigir_escopo_ies(ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies", None))
     return curriculo_service.criar_iniciativa(db=db, rede_id=rede_id, dados=dados)
 
 
@@ -260,10 +283,14 @@ def atualizar_iniciativa(
     rede_id: str,
     iniciativa_id: UUID,
     dados: IniciativaIocUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_CURRICULO)),
     db: Session = Depends(get_db),
 ) -> IniciativaIocResponse:
     """Atualização parcial de dados da iniciativa."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = curriculo_service.obter_iniciativa(db=db, rede_id=rede_id, iniciativa_id=iniciativa_id)
+    exigir_escopo_ies(ctx, getattr(atual, "instituicao_id", None) or getattr(atual, "ies", None))
+    exigir_escopo_ies(ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies", None))
     return curriculo_service.atualizar_iniciativa(
         db=db,
         rede_id=rede_id,
@@ -279,9 +306,12 @@ def atualizar_iniciativa(
 def remover_iniciativa(
     rede_id: str,
     iniciativa_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_CURRICULO)),
     db: Session = Depends(get_db),
 ):
     """Remove a iniciativa informada."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = curriculo_service.obter_iniciativa(db=db, rede_id=rede_id, iniciativa_id=iniciativa_id)
+    exigir_escopo_ies(ctx, getattr(atual, "instituicao_id", None) or getattr(atual, "ies", None))
     curriculo_service.remover_iniciativa(db=db, rede_id=rede_id, iniciativa_id=iniciativa_id)
     return {"sucesso": True, "mensagem": "Iniciativa removida com sucesso."}

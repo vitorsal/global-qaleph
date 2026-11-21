@@ -36,10 +36,9 @@ PAPEIS_MEMBRO = (
     "comite_administrativo",
     "comite_gestor",
     "coord_tema",
-    "coord_projeto",
-    "representante_ppg",
-    "tecnico",
-    "leitor",
+    "representante_programa",
+    "responsavel_plano_acao",
+    "beneficiario",
 )
 
 

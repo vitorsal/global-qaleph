@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import exigir_membro_da_rede
+from app.core.security import exigir_membro_da_rede, exigir_papeis
 from app.schemas.governanca import (
     AcaoComunicacaoCreate,
     AcaoComunicacaoResponse,
@@ -36,6 +36,8 @@ from app.services import governanca_service
 
 
 router = APIRouter(prefix="/api/governanca", tags=["Governança e Gestão da Rede"])
+
+PAPEIS_GESTAO_GOVERNANCA = ("comite_administrativo", "comite_gestor")
 
 
 # ── 1. Comitês e Membros da Rede ────────────────────────────────────────────
@@ -126,7 +128,7 @@ def adicionar_membro_comite_com_rede(
     rede_id: str,
     comite_id: UUID,
     dados: MembroComiteCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_GOVERNANCA)),
     db: Session = Depends(get_db),
 ) -> MembroComiteResponse:
     return governanca_service.adicionar_membro_comite(
@@ -146,7 +148,7 @@ def remover_membro_comite_com_rede(
     rede_id: str,
     comite_id: UUID,
     membro_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_GOVERNANCA)),
     db: Session = Depends(get_db),
 ):
     governanca_service.remover_membro_comite(
@@ -181,7 +183,7 @@ def obter_plano_governanca_com_rede(
 def atualizar_plano_governanca_com_rede(
     rede_id: str,
     dados: PlanoGovernancaUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_GOVERNANCA)),
     db: Session = Depends(get_db),
 ) -> PlanoGovernancaResponse:
     return governanca_service.atualizar_plano_governanca(db=db, rede_id=rede_id, dados=dados)
@@ -195,7 +197,7 @@ def atualizar_plano_governanca_com_rede(
 def criar_ou_atualizar_plano_governanca_com_rede(
     rede_id: str,
     dados: PlanoGovernancaRedeCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_GOVERNANCA)),
     db: Session = Depends(get_db),
 ) -> PlanoGovernancaResponse:
     return governanca_service.atualizar_plano_governanca(db=db, rede_id=rede_id, dados=dados)
@@ -209,7 +211,7 @@ def criar_ou_atualizar_plano_governanca_com_rede(
 def criar_risco_institucional(
     rede_id: str,
     dados: RiscoInstitucionalCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_GOVERNANCA)),
     db: Session = Depends(get_db),
 ):
     from app.models.onda0_entidades import RiscoInstitucional
@@ -250,7 +252,7 @@ def atualizar_plano_governanca_por_id(
     rede_id: str,
     plano_id: UUID,
     dados: PlanoGovernancaUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_GOVERNANCA)),
     db: Session = Depends(get_db),
 ) -> PlanoGovernancaResponse:
     return governanca_service.atualizar_plano_governanca(db=db, rede_id=rede_id, dados=dados)
@@ -307,7 +309,7 @@ def listar_marcos_com_rede(
 )
 def inicializar_marcos_com_rede(
     rede_id: str,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_GOVERNANCA)),
     db: Session = Depends(get_db),
 ) -> list[MarcoGovernancaResponse]:
     return governanca_service.inicializar_marcos_padrao(db=db, rede_id=rede_id)
@@ -322,7 +324,7 @@ def inicializar_marcos_com_rede(
 def criar_marco_com_rede(
     rede_id: str,
     dados: MarcoGovernancaCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_GOVERNANCA)),
     db: Session = Depends(get_db),
 ) -> MarcoGovernancaResponse:
     return governanca_service.criar_marco(db=db, rede_id=rede_id, dados=dados)
@@ -337,7 +339,7 @@ def atualizar_marco_com_rede(
     rede_id: str,
     marco_id: UUID,
     dados: MarcoGovernancaUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_GOVERNANCA)),
     db: Session = Depends(get_db),
 ) -> MarcoGovernancaResponse:
     return governanca_service.atualizar_marco(

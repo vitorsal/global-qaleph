@@ -88,23 +88,31 @@
   }
 
   let _clientId = null;
-  async function obterClientId() {
-    if (_clientId) return _clientId;
-    if (window.GOOGLE_CLIENT_ID) {
-      _clientId = window.GOOGLE_CLIENT_ID;
-      return _clientId;
+  let _adminLoginHabilitado = true;
+  let _cfgCarregado = false;
+  async function obterAuthConfig() {
+    if (_cfgCarregado) {
+      return {
+        google_client_id: _clientId || window.GOOGLE_CLIENT_ID || '',
+        admin_login_habilitado: _adminLoginHabilitado,
+      };
     }
     try {
-      const res = await fetch('/api/auth/config');
+      const res = await fetch('/api/auth/config', { credentials: 'same-origin' });
       if (res.ok) {
         const data = await res.json();
-        _clientId = data.google_client_id;
-        return _clientId;
+        _clientId = data.google_client_id || window.GOOGLE_CLIENT_ID || '';
+        _adminLoginHabilitado = data.admin_login_habilitado !== false;
+        _cfgCarregado = true;
+        return { google_client_id: _clientId, admin_login_habilitado: _adminLoginHabilitado };
       }
     } catch (e) {
-      console.warn('[CGT] Não foi possível obter GOOGLE_CLIENT_ID da API:', e);
+      console.warn('[CGT] Não foi possível obter configurações de auth da API:', e);
     }
-    return '';
+    return {
+      google_client_id: window.GOOGLE_CLIENT_ID || '',
+      admin_login_habilitado: true,
+    };
   }
 
   async function tratarRespostaGoogle(response) {
@@ -118,6 +126,7 @@
     try {
       const res = await fetch('/api/auth/google', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           credential: response.credential,
@@ -131,7 +140,8 @@
       }
 
       const data = await res.json();
-      localStorage.setItem('cgt_token', data.token);
+      localStorage.removeItem('cgt_token');
+      localStorage.setItem('cgt_sessao_ativa', '1');
       localStorage.setItem('cgt_usuario', JSON.stringify(data.usuario));
 
       processarSessao(data.sessao);
@@ -152,7 +162,7 @@
           A variável de ambiente <code>GOOGLE_CLIENT_ID</code> não está definida no backend (<code>.env</code>). Para habilitar o login nativo do Google, crie uma credencial OAuth no Google Cloud Console e configure-a no arquivo <code>.env</code>.
         </p>
         <p style="margin: 0; font-size: 12px; color: #64748b;">
-          <strong>Ambiente de Avaliação / Demonstração:</strong> utilize o formulário administrativo abaixo para acessar com credenciais temporárias pré-configuradas.
+          <strong>Ambiente de Avaliação / Demonstração:</strong> informe suas credenciais administrativas configuradas no servidor.
         </p>
       </div>
     ` : '';
@@ -163,9 +173,9 @@
         <form id="cgt-gate-admin-form" class="cgt-gate-form">
           <div id="cgt-gate-admin-erro" class="cgt-gate-erro" style="display: none;"></div>
           <label for="cgt-gate-admin-user">Usuário / E-mail</label>
-          <input type="text" id="cgt-gate-admin-user" value="admin@qaleph.io" required autocomplete="username" placeholder="admin@qaleph.io">
+          <input type="text" id="cgt-gate-admin-user" value="" required autocomplete="username" placeholder="usuario@instituicao.br">
           <label for="cgt-gate-admin-pass">Senha</label>
-          <input type="password" id="cgt-gate-admin-pass" value="admin_temporario_2026" required autocomplete="current-password" placeholder="••••••••">
+          <input type="password" id="cgt-gate-admin-pass" value="" required autocomplete="current-password" placeholder="••••••••">
           <button type="submit" class="cgt-gate-btn cgt-gate-btn-primario" style="margin-top: 6px; width: 100%;">
             Entrar como Administrador
           </button>
@@ -188,6 +198,7 @@
         try {
           const res = await fetch('/api/auth/login-admin', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ usuario, senha, rede: REDE || null }),
           });
@@ -196,7 +207,8 @@
             throw new Error(errData.detail || 'Usuário ou senha inválidos.');
           }
           const data = await res.json();
-          localStorage.setItem('cgt_token', data.token);
+          localStorage.removeItem('cgt_token');
+          localStorage.setItem('cgt_sessao_ativa', '1');
           localStorage.setItem('cgt_usuario', JSON.stringify(data.usuario));
           processarSessao(data.sessao);
         } catch (e) {
@@ -214,10 +226,17 @@
   async function abrirLogin(erro) {
     telaLogin(erro);
     const wrapper = document.getElementById('cgt-gate-google-wrapper');
+    let adminHabilitado = true;
     try {
-      const clientId = await obterClientId();
+      const cfg = await obterAuthConfig();
+      const clientId = cfg.google_client_id;
+      adminHabilitado = cfg.admin_login_habilitado !== false;
       if (!clientId) {
-        renderFallbackAdmin(wrapper, true);
+        if (adminHabilitado) {
+          renderFallbackAdmin(wrapper, true);
+        } else if (wrapper) {
+          wrapper.innerHTML = '<p style="font-size:13px;color:#b91c1c;">Login Google OAuth não configurado neste ambiente de produção.</p>';
+        }
         return;
       }
       await carregarGSI();
@@ -241,22 +260,24 @@
           locale: 'pt-BR',
         });
 
-        const altDiv = document.createElement('div');
-        altDiv.style.marginTop = '12px';
-        altDiv.innerHTML = `
-          <details style="font-size: 12px; color: #64748b; text-align: left; margin-top: 10px;">
-            <summary style="cursor: pointer; text-align: center; color: #475569;">Acesso alternativo (administração / testes)</summary>
-            <div id="cgt-gate-admin-alt-wrapper" style="margin-top: 10px;"></div>
-          </details>
-        `;
-        wrapper.parentNode.appendChild(altDiv);
-        renderFallbackAdmin(altDiv.querySelector('#cgt-gate-admin-alt-wrapper'), false);
+        if (adminHabilitado) {
+          const altDiv = document.createElement('div');
+          altDiv.style.marginTop = '12px';
+          altDiv.innerHTML = `
+            <details style="font-size: 12px; color: #64748b; text-align: left; margin-top: 10px;">
+              <summary style="cursor: pointer; text-align: center; color: #475569;">Acesso alternativo (administração / testes)</summary>
+              <div id="cgt-gate-admin-alt-wrapper" style="margin-top: 10px;"></div>
+            </details>
+          `;
+          wrapper.parentNode.appendChild(altDiv);
+          renderFallbackAdmin(altDiv.querySelector('#cgt-gate-admin-alt-wrapper'), false);
+        }
       }
 
       window.google.accounts.id.prompt();
     } catch (e) {
-      console.warn('[CGT] Não foi possível inicializar GIS, usando fallback:', e);
-      renderFallbackAdmin(wrapper, true);
+      console.warn('[CGT] Não foi possível inicializar GIS:', e);
+      if (adminHabilitado) renderFallbackAdmin(wrapper, true);
     }
   }
 
@@ -365,9 +386,14 @@
     document.dispatchEvent(new CustomEvent('cgt-sessao', { detail: sessao }));
   }
 
-  function sair() {
+  async function sair() {
     localStorage.removeItem('cgt_token');
+    localStorage.removeItem('cgt_sessao_ativa');
     localStorage.removeItem('cgt_usuario');
+    localStorage.removeItem('cgt_sessao');
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    } catch (_) {}
     try {
       if (window.google && window.google.accounts && window.google.accounts.id) {
         window.google.accounts.id.disableAutoSelect();
@@ -388,9 +414,13 @@
     };
     window.CGT_GATE.sair = sair;
 
+    if (window.__CGT_DESLOGANDO) {
+      try { await window.__CGT_DESLOGANDO; } catch (_) {}
+    }
+
     if (REDE) {
       try {
-        const r = await fetch('/api/redes/' + encodeURIComponent(REDE));
+        const r = await fetch('/api/redes/' + encodeURIComponent(REDE), { credentials: 'same-origin' });
         if (r.status === 404) {
           aviso('Rede não encontrada',
             'A rede <strong>' + esc(REDE) + '</strong> não existe nesta plataforma. '
@@ -402,28 +432,25 @@
       } catch (_) {}
     }
 
-    const token = localStorage.getItem('cgt_token');
-    if (token) {
-      if (!MANUAL) carregando('Verificando sessão…');
-      try {
-        const redeAlvo = REDE || (window.CGT_ROTAS ? window.CGT_ROTAS.rede() : '');
-        const url = `/api/auth/me?rede=${encodeURIComponent(redeAlvo || '')}`;
-        const res = await fetch(url, {
-          headers: { 'Authorization': `Bearer ${token}` },
-        });
+    if (!MANUAL) carregando('Verificando sessão…');
+    try {
+      const redeAlvo = REDE || (window.CGT_ROTAS ? window.CGT_ROTAS.rede() : '');
+      const url = `/api/auth/me?rede=${encodeURIComponent(redeAlvo || '')}`;
+      const res = await fetch(url, { credentials: 'same-origin' });
 
-        if (res.ok) {
-          const data = await res.json();
-          processarSessao(data.sessao);
-          return;
-        } else {
-
-          localStorage.removeItem('cgt_token');
-          localStorage.removeItem('cgt_usuario');
-        }
-      } catch (e) {
-        console.warn('[CGT] Erro ao validar token com a API:', e);
+      if (res.ok) {
+        const data = await res.json();
+        localStorage.removeItem('cgt_token');
+        localStorage.setItem('cgt_sessao_ativa', '1');
+        processarSessao(data.sessao);
+        return;
+      } else {
+        localStorage.removeItem('cgt_token');
+        localStorage.removeItem('cgt_sessao_ativa');
+        localStorage.removeItem('cgt_usuario');
       }
+    } catch (e) {
+      console.warn('[CGT] Erro ao validar sessão com a API:', e);
     }
 
     if (!MANUAL || pedidoDeLogin) {

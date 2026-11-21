@@ -2,7 +2,7 @@
 # Makefile — QAleph Global: DX (Developer Experience), Qualidade e DevOps
 # ==============================================================================
 
-.PHONY: help up down build restart logs ps lint format test coverage check migrate migrate-status pre-commit-install pre-commit-run audit e2e
+.PHONY: help up down build restart logs ps lint format test coverage check migrate migrate-status backup pre-commit-install pre-commit-run audit e2e
 
 # ── Ajuda e Documentação de Comandos ──────────────────────────────────────────
 help:
@@ -90,6 +90,9 @@ pre-commit-run:
 	pre-commit run --all-files
 
 # ── 5. Segurança e Vulnerabilidades (pip-audit) ────────────────────────────────
+backup:
+	bash docker/backup.sh
+
 audit:
 	@echo "==> Executando auditoria de dependências com pip-audit..."
 	docker compose exec app pip-audit -r /app/requirements.txt

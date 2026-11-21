@@ -258,24 +258,32 @@ NOME_DO_PAPEL = {
     "comite_administrativo": "Comitê Administrativo",
     "comite_gestor": "Comitê Gestor",
     "coord_tema": "Coordenação de Tema",
-    "coord_projeto": "Coordenação de Projeto",
+    "representante_programa": "Representante de Programa",
+    "responsavel_plano_acao": "Responsável pelo Plano de Ação",
+    "beneficiario": "Beneficiário",
 }
 
 PRIMEIRO_PASSO = {
     "comite_administrativo": (
-        "Você administra a rede no sistema: cadastra o Comitê Gestor e os "
-        "coordenadores, e responde pelos prazos de prestação de contas."
+        "Você administra a rede no sistema: cadastra membros, aprova pedidos "
+        "e responde pelos prazos de prestação de contas."
     ),
     "comite_gestor": (
-        "Você acompanha a rede inteira: plano de ação, orçamento, indicadores "
-        "e as peças devidas à CAPES."
+        "Você acompanha e delibera sobre a rede inteira: membros, plano de ação, "
+        "orçamento, aprovação de pedidos, indicadores e peças devidas à CAPES."
     ),
     "coord_tema": (
         "Você acompanha o seu tema: as ações, as metas, os convênios e as bolsas vinculadas a ele."
     ),
-    "coord_projeto": (
-        "Você acompanha o seu projeto: a equipe, as bolsas, as missões e a "
-        "produção vinculada a ele."
+    "representante_programa": (
+        "Você registra e acompanha currículo, produção científica, mobilidade e "
+        "pedidos vinculados à sua IES."
+    ),
+    "responsavel_plano_acao": (
+        "Você acompanha e atualiza as ações e metas do Plano de Ação sob sua responsabilidade."
+    ),
+    "beneficiario": (
+        "Você acompanha seus dados cadastrais, bolsas, pedidos e prestações de contas."
     ),
 }
 

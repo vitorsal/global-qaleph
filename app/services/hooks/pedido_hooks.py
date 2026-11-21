@@ -46,9 +46,9 @@ APROVADO = {
 
 DIAS_PARA_PRESTAR = 5
 
-FILA_APROVACAO = ["comite_administrativo"]
-EXECUCAO_FINANCEIRA = ["comite_administrativo"]
-ANALISE_PRESTACAO = ["comite_administrativo"]
+FILA_APROVACAO = ["comite_administrativo", "comite_gestor"]
+EXECUCAO_FINANCEIRA = ["comite_administrativo", "comite_gestor"]
+ANALISE_PRESTACAO = ["comite_administrativo", "comite_gestor"]
 
 
 def _id_do_email(email: str) -> str:

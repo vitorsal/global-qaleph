@@ -13,7 +13,12 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import exigir_membro_da_rede
+from app.core.security import (
+    exigir_escopo_ies,
+    exigir_membro_da_rede,
+    exigir_papeis,
+    resolver_contexto_acesso,
+)
 from app.schemas.cooperacao import (
     AcordoCooperacaoCreate,
     AcordoCooperacaoResponse,
@@ -43,6 +48,20 @@ from app.services import cooperacao_service
 
 
 router = APIRouter(prefix="/api/cooperacao", tags=["Cooperação e Visibilidade Internacional"])
+
+PAPEIS_ESCRITA_COOPERACAO = (
+    "comite_administrativo",
+    "comite_gestor",
+    "coord_tema",
+    "representante_programa",
+)
+
+
+def _checar_escopo_ies_cooperacao(db: Session, user: dict, rede_id: str, alvo: object) -> None:
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    ies_val = getattr(alvo, "instituicao_id", None) or getattr(alvo, "ies", None)
+    if ies_val:
+        exigir_escopo_ies(ctx, str(ies_val))
 
 
 # ── 1. Parcerias e Acordos de Cooperação ────────────────────────────────────
@@ -123,10 +142,11 @@ def obter_acordo(
 def criar_acordo(
     rede_id: str,
     dados: AcordoCooperacaoCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> AcordoCooperacaoResponse:
     """Cadastro inicial cadastral de acordo/parceria internacional, sem obrigatoriedade de anexos em PDF."""
+    _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
     return cooperacao_service.criar_acordo(db=db, rede_id=rede_id, dados=dados)
 
 
@@ -139,9 +159,16 @@ def atualizar_acordo(
     rede_id: str,
     acordo_id: UUID,
     dados: AcordoCooperacaoUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> AcordoCooperacaoResponse:
+    _checar_escopo_ies_cooperacao(
+        db,
+        user,
+        rede_id,
+        cooperacao_service.obter_acordo(db=db, rede_id=rede_id, acordo_id=acordo_id),
+    )
+    _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
     return cooperacao_service.atualizar_acordo(
         db=db, rede_id=rede_id, acordo_id=acordo_id, dados=dados
     )
@@ -155,9 +182,15 @@ def atualizar_acordo(
 def deletar_acordo(
     rede_id: str,
     acordo_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> None:
+    _checar_escopo_ies_cooperacao(
+        db,
+        user,
+        rede_id,
+        cooperacao_service.obter_acordo(db=db, rede_id=rede_id, acordo_id=acordo_id),
+    )
     cooperacao_service.deletar_acordo(db=db, rede_id=rede_id, acordo_id=acordo_id)
 
 
@@ -190,7 +223,7 @@ def listar_parcerias_alias(
 def criar_parceria_alias(
     rede_id: str,
     dados: AcordoCooperacaoCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ):
     return criar_acordo(rede_id, dados, user, db)
@@ -271,9 +304,10 @@ def obter_cotutela(
 def criar_cotutela(
     rede_id: str,
     dados: CotutelaDuplaTitulacaoCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> CotutelaDuplaTitulacaoResponse:
+    _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
     return cooperacao_service.criar_cotutela(db=db, rede_id=rede_id, dados=dados)
 
 
@@ -286,9 +320,16 @@ def atualizar_cotutela(
     rede_id: str,
     cotutela_id: UUID,
     dados: CotutelaDuplaTitulacaoUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> CotutelaDuplaTitulacaoResponse:
+    _checar_escopo_ies_cooperacao(
+        db,
+        user,
+        rede_id,
+        cooperacao_service.obter_cotutela(db=db, rede_id=rede_id, cotutela_id=cotutela_id),
+    )
+    _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
     return cooperacao_service.atualizar_cotutela(
         db=db, rede_id=rede_id, cotutela_id=cotutela_id, dados=dados
     )
@@ -302,9 +343,15 @@ def atualizar_cotutela(
 def deletar_cotutela(
     rede_id: str,
     cotutela_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> None:
+    _checar_escopo_ies_cooperacao(
+        db,
+        user,
+        rede_id,
+        cooperacao_service.obter_cotutela(db=db, rede_id=rede_id, cotutela_id=cotutela_id),
+    )
     cooperacao_service.deletar_cotutela(db=db, rede_id=rede_id, cotutela_id=cotutela_id)
 
 
@@ -340,9 +387,10 @@ def listar_bancas(
 def criar_banca(
     rede_id: str,
     dados: BancaInternacionalCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> BancaInternacionalResponse:
+    _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
     return cooperacao_service.criar_banca(db=db, rede_id=rede_id, dados=dados)
 
 
@@ -355,9 +403,10 @@ def atualizar_banca(
     rede_id: str,
     banca_id: UUID,
     dados: BancaInternacionalUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> BancaInternacionalResponse:
+    _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
     return cooperacao_service.atualizar_banca(
         db=db, rede_id=rede_id, banca_id=banca_id, dados=dados
     )
@@ -371,7 +420,7 @@ def atualizar_banca(
 def deletar_banca(
     rede_id: str,
     banca_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> None:
     cooperacao_service.deletar_banca(db=db, rede_id=rede_id, banca_id=banca_id)
@@ -435,9 +484,10 @@ def listar_projetos_cooperacao(
 def criar_projeto_cooperacao(
     rede_id: str,
     dados: ProjetoCooperacaoAcademicaCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> ProjetoCooperacaoAcademicaResponse:
+    _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
     return cooperacao_service.criar_projeto_cooperacao(db=db, rede_id=rede_id, dados=dados)
 
 
@@ -467,9 +517,16 @@ def atualizar_projeto_cooperacao(
     rede_id: str,
     projeto_id: UUID,
     dados: ProjetoCooperacaoAcademicaUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> ProjetoCooperacaoAcademicaResponse:
+    _checar_escopo_ies_cooperacao(
+        db,
+        user,
+        rede_id,
+        cooperacao_service.obter_projeto_cooperacao(db=db, rede_id=rede_id, projeto_id=projeto_id),
+    )
+    _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
     return cooperacao_service.atualizar_projeto_cooperacao(
         db=db, rede_id=rede_id, projeto_id=projeto_id, dados=dados
     )
@@ -483,9 +540,15 @@ def atualizar_projeto_cooperacao(
 def remover_projeto_cooperacao(
     rede_id: str,
     projeto_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> None:
+    _checar_escopo_ies_cooperacao(
+        db,
+        user,
+        rede_id,
+        cooperacao_service.obter_projeto_cooperacao(db=db, rede_id=rede_id, projeto_id=projeto_id),
+    )
     cooperacao_service.remover_projeto_cooperacao(db=db, rede_id=rede_id, projeto_id=projeto_id)
 
 
@@ -537,9 +600,10 @@ def listar_redes_internacionais(
 def criar_rede_internacional(
     rede_id: str,
     dados: RedeInternacionalCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> RedeInternacionalResponse:
+    _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
     return cooperacao_service.criar_rede_internacional(db=db, rede_id=rede_id, dados=dados)
 
 
@@ -552,9 +616,10 @@ def atualizar_rede_internacional(
     rede_id: str,
     item_id: UUID,
     dados: RedeInternacionalUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> RedeInternacionalResponse:
+    _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
     return cooperacao_service.atualizar_rede_internacional(
         db=db, rede_id=rede_id, item_id=item_id, dados=dados
     )
@@ -568,7 +633,7 @@ def atualizar_rede_internacional(
 def remover_rede_internacional(
     rede_id: str,
     item_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> None:
     cooperacao_service.remover_rede_internacional(db=db, rede_id=rede_id, item_id=item_id)
@@ -623,9 +688,10 @@ def listar_visibilidade_internacional(
 def criar_visibilidade_internacional(
     rede_id: str,
     dados: VisibilidadeInternacionalCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> VisibilidadeInternacionalResponse:
+    _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
     return cooperacao_service.criar_visibilidade_internacional(db=db, rede_id=rede_id, dados=dados)
 
 
@@ -638,9 +704,10 @@ def atualizar_visibilidade_internacional(
     rede_id: str,
     item_id: UUID,
     dados: VisibilidadeInternacionalUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> VisibilidadeInternacionalResponse:
+    _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
     return cooperacao_service.atualizar_visibilidade_internacional(
         db=db, rede_id=rede_id, item_id=item_id, dados=dados
     )
@@ -654,7 +721,7 @@ def atualizar_visibilidade_internacional(
 def remover_visibilidade_internacional(
     rede_id: str,
     item_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> None:
     cooperacao_service.remover_visibilidade_internacional(db=db, rede_id=rede_id, item_id=item_id)

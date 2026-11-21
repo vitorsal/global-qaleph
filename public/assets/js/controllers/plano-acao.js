@@ -768,10 +768,23 @@
     }
 
     function podeCadastrarPlano(t) {
+        if (estado.sessao && estado.sessao.papel === 'responsavel_plano_acao' && !estado.sessao.plataforma) {
+            return false;
+        }
         return podeGravarNoTema('planos', 'tema', t.nome);
     }
 
     function podeEditarPlano(pl) {
+        if (estado.sessao && estado.sessao.papel === 'responsavel_plano_acao' && !estado.sessao.plataforma) {
+            const resp = String((pl && pl.responsavel) || '').trim().toLowerCase();
+            const email = String(estado.sessao.email || '').trim().toLowerCase();
+            const nome = String(estado.sessao.nome || '').trim().toLowerCase();
+            return Boolean(
+                (email && resp.indexOf(email) >= 0)
+                || (nome && resp.indexOf(nome) >= 0)
+                || (estado.sessao.simulacao_ativa && !resp)
+            );
+        }
         return podeGravarNoTema('planos', 'tema', pl.tema);
     }
 

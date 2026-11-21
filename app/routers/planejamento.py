@@ -9,7 +9,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import exigir_membro_da_rede
+from app.core.security import (
+    exigir_membro_da_rede,
+    exigir_papeis,
+    resolver_contexto_acesso,
+    usuario_eh_plataforma,
+)
 from app.schemas.planejamento import (
     PlanoAcaoCreate,
     PlanoAcaoPeiCreate,
@@ -88,7 +93,7 @@ def obter_tema(
 def criar_tema(
     rede_id: str,
     payload: TemaCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ) -> TemaResponse:
     """Cria um tema estratégico na rede garantindo a unicidade de seu nome."""
@@ -103,7 +108,7 @@ def atualizar_tema(
     rede_id: str,
     tema_nome: str,
     payload: TemaUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ) -> TemaResponse:
     """Atualiza as diretrizes, justificativa e ODS de um tema existente."""
@@ -120,7 +125,7 @@ def atualizar_tema(
 def deletar_tema(
     rede_id: str,
     tema_nome: str,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ):
     """Exclui o tema e todos os planos de ação associados."""
@@ -180,7 +185,7 @@ def obter_plano(
 def criar_plano(
     rede_id: str,
     payload: PlanoAcaoCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ) -> PlanoAcaoResponse:
     """Adiciona uma ação vinculada a um tema estratégico."""
@@ -197,10 +202,33 @@ def atualizar_plano(
     rede_id: str,
     plano_id: UUID,
     payload: PlanoAcaoUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(
+        exigir_papeis(
+            "comite_administrativo", "comite_gestor", "coord_tema", "responsavel_plano_acao"
+        )
+    ),
     db: Session = Depends(get_db),
 ) -> PlanoAcaoResponse:
     """Atualiza progresso, prazos ou indicadores da ação."""
+    if not usuario_eh_plataforma(user):
+        ctx = resolver_contexto_acesso(db, user, rede_id)
+        if ctx.get("papel") == "responsavel_plano_acao":
+            atual = planejamento_service.obter_plano_acao(db=db, rede_id=rede_id, plano_id=plano_id)
+            resp_acao = str(atual.get("responsavel") or "").strip().lower()
+            email_u = (ctx.get("email") or "").strip().lower()
+            nome_u = (ctx.get("nome") or "").strip().lower()
+            # Quando em simulação dev sem ação nominal, permite se responsavel estiver vazio ou corresponder;
+            # em uso real, exige correspondência com o nome ou e-mail do responsável pela ação.
+            corresponde = bool(
+                (email_u and email_u in resp_acao)
+                or (nome_u and nome_u in resp_acao)
+                or (ctx.get("simulacao_ativa") and not resp_acao)
+            )
+            if not corresponde:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Responsável pelo Plano de Ação só pode editar ações sob sua responsabilidade.",
+                )
     plano = planejamento_service.atualizar_plano_acao(
         db=db,
         rede_id=rede_id,
@@ -214,7 +242,7 @@ def atualizar_plano(
 def deletar_plano(
     rede_id: str,
     plano_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ):
     """Exclui uma ação específica."""
@@ -228,7 +256,7 @@ def deletar_plano(
 )
 def sincronizar_indicadores_planos(
     rede_id: str,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ):
     return planejamento_service.sincronizar_todos_planos_para_indicadores(db=db, rede_id=rede_id)
@@ -281,7 +309,7 @@ def obter_pei(
 def salvar_pei(
     rede_id: str,
     payload: PlanoAcaoPeiCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor")),
     db: Session = Depends(get_db),
 ) -> PlanoAcaoPeiResponse:
     """Registra ou atualiza o status de homologação do PEI da IES."""
@@ -298,7 +326,7 @@ def atualizar_pei(
     rede_id: str,
     pei_id: UUID,
     payload: PlanoAcaoPeiUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor")),
     db: Session = Depends(get_db),
 ) -> PlanoAcaoPeiResponse:
     from app.models.governanca import PlanoAcaoPei
@@ -353,7 +381,7 @@ def vincular_ppg_tema(
     rede_id: str,
     tema_nome: str,
     payload: TemaPpgCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ) -> TemaPpgResponse:
     """Vincula um PPG da rede a um Tema Estratégico, registrando a nota CAPES e IES."""
@@ -369,7 +397,7 @@ def vincular_ppg_tema(
 def desvincular_ppg_tema(
     rede_id: str,
     vinculo_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ):
     """Remove a vinculação do PPG com o tema estratégico."""
@@ -391,7 +419,7 @@ def atualizar_ppg_tema(
     rede_id: str,
     vinculo_id: UUID,
     payload: TemaPpgCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ) -> TemaPpgResponse:
     from app.models.rede import TemaPpg
@@ -482,7 +510,7 @@ def obter_projeto(
 def criar_projeto(
     rede_id: str,
     payload: ProjetoCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ) -> ProjetoResponse:
     proj = planejamento_service.criar_projeto(db=db, rede_id=rede_id, dados=payload)
@@ -498,7 +526,7 @@ def atualizar_projeto(
     rede_id: str,
     projeto_id: str,
     payload: ProjetoUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ) -> ProjetoResponse:
     proj = planejamento_service.atualizar_projeto(
@@ -514,7 +542,7 @@ def atualizar_projeto(
 def excluir_projeto(
     rede_id: str,
     projeto_id: str,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ):
     planejamento_service.excluir_projeto(db=db, rede_id=rede_id, projeto_id=projeto_id)
@@ -555,7 +583,7 @@ def listar_tema_ppgs(
 def criar_tema_ppg(
     rede_id: str,
     payload: TemaPpgCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ) -> TemaPpgResponse:
     """Vincula um PPG (código Sucupira, nome oficial, nota CAPES, IES e Tema) na tabela tema_ppg."""
@@ -570,7 +598,7 @@ def criar_tema_ppg(
 def remover_tema_ppg(
     rede_id: str,
     vinculo_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ):
     """Remove o vínculo de um PPG da tabela tema_ppg."""

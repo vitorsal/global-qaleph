@@ -12,7 +12,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('QAleph Global — Validação End-to-End do Sistema Completo', () => {
   const REDE = 'demo';
-  const BASE_REDE = `/redes/${REDE}`;
+  const BASE_REDE = `/${REDE}`;
 
   const sessaoMock = {
     uid: 'user-e2e-gestor-capes',
@@ -25,9 +25,9 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
   };
 
   test.beforeEach(async ({ page, context }) => {
-    // Injeta credencial e token JWT simulados no localStorage
+    // Injeta marcador de sessão e usuário simulados (cookie HttpOnly mockado via /api/auth/me)
     await context.addInitScript((mock) => {
-      window.localStorage.setItem('cgt_token', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e2e_token_valido');
+      window.localStorage.setItem('cgt_sessao_ativa', '1');
       window.localStorage.setItem('cgt_usuario', JSON.stringify(mock));
     }, sessaoMock);
 
@@ -74,8 +74,8 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     await page.goto(`${BASE_REDE}/painel/`);
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.locator('aside.cg-nav, .cg-topbar')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('main#conteudo, #pn-metricas, .pn-main, body')).toBeVisible();
+    await expect(page.locator('aside.cg-nav, .cg-topbar').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('main#conteudo, #pn-metricas, .pn-main, body').first()).toBeVisible();
 
     const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
     expect(errosCriticos).toEqual([]);
@@ -88,8 +88,8 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     await page.goto(`${BASE_REDE}/orcamento/`);
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.locator('main#conteudo, #orc-app, body')).toBeVisible();
-    await expect(page.locator('.cg-topbar-title, h1, #orc-titulo')).toBeVisible();
+    await expect(page.locator('main#conteudo, #orc-app, body').first()).toBeVisible();
+    await expect(page.locator('.cg-topbar-title, h1, #orc-titulo').first()).toBeVisible();
 
     const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
     expect(errosCriticos).toEqual([]);
@@ -102,7 +102,7 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     await page.goto(`${BASE_REDE}/capes-pedidos/`);
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.locator('main#conteudo, .ped-main, body')).toBeVisible();
+    await expect(page.locator('main#conteudo, .ped-main, body').first()).toBeVisible();
 
     const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
     expect(errosCriticos).toEqual([]);
@@ -115,7 +115,7 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     await page.goto(`${BASE_REDE}/beneficiarios/`);
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.locator('main#conteudo, .ben-main, body')).toBeVisible();
+    await expect(page.locator('main#conteudo, .ben-main, body').first()).toBeVisible();
 
     const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
     expect(errosCriticos).toEqual([]);
@@ -128,7 +128,7 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     await page.goto(`${BASE_REDE}/relatorios/`);
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.locator('main#conteudo, #rel-app, body')).toBeVisible();
+    await expect(page.locator('main#conteudo, #rel-app, body').first()).toBeVisible();
 
     const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
     expect(errosCriticos).toEqual([]);
@@ -141,7 +141,7 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     await page.goto(`${BASE_REDE}/diagnostico/`);
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.locator('main#conteudo, #diag-app, body')).toBeVisible();
+    await expect(page.locator('main#conteudo, #diag-app, body').first()).toBeVisible();
 
     const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
     expect(errosCriticos).toEqual([]);
@@ -154,7 +154,7 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     await page.goto(`${BASE_REDE}/instrumentos/`);
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.locator('main#conteudo, .in-main, body')).toBeVisible();
+    await expect(page.locator('main#conteudo, .in-main, body').first()).toBeVisible();
 
     const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
     expect(errosCriticos).toEqual([]);
@@ -181,8 +181,8 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
       await page.waitForLoadState('domcontentloaded');
 
       // Verifica elementos estruturais de dimensões
-      await expect(page.locator('main#conteudo, .tl-main, body')).toBeVisible({ timeout: 10000 });
-      await expect(page.locator('#dm-indicadores, #dm-diagnostico, #dm-blocos')).toBeAttached();
+      await expect(page.locator('main#conteudo, .tl-main, body').first()).toBeVisible({ timeout: 10000 });
+      await expect(page.locator('#dm-indicadores, #dm-diagnostico, #dm-blocos').first()).toBeAttached();
 
       // Confirma que não houve erros de sintaxe (como o inesperado token '}') ou funções indefinidas
       const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
@@ -199,7 +199,7 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     await page.goto(`${BASE_REDE}/comite-gestor/`);
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.locator('main#conteudo, #cg-app, body')).toBeVisible();
+    await expect(page.locator('main#conteudo, #cg-app, body').first()).toBeVisible();
 
     const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
     expect(errosCriticos).toEqual([]);
@@ -212,7 +212,7 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     await page.goto(`${BASE_REDE}/comunicacao/`);
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.locator('main#conteudo, #com-app, body')).toBeVisible();
+    await expect(page.locator('main#conteudo, #com-app, body').first()).toBeVisible();
 
     const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
     expect(errosCriticos).toEqual([]);
@@ -225,7 +225,7 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     await page.goto(`${BASE_REDE}/configuracoes/`);
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.locator('main#conteudo, #cfg-app, body')).toBeVisible();
+    await expect(page.locator('main#conteudo, #cfg-app, body').first()).toBeVisible();
 
     const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
     expect(errosCriticos).toEqual([]);
@@ -249,6 +249,72 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
       expect(resposta?.status()).toBe(200);
 
       await expect(page.locator('body')).toBeVisible();
+
+      const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
+      expect(errosCriticos).toEqual([]);
+    });
+  }
+
+  // ── 5. Controle de Acesso por Perfil e /plataforma ─────────────────────────
+
+  test('5.1 Plataforma exibe card de login com Google OAuth e fallback administrativo', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.removeItem('cgt_sessao_ativa');
+      window.localStorage.removeItem('cgt_token');
+      window.localStorage.removeItem('cgt_usuario');
+    });
+    await page.route('**/api/auth/config', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ google_client_id: '', admin_login_habilitado: true }),
+      });
+    });
+
+    await page.goto('/plataforma');
+    await page.waitForLoadState('domcontentloaded');
+    await expect(page.locator('#pl-login-card')).toBeVisible();
+    await expect(page.locator('#pl-google-aviso')).toBeVisible();
+    await expect(page.locator('#pl-login-form')).toBeVisible();
+  });
+
+  const perfisFocados = [
+    { papel: 'representante_programa', rota: `${BASE_REDE}/dimensoes/curriculo/` },
+    { papel: 'responsavel_plano_acao', rota: `${BASE_REDE}/plano-acao/` },
+    { papel: 'beneficiario', rota: `${BASE_REDE}/meus-dados/` },
+  ];
+
+  for (const p of perfisFocados) {
+    test(`5.2 Perfil [${p.papel}] carrega sua tela sem erro e respeita menu filtrado`, async ({ page, context }) => {
+      const errosConsole: string[] = [];
+      page.on('pageerror', (err) => errosConsole.push(err.message));
+
+      const sessaoPerfil = {
+        uid: `e2e-${p.papel}@ufg.br`,
+        nome: `Usuário ${p.papel}`,
+        email: `e2e-${p.papel}@ufg.br`,
+        papel: p.papel,
+        rede: REDE,
+        ies_origem: 'UFG',
+        ativo: true,
+      };
+      await context.addInitScript((mock) => {
+        window.localStorage.setItem('cgt_sessao_ativa', '1');
+        window.localStorage.setItem('cgt_usuario', JSON.stringify(mock));
+      }, sessaoPerfil);
+      await page.route('**/api/auth/me**', async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, usuario: sessaoPerfil, sessao: sessaoPerfil }),
+        });
+      });
+
+      await page.goto(p.rota);
+      await page.waitForLoadState('domcontentloaded');
+      await expect(page.locator('main#conteudo, body').first()).toBeVisible();
+      // Nenhum dos papéis operacionais/beneficiário deve enxergar Estrutura da Rede
+      await expect(page.locator('.cg-nav-link[data-nav-key="estrutura"]')).toHaveCount(0);
 
       const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
       expect(errosCriticos).toEqual([]);

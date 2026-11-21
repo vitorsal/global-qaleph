@@ -49,10 +49,12 @@
         }
         const sair = document.getElementById('pl-sair');
         if (sair) {
-            sair.addEventListener('click', () => {
+            sair.addEventListener('click', async () => {
                 localStorage.removeItem('cgt_token');
+                localStorage.removeItem('cgt_sessao_ativa');
                 localStorage.removeItem('cgt_usuario');
                 localStorage.removeItem('cgt_sessao');
+                await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
                 exibirLogin();
             });
         }
@@ -99,16 +101,17 @@
 
     function expulsar() {
         localStorage.removeItem('cgt_token');
+        localStorage.removeItem('cgt_sessao_ativa');
         localStorage.removeItem('cgt_usuario');
         localStorage.removeItem('cgt_sessao');
+        fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
         exibirLogin();
     }
 
     async function carregarRedes() {
-        const token = localStorage.getItem('cgt_token');
         try {
             const res = await fetch('/api/redes/', {
-                headers: { 'Authorization': `Bearer ${token}` }
+                credentials: 'same-origin'
             });
             if (!res.ok) throw new Error('Falha na resposta da API: ' + res.status);
             const dados = await res.json();
@@ -320,8 +323,10 @@
         comite_administrativo: 'Comitê Administrativo',
         comite_gestor: 'Comitê Gestor',
         coord_tema: 'Coordenação de Tema',
-        coord_projeto: 'Coordenação de Projeto',
-        plataforma: 'Plataforma',
+        representante_programa: 'Representante de Programa',
+        responsavel_plano_acao: 'Responsável pelo Plano de Ação',
+        beneficiario: 'Beneficiário',
+        plataforma: 'Administrador do Sistema',
     };
 
     const TIPO_CHAMADO = {
@@ -332,10 +337,9 @@
     };
 
     async function carregarChamados() {
-        const token = localStorage.getItem('cgt_token');
         try {
             const res = await fetch('/api/__global__/chamados', {
-                headers: { 'Authorization': `Bearer ${token}` }
+                credentials: 'same-origin'
             });
             if (res.ok) {
                 const dados = await res.json();
@@ -553,7 +557,6 @@
                 : '';
             bt.disabled = true;
             try {
-                const token = localStorage.getItem('cgt_token');
                 const mudanca = { situacao: para };
                 if (para === 'resolvido') {
 
@@ -563,9 +566,9 @@
                 }
                 const res = await fetch('/api/__global__/chamados/' + encodeURIComponent(id), {
                     method: 'PUT',
+                    credentials: 'same-origin',
                     headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
+                        'Content-Type': 'application/json'
                     },
                     body: JSON.stringify(mudanca)
                 });
@@ -794,15 +797,15 @@
     }
 
     async function verificarSessao() {
-        const token = localStorage.getItem('cgt_token');
-        if (!token) return null;
         try {
             const res = await fetch('/api/auth/me?rede=demo', {
-                headers: { 'Authorization': `Bearer ${token}` }
+                credentials: 'same-origin'
             });
             if (!res.ok) return null;
             const data = await res.json();
             if (data.ok && data.usuario && data.usuario.plataforma === true) {
+                localStorage.removeItem('cgt_token');
+                localStorage.setItem('cgt_sessao_ativa', '1');
                 return data.usuario;
             }
             return null;
@@ -856,6 +859,7 @@
             try {
                 const res = await fetch('/api/auth/login-admin', {
                     method: 'POST',
+                    credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ usuario, senha, rede: 'demo' })
                 });
@@ -865,7 +869,8 @@
                     throw new Error(data.detail || data.erro || 'Credenciais inválidas.');
                 }
 
-                localStorage.setItem('cgt_token', data.token);
+                localStorage.removeItem('cgt_token');
+                localStorage.setItem('cgt_sessao_ativa', '1');
                 localStorage.setItem('cgt_usuario', JSON.stringify(data.usuario));
                 if (data.sessao) {
                     localStorage.setItem('cgt_sessao', JSON.stringify(data.sessao));
@@ -900,6 +905,116 @@
         }
     }
 
+    let _gisCarregado = null;
+    function carregarGSIPlataforma() {
+        if (window.google && window.google.accounts && window.google.accounts.id) {
+            return Promise.resolve();
+        }
+        if (_gisCarregado) return _gisCarregado;
+        _gisCarregado = new Promise((resolve, reject) => {
+            const sc = document.createElement('script');
+            sc.src = 'https://accounts.google.com/gsi/client';
+            sc.async = true;
+            sc.defer = true;
+            sc.onload = () => resolve();
+            sc.onerror = () => reject(new Error('Falha ao carregar Google Identity Services.'));
+            document.head.appendChild(sc);
+        });
+        return _gisCarregado;
+    }
+
+    async function tratarRespostaGooglePlataforma(response) {
+        const erroGoogle = document.getElementById('pl-google-erro');
+        if (erroGoogle) erroGoogle.style.display = 'none';
+        if (!response || !response.credential) {
+            if (erroGoogle) {
+                erroGoogle.textContent = 'Credencial do Google não recebida.';
+                erroGoogle.style.display = 'block';
+            }
+            return;
+        }
+        try {
+            const res = await fetch('/api/auth/google', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ credential: response.credential, rede: 'demo' }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) {
+                throw new Error(data.detail || 'Falha ao autenticar pelo Google.');
+            }
+            if (!data.usuario || data.usuario.plataforma !== true) {
+                await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+                throw new Error(
+                    'A conta ' + ((data.usuario && data.usuario.email) || '')
+                    + ' não possui perfil de Administrador do Sistema (plataforma).'
+                );
+            }
+            localStorage.removeItem('cgt_token');
+            localStorage.setItem('cgt_sessao_ativa', '1');
+            localStorage.setItem('cgt_usuario', JSON.stringify(data.usuario));
+            if (data.sessao) localStorage.setItem('cgt_sessao', JSON.stringify(data.sessao));
+            estado.sessao = data.sessao || data.usuario;
+            exibirPainel(data.usuario);
+            await carregarDadosEIniciar();
+        } catch (err) {
+            if (erroGoogle) {
+                erroGoogle.textContent = err.message || 'Erro no login com Google.';
+                erroGoogle.style.display = 'block';
+            }
+        }
+    }
+
+    async function iniciarLoginGooglePlataforma() {
+        const wrapper = document.getElementById('pl-google-wrapper');
+        const aviso = document.getElementById('pl-google-aviso');
+        const details = document.getElementById('pl-admin-alt-details');
+        const summary = document.getElementById('pl-admin-alt-summary');
+        if (!wrapper) return;
+        try {
+            const res = await fetch('/api/auth/config', { credentials: 'same-origin' });
+            const cfg = res.ok ? await res.json() : {};
+            const clientId = (cfg && cfg.google_client_id) || '';
+            const adminHabilitado = !cfg || cfg.admin_login_habilitado !== false;
+            if (details) details.style.display = adminHabilitado ? '' : 'none';
+            if (!clientId) {
+                wrapper.innerHTML = '';
+                wrapper.style.display = 'none';
+                if (aviso) aviso.style.display = 'block';
+                if (details && adminHabilitado) details.open = true;
+                if (summary) summary.style.display = 'none';
+                return;
+            }
+            await carregarGSIPlataforma();
+            wrapper.style.display = 'flex';
+            wrapper.innerHTML = '';
+            window.google.accounts.id.initialize({
+                client_id: clientId,
+                callback: tratarRespostaGooglePlataforma,
+                auto_select: false,
+                cancel_on_tap_outside: true,
+            });
+            window.google.accounts.id.renderButton(wrapper, {
+                type: 'standard',
+                theme: 'filled_blue',
+                size: 'large',
+                text: 'signin_with',
+                shape: 'rectangular',
+                logo_alignment: 'left',
+                width: 300,
+                locale: 'pt-BR',
+            });
+            if (aviso) aviso.style.display = 'none';
+            if (details) details.open = false;
+            if (summary) summary.style.display = 'block';
+        } catch (e) {
+            console.warn('[plataforma] GIS indisponível:', e);
+            if (aviso) aviso.style.display = 'block';
+            if (details) details.open = true;
+        }
+    }
+
     async function iniciar() {
         ligarTopbar();
         ligarFormLogin();
@@ -911,6 +1026,7 @@
             await carregarDadosEIniciar();
         } else {
             exibirLogin();
+            iniciarLoginGooglePlataforma();
         }
     }
 

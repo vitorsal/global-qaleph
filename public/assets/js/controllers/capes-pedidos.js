@@ -10,7 +10,7 @@
 
     let PODE_ACOMPANHAR = false;
 
-    const PAPEIS_QUE_APROVAM = ['comite_administrativo'];
+    const PAPEIS_QUE_APROVAM = ['comite_administrativo', 'comite_gestor'];
 
     const PAPEIS_QUE_ACOMPANHAM = ['comite_administrativo', 'comite_gestor'];
 
@@ -1683,22 +1683,23 @@
 
         el.innerHTML = '<i class="fi fi-rr-info" aria-hidden="true"></i> <span>Você acompanha aqui os pedidos '
             + 'da rede inteira, e abre os do envelope institucional. '
-            + 'Aprovar e devolver é do Comitê Administrativo.</span>';
+            + 'Aprovar e devolver é do Comitê Administrativo ou Comitê Gestor.</span>';
         main.insertBefore(el, main.firstChild);
     }
 
     function podeFazerPedido() {
         const s = estado.sessao;
         return !!s && !s.plataforma
-            && (s.papel === 'coord_projeto' || s.papel === 'coord_tema'
-
-                || s.papel === 'comite_gestor');
+            && (s.papel === 'representante_programa' || s.papel === 'coord_tema'
+                || s.papel === 'comite_gestor' || s.papel === 'comite_administrativo'
+                || s.papel === 'beneficiario');
     }
 
     function listaEhMeuEscopo() {
         const s = estado.sessao;
         return !!s && !s.plataforma
-            && (s.papel === 'coord_projeto' || s.papel === 'coord_tema');
+            && (s.papel === 'representante_programa' || s.papel === 'coord_tema'
+                || s.papel === 'beneficiario');
     }
 
     function cabecalhoDoCoordenador() {

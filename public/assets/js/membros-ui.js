@@ -40,14 +40,32 @@
       exigeTema: true,
     },
     {
-      id: 'representante_ppg',
-      curto: 'Representante de PPG', // rótulo em frase do formulário
-      label: 'Representante de PPG',
-      badge: 'Representante de PPG',
+      id: 'representante_programa',
+      curto: 'Representante de Programa', // rótulo em frase do formulário
+      label: 'Representante de Programa',
+      badge: 'Representante de Programa',
       badgeClass: 'mb-funcao-badge--ppg',
-      papel: 'representante_ppg',
+      papel: 'representante_programa',
       doc: false,
-      exigePpg: true,
+      exibePpg: true,
+    },
+    {
+      id: 'responsavel_plano_acao',
+      curto: 'Responsável pelo Plano de Ação',
+      label: 'Responsável pelo Plano de Ação',
+      badge: 'Resp. Plano de Ação',
+      badgeClass: 'mb-funcao-badge--tema',
+      papel: 'responsavel_plano_acao',
+      doc: false,
+    },
+    {
+      id: 'beneficiario',
+      curto: 'Beneficiário',
+      label: 'Beneficiário(a)',
+      badge: 'Beneficiário',
+      badgeClass: 'mb-funcao-badge--cg',
+      papel: 'beneficiario',
+      doc: false,
     },
   ];
 
@@ -81,7 +99,9 @@
     if (m.funcao_rede && funcaoDe(m.funcao_rede)) return m.funcao_rede;
     if (m.papel === 'comite_administrativo') return 'comite_administrativo';
     if (m.papel === 'coord_tema') return 'coord_tema';
-    if (m.papel === 'representante_ppg') return 'representante_ppg';
+    if (m.papel === 'representante_programa' || m.papel === 'representante_ppg') return 'representante_programa';
+    if (m.papel === 'responsavel_plano_acao') return 'responsavel_plano_acao';
+    if (m.papel === 'beneficiario') return 'beneficiario';
     if (m.papel === 'comite_gestor') {
       const cargoTxt = String(achatar(m.cargo) || '').toLowerCase();
       if (/ri|relações internacionais|relacoes internacionais|internacional/.test(cargoTxt)) {
@@ -100,7 +120,6 @@
     const f = funcaoDe(fId);
     if (f) return { texto: f.badge, cls: f.badgeClass };
     if (fId === 'comite_gestor') return { texto: 'Comitê Gestor', cls: 'mb-funcao-badge--cg' };
-    if (fId === 'coord_projeto') return { texto: 'Coord. de Projeto', cls: 'mb-funcao-badge--tema' };
     return { texto: window.CGT.papelLabel(fId) || fId || 'Membro', cls: 'mb-funcao-badge--cg' };
   }
 
@@ -578,11 +597,11 @@
       });
 
       const comTema = !!(f && f.exigeTema);
-      const comPpg = !!(f && f.exigePpg);
+      const comPpg = !!(f && (f.exigePpg || f.exibePpg));
       if (escTema) escTema.hidden = !comTema;
       if (form.elements.tema_id) form.elements.tema_id.required = comTema;
       if (escPpg) escPpg.hidden = !comPpg;
-      if (form.elements.ppg) form.elements.ppg.required = comPpg;
+      if (form.elements.ppg) form.elements.ppg.required = !!(f && f.exigePpg);
       if (docField) docField.hidden = !(modoEdicao && f && f.doc);
       const avisoDoc = host.querySelector('#mb-aviso-doc');
       if (avisoDoc) avisoDoc.hidden = !(!modoEdicao && f && f.doc);
@@ -858,8 +877,8 @@
           }
           dados.tema_id = form.elements.tema_id.value;
         }
-        if (f.exigePpg && form.elements.ppg) {
-          if (!form.elements.ppg.value) {
+        if (form.elements.ppg && (f.exigePpg || f.exibePpg)) {
+          if (f.exigePpg && !form.elements.ppg.value) {
             status.textContent = 'Selecione o PPG.';
             status.className = 'mb-status mb-erro';
             return;

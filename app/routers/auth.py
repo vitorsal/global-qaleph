@@ -6,17 +6,18 @@ auth.py — Router de autenticação Google OAuth nativa, emissão de JWT e reso
 import time
 from collections import defaultdict
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import gerar_hash_cpf, obter_usuario_logado
+from app.core.security import COOKIE_SESSAO, gerar_hash_cpf, obter_usuario_logado
 from app.schemas.auth import (
     AuthConfigResponse,
     AuthLoginResponse,
     AuthMeResponse,
+    DevSimularPapelPayload,
     GoogleAuthPayload,
     LoginAdminPayload,
     MinhasRedesResponse,
@@ -32,13 +33,29 @@ _RATE_WINDOW = 60
 _buckets: dict[str, list[float]] = defaultdict(list)
 
 
-def _check_rate(uid: str) -> None:
+def _check_rate(uid: str, limite: int = _RATE_LIMIT) -> None:
     agora = time.monotonic()
     janela = _buckets[uid]
     _buckets[uid] = [t for t in janela if agora - t < _RATE_WINDOW]
-    if len(_buckets[uid]) >= _RATE_LIMIT:
-        raise HTTPException(status_code=429, detail="Limite de requisições excedido (20/min).")
+    if len(_buckets[uid]) >= limite:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Limite de requisições excedido ({limite}/min). Tente novamente em instantes.",
+        )
     _buckets[uid].append(agora)
+
+
+def _definir_cookie_sessao(response: Response, token: str) -> None:
+    """Grava o JWT em cookie HttpOnly para evitar exposição no localStorage."""
+    response.set_cookie(
+        key=COOKIE_SESSAO,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=settings.eh_producao,
+        path="/",
+        max_age=settings.JWT_EXPIRATION_HOURS * 3600,
+    )
 
 
 @router.get(
@@ -46,7 +63,10 @@ def _check_rate(uid: str) -> None:
 )
 def auth_config() -> AuthConfigResponse:
     """Retorna as credenciais públicas para inicialização do Google Identity Services no frontend."""
-    return AuthConfigResponse(google_client_id=settings.GOOGLE_CLIENT_ID)
+    return AuthConfigResponse(
+        google_client_id=settings.GOOGLE_CLIENT_ID,
+        admin_login_habilitado=not settings.eh_producao,
+    )
 
 
 @router.post(
@@ -54,6 +74,7 @@ def auth_config() -> AuthConfigResponse:
 )
 def login_google(
     payload: GoogleAuthPayload,
+    response: Response,
     db: Session = Depends(get_db),
 ) -> AuthLoginResponse:
     """
@@ -61,6 +82,7 @@ def login_google(
     registra/atualiza o usuário no banco de dados e emite um JWT de sessão.
     """
     resultado = auth_service.autenticar_google(payload=payload, db=db)
+    _definir_cookie_sessao(response, resultado["token"])
     return AuthLoginResponse(**resultado)
 
 
@@ -71,14 +93,48 @@ def login_google(
 )
 def login_admin(
     payload: LoginAdminPayload,
+    request: Request,
+    response: Response,
     db: Session = Depends(get_db),
 ) -> AuthLoginResponse:
     """
     Autentica o administrador com usuário e senha definidos nas variáveis de ambiente.
-    Retorna JWT com perfil de plataforma e sessão ativa.
+    Desativado em ENVIRONMENT=production e protegido por rate limit por IP.
     """
+    if settings.eh_producao:
+        raise HTTPException(
+            status_code=403,
+            detail="Login administrativo temporário desativado em produção. Utilize o login com Google OAuth.",
+        )
+    ip = request.client.host if request.client else "desconhecido"
+    _check_rate(f"login-admin:{ip}", limite=10)
     resultado = auth_service.autenticar_admin(payload=payload, db=db)
+    _definir_cookie_sessao(response, resultado["token"])
     return AuthLoginResponse(**resultado)
+
+
+@router.post(
+    "/dev-simular-papel",
+    response_model=AuthLoginResponse,
+    summary="Alterna o perfil simulado em ambiente de desenvolvimento (somente Admin da Plataforma)",
+)
+def dev_simular_papel(
+    payload: DevSimularPapelPayload,
+    response: Response,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> AuthLoginResponse:
+    """Permite testar a visão de cada um dos 6 papéis da rede ou retornar para Administrador do Sistema."""
+    resultado = auth_service.simular_papel_dev(user=user, payload=payload, db=db)
+    _definir_cookie_sessao(response, resultado["token"])
+    return AuthLoginResponse(**resultado)
+
+
+@router.post("/logout", summary="Encerra a sessão removendo o cookie HttpOnly")
+def logout(response: Response) -> dict[str, bool]:
+    """Remove o cookie HttpOnly de sessão no navegador."""
+    response.delete_cookie(key=COOKIE_SESSAO, path="/", samesite="lax")
+    return {"ok": True}
 
 
 @router.get(

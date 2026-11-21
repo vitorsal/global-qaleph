@@ -23,13 +23,10 @@
 
   async function chamar(nome, dados) {
     try {
-      const token = localStorage.getItem('cgt_token') || '';
       const res = await fetch(`/api/functions/${nome}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': token ? `Bearer ${token}` : '',
-        },
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(dados || {})
       });
 
@@ -56,7 +53,7 @@
   window.CGT_CALL = {
     criarRede: p => chamar('criarRede', p),
     minhasRedes: () => fetch('/api/auth/minhas-redes', {
-      headers: { 'Authorization': `Bearer ${localStorage.getItem('cgt_token') || ''}` }
+      credentials: 'same-origin',
     }).then(r => r.json()).then(d => ({
       ok: true,
       dados: {

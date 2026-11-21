@@ -50,6 +50,7 @@ from app.tasks.scheduler import iniciar_scheduler, parar_scheduler
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Ciclo de vida da aplicação: startup e shutdown."""
+    settings.validar_seguranca_producao()
     print(
         f"[{datetime.now(UTC).isoformat()}] [FastAPI] Inicializando {settings.PROJECT_NAME} v{settings.VERSION}"
     )
@@ -122,13 +123,14 @@ app = FastAPI(
     version=settings.VERSION,
     description="API reestruturada do Qaleph Global — FastAPI, SQLAlchemy 2.0 e PostgreSQL.",
     lifespan=lifespan,
-    docs_url="/docs",
-    redoc_url="/redoc",
+    docs_url="/docs" if settings.DEBUG else None,
+    redoc_url="/redoc" if settings.DEBUG else None,
+    openapi_url="/openapi.json" if settings.DEBUG else None,
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

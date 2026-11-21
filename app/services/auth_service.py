@@ -11,10 +11,13 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core import security
+from app.core.config import settings
 from app.models import Usuario
 from app.schemas.auth import (
+    DevSimularPapelPayload,
     GoogleAuthPayload,
 )
+from app.schemas.membros import PAPEIS_VALIDOS
 
 
 def autenticar_google(payload: GoogleAuthPayload, db: Session) -> dict[str, Any]:
@@ -28,6 +31,7 @@ def autenticar_google(payload: GoogleAuthPayload, db: Session) -> dict[str, Any]
     google_id = id_info.get("sub")
     nome = id_info.get("name") or email
     foto = id_info.get("picture")
+    eh_admin_config = email in settings.admin_emails_set
 
     # Localiza ou cadastra o usuário no banco via SQLAlchemy
     usuario = db.query(Usuario).filter(Usuario.email == email).first()
@@ -40,7 +44,7 @@ def autenticar_google(payload: GoogleAuthPayload, db: Session) -> dict[str, Any]
             email=email,
             nome=nome,
             foto=foto,
-            plataforma=False,
+            plataforma=eh_admin_config,
             criado_em=agora,
             atualizado_em=agora,
         )
@@ -52,18 +56,23 @@ def autenticar_google(payload: GoogleAuthPayload, db: Session) -> dict[str, Any]
             usuario.nome = nome
         if foto:
             usuario.foto = foto
+        if eh_admin_config and not usuario.plataforma:
+            usuario.plataforma = True
         usuario.atualizado_em = agora
 
     db.commit()
     db.refresh(usuario)
 
+    is_plat = bool(usuario.plataforma)
     usuario_dict = {
         "id": str(usuario.id),
         "email": usuario.email,
         "nome": usuario.nome,
         "foto": usuario.foto,
-        "plataforma": bool(usuario.plataforma),
+        "plataforma": is_plat,
     }
+    if is_plat:
+        usuario_dict["plataforma_real"] = True
 
     # Emite JWT assinado
     token_jwt = security.criar_jwt(usuario_dict)
@@ -72,15 +81,16 @@ def autenticar_google(payload: GoogleAuthPayload, db: Session) -> dict[str, Any]
     sessao = resolver_sessao_membro(
         email=usuario.email,
         rede=payload.rede,
-        is_plataforma=bool(usuario.plataforma),
+        is_plataforma=is_plat,
         db=db,
+        user_claims=usuario_dict,
     )
     sessao["foto"] = usuario.foto
 
     return {
         "ok": True,
         "token": token_jwt,
-        "usuario": usuario_dict,
+        "usuario": {k: v for k, v in usuario_dict.items() if k != "plataforma_real"},
         "sessao": sessao,
     }
 
@@ -142,6 +152,7 @@ def autenticar_admin(payload: Any, db: Session) -> dict[str, Any]:
         "nome": usuario.nome or "Administrador Qaleph",
         "foto": usuario.foto,
         "plataforma": True,
+        "plataforma_real": True,
     }
 
     # Emite JWT assinado com privilégio de plataforma
@@ -156,13 +167,113 @@ def autenticar_admin(payload: Any, db: Session) -> dict[str, Any]:
         rede=rede_alvo,
         is_plataforma=True,
         db=db,
+        user_claims=usuario_dict,
     )
     sessao["foto"] = usuario.foto
 
     return {
         "ok": True,
         "token": token_jwt,
-        "usuario": usuario_dict,
+        "usuario": {k: v for k, v in usuario_dict.items() if k != "plataforma_real"},
+        "sessao": sessao,
+    }
+
+
+def simular_papel_dev(
+    user: dict[str, Any],
+    payload: DevSimularPapelPayload,
+    db: Session,
+) -> dict[str, Any]:
+    """Permite ao Administrador do Sistema testar qualquer um dos 6 papéis da rede em dev."""
+    from fastapi import HTTPException
+
+    if not settings.simulacao_dev_ativa:
+        raise HTTPException(
+            status_code=403,
+            detail="Simulação de perfil está disponível apenas em ambiente de desenvolvimento.",
+        )
+
+    if not security.usuario_pode_simular_dev(user):
+        raise HTTPException(
+            status_code=403,
+            detail="Apenas o Administrador do Sistema pode alternar perfis de teste.",
+        )
+
+    papel_alvo = (payload.papel or "").strip()
+    if papel_alvo != "plataforma" and papel_alvo not in PAPEIS_VALIDOS:
+        raise HTTPException(status_code=400, detail=f"Papel '{papel_alvo}' inválido.")
+
+    rede_alvo = (payload.rede or settings.CGT_REDE or "demo").strip().lower()
+    ies_sim = (payload.ies_origem or "").strip().upper() or None
+    tema_sim = (payload.tema_id or "").strip() or None
+
+    if papel_alvo in ("representante_programa", "comite_administrativo") and not ies_sim:
+        try:
+            row_ies = db.execute(
+                text(
+                    "SELECT sigla FROM diagnostico_ies WHERE rede_id = :r "
+                    "ORDER BY CASE WHEN LOWER(papel) = 'coordenadora' THEN 0 ELSE 1 END, sigla LIMIT 1"
+                ),
+                {"r": rede_alvo},
+            ).fetchone()
+            if row_ies and row_ies[0]:
+                ies_sim = str(row_ies[0]).strip().upper()
+        except Exception:
+            pass
+
+    if papel_alvo == "coord_tema" and not tema_sim:
+        try:
+            row_tema = db.execute(
+                text(
+                    "SELECT nome FROM temas WHERE rede_id = :r ORDER BY numero NULLS LAST, nome LIMIT 1"
+                ),
+                {"r": rede_alvo},
+            ).fetchone()
+            if row_tema and row_tema[0]:
+                tema_sim = str(row_tema[0]).strip()
+        except Exception:
+            pass
+
+    email = (user.get("email") or settings.ADMIN_USER).strip().lower()
+    nome = user.get("nome") or "Administrador Qaleph"
+    uid = str(user.get("sub") or email)
+
+    eh_plat_ativo = papel_alvo == "plataforma"
+    claims: dict[str, Any] = {
+        "id": uid,
+        "email": email,
+        "nome": nome,
+        "foto": user.get("foto"),
+        "plataforma": eh_plat_ativo,
+        "plataforma_real": True,
+    }
+    if not eh_plat_ativo:
+        claims["dev_papel_simulado"] = papel_alvo
+        if ies_sim:
+            claims["dev_ies_simulada"] = ies_sim
+        if tema_sim:
+            claims["dev_tema_simulado"] = tema_sim
+
+    token_jwt = security.criar_jwt(claims)
+    sessao = resolver_sessao_membro(
+        email=email,
+        rede=rede_alvo,
+        is_plataforma=eh_plat_ativo,
+        db=db,
+        user_claims=claims,
+    )
+    sessao["foto"] = user.get("foto")
+
+    return {
+        "ok": True,
+        "token": token_jwt,
+        "usuario": {
+            "id": uid,
+            "email": email,
+            "nome": nome,
+            "foto": user.get("foto"),
+            "plataforma": eh_plat_ativo,
+        },
         "sessao": sessao,
     }
 
@@ -172,27 +283,40 @@ def resolver_sessao_membro(
     rede: str | None,
     is_plataforma: bool,
     db: Session,
+    user_claims: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
     Verifica no banco os vínculos de membros e configurações da rede
     para determinar permissões (papel, coordenação, vigência).
     """
+    claims = user_claims or {}
+    sim_disponivel = settings.simulacao_dev_ativa and bool(
+        is_plataforma or claims.get("plataforma") or claims.get("plataforma_real")
+    )
+    sim_ativa = security.simulacao_dev_ativa(claims)
+    papel_sim = claims.get("dev_papel_simulado") if sim_ativa else None
+
     if not rede:
+        papel_atual = papel_sim or ("plataforma" if is_plataforma else None)
         return {
             "uid": email,
             "email": email,
-            "nome": email,
+            "nome": claims.get("nome") or email,
             "foto": None,
-            "papel": "plataforma" if is_plataforma else None,
-            "ativo": is_plataforma,
-            "plataforma": is_plataforma,
+            "papel": papel_atual,
+            "funcao_rede": papel_atual,
+            "ativo": is_plataforma or sim_ativa,
+            "plataforma": bool(is_plataforma and not sim_ativa),
             "rede": None,
-            "tema_id": None,
+            "tema_id": claims.get("dev_tema_simulado") if sim_ativa else None,
             "projeto_id": None,
-            "ies_origem": None,
+            "ies_origem": claims.get("dev_ies_simulada") if sim_ativa else None,
             "ies_coordenadora": None,
             "contrato_fim": None,
             "coordenadora": False,
+            "simulacao_disponivel": sim_disponivel,
+            "simulacao_ativa": sim_ativa,
+            "papel_real": "plataforma" if sim_disponivel else papel_atual,
         }
 
     membro_dados: dict[str, Any] = {}
@@ -201,11 +325,12 @@ def resolver_sessao_membro(
 
     try:
         # 1. Busca vínculo na coleção 'membros' da rede
-        from app.services import membros_repo
+        if not sim_ativa:
+            from app.services import membros_repo
 
-        membro_dados = membros_repo.obter_dict(db, rede, email) or {}
-        if membro_dados:
-            doc_id = membro_dados["email"]
+            membro_dados = membros_repo.obter_dict(db, rede, email) or {}
+            if membro_dados:
+                doc_id = membro_dados["email"]
 
         # 2. Busca configuração da rede para dados de coordenação e vigência
         rede_row = db.execute(
@@ -218,21 +343,36 @@ def resolver_sessao_membro(
         # Fallback de tolerância para banco ainda não populado
         pass
 
-    ies_origem = membro_dados.get("ies_origem")
     ies_coordenadora = rede_config.get("ies_coordenadora")
 
-    papel = membro_dados.get("papel") if membro_dados else ("plataforma" if is_plataforma else None)
-    ativo = membro_dados.get("ativo", True) if membro_dados else is_plataforma
-    nome = membro_dados.get("nome") or email
+    if sim_ativa:
+        ies_origem = claims.get("dev_ies_simulada") or ies_coordenadora
+        tema_id = claims.get("dev_tema_simulado")
+        papel = papel_sim
+        funcao_rede = papel_sim
+        ativo = True
+        nome = claims.get("nome") or email
+        plataforma_efetiva = False
+    else:
+        ies_origem = membro_dados.get("ies_origem")
+        tema_id = membro_dados.get("tema_id")
+        papel = (
+            membro_dados.get("papel") if membro_dados else ("plataforma" if is_plataforma else None)
+        )
+        funcao_rede = membro_dados.get("funcao_rede") if membro_dados else papel
+        ativo = membro_dados.get("ativo", True) if membro_dados else is_plataforma
+        nome = membro_dados.get("nome") or claims.get("nome") or email
+        plataforma_efetiva = is_plataforma
 
     return {
         "uid": doc_id,
         "email": email,
         "nome": nome,
         "foto": None,
-        "plataforma": is_plataforma,
+        "plataforma": plataforma_efetiva,
         "papel": papel,
-        "tema_id": membro_dados.get("tema_id"),
+        "funcao_rede": funcao_rede,
+        "tema_id": tema_id,
         "projeto_id": membro_dados.get("projeto_id"),
         "ies_origem": ies_origem,
         "ies_coordenadora": ies_coordenadora,
@@ -240,6 +380,9 @@ def resolver_sessao_membro(
         "coordenadora": bool(ies_origem and ies_coordenadora and ies_origem == ies_coordenadora),
         "ativo": bool(ativo),
         "rede": rede,
+        "simulacao_disponivel": sim_disponivel,
+        "simulacao_ativa": sim_ativa,
+        "papel_real": "plataforma" if sim_disponivel else papel,
     }
 
 
@@ -248,8 +391,9 @@ def obter_perfil_atual(user: dict[str, Any], rede: str | None, db: Session) -> d
     sessao = resolver_sessao_membro(
         email=user["email"],
         rede=rede,
-        is_plataforma=bool(user.get("plataforma", False)),
+        is_plataforma=security.usuario_eh_plataforma(user),
         db=db,
+        user_claims=user,
     )
     sessao["foto"] = user.get("foto")
     return {

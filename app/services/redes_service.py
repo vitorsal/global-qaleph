@@ -63,7 +63,9 @@ SLUGS_RESERVADOS = {
 
 
 def exigir_plataforma(user: dict):
-    if not user.get("plataforma"):
+    from app.core.security import usuario_eh_plataforma
+
+    if not usuario_eh_plataforma(user):
         raise HTTPException(
             status_code=403,
             detail="Apenas administradores da plataforma podem realizar esta operação.",
@@ -71,17 +73,17 @@ def exigir_plataforma(user: dict):
 
 
 def exigir_pode_gerir_rede(db: Session, user: dict, rede: str):
-    """Exige que o usuário seja admin da plataforma ou Comitê Administrativo da rede."""
-    if user.get("plataforma"):
-        return
-    email = user.get("email")
-    from app.services import membros_repo
+    """Exige que o usuário seja Admin do Sistema, Comitê Administrativo ou Comitê Gestor da rede."""
+    from app.core.security import resolver_contexto_acesso, usuario_eh_plataforma
 
-    if membros_repo.papel_ativo(db, rede, email or "") == "comite_administrativo":
+    if usuario_eh_plataforma(user):
+        return
+    ctx = resolver_contexto_acesso(db, user, rede)
+    if ctx.get("papel") in ("comite_administrativo", "comite_gestor"):
         return
     raise HTTPException(
         status_code=403,
-        detail=f"Apenas o Comitê Administrativo da rede '{rede}' pode realizar esta operação.",
+        detail=f"Apenas o Comitê Administrativo ou Comitê Gestor da rede '{rede}' pode realizar esta operação.",
     )
 
 

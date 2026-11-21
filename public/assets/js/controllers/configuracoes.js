@@ -4,7 +4,7 @@
 
     const { carregar, esc, carregando } = window.CGT;
 
-    const PAPEIS_ADMIN = ['comite_administrativo', 'plataforma'];
+    const PAPEIS_ADMIN = ['comite_administrativo', 'comite_gestor', 'plataforma'];
 
     const estado = { dados: {}, uid: null, papel: null,
                      liberado: false, sessao: null, rede: null,
@@ -34,7 +34,9 @@
     }
 
     function podeCadastrar() {
-        return estado.papel === 'comite_administrativo' || estado.plataforma === true;
+        return estado.papel === 'comite_administrativo'
+            || estado.papel === 'comite_gestor'
+            || estado.plataforma === true;
     }
 
     async function resolverSessao() {
@@ -456,6 +458,7 @@
     function montaARede() {
         const s = estado.sessao;
         return !!s && (s.plataforma === true
+            || s.papel === 'comite_gestor'
             || (s.papel === 'comite_administrativo' && s.coordenadora === true));
     }
 
@@ -619,7 +622,7 @@
         const s = estado.sessao;
         if (!s) return false;
         if (s.plataforma === true) return true;
-        if (s.papel !== 'comite_administrativo') return false;
+        if (!s || (s.papel !== 'comite_administrativo' && s.papel !== 'comite_gestor')) return false;
         return s.coordenadora === true
             || !(estado.rede && estado.rede.ies_coordenadora);
     }

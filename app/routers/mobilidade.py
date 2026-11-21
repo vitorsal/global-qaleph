@@ -11,7 +11,12 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import exigir_membro_da_rede
+from app.core.security import (
+    exigir_escopo_ies,
+    exigir_membro_da_rede,
+    exigir_papeis,
+    resolver_contexto_acesso,
+)
 from app.schemas.mobilidade import (
     BolsaMobilidadeCreate,
     BolsaMobilidadeResponse,
@@ -35,6 +40,13 @@ from app.services import mobilidade_service
 
 
 router = APIRouter(prefix="/api/mobilidade", tags=["Mobilidade Acadêmica Internacional (IN/OUT)"])
+
+PAPEIS_ESCRITA_MOBILIDADE = (
+    "comite_administrativo",
+    "comite_gestor",
+    "coord_tema",
+    "representante_programa",
+)
 
 
 # ── 1. Diagnóstico de Mobilidade (Linha de Base 2017-2024) ──────────────────────
@@ -247,10 +259,14 @@ def listar_bolsas(
 def criar_bolsa(
     rede_id: str,
     dados: BolsaMobilidadeCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_MOBILIDADE)),
     db: Session = Depends(get_db),
 ) -> BolsaMobilidadeResponse:
     """Cadastra bolsa externa manual com dados nominais mínimos e travas rigorosas de vigência CAPES."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    exigir_escopo_ies(
+        ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies_anfitria", None)
+    )
     nova = mobilidade_service.criar_bolsa(db=db, rede_id=rede_id, dados=dados)
     return BolsaMobilidadeResponse.model_validate(nova)
 
@@ -280,10 +296,18 @@ def atualizar_bolsa(
     rede_id: str,
     bolsa_id: UUID,
     dados: BolsaMobilidadeUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_MOBILIDADE)),
     db: Session = Depends(get_db),
 ) -> BolsaMobilidadeResponse:
     """Atualização de dados da bolsa com validação de duração por modalidade."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = mobilidade_service.obter_bolsa(db=db, rede_id=rede_id, bolsa_id=bolsa_id)
+    exigir_escopo_ies(
+        ctx, getattr(atual, "instituicao_id", None) or getattr(atual, "ies_anfitria", None)
+    )
+    exigir_escopo_ies(
+        ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies_anfitria", None)
+    )
     bolsa = mobilidade_service.atualizar_bolsa(
         db=db,
         rede_id=rede_id,
@@ -300,10 +324,15 @@ def atualizar_bolsa(
 def remover_bolsa(
     rede_id: str,
     bolsa_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_MOBILIDADE)),
     db: Session = Depends(get_db),
 ):
     """Remove a bolsa informada."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = mobilidade_service.obter_bolsa(db=db, rede_id=rede_id, bolsa_id=bolsa_id)
+    exigir_escopo_ies(
+        ctx, getattr(atual, "instituicao_id", None) or getattr(atual, "ies_anfitria", None)
+    )
     mobilidade_service.remover_bolsa(db=db, rede_id=rede_id, bolsa_id=bolsa_id)
     return {"sucesso": True, "mensagem": "Bolsa de mobilidade removida com sucesso."}
 
@@ -366,10 +395,12 @@ def listar_missoes(
 def criar_missao(
     rede_id: str,
     dados: MissaoTrabalhoCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_MOBILIDADE)),
     db: Session = Depends(get_db),
 ) -> MissaoTrabalhoResponse:
     """Cadastra missão internacional com validação de 7 a 20 dias e nível exclusivo."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    exigir_escopo_ies(ctx, getattr(dados, "instituicao_id", None))
     return mobilidade_service.criar_missao(db=db, rede_id=rede_id, dados=dados)
 
 
@@ -398,10 +429,14 @@ def atualizar_missao(
     rede_id: str,
     missao_id: UUID,
     dados: MissaoTrabalhoUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_MOBILIDADE)),
     db: Session = Depends(get_db),
 ) -> MissaoTrabalhoResponse:
     """Atualização de missão com revalidação de duração (7 a 20 dias) e nível exclusivo."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = mobilidade_service.obter_missao(db=db, rede_id=rede_id, missao_id=missao_id)
+    exigir_escopo_ies(ctx, getattr(atual, "instituicao_id", None))
+    exigir_escopo_ies(ctx, getattr(dados, "instituicao_id", None))
     return mobilidade_service.atualizar_missao(
         db=db,
         rede_id=rede_id,
@@ -417,10 +452,13 @@ def atualizar_missao(
 def remover_missao(
     rede_id: str,
     missao_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_MOBILIDADE)),
     db: Session = Depends(get_db),
 ):
     """Remove a missão informada."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    atual = mobilidade_service.obter_missao(db=db, rede_id=rede_id, missao_id=missao_id)
+    exigir_escopo_ies(ctx, getattr(atual, "instituicao_id", None))
     mobilidade_service.remover_missao(db=db, rede_id=rede_id, missao_id=missao_id)
     return {"sucesso": True, "mensagem": "Missão de trabalho removida com sucesso."}
 

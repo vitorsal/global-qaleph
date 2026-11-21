@@ -8,9 +8,11 @@
         comite_gestor_ri: 'Comitê Gestor — Responsável RI',
         comite_administrativo: 'Comitê Administrativo',
         coord_tema: 'Coordenador(a) de Tema',
-        representante_ppg: 'Representante de PPG',
+        representante_programa: 'Representante de Programa',
+        responsavel_plano_acao: 'Responsável pelo Plano de Ação',
+        beneficiario: 'Beneficiário(a)',
         comite_gestor: 'Comitê Gestor',
-        coord_projeto: 'Coordenação de Projeto',
+        plataforma: 'Administrador do Sistema',
     };
 
     const conteudo = () => document.getElementById('md-conteudo');
@@ -26,10 +28,8 @@
     }
 
     function headersAuth() {
-        const token = localStorage.getItem('cgt_token') || '';
         return {
             'Content-Type': 'application/json',
-            'Authorization': token ? ('Bearer ' + token) : '',
         };
     }
 
@@ -49,7 +49,7 @@
 
     function renderFormularioA4(m) {
         integrarTituloNoCabecalho();
-        const ehPpg = (m.funcao_rede === 'representante_ppg' || m.papel === 'representante_ppg');
+        const ehPpg = (m.funcao_rede === 'representante_programa' || m.papel === 'representante_programa');
         const perfilOk = Boolean(m.perfil_completo || (m.nome && m.nome.trim().toLowerCase() !== (m.email || '').trim().toLowerCase()));
 
         pintar(''
@@ -201,17 +201,16 @@
             return;
         }
 
-        const token = localStorage.getItem('cgt_token');
-        if (!token) {
-            pintar('<div class="a4-state-box"><i class="fi fi-rr-lock" aria-hidden="true"></i>'
-                + '<p>Faça login acima com o e-mail institucional convidado para completar seus dados.</p></div>');
-            return;
-        }
-
         try {
             const res = await fetch('/api/membros/' + encodeURIComponent(REDE) + '/meus-dados', {
                 headers: headersAuth(),
+                credentials: 'same-origin',
             });
+            if (res.status === 401) {
+                pintar('<div class="a4-state-box"><i class="fi fi-rr-lock" aria-hidden="true"></i>'
+                    + '<p>Faça login acima com o e-mail institucional convidado para completar seus dados.</p></div>');
+                return;
+            }
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
                 pintar('<div class="a4-state-box"><i class="fi fi-rr-user" aria-hidden="true"></i>'

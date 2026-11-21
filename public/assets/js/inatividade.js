@@ -118,7 +118,9 @@
                 window.CGT_GATE.sair();
             } else {
                 localStorage.removeItem('cgt_token');
+                localStorage.removeItem('cgt_sessao_ativa');
                 localStorage.removeItem('cgt_usuario');
+                await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
             }
         } catch (e) {
             console.warn('[CGT] falha ao encerrar a sessão:', e);
@@ -181,16 +183,17 @@
     function iniciar() {
         ligarEscuta();
 
-        const token = localStorage.getItem('cgt_token');
-        atualizarEstadoSessao(!!token);
+        const ativa = localStorage.getItem('cgt_sessao_ativa') === '1'
+            || Boolean(window.CGT_GATE && window.CGT_GATE.sessao);
+        atualizarEstadoSessao(ativa);
 
         document.addEventListener('cgt-sessao', ev => {
             atualizarEstadoSessao(!!ev.detail);
         });
 
         window.addEventListener('storage', ev => {
-            if (ev.key === 'cgt_token') {
-                atualizarEstadoSessao(!!ev.newValue);
+            if (ev.key === 'cgt_sessao_ativa') {
+                atualizarEstadoSessao(ev.newValue === '1');
             }
         });
     }

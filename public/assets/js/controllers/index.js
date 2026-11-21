@@ -15,8 +15,13 @@ window.CGT_GATE_MANUAL = true;
         }
         if (params.has('trocar') || interno) {
             localStorage.removeItem('cgt_token');
+            localStorage.removeItem('cgt_sessao_ativa');
             localStorage.removeItem('cgt_usuario');
             localStorage.removeItem('cgt_sessao');
+            window.__CGT_DESLOGANDO = fetch('/api/auth/logout', {
+                method: 'POST',
+                credentials: 'same-origin',
+            }).catch(() => {});
             if (params.has('trocar')) {
                 params.delete('trocar');
                 const q = params.toString();
@@ -321,6 +326,7 @@ window.CGT_GATE_MANUAL = true;
                 try {
                     const res = await fetch('/api/auth/login-admin', {
                         method: 'POST',
+                        credentials: 'same-origin',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ usuario, senha, rede: 'demo' })
                     });
@@ -330,7 +336,8 @@ window.CGT_GATE_MANUAL = true;
                         throw new Error(data.detail || 'Usuário ou senha inválidos.');
                     }
 
-                    localStorage.setItem('cgt_token', data.token);
+                    localStorage.removeItem('cgt_token');
+                    localStorage.setItem('cgt_sessao_ativa', '1');
                     localStorage.setItem('cgt_usuario', JSON.stringify(data.usuario));
                     if (data.sessao) {
                         localStorage.setItem('cgt_sessao', JSON.stringify(data.sessao));
@@ -338,7 +345,7 @@ window.CGT_GATE_MANUAL = true;
 
                     try {
                         const resRedes = await fetch('/api/auth/minhas-redes', {
-                            headers: { 'Authorization': `Bearer ${data.token}` }
+                            credentials: 'same-origin'
                         });
                         const dRedes = await resRedes.json();
                         const lista = (dRedes && dRedes.redes) || [];
