@@ -360,13 +360,13 @@
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">'
                     + '<i class="fi fi-rr-building" aria-hidden="true"></i> Infraestrutura da IES'
                   + '</button>'
-                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="2" role="menuitem">'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="3" role="menuitem">'
                     + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Plano de Governança da Rede'
                   + '</button>'
-                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="3" role="menuitem">'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="4" role="menuitem">'
                     + '<i class="fi fi-rr-shield-exclamation" aria-hidden="true"></i> Risco Institucional'
                   + '</button>'
-                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="4" role="menuitem">'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="5" role="menuitem">'
                     + '<i class="fi fi-rr-bullhorn" aria-hidden="true"></i> Ação de Comunicação'
                   + '</button>'
                 + '</div>'
@@ -2095,15 +2095,15 @@
                     return el ? String(el.value || '').trim() : '';
                 };
                 var ehPlano = ((blocoCfg && blocoCfg.colecao) || '') === 'governanca';
-                var txtRiscos = ehPlano ? lerTxt('gestao_riscos_estrategia') : '';
-                var txtComunic = ehPlano ? lerTxt('estrategias_comunicacao_divulgacao') : '';
+                var txtRiscos = ehPlano ? lerTxt('gestao_riscos_mitigacao') : '';
+                var txtComunic = ehPlano ? lerTxt('plano_comunicacao_difusao') : '';
                 modal.close();
                 Promise.resolve(iniciar()).then(function () {
                     var d = estado.dados || {};
                     if (txtRiscos && !(d.riscos || []).length) {
-                        govAvisoEstrategia('Isso registra sua estratégia geral de gestão de riscos. Para que ela conte no indicador do Anexo III, cadastre também os riscos individuais.', 'Cadastrar riscos →', 3);
+                        govAvisoEstrategia('Isso registra sua estratégia geral de gestão de riscos. Para que ela conte no indicador do Anexo III, cadastre também os riscos individuais.', 'Cadastrar riscos →', 4);
                     } else if (txtComunic && !(d.comunicacao || []).length) {
-                        govAvisoEstrategia('Isso registra sua estratégia geral de comunicação e divulgação. Para que ela conte no indicador do Anexo III, cadastre também as ações de comunicação.', 'Cadastrar ações →', 4);
+                        govAvisoEstrategia('Isso registra sua estratégia geral de comunicação e divulgação. Para que ela conte no indicador do Anexo III, cadastre também as ações de comunicação.', 'Cadastrar ações →', 5);
                     }
                 });
             },
@@ -3458,6 +3458,8 @@
         + '.dm-vazio-dimensao strong{color:var(--color-text,#0f172a);font-size:16px;}';
 
     function aplicarEstadoVazio(semDados) {
+        // Governança tem roteiro próprio de primeiros passos (governanca-dashboard.js).
+        if (DIM && DIM.slug === 'governanca') semDados = false;
         if (!document.getElementById('dm-sem-dados-css')) {
             const st = document.createElement('style');
             st.id = 'dm-sem-dados-css';
@@ -3530,6 +3532,9 @@
         }
         if (DIM && DIM.slug === 'casa') {
             s.add('governanca_ies');
+        }
+        if (DIM && DIM.slug === 'governanca') {
+            s.add('membros');
         }
         if (DIM && DIM.slug === 'mobilidade') {
             s.add('bolsas');
@@ -3677,15 +3682,22 @@
         }
 
         if (DIM.slug === 'governanca' && typeof window.CGT_ATUALIZAR_GOVERNANCA === 'function') {
+            window.CGT_GOV_CADASTRAR = (colecao) => {
+                const i = DIM.blocos.findIndex(b => b.colecao === colecao);
+                if (i >= 0) abrirModalCadastroGovernanca(null, null, DIM.blocos[i], i);
+            };
             window.CGT_ATUALIZAR_GOVERNANCA({
                 governanca_ies: estado.dados.governanca_ies || [],
                 governanca: estado.dados.governanca || [],
                 plano_acao_pei: estado.dados.plano_acao_pei || [],
+                compartilhamento_infraestrutura: estado.dados.compartilhamento_infraestrutura || [],
                 riscos: estado.dados.riscos || [],
                 comunicacao: estado.dados.comunicacao || [],
                 marcos_governanca: estado.dados.marcos_governanca || [],
+                membros: estado.dados.membros || [],
                 diagnostico: diagnosticoDaRede(),
             }, {
+                colecoesBlocos: DIM.blocos.map(b => b.colecao),
                 atualizarBlocos: (porBloco) => {
                     renderBlocos(false, { porBloco: porBloco });
                 },

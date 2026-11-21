@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/assets/css/relatorios.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/telas.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=99059626">
+    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=99059626">
     <script src="/assets/js/rotas.js?v=99059626"></script>
     <script defer src="/assets/js/nav.js?v=99059626"></script>
     <script defer src="/assets/js/gate.js?v=99059626"></script>
@@ -31,39 +32,32 @@
     <script defer src="/assets/js/suporte.js?v=99059626"></script>
 </head>
 <body>
-<main id="conteudo" class="tl-main cg-main-amplo">
+<main id="conteudo" class="tl-main cg-main-amplo gv-pagina">
     <section class="tl-secao" id="dm-indicadores" style="display:none;"></section>
     <section class="tl-secao tl-card" id="dm-diagnostico" style="display:none;"></section>
 
-    <div class="cv-filtros-bar ioc-filtros-bar gov-filtros-bar cg-filtros-retravel" id="gov-filtros-bar" role="search" aria-label="Filtros de Governança Institucional" aria-hidden="true">
+    <div class="cv-filtros-bar ioc-filtros-bar gov-filtros-bar cg-filtros-retravel" id="gov-filtros-bar" role="search" aria-label="Filtros de Governança" aria-hidden="true">
         <div class="cv-filtros-row gov-filtros-row">
             <div class="cv-filtro-grupo">
                 <label for="gov-filtro-ies">IES da Rede</label>
                 <select id="gov-filtro-ies" class="cv-select">
-                    <option value="">Todas as IES (6)</option>
-                    <option value="UFG">UFG (Coordenadora)</option>
-                    <option value="UNIFESP">UNIFESP</option>
-                    <option value="UFRRJ">UFRRJ</option>
-                    <option value="UNISC">UNISC</option>
-                    <option value="IF Goiano">IF Goiano</option>
-                    <option value="URCA">URCA</option>
+                    <option value="">Todas as IES</option>
                 </select>
             </div>
             <div class="cv-filtro-grupo">
-                <label for="gov-filtro-ano">Ano de Referência</label>
+                <label for="gov-filtro-ano">Ano de referência</label>
                 <select id="gov-filtro-ano" class="cv-select">
-                    <option value="">Todos os Anos (2024 e 2026)</option>
-                    <option value="2026">2026 (Acompanhamento Atual)</option>
-                    <option value="2024">2024 (Diagnóstico / Linha de Base)</option>
+                    <option value="">Ano mais recente de cada IES</option>
                 </select>
             </div>
             <div class="cv-filtro-grupo gov-filtro-status-grupo">
-                <label for="gov-filtro-status">Status do PEI</label>
+                <label for="gov-filtro-status">Situação do PEI</label>
                 <select id="gov-filtro-status" class="cv-select">
-                    <option value="">Todos os Status de Aprovação</option>
-                    <option value="aprovado">Aprovados (CONSUNI / Pró-Reitoria)</option>
-                    <option value="em_tramitacao">Em Tramitação nos Órgãos Colegiados</option>
-                    <option value="em_elaboracao">Em Elaboração / Minuta</option>
+                    <option value="">Todas</option>
+                    <option value="Publicado e integrado ao PDI">Publicado e integrado ao PDI</option>
+                    <option value="Publicado (aguardando integração ao PDI)">Publicado (aguardando integração ao PDI)</option>
+                    <option value="Em elaboração">Em elaboração</option>
+                    <option value="Não possui">Não possui</option>
                 </select>
             </div>
             <div class="cv-filtros-acoes">
@@ -75,143 +69,39 @@
         </div>
     </div>
 
-    <div class="cv-row-2col ioc-row-2col">
+    <!-- Base ainda vazia: roteiro de primeiros passos -->
+    <section class="tl-secao tl-card coop-card gv-card" id="gv-onboarding" aria-labelledby="gv-onb-tit" hidden></section>
 
-        <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-infra-ies">
-            <header class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3 id="tit-infra-ies">Infraestrutura Institucional</h3>
-                </div>
-            </header>
-            <div class="ioc-card-body" id="gov-painel-infraestrutura">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando infraestrutura institucional…</div>
-            </div>
-        </section>
+    <!-- Pendências com o edital -->
+    <section class="tl-secao tl-card coop-card gv-card" id="gv-pendencias" aria-labelledby="gv-pend-tit">
+        <div class="gv-loading"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando pendências…</div>
+    </section>
 
-        <section class="tl-secao tl-card coop-card ioc-card d6-sintese-card" aria-labelledby="tit-maturidade-rede">
-            <header class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3 id="tit-maturidade-rede">Plano de Governança da Rede</h3>
-                </div>
-            </header>
-            <div class="ioc-card-body d6-sintese-body" id="gov-card-maturidade">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando maturidade da governança…</div>
-            </div>
-        </section>
+    <!-- Prazos CAPES -->
+    <section class="tl-secao tl-card coop-card gv-card" id="gv-prazos" aria-labelledby="gv-prazos-tit" hidden></section>
+
+    <div class="gv-row">
+        <section class="tl-secao tl-card coop-card gv-card" id="gv-pessoas" aria-labelledby="gv-pessoas-tit" hidden></section>
+        <section class="tl-secao tl-card coop-card gv-card" id="gv-plano" aria-labelledby="gv-plano-tit" hidden></section>
     </div>
 
-    <div class="cv-row-2col ioc-row-2col">
+    <!-- Infraestrutura das IES -->
+    <section class="tl-secao tl-card coop-card gv-card" id="gv-infra" aria-labelledby="gv-infra-tit">
+        <div class="gv-loading"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando infraestrutura…</div>
+    </section>
 
-        <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-gestao-riscos">
-            <header class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3 id="tit-gestao-riscos">Riscos da Rede</h3>
-                </div>
-                <span class="tb-badge tb-neutro" id="gov-badge-riscos">0 riscos monitorados</span>
-            </header>
-            <div class="ioc-card-body" id="gov-painel-riscos">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando gestão de riscos…</div>
-            </div>
-        </section>
-
-        <section class="tl-secao tl-card coop-card ioc-card d6-sintese-card" aria-labelledby="tit-comunicacao-multilingue">
-            <header class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3 id="tit-comunicacao-multilingue">Comunicação e Divulgação Multilíngue</h3>
-                </div>
-                <span class="tb-badge tb-neutro" id="gov-badge-idiomas">0 idiomas ativos</span>
-            </header>
-            <div class="ioc-card-body d6-sintese-body" id="gov-card-comunicacao">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando plano de comunicação…</div>
-            </div>
-        </section>
+    <div class="gv-row">
+        <section class="tl-secao tl-card coop-card gv-card" id="gv-riscos" aria-labelledby="gv-riscos-tit" hidden></section>
+        <section class="tl-secao tl-card coop-card gv-card" id="gv-comunicacao" aria-labelledby="gv-com-tit" hidden></section>
     </div>
 
-    <div class="cv-row-2col ioc-row-2col">
-
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="gov-secao-maturidade-ies" aria-labelledby="tit-chart-maturidade-ies">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3 id="tit-chart-maturidade-ies">Maturidade Institucional por IES</h3>
-                </div>
-                <span class="cv-badge-meta" id="gov-badge-chart-maturidade">0 IES</span>
-            </div>
-            <div class="cv-chart-body" id="gov-chart-maturidade-ies">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando radar por IES…</div>
-            </div>
-        </section>
-
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="gov-secao-evolucao-pei" aria-labelledby="tit-chart-evolucao-pei">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3 id="tit-chart-evolucao-pei">Situação e Evolução dos Planos (PEI / PDI)</h3>
-                </div>
-                <span class="cv-badge-meta" id="gov-badge-chart-pei">0 planos</span>
-            </div>
-            <div class="cv-chart-body" id="gov-chart-evolucao-pei">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando evolução dos planos…</div>
-            </div>
-        </section>
-    </div>
-
-    <div class="cv-row-2col ioc-row-2col">
-
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="gov-secao-riscos-matriz" aria-labelledby="tit-chart-riscos-matriz">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3 id="tit-chart-riscos-matriz">Matriz de Riscos (Probabilidade &times; Impacto)</h3>
-                </div>
-                <span class="cv-badge-meta" id="gov-badge-chart-riscos">0 riscos</span>
-            </div>
-            <div class="cv-chart-body" id="gov-chart-riscos-matriz">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando matriz de riscos…</div>
-            </div>
-        </section>
-
-        <section class="tl-secao tl-card cv-chart-card coop-card" id="gov-secao-comunicacao-idioma" aria-labelledby="tit-chart-comunicacao-idioma">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3 id="tit-chart-comunicacao-idioma">Comunicação por Idioma e Citação CAPES</h3>
-                </div>
-                <span class="cv-badge-meta" id="gov-badge-chart-comunicacao">0 ações</span>
-            </div>
-            <div class="cv-chart-body" id="gov-chart-comunicacao-idioma">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando gráfico de comunicação…</div>
-            </div>
-        </section>
-    </div>
-
-    <section class="tl-secao tl-card ioc-tabs-card" id="gov-tabs-secao" aria-label="Detalhamento Unificado em Abas">
+    <!-- Registros: uma aba por coleção da dimensão -->
+    <section class="tl-secao tl-card ioc-tabs-card" id="gov-tabs-secao" aria-labelledby="gv-reg-tit">
         <header class="ioc-tabs-header">
             <div class="ioc-tabs-info">
-                <h3 class="ioc-tabs-tit">Registros e Instrumentos de Governança Institucional</h3>
+                <h3 class="ioc-tabs-tit" id="gv-reg-tit">Registros</h3>
             </div>
-            <nav class="ioc-tabs-nav" id="gov-tabs-nav" role="tablist" aria-label="Abas de Governança Institucional">
-                <button type="button" class="ioc-tab-btn active" data-tab="0" role="tab" aria-selected="true" id="gov-tab-btn-0">
-                    Planos Estratégicos (PEI / PDI)
-                    <span class="ioc-tab-count" id="gov-tab-count-0">0</span>
-                </button>
-                <button type="button" class="ioc-tab-btn" data-tab="1" role="tab" aria-selected="false" id="gov-tab-btn-1">
-                    Infraestrutura e Recursos por IES
-                    <span class="ioc-tab-count" id="gov-tab-count-1">0</span>
-                </button>
-                <button type="button" class="ioc-tab-btn" data-tab="2" role="tab" aria-selected="false" id="gov-tab-btn-2">
-                    Matriz de Governança & Comitês
-                    <span class="ioc-tab-count" id="gov-tab-count-2">7 pilares</span>
-                </button>
-                <button type="button" class="ioc-tab-btn" data-tab="3" role="tab" aria-selected="false" id="gov-tab-btn-3">
-                    Gestão de Riscos
-                    <span class="ioc-tab-count" id="gov-tab-count-3">0</span>
-                </button>
-                <button type="button" class="ioc-tab-btn" data-tab="4" role="tab" aria-selected="false" id="gov-tab-btn-4">
-                    Comunicação & Divulgação
-                    <span class="ioc-tab-count" id="gov-tab-count-4">0</span>
-                </button>
-                <button type="button" class="ioc-tab-btn" data-tab="5" role="tab" aria-selected="false" id="gov-tab-btn-5">
-                    Marcos & Entregas CAPES
-                    <span class="ioc-tab-count" id="gov-tab-count-5">0</span>
-                </button>
-            </nav>
+            <nav class="ioc-tabs-nav" id="gov-tabs-nav" role="tablist" aria-label="Tipos de registro de Governança"></nav>
         </header>
 
         <div class="ioc-tabs-content-wrap ioc-blocos-tabbed">
