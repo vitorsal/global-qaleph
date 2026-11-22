@@ -137,6 +137,34 @@ class TestCurriculoIoC(unittest.TestCase):
         self.assertEqual(res.total_matriculados, 140)
         self.assertEqual(res.media_matriculados, 35.0)
 
+        # Valida limpeza de strings vazias (FK tema_id) e atualização parcial
+        from app.schemas.curriculo import DisciplinaIocUpdate
+
+        d_vazia = curriculo_service.criar_disciplina(
+            self.db,
+            self.rede_id,
+            DisciplinaIocCreate(
+                ppg_id="PPG-01",
+                nome="Disciplina Com Tema Vazio",
+                idioma="Japonês",
+                ano_letivo=2026,
+                semestre=2,
+                matriculados=0,
+                tema_id="",
+                arquivo_id="",
+            ),
+        )
+        self.assertIsNone(d_vazia.tema_id)
+        self.assertIsNone(d_vazia.arquivo_id)
+        d_upd = curriculo_service.atualizar_disciplina(
+            self.db,
+            self.rede_id,
+            d_vazia.id,
+            DisciplinaIocUpdate(idioma="Mandarim", tema_id=""),
+        )
+        self.assertEqual(d_upd.idioma, "Mandarim")
+        self.assertIsNone(d_upd.tema_id)
+
     def test_iniciativas_e_estatisticas(self):
         # Iniciativa 1: Histórico 2017-2024
         inic1 = curriculo_service.criar_iniciativa(

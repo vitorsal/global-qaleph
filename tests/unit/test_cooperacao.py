@@ -408,7 +408,37 @@ class TestCooperacao(unittest.TestCase):
             headers=self.headers,
         )
         self.assertEqual(res_proj.status_code, 201, res_proj.text)
-        proj_id = res_proj.json()["id"]
+        proj_criado = res_proj.json()
+        proj_id = proj_criado["id"]
+        self.assertEqual(proj_criado["regiao_geografica"], "AMERICA_LATINA_CARIBE")
+        self.assertFalse(proj_criado["is_brics"])
+
+        # Atualização com strings vazias, troca de país (BRICS) e data inválida
+        res_proj_invalido = self.client.put(
+            f"/api/cooperacao/{self.rede_id}/projetos-cooperacao/{proj_id}",
+            json={"data_fim": "2025-01-01"},
+            headers=self.headers,
+        )
+        self.assertEqual(res_proj_invalido.status_code, 400)
+
+        res_proj_upd = self.client.put(
+            f"/api/cooperacao/{self.rede_id}/projetos-cooperacao/{proj_id}",
+            json={
+                "ppg_id": "",
+                "pais_parceiro": "China",
+                "data_inicio": "2027-05-10",
+                "moeda": "usd",
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res_proj_upd.status_code, 200, res_proj_upd.text)
+        proj_upd = res_proj_upd.json()
+        self.assertIsNone(proj_upd["ppg_id"])
+        self.assertEqual(proj_upd["regiao_geografica"], "ASIA")
+        self.assertTrue(proj_upd["is_brics"])
+        self.assertEqual(proj_upd["ano"], 2027)
+        self.assertEqual(proj_upd["ano_inicio"], 2027)
+        self.assertEqual(proj_upd["moeda"], "USD")
 
         res_proj_stats = self.client.get(
             f"/api/cooperacao/{self.rede_id}/projetos-cooperacao/estatisticas",
@@ -445,6 +475,43 @@ class TestCooperacao(unittest.TestCase):
         self.assertEqual(res_rede_stats.json()["total_redes"], 1)
         self.assertEqual(res_rede_stats.json()["total_brics"], 1)
 
+        # GET individual (edição) + atualização com membro_pleno, limpeza de FK e novo país/ano
+        res_rede_get = self.client.get(
+            f"/api/cooperacao/{self.rede_id}/redes-internacionais/{rede_item['id']}",
+            headers=self.headers,
+        )
+        self.assertEqual(res_rede_get.status_code, 200, res_rede_get.text)
+
+        res_rede_upd = self.client.put(
+            f"/api/cooperacao/{self.rede_id}/redes-internacionais/{rede_item['id']}",
+            json={
+                "ppg_id": "",
+                "papel_ies": "membro_pleno",
+                "pais_sede": "Alemanha",
+                "ano_ingresso": 2027,
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res_rede_upd.status_code, 200, res_rede_upd.text)
+        rede_upd = res_rede_upd.json()
+        self.assertIsNone(rede_upd["ppg_id"])
+        self.assertEqual(rede_upd["papel_ies"], "membro_pleno")
+        self.assertEqual(rede_upd["regiao_geografica"], "EUROPA")
+        self.assertFalse(rede_upd["is_brics"])
+        self.assertEqual(rede_upd["ano"], 2027)
+
+        res_rede_sem_pais = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/redes-internacionais",
+            json={
+                "instituicao_id": "UFG",
+                "nome_rede": "Rede Sem País",
+                "papel_ies": "membro_pleno",
+                "ano_ingresso": 2026,
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res_rede_sem_pais.status_code, 422)
+
         # Cleanup
         self.client.delete(
             f"/api/cooperacao/{self.rede_id}/projetos-cooperacao/{proj_id}",
@@ -479,6 +546,7 @@ class TestCooperacao(unittest.TestCase):
                 "cidade": "Coimbra",
                 "data_evento": "2026-09-10",
                 "papel_participacao": "organizador",
+                "categoria_participante": "docente",
                 "publico_estimado": 180,
             },
             headers=self.headers,
@@ -487,6 +555,45 @@ class TestCooperacao(unittest.TestCase):
         ev_data = res_ev.json()
         self.assertEqual(ev_data["regiao_geografica"], "EUROPA")
         self.assertEqual(ev_data["ano"], 2026)
+        self.assertEqual(ev_data["categoria_participante"], "docente")
+
+        # GET individual + atualização com limpeza de FK, mudança de país/data e validação de papel
+        res_ev_get = self.client.get(
+            f"/api/cooperacao/{self.rede_id}/visibilidade-internacional/{ev_data['id']}",
+            headers=self.headers,
+        )
+        self.assertEqual(res_ev_get.status_code, 200, res_ev_get.text)
+
+        res_ev_upd = self.client.put(
+            f"/api/cooperacao/{self.rede_id}/visibilidade-internacional/{ev_data['id']}",
+            json={
+                "ppg_id": "",
+                "pais": "Brasil",
+                "data_evento": "2027-10-05",
+                "categoria_participante": "pesquisador",
+                "papel_participacao": "palestrante",
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res_ev_upd.status_code, 200, res_ev_upd.text)
+        ev_upd = res_ev_upd.json()
+        self.assertIsNone(ev_upd["ppg_id"])
+        self.assertTrue(ev_upd["is_brics"])
+        self.assertEqual(ev_upd["ano"], 2027)
+        self.assertEqual(ev_upd["categoria_participante"], "pesquisador")
+        self.assertEqual(ev_upd["papel_participacao"], "palestrante")
+
+        res_ev_inv = self.client.post(
+            f"/api/cooperacao/{self.rede_id}/visibilidade-internacional",
+            json={
+                "instituicao_id": "UFG",
+                "tipo_registro": "evento_exterior",
+                "titulo": "Papel inválido",
+                "papel_participacao": "papel_inexistente",
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res_ev_inv.status_code, 422)
 
         res_stats = self.client.get(
             f"/api/cooperacao/{self.rede_id}/visibilidade-internacional/estatisticas",

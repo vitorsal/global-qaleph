@@ -192,6 +192,7 @@ class ComunicacaoPpgPayload(_ColecaoBase):
     idiomas: list[str] | str | None = None
     situacao_pagina: str | None = None
     traducao_verificada_em: date | None = None
+    traduzido: bool | None = None
     observacoes: str | None = None
     tema_id: str | None = None
     ano: int | None = None
@@ -200,11 +201,7 @@ class ComunicacaoPpgPayload(_ColecaoBase):
     @model_validator(mode="before")
     @classmethod
     def mapear_nomes_antigos(cls, data: Any) -> Any:
-        """Aceita url_pagina/data_verificacao (nomes antigos) para as colunas link/traducao_verificada_em.
-
-        Com extra="ignore", os nomes que não batiam com o modelo eram descartados
-        e o link da página nunca chegava ao banco.
-        """
+        """Normaliza aliases legados, situação da página, idiomas extras e strings vazias."""
         if not isinstance(data, dict):
             return data
         out = dict(data)
@@ -212,6 +209,76 @@ class ComunicacaoPpgPayload(_ColecaoBase):
             out["link"] = out["url_pagina"]
         if not out.get("traducao_verificada_em") and out.get("data_verificacao"):
             out["traducao_verificada_em"] = out["data_verificacao"]
+
+        for campo in (
+            "ies",
+            "ppg",
+            "codigo_sucupira",
+            "nota",
+            "link",
+            "situacao_pagina",
+            "traducao_verificada_em",
+            "observacoes",
+            "tema_id",
+            "ano",
+            "arquivo_id",
+        ):
+            if isinstance(out.get(campo), str) and not out[campo].strip():
+                out[campo] = None
+
+        sit = out.get("situacao_pagina")
+        if isinstance(sit, str):
+            s = sit.strip().lower()
+            mapa_sit = {
+                "publicada e ativa": "ativa",
+                "publicada": "ativa",
+                "ativa": "ativa",
+                "em atualização de conteúdo": "desatualizada",
+                "em atualizacao de conteudo": "desatualizada",
+                "em atualização": "desatualizada",
+                "em atualizacao": "desatualizada",
+                "desatualizada": "desatualizada",
+                "em processo de tradução": "em_construcao",
+                "em processo de traducao": "em_construcao",
+                "em tradução": "em_construcao",
+                "em traducao": "em_construcao",
+                "em construção": "em_construcao",
+                "em construcao": "em_construcao",
+                "em_construcao": "em_construcao",
+                "inativa": "inativa",
+                "pendente": "pendente",
+            }
+            out["situacao_pagina"] = mapa_sit.get(s, s)
+
+        outro_raw = out.get("idioma_outro")
+        if (
+            isinstance(out.get("idiomas"), list)
+            and isinstance(outro_raw, str)
+            and outro_raw.strip()
+        ):
+            extras = [x.strip() for x in outro_raw.replace(";", ",").split(",") if x.strip()]
+            base = [
+                str(x).strip()
+                for x in out["idiomas"]
+                if str(x).strip() and str(x).strip() != "Outro(s)"
+            ]
+            for e in extras:
+                if e not in base:
+                    base.append(e)
+            out["idiomas"] = base
+
+        if out.get("ano") is None and out.get("traducao_verificada_em"):
+            dt = out["traducao_verificada_em"]
+            if isinstance(dt, date):
+                out["ano"] = dt.year
+            elif isinstance(dt, str) and len(dt) >= 4 and dt[:4].isdigit():
+                out["ano"] = int(dt[:4])
+
+        if out.get("traduzido") is None and (
+            out.get("link") or out.get("idiomas") or out.get("situacao_pagina") == "ativa"
+        ):
+            out["traduzido"] = bool(out.get("link") or out.get("idiomas"))
+
         return out
 
 

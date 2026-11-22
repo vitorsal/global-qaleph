@@ -1639,6 +1639,7 @@
           if (!match) return;
           if (selNotaPpg && match.nota != null && ['3', '4', '5', '6', '7'].includes(String(match.nota))) {
             selNotaPpg.value = String(match.nota);
+            selNotaPpg.dispatchEvent(new Event('change', { bubbles: true }));
           }
           if (match.codigo_ppg) {
             selPpg.dataset.codigoSucupira = String(match.codigo_ppg);
@@ -2505,9 +2506,9 @@
         }
       }
 
-      if (cfg.colecao === 'governanca' || cfg.colecao === 'riscos' || cfg.colecao === 'comunicacao' || cfg.colecao === 'convenios' || cfg.colecao === 'curriculo_internacional') {
+      if (cfg.colecao === 'governanca' || cfg.colecao === 'riscos' || cfg.colecao === 'comunicacao' || cfg.colecao === 'convenios' || cfg.colecao === 'projetos_cooperacao' || cfg.colecao === 'redes_internacionais' || cfg.colecao === 'visibilidade_internacional' || cfg.colecao === 'curriculo_internacional') {
         const campoVazio = (cfg.campos || []).find(
-          c => c.obrigatorio && !String(dados[c.nome] || '').trim()
+          c => c.obrigatorio && (dados[c.nome] === undefined || dados[c.nome] === null || !String(dados[c.nome]).trim())
         );
         if (campoVazio) {
           status.textContent = `O campo "${campoVazio.label}" é obrigatório.`;
@@ -2518,14 +2519,14 @@
         }
       }
 
-      if (cfg.colecao === 'convenios') {
-        const iniRaw = dados.data_inicio || dados.inicio;
+      if (cfg.colecao === 'convenios' || cfg.colecao === 'projetos_cooperacao') {
+        const iniRaw = dados.data_inicio || dados.inicio || dados.data_assinatura;
         const fimRaw = dados.data_fim || dados.fim;
         if (iniRaw && fimRaw && String(fimRaw).trim() !== '') {
           const isoIni = brParaIso(iniRaw) || String(iniRaw).trim();
           const isoFim = brParaIso(fimRaw) || String(fimRaw).trim();
           if (isoIni && isoFim && isoFim < isoIni) {
-            status.textContent = 'A "Data de fim" deve ser maior ou igual à "Data de início".';
+            status.textContent = 'A "Data de término" deve ser maior ou igual à "Data de início".';
             status.className = 'mb-status mb-erro';
             const alvo = form.elements['data_fim'] || form.elements['fim'];
             if (alvo) alvo.focus();

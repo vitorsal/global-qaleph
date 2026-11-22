@@ -622,6 +622,20 @@ def criar_rede_internacional(
     return cooperacao_service.criar_rede_internacional(db=db, rede_id=rede_id, dados=dados)
 
 
+@router.get(
+    "/{rede_id}/redes-internacionais/{item_id}",
+    response_model=RedeInternacionalResponse,
+    summary="Obtém uma participação em rede internacional (usada pela edição)",
+)
+def obter_rede_internacional(
+    rede_id: str,
+    item_id: UUID,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> RedeInternacionalResponse:
+    return cooperacao_service.obter_rede_internacional(db=db, rede_id=rede_id, item_id=item_id)
+
+
 @router.put(
     "/{rede_id}/redes-internacionais/{item_id}",
     response_model=RedeInternacionalResponse,
@@ -634,6 +648,12 @@ def atualizar_rede_internacional(
     user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> RedeInternacionalResponse:
+    _checar_escopo_ies_cooperacao(
+        db,
+        user,
+        rede_id,
+        cooperacao_service.obter_rede_internacional(db=db, rede_id=rede_id, item_id=item_id),
+    )
     _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
     return cooperacao_service.atualizar_rede_internacional(
         db=db, rede_id=rede_id, item_id=item_id, dados=dados
@@ -651,6 +671,12 @@ def remover_rede_internacional(
     user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> None:
+    _checar_escopo_ies_cooperacao(
+        db,
+        user,
+        rede_id,
+        cooperacao_service.obter_rede_internacional(db=db, rede_id=rede_id, item_id=item_id),
+    )
     cooperacao_service.remover_rede_internacional(db=db, rede_id=rede_id, item_id=item_id)
 
 
@@ -710,6 +736,22 @@ def criar_visibilidade_internacional(
     return cooperacao_service.criar_visibilidade_internacional(db=db, rede_id=rede_id, dados=dados)
 
 
+@router.get(
+    "/{rede_id}/visibilidade-internacional/{item_id}",
+    response_model=VisibilidadeInternacionalResponse,
+    summary="Obtém evento no exterior ou marco de visibilidade (usado pela edição)",
+)
+def obter_visibilidade_internacional(
+    rede_id: str,
+    item_id: UUID,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> VisibilidadeInternacionalResponse:
+    return cooperacao_service.obter_visibilidade_internacional(
+        db=db, rede_id=rede_id, item_id=item_id
+    )
+
+
 @router.put(
     "/{rede_id}/visibilidade-internacional/{item_id}",
     response_model=VisibilidadeInternacionalResponse,
@@ -722,6 +764,14 @@ def atualizar_visibilidade_internacional(
     user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> VisibilidadeInternacionalResponse:
+    _checar_escopo_ies_cooperacao(
+        db,
+        user,
+        rede_id,
+        cooperacao_service.obter_visibilidade_internacional(
+            db=db, rede_id=rede_id, item_id=item_id
+        ),
+    )
     _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
     return cooperacao_service.atualizar_visibilidade_internacional(
         db=db, rede_id=rede_id, item_id=item_id, dados=dados
@@ -739,4 +789,12 @@ def remover_visibilidade_internacional(
     user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> None:
+    _checar_escopo_ies_cooperacao(
+        db,
+        user,
+        rede_id,
+        cooperacao_service.obter_visibilidade_internacional(
+            db=db, rede_id=rede_id, item_id=item_id
+        ),
+    )
     cooperacao_service.remover_visibilidade_internacional(db=db, rede_id=rede_id, item_id=item_id)

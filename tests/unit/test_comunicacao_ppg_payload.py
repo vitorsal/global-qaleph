@@ -27,3 +27,22 @@ def test_aceita_nomes_antigos():
     ).model_dump(exclude_unset=True)
     assert dados["link"] == "https://ppg.example/es"
     assert dados["traducao_verificada_em"] == date(2026, 10, 1)
+
+
+def test_normaliza_situacao_idiomas_tema_e_ano():
+    dados = ComunicacaoPpgPayload.model_validate(
+        {
+            "ies": "UFG",
+            "ppg": "Física",
+            "situacao_pagina": "Publicada e Ativa",
+            "idiomas": ["Inglês", "Outro(s)"],
+            "idioma_outro": "Alemão, Italiano",
+            "traducao_verificada_em": "2026-11-15",
+            "tema_id": "",
+        }
+    ).model_dump(exclude_unset=True)
+    assert dados["situacao_pagina"] == "ativa"
+    assert dados["idiomas"] == ["Inglês", "Alemão", "Italiano"]
+    assert dados["tema_id"] is None
+    assert dados["ano"] == 2026
+    assert dados["traduzido"] is True

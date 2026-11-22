@@ -693,6 +693,8 @@ def formatar_projeto_cooperacao_response(
         fomento=proj.fomento,
         ies_estrangeira_parceira=proj.ies_estrangeira_parceira,
         pais_parceiro=proj.pais_parceiro,
+        regiao_geografica=proj.regiao_geografica,
+        is_brics=bool(proj.is_brics),
         data_inicio=proj.data_inicio,
         data_assinatura=proj.data_assinatura,
         data_fim=proj.data_fim,
@@ -778,6 +780,8 @@ def criar_projeto_cooperacao(
         fomento=dados.fomento,
         ies_estrangeira_parceira=dados.ies_estrangeira_parceira,
         pais_parceiro=dados.pais_parceiro,
+        regiao_geografica=dados.regiao_geografica,
+        is_brics=bool(dados.is_brics),
         data_inicio=dados.data_inicio,
         data_assinatura=dados.data_assinatura,
         data_fim=dados.data_fim,
@@ -787,7 +791,7 @@ def criar_projeto_cooperacao(
         ano_inicio=dados.ano_inicio or (dados.data_inicio.year if dados.data_inicio else None),
         status=dados.status,
         valor_captado=dados.valor_captado,
-        moeda=dados.moeda,
+        moeda=dados.moeda or "BRL",
         arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
@@ -805,7 +809,8 @@ def atualizar_projeto_cooperacao(
     dados: ProjetoCooperacaoAcademicaUpdate,
 ) -> ProjetoCooperacaoAcademicaResponse:
     projeto = obter_projeto_cooperacao(db, rede_id, projeto_id)
-    for campo, valor in dados.model_dump(exclude_unset=True).items():
+    mudancas = dados.model_dump(exclude_unset=True)
+    for campo, valor in mudancas.items():
         if hasattr(projeto, campo):
             setattr(projeto, campo, valor)
     if not projeto.data_inicio and not projeto.data_assinatura:
@@ -813,6 +818,25 @@ def atualizar_projeto_cooperacao(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="O projeto de cooperação deve possuir ao menos 'data_inicio' ou 'data_assinatura'.",
         )
+    data_ref = projeto.data_inicio or projeto.data_assinatura
+    if projeto.data_fim and data_ref and projeto.data_fim < data_ref:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A data de término não pode ser anterior à data de início.",
+        )
+    if "pais_parceiro" in mudancas:
+        if projeto.pais_parceiro:
+            _derivar_regiao_e_brics_por_pais(projeto, "pais_parceiro")
+        else:
+            projeto.regiao_geografica = None
+            projeto.is_brics = False
+    if "data_inicio" in mudancas or "data_assinatura" in mudancas:
+        if "ano" not in mudancas and data_ref:
+            projeto.ano = data_ref.year
+        if "ano_inicio" not in mudancas:
+            projeto.ano_inicio = projeto.data_inicio.year if projeto.data_inicio else None
+    if "moeda" in mudancas and not projeto.moeda:
+        projeto.moeda = "BRL"
     projeto.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(projeto)
@@ -936,14 +960,18 @@ def atualizar_rede_internacional(
     db: Session, rede_id: str, item_id: uuid.UUID, dados: RedeInternacionalUpdate
 ) -> RedeInternacional:
     item = obter_rede_internacional(db, rede_id, item_id)
-    for campo, valor in dados.model_dump(exclude_unset=True).items():
+    mudancas = dados.model_dump(exclude_unset=True)
+    for campo, valor in mudancas.items():
         if hasattr(item, campo):
             setattr(item, campo, valor)
-    if dados.pais_sede and not dados.regiao_geografica:
-        reg = derivar_continente_por_pais(dados.pais_sede)
-        if reg:
-            item.regiao_geografica = reg
-        item.is_brics = is_pais_brics(dados.pais_sede)
+    if "pais_sede" in mudancas:
+        if item.pais_sede:
+            _derivar_regiao_e_brics_por_pais(item, "pais_sede")
+        else:
+            item.regiao_geografica = None
+            item.is_brics = False
+    if "ano_ingresso" in mudancas and "ano" not in mudancas:
+        item.ano = item.ano_ingresso
     item.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(item)
@@ -1054,6 +1082,7 @@ def criar_visibilidade_internacional(
         data_evento=dados.data_evento,
         ano=ano_calc,
         papel_participacao=dados.papel_participacao,
+        categoria_participante=dados.categoria_participante,
         publico_estimado=dados.publico_estimado,
         descricao=dados.descricao,
         evidencia_arquivo_id=dados.evidencia_arquivo_id,
@@ -1070,16 +1099,20 @@ def atualizar_visibilidade_internacional(
     db: Session, rede_id: str, item_id: uuid.UUID, dados: VisibilidadeInternacionalUpdate
 ) -> VisibilidadeInternacional:
     item = obter_visibilidade_internacional(db, rede_id, item_id)
-    for campo, valor in dados.model_dump(exclude_unset=True).items():
+    mudancas = dados.model_dump(exclude_unset=True)
+    for campo, valor in mudancas.items():
         if hasattr(item, campo):
             setattr(item, campo, valor)
-    if dados.pais and not dados.regiao_geografica:
-        reg = derivar_continente_por_pais(dados.pais)
-        if reg:
-            item.regiao_geografica = reg
-        item.is_brics = is_pais_brics(dados.pais)
-    if dados.data_evento and not dados.ano:
-        item.ano = dados.data_evento.year
+    if "pais" in mudancas:
+        if item.pais:
+            _derivar_regiao_e_brics_por_pais(item, "pais")
+        else:
+            item.regiao_geografica = None
+            item.is_brics = False
+    if "data_evento" in mudancas and "ano" not in mudancas:
+        item.ano = item.data_evento.year if item.data_evento else None
+    if "publico_estimado" in mudancas and item.publico_estimado is None:
+        item.publico_estimado = 0
     item.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(item)

@@ -539,8 +539,8 @@ class ProjetoCooperacaoAcademicaBase(BaseModel):
     data_fim: date | None = None
     descricao: str | None = None
     tema_id: str | None = None
-    ano: int | None = Field(None, ge=2017, le=2035)
-    ano_inicio: int | None = Field(None, ge=2017, le=2035)
+    ano: int | None = Field(None, ge=1950, le=2100)
+    ano_inicio: int | None = Field(None, ge=1950, le=2100)
     status: str = Field("ativo", description="em_negociacao, ativo, concluido, suspenso")
     valor_captado: float | None = Field(None, ge=0)
     moeda: str | None = Field("BRL", max_length=16)
@@ -557,11 +557,41 @@ class ProjetoCooperacaoAcademicaBase(BaseModel):
                 out["nome_projeto"] = out["titulo"]
             if not out.get("ies_estrangeira_parceira") and out.get("parceiro_estrangeiro"):
                 out["ies_estrangeira_parceira"] = out["parceiro_estrangeiro"]
+            if not out.get("pais_parceiro") and out.get("pais"):
+                out["pais_parceiro"] = out["pais"]
             if not out.get("data_inicio") and out.get("ano_inicio"):
                 with contextlib.suppress(TypeError, ValueError):
                     out["data_inicio"] = f"{int(out['ano_inicio'])}-01-01"
             return out
         return data
+
+    @field_validator(
+        "ppg_id",
+        "pais_parceiro",
+        "data_inicio",
+        "data_assinatura",
+        "data_fim",
+        "descricao",
+        "tema_id",
+        "ano",
+        "ano_inicio",
+        "valor_captado",
+        "moeda",
+        "arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def limpar_strings_vazias_projeto(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
+    @field_validator("moeda")
+    @classmethod
+    def normalizar_moeda_projeto(cls, v: str | None) -> str | None:
+        if v is None:
+            return "BRL"
+        return v.strip().upper() or "BRL"
 
     @field_validator("fomento")
     @classmethod
@@ -594,11 +624,14 @@ class ProjetoCooperacaoAcademicaBase(BaseModel):
         return s
 
     @model_validator(mode="after")
-    def validar_ao_menos_uma_data(self):
+    def validar_datas_projeto(self):
         if not self.data_inicio and not self.data_assinatura:
             raise ValueError(
                 "O projeto de cooperação exige ao menos 'data_inicio' ou 'data_assinatura'."
             )
+        ref = self.data_inicio or self.data_assinatura
+        if self.data_fim and ref and self.data_fim < ref:
+            raise ValueError("A data de término não pode ser anterior à data de início.")
         return self
 
     @model_validator(mode="after")
@@ -623,12 +656,40 @@ class ProjetoCooperacaoAcademicaUpdate(BaseModel):
     data_fim: date | None = None
     descricao: str | None = None
     tema_id: str | None = None
-    ano: int | None = Field(None, ge=2017, le=2035)
-    ano_inicio: int | None = Field(None, ge=2017, le=2035)
+    ano: int | None = Field(None, ge=1950, le=2100)
+    ano_inicio: int | None = Field(None, ge=1950, le=2100)
     status: str | None = None
     valor_captado: float | None = Field(None, ge=0)
     moeda: str | None = None
     arquivo_id: UUID | None = None
+
+    @field_validator(
+        "ppg_id",
+        "pais_parceiro",
+        "data_inicio",
+        "data_assinatura",
+        "data_fim",
+        "descricao",
+        "tema_id",
+        "ano",
+        "ano_inicio",
+        "valor_captado",
+        "moeda",
+        "arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def limpar_strings_vazias_projeto_update(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
+    @field_validator("moeda")
+    @classmethod
+    def normalizar_moeda_update(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        return v.strip().upper() or "BRL"
 
     @field_validator("fomento")
     @classmethod
@@ -710,6 +771,24 @@ class RedeInternacionalBase(BaseModel):
             return out
         return data
 
+    @field_validator(
+        "ppg_id",
+        "tema_id",
+        "sigla",
+        "pais_sede",
+        "regiao_geografica",
+        "qtd_paises",
+        "ano_ingresso",
+        "ano",
+        "evidencia_arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def limpar_strings_vazias_rede(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
     @field_validator("papel_ies")
     @classmethod
     def validar_papel(cls, v: str) -> str:
@@ -730,9 +809,16 @@ class RedeInternacionalBase(BaseModel):
             )
         return s
 
+    @model_validator(mode="after")
+    def derivar_geo_rede(self):
+        if self.pais_sede:
+            _derivar_regiao_e_brics_por_pais(self, "pais_sede")
+        return self
+
 
 class RedeInternacionalCreate(RedeInternacionalBase):
-    pass
+    pais_sede: str = Field(..., min_length=2, max_length=128)
+    ano_ingresso: int = Field(..., ge=1950, le=2035)
 
 
 class RedeInternacionalUpdate(BaseModel):
@@ -750,6 +836,24 @@ class RedeInternacionalUpdate(BaseModel):
     ano: int | None = Field(None, ge=1950, le=2035)
     status: str | None = None
     evidencia_arquivo_id: UUID | None = None
+
+    @field_validator(
+        "ppg_id",
+        "tema_id",
+        "sigla",
+        "pais_sede",
+        "regiao_geografica",
+        "qtd_paises",
+        "ano_ingresso",
+        "ano",
+        "evidencia_arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def limpar_strings_vazias_rede_upd(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
     @field_validator("papel_ies")
     @classmethod
@@ -793,6 +897,23 @@ TIPOS_VISIBILIDADE_VALIDOS = {
     "comite_editorial",
     "outro",
 }
+PAPEIS_PARTICIPACAO_VISIBILIDADE = {
+    "palestrante",
+    "conferencista",
+    "organizador",
+    "moderador",
+    "debatedor",
+    "expositor",
+    "autor",
+    "outro",
+}
+CATEGORIAS_PARTICIPANTE_VISIBILIDADE = {
+    "pos_graduando",
+    "docente",
+    "pesquisador",
+    "gestor",
+    "tecnico",
+}
 
 
 class VisibilidadeInternacionalBase(BaseModel):
@@ -810,7 +931,7 @@ class VisibilidadeInternacionalBase(BaseModel):
     is_brics: bool = False
     cidade: str | None = Field(None, max_length=128)
     data_evento: date | None = None
-    ano: int | None = Field(None, ge=2017, le=2035)
+    ano: int | None = Field(None, ge=1950, le=2100)
     papel_participacao: str | None = Field(None, max_length=128)
     categoria_participante: str | None = Field(None, max_length=64)
     publico_estimado: int = Field(0, ge=0)
@@ -829,6 +950,8 @@ class VisibilidadeInternacionalBase(BaseModel):
             if not out.get("ano") and out.get("data_evento"):
                 with contextlib.suppress(ValueError):
                     out["ano"] = date.fromisoformat(str(out["data_evento"])[:10]).year
+            if out.get("publico_estimado") in (None, ""):
+                out["publico_estimado"] = 0
             pais = out.get("pais")
             if pais and not out.get("regiao_geografica"):
                 reg = derivar_continente_por_pais(pais)
@@ -839,6 +962,27 @@ class VisibilidadeInternacionalBase(BaseModel):
             return out
         return data
 
+    @field_validator(
+        "ppg_id",
+        "tema_id",
+        "entidade_organizadora",
+        "pais",
+        "regiao_geografica",
+        "cidade",
+        "data_evento",
+        "ano",
+        "papel_participacao",
+        "categoria_participante",
+        "descricao",
+        "evidencia_arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def limpar_strings_vazias_visibilidade(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
     @field_validator("tipo_registro")
     @classmethod
     def validar_tipo_registro(cls, v: str) -> str:
@@ -848,6 +992,36 @@ class VisibilidadeInternacionalBase(BaseModel):
                 f"tipo_registro '{v}' inválido. Permitidos: {', '.join(sorted(TIPOS_VISIBILIDADE_VALIDOS))}."
             )
         return s
+
+    @field_validator("papel_participacao")
+    @classmethod
+    def validar_papel_participacao(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        s = v.strip().lower()
+        if s not in PAPEIS_PARTICIPACAO_VISIBILIDADE:
+            raise ValueError(
+                f"papel_participacao '{v}' inválido. Permitidos: {', '.join(sorted(PAPEIS_PARTICIPACAO_VISIBILIDADE))}."
+            )
+        return s
+
+    @field_validator("categoria_participante")
+    @classmethod
+    def validar_categoria_participante(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        s = v.strip().lower()
+        if s not in CATEGORIAS_PARTICIPANTE_VISIBILIDADE:
+            raise ValueError(
+                f"categoria_participante '{v}' inválida. Permitidas: {', '.join(sorted(CATEGORIAS_PARTICIPANTE_VISIBILIDADE))}."
+            )
+        return s
+
+    @model_validator(mode="after")
+    def derivar_geo_visibilidade(self):
+        if self.pais:
+            _derivar_regiao_e_brics_por_pais(self, "pais")
+        return self
 
 
 class VisibilidadeInternacionalCreate(VisibilidadeInternacionalBase):
@@ -866,11 +1040,34 @@ class VisibilidadeInternacionalUpdate(BaseModel):
     is_brics: bool | None = None
     cidade: str | None = None
     data_evento: date | None = None
-    ano: int | None = Field(None, ge=2017, le=2035)
+    ano: int | None = Field(None, ge=1950, le=2100)
     papel_participacao: str | None = None
+    categoria_participante: str | None = None
     publico_estimado: int | None = Field(None, ge=0)
     descricao: str | None = None
     evidencia_arquivo_id: UUID | None = None
+
+    @field_validator(
+        "ppg_id",
+        "tema_id",
+        "entidade_organizadora",
+        "pais",
+        "regiao_geografica",
+        "cidade",
+        "data_evento",
+        "ano",
+        "papel_participacao",
+        "categoria_participante",
+        "publico_estimado",
+        "descricao",
+        "evidencia_arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def limpar_strings_vazias_visibilidade_upd(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
     @field_validator("tipo_registro")
     @classmethod
@@ -878,6 +1075,20 @@ class VisibilidadeInternacionalUpdate(BaseModel):
         if v is None:
             return None
         return VisibilidadeInternacionalBase.validar_tipo_registro(v)
+
+    @field_validator("papel_participacao")
+    @classmethod
+    def validar_papel_upd(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        return VisibilidadeInternacionalBase.validar_papel_participacao(v)
+
+    @field_validator("categoria_participante")
+    @classmethod
+    def validar_categoria_upd(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        return VisibilidadeInternacionalBase.validar_categoria_participante(v)
 
 
 class VisibilidadeInternacionalResponse(VisibilidadeInternacionalBase):

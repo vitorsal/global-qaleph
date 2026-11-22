@@ -5,9 +5,10 @@ Modelagem alinhada estritamente às regras do Edital CAPES Global.
 """
 
 from datetime import date, datetime
+from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 # ── 1. Disciplinas em Língua Estrangeira ───────────────────────────────────────
@@ -33,6 +34,38 @@ class DisciplinaIocBase(BaseModel):
     tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
     arquivo_id: UUID | None = Field(None, description="ID da ementa/plano de ensino (PDF)")
 
+    @model_validator(mode="before")
+    @classmethod
+    def normalizar_aliases_disciplina(cls, data: Any):
+        if isinstance(data, dict):
+            out = dict(data)
+            if not out.get("instituicao_id") and out.get("ies"):
+                out["instituicao_id"] = out["ies"]
+            if out.get("matriculados") is None and out.get("discentes_matriculados") is not None:
+                out["matriculados"] = out["discentes_matriculados"]
+            return out
+        return data
+
+    @field_validator(
+        "instituicao_id",
+        "tema_id",
+        "arquivo_id",
+        "ano_letivo",
+        "semestre",
+        "matriculados",
+        mode="before",
+    )
+    @classmethod
+    def limpar_strings_vazias_disciplina(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
+    @field_validator("ppg_id", "nome", "idioma", mode="before")
+    @classmethod
+    def limpar_espacos_disciplina(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
 
 class DisciplinaIocCreate(DisciplinaIocBase):
     """Payload para cadastro de disciplina em língua estrangeira."""
@@ -52,6 +85,25 @@ class DisciplinaIocUpdate(BaseModel):
     instituicao_id: str | None = None
     tema_id: str | None = None
     arquivo_id: UUID | None = None
+
+    @field_validator(
+        "ppg_id",
+        "nome",
+        "idioma",
+        "ano_letivo",
+        "semestre",
+        "matriculados",
+        "instituicao_id",
+        "tema_id",
+        "arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def limpar_strings_vazias_disciplina_upd(cls, v):
+        if isinstance(v, str):
+            s = v.strip()
+            return s or None
+        return v
 
 
 class DisciplinaIocResponse(DisciplinaIocBase):

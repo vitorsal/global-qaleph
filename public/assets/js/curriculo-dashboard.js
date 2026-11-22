@@ -105,7 +105,8 @@
         if (!pg) return 'sem';
         const sit = semAcento(pg.situacao_pagina);
         const temLink = !!String(pg.link || pg.url_pagina || '').trim();
-        if (temLink && (sit.startsWith('publicada') || (!sit && (pg.traducao_verificada_em || pg.data_verificacao)))) return 'verificada';
+        if (sit === 'inativa') return 'sem';
+        if (temLink && (sit === 'ativa' || sit.startsWith('publicada') || (!sit && (pg.traducao_verificada_em || pg.data_verificacao)))) return 'verificada';
         if (temLink || sit) return 'andamento';
         return 'sem';
     }
