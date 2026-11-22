@@ -3,9 +3,15 @@
   'use strict';
 
   var PADRAO = 'pt-BR';
-  var DISPONIVEIS = ['pt-BR', 'en', 'es'];
-  var NOME = { 'pt-BR': 'Português', en: 'English', es: 'Español' };
-  var SIGLA = { 'pt-BR': 'PT', en: 'EN', es: 'ES' };
+  var DISPONIVEIS = ['pt-BR', 'en', 'es', 'fr', 'zh'];
+  var NOME = {
+    'pt-BR': 'Português',
+    en: 'English',
+    es: 'Español',
+    fr: 'Français',
+    zh: '中文 (简体)',
+  };
+  var SIGLA = { 'pt-BR': 'PT', en: 'EN', es: 'ES', fr: 'FR', zh: '中文' };
 
   var BANDEIRA = {
     'pt-BR':
@@ -24,6 +30,19 @@
       '<svg class="qg-idioma-flag" viewBox="0 0 28 20" aria-hidden="true" focusable="false">'
       + '<rect width="28" height="20" fill="#AA151B"/>'
       + '<rect y="5" width="28" height="10" fill="#F1BF00"/></svg>',
+    fr:
+      '<svg class="qg-idioma-flag" viewBox="0 0 28 20" aria-hidden="true" focusable="false">'
+      + '<rect width="9.33" height="20" fill="#002395"/>'
+      + '<rect x="9.33" width="9.34" height="20" fill="#fff"/>'
+      + '<rect x="18.67" width="9.33" height="20" fill="#ED2939"/></svg>',
+    zh:
+      '<svg class="qg-idioma-flag" viewBox="0 0 28 20" aria-hidden="true" focusable="false">'
+      + '<rect width="28" height="20" fill="#DE2910"/>'
+      + '<path d="M5.5 3.2 6.3 5.7 8.9 5.7 6.8 7.2 7.6 9.7 5.5 8.2 3.4 9.7 4.2 7.2 2.1 5.7 4.7 5.7Z" fill="#FFDE00"/>'
+      + '<circle cx="10.8" cy="2.6" r="0.85" fill="#FFDE00"/>'
+      + '<circle cx="12.5" cy="4.4" r="0.85" fill="#FFDE00"/>'
+      + '<circle cx="12.5" cy="7.0" r="0.85" fill="#FFDE00"/>'
+      + '<circle cx="10.8" cy="8.8" r="0.85" fill="#FFDE00"/></svg>',
   };
 
   var CHAVE = 'cgt-idioma';
@@ -31,10 +50,12 @@
   var VERSAO = '2';
 
   function normalizar(v) {
-    var p = String(v || '').toLowerCase().split('-')[0];
+    var p = String(v || '').toLowerCase().split(/[-_]/)[0];
     if (p === 'pt') return 'pt-BR';
     if (p === 'en') return 'en';
     if (p === 'es') return 'es';
+    if (p === 'fr') return 'fr';
+    if (p === 'zh' || p === 'cmn') return 'zh';
     return null;
   }
 

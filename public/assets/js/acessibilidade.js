@@ -142,9 +142,11 @@
         if (!texto) return;
         var fala = new window.SpeechSynthesisUtterance(texto);
         var idiomaAtivo = (window.CGT_I18N && window.CGT_I18N.idioma()) || 'pt-BR';
-        fala.lang = idiomaAtivo === 'en' ? 'en-US' : (idiomaAtivo === 'es' ? 'es-ES' : 'pt-BR');
+        var mapaFala = { en: 'en-US', es: 'es-ES', fr: 'fr-FR', zh: 'zh-CN' };
+        var mapaReVoz = { en: /^en/i, es: /^es/i, fr: /^fr/i, zh: /^zh/i };
+        fala.lang = mapaFala[idiomaAtivo] || 'pt-BR';
         fala.rate = 1;
-        var reVoz = idiomaAtivo === 'en' ? /^en/i : (idiomaAtivo === 'es' ? /^es/i : /pt[-_]?BR/i);
+        var reVoz = mapaReVoz[idiomaAtivo] || /pt[-_]?BR/i;
         var vozes = s.getVoices() || [];
         for (var i = 0; i < vozes.length; i++) {
             if (reVoz.test(vozes[i].lang)) { fala.voice = vozes[i]; break; }

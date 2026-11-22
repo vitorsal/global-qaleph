@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('I18N — Cobertura completa PT-BR, EN e ES', () => {
+test.describe('I18N — Cobertura completa PT-BR, EN, ES, FR e ZH', () => {
   const REDE = 'demo';
   const BASE_REDE = `/${REDE}`;
 
@@ -52,7 +52,16 @@ test.describe('I18N — Cobertura completa PT-BR, EN e ES', () => {
     });
   });
 
-  for (const lang of ['en', 'es'] as const) {
+  type Lang = 'en' | 'es' | 'fr' | 'zh';
+  const T: Record<Lang, Record<string, string>> = {
+    en: { priv: 'Privacy Policy', termos: 'Terms of Service', acess: 'Accessibility', painel: 'Monitoring Dashboard', inst: 'Institutions and themes', orc: 'Budget and execution', plano: 'Action Plan', rel: 'Reports', gov: 'Governance and institutional commitment', a4: 'Network Governance Plan', cg: 'Nomination for the Committee of Rede Global de Testes CAPES' },
+    es: { priv: 'Política de Privacidad', termos: 'Términos de Servicio', acess: 'Accesibilidad', painel: 'Panel de Seguimiento', inst: 'Instituciones y temas', orc: 'Presupuesto y ejecución', plano: 'Plan de Acción', rel: 'Informes', gov: 'Gobernanza y compromiso institucional', a4: 'Plan de Gobernanza de la Red', cg: 'Designación para el Comité de la Rede Global de Testes CAPES' },
+    fr: { priv: 'Politique de confidentialité', termos: 'Conditions d’utilisation', acess: 'Accessibilité', painel: 'Tableau de bord de suivi', inst: 'Établissements et thèmes', orc: 'Budget et exécution', plano: 'Plan d’action', rel: 'Rapports', gov: 'Gouvernance et engagement institutionnel', a4: 'Plan de gouvernance du réseau', cg: 'Désignation au Comité de Rede Global de Testes CAPES' },
+    zh: { priv: '隐私政策', termos: '服务条款', acess: '无障碍', painel: '监测仪表板', inst: '机构与主题', orc: '预算与执行', plano: '行动计划', rel: '报告', gov: '治理与机构承诺', a4: '网络治理计划', cg: 'Rede Global de Testes CAPES委员会提名' },
+  };
+
+  for (const lang of ['en', 'es', 'fr', 'zh'] as const) {
+    const t = T[lang];
     test(`Páginas institucionais (${lang}) traduzem título, conteúdo e aviso jurídico atualizado`, async ({ page }) => {
       const erros: string[] = [];
       page.on('pageerror', (e) => erros.push(e.message));
@@ -60,15 +69,15 @@ test.describe('I18N — Cobertura completa PT-BR, EN e ES', () => {
       const docs = [
         {
           url: `/privacidade?lang=${lang}`,
-          h1: lang === 'en' ? 'Privacy Policy' : 'Política de Privacidad',
+          h1: t.priv,
         },
         {
           url: `/termos?lang=${lang}`,
-          h1: lang === 'en' ? 'Terms of Service' : 'Términos de Servicio',
+          h1: t.termos,
         },
         {
           url: `/acessibilidade?lang=${lang}`,
-          h1: lang === 'en' ? 'Accessibility' : 'Accesibilidad',
+          h1: t.acess,
         },
       ];
 
@@ -82,6 +91,8 @@ test.describe('I18N — Cobertura completa PT-BR, EN e ES', () => {
         expect(avisoTxt).not.toContain('desatualizada');
         expect(avisoTxt).not.toContain('out of date');
         expect(avisoTxt).not.toContain('desactualizada');
+        expect(avisoTxt).not.toContain('pas à jour');
+        expect(avisoTxt).not.toContain('已过时');
       }
 
       expect(erros).toEqual([]);
@@ -98,46 +109,38 @@ test.describe('I18N — Cobertura completa PT-BR, EN e ES', () => {
       const dicCarregado = await page.evaluate((l) => Boolean(window.CGT_DIC && window.CGT_DIC[l]), lang);
       expect(dicCarregado).toBe(true);
 
-      const expectedTitle = lang === 'en' ? 'Monitoring Dashboard' : 'Panel de Seguimiento';
+      const expectedTitle = t.painel;
       await expect(page.locator('#pn-titulo')).toHaveText(expectedTitle);
 
       // Estrutura (abas HTML com data-t)
       await page.goto(`${BASE_REDE}/estrutura/?lang=${lang}`, { waitUntil: 'domcontentloaded' });
       const tab0Txt = ((await page.locator('#cf-tab-btn-0').textContent()) || '').trim();
-      expect(tab0Txt).toBe(lang === 'en' ? 'Institutions and themes' : 'Instituciones y temas');
+      expect(tab0Txt).toBe(t.inst);
 
       // Orçamento (título e abas HTML)
       await page.goto(`${BASE_REDE}/orcamento/?lang=${lang}`, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('#or-titulo')).toHaveText(lang === 'en' ? 'Budget and execution' : 'Presupuesto y ejecución');
+      await expect(page.locator('#or-titulo')).toHaveText(t.orc);
 
       // Plano de ação
       await page.goto(`${BASE_REDE}/plano-acao/?lang=${lang}`, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('#pa-titulo')).toHaveText(lang === 'en' ? 'Action Plan' : 'Plan de Acción');
+      await expect(page.locator('#pa-titulo')).toHaveText(t.plano);
 
       // Relatórios
       await page.goto(`${BASE_REDE}/relatorios/?lang=${lang}`, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('#rl-titulo')).toHaveText(lang === 'en' ? 'Reports' : 'Informes');
+      await expect(page.locator('#rl-titulo')).toHaveText(t.rel);
 
       // Dimensão Governança
       await page.goto(`${BASE_REDE}/dimensoes/governanca/?lang=${lang}`, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('#dm-titulo')).toHaveText(
-        lang === 'en' ? 'Governance and institutional commitment' : 'Gobernanza y compromiso institucional',
-      );
+      await expect(page.locator('#dm-titulo')).toHaveText(t.gov);
 
       // Cadastro A4 (Plano de Governança)
       await page.goto(`${BASE_REDE}/cadastro?colecao=governanca&lang=${lang}`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('#a4-page .a4f-titulo')).toBeVisible({ timeout: 10000 });
-      await expect(page.locator('#a4-page .a4f-titulo')).toHaveText(
-        lang === 'en' ? 'Network Governance Plan' : 'Plan de Gobernanza de la Red',
-      );
+      await expect(page.locator('#a4-page .a4f-titulo')).toHaveText(t.a4);
 
       // Comitê Gestor (pública com seletor — controller atualiza #cgp-titulo com o nome da rede)
       await page.goto(`${BASE_REDE}/comite-gestor/?lang=${lang}`, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('#cgp-titulo')).toHaveText(
-        lang === 'en'
-          ? 'Nomination for the Committee of Rede Global de Testes CAPES'
-          : 'Designación para el Comité de la Rede Global de Testes CAPES',
-      );
+      await expect(page.locator('#cgp-titulo')).toHaveText(t.cg);
 
       const errosCriticos = erros.filter((m) => !m.includes('uicons') && !m.includes('favicon'));
       expect(errosCriticos).toEqual([]);
@@ -153,4 +156,15 @@ test.describe('I18N — Cobertura completa PT-BR, EN e ES', () => {
     expect(await page.evaluate(() => document.documentElement.lang)).toBe('en');
     expect(await page.evaluate(() => localStorage.getItem('cgt-idioma'))).toBe('en');
   });
+
+  for (const alvo of ['fr', 'zh'] as const) {
+    test(`Seletor oferece ${alvo} e persiste a escolha`, async ({ page }) => {
+      await page.goto('/?lang=pt-BR', { waitUntil: 'domcontentloaded' });
+      await page.locator('.qg-idioma-btn').first().click();
+      await page.locator(`.qg-idioma-item[data-lang="${alvo}"]`).first().click();
+      await page.waitForLoadState('domcontentloaded');
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe(alvo);
+      expect(await page.evaluate(() => localStorage.getItem('cgt-idioma'))).toBe(alvo);
+    });
+  }
 });
