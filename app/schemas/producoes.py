@@ -167,7 +167,7 @@ class ProducaoIntelectualBase(BaseModel):
         description="Tipo oficial do Manual 6.2.5: ARTISTICO_CULTURAL, BIBLIOGRAFICA, TECNICA, TRABALHO_DE_CONCLUSAO",
     )
     subtipo: str | None = Field(
-        "artigo", description="Tipo específico (ex: artigo, livro, patente, software, capitulo)"
+        None, description="Tipo específico (ex: artigo, livro, patente, software, capitulo)"
     )
     is_veiculo_internacional: bool = Field(
         False, description="Indica se a publicação ocorreu em veículo internacional (D6)"
@@ -193,6 +193,9 @@ class ProducaoIntelectualBase(BaseModel):
         False,
         description="Valida se publicou a menção obrigatória: 'O presente trabalho foi realizado com apoio da CAPES - Código 001'",
     )
+    texto_credito_capes: str | None = Field(
+        None, description="Transcrição da menção obrigatória de apoio CAPES (Código 001)"
+    )
     registrado_lattes_inpi: bool = Field(
         False,
         description="Validação de conformidade com Currículo Lattes e/ou registro no INPI",
@@ -202,9 +205,27 @@ class ProducaoIntelectualBase(BaseModel):
     veiculo: str | None = Field(None, description="Periódico, editora, evento ou veículo")
     issn_isbn: str | None = Field(None, description="ISSN ou ISBN")
     coautores_estrangeiros: str | None = Field(None, description="Coautores estrangeiros")
-    paises_coautores: list[str] | None = Field(None, description="Países dos coautores (ISO-3)")
+    paises_coautores: list[str] | None = Field(
+        None, description="Países dos coautores (ISO-2/ISO-3)"
+    )
     ppg_id: str | None = Field(None, description="PPG vinculado")
     arquivo_id: UUID | None = Field(None, description="ID do arquivo comprobatório")
+
+    @field_validator(
+        "tipo_manual",
+        "subtipo",
+        "pais_veiculo",
+        "texto_credito_capes",
+        "ppg_id",
+        "ano",
+        "arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def _vazio_para_none_prod(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
     @field_validator("fase_projeto", mode="before")
     @classmethod
@@ -229,10 +250,9 @@ class ProducaoIntelectualBase(BaseModel):
 class ProducaoIntelectualCreate(ProducaoIntelectualBase):
     @model_validator(mode="after")
     def validar_cotas_producao_anexo_ii(self):
-        # Valida o critério de internacionalização da D6 quando marcado como diagnóstico histórico com veículo/coautoria explícitos
+        # Valida o critério de internacionalização da D6 (espelha ck_producoes_criterio_d6)
         if (
-            self.fase_projeto == FaseProjetoEnum.DIAGNOSTICO_2017_2024
-            and self.tipo_manual is not None
+            self.tipo_manual is not None
             and not self.is_veiculo_internacional
             and not (self.coautores_estrangeiros and self.coautores_estrangeiros.strip())
             and not any(
@@ -240,7 +260,7 @@ class ProducaoIntelectualCreate(ProducaoIntelectualBase):
             )
         ):
             raise ValueError(
-                "Produção da amostra D6 exige veículo internacional ou coautoria com pesquisador estrangeiro (Anexo III D6)."
+                "Produção exige publicação em veículo internacional ou coautoria com pesquisador estrangeiro (Critério D6)."
             )
         return self
 
@@ -255,6 +275,22 @@ class ProducaoIntelectualUpdate(BaseModel):
     is_veiculo_internacional: bool | None = None
     pais_veiculo: str | None = None
     titulo: str | None = None
+
+    @field_validator(
+        "tipo_manual",
+        "subtipo",
+        "pais_veiculo",
+        "texto_credito_capes",
+        "ppg_id",
+        "ano",
+        "arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def _vazio_para_none_upd(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
     @model_validator(mode="after")
     def validar_tipo_subtipo_manual(self):

@@ -1378,205 +1378,22 @@
     }
 
     function abrirModalCadastroProducaoImpacto(doc, cadCfg, blocoCfg) {
-        let modal = document.getElementById('sna-modal-producao');
-        if (!modal) {
-            modal = document.createElement('dialog');
-            modal.id = 'sna-modal-producao';
-            modal.className = 'mb-modal cv-modal prod-modal sna-modal';
-            modal.setAttribute('aria-labelledby', 'sna-modal-producao-titulo');
-            modal.innerHTML = ''
-                + '<div class="cv-modal-caixa">'
-                + '  <header class="cv-modal-header">'
-                + '    <div class="cv-modal-header-tit">'
-                + '      <h3 id="sna-modal-producao-titulo">Cadastrar Produção de Impacto Social</h3>'
-                + '    </div>'
-                + '    <button type="button" class="cv-modal-fechar" id="sna-modal-producao-btn-fechar" aria-label="Fechar modal">'
-                + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
-                + '    </button>'
-                + '  </header>'
-                + '  <div class="cv-modal-body" id="sna-modal-producao-corpo"></div>'
-                + '</div>';
-            document.body.appendChild(modal);
-        }
-
         const bloco = blocoCfg || (DIM && DIM.blocos && DIM.blocos[1]);
-        const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
-        if (!cadastro) return;
-
-        const titulo = (doc ? 'Editar ' : 'Cadastrar ') + 'Produção de Impacto Social';
-        const titElem = modal.querySelector('#sna-modal-producao-titulo');
-        if (titElem) titElem.textContent = titulo;
-
-        const corpo = modal.querySelector('#sna-modal-producao-corpo');
-        if (!corpo) return;
-        corpo.innerHTML = '';
-
-        const OPCOES_IES = (estado.dados && Array.isArray(estado.dados.instituicoes) && estado.dados.instituicoes.length)
-            ? estado.dados.instituicoes.map(i => ({ valor: i.sigla || i.id, label: (i.sigla || i.id) + (i.nome ? ' — ' + i.nome : '') }))
-            : [];
-
-        const OPCOES_TEMAS = [
-            { valor: 'Biodiversidade e Sustentabilidade', label: 'Biodiversidade e Sustentabilidade' },
-            { valor: 'Saúde Única', label: 'Saúde Única' },
-            { valor: 'Equidade, Diversidade e Redução das Desigualdades', label: 'Equidade, Diversidade e Inclusão' },
-            { valor: 'Ciência e Inovação para o Desenvolvimento Sustentável', label: 'Ciência e Inovação para o Desenvolvimento Sustentável' }
-        ];
-
-        const OPCOES_TIPO_PRODUCAO = [
-            { valor: 'patente', label: 'Patente & Propriedade Intelectual' },
-            { valor: 'software', label: 'Software & Solução Digital' },
-            { valor: 'tecnica', label: 'Tecnologia Social / Técnica' },
-            { valor: 'politica_publica', label: 'Política Pública & Norma Técnica' },
-            { valor: 'relatorio_tecnico', label: 'Relatório Técnico & Diretriz' },
-            { valor: 'artigo', label: 'Artigo Aplicado com Parceiro' },
-            { valor: 'outro', label: 'Outra Produção de Impacto' }
-        ];
-
-        const OPCOES_PARCEIROS = ((estado.dados && estado.dados.setor_nao_academico) || [])
-            .map(p => { const d = p.dados || p; return { valor: String(p.id || d.id || ''), label: String(d.nome_entidade || '').trim() }; })
-            .filter(o => o.valor && o.label)
-            .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
-
-        const ordemProducao = ['instituicao_id', 'tipo_producao', 'tema_id', 'titulo', 'ano', 'parceiro_id', 'nome_parceiro', 'autores', 'impacto_gerado'];
-        const camposPermitidos = new Set(ordemProducao);
-        const camposOrig = ((cadastro && cadastro.campos) || []).filter(c => camposPermitidos.has(c.nome));
-        const camposModal = camposOrig.map(c => {
-            if (c.nome === 'instituicao_id' || c.nome === 'ies') {
-                return Object.assign({}, c, {
-                    label: 'IES Participante',
-                    tipo: 'select',
-                    opcoes: OPCOES_IES,
-                    span: 2,
-                });
-            }
-            if (c.nome === 'tipo_producao') {
-                return Object.assign({}, c, {
-                    label: 'Tipo de Produção',
-                    tipo: 'select',
-                    opcoes: OPCOES_TIPO_PRODUCAO,
-                    span: 2,
-                });
-            }
-            if (c.nome === 'tema_id' || c.nome === 'tema') {
-                return Object.assign({}, c, {
-                    label: 'Tema Estratégico',
-                    tipo: 'select',
-                    opcoes: OPCOES_TEMAS,
-                    span: 2,
-                });
-            }
-            if (c.nome === 'titulo') {
-                return Object.assign({}, c, {
-                    label: 'Título da Produção',
-                    placeholder: 'Ex.: Plataforma de Rastreabilidade Agroecológica...',
-                    span: 4,
-                });
-            }
-            if (c.nome === 'ano') {
-                return Object.assign({}, c, {
-                    label: 'Ano',
-                    tipo: 'numero',
-                    placeholder: 'Ex.: 2026',
-                    span: 2,
-                });
-            }
-            if (c.nome === 'parceiro_id') {
-                return Object.assign({}, c, {
-                    label: 'Parceria cadastrada (vínculo)',
-                    tipo: 'select',
-                    opcoes: OPCOES_PARCEIROS,
-                    placeholder: 'Selecione a parceria…',
-                    dica: 'Vincula a produção a uma parceria desta dimensão; deixe vazio se não houver',
-                    span: 3,
-                    largo: false,
-                });
-            }
-            if (c.nome === 'nome_parceiro' || c.nome === 'nome_entidade') {
-                return Object.assign({}, c, {
-                    label: 'Entidade Parceira (texto livre)',
-                    placeholder: 'Ex.: Embrapa, Secretarias de Estado, Cooperativas...',
-                    tipo: 'texto',
-                    span: 3,
-                    largo: false,
-                });
-            }
-            if (c.nome === 'autores') {
-                return Object.assign({}, c, {
-                    label: 'Autores / Inventores',
-                    placeholder: 'Ex.: Profa. Dra. Maria Silva, Equipe de Pesquisa...',
-                    tipo: 'texto',
-                    span: 3,
-                    largo: false,
-                });
-            }
-            if (c.nome === 'impacto_gerado') {
-                return Object.assign({}, c, {
-                    label: 'Impacto Gerado na Sociedade/Economia',
-                    tipo: 'area',
-                    largo: true,
-                });
-            }
-            return c;
-        }).sort((a, b) => {
-            const idxA = ordemProducao.indexOf(a.nome);
-            const idxB = ordemProducao.indexOf(b.nome);
-            return (idxA >= 0 ? idxA : 99) - (idxB >= 0 ? idxB : 99);
-        });
-
-        window.CGT_FORM.render(corpo, {
-            colecao: (bloco && bloco.colecao) || 'producoes_impacto_sociedade',
-            id: doc ? doc.id : undefined,
-            valores: doc ? Object.assign({}, doc) : undefined,
-            titulo: titulo,
-            campos: camposModal,
-            principais: cadastro.principais,
-            fixos: cadastro.fixos,
-            exclusivo: true,
-            derivar: bloco && bloco.derivar && window.CGT_TABELA && window.CGT_TABELA.DERIVACOES ? window.CGT_TABELA.DERIVACOES[bloco.derivar] : null,
-            aberto: true,
-            ajuda: bloco && bloco.cadastroAjuda,
-            aoSalvar: () => {
-                modal.close();
-                corpo.innerHTML = '';
-                iniciar();
-            },
-            aoCancelar: () => {
-                modal.close();
-                corpo.innerHTML = '';
-            },
-            gravar: bloco && bloco.gravar,
-        });
-
-        const gradeEl = corpo.querySelector('.fc-grade');
-        if (gradeEl) {
-            gradeEl.classList.remove('fc-grade-3');
-            gradeEl.classList.add('fc-grade-6');
+        const colecaoDest = (bloco && bloco.colecao) || 'producoes_impacto_sociedade';
+        const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
+            || (window.CGT && window.CGT.REDE)
+            || '';
+        const retorno = window.location.pathname + window.location.search + window.location.hash;
+        const params = new URLSearchParams();
+        if (rede) params.set('rede', rede);
+        params.set('colecao', colecaoDest);
+        if (doc && doc.id != null && doc.id !== '') {
+            params.set('id', String(doc.id));
         }
-
-        const btnFechar = modal.querySelector('#sna-modal-producao-btn-fechar');
-        if (btnFechar && !btnFechar._ligado) {
-            btnFechar._ligado = true;
-            btnFechar.addEventListener('click', () => {
-                modal.close();
-                corpo.innerHTML = '';
-            });
+        if (retorno) {
+            params.set('retorno', retorno);
         }
-        if (!modal._eventosLigados) {
-            modal._eventosLigados = true;
-            modal.addEventListener('click', (ev) => {
-                if (ev.target === modal) {
-                    modal.close();
-                    corpo.innerHTML = '';
-                }
-            });
-            modal.addEventListener('close', () => {
-                corpo.innerHTML = '';
-            });
-        }
-
-        modal.showModal();
-        const primeiro = corpo.querySelector('input:not([type="hidden"]), select, textarea');
-        if (primeiro) primeiro.focus({ preventScroll: true });
+        window.location.href = '/redes/cadastro.html?' + params.toString();
     }
 
     function abrirModalCadastroSetorNaoAcademico(doc, cadCfg, blocoCfg, tabIdx) {

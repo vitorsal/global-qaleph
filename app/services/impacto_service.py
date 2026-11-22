@@ -13,6 +13,7 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -96,6 +97,26 @@ def _eh_internacional(pais: str | None, informado: bool | None) -> bool:
     return bool(informado)
 
 
+def _commit_parceiro(db: Session) -> None:
+    """Persiste alterações da dimensão de impacto traduzindo violações de constraint em HTTP 422."""
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        msg = str(getattr(exc, "orig", exc))
+        if "ck_parceiros_tipo" in msg:
+            detail = "Classificação da entidade inválida."
+        elif "tema_id" in msg:
+            detail = "Tema estratégico não encontrado na rede."
+        elif "instituicao_id" in msg:
+            detail = "Instituição (IES) não encontrada no diagnóstico da rede."
+        elif "parceiro_id" in msg:
+            detail = "Parceria não acadêmica informada não foi encontrada."
+        else:
+            detail = "Dados inválidos para cadastro na dimensão Setor Não Acadêmico."
+        raise HTTPException(status_code=422, detail=detail) from exc
+
+
 def criar_parceiro(
     db: Session,
     rede_id: str,
@@ -107,6 +128,14 @@ def criar_parceiro(
         if hasattr(dados.tipo_entidade, "value")
         else str(dados.tipo_entidade).upper()
     )
+    ano = (
+        dados.ano
+        if dados.ano is not None
+        else (dados.data_inicio.year if dados.data_inicio else None)
+    )
+    inst_form = (dados.instrumento_formalizacao or "").strip() or None
+    pais = (dados.pais or "").strip() or "Brasil"
+
     parceiro = ParceiroNaoAcademico(
         id=uuid.uuid4(),
         rede_id=rede_id,
@@ -119,16 +148,16 @@ def criar_parceiro(
         data_inicio=dados.data_inicio,
         data_fim=dados.data_fim,
         status=dados.status or "ativo",
-        pais=dados.pais,
-        is_internacional=_eh_internacional(dados.pais, dados.is_internacional),
-        instrumento_formalizacao=dados.instrumento_formalizacao,
-        ano=dados.ano,
+        pais=pais,
+        is_internacional=_eh_internacional(pais, dados.is_internacional),
+        instrumento_formalizacao=inst_form,
+        ano=ano,
         arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
     db.add(parceiro)
-    db.commit()
+    _commit_parceiro(db)
     db.refresh(parceiro)
     return parceiro
 
@@ -146,15 +175,27 @@ def atualizar_parceiro(
         if hasattr(parceiro, campo):
             if campo == "tipo_entidade" and valor is not None:
                 valor = valor.value if hasattr(valor, "value") else str(valor).upper()
-            if campo == "eixos_atuacao":
+            elif campo == "eixos_atuacao":
                 valor = _eixos_para_lista(valor)
+            elif campo == "instrumento_formalizacao":
+                valor = (valor or "").strip() or None
             setattr(parceiro, campo, valor)
+
+    if parceiro.data_inicio and parceiro.data_fim and parceiro.data_fim < parceiro.data_inicio:
+        raise HTTPException(
+            status_code=422,
+            detail="A data de fim da parceria não pode ser anterior à data de início.",
+        )
+
+    if "data_inicio" in update_data and "ano" not in update_data and parceiro.data_inicio:
+        parceiro.ano = parceiro.data_inicio.year
+
     if "pais" in update_data or "is_internacional" in update_data:
         parceiro.is_internacional = _eh_internacional(
             parceiro.pais, update_data.get("is_internacional", parceiro.is_internacional)
         )
     parceiro.atualizado_em = datetime.now(UTC)
-    db.commit()
+    _commit_parceiro(db)
     db.refresh(parceiro)
     return parceiro
 
@@ -222,7 +263,7 @@ def criar_producao_impacto(
     Cadastra produção intelectual/tecnológica de impacto em modo de Acompanhamento e Gestão.
     Registros 100% livres e ilimitados por IES e por Tema (sem travas numéricas).
     """
-    parceiro_nome = dados.nome_parceiro
+    parceiro_nome = (dados.nome_parceiro or "").strip() or None
 
     # Se informado parceiro_id, valida existência e herda nome se não preenchido
     if dados.parceiro_id and not parceiro_nome:
@@ -241,19 +282,20 @@ def criar_producao_impacto(
         id=uuid.uuid4(),
         rede_id=rede_id,
         instituicao_id=dados.instituicao_id,
-        tema_id=dados.tema_id,
+        tema_id=(dados.tema_id or "").strip() or None,
         parceiro_id=dados.parceiro_id,
         nome_parceiro=parceiro_nome,
         titulo=dados.titulo,
         tipo_producao=dados.tipo_producao or "tecnica",
-        impacto_gerado=dados.impacto_gerado,
+        impacto_gerado=(dados.impacto_gerado or "").strip() or None,
         ano=dados.ano,
-        autores=dados.autores,
+        autores=(dados.autores or "").strip() or None,
+        arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
     db.add(producao)
-    db.commit()
+    _commit_parceiro(db)
     db.refresh(producao)
     return producao
 
@@ -270,10 +312,26 @@ def atualizar_producao_impacto(
 
     for campo, valor in update_data.items():
         if hasattr(p, campo):
+            if campo in ("tema_id", "nome_parceiro", "autores", "impacto_gerado") and isinstance(
+                valor, str
+            ):
+                valor = valor.strip() or None
             setattr(p, campo, valor)
 
+    if "parceiro_id" in update_data and p.parceiro_id and not p.nome_parceiro:
+        parceiro = (
+            db.query(ParceiroNaoAcademico)
+            .filter(
+                ParceiroNaoAcademico.id == p.parceiro_id,
+                ParceiroNaoAcademico.rede_id == rede_id,
+            )
+            .first()
+        )
+        if parceiro:
+            p.nome_parceiro = parceiro.nome_entidade
+
     p.atualizado_em = datetime.now(UTC)
-    db.commit()
+    _commit_parceiro(db)
     db.refresh(p)
     return p
 

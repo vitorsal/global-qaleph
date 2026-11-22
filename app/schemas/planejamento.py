@@ -274,12 +274,17 @@ class PlanoAcaoBase(BaseModel):
         None,
         description="Marco de avaliação: 'ano_1', 'ano_2_intermediario', 'ano_3', 'ano_5_final'",
     )
+    meta_1_ano: float | None = Field(None, ge=0, description="Meta quantitativa do 1º ano")
     meta_2_ano: float | None = Field(
         None, ge=0, description="Meta quantitativa do 2º ano (intermediário)"
     )
+    meta_3_ano: float | None = Field(None, ge=0, description="Meta quantitativa do 3º ano")
     meta_5_ano: float | None = Field(None, ge=0, description="Meta quantitativa do 5º ano (final)")
+    valor_atingido_1_ano: float | None = Field(None, ge=0, description="Valor atingido no 1º ano")
     valor_atingido_2_ano: float | None = Field(None, ge=0, description="Valor atingido no 2º ano")
+    valor_atingido_3_ano: float | None = Field(None, ge=0, description="Valor atingido no 3º ano")
     valor_atingido_5_ano: float | None = Field(None, ge=0, description="Valor atingido no 5º ano")
+    arquivo_id: UUID | None = Field(None, description="Documento comprobatório (PDF)")
     # Plano de Comunicação e Transferência de Conhecimento (CAPES)
     estrategias_comunicacao_externa: str | None = Field(
         None, description="Estratégias de comunicação externa e divulgação científica (CAPES)"
@@ -288,6 +293,42 @@ class PlanoAcaoBase(BaseModel):
         None,
         description="Mecanismos de transferência de conhecimento e tecnologia para a sociedade (CAPES)",
     )
+
+    @field_validator("data_inicio", "data_fim", "prazo", mode="before")
+    @classmethod
+    def parsear_datas_plano(cls, v: Any) -> date | None:
+        return _parse_data_plano(v)
+
+    @field_validator(
+        "numero",
+        "orcamento",
+        "meta_1_ano",
+        "meta_2_ano",
+        "meta_3_ano",
+        "meta_5_ano",
+        "valor_atingido_1_ano",
+        "valor_atingido_2_ano",
+        "valor_atingido_3_ano",
+        "valor_atingido_5_ano",
+        "arquivo_id",
+        "marco_ano_avaliacao",
+        mode="before",
+    )
+    @classmethod
+    def limpar_vazios_opcionais(cls, v: Any) -> Any:
+        return _vazio_para_none(v)
+
+    @field_validator("progresso", mode="before")
+    @classmethod
+    def normalizar_progresso_base(cls, v: Any) -> Any:
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return 0
+        return v
+
+    @field_validator("marco_ano_avaliacao")
+    @classmethod
+    def validar_marco_base(cls, v: str | None) -> str | None:
+        return _validar_marco_plano(v)
 
     @field_validator("ods", mode="before")
     @classmethod
@@ -304,6 +345,31 @@ class PlanoAcaoBase(BaseModel):
             with contextlib.suppress(Exception):
                 v = json.loads(v)
         return v or []
+
+
+MARCOS_PLANO_AVALIACAO = frozenset({"ano_1", "ano_2_intermediario", "ano_3", "ano_5_final"})
+
+
+def _vazio_para_none(valor: Any) -> Any:
+    """Converte string vazia ou apenas espaços para None."""
+    if isinstance(valor, str) and not valor.strip():
+        return None
+    return valor
+
+
+def _validar_marco_plano(valor: str | None) -> str | None:
+    """Garante compatibilidade com ck_plano_acao_marco quando informado."""
+    if valor is None:
+        return None
+    limpo = valor.strip().lower()
+    if not limpo:
+        return None
+    if limpo not in MARCOS_PLANO_AVALIACAO:
+        permitidos = ", ".join(sorted(MARCOS_PLANO_AVALIACAO))
+        raise ValueError(
+            f"marco_ano_avaliacao inválido '{valor}'. Valores permitidos: {permitidos}."
+        )
+    return limpo
 
 
 def _parse_data_plano(valor: Any) -> date | None:
@@ -357,11 +423,6 @@ def _validar_regras_plano_acao(modelo: Any, *, exigir_titulo: bool = True) -> No
 
 class PlanoAcaoCreate(PlanoAcaoBase):
     tema_nome: str = Field(..., description="Nome do tema ao qual a ação pertence")
-    meta_1_ano: float | None = None
-    valor_atingido_1_ano: float | None = None
-    meta_3_ano: float | None = None
-    valor_atingido_3_ano: float | None = None
-    arquivo_id: UUID | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -402,12 +463,58 @@ class PlanoAcaoUpdate(BaseModel):
     indicadores_metas: list[dict[str, Any]] | None = None
     ies_participantes: list[str] | None = None
     marco_ano_avaliacao: str | None = None
+    meta_1_ano: float | None = Field(None, ge=0)
     meta_2_ano: float | None = Field(None, ge=0)
+    meta_3_ano: float | None = Field(None, ge=0)
     meta_5_ano: float | None = Field(None, ge=0)
+    valor_atingido_1_ano: float | None = Field(None, ge=0)
     valor_atingido_2_ano: float | None = Field(None, ge=0)
+    valor_atingido_3_ano: float | None = Field(None, ge=0)
     valor_atingido_5_ano: float | None = Field(None, ge=0)
+    arquivo_id: UUID | None = None
     estrategias_comunicacao_externa: str | None = None
     mecanismos_transferencia_conhecimento: str | None = None
+
+    @field_validator("data_inicio", "data_fim", "prazo", mode="before")
+    @classmethod
+    def parsear_datas_update(cls, v: Any) -> date | None:
+        return _parse_data_plano(v)
+
+    @field_validator(
+        "numero",
+        "progresso",
+        "orcamento",
+        "meta_1_ano",
+        "meta_2_ano",
+        "meta_3_ano",
+        "meta_5_ano",
+        "valor_atingido_1_ano",
+        "valor_atingido_2_ano",
+        "valor_atingido_3_ano",
+        "valor_atingido_5_ano",
+        "arquivo_id",
+        "marco_ano_avaliacao",
+        mode="before",
+    )
+    @classmethod
+    def limpar_vazios_update(cls, v: Any) -> Any:
+        return _vazio_para_none(v)
+
+    @field_validator("ods", "politicas", mode="before")
+    @classmethod
+    def normalizar_listas_update(cls, v: Any) -> Any:
+        if isinstance(v, str):
+            s = v.strip()
+            if not s:
+                return None
+            with contextlib.suppress(Exception):
+                return json.loads(s)
+        return v
+
+    @field_validator("marco_ano_avaliacao")
+    @classmethod
+    def validar_marco_update(cls, v: str | None) -> str | None:
+        return _validar_marco_plano(v)
 
     @field_validator("progresso")
     @classmethod
@@ -748,6 +855,26 @@ class PorteAgregadoResponse(BaseModel):
 
 
 # ── 6. Projetos da Rede ─────────────────────────────────────────────────────
+STATUS_PROJETO_VALIDOS = frozenset({"ativo", "concluido", "suspenso"})
+
+
+def _normalizar_status_projeto(valor: Any, *, padrao: str | None = None) -> str | None:
+    """Normaliza status do projeto e valida domínio permitido."""
+    if valor is None:
+        return padrao
+    if isinstance(valor, str):
+        s = valor.strip().lower()
+        if not s:
+            return padrao
+        if s == "concluído":
+            s = "concluido"
+        if s not in STATUS_PROJETO_VALIDOS:
+            permitidos = ", ".join(sorted(STATUS_PROJETO_VALIDOS))
+            raise ValueError(f"status inválido '{valor}'. Valores permitidos: {permitidos}.")
+        return s
+    return valor
+
+
 def _validar_elegibilidade_coordenador_anexo_x(instancia: Any) -> None:
     """Valida requisitos de elegibilidade do coordenador de projeto (Anexo X Cláusula Terceira)."""
     regime = getattr(instancia, "regime_vinculo", None)
@@ -762,6 +889,7 @@ def _validar_elegibilidade_coordenador_anexo_x(instancia: Any) -> None:
 
     declaracoes = (
         ("declaracao_nacionalidade", "nacionalidade brasileira ou visto permanente (inciso I)"),
+        ("declaracao_saude", "aptidão física e mental (inciso V)"),
         ("declaracao_militar", "quitação com obrigações militares (inciso VI)"),
         ("declaracao_eleitoral", "quitação com obrigações eleitorais (inciso VII)"),
         (
@@ -804,10 +932,33 @@ class ProjetoBase(BaseModel):
     declaracao_sem_impedimento_saida: bool | None = None
     declaracao_sem_restricao_cadin: bool | None = None
     declaracao_adimplente_capes: bool | None = None
+    declaracao_saude: bool | None = None
     vigencia_inicio: date | None = None
     vigencia_fim: date | None = None
     numero_auxpe: str | None = None
     arquivo_id: UUID | None = None
+
+    @field_validator("data_titulacao_doutorado", "vigencia_inicio", "vigencia_fim", mode="before")
+    @classmethod
+    def parsear_datas_projeto(cls, v: Any) -> date | None:
+        return _parse_data_plano(v)
+
+    @field_validator(
+        "coordenador_beneficiario_id",
+        "regime_vinculo",
+        "ppg_vinculado",
+        "numero_auxpe",
+        "arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def limpar_vazios_projeto(cls, v: Any) -> Any:
+        return _vazio_para_none(v)
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def validar_status_projeto(cls, v: Any) -> str:
+        return _normalizar_status_projeto(v, padrao="ativo") or "ativo"
 
     @field_validator("coordenador_cpf")
     @classmethod
@@ -828,14 +979,14 @@ class ProjetoBase(BaseModel):
             return out
         return data
 
+
+class ProjetoCreate(ProjetoBase):
+    id: str | None = Field(None, description="Identificador customizado (gerado se omitido)")
+
     @model_validator(mode="after")
     def validar_elegibilidade_coordenador_anexo_x(self):
         _validar_elegibilidade_coordenador_anexo_x(self)
         return self
-
-
-class ProjetoCreate(ProjetoBase):
-    id: str | None = Field(None, description="Identificador customizado (gerado se omitido)")
 
 
 class ProjetoUpdate(BaseModel):
@@ -856,10 +1007,33 @@ class ProjetoUpdate(BaseModel):
     declaracao_sem_impedimento_saida: bool | None = None
     declaracao_sem_restricao_cadin: bool | None = None
     declaracao_adimplente_capes: bool | None = None
+    declaracao_saude: bool | None = None
     vigencia_inicio: date | None = None
     vigencia_fim: date | None = None
     numero_auxpe: str | None = None
     arquivo_id: UUID | None = None
+
+    @field_validator("data_titulacao_doutorado", "vigencia_inicio", "vigencia_fim", mode="before")
+    @classmethod
+    def parsear_datas_projeto_update(cls, v: Any) -> date | None:
+        return _parse_data_plano(v)
+
+    @field_validator(
+        "coordenador_beneficiario_id",
+        "regime_vinculo",
+        "ppg_vinculado",
+        "numero_auxpe",
+        "arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def limpar_vazios_projeto_update(cls, v: Any) -> Any:
+        return _vazio_para_none(v)
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def validar_status_projeto_update(cls, v: Any) -> str | None:
+        return _normalizar_status_projeto(v, padrao=None)
 
     @field_validator("coordenador_cpf")
     @classmethod
@@ -877,6 +1051,9 @@ class ProjetoUpdate(BaseModel):
                 out["titulo"] = out["nome"]
             if not out.get("ies_executora") and out.get("ies"):
                 out["ies_executora"] = out["ies"]
+            # Preserva o hash gravado caso o formulário devolva o CPF mascarado sem alteração.
+            if isinstance(out.get("coordenador_cpf"), str) and "*" in out["coordenador_cpf"]:
+                out.pop("coordenador_cpf", None)
             return out
         return data
 
@@ -892,6 +1069,13 @@ class ProjetoResponse(ProjetoBase):
     tema: str | None = None
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def validar_status_projeto_resp(cls, v: Any) -> str:
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return "ativo"
+        return str(v).strip()
 
     @field_validator("coordenador_cpf", mode="before")
     @classmethod

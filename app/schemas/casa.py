@@ -68,6 +68,33 @@ class EventoIaHBase(BaseModel):
         description="Seminário anual de intercâmbio de melhores práticas da Rede (Edital 7.3)",
     )
 
+    @model_validator(mode="before")
+    @classmethod
+    def normalizar_aliases_evento(cls, data):
+        if isinstance(data, dict):
+            out = dict(data)
+            if not out.get("instituicao_id") and out.get("ies"):
+                out["instituicao_id"] = out["ies"]
+            for num_campo in ("publico_estimado", "publico_internacional"):
+                if out.get(num_campo) is None or (
+                    isinstance(out.get(num_campo), str) and not out[num_campo].strip()
+                ):
+                    out[num_campo] = 0
+            return out
+        return data
+
+    @field_validator("tema_id", "ano", "arquivo_id", mode="before")
+    @classmethod
+    def limpar_strings_vazias_evento(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
+    @field_validator("instituicao_id", "titulo", "descricao", mode="before")
+    @classmethod
+    def limpar_espacos_evento(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
     @field_validator("is_seminario_anual_rede", mode="before")
     @classmethod
     def _sim_nao_para_bool(cls, v):
@@ -83,6 +110,14 @@ class EventoIaHBase(BaseModel):
             f"Tipo de evento '{v}' inválido. Permitidos: seminario, congresso, conferencia, reuniao_rede, aula_magna, coloquio."
         )
 
+    @model_validator(mode="after")
+    def validar_publico_evento(self):
+        if self.publico_estimado > 0 and self.publico_internacional > self.publico_estimado:
+            raise ValueError(
+                "O público internacional não pode ser maior que o público total estimado."
+            )
+        return self
+
 
 class EventoIaHCreate(EventoIaHBase):
     """Payload para criação de evento internacional no campus."""
@@ -97,13 +132,29 @@ class EventoIaHUpdate(BaseModel):
     titulo: str | None = None
     tipo_evento: str | None = None
     data_realizacao: date | None = None
-    descricao: str | None = None
+    descricao: str | None = Field(None, min_length=5)
     publico_estimado: int | None = Field(None, ge=0)
     publico_internacional: int | None = Field(None, ge=0)
     tema_id: str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
     is_seminario_anual_rede: bool | None = None
+
+    @field_validator(
+        "instituicao_id",
+        "titulo",
+        "descricao",
+        "tema_id",
+        "ano",
+        "arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def limpar_strings_vazias_evento_upd(cls, v):
+        if isinstance(v, str):
+            s = v.strip()
+            return s or None
+        return v
 
     @field_validator("is_seminario_anual_rede", mode="before")
     @classmethod
@@ -184,12 +235,47 @@ class PresencaEstrangeiroBase(BaseModel):
     ano: int | None = Field(None, description="Ano de início")
     arquivo_id: UUID | None = None
 
-    @field_validator("data_fim", "identificador", "observacao", mode="before")
+    @model_validator(mode="before")
+    @classmethod
+    def normalizar_aliases_presenca(cls, data):
+        if isinstance(data, dict):
+            out = dict(data)
+            if not out.get("instituicao_id") and out.get("ies"):
+                out["instituicao_id"] = out["ies"]
+            if not out.get("pais_origem") and out.get("pais"):
+                out["pais_origem"] = out["pais"]
+            if not out.get("data_inicio") and out.get("inicio"):
+                out["data_inicio"] = out["inicio"]
+            if not out.get("data_fim") and out.get("fim"):
+                out["data_fim"] = out["fim"]
+            return out
+        return data
+
+    @field_validator(
+        "data_fim",
+        "identificador",
+        "observacao",
+        "ppg_id",
+        "tema_id",
+        "ano",
+        "arquivo_id",
+        mode="before",
+    )
     @classmethod
     def limpar_strings_vazias(cls, v):
         if isinstance(v, str) and not v.strip():
             return None
         return v
+
+    @field_validator("instituicao_id", "nome", "pais_origem", mode="before")
+    @classmethod
+    def limpar_espacos_presenca(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("is_mobilidade_formal", mode="before")
+    @classmethod
+    def _mobilidade_para_bool(cls, v):
+        return _para_bool(v)
 
     @field_validator("categoria")
     @classmethod
@@ -217,6 +303,12 @@ class PresencaEstrangeiroBase(BaseModel):
             "mobilidade",
         ):
             self.is_mobilidade_formal = True
+        if (
+            self.data_fim is not None
+            and self.data_inicio is not None
+            and self.data_fim < self.data_inicio
+        ):
+            raise ValueError("A data de término não pode ser anterior à data de início.")
         return self
 
 
@@ -239,16 +331,47 @@ class PresencaEstrangeiroUpdate(BaseModel):
     data_inicio: date | None = None
     data_fim: date | None = None
     observacao: str | None = None
+    ppg_id: str | None = None
     tema_id: str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
 
-    @field_validator("data_inicio", "data_fim", "identificador", "observacao", mode="before")
+    @field_validator(
+        "instituicao_id",
+        "nome",
+        "pais_origem",
+        "tipo_vinculo",
+        "data_inicio",
+        "data_fim",
+        "identificador",
+        "observacao",
+        "ppg_id",
+        "tema_id",
+        "ano",
+        "arquivo_id",
+        mode="before",
+    )
     @classmethod
     def limpar_strings_vazias_update(cls, v):
-        if isinstance(v, str) and not v.strip():
-            return None
+        if isinstance(v, str):
+            s = v.strip()
+            return s or None
         return v
+
+    @field_validator("is_mobilidade_formal", mode="before")
+    @classmethod
+    def _mobilidade_para_bool_update(cls, v):
+        return None if v is None else _para_bool(v)
+
+    @model_validator(mode="after")
+    def validar_datas_update(self):
+        if (
+            self.data_fim is not None
+            and self.data_inicio is not None
+            and self.data_fim < self.data_inicio
+        ):
+            raise ValueError("A data de término não pode ser anterior à data de início.")
+        return self
 
 
 class PresencaEstrangeiroResponse(PresencaEstrangeiroBase):
@@ -303,6 +426,19 @@ from app.schemas.cooperacao import (  # noqa: E402, F401
 
 CAMPOS_EXTRAS_ACOLHIMENTO = ("periodicidade", "equipe_responsavel", "paises_representados")
 
+EIXOS_ACOLHIMENTO_VALIDOS = {"ALJ", "AUX", "PSI", "PLE", "VAM"}
+ALIAS_EIXO_ACOLHIMENTO = {
+    "moradia": "ALJ",
+    "alojamento_moradia": "ALJ",
+    "curso_portugues": "PLE",
+    "documentacao": "VAM",
+    "suporte_visto_documentacao": "VAM",
+    "recepcao": "PSI",
+    "tutoria": "PSI",
+    "integracao": "PSI",
+    "outro": "PSI",
+}
+
 
 class AcolhimentoIahBase(BaseModel):
     """Ações de acolhimento institucional em casa (Dimensão 4)."""
@@ -314,7 +450,7 @@ class AcolhimentoIahBase(BaseModel):
     data_inicio: date | None = None
     data_fim: date | None = None
     publico_alvo: str | None = None
-    qtd_atendidos: int | None = None
+    qtd_atendidos: int | None = Field(None, ge=0)
     descricao: str | None = None
     arquivo_id: str | None = None
     tema_id: str | None = None
@@ -329,31 +465,71 @@ class AcolhimentoIahBase(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _mapear_atendidos(cls, data):
-        """O formulário envia `atendidos`; a coluna é `qtd_atendidos`. Sem isto o número se perdia."""
-        if (
-            isinstance(data, dict)
-            and data.get("qtd_atendidos") in (None, "")
-            and data.get("atendidos") not in (None, "")
-        ):
-            data = dict(data)
-            data["qtd_atendidos"] = data["atendidos"]
-        return data
+        """O formulário envia `atendidos`; a coluna é `qtd_atendidos`. Também sincroniza `ies`/`instituicao_id`."""
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        if out.get("qtd_atendidos") in (None, "") and out.get("atendidos") not in (None, ""):
+            out["qtd_atendidos"] = out["atendidos"]
+        if not out.get("instituicao_id") and out.get("ies"):
+            out["instituicao_id"] = out["ies"]
+        if not out.get("ies") and out.get("instituicao_id"):
+            out["ies"] = out["instituicao_id"]
+        return out
 
     @field_validator(
+        "ies",
+        "instituicao_id",
+        "tipo",
+        "titulo",
         "data_inicio",
         "data_fim",
+        "publico_alvo",
         "qtd_atendidos",
+        "descricao",
+        "tema_id",
         "ano",
         "arquivo_id",
+        "periodicidade",
+        "equipe_responsavel",
         mode="before",
     )
     @classmethod
     def _vazio_para_none(cls, v):
-        if isinstance(v, str) and not v.strip():
-            return None
+        if isinstance(v, str):
+            s = v.strip()
+            return s or None
         if isinstance(v, UUID):
             return str(v)
         return v
+
+    @field_validator("tipo")
+    @classmethod
+    def _normalizar_eixo_acolhimento(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        s = v.strip()
+        if not s:
+            return None
+        up = s.upper()
+        if up in EIXOS_ACOLHIMENTO_VALIDOS:
+            return up
+        alias = ALIAS_EIXO_ACOLHIMENTO.get(s.lower())
+        if alias:
+            return alias
+        raise ValueError(
+            f"Eixo de acolhimento '{v}' inválido. Permitidos: {', '.join(sorted(EIXOS_ACOLHIMENTO_VALIDOS))}."
+        )
+
+    @model_validator(mode="after")
+    def _validar_datas_acolhimento(self):
+        if (
+            self.data_fim is not None
+            and self.data_inicio is not None
+            and self.data_fim < self.data_inicio
+        ):
+            raise ValueError("A data de término não pode ser anterior à data de início.")
+        return self
 
 
 class AcolhimentoIahCreate(AcolhimentoIahBase):

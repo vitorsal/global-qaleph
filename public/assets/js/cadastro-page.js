@@ -260,9 +260,11 @@
       const arr = (v) => Array.isArray(v) ? v : (v == null || v === '' ? [] : [v]);
       return Object.assign({}, doc, {
         titulo: doc.titulo || '',
+        tema_nome: doc.tema_nome || doc.tema || '',
         tema: doc.tema || doc.tema_nome || '',
         ies: doc.ies || doc.instituicao_id || '',
         tipo: doc.tipo || '',
+        parceiro: doc.parceiro || '',
         reduz_assimetrias: doc.reduz_assimetrias,
         data_inicio: doc.data_inicio || '',
         data_fim: doc.data_fim || '',
@@ -273,8 +275,16 @@
         progresso: doc.progresso,
         descricao: doc.descricao || '',
         justificativa_nao_execucao: doc.justificativa_nao_execucao || '',
+        justificativa: doc.justificativa || '',
+        objetivos: doc.objetivos || '',
+        acoes_inclusao: doc.acoes_inclusao || '',
+        estrategias_comunicacao_externa: doc.estrategias_comunicacao_externa || '',
+        mecanismos_transferencia_conhecimento: doc.mecanismos_transferencia_conhecimento || '',
+        marco_ano_avaliacao: doc.marco_ano_avaliacao || '',
+        ies_participantes: arr(doc.ies_participantes).map(String),
         ods: arr(doc.ods).map(String),
         politicas: arr(doc.politicas).map(String),
+        arquivo_id: doc.arquivo_id || '',
         // Os indicadores ficam gravados em `indicadores_metas` (titulo, tipo, situacao_atual,
         // meta_2_ano, meta_final); o formulário edita no formato de colunas abaixo.
         indicadores: (Array.isArray(doc.indicadores) && doc.indicadores.length)
@@ -290,17 +300,30 @@
       });
     }
     if (colecao === 'projetos') {
-      const arr = (v) => Array.isArray(v) ? v : (v == null || v === '' ? [] : [v]);
       return Object.assign({}, doc, {
-        nome: doc.nome || doc.titulo || '',
-        tema: doc.tema || '',
-        plano_id: doc.plano_id || '',
-        ies: doc.ies || doc.instituicao_id || '',
-        data_inicio: doc.data_inicio || '',
-        data_fim: doc.data_fim || '',
+        tema_id: doc.tema_id || doc.tema || '',
+        tema: doc.tema || doc.tema_id || '',
+        titulo: doc.titulo || doc.nome || '',
+        ies_executora: doc.ies_executora || doc.ies || '',
+        coordenador: doc.coordenador || '',
+        status: doc.status || 'ativo',
         descricao: doc.descricao || '',
-        ppgs: arr(doc.ppgs),
-        metas: Array.isArray(doc.metas) ? doc.metas : [],
+        coordenador_cpf: doc.coordenador_cpf || '',
+        coordenador_beneficiario_id: doc.coordenador_beneficiario_id || '',
+        data_titulacao_doutorado: doc.data_titulacao_doutorado || '',
+        regime_vinculo: doc.regime_vinculo || '',
+        ppg_vinculado: doc.ppg_vinculado || '',
+        declaracao_nacionalidade: !!doc.declaracao_nacionalidade,
+        declaracao_militar: !!doc.declaracao_militar,
+        declaracao_eleitoral: !!doc.declaracao_eleitoral,
+        declaracao_sem_impedimento_saida: !!doc.declaracao_sem_impedimento_saida,
+        declaracao_sem_restricao_cadin: !!doc.declaracao_sem_restricao_cadin,
+        declaracao_adimplente_capes: !!doc.declaracao_adimplente_capes,
+        declaracao_saude: !!doc.declaracao_saude,
+        vigencia_inicio: doc.vigencia_inicio || doc.data_inicio || '',
+        vigencia_fim: doc.vigencia_fim || doc.data_fim || '',
+        numero_auxpe: doc.numero_auxpe || '',
+        arquivo_id: doc.arquivo_id || '',
       });
     }
     if (colecao === 'temas') {
@@ -316,110 +339,113 @@
       });
     }
     if (colecao === 'presencas_internacionais') {
+      const ALIAS_CAT = {
+        professor: 'docente',
+        'pós-graduando': 'pos_graduando',
+        'pos-graduando': 'pos_graduando',
+        'técnico': 'tecnico',
+      };
+      const catRaw = String(doc.categoria || '').trim().toLowerCase();
+      const vincRaw = String(doc.tipo_vinculo || doc.natureza_vinculo || '').trim().toLowerCase();
       return Object.assign({}, doc, {
+        instituicao_id: doc.instituicao_id || doc.ies || '',
+        ppg_id: doc.ppg_id || '',
         identificador: doc.identificador || '',
         nome: doc.nome || '',
-        categoria: doc.categoria != null ? String(doc.categoria).toLowerCase() : '',
-        pais: doc.pais || '',
-        ies: doc.ies || doc.instituicao_id || '',
-        natureza_vinculo: doc.natureza_vinculo != null ? String(doc.natureza_vinculo).toLowerCase() : '',
-        ppg: doc.ppg || '',
-        instituicao_origem: doc.instituicao_origem || '',
-        qtd_representada: doc.qtd_representada != null && doc.qtd_representada !== '' ? doc.qtd_representada : 1,
-        inicio: doc.inicio || '',
-        fim: doc.fim || '',
+        categoria: ALIAS_CAT[catRaw] || catRaw,
+        pais_origem: doc.pais_origem || doc.pais || '',
+        tipo_vinculo: vincRaw,
+        is_mobilidade_formal: vincRaw === 'mobilidade_formal' || doc.is_mobilidade_formal === true || doc.is_mobilidade_formal === 'sim' || doc.is_mobilidade_formal === 'true',
+        data_inicio: doc.data_inicio || doc.inicio || '',
+        data_fim: doc.data_fim || doc.fim || '',
         observacao: doc.observacao || '',
+        tema_id: doc.tema_id || doc.tema || '',
+        arquivo_id: doc.arquivo_id || '',
       });
     }
     if (colecao === 'curriculo_internacional' && (variante || doc.registro) === 'acolhimento') {
+      const ALIAS_EIXO = {
+        moradia: 'ALJ',
+        alojamento_moradia: 'ALJ',
+        curso_portugues: 'PLE',
+        documentacao: 'VAM',
+        suporte_visto_documentacao: 'VAM',
+        recepcao: 'PSI',
+        tutoria: 'PSI',
+        integracao: 'PSI',
+        outro: 'PSI',
+      };
+      const tipoRaw = String(doc.tipo || '').trim();
+      const tipoNorm = ALIAS_EIXO[tipoRaw.toLowerCase()] || tipoRaw.toUpperCase();
+      const paisesRaw = doc.paises_representados;
+      const paisesStr = Array.isArray(paisesRaw) ? paisesRaw.join(', ') : (paisesRaw || '');
+      const atendVal = doc.atendidos != null && doc.atendidos !== ''
+        ? String(doc.atendidos)
+        : (doc.qtd_atendidos != null && doc.qtd_atendidos !== '' ? String(doc.qtd_atendidos) : '');
       return Object.assign({}, doc, {
+        instituicao_id: doc.instituicao_id || doc.ies || '',
         titulo: doc.titulo || doc.nome || '',
-        tipo: doc.tipo != null ? String(doc.tipo).toUpperCase() : '',
-        ies: doc.ies || doc.instituicao_id || '',
+        tipo: tipoNorm,
         data_inicio: doc.data_inicio || '',
         data_fim: doc.data_fim || '',
-        atendidos: doc.atendidos != null && doc.atendidos !== '' ? doc.atendidos : '',
+        atendidos: atendVal,
         periodicidade: doc.periodicidade != null ? String(doc.periodicidade).toLowerCase() : '',
         equipe_responsavel: doc.equipe_responsavel || '',
-        paises_representados: doc.paises_representados != null ? doc.paises_representados : '',
+        paises_representados: paisesStr,
         descricao: doc.descricao || '',
+        tema_id: doc.tema_id || doc.tema || '',
+        arquivo_id: doc.arquivo_id || '',
       });
     }
     if (colecao === 'curriculo_internacional' && (variante || doc.registro) === 'evento') {
-      const normModalidade = (v) => {
-        if (!v) return '';
-        const s = String(v).toLowerCase().trim();
-        if (s.includes('presenc')) return 'presencial';
-        if (s.includes('hibrid') || s.includes('híbrid')) return 'hibrido';
-        if (s.includes('virt') || s.includes('coil') || s.includes('remot') || s.includes('online')) return 'virtual';
-        return s;
+      const ALIAS_EVENTO = {
+        'seminário': 'seminario',
+        'conferência': 'conferencia',
+        'reunião da rede': 'reuniao_rede',
+        'reunião de rede': 'reuniao_rede',
+        'reuniao de rede': 'reuniao_rede',
+        'aula magna': 'aula_magna',
+        'colóquio': 'coloquio',
       };
-      const normBool = (v) => {
-        if (v === true || v === 'true' || v === 'sim' || v === 'Sim' || v === 1 || v === '1') return 'sim';
-        if (v === false || v === 'false' || v === 'nao' || v === 'não' || v === 'Não' || v === 0 || v === '0') return 'nao';
-        return v || '';
-      };
+      const tipoRaw = String(doc.tipo_evento || doc.tipo || '').trim();
+      const tipoNorm = ALIAS_EVENTO[tipoRaw.toLowerCase()] || tipoRaw.toLowerCase();
       return Object.assign({}, doc, {
+        instituicao_id: doc.instituicao_id || doc.ies || '',
         titulo: doc.titulo || doc.nome || '',
-        tipo: doc.tipo != null ? String(doc.tipo).toLowerCase() : '',
-        modalidade: normModalidade(doc.modalidade),
-        ies: doc.ies || doc.instituicao_id || '',
-        data_inicio: doc.data_inicio || '',
-        data_fim: doc.data_fim || '',
-        publico_estimado: doc.publico_estimado != null && doc.publico_estimado !== '' ? doc.publico_estimado : '',
-        publico_internacional: doc.publico_internacional != null && doc.publico_internacional !== '' ? doc.publico_internacional : '',
-        idiomas: doc.idiomas != null ? doc.idiomas : '',
-        transmissao_online: normBool(doc.transmissao_online),
-        parceiros: doc.parceiros != null ? doc.parceiros : '',
-        local: doc.local || '',
+        tipo_evento: tipoNorm,
+        data_realizacao: doc.data_realizacao || doc.data_inicio || '',
+        is_seminario_anual_rede: doc.is_seminario_anual_rede === true || doc.is_seminario_anual_rede === 'sim' || doc.is_seminario_anual_rede === 'true',
+        publico_estimado: doc.publico_estimado != null && doc.publico_estimado !== '' ? String(doc.publico_estimado) : '',
+        publico_internacional: doc.publico_internacional != null && doc.publico_internacional !== '' ? String(doc.publico_internacional) : '',
         descricao: doc.descricao || '',
-        paises_representados: doc.paises_representados != null ? doc.paises_representados : '',
-        tema_vinculado: doc.tema_vinculado || doc.tema || '',
-        seminario_anual_rede: normBool(doc.seminario_anual_rede),
-        is_seminario_anual_rede: doc.is_seminario_anual_rede === true || doc.is_seminario_anual_rede === 'sim',
+        tema_id: doc.tema_id || doc.tema || '',
+        arquivo_id: doc.arquivo_id || '',
       });
     }
     if (colecao === 'curriculo_internacional' && (variante || doc.registro) === 'curso') {
-      const normIdioma = (v) => {
-        if (!v) return '';
-        const s = String(v).toLowerCase().trim();
-        if (s.includes('ingl')) return 'ingles';
-        if (s.includes('espan')) return 'espanhol';
-        if (s.includes('franc')) return 'frances';
-        if (s.includes('alem')) return 'alemao';
-        if (s.includes('ital')) return 'italiano';
-        if (s.includes('portugu') || s === 'ple') return 'portugues';
-        if (s.includes('libras')) return 'libras';
-        return s;
+      const ALIAS_TIPO = {
+        capacitacao_linguistica: 'LINGUA_ESTRANGEIRA',
+        diversificacao_curricular: 'REFORMA_MATRIZ_CURRICULAR',
       };
-      const normStatus = (v) => {
-        if (!v) return '';
-        const s = String(v).toLowerCase().trim();
-        if (s.includes('andamento') || s === 'ativo') return 'em_andamento';
-        if (s.includes('conclu')) return 'concluido';
-        if (s.includes('planej')) return 'planejado';
-        return s;
-      };
-      const normBool = (v) => {
-        if (v === true || v === 'true' || v === 'sim' || v === 'Sim' || v === 1 || v === '1') return 'sim';
-        if (v === false || v === 'false' || v === 'nao' || v === 'não' || v === 'Não' || v === 0 || v === '0') return 'nao';
-        return v || '';
-      };
+      const tipoRaw = String(doc.tipo || '').trim();
+      const tipoNorm = ALIAS_TIPO[tipoRaw.toLowerCase()] || tipoRaw.toUpperCase();
       return Object.assign({}, doc, {
+        instituicao_id: doc.instituicao_id || doc.ies || '',
+        ppg_id: doc.ppg_id || '',
         nome: doc.nome || doc.titulo || '',
-        tipo: doc.tipo != null ? String(doc.tipo).toLowerCase() : '',
-        idioma: normIdioma(doc.idioma),
-        ies: doc.ies || doc.instituicao_id || '',
-        parceiro: doc.parceiro || '',
-        publico_alvo: doc.publico_alvo != null ? doc.publico_alvo : '',
-        periodo: doc.periodo || '',
-        status: normStatus(doc.status),
-        vagas: doc.vagas != null && doc.vagas !== '' ? doc.vagas : '',
-        inscritos: doc.inscritos != null && doc.inscritos !== '' ? doc.inscritos : (doc.discentes_matriculados != null && doc.discentes_matriculados !== '' ? doc.discentes_matriculados : ''),
-        carga_horaria: doc.carga_horaria != null && doc.carga_horaria !== '' ? doc.carga_horaria : '',
-        certificacao: normBool(doc.certificacao),
-        compartilhado_rede: normBool(doc.compartilhado_rede),
-        descricao: doc.descricao || doc.ementa_resumo || '',
+        tipo: tipoNorm,
+        data_inicio: doc.data_inicio || '',
+        docentes: doc.docentes != null && doc.docentes !== ''
+          ? String(doc.docentes)
+          : (doc.docentes_envolvidos != null && doc.docentes_envolvidos !== '' ? String(doc.docentes_envolvidos) : ''),
+        discentes: doc.discentes != null && doc.discentes !== ''
+          ? String(doc.discentes)
+          : (doc.discentes_matriculados != null && doc.discentes_matriculados !== '' ? String(doc.discentes_matriculados) : ''),
+        tecnicos: doc.tecnicos != null && doc.tecnicos !== ''
+          ? String(doc.tecnicos)
+          : (doc.tecnicos_envolvidos != null && doc.tecnicos_envolvidos !== '' ? String(doc.tecnicos_envolvidos) : ''),
+        tema_id: doc.tema_id || doc.tema || '',
+        arquivo_id: doc.arquivo_id || '',
       });
     }
     if (colecao === 'curriculo_internacional' && ((variante || doc.registro) === 'disciplina' || !(variante || doc.registro))) {
@@ -476,75 +502,148 @@
         'Capacitação': 'Capacitação de Curta Duração',
         'Pós-Doutorado': 'Pós-Doutorado com Experiência no Exterior',
       };
-      const pubAlvoBruto = doc.publico_alvo || '';
+      const pubAlvoBruto = doc.publico_alvo;
+      const pubLista = (Array.isArray(pubAlvoBruto)
+        ? pubAlvoBruto
+        : String(pubAlvoBruto || '').split(/[,;]+/))
+        .map(s => String(s || '').trim())
+        .filter(Boolean)
+        .map(s => mapaModalidadeEdital[s] || s);
+      const meios = Array.isArray(doc.meios_divulgacao)
+        ? doc.meios_divulgacao.join(', ')
+        : (doc.meios_divulgacao || '');
       return Object.assign({}, doc, {
         numero: doc.numero || '',
         titulo: doc.titulo || '',
         ies_emissora: doc.ies_emissora || doc.ies || doc.instituicao_id || '',
         tipo_fluxo: doc.tipo_fluxo != null ? String(doc.tipo_fluxo).toUpperCase() : '',
-        publico_alvo: mapaModalidadeEdital[pubAlvoBruto] || pubAlvoBruto,
-        vagas: doc.vagas != null && doc.vagas !== '' ? doc.vagas : '',
+        publico_alvo: pubLista,
+        vagas: doc.vagas != null && doc.vagas !== '' ? String(doc.vagas) : '',
         data_publicacao: doc.data_publicacao || '',
         data_resultado: doc.data_resultado || '',
         link: doc.link || '',
+        arquivo_id: doc.arquivo_id || '',
+        meios_divulgacao: meios,
+        criterios_merito: doc.criterios_merito || '',
+        criterios_inelegibilidade: doc.criterios_inelegibilidade || '',
+        prazo_recurso_dias: doc.prazo_recurso_dias != null && doc.prazo_recurso_dias !== '' ? String(doc.prazo_recurso_dias) : '',
+        data_limite_recurso: doc.data_limite_recurso || '',
+        qtd_recursos_interpostos: doc.qtd_recursos_interpostos != null && doc.qtd_recursos_interpostos !== '' ? String(doc.qtd_recursos_interpostos) : '',
+        data_resposta_recursos: doc.data_resposta_recursos || '',
+        arquivo_decisao_recursos_id: doc.arquivo_decisao_recursos_id || '',
+        declaracao_lei_15124: doc.declaracao_lei_15124 === true || doc.declaracao_lei_15124 === 'sim' || doc.declaracao_lei_15124 === 'true',
+        tema_id: doc.tema_id || '',
       });
     }
     if (colecao === 'afastamentos') {
+      const fluxoNorm = String(doc.tipo_fluxo || 'OUT').trim().toUpperCase() === 'IN' ? 'IN' : 'OUT';
       return Object.assign({}, doc, {
-        beneficiario: doc.beneficiario || '',
-        ies: doc.ies || doc.instituicao_id || '',
-        vinculo_tipo: doc.vinculo_tipo || '',
+        beneficiario_nome: doc.beneficiario_nome || doc.beneficiario || '',
+        categoria_beneficiario: doc.categoria_beneficiario || '',
+        instituicao_id: doc.instituicao_id || doc.ies || '',
+        ppg_id: doc.ppg_id || '',
+        tipo_fluxo: fluxoNorm,
+        formato: doc.formato || 'presencial',
         modalidade: doc.modalidade || '',
-        destino: doc.destino || '',
-        autorizacao_capes: doc.autorizacao_capes || '',
+        pais_destino: doc.pais_destino || doc.destino || '',
+        pais_origem: doc.pais_origem || '',
+        com_acordo: doc.com_acordo === true || doc.com_acordo === 'true' ? 'true' : 'false',
+        duracao_meses: doc.duracao_meses != null && doc.duracao_meses !== '' ? doc.duracao_meses : '',
+        duracao_dias: doc.duracao_dias != null && doc.duracao_dias !== '' ? doc.duracao_dias : '',
         data_inicio: doc.data_inicio || '',
         data_fim: doc.data_fim || '',
-        motivo: doc.motivo || '',
-        data_solicitacao: doc.data_solicitacao || '',
+        status: doc.status || 'planejada',
+        fonte_recurso: doc.fonte_recurso || 'capes',
+        tema_id: doc.tema_id || '',
+        arquivo_id: doc.arquivo_id || '',
       });
     }
     if (colecao === 'producao_cientifica') {
-      const mapaTipoProducao = {
-        artigo: 'Artigo em periódico indexado',
-        capitulo: 'Capítulo de livro',
-        livro: 'Livro publicado',
-        trabalho_evento: 'Trabalho completo em anais de evento',
-        patente: 'Patente / Registro de propriedade intelectual',
-        software: 'Software / Produto tecnológico',
-        tecnica: 'Software / Produto tecnológico',
-        outro: 'Outro',
-      };
-      const tipoBruto = String(doc.tipo || doc.tipo_producao || '').trim();
-      const tipoNorm = mapaTipoProducao[tipoBruto.toLowerCase()] || tipoBruto || 'Artigo em periódico indexado';
-      const temaVal = doc.tema_rede != null && doc.tema_rede !== ''
-        ? String(doc.tema_rede)
-        : (doc.tema_id != null && doc.tema_id !== '' ? String(doc.tema_id) : (doc.tema != null && doc.tema !== '' ? String(doc.tema) : ''));
-      const destaqueVal = doc.destaque_impacto_sociedade != null && doc.destaque_impacto_sociedade !== ''
-        ? String(doc.destaque_impacto_sociedade)
-        : (doc.is_destaque_impacto === true ? 'Sim' : (doc.is_destaque_impacto === false ? 'Não' : ''));
+      const boolParaStr = (v) => (v === true || v === 'true' || v === 'sim' ? 'sim' : (v === false || v === 'false' || v === 'nao' ? 'nao' : ''));
+      const paisesBrutos = Array.isArray(doc.paises_coautores)
+        ? doc.paises_coautores
+        : (typeof doc.paises_coautores === 'string' && doc.paises_coautores.trim()
+            ? doc.paises_coautores.split(/[,;]+/)
+            : []);
+      const paisesEstrangeiros = paisesBrutos
+        .map((c) => String(c || '').trim().toUpperCase())
+        .filter((c) => c && c !== 'BR' && c !== 'BRASIL');
       return Object.assign({}, doc, {
-        ies: doc.ies || doc.instituicao_id || '',
-        tema_rede: temaVal,
-        tipo: tipoNorm,
-        titulo: doc.titulo || '',
+        instituicao_id: doc.instituicao_id || doc.ies || '',
+        ppg_id: doc.ppg_id || '',
+        tema_id: doc.tema_id || doc.tema_rede || doc.tema || '',
+        fase_projeto: doc.fase_projeto ? String(doc.fase_projeto).trim().toUpperCase() : 'EXECUCAO_VIGENCIA',
+        tipo_manual: doc.tipo_manual ? String(doc.tipo_manual).trim().toUpperCase() : '',
+        subtipo: doc.subtipo ? String(doc.subtipo).trim().toLowerCase() : '',
+        categoria: doc.categoria ? String(doc.categoria).trim().toUpperCase() : 'CIENTIFICA',
         ano: doc.ano != null && doc.ano !== '' ? String(doc.ano) : '',
+        titulo: doc.titulo || '',
         veiculo: doc.veiculo || doc.fonte || doc.periodico || '',
         issn_isbn: doc.issn_isbn || doc.issn || doc.isbn || '',
         doi: doc.doi || doc.url || '',
+        is_veiculo_internacional: doc.is_veiculo_internacional == null ? '' : boolParaStr(doc.is_veiculo_internacional),
+        pais_veiculo: doc.pais_veiculo || '',
+        paises_coautores: paisesEstrangeiros,
         coautores_estrangeiros: doc.coautores_estrangeiros || doc.coautores_internacionais || doc.autores_internacionais || doc.coautores || '',
-        destaque_impacto_sociedade: destaqueVal,
-        fomentadoras: doc.fomentadoras || doc.agencias_fomentadoras || '',
+        possui_credito_capes: doc.possui_credito_capes == null ? '' : boolParaStr(doc.possui_credito_capes),
+        texto_credito_capes: doc.texto_credito_capes || '',
+        is_destaque_impacto: doc.is_destaque_impacto == null ? 'nao' : boolParaStr(doc.is_destaque_impacto),
+        registrado_lattes_inpi: doc.registrado_lattes_inpi == null ? 'nao' : boolParaStr(doc.registrado_lattes_inpi),
+        agencias_fomentadoras: doc.agencias_fomentadoras || doc.fomentadoras || '',
+        descricao: doc.descricao || '',
+        resultados_obtidos_esperados: doc.resultados_obtidos_esperados || '',
+        impactos_obtidos_esperados: doc.impactos_obtidos_esperados || '',
+        arquivo_id: doc.arquivo_id || '',
       });
     }
     if (colecao === 'setor_nao_academico') {
+      const mapaStatus = {
+        ativo: 'ativa',
+        ativa: 'ativa',
+        em_negociacao: 'em_prospeccao',
+        prospeccao: 'em_prospeccao',
+        em_prospeccao: 'em_prospeccao',
+        concluido: 'encerrada',
+        encerrado: 'encerrada',
+        encerrada: 'encerrada',
+      };
+      const stRaw = String(doc.status || '').trim().toLowerCase();
+      const eixosBrutos = Array.isArray(doc.eixos_atuacao)
+        ? doc.eixos_atuacao
+        : (typeof doc.eixos_atuacao === 'string' && doc.eixos_atuacao.trim()
+            ? doc.eixos_atuacao.split(/[,;]+/)
+            : []);
+      const eixosNorm = eixosBrutos
+        .map((e) => String(e || '').trim().toLowerCase())
+        .filter(Boolean);
       return Object.assign({}, doc, {
         instituicao_id: doc.instituicao_id || doc.ies || '',
         tema_id: doc.tema_id || doc.tema || '',
         nome_entidade: doc.nome_entidade || doc.nome_parceiro || doc.nome_organizacao || '',
-        tipo_entidade: doc.tipo_entidade != null ? String(doc.tipo_entidade).toUpperCase() : (doc.tipo_parceiro != null ? String(doc.tipo_parceiro).toUpperCase() : ''),
+        tipo_entidade: doc.tipo_entidade != null ? String(doc.tipo_entidade).trim().toUpperCase() : (doc.tipo_parceiro != null ? String(doc.tipo_parceiro).trim().toUpperCase() : ''),
+        pais: doc.pais || 'Brasil',
+        is_internacional: doc.is_internacional === true || doc.is_internacional === 'true' || doc.is_internacional === 'sim' ? 'sim' : 'nao',
+        eixos_atuacao: eixosNorm,
+        status: mapaStatus[stRaw] || (doc.status || 'ativa'),
+        instrumento_formalizacao: doc.instrumento_formalizacao || '',
         data_inicio: doc.data_inicio || doc.inicio || '',
         data_fim: doc.data_fim || doc.fim || '',
         justificativa: doc.justificativa || doc.descricao || doc.objeto || '',
+        arquivo_id: doc.arquivo_id || '',
+      });
+    }
+    if (colecao === 'producoes_impacto_sociedade' || colecao === 'producoes_impacto') {
+      return Object.assign({}, doc, {
+        instituicao_id: doc.instituicao_id || doc.ies || '',
+        tema_id: doc.tema_id || doc.tema || '',
+        titulo: doc.titulo || '',
+        tipo_producao: doc.tipo_producao ? String(doc.tipo_producao).trim().toLowerCase() : 'tecnica',
+        ano: doc.ano != null && doc.ano !== '' ? String(doc.ano) : '',
+        parceiro_id: doc.parceiro_id ? String(doc.parceiro_id) : '',
+        nome_parceiro: doc.nome_parceiro || '',
+        autores: doc.autores || '',
+        impacto_gerado: doc.impacto_gerado || '',
+        arquivo_id: doc.arquivo_id || '',
       });
     }
     return doc;
@@ -589,8 +688,8 @@
           subtitulo: bloco.subtitulo || (dimensao && dimensao.pergunta) || '',
           campos: cad.campos,
           principais: cad.principais,
-          fixos: Object.assign({}, cad.fixos || {}, (bloco.cadastro && bloco.cadastro.fixos) || {}, colecao === 'producao_cientifica' ? { coautoria_internacional: true } : {}),
-          exclusivo: Boolean(cad.exclusivo || (bloco.cadastro && bloco.cadastro.exclusivo) || colecao === 'convenios' || colecao === 'projetos_cooperacao' || colecao === 'redes_internacionais' || colecao === 'visibilidade_internacional' || colecao === 'bancas_internacionais' || colecao === 'plano_acao_pei' || colecao === 'governanca_ies' || colecao === 'governanca' || colecao === 'riscos' || colecao === 'comunicacao' || colecao === 'comunicacao_ppgs' || colecao === 'presencas_internacionais' || colecao === 'temas' || colecao === 'projetos' || colecao === 'planos' || (colecao === 'curriculo_internacional' && (variante === 'disciplina' || variante === 'curso' || variante === 'evento' || variante === 'acolhimento')) || colecao === 'diagnostico_mobilidade' || colecao === 'editais_internos' || colecao === 'afastamentos' || colecao === 'producao_cientifica' || colecao === 'setor_nao_academico'),
+          fixos: Object.assign({}, cad.fixos || {}, (bloco.cadastro && bloco.cadastro.fixos) || {}),
+          exclusivo: Boolean(cad.exclusivo || (bloco.cadastro && bloco.cadastro.exclusivo) || colecao === 'convenios' || colecao === 'projetos_cooperacao' || colecao === 'redes_internacionais' || colecao === 'visibilidade_internacional' || colecao === 'bancas_internacionais' || colecao === 'plano_acao_pei' || colecao === 'governanca_ies' || colecao === 'governanca' || colecao === 'riscos' || colecao === 'comunicacao' || colecao === 'comunicacao_ppgs' || colecao === 'presencas_internacionais' || colecao === 'temas' || colecao === 'projetos' || colecao === 'planos' || (colecao === 'curriculo_internacional' && (variante === 'disciplina' || variante === 'curso' || variante === 'evento' || variante === 'acolhimento')) || colecao === 'diagnostico_mobilidade' || colecao === 'editais_internos' || colecao === 'afastamentos' || colecao === 'producao_cientifica' || colecao === 'setor_nao_academico' || colecao === 'producoes_impacto_sociedade' || colecao === 'producoes_impacto'),
           derivar: derivarFn,
           ajuda: bloco.cadastroAjuda,
           gravar: bloco.gravar,
@@ -623,6 +722,8 @@
       producao: 'Produção Intelectual',
       producao_cientifica: 'Produção Intelectual em Colaboração Internacional',
       setor_nao_academico: 'Parceria / Acordo Intersetorial',
+      producoes_impacto_sociedade: 'Produção de Impacto na Sociedade',
+      producoes_impacto: 'Produção de Impacto na Sociedade',
       beneficiarios: 'Beneficiário',
       riscos: 'Risco Institucional',
       comunicacao: 'Ação de Comunicação e Divulgação',
@@ -633,7 +734,7 @@
       planos: 'Ação do Plano',
       plano_acao: 'Meta do Plano de Ação',
       relatorios: 'Relatório / Instrumento',
-      pedidos: 'Solicitação de Custeio (Missões e Manutenção)',
+      pedidos: 'Solicitação de Custeio',
       bolsas: 'Indicação de Bolsa (Brasil / Exterior)',
     };
 
@@ -650,8 +751,8 @@
       subtitulo: (bloco && bloco.subtitulo) || (dimensao && dimensao.pergunta) || '',
       campos: Array.isArray(camposBrutos) ? camposBrutos.map(c => Object.assign({}, c)) : [],
       principais: null,
-      fixos: Object.assign({}, (bloco && bloco.filtro) ? { [bloco.filtro.campo]: bloco.filtro.valor } : (colecao === 'curriculo_internacional' && variante ? { registro: variante } : {}), colecao === 'producao_cientifica' ? { coautoria_internacional: true } : {}),
-      exclusivo: colecao === 'convenios' || colecao === 'projetos_cooperacao' || colecao === 'redes_internacionais' || colecao === 'visibilidade_internacional' || colecao === 'bancas_internacionais' || colecao === 'plano_acao_pei' || colecao === 'governanca_ies' || colecao === 'governanca' || colecao === 'riscos' || colecao === 'comunicacao' || colecao === 'comunicacao_ppgs' || colecao === 'presencas_internacionais' || colecao === 'temas' || colecao === 'projetos' || colecao === 'planos' || (colecao === 'curriculo_internacional' && (variante === 'disciplina' || variante === 'curso' || variante === 'evento' || variante === 'acolhimento')) || colecao === 'diagnostico_mobilidade' || colecao === 'editais_internos' || colecao === 'afastamentos' || colecao === 'producao_cientifica' || colecao === 'setor_nao_academico',
+      fixos: Object.assign({}, (bloco && bloco.filtro) ? { [bloco.filtro.campo]: bloco.filtro.valor } : (colecao === 'curriculo_internacional' && variante ? { registro: variante } : {})),
+      exclusivo: colecao === 'convenios' || colecao === 'projetos_cooperacao' || colecao === 'redes_internacionais' || colecao === 'visibilidade_internacional' || colecao === 'bancas_internacionais' || colecao === 'plano_acao_pei' || colecao === 'governanca_ies' || colecao === 'governanca' || colecao === 'riscos' || colecao === 'comunicacao' || colecao === 'comunicacao_ppgs' || colecao === 'presencas_internacionais' || colecao === 'temas' || colecao === 'projetos' || colecao === 'planos' || (colecao === 'curriculo_internacional' && (variante === 'disciplina' || variante === 'curso' || variante === 'evento' || variante === 'acolhimento')) || colecao === 'diagnostico_mobilidade' || colecao === 'editais_internos' || colecao === 'afastamentos' || colecao === 'producao_cientifica' || colecao === 'setor_nao_academico' || colecao === 'producoes_impacto_sociedade' || colecao === 'producoes_impacto',
       derivar: derivarPadrao,
       ajuda: bloco && bloco.cadastroAjuda,
       gravar: bloco && bloco.gravar,
@@ -938,9 +1039,9 @@
         : [];
       const camposPl = [];
       baseCamposPl.forEach((c, idx) => {
-        if (c.nome === 'tema') {
+        if (c.nome === 'tema_nome' || c.nome === 'tema') {
           if (temaCtx) {
-            meta.fixos = Object.assign({}, meta.fixos, { tema: temaCtx });
+            meta.fixos = Object.assign({}, meta.fixos, { tema_nome: temaCtx, tema: temaCtx });
             return;
           }
           c.opcoes = temasPl.map(t => ({
@@ -970,55 +1071,20 @@
     }
 
     if (colecao === 'projetos') {
-      let temasProj = [];
-      let planosProj = [];
-      try {
-        if (window.CGT && typeof window.CGT.carregar === 'function') {
-          temasProj = (await window.CGT.carregar('temas')) || [];
-          planosProj = (await window.CGT.carregar('planos')) || [];
+      const defProj = (window.CGT_CAMPOS_DE && window.CGT_CAMPOS_DE('projetos', '')) || null;
+      const baseCamposProj = defProj && Array.isArray(defProj.campos)
+        ? defProj.campos.map(c => Object.assign({}, c))
+        : [];
+      const camposProj = [];
+      baseCamposProj.forEach((c) => {
+        if (c.nome === 'tema_id' && temaCtx) {
+          meta.fixos = Object.assign({}, meta.fixos, { tema_id: temaCtx, tema: temaCtx });
+          return;
         }
-      } catch (_) {}
-      const planosFiltrados = temaCtx ? planosProj.filter(pl => pl.tema === temaCtx) : planosProj;
-      const opcoesPlanos = planosFiltrados
-        .slice().sort((a, b) => Number(a.numero || 0) - Number(b.numero || 0))
-        .map(pl => ({ valor: pl.id, label: (pl.numero ? pl.numero + '. ' : '') + (pl.titulo || pl.id) + (temaCtx ? '' : ' (' + (pl.tema || '') + ')') }));
-      const campos = [];
-      if (!temaCtx) {
-        campos.push({ nome: 'tema', label: 'Tema Estratégico', tipo: 'select', obrigatorio: true, frente: true, colSpan: 12,
-          secao: 'Seção 1 — Dados do Projeto', placeholder: 'Selecione o tema…',
-          opcoes: temasProj.map(t => ({
-            valor: t.nome,
-            label: (t.numero != null && t.numero !== '' ? 'Tema ' + t.numero + ': ' : '') + (t.nome || t.titulo || ''),
-          })) });
-      } else {
-        meta.fixos = Object.assign({}, meta.fixos, { tema: temaCtx });
-      }
-      campos.push({ nome: 'nome', label: 'Nome do projeto', obrigatorio: true, frente: true, colSpan: 12, largo: true,
-        secao: temaCtx ? 'Seção 1 — Dados do Projeto' : undefined });
-      if (opcoesPlanos.length) {
-        campos.push({ nome: 'plano_id', label: 'Ação Vinculada', tipo: 'select', frente: true, colSpan: 12, largo: true,
-          opcoes: opcoesPlanos, dica: 'Qual ação este projeto executa' });
-      }
-      campos.push(
-        { nome: 'ies', label: 'IES Executora', tipo: 'select', placeholder: 'Selecione a IES…', frente: true, colSpan: 4 },
-        { nome: 'data_inicio', label: 'Início', tipo: 'data', frente: true, colSpan: 4 },
-        { nome: 'data_fim', label: 'Término Previsto', tipo: 'data', frente: true, colSpan: 4 },
-        { nome: 'descricao', label: 'Descrição', tipo: 'area', rows: 3, largo: true, frente: true, colSpan: 12 },
-        { nome: 'ppgs', label: 'PPGs Vinculados', tipo: 'lista', frente: true, colSpan: 12, largo: true,
-          placeholder: 'Separe por vírgula', dica: 'Programas de pós-graduação participantes' },
-        { nome: 'metas', label: 'Metas Quantitativas', tipo: 'linhas', layoutCartao: true, itemTitulo: 'Meta',
-          secao: 'Seção 2 — Metas Quantitativas', secaoHr: true,
-          largo: true, frente: true, colSpan: 12,
-          rotuloMais: 'Adicionar Meta',
-          colunas: [
-            { nome: 'nome', label: 'Indicador', peso: 1, identifica: true, linha1: true, placeholder: 'Nome do indicador ou meta' },
-            { nome: 'unidade', label: 'Unidade', peso: 1, minWidth: '90px' },
-            { nome: 'meta_2ano', label: 'Meta 2º Ano', tipo: 'numero', peso: 1, minWidth: '90px' },
-            { nome: 'meta_5ano', label: 'Meta 5º Ano', tipo: 'numero', peso: 1, minWidth: '90px' },
-          ] }
-      );
-      meta.campos = campos;
-      meta.principais = campos.map(c => c.nome);
+        camposProj.push(c);
+      });
+      meta.campos = camposProj;
+      meta.principais = camposProj.map(c => c.nome);
       meta.exclusivo = true;
     }
 
@@ -1089,10 +1155,34 @@
         }
         return;
       }
+      let bolsa = null;
+      if (id) {
+        try {
+          const token = localStorage.getItem('cgt_token');
+          const rBolsa = await fetch('/api/mobilidade/' + encodeURIComponent(rede) + '/bolsas/' + encodeURIComponent(id), {
+            headers: token ? { Authorization: 'Bearer ' + token } : {},
+          });
+          if (!rBolsa.ok) {
+            const errB = await rBolsa.json().catch(() => ({}));
+            throw new Error(errB.detail || ('Erro ao carregar indicação de bolsa (HTTP ' + rBolsa.status + ').'));
+          }
+          bolsa = await rBolsa.json();
+        } catch (err) {
+          if (host) {
+            host.innerHTML = ''
+              + '<div class="a4-state-box a4-state-error" role="alert">'
+              + '  <i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
+              + '  <p>' + esc(err && err.message ? err.message : 'Erro ao carregar indicação de bolsa.') + '</p>'
+              + '</div>';
+          }
+          return;
+        }
+      }
       await window.CGT_BOLSA.abrir({
         host: host,
         sessao: sessao,
         rede: rede,
+        bolsa: bolsa,
         aoSalvar: () => navegarDeVolta(retorno, rede, meta.dimensao),
         aoCancelar: () => navegarDeVolta(retorno, rede, meta.dimensao),
       });
@@ -1111,7 +1201,7 @@
     }
 
     let idResolvido = id;
-    let valores = colecao === 'producao_cientifica' ? { ano: '', tipo: 'Artigo em periódico indexado' } : undefined;
+    let valores;
     if (idResolvido) {
       try {
         const docBruto = await carregarRegistro(rede, colecao, idResolvido, variante);
@@ -1140,32 +1230,22 @@
       } catch (_) {}
     }
 
-    if (colecao === 'projetos' && !idResolvido) {
-      valores = {
-        metas: [
-          { nome: 'Bolsas SWE / Doutorado Sanduíche', unidade: 'bolsas', meta_2ano: 0, meta_5ano: 0 },
-          { nome: 'Publicações Internacionais', unidade: 'artigos', meta_2ano: 0, meta_5ano: 0 },
-          { nome: 'Missões Técnicas', unidade: 'missões', meta_2ano: 0, meta_5ano: 0 },
-          { nome: 'Patentes', unidade: 'patentes', meta_2ano: 0, meta_5ano: 0 },
-        ],
-      };
-    }
-
     // Opções de tema_id/tema_rede: o próprio form-cadastro.js preenche via
     // obterTemasDaRede() quando o campo chega sem opções (usa o nome do tema,
     // que é a chave real; temas do GAIA não têm "numero" nem "id" confiáveis,
     // e o bloco antigo aqui gravava "undefined" como valor do select).
 
-    if (!idResolvido && colecao === 'presencas_internacionais') {
-      if (!valores || valores.qtd_representada == null || valores.qtd_representada === '') {
-        valores = Object.assign({}, valores || {}, { qtd_representada: 1 });
+    if (!idResolvido && (colecao === 'presencas_internacionais' || (colecao === 'curriculo_internacional' && (variante === 'curso' || variante === 'evento' || variante === 'acolhimento'))) && sessao) {
+      const iesSessao = sessao.instituicao_id || sessao.ies || sessao.instituicao || '';
+      if (iesSessao && (!valores || !valores.instituicao_id)) {
+        valores = Object.assign({}, valores || {}, { instituicao_id: iesSessao });
       }
     }
 
-    if (!idResolvido && colecao === 'curriculo_internacional' && variante === 'curso' && sessao) {
-      const iesSessao = sessao.ies || sessao.instituicao_id || sessao.instituicao || '';
-      if (iesSessao && (!valores || !valores.ies)) {
-        valores = Object.assign({}, valores || {}, { ies: iesSessao });
+    if (!idResolvido && colecao === 'editais_internos' && sessao) {
+      const iesSessao = sessao.instituicao_id || sessao.ies || sessao.instituicao || '';
+      if (iesSessao && (!valores || !valores.ies_emissora)) {
+        valores = Object.assign({}, valores || {}, { ies_emissora: iesSessao });
       }
     }
 
@@ -1314,16 +1394,28 @@
             </table>
           </div>` : '<p class="a4-view-empty">Nenhum indicador cadastrado.</p>'}`;
     } else {
-      const metasArr = Array.isArray(d.metas) ? d.metas : [];
+      const declLista = [
+        ['declaracao_nacionalidade', 'Nacionalidade brasileira ou visto permanente'],
+        ['declaracao_saude', 'Aptidão física e mental (Anexo X Cl. 3ª-V)'],
+        ['declaracao_militar', 'Quitação com obrigações militares'],
+        ['declaracao_eleitoral', 'Quitação com obrigações eleitorais'],
+        ['declaracao_sem_impedimento_saida', 'Ausência de impedimento de saída do país'],
+        ['declaracao_sem_restricao_cadin', 'Ausência de restrição no CADIN / Dívida Ativa'],
+        ['declaracao_adimplente_capes', 'Adimplência junto à CAPES'],
+      ];
       sec1Html = `
         <div class="a4-section-header">Seção 1 — Dados do Projeto</div>
         <div class="a4-view-grid">
-          ${campoKV('IES Executora', d.ies || '—')}
+          ${campoKV('IES Executora', d.ies_executora || d.ies || '—')}
           ${campoKV('Coordenador', d.coordenador || '—')}
-          ${campoKV('Início', fmtData(d.inicio || d.data_inicio))}
-          ${campoKV('Término Previsto', fmtData(d.fim || d.data_fim))}
+          ${campoKV('CPF do Coordenador', d.coordenador_cpf || '—')}
+          ${campoKV('Regime de Vínculo', d.regime_vinculo === 'efetivo_permanente' ? 'Efetivo permanente' : (d.regime_vinculo || '—'))}
+          ${campoKV('Titulação do Doutorado', fmtData(d.data_titulacao_doutorado))}
+          ${campoKV('PPG Vinculado', d.ppg_vinculado || '—')}
+          ${campoKV('Início da Vigência', fmtData(d.vigencia_inicio || d.inicio || d.data_inicio))}
+          ${campoKV('Fim da Vigência', fmtData(d.vigencia_fim || d.fim || d.data_fim))}
+          ${campoKV('Número do AUXPE', d.numero_auxpe || '—')}
           ${campoKV('Situação', statusTexto)}
-          ${campoKV('PPGs Vinculados', d.ppg || d.ppgs || '—')}
         </div>
         <div class="a4-view-text-block">
           <span class="a4-view-label">Descrição</span>
@@ -1332,29 +1424,11 @@
 
       sec2Html = `
         <hr class="fc-secao-hr">
-        <div class="a4-section-header">Seção 2 — Metas Quantitativas (${metasArr.length})</div>
-        ${metasArr.length ? `
-          <div class="a4-view-table-wrap">
-            <table class="a4-view-table">
-              <thead>
-                <tr>
-                  <th>Indicador</th>
-                  <th>Unidade</th>
-                  <th>Meta 2º Ano</th>
-                  <th>Meta 5º Ano</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${metasArr.map(m => `
-                  <tr>
-                    <td>${esc(m.nome || '—')}</td>
-                    <td>${esc(m.unidade || '—')}</td>
-                    <td>${esc(m.meta_2ano != null ? m.meta_2ano : (m.valor != null ? m.valor : '—'))}</td>
-                    <td>${esc(m.meta_5ano != null ? m.meta_5ano : (m.meta != null ? m.meta : '—'))}</td>
-                  </tr>`).join('')}
-              </tbody>
-            </table>
-          </div>` : '<p class="a4-view-empty">Nenhuma meta cadastrada.</p>'}`;
+        <div class="a4-section-header">Seção 2 — Elegibilidade do Coordenador (Anexo X)</div>
+        <div class="a4-view-checklist">
+          ${declLista.map(([k, lbl]) => `
+            <span class="a4-view-check-item">${d[k] ? '☑' : '☐'} ${esc(lbl)}</span>`).join('')}
+        </div>`;
     }
 
     const editParams = new URLSearchParams();
@@ -1381,7 +1455,7 @@
           </div>
           <div class="a4-doc-meta-row">
             <span class="a4-doc-meta-label">IES</span>
-            <span class="a4-doc-meta-val">${esc(d.ies || '—')}</span>
+            <span class="a4-doc-meta-val">${esc(d.ies || d.ies_executora || '—')}</span>
           </div>
           ${ehPlano ? `
           <div class="a4-doc-meta-row">
@@ -1453,9 +1527,42 @@
           : (colecao === 'curriculo_internacional' && variante === 'disciplina' && window.CGT_DISCIPLINA_A4)
             // Idioma "Outro" → texto digitado (disciplina-a4.js).
             ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_DISCIPLINA_A4.derivar(d))
+          : (colecao === 'curriculo_internacional' && variante === 'curso' && window.CGT_CURSO_A4)
+            // Ano pela data de início e participantes inteiros >= 0 (curso-a4.js).
+            ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_CURSO_A4.derivar(d))
+          : (colecao === 'curriculo_internacional' && variante === 'evento' && window.CGT_EVENTO_A4)
+            // Ano pela data de realização, público inteiro >= 0 e booleano do seminário anual (evento-a4.js).
+            ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_EVENTO_A4.derivar(d))
+          : (colecao === 'presencas_internacionais' && window.CGT_PRESENCA_A4)
+            // Ano pela data de início e coerência entre vínculo e is_mobilidade_formal (presenca-a4.js).
+            ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_PRESENCA_A4.derivar(d))
+          : (colecao === 'curriculo_internacional' && variante === 'acolhimento' && window.CGT_ACOLHIMENTO_A4)
+            // Ano pela data de início e sincronização ies = instituicao_id (acolhimento-a4.js).
+            ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_ACOLHIMENTO_A4.derivar(d))
+          : (colecao === 'editais_internos' && window.CGT_EDITAL_INTERNO_A4)
+            // Ano pela data de publicação e declaração booleana (edital-interno-a4.js).
+            ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_EDITAL_INTERNO_A4.derivar(d))
+          : (colecao === 'afastamentos' && window.CGT_AFASTAMENTO_A4)
+            // Duração por modalidade, país por fluxo e ano 2026-2030 (afastamento-a4.js).
+            ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_AFASTAMENTO_A4.derivar(d))
           : (colecao === 'convenios' && window.CGT_CONVENIOS_A4)
             // Região/BRICS (convenioCooperacao) + início, cotutela e PPG (convenios-a4.js).
             ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_CONVENIOS_A4.derivar(d))
+          : (colecao === 'producao_cientifica' && window.CGT_PRODUCAO_A4)
+            // País ISO-2, coautores e campos opcionais (producao-a4.js).
+            ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_PRODUCAO_A4.derivar(d))
+          : (colecao === 'setor_nao_academico' && window.CGT_SETOR_NAO_ACADEMICO_A4)
+            // Ano pela data de início e alcance internacional pelo país (setor-nao-academico-a4.js).
+            ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_SETOR_NAO_ACADEMICO_A4.derivar(d))
+          : ((colecao === 'producoes_impacto_sociedade' || colecao === 'producoes_impacto') && window.CGT_PRODUCAO_IMPACTO_A4)
+            // Campos opcionais e ano inteiro (producao-impacto-a4.js).
+            ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_PRODUCAO_IMPACTO_A4.derivar(d))
+          : (colecao === 'planos' && window.CGT_PLANOS_A4)
+            // Booleano, ODS numéricos, marcos e vazios (planos-a4.js).
+            ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_PLANOS_A4.derivar(d))
+          : (colecao === 'projetos' && window.CGT_PROJETOS_REDE_A4)
+            // Tema, preservação de CPF mascarado e vazios (projetos-rede-a4.js).
+            ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_PROJETOS_REDE_A4.derivar(d))
             : meta.derivar,
       aberto: true,
       layoutA4: true,
@@ -1518,9 +1625,54 @@
       window.CGT_DISCIPLINA_A4.ajustar(host, { id: idResolvido || '', valores: valores || null });
     }
 
+    // Curso / iniciativa formativa: famílias, PPG opcional e participantes em 3 colunas (curso-a4.js).
+    if (colecao === 'curriculo_internacional' && variante === 'curso' && window.CGT_CURSO_A4) {
+      window.CGT_CURSO_A4.ajustar(host, { id: idResolvido || '', valores: valores || null });
+    }
+
+    // Evento no campus: famílias, tipo segmentado e validação de público (evento-a4.js).
+    if (colecao === 'curriculo_internacional' && variante === 'evento' && window.CGT_EVENTO_A4) {
+      window.CGT_EVENTO_A4.ajustar(host, { id: idResolvido || '', valores: valores || null });
+    }
+
+    // Estrangeiro presente na IES: famílias, país/BRICS e guarda de mobilidade formal (presenca-a4.js).
+    if (colecao === 'presencas_internacionais' && window.CGT_PRESENCA_A4) {
+      window.CGT_PRESENCA_A4.ajustar(host, { id: idResolvido || '', valores: valores || null });
+    }
+
+    // Ação de acolhimento: famílias, eixo segmentado e validação de datas (acolhimento-a4.js).
+    if (colecao === 'curriculo_internacional' && variante === 'acolhimento' && window.CGT_ACOLHIMENTO_A4) {
+      window.CGT_ACOLHIMENTO_A4.ajustar(host, { id: idResolvido || '', valores: valores || null });
+    }
+
+    // Chamada interna de mobilidade: famílias e item 16 do Edital 13/2025 (edital-interno-a4.js).
+    if (colecao === 'editais_internos' && window.CGT_EDITAL_INTERNO_A4) {
+      window.CGT_EDITAL_INTERNO_A4.ajustar(host, { id: idResolvido || '', valores: valores || null });
+    }
+
+    // Afastamento / Concessão: famílias, modalidades por fluxo e regras de duração (afastamento-a4.js).
+    if (colecao === 'afastamentos' && window.CGT_AFASTAMENTO_A4) {
+      window.CGT_AFASTAMENTO_A4.ajustar(host, { id: idResolvido || '', valores: valores || null });
+    }
+
     // Acordo de cooperação: famílias, início por data ou ano, cotutela e PPG (convenios-a4.js).
     if (colecao === 'convenios' && window.CGT_CONVENIOS_A4) {
       window.CGT_CONVENIOS_A4.ajustar(host, { id: idResolvido || '', valores: valores || null });
+    }
+
+    // Produção intelectual: famílias, busca por DOI, subtipos e Critério D6 (producao-a4.js).
+    if (colecao === 'producao_cientifica' && window.CGT_PRODUCAO_A4) {
+      window.CGT_PRODUCAO_A4.ajustar(host, { id: idResolvido || '', valores: valores || null });
+    }
+
+    // Parceria com o setor não acadêmico: famílias, alcance e vigência (setor-nao-academico-a4.js).
+    if (colecao === 'setor_nao_academico' && window.CGT_SETOR_NAO_ACADEMICO_A4) {
+      window.CGT_SETOR_NAO_ACADEMICO_A4.ajustar(host, { id: idResolvido || '', valores: valores || null });
+    }
+
+    // Produção de impacto na sociedade: famílias e vínculo com parceria (producao-impacto-a4.js).
+    if ((colecao === 'producoes_impacto_sociedade' || colecao === 'producoes_impacto') && window.CGT_PRODUCAO_IMPACTO_A4) {
+      window.CGT_PRODUCAO_IMPACTO_A4.ajustar(host, { id: idResolvido || '', valores: valores || null });
     }
 
     // Ação de comunicação: famílias, idioma e CAPES segmentados, link ou PDF (comunicacao-a4.js).
@@ -1528,6 +1680,25 @@
       window.CGT_COMUNICACAO_A4.ajustar(host, {
         id: idResolvido || '',
         temArquivo: !!(valores && valores.arquivo_id),
+      });
+    }
+
+    // Ação do Plano de Ação: famílias, metas 1/3 expansíveis e validação CAPES (planos-a4.js).
+    if (colecao === 'planos' && window.CGT_PLANOS_A4) {
+      window.CGT_PLANOS_A4.ajustar(host, {
+        id: idResolvido || '',
+        temaFixo: temaCtx || '',
+        valores: valores || null,
+      });
+    }
+
+    // Projeto da Rede: famílias, autocomplete de PPG e Anexo X (projetos-rede-a4.js).
+    if (colecao === 'projetos' && window.CGT_PROJETOS_REDE_A4) {
+      window.CGT_PROJETOS_REDE_A4.ajustar(host, {
+        rede: rede,
+        id: idResolvido || '',
+        temaFixo: temaCtx || '',
+        valores: valores || null,
       });
     }
   }

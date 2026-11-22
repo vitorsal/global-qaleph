@@ -14,9 +14,24 @@
 
     const ROTULO_ABA = ['Páginas dos PPGs', 'Disciplinas', 'Cursos e iniciativas'];
     const TIPO_INICIATIVA = {
-        capacitacao_linguistica: { rotulo: 'Capacitação linguística', desc: 'Cursos de idiomas, PLE e preparatórios de proficiência' },
-        diversificacao_curricular: { rotulo: 'Diversificação curricular', desc: 'COIL e perspectivas globais nas matrizes' },
+        PLE_PLA_ESTRANGEIROS: { rotulo: 'Português (PLE / PLA)', desc: 'Acolhimento linguístico de estudantes e pesquisadores estrangeiros' },
+        LINGUA_ESTRANGEIRA: { rotulo: 'Língua estrangeira', desc: 'Cursos de idiomas e preparatórios de proficiência' },
+        REFORMA_MATRIZ_CURRICULAR: { rotulo: 'Matriz curricular', desc: 'Reforma de matrizes curriculares e ementas bilíngues' },
+        COIL_MODULO_INTERNACIONAL: { rotulo: 'Módulo internacional / COIL', desc: 'Aprendizagem colaborativa internacional online e módulos compartilhados' },
+        INTERCULTURALIDADE: { rotulo: 'Interculturalidade', desc: 'Capacitação intercultural para a comunidade acadêmica' },
+        GESTAO_RI: { rotulo: 'Gestão de RI', desc: 'Capacitação em gestão de relações internacionais' },
     };
+    const ALIAS_TIPO_INICIATIVA = {
+        capacitacao_linguistica: 'LINGUA_ESTRANGEIRA',
+        diversificacao_curricular: 'REFORMA_MATRIZ_CURRICULAR',
+    };
+    function normalizarTipoIniciativa(raw) {
+        const s = String(raw || '').trim();
+        if (!s) return '';
+        const up = s.toUpperCase();
+        if (TIPO_INICIATIVA[up]) return up;
+        return ALIAS_TIPO_INICIATIVA[s.toLowerCase()] || '';
+    }
     const PPGS_LISTA_INICIAL = 6;
 
     const estado = {
@@ -161,7 +176,7 @@
         const cursos = estado.cursos.map(item => {
             const d = dd(item);
             return {
-                ies: d.ies || d.instituicao_id || '', tipo: d.tipo || '',
+                ies: d.ies || d.instituicao_id || '', tipo: normalizarTipoIniciativa(d.tipo),
                 ano: num(d.ano) || anoDe(d.data_inicio),
                 docentes: num(d.docentes != null ? d.docentes : d.docentes_envolvidos),
                 discentes: num(d.discentes != null ? d.discentes : d.discentes_matriculados),

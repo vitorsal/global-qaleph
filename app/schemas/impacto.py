@@ -8,10 +8,9 @@ Modelos e validações para:
 
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 # ── Enums do Edital CAPES ───────────────────────────────────────────────────
@@ -23,6 +22,7 @@ class TipoEntidadeNaoAcademicaEnum(StrEnum):
     TERCEIRO_SETOR = "TERCEIRO_SETOR"
     SOCIEDADE_CIVIL = "SOCIEDADE_CIVIL"
     POLO_INOVACAO = "POLO_INOVACAO"
+    POLO_DESENVOLVIMENTO = "POLO_DESENVOLVIMENTO"
     INSTITUICAO_CULTURAL = "INSTITUICAO_CULTURAL"
 
 
@@ -79,12 +79,33 @@ class ParceiroNaoAcademicoBase(BaseModel):
     ano: int | None = Field(None, description="Ano de início da parceria")
     arquivo_id: UUID | None = Field(None, description="ID do instrumento/carta de apoio (PDF)")
 
+    @field_validator(
+        "data_inicio",
+        "data_fim",
+        "ano",
+        "arquivo_id",
+        "instrumento_formalizacao",
+        "pais",
+        mode="before",
+    )
+    @classmethod
+    def _vazio_para_none(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
     @field_validator("tipo_entidade", mode="before")
     @classmethod
     def normalizar_tipo_entidade(cls, v):
         if isinstance(v, str):
             return v.strip().upper()
         return v
+
+    @model_validator(mode="after")
+    def validar_datas_parceria(self):
+        if self.data_inicio and self.data_fim and self.data_fim < self.data_inicio:
+            raise ValueError("A data de fim da parceria não pode ser anterior à data de início.")
+        return self
 
 
 class ParceiroNaoAcademicoCreate(ParceiroNaoAcademicoBase):
@@ -97,7 +118,7 @@ class ParceiroNaoAcademicoUpdate(BaseModel):
     nome_entidade: str | None = None
     tipo_entidade: TipoEntidadeNaoAcademicaEnum | None = None
     eixos_atuacao: list[EixoAtuacaoD7Enum] | None = None
-    justificativa: str | None = None
+    justificativa: str | None = Field(None, min_length=5)
     data_inicio: date | None = None
     data_fim: date | None = None
     status: str | None = None
@@ -106,6 +127,36 @@ class ParceiroNaoAcademicoUpdate(BaseModel):
     instrumento_formalizacao: str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
+
+    @field_validator(
+        "data_inicio",
+        "data_fim",
+        "ano",
+        "arquivo_id",
+        "instrumento_formalizacao",
+        "pais",
+        "tipo_entidade",
+        mode="before",
+    )
+    @classmethod
+    def _vazio_para_none_upd(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
+    @field_validator("tipo_entidade", mode="before")
+    @classmethod
+    def normalizar_tipo_entidade_upd(cls, v):
+        if isinstance(v, str):
+            s = v.strip().upper()
+            return s or None
+        return v
+
+    @model_validator(mode="after")
+    def validar_datas_parceria_upd(self):
+        if self.data_inicio and self.data_fim and self.data_fim < self.data_inicio:
+            raise ValueError("A data de fim da parceria não pode ser anterior à data de início.")
+        return self
 
 
 class ParceiroNaoAcademicoResponse(ParceiroNaoAcademicoBase):
@@ -144,7 +195,25 @@ class ProducaoImpactoSociedadeBase(BaseModel):
     ano: int | None = Field(None, description="Ano da produção ou implantação")
     autores: str | None = Field(None, description="Autores ou inventores envolvidos")
     arquivo_id: UUID | None = Field(None, description="Arquivo comprobatório (PDF)")
-    detalhes: dict[str, Any] | str | None = Field(None, description="Detalhes complementares")
+
+    model_config = ConfigDict(extra="ignore")
+
+    @field_validator(
+        "tema_id",
+        "impacto_gerado",
+        "nome_parceiro",
+        "parceiro_id",
+        "tipo_producao",
+        "ano",
+        "autores",
+        "arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def _vazio_para_none_prod_imp(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
 
 class ProducaoImpactoSociedadeCreate(ProducaoImpactoSociedadeBase):
@@ -154,7 +223,7 @@ class ProducaoImpactoSociedadeCreate(ProducaoImpactoSociedadeBase):
 class ProducaoImpactoSociedadeUpdate(BaseModel):
     instituicao_id: str | None = None
     tema_id: str | None = None
-    titulo: str | None = None
+    titulo: str | None = Field(None, min_length=1)
     impacto_gerado: str | None = None
     nome_parceiro: str | None = None
     parceiro_id: UUID | None = None
@@ -162,7 +231,25 @@ class ProducaoImpactoSociedadeUpdate(BaseModel):
     ano: int | None = None
     autores: str | None = None
     arquivo_id: UUID | None = None
-    detalhes: dict[str, Any] | str | None = None
+
+    model_config = ConfigDict(extra="ignore")
+
+    @field_validator(
+        "tema_id",
+        "impacto_gerado",
+        "nome_parceiro",
+        "parceiro_id",
+        "tipo_producao",
+        "ano",
+        "autores",
+        "arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def _vazio_para_none_prod_imp_upd(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
 
 class ProducaoImpactoSociedadeResponse(ProducaoImpactoSociedadeBase):

@@ -120,6 +120,12 @@ class BeneficiarioPayload(_ColecaoBase):
     lattes_id: str | None = None
     codigo_sucupira_ppg: str | None = None
     data_titulacao_doutorado: str | None = None
+    banco: str | None = None
+    agencia: str | None = None
+    conta: str | None = None
+    beneficiario_acoes_afirmativas: bool | None = None
+    carta_anuencia_brasil_arquivo_id: UUID | None = None
+    carta_anuencia_exterior_arquivo_id: UUID | None = None
     procurador_nome: str | None = None
     procurador_documento: str | None = None
     procuracao_arquivo_id: UUID | None = None
@@ -374,10 +380,87 @@ class PedidoPayload(BaseModel):
 
     tipo: str | None = None
     ies: str | None = None
+    tema: str | None = None
     tema_id: str | None = None
+    projeto_id: str | None = None
+    rubrica: str | None = None
+    item: str | None = None
+    item_id: str | None = None
+    descricao: str | None = None
     status: str | None = None
     ano: int | None = None
+    valor: float | None = None
+    meses: int | None = None
+    data_inicio: date | None = None
+    data_ida: date | None = None
+    data_volta: date | None = None
+    beneficiario: str | None = None
+    beneficiario_email: str | None = None
+    beneficiario_vinculo: str | None = None
     arquivo_id: UUID | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalizar_pedido(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        campos_texto = (
+            "tipo",
+            "ies",
+            "tema",
+            "tema_id",
+            "projeto_id",
+            "rubrica",
+            "item",
+            "item_id",
+            "descricao",
+            "status",
+            "beneficiario",
+            "beneficiario_email",
+            "beneficiario_vinculo",
+            "arquivo_id",
+            "ano",
+            "valor",
+            "meses",
+        )
+        for campo in campos_texto:
+            if campo in out and isinstance(out[campo], str):
+                limpo = out[campo].strip()
+                out[campo] = limpo if limpo else None
+
+        for campo_data in ("data_inicio", "data_ida", "data_volta"):
+            val = out.get(campo_data)
+            if isinstance(val, str):
+                limpo = val.strip()
+                if not limpo:
+                    out[campo_data] = None
+                elif len(limpo) == 10 and limpo[2] == "/" and limpo[5] == "/":
+                    out[campo_data] = f"{limpo[6:10]}-{limpo[3:5]}-{limpo[0:2]}"
+                else:
+                    out[campo_data] = limpo
+
+        if out.get("tema") and not out.get("tema_id"):
+            out["tema_id"] = out["tema"]
+        if isinstance(out.get("beneficiario_email"), str):
+            out["beneficiario_email"] = out["beneficiario_email"].strip().lower()
+        return out
+
+    @model_validator(mode="after")
+    def _validar_regras_pedido(self) -> "PedidoPayload":
+        if self.valor is not None and self.valor < 0:
+            raise ValueError("O valor solicitado não pode ser negativo.")
+        if (
+            self.data_ida is not None
+            and self.data_volta is not None
+            and self.data_volta < self.data_ida
+        ):
+            raise ValueError("A data de volta não pode ser anterior à data de ida.")
+        if self.rubrica == "bolsas":
+            from app.schemas.pedidos import validar_payload_pedido_bolsa
+
+            validar_payload_pedido_bolsa(self.model_dump(exclude_none=True))
+        return self
 
 
 class ChamadoPayload(BaseModel):

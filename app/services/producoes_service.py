@@ -12,6 +12,7 @@ from typing import Any
 
 from fastapi import HTTPException
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import ProducaoIntelectual, PropriedadeIntelectual
@@ -21,8 +22,33 @@ from app.schemas.producoes import (
     ProducaoIntelectualUpdate,
     PropriedadeIntelectualCreate,
     PropriedadeIntelectualUpdate,
+    _validar_tipo_subtipo_producao,
 )
 from app.services.filtros_service import _norm, aplicar_filtros_cruzados
+
+
+def _commit_producao(db: Session) -> None:
+    """Persiste alterações de produção traduzindo violações de constraint em HTTP 422."""
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        msg = str(getattr(exc, "orig", exc))
+        if "ck_producoes_criterio_d6" in msg:
+            detail = "Produção exige publicação em veículo internacional ou coautoria com pesquisador estrangeiro."
+        elif "ck_producoes_credito_capes_execucao" in msg:
+            detail = "Produções na fase de Execução da Vigência exigem menção de apoio à CAPES (Código 001)."
+        elif "ck_producoes_subtipo" in msg or "ck_producoes_tipo_manual" in msg:
+            detail = "Tipo oficial ou subtipo inválido para o Manual 6.2.5."
+        elif "fk_producoes_intelectuais_ppg_id" in msg:
+            detail = "Programa de Pós-Graduação (PPG) não encontrado no catálogo da rede."
+        elif "fk_producoes_intelectuais_tema_id" in msg:
+            detail = "Tema estratégico não encontrado na rede."
+        elif "fk_producoes_intelectuais_instituicao_id" in msg:
+            detail = "Instituição (IES) não encontrada no diagnóstico da rede."
+        else:
+            detail = "Dados inválidos para cadastro da produção intelectual."
+        raise HTTPException(status_code=422, detail=detail) from exc
 
 
 def listar_producoes(
@@ -99,8 +125,6 @@ def criar_producao(
     )
 
     if dados.is_destaque_impacto:
-        from fastapi import HTTPException
-
         from app.models.rede import DiagnosticoIes
 
         destaques_ies = (
@@ -132,6 +156,13 @@ def criar_producao(
                 detail=f"Teto global de {3 * qtd_ies} destaques de impacto da rede atingido (DIM-08).",
             )
 
+    tipo_manual = (
+        dados.tipo_manual.value
+        if hasattr(dados.tipo_manual, "value")
+        else (str(dados.tipo_manual).strip().upper() if dados.tipo_manual else None)
+    )
+    ppg_id = str(dados.ppg_id).strip() if dados.ppg_id and str(dados.ppg_id).strip() else None
+
     producao = ProducaoIntelectual(
         id=uuid.uuid4(),
         rede_id=rede_id,
@@ -139,14 +170,18 @@ def criar_producao(
         tema_id=dados.tema_id,
         fase_projeto=fase,
         categoria=categoria,
+        tipo_manual=tipo_manual,
         subtipo=dados.subtipo,
         titulo=dados.titulo,
+        is_veiculo_internacional=bool(dados.is_veiculo_internacional),
+        pais_veiculo=dados.pais_veiculo,
         is_destaque_impacto=bool(dados.is_destaque_impacto),
         descricao=dados.descricao,
         resultados_obtidos_esperados=dados.resultados_obtidos_esperados,
         impactos_obtidos_esperados=dados.impactos_obtidos_esperados,
         agencias_fomentadoras=dados.agencias_fomentadoras,
         possui_credito_capes=bool(dados.possui_credito_capes),
+        texto_credito_capes=dados.texto_credito_capes,
         registrado_lattes_inpi=bool(dados.registrado_lattes_inpi),
         ano=dados.ano,
         doi=dados.doi,
@@ -154,13 +189,13 @@ def criar_producao(
         issn_isbn=dados.issn_isbn,
         coautores_estrangeiros=dados.coautores_estrangeiros,
         paises_coautores=dados.paises_coautores,
-        ppg_id=dados.ppg_id,
+        ppg_id=ppg_id,
         arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
     db.add(producao)
-    db.commit()
+    _commit_producao(db)
     db.refresh(producao)
     invalidar_cache_producoes(rede_id)
     return producao
@@ -178,22 +213,22 @@ def atualizar_producao(
 
     for campo, valor in update_data.items():
         if hasattr(p, campo):
-            if (
-                campo == "fase_projeto"
-                and valor is not None
-                or campo == "categoria"
-                and valor is not None
-            ):
+            if campo in ("fase_projeto", "categoria", "tipo_manual") and valor is not None:
                 valor = valor.value if hasattr(valor, "value") else str(valor).upper()
+            elif campo == "ppg_id":
+                valor = str(valor).strip() if valor and str(valor).strip() else None
             setattr(p, campo, valor)
+
+    try:
+        _validar_tipo_subtipo_producao(p.tipo_manual, p.subtipo)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     p.atualizado_em = datetime.now(UTC)
 
     if p.fase_projeto == "DIAGNOSTICO_2017_2024" and (
         p.tipo_manual is not None or p.is_destaque_impacto
     ):
-        from fastapi import HTTPException
-
         from app.models.rede import DiagnosticoIes
         from app.schemas.producoes import validar_cotas_producao_anexo_ii
 
@@ -230,7 +265,7 @@ def atualizar_producao(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    db.commit()
+    _commit_producao(db)
     db.refresh(p)
     invalidar_cache_producoes(rede_id)
     return p

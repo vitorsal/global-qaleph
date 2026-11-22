@@ -5,6 +5,7 @@ Rotas genéricas (listar/obter/criar/atualizar/excluir) sobre tabelas PostgreSQL
 registrado antes de legacy_genericos.router em app/main.py.
 """
 
+import json
 import re
 import uuid
 from datetime import date, datetime
@@ -434,17 +435,33 @@ def criar_relacional(
                 dados["ies"] = ies_efetiva
             elif hasattr(modelo, "instituicao_id") and not dados.get("instituicao_id"):
                 dados["instituicao_id"] = ies_efetiva
-    if colecao == "pedidos" and ctx.get("papel") not in (
-        "comite_administrativo",
-        "comite_gestor",
-        "plataforma",
-    ):
-        status_novo = str(dados.get("status") or "").strip().lower()
-        if status_novo in STATUS_DECISAO_PEDIDO:
-            raise HTTPException(
-                status_code=403,
-                detail="Apenas Comitê Administrativo ou Comitê Gestor podem aprovar/rejeitar pedidos.",
-            )
+    if colecao == "pedidos":
+        email_u = str(user.get("email") or ctx.get("email") or "").strip().lower()
+        nome_u = str(user.get("nome") or ctx.get("nome") or "").strip()
+        uid_u = str(
+            ctx.get("usuario_id")
+            or user.get("usuario_id")
+            or user.get("uid")
+            or user.get("sub")
+            or ""
+        ).strip()
+        if email_u and not dados.get("solicitante_email"):
+            dados["solicitante_email"] = email_u
+        if nome_u and not dados.get("solicitante_nome"):
+            dados["solicitante_nome"] = nome_u
+        if uid_u and not dados.get("solicitante_uid"):
+            dados["solicitante_uid"] = uid_u
+        if ctx.get("papel") not in (
+            "comite_administrativo",
+            "comite_gestor",
+            "plataforma",
+        ):
+            status_novo = str(dados.get("status") or "").strip().lower()
+            if status_novo in STATUS_DECISAO_PEDIDO:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Apenas Comitê Administrativo ou Comitê Gestor podem aprovar/rejeitar pedidos.",
+                )
         if ctx.get("papel") == "beneficiario" and ctx.get("email"):
             dados.setdefault("criadoPor", ctx["email"])
     schema_cls = SCHEMAS_RELACIONAIS.get(colecao)
@@ -452,7 +469,7 @@ def criar_relacional(
         try:
             dados = schema_cls.model_validate(dados).model_dump(exclude_unset=True)
         except ValidationError as exc:
-            raise HTTPException(status_code=422, detail=exc.errors()) from exc
+            raise HTTPException(status_code=422, detail=json.loads(exc.json())) from exc
     obj = modelo(id=uuid.uuid4(), rede_id=rede)
     _aplicar_payload(obj, modelo, dados)
     if colecao == "termos" and getattr(obj, "vigencia_fim", None) is None:
@@ -549,7 +566,7 @@ def atualizar_relacional(
         try:
             dados = schema_cls.model_validate(dados).model_dump(exclude_unset=True)
         except ValidationError as exc:
-            raise HTTPException(status_code=422, detail=exc.errors()) from exc
+            raise HTTPException(status_code=422, detail=json.loads(exc.json())) from exc
     uid = _parse_uuid(doc_id)
     obj = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
     if obj:

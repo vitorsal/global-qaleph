@@ -1407,13 +1407,13 @@
             "label": "Tipo de Produção",
             "tipo": "select",
             "opcoes": [
-              "patente",
-              "tecnica",
-              "artigo",
-              "software",
-              "relatorio_tecnico",
-              "politica_publica",
-              "outro"
+              { "valor": "patente", "label": "Patente / propriedade intelectual" },
+              { "valor": "tecnica", "label": "Tecnologia social / técnica" },
+              { "valor": "artigo", "label": "Artigo aplicado" },
+              { "valor": "software", "label": "Software / solução digital" },
+              { "valor": "relatorio_tecnico", "label": "Relatório técnico" },
+              { "valor": "politica_publica", "label": "Política pública / norma técnica" },
+              { "valor": "outro", "label": "Outro" }
             ],
             "frente": true
           },
@@ -1461,12 +1461,6 @@
           {
             "nome": "autores",
             "label": "Autores / Inventores",
-            "tipo": "area",
-            "largo": true
-          },
-          {
-            "nome": "detalhes",
-            "label": "Detalhes / Registros de PI",
             "tipo": "area",
             "largo": true
           }
@@ -1663,6 +1657,16 @@
             "frente": true,
             "colSpan": 4,
             "placeholder": "Selecione a IES…"
+          },
+          {
+            "nome": "ppg_id",
+            "label": "Programa (PPG)",
+            "tipo": "select",
+            "opcoes": [],
+            "obrigatorio": false,
+            "frente": true,
+            "colSpan": 4,
+            "placeholder": "Toda a IES (opcional)"
           },
           {
             "nome": "nome",
@@ -2064,6 +2068,15 @@
             "frente": true,
             "colSpan": 6,
             "placeholder": "Selecione o tema estratégico…"
+          },
+          {
+            "nome": "arquivo_id",
+            "label": "Comprovante / Termo (PDF)",
+            "tipo": "arquivo",
+            "accept": "application/pdf",
+            "obrigatorio": false,
+            "frente": true,
+            "colSpan": 6
           }
         ]
       }
@@ -2117,13 +2130,23 @@
               "TERCEIRO_SETOR",
               "SOCIEDADE_CIVIL",
               "POLO_INOVACAO",
+              "POLO_DESENVOLVIMENTO",
               "INSTITUICAO_CULTURAL"
             ],
             "obrigatorio": true,
             "frente": true,
             "span": 2,
             "colSpan": 4,
-            "enum": "TipoEntidadeNaoAcademicaEnum"
+            "enum": "TipoEntidadeNaoAcademicaEnum",
+            "enumLabels": {
+              "EMPRESA": "Empresas e setor produtivo",
+              "GOVERNO": "Governo e órgãos públicos",
+              "SOCIEDADE_CIVIL": "Sociedade civil organizada",
+              "POLO_INOVACAO": "Polos de inovação e parques científicos",
+              "POLO_DESENVOLVIMENTO": "Polos de desenvolvimento",
+              "TERCEIRO_SETOR": "Terceiro setor e fundações",
+              "INSTITUICAO_CULTURAL": "Instituições culturais"
+            }
           },
           {
             "nome": "eixos_atuacao",
@@ -2141,6 +2164,17 @@
               "consciencia_social_ambiental"
             ],
             "enum": "EixoAtuacaoD7Enum",
+            "enumLabels": {
+              "ensino": "Ensino",
+              "pesquisa": "Pesquisa",
+              "extensao": "Extensão",
+              "inovacao": "Inovação",
+              "lideranca": "Liderança",
+              "empreendedorismo": "Empreendedorismo",
+              "economia_criativa": "Economia criativa",
+              "sustentabilidade_economica": "Sustentabilidade econômica",
+              "consciencia_social_ambiental": "Consciência social e ambiental"
+            },
             "obrigatorio": true,
             "frente": true,
             "largo": true,
@@ -2256,7 +2290,11 @@
             "obrigatorio": true,
             "frente": true,
             "colSpan": 4,
-            "enum": "FaseProjetoEnum"
+            "enum": "FaseProjetoEnum",
+            "enumLabels": {
+              "EXECUCAO_VIGENCIA": "Execução da vigência",
+              "DIAGNOSTICO_2017_2024": "Diagnóstico (2017–2024)"
+            }
           },
           {
             "nome": "tipo_manual",
@@ -2269,6 +2307,12 @@
               "TRABALHO_DE_CONCLUSAO"
             ],
             "enum": "TipoProducaoManualEnum",
+            "enumLabels": {
+              "BIBLIOGRAFICA": "Bibliográfica",
+              "TECNICA": "Técnica / tecnológica",
+              "ARTISTICO_CULTURAL": "Artístico-cultural",
+              "TRABALHO_DE_CONCLUSAO": "Trabalho de conclusão"
+            },
             "obrigatorio": true,
             "frente": true,
             "colSpan": 4,
@@ -2287,7 +2331,13 @@
             "obrigatorio": true,
             "frente": true,
             "colSpan": 4,
-            "enum": "CategoriaProducaoEnum"
+            "enum": "CategoriaProducaoEnum",
+            "enumLabels": {
+              "CIENTIFICA": "Científica",
+              "TECNOLOGICA": "Tecnológica",
+              "IMPACTO_SOCIEDADE": "Impacto na sociedade",
+              "DIVULGACAO": "Divulgação"
+            }
           },
           {
             "nome": "subtipo",
@@ -2315,7 +2365,24 @@
             "colSpan": 4,
             "placeholder": "Selecione o subtipo…",
             "dica": "Subtipos 'dissertacao' e 'tese' são complementares (política interna).",
-            "enum": "SubtipoProducaoEnum"
+            "enum": "SubtipoProducaoEnum",
+            "enumLabels": {
+              "artigo": "Artigo em periódico indexado",
+              "capitulo": "Capítulo de livro",
+              "livro": "Livro publicado",
+              "anais": "Trabalho completo em anais de evento",
+              "patente": "Patente / Registro de PI",
+              "software": "Software / Produto de computador",
+              "produto_tecnologico": "Produto tecnológico",
+              "relatorio_tecnico": "Relatório técnico",
+              "curadoria": "Curadoria",
+              "exposicao": "Exposição",
+              "obra_artistica": "Obra artística",
+              "apresentacao_artistica": "Apresentação artística",
+              "dissertacao": "Dissertação",
+              "tese": "Tese",
+              "outro": "Outro"
+            }
           },
           {
             "nome": "ppg_id",
@@ -2493,6 +2560,14 @@
             "frente": true,
             "colSpan": 6,
             "dica": "Limite máximo de 3 produções em destaque por IES e tema"
+          },
+          {
+            "nome": "arquivo_id",
+            "label": "Comprovante em PDF",
+            "tipo": "arquivo",
+            "accept": "application/pdf",
+            "obrigatorio": false,
+            "colSpan": 12
           }
         ]
       }
@@ -4306,8 +4381,8 @@
           },
           {
             "nome": "publico_alvo",
-            "label": "Modalidade (CAPES-Global)",
-            "tipo": "select",
+            "label": "Modalidades contempladas (CAPES-Global)",
+            "tipo": "checklist",
             "opcoes": [
               {
                 "valor": "Doutorado Sanduíche",
@@ -5787,9 +5862,18 @@
             "label": "Status",
             "tipo": "select",
             "opcoes": [
-              "ativo",
-              "concluido",
-              "suspenso"
+              {
+                "valor": "ativo",
+                "label": "Ativo"
+              },
+              {
+                "valor": "concluido",
+                "label": "Concluído"
+              },
+              {
+                "valor": "suspenso",
+                "label": "Suspenso"
+              }
             ],
             "frente": true
           },
@@ -5824,7 +5908,10 @@
             "label": "Regime de Vínculo (Anexo X)",
             "tipo": "select",
             "opcoes": [
-              "efetivo_permanente"
+              {
+                "valor": "efetivo_permanente",
+                "label": "Efetivo permanente (quadro próprio)"
+              }
             ],
             "frente": true
           },
@@ -5837,49 +5924,49 @@
           {
             "nome": "declaracao_nacionalidade",
             "label": "Declaração de Nacionalidade / Situação Regular no Brasil (Anexo X)",
-            "tipo": "booleano",
+            "tipo": "checkbox",
             "obrigatorio": true,
             "frente": true
           },
           {
             "nome": "declaracao_militar",
             "label": "Declaração de Quitação Militar (Anexo X)",
-            "tipo": "booleano",
+            "tipo": "checkbox",
             "obrigatorio": true,
             "frente": true
           },
           {
             "nome": "declaracao_eleitoral",
             "label": "Declaração de Quitação Eleitoral (Anexo X)",
-            "tipo": "booleano",
+            "tipo": "checkbox",
             "obrigatorio": true,
             "frente": true
           },
           {
             "nome": "declaracao_sem_impedimento_saida",
             "label": "Declaração de Ausência de Impedimento de Saída do País (Anexo X)",
-            "tipo": "booleano",
+            "tipo": "checkbox",
             "obrigatorio": true,
             "frente": true
           },
           {
             "nome": "declaracao_sem_restricao_cadin",
             "label": "Declaração de Ausência de Restrição no CADIN (Anexo X)",
-            "tipo": "booleano",
+            "tipo": "checkbox",
             "obrigatorio": true,
             "frente": true
           },
           {
             "nome": "declaracao_adimplente_capes",
             "label": "Declaração de Adimplência junto à CAPES (Anexo X)",
-            "tipo": "booleano",
+            "tipo": "checkbox",
             "obrigatorio": true,
             "frente": true
           },
           {
             "nome": "declaracao_saude",
             "label": "Declaração de Saúde Física e Mental (Anexo X Cl. 3ª-V)",
-            "tipo": "booleano",
+            "tipo": "checkbox",
             "obrigatorio": true,
             "frente": true
           },
@@ -6241,10 +6328,22 @@
             "label": "Marco de Avaliação",
             "tipo": "select",
             "opcoes": [
-              "ano_1",
-              "ano_2_intermediario",
-              "ano_3",
-              "ano_5_final"
+              {
+                "valor": "ano_1",
+                "label": "Ano 1"
+              },
+              {
+                "valor": "ano_2_intermediario",
+                "label": "Ano 2 — Avaliação Intermediária"
+              },
+              {
+                "valor": "ano_3",
+                "label": "Ano 3"
+              },
+              {
+                "valor": "ano_5_final",
+                "label": "Ano 5 — Avaliação Final"
+              }
             ],
             "frente": true,
             "colSpan": 4
@@ -6289,7 +6388,9 @@
             "nome": "ies_participantes",
             "label": "IES Participantes na Ação",
             "tipo": "checklist",
-            "opcoes": [],
+            "listaVertical": true,
+            "filtroPlaceholder": "Filtrar IES...",
+            "itens": [],
             "colSpan": 12
           },
           {
@@ -6311,21 +6412,6 @@
             "label": "Ações Afirmativas, Redução de Assimetrias e Inclusão",
             "tipo": "area",
             "largo": true,
-            "colSpan": 12
-          },
-          {
-            "nome": "alinhamento_ods",
-            "label": "Alinhamento com ODS (Agenda 2030)",
-            "tipo": "checklist",
-            "numerico": true,
-            "listaVertical": true,
-            "itens": [],
-            "colSpan": 12
-          },
-          {
-            "nome": "indicadores_metas",
-            "label": "Indicadores e Metas Detalhadas",
-            "tipo": "lista",
             "colSpan": 12
           },
           {
@@ -6461,16 +6547,15 @@
           },
           {
             "nome": "tipo",
-            "label": "Tipo de Acolhimento",
+            "label": "Eixo de Acolhimento",
             "tipo": "select",
             "obrigatorio": true,
             "opcoes": [
-              "guia_boas_vindas",
-              "suporte_visto_documentacao",
-              "buddy_program_apadrinhamento",
-              "alojamento_moradia",
-              "curso_acolhimento_cultural",
-              "atendimento_bilingue"
+              { "valor": "ALJ", "label": "Moradia (ALJ)" },
+              { "valor": "AUX", "label": "Auxílio (AUX)" },
+              { "valor": "PSI", "label": "Psicossocial (PSI)" },
+              { "valor": "PLE", "label": "Português (PLE)" },
+              { "valor": "VAM", "label": "Migração (VAM)" }
             ],
             "frente": true
           },

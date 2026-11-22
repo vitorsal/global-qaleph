@@ -50,7 +50,121 @@
     function renderFormularioA4(m) {
         integrarTituloNoCabecalho();
         const ehPpg = (m.funcao_rede === 'representante_programa' || m.papel === 'representante_programa');
-        const perfilOk = Boolean(m.perfil_completo || (m.nome && m.nome.trim().toLowerCase() !== (m.email || '').trim().toLowerCase()));
+        const ehBeneficiario = Boolean(m.eh_beneficiario || m.papel === 'beneficiario' || m.beneficiario);
+        const ben = m.beneficiario || {};
+        const bolsas = Array.isArray(m.bolsas) ? m.bolsas : [];
+        const perfilOk = Boolean(m.perfil_completo || (m.nome && m.nome.trim().toLowerCase() !== (m.email || '').trim().toLowerCase() && (!ehBeneficiario || m.cadastro_completo)));
+
+        const bolsasHtml = bolsas.length
+            ? '<div class="cgt-aviso" style="margin-bottom: var(--space-md);">'
+                + '<i class="fi fi-rr-graduation-cap" aria-hidden="true"></i> '
+                + '<span><strong>Indicação de bolsa vinculada:</strong> '
+                + bolsas.map(b => esc([b.modalidade, b.tipo_fluxo, b.instituicao_id, b.status].filter(Boolean).join(' · '))).join(' | ')
+                + '</span>'
+              + '</div>'
+            : '';
+
+        const cpfPlaceholder = ben.cpf_registrado
+            ? (ben.cpf_mascarado || '***.***.***-**') + ' (preencha apenas para alterar)'
+            : '000.000.000-00';
+
+        const blocoBeneficiarioHtml = ehBeneficiario ? (''
+            + '<hr class="fc-secao-hr">'
+            + '<h2 style="font-size: 16px; font-weight: 600; margin: 16px 0 12px;">Dados complementares do bolsista / beneficiário</h2>'
+            + '<div class="mb-linha">'
+              + '<label>CPF' + (ben.cpf_registrado ? '' : '')
+                + '<input type="text" name="cpf" value="" placeholder="' + esc(cpfPlaceholder) + '">'
+              + '</label>'
+              + '<label>Passaporte (quando estrangeiro / sem CPF)'
+                + '<input type="text" name="passaporte" value="' + esc(ben.passaporte || '') + '" placeholder="Número do passaporte">'
+              + '</label>'
+            + '</div>'
+            + '<div class="mb-linha">'
+              + '<label>Data de nascimento' + (ehBeneficiario ? '<span class="mb-req">*</span>' : '')
+                + '<input type="date" name="data_nascimento"' + (ehBeneficiario ? ' required' : '')
+                  + ' value="' + esc(ben.data_nascimento || '') + '">'
+              + '</label>'
+              + '<label>Telefone para contato'
+                + '<input type="text" name="telefone" value="' + esc(ben.telefone || '') + '" placeholder="+55 (00) 00000-0000">'
+              + '</label>'
+            + '</div>'
+            + '<div class="mb-linha">'
+              + '<label>Nacionalidade'
+                + '<input type="text" name="nacionalidade" value="' + esc(ben.nacionalidade || '') + '" placeholder="Ex.: Brasileira">'
+              + '</label>'
+              + '<label>País de residência'
+                + '<input type="text" name="pais_residencia" value="' + esc(ben.pais_residencia || '') + '" placeholder="Ex.: Brasil">'
+              + '</label>'
+            + '</div>'
+            + '<div class="mb-linha">'
+              + '<label>Instituição de vínculo no exterior (quando aplicável)'
+                + '<input type="text" name="instituicao_exterior" value="' + esc(ben.instituicao_exterior || '') + '" placeholder="Universidade ou instituto de origem/destino">'
+              + '</label>'
+              + '<label>Endereço residencial / no Brasil'
+                + '<input type="text" name="endereco_brasil" value="' + esc(ben.endereco_brasil || '') + '" placeholder="Logradouro, cidade, UF">'
+              + '</label>'
+            + '</div>'
+            + '<div class="mb-linha">'
+              + '<label>Banco (opcional)'
+                + '<input type="text" name="banco" value="' + esc(ben.banco || '') + '" placeholder="Ex.: Banco do Brasil (001)">'
+              + '</label>'
+              + '<label>Agência (opcional)'
+                + '<input type="text" name="agencia" value="' + esc(ben.agencia || '') + '" placeholder="Ex.: 1234-5">'
+              + '</label>'
+              + '<label>Conta (opcional)'
+                + '<input type="text" name="conta" value="' + esc(ben.conta || '') + '" placeholder="Ex.: 12345-6">'
+              + '</label>'
+            + '</div>'
+            + '<div class="mb-linha">'
+              + '<label>Beneficiário de política de ações afirmativas (opcional)'
+                + '<select name="beneficiario_acoes_afirmativas">'
+                  + '<option value="">Prefiro não informar</option>'
+                  + '<option value="sim"' + (ben.beneficiario_acoes_afirmativas === true ? ' selected' : '') + '>Sim</option>'
+                  + '<option value="nao"' + (ben.beneficiario_acoes_afirmativas === false ? ' selected' : '') + '>Não</option>'
+                + '</select>'
+              + '</label>'
+            + '</div>'
+            + '<div class="mb-linha">'
+              + '<label>Carta de anuência do orientador no Brasil (PDF, opcional)'
+                + (ben.carta_anuencia_brasil_arquivo_id
+                    ? '<small style="display:block;margin:4px 0;font-weight:400;">Atual: <a href="/api/files/' + esc(ben.carta_anuencia_brasil_arquivo_id) + '" target="_blank" rel="noopener">' + esc(ben.carta_anuencia_brasil_nome || 'documento.pdf') + '</a></small>'
+                    : '')
+                + '<input type="file" name="carta_anuencia_brasil" id="md-carta-brasil" accept="application/pdf,image/*">'
+              + '</label>'
+              + '<label>Carta de anuência do orientador no exterior (PDF, opcional)'
+                + (ben.carta_anuencia_exterior_arquivo_id
+                    ? '<small style="display:block;margin:4px 0;font-weight:400;">Atual: <a href="/api/files/' + esc(ben.carta_anuencia_exterior_arquivo_id) + '" target="_blank" rel="noopener">' + esc(ben.carta_anuencia_exterior_nome || 'documento.pdf') + '</a></small>'
+                    : '')
+                + '<input type="file" name="carta_anuencia_exterior" id="md-carta-exterior" accept="application/pdf,image/*">'
+              + '</label>'
+            + '</div>'
+            + '<details class="a4f-expansivel" style="margin-top: 12px; border: 1px solid #e4e4e0; border-radius: 8px; padding: 10px 14px;">'
+              + '<summary style="cursor: pointer; font-weight: 600; font-size: 13.5px;">Informações opcionais de inclusão e diversidade (CAPES)</summary>'
+              + '<div class="mb-linha" style="margin-top: 12px;">'
+                + '<label>Gênero'
+                  + '<select name="genero">'
+                    + '<option value="">Prefiro não informar</option>'
+                    + [['feminino', 'Feminino'], ['masculino', 'Masculino'], ['nao_binario', 'Não binário'], ['outro', 'Outro']].map(([v, l]) =>
+                        '<option value="' + v + '"' + (ben.genero === v ? ' selected' : '') + '>' + l + '</option>').join('')
+                  + '</select>'
+                + '</label>'
+                + '<label>Pessoa com deficiência (PcD)'
+                  + '<select name="pcd">'
+                    + '<option value="">Prefiro não declarar</option>'
+                    + [['nao_possui', 'Não possui'], ['fisica', 'Física'], ['visual', 'Visual'], ['auditiva', 'Auditiva'], ['intelectual', 'Intelectual'], ['multipla', 'Múltipla']].map(([v, l]) =>
+                        '<option value="' + v + '"' + (ben.pcd === v ? ' selected' : '') + '>' + l + '</option>').join('')
+                  + '</select>'
+                + '</label>'
+              + '</div>'
+              + '<div class="mb-linha">'
+                + '<label>Raça / Cor'
+                  + '<input type="text" name="raca_cor" value="' + esc(ben.raca_cor || '') + '" placeholder="Opcional">'
+                + '</label>'
+                + '<label>Faixa socioeconômica'
+                  + '<input type="text" name="faixa_socioeconomica" value="' + esc(ben.faixa_socioeconomica || '') + '" placeholder="Ex.: A, B, C, D-E (opcional)">'
+                + '</label>'
+              + '</div>'
+            + '</details>') : '';
 
         pintar(''
             + '<header class="a4-doc-header">'
@@ -58,10 +172,11 @@
                 + '<p class="a4-doc-subtitle">Complete suas informações para ativar seu perfil da rede.</p>'
               + '</div>'
             + '</header>'
+            + bolsasHtml
             + (!perfilOk
                 ? '<div class="cgt-aviso" style="margin-bottom: var(--space-md);">'
                     + '<i class="fi fi-rr-info" aria-hidden="true"></i> '
-                    + '<span>Seu convite está pendente de confirmação de dados. Preencha os campos abaixo e salve para concluir seu cadastro.</span>'
+                    + '<span>Seu cadastro está pendente de complementação. Preencha os campos abaixo e salve para concluir.</span>'
                   + '</div>'
                 : '')
             + '<dl class="md-ficha" style="margin-bottom: var(--space-lg);">'
@@ -74,13 +189,13 @@
               + '<div class="mb-linha">'
                 + '<label>Nome completo<span class="mb-req">*</span>'
                   + '<input type="text" name="nome" required minlength="2"'
-                    + ' value="' + esc(perfilOk ? (m.nome || '') : '') + '"'
+                    + ' value="' + esc(perfilOk || (m.nome && m.nome.trim().toLowerCase() !== (m.email || '').trim().toLowerCase()) ? (m.nome || '') : '') + '"'
                     + ' placeholder="Seu nome completo">'
                 + '</label>'
-                + '<label>Cargo na IES<span class="mb-req">*</span>'
-                  + '<input type="text" name="cargo" required minlength="2"'
-                    + ' value="' + esc(m.cargo || '') + '"'
-                    + ' placeholder="Ex.: Pró-Reitor de Pós-Graduação, Professor Titular, Diretor de RI">'
+                + '<label>' + (ehBeneficiario ? 'Vínculo / Cargo na IES' : 'Cargo na IES<span class="mb-req">*</span>')
+                  + '<input type="text" name="cargo"' + (ehBeneficiario ? '' : ' required minlength="2"')
+                    + ' value="' + esc(m.cargo || (ehBeneficiario ? 'Bolsista / Beneficiário' : '')) + '"'
+                    + ' placeholder="Ex.: Doutorando, Pós-Doutorando, Professor Visitante">'
                 + '</label>'
               + '</div>'
               + '<div class="mb-linha">'
@@ -103,6 +218,7 @@
                     + ' placeholder="https://lattes.cnpq.br/...">'
                 + '</label>'
               + '</div>'
+              + blocoBeneficiarioHtml
               + '<footer class="a4-doc-footer mb-acoes">'
                 + '<button type="submit" class="mb-btn mb-btn-primario" id="md-btn-salvar">'
                   + '<i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar meus dados'
@@ -162,13 +278,73 @@
                 status.className = 'mb-status';
                 if (btnSalvar) btnSalvar.disabled = true;
 
+                const lerOpt = (n) => {
+                    const el = form.elements[n];
+                    return el ? (el.value.trim() || null) : null;
+                };
                 const payload = {
                     nome: form.elements.nome.value.trim(),
-                    cargo: form.elements.cargo.value.trim(),
+                    cargo: form.elements.cargo.value.trim() || null,
                     ppg: form.elements.ppg.value.trim() || null,
                     lattes: form.elements.lattes.value.trim() || null,
                     orcid: form.elements.orcid.value.trim() || null,
                 };
+                if (ehBeneficiario) {
+                    const subirCarta = async (inputEl) => {
+                        if (!inputEl || !inputEl.files || !inputEl.files[0]) return null;
+                        const file = inputEl.files[0];
+                        if (file.size >= 10 * 1024 * 1024) {
+                            throw new Error('"' + file.name + '" excede o limite de 10 MB.');
+                        }
+                        const fd = new FormData();
+                        fd.append('file', file);
+                        fd.append('rede', REDE);
+                        fd.append('categoria', 'beneficiarios');
+                        const token = localStorage.getItem('cgt_token');
+                        const upRes = await fetch('/api/upload', {
+                            method: 'POST',
+                            headers: token ? { Authorization: 'Bearer ' + token } : {},
+                            credentials: 'same-origin',
+                            body: fd,
+                        });
+                        const upBody = await upRes.json().catch(() => ({}));
+                        if (!upRes.ok || !upBody.id) {
+                            throw new Error(upBody.detail || 'Falha ao enviar carta de anuência.');
+                        }
+                        return upBody.id;
+                    };
+
+                    try {
+                        const cartaBrId = await subirCarta(document.getElementById('md-carta-brasil'));
+                        const cartaExtId = await subirCarta(document.getElementById('md-carta-exterior'));
+                        const afVal = lerOpt('beneficiario_acoes_afirmativas');
+                        Object.assign(payload, {
+                            cpf: lerOpt('cpf'),
+                            passaporte: lerOpt('passaporte'),
+                            data_nascimento: lerOpt('data_nascimento'),
+                            telefone: lerOpt('telefone'),
+                            nacionalidade: lerOpt('nacionalidade'),
+                            pais_residencia: lerOpt('pais_residencia'),
+                            instituicao_exterior: lerOpt('instituicao_exterior'),
+                            endereco_brasil: lerOpt('endereco_brasil'),
+                            banco: lerOpt('banco'),
+                            agencia: lerOpt('agencia'),
+                            conta: lerOpt('conta'),
+                            beneficiario_acoes_afirmativas: afVal === 'sim' ? true : (afVal === 'nao' ? false : null),
+                            ...(cartaBrId ? { carta_anuencia_brasil_arquivo_id: cartaBrId } : {}),
+                            ...(cartaExtId ? { carta_anuencia_exterior_arquivo_id: cartaExtId } : {}),
+                            genero: lerOpt('genero'),
+                            pcd: lerOpt('pcd'),
+                            raca_cor: lerOpt('raca_cor'),
+                            faixa_socioeconomica: lerOpt('faixa_socioeconomica'),
+                        });
+                    } catch (errUp) {
+                        status.textContent = errUp && errUp.message ? errUp.message : 'Erro ao enviar arquivo.';
+                        status.className = 'mb-status mb-erro';
+                        if (btnSalvar) btnSalvar.disabled = false;
+                        return;
+                    }
+                }
 
                 try {
                     const res = await fetch('/api/membros/' + encodeURIComponent(REDE) + '/meus-dados', {

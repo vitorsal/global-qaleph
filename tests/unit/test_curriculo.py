@@ -10,8 +10,10 @@ from datetime import date
 from app.core.database import SessionLocal
 from app.models import DisciplinaIoc, IniciativaIoc
 from app.schemas.curriculo import (
+    TIPOS_INICIATIVA_VALIDOS,
     DisciplinaIocCreate,
     IniciativaIocCreate,
+    IniciativaIocUpdate,
 )
 from app.schemas.diagnostico import DiagnosticoIesUpdate
 from app.services import curriculo_service, diagnostico_service
@@ -184,12 +186,13 @@ class TestCurriculoIoC(unittest.TestCase):
         self.assertFalse(inic1.is_vigencia_edital)
         self.assertEqual(inic1.total_participantes, 22)
 
-        # Iniciativa 2: Vigência >= 2026
+        # Iniciativa 2: Vigência >= 2026 com ppg_id vinculado
         inic2 = curriculo_service.criar_iniciativa(
             self.db,
             self.rede_id,
             IniciativaIocCreate(
                 instituicao_id="UFG",
+                ppg_id="PPG-01",
                 nome="Currículo Internacional ODS",
                 tipo="REFORMA_MATRIZ_CURRICULAR",
                 data_inicio=date(2026, 3, 1),
@@ -201,12 +204,43 @@ class TestCurriculoIoC(unittest.TestCase):
         self.assertFalse(inic2.is_periodo_historico)
         self.assertTrue(inic2.is_vigencia_edital)
         self.assertEqual(inic2.total_participantes, 50)
+        self.assertEqual(inic2.ppg_id, "PPG-01")
+
+        # Atualização recalcula ano ao mudar data_inicio e aceita limpeza de ppg_id
+        inic2_upd = curriculo_service.atualizar_iniciativa(
+            self.db,
+            self.rede_id,
+            inic2.id,
+            IniciativaIocUpdate(data_inicio=date(2027, 2, 15), ppg_id=""),
+        )
+        self.assertEqual(inic2_upd.ano, 2027)
+        self.assertIsNone(inic2_upd.ppg_id)
 
         est = curriculo_service.obter_estatisticas_iniciativas(self.db, self.rede_id)
         self.assertEqual(est.total_iniciativas, 2)
         self.assertEqual(est.total_participantes, 72)
         self.assertEqual(est.por_periodo["historico_2017_2024"], 1)
         self.assertEqual(est.por_periodo["vigencia_2026_mais"], 1)
+
+    def test_iniciativas_todos_tipos_oficiais(self):
+        for idx, tipo in enumerate(sorted(TIPOS_INICIATIVA_VALIDOS)):
+            criada = curriculo_service.criar_iniciativa(
+                self.db,
+                self.rede_id,
+                IniciativaIocCreate(
+                    instituicao_id="UFG",
+                    ppg_id="",
+                    nome=f"Iniciativa {idx}",
+                    tipo=tipo,
+                    data_inicio=date(2026, 4, 1),
+                    docentes=1,
+                    discentes=2,
+                    tecnicos=3,
+                ),
+            )
+            self.assertEqual(criada.tipo, tipo)
+            self.assertIsNone(criada.ppg_id)
+            self.assertEqual(criada.ano, 2026)
 
 
 if __name__ == "__main__":

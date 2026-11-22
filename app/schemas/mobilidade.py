@@ -277,20 +277,76 @@ MODALIDADE_JOVEM_TALENTO = "JOVEM_TALENTO"
 MODALIDADE_POS_DOC_IN = "POS_DOC_IN"
 
 
-def normalizar_modalidade_bolsa(v: str) -> str:
-    """Padroniza a modalidade de bolsa para formato canônico."""
-    s = v.strip().lower()
-    # Remove acentos comuns para normalização robusta
-    s = (
-        s.replace("ó", "o")
+_MODALIDADES_BOLSA_EXATAS = {m.value for m in ModalidadeBolsaEnum}
+
+
+def _sem_acentos_basico(texto: str) -> str:
+    return (
+        texto.strip()
+        .lower()
+        .replace("ó", "o")
         .replace("í", "i")
         .replace("ê", "e")
         .replace("é", "e")
         .replace("ã", "a")
         .replace("á", "a")
+        .replace("ú", "u")
         .replace("ç", "c")
     )
+
+
+def _limpar_campos_vazios_bolsa(data: Any) -> Any:
+    if not isinstance(data, dict):
+        return data
+    out = dict(data)
+    campos_limpar = (
+        "beneficiario_id",
+        "beneficiario_nome",
+        "beneficiario_email",
+        "beneficiario_documento",
+        "beneficiario_lattes",
+        "beneficiario_orcid",
+        "justificativa_indicacao",
+        "pais_destino",
+        "pais_origem",
+        "acordo_id",
+        "categoria_beneficiario",
+        "ppg_id",
+        "fonte_recurso",
+        "data_inicio",
+        "data_fim",
+        "status",
+        "tema_id",
+        "projeto_id",
+        "ano",
+        "arquivo_id",
+        "edital_interno_id",
+        "duracao_meses",
+        "duracao_dias",
+        "valor_mensal",
+        "data_retorno_brasil",
+        "formato",
+        "bolsa_origem_id",
+        "data_suspensao",
+        "data_retomada",
+        "motivo_suspensao",
+    )
+    for campo in campos_limpar:
+        if campo in out and isinstance(out[campo], str) and not out[campo].strip():
+            out[campo] = None
+    return out
+
+
+def normalizar_modalidade_bolsa(v: str) -> str:
+    """Padroniza a modalidade de bolsa para formato canônico."""
+    bruto_upper = _sem_acentos_basico(v).upper().replace(" ", "_")
+    if bruto_upper in _MODALIDADES_BOLSA_EXATAS:
+        return bruto_upper
+
+    s = _sem_acentos_basico(v)
     if "doutorado" in s and "sandu" in s:
+        if "brasil" in s:
+            return ModalidadeBolsaEnum.DOUTORADO_SANDUICHE_BRASIL.value
         return MODALIDADE_DOUTORADO_SANDUICHE
     if "professor" in s and ("out" in s or "senior" in s or "junior" in s or "exterior" in s):
         return MODALIDADE_PROF_VISITANTE_OUT
@@ -310,52 +366,73 @@ def validar_regras_duracao_bolsa(
 ):
     """
     Aplica as travas estritas da CAPES para duração de bolsas:
-    * DOUTORADO_SANDUÍCHE: 4 a 9 meses.
+    * DOUTORADO_SANDUÍCHE / EXTERIOR: 4 a 9 meses.
+    * DOUTORADO_SANDUÍCHE_BRASIL: 6 a 10 meses.
     * PROFESSOR_VISITANTE_OUT (Sênior/Júnior): 2 a 10 meses.
-    * CAPACITACAO_CURTA: 15 dias a 3 meses (0.5 a 3 meses).
-    * PROFESSOR_VISITANTE_IN: até 12 meses.
-    * JOVEM_TALENTO / POS_DOC_IN: mínimo 6 meses.
+    * CAPACITACAO_CURTA / DURACAO: 15 dias a 3 meses (0.5 a 3 meses / 15 a 90 dias).
+    * PROFESSOR_VISITANTE_IN / BRASIL: até 12 meses.
+    * JOVEM_TALENTO / POS_DOC_IN / BRASIL: 6 a 12 meses.
     """
-    # 1. DOUTORADO_SANDUÍCHE
-    if modalidade_norm == MODALIDADE_DOUTORADO_SANDUICHE:
+    if modalidade_norm in (
+        MODALIDADE_DOUTORADO_SANDUICHE,
+        ModalidadeBolsaEnum.DOUTORADO_SANDUICHE_EXTERIOR.value,
+    ):
         if duracao_meses is not None and (duracao_meses < 4.0 or duracao_meses > 9.0):
             raise ValueError(
                 f"A duração para DOUTORADO_SANDUÍCHE deve ser entre 4 e 9 meses. Informado: {duracao_meses} meses."
             )
 
-    # 2. PROFESSOR_VISITANTE_OUT (Sênior / Júnior)
-    elif modalidade_norm == MODALIDADE_PROF_VISITANTE_OUT:
-        if duracao_meses is not None and (duracao_meses < 2.0 or duracao_meses > 10.0):
+    elif modalidade_norm == ModalidadeBolsaEnum.DOUTORADO_SANDUICHE_BRASIL.value:
+        if duracao_meses is not None and (duracao_meses < 6.0 or duracao_meses > 10.0):
             raise ValueError(
-                f"A duração para PROFESSOR_VISITANTE_OUT (Sênior/Júnior) deve ser entre 2 e 10 meses. Informado: {duracao_meses} meses."
+                f"A duração para DOUTORADO_SANDUICHE_BRASIL deve ser entre 6 e 10 meses. Informado: {duracao_meses} meses."
             )
 
-    # 3. CAPACITACAO_CURTA
-    elif modalidade_norm == MODALIDADE_CAPACITACAO_CURTA:
+    elif modalidade_norm in (
+        MODALIDADE_PROF_VISITANTE_OUT,
+        ModalidadeBolsaEnum.PROFESSOR_VISITANTE_SENIOR.value,
+        ModalidadeBolsaEnum.PROFESSOR_VISITANTE_JUNIOR.value,
+    ):
+        if duracao_meses is not None and (duracao_meses < 2.0 or duracao_meses > 10.0):
+            raise ValueError(
+                f"A duração para {modalidade_norm} deve ser entre 2 e 10 meses. Informado: {duracao_meses} meses."
+            )
+
+    elif modalidade_norm in (
+        MODALIDADE_CAPACITACAO_CURTA,
+        ModalidadeBolsaEnum.CAPACITACAO_CURTA_DURACAO.value,
+    ):
         if duracao_meses is not None and (duracao_meses < 0.5 or duracao_meses > 3.0):
             raise ValueError(
-                f"A duração para CAPACITACAO_CURTA deve ser entre 15 dias (0.5 mês) e 3 meses. Informado: {duracao_meses} meses."
+                f"A duração para {modalidade_norm} deve ser entre 15 dias (0.5 mês) e 3 meses. Informado: {duracao_meses} meses."
             )
         if duracao_dias is not None and (duracao_dias < 15 or duracao_dias > 90):
             raise ValueError(
-                f"A duração em dias para CAPACITACAO_CURTA deve ser entre 15 e 90 dias. Informado: {duracao_dias} dias."
+                f"A duração em dias para {modalidade_norm} deve ser entre 15 e 90 dias. Informado: {duracao_dias} dias."
             )
 
-    # 4. PROFESSOR_VISITANTE_IN
-    elif modalidade_norm == MODALIDADE_PROF_VISITANTE_IN:
+    elif modalidade_norm in (
+        MODALIDADE_PROF_VISITANTE_IN,
+        ModalidadeBolsaEnum.PROFESSOR_VISITANTE_BRASIL.value,
+    ):
         if duracao_meses is not None and (duracao_meses > 12.0 or duracao_meses <= 0):
             raise ValueError(
-                f"A duração para PROFESSOR_VISITANTE_IN deve ser de até 12 meses. Informado: {duracao_meses} meses."
+                f"A duração para {modalidade_norm} deve ser de até 12 meses. Informado: {duracao_meses} meses."
             )
 
-    # 5. JOVEM_TALENTO / POS_DOC_IN
     elif (
-        modalidade_norm in (MODALIDADE_JOVEM_TALENTO, MODALIDADE_POS_DOC_IN)
+        modalidade_norm
+        in (
+            MODALIDADE_JOVEM_TALENTO,
+            MODALIDADE_POS_DOC_IN,
+            ModalidadeBolsaEnum.JOVEM_TALENTO_BRASIL.value,
+            ModalidadeBolsaEnum.POS_DOUTORADO_BRASIL.value,
+        )
         and duracao_meses is not None
-        and duracao_meses < 6.0
+        and (duracao_meses < 6.0 or duracao_meses > 12.0)
     ):
         raise ValueError(
-            f"A duração para {modalidade_norm} exige no mínimo 6 meses. Informado: {duracao_meses} meses."
+            f"A duração para {modalidade_norm} exige entre 6 e 12 meses. Informado: {duracao_meses} meses."
         )
 
 
@@ -450,6 +527,10 @@ class BolsaMobilidadeBase(BaseModel):
     status: str | None = Field(
         "planejada", description="'planejada', 'concedida', 'em_andamento', 'concluida'"
     )
+    janela: str | None = Field(None, description="Janela da indicação: '1_janela' ou '2_janela'")
+    situacao_selecao: str | None = Field(
+        None, description="Situação na seleção: 'aprovado' ou 'cadastro_reserva'"
+    )
     valor_mensal: float | None = Field(None, ge=0)
     valor_mensalidade: float | None = Field(None, ge=0)
     valor_auxilio_deslocamento: float | None = Field(None, ge=0)
@@ -487,7 +568,7 @@ class BolsaMobilidadeBase(BaseModel):
     def mapear_aliases_frontend(cls, data: Any):
         if not isinstance(data, dict):
             return data
-        out = dict(data)
+        out = _limpar_campos_vazios_bolsa(data)
         if not out.get("instituicao_id"):
             out["instituicao_id"] = out.get("ies") or out.get("nivel_alocacao") or "REDE"
         if not out.get("beneficiario_nome") and out.get("beneficiario"):
@@ -508,6 +589,8 @@ class BolsaMobilidadeBase(BaseModel):
             out["ano"] = out["exercicio"]
         if not out.get("status") and out.get("situacao"):
             out["status"] = out["situacao"]
+        if out.get("formato") is None:
+            out["formato"] = "presencial"
         if not out.get("categoria_beneficiario") and out.get("vinculo_tipo"):
             vt = str(out["vinculo_tipo"]).strip().lower()
             if "docente" in vt or "professor" in vt:
@@ -519,6 +602,40 @@ class BolsaMobilidadeBase(BaseModel):
             elif "discente" in vt or "doutorado" in vt or "mestrado" in vt or "pos" in vt:
                 out["categoria_beneficiario"] = "pos_graduando"
         return out
+
+    @field_validator("janela")
+    @classmethod
+    def normalizar_janela_bolsa(cls, v: str | None) -> str | None:
+        if v is None or not str(v).strip():
+            return None
+        s = _sem_acentos_basico(v).replace("ª", "").replace("º", "").replace(" ", "_")
+        if s in ("1_janela", "1a_janela", "1o_janela", "1", "primeira", "primeira_janela"):
+            return "1_janela"
+        if s in ("2_janela", "2a_janela", "2o_janela", "2", "segunda", "segunda_janela"):
+            return "2_janela"
+        raise ValueError("Janela inválida. Use '1_janela' ou '2_janela'.")
+
+    @field_validator("situacao_selecao")
+    @classmethod
+    def normalizar_situacao_selecao_bolsa(cls, v: str | None) -> str | None:
+        if v is None or not str(v).strip():
+            return None
+        s = _sem_acentos_basico(v).replace(" ", "_")
+        if s in ("aprovado", "aprovada"):
+            return "aprovado"
+        if s in ("cadastro_reserva", "cadastro_de_reserva", "reserva"):
+            return "cadastro_reserva"
+        raise ValueError("Situação inválida. Use 'aprovado' ou 'cadastro_reserva'.")
+
+    @field_validator("formato")
+    @classmethod
+    def normalizar_formato_bolsa(cls, v: str | None) -> str:
+        if v is None or not str(v).strip():
+            return "presencial"
+        f = _sem_acentos_basico(v)
+        if f not in ("presencial", "virtual", "hibrido"):
+            raise ValueError("Formato inválido. Use presencial, virtual ou hibrido.")
+        return f
 
     @field_validator("modalidade")
     @classmethod
@@ -532,6 +649,21 @@ class BolsaMobilidadeBase(BaseModel):
         if s in ("IN", "OUT"):
             return s
         raise ValueError("tipo_fluxo deve ser 'IN' ou 'OUT'.")
+
+    @model_validator(mode="after")
+    def validar_datas_e_ano(self):
+        if (
+            self.data_inicio is not None
+            and self.data_fim is not None
+            and self.data_fim < self.data_inicio
+        ):
+            raise ValueError("A data de fim não pode ser anterior à data de início.")
+        if self.ano is None and self.data_inicio is not None:
+            if 2026 <= self.data_inicio.year <= 2030:
+                self.ano = self.data_inicio.year
+        elif self.ano is not None and not (2026 <= self.ano <= 2030):
+            raise ValueError("Ano de referência da bolsa deve estar entre 2026 e 2030.")
+        return self
 
     @model_validator(mode="after")
     def derivar_continente_brics(self):
@@ -613,6 +745,53 @@ class BolsaMobilidadeCreate(BolsaMobilidadeBase):
         min_length=2,
         description="Nome do beneficiário (obrigatório para cadastro nominal na execução)",
     )
+    beneficiario_email: str | None = Field(
+        None, description="E-mail do bolsista para envio do link de preenchimento em Meus dados"
+    )
+    beneficiario_documento: str | None = Field(
+        None, description="CPF ou passaporte do bolsista indicado"
+    )
+    beneficiario_lattes: str | None = Field(
+        None, description="URL/ID do Currículo Lattes do bolsista (opcional)"
+    )
+    beneficiario_orcid: str | None = Field(None, description="ORCID do bolsista (opcional)")
+    justificativa_indicacao: str | None = Field(
+        None, description="Justificativa acadêmica da indicação (opcional)"
+    )
+    anexos: list[UUID | dict[str, Any]] | None = Field(
+        None, description="Anexos comprobatórios opcionais da indicação"
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalizar_dados_indicacao(cls, data: Any):
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        if not out.get("justificativa_indicacao") and out.get("justificativa"):
+            out["justificativa_indicacao"] = out["justificativa"]
+        # Evita falha se cliente legado enviar CPF/passaporte no campo UUID beneficiario_id
+        ben_id = out.get("beneficiario_id")
+        if isinstance(ben_id, str) and ben_id.strip():
+            try:
+                UUID(ben_id.strip())
+            except ValueError:
+                if not out.get("beneficiario_documento"):
+                    out["beneficiario_documento"] = ben_id.strip()
+                out["beneficiario_id"] = None
+        return out
+
+    @field_validator("beneficiario_email")
+    @classmethod
+    def validar_email_indicacao(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        limpo = v.strip().lower()
+        if not limpo:
+            return None
+        if "@" not in limpo or "." not in limpo.split("@", 1)[-1]:
+            raise ValueError("E-mail do beneficiário inválido.")
+        return limpo
 
 
 class BolsaMobilidadeUpdate(BaseModel):
@@ -635,6 +814,9 @@ class BolsaMobilidadeUpdate(BaseModel):
     data_inicio: date | None = None
     data_fim: date | None = None
     status: str | None = None
+    janela: str | None = None
+    situacao_selecao: str | None = None
+    anexos: list[UUID | dict[str, Any]] | None = None
     valor_mensal: float | None = None
     valor_mensalidade: float | None = Field(None, ge=0)
     valor_auxilio_deslocamento: float | None = Field(None, ge=0)
@@ -669,20 +851,25 @@ class BolsaMobilidadeUpdate(BaseModel):
     def mapear_aliases_frontend(cls, data: Any):
         if not isinstance(data, dict):
             return data
-        out = dict(data)
+        out = _limpar_campos_vazios_bolsa(data)
         if not out.get("instituicao_id"):
-            out["instituicao_id"] = out.get("ies") or out.get("nivel_alocacao") or "REDE"
+            if out.get("ies"):
+                out["instituicao_id"] = out["ies"]
+            elif out.get("nivel_alocacao"):
+                out["instituicao_id"] = out["nivel_alocacao"]
         if not out.get("beneficiario_nome") and out.get("beneficiario"):
             out["beneficiario_nome"] = out["beneficiario"]
         if not out.get("modalidade") and out.get("tipo"):
             out["modalidade"] = out["tipo"]
         if not out.get("tipo_fluxo"):
-            bruto_fluxo = str(out.get("sentido") or out.get("ambito") or "OUT").strip().upper()
-            if bruto_fluxo in ("IN", "VINDO", "ENTRADA", "NO_BRASIL", "BRASIL"):
-                out["tipo_fluxo"] = "IN"
-            else:
-                out["tipo_fluxo"] = "OUT"
-        if not out.get("pais_destino"):
+            bruto_fluxo_raw = out.get("sentido") or out.get("ambito")
+            if bruto_fluxo_raw:
+                bruto_fluxo = str(bruto_fluxo_raw).strip().upper()
+                if bruto_fluxo in ("IN", "VINDO", "ENTRADA", "NO_BRASIL", "BRASIL"):
+                    out["tipo_fluxo"] = "IN"
+                else:
+                    out["tipo_fluxo"] = "OUT"
+        if not out.get("pais_destino") and (out.get("pais") or out.get("destino")):
             out["pais_destino"] = out.get("pais") or out.get("destino")
         if not out.get("tema_id") and out.get("tema"):
             out["tema_id"] = out["tema"]
@@ -702,6 +889,26 @@ class BolsaMobilidadeUpdate(BaseModel):
                 out["categoria_beneficiario"] = "pos_graduando"
         return out
 
+    @field_validator("janela")
+    @classmethod
+    def normalizar_janela_upd(cls, v: str | None) -> str | None:
+        return BolsaMobilidadeBase.normalizar_janela_bolsa(v)
+
+    @field_validator("situacao_selecao")
+    @classmethod
+    def normalizar_situacao_selecao_upd(cls, v: str | None) -> str | None:
+        return BolsaMobilidadeBase.normalizar_situacao_selecao_bolsa(v)
+
+    @field_validator("formato")
+    @classmethod
+    def normalizar_formato_upd(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        f = _sem_acentos_basico(v)
+        if f not in ("presencial", "virtual", "hibrido"):
+            raise ValueError("Formato inválido. Use presencial, virtual ou hibrido.")
+        return f
+
     @field_validator("modalidade")
     @classmethod
     def normalizar_mod_upd(cls, v: str | None) -> str | None:
@@ -710,7 +917,15 @@ class BolsaMobilidadeUpdate(BaseModel):
         return normalizar_modalidade_bolsa(v)
 
     @model_validator(mode="after")
-    def validar_duracao_modalidade(self):
+    def validar_datas_e_duracao_update(self):
+        if (
+            self.data_inicio is not None
+            and self.data_fim is not None
+            and self.data_fim < self.data_inicio
+        ):
+            raise ValueError("A data de fim não pode ser anterior à data de início.")
+        if self.ano is not None and not (2026 <= self.ano <= 2030):
+            raise ValueError("Ano de referência da bolsa deve estar entre 2026 e 2030.")
         if self.modalidade is not None and (
             self.duracao_meses is not None or self.duracao_dias is not None
         ):
@@ -1139,12 +1354,21 @@ class PainelExecucaoMobilidadeResponse(BaseModel):
 
 def _validar_requisitos_edital_item_16(instancia: Any) -> None:
     """Valida requisitos de transparência, mérito e recurso do item 16.1 do Edital nº 13/2025."""
+    vagas = getattr(instancia, "vagas", None)
+    if vagas is not None and vagas < 0:
+        raise ValueError("A quantidade de vagas/cotas não pode ser negativa.")
+    dt_pub = getattr(instancia, "data_publicacao", None)
+    dt_res = getattr(instancia, "data_resultado", None)
+    if dt_pub is not None and dt_res is not None and dt_res < dt_pub:
+        raise ValueError("A data de resultado não pode ser anterior à data de publicação.")
     prazo = getattr(instancia, "prazo_recurso_dias", None)
     if prazo is not None and prazo <= 0:
         raise ValueError(
             "Prazo para interposição de recurso administrativo deve ser positivo (item 16.1 IV)."
         )
     dt_lim = getattr(instancia, "data_limite_recurso", None)
+    if dt_pub is not None and dt_lim is not None and dt_lim < dt_pub:
+        raise ValueError("A data limite para recurso não pode ser anterior à data de publicação.")
     dt_resp = getattr(instancia, "data_resposta_recursos", None)
     if dt_lim is not None and dt_resp is not None and dt_resp < dt_lim:
         raise ValueError(
@@ -1153,6 +1377,33 @@ def _validar_requisitos_edital_item_16(instancia: Any) -> None:
     qtd_rec = getattr(instancia, "qtd_recursos_interpostos", None)
     if qtd_rec is not None and qtd_rec < 0:
         raise ValueError("Quantidade de recursos interpostos não pode ser negativa.")
+
+
+FLUXOS_EDITAL_VALIDOS = {"IN", "OUT", "AMBOS"}
+
+
+def _normalizar_lista_meios(v: Any) -> list[str] | None:
+    if v is None:
+        return None
+    if isinstance(v, str):
+        itens = [s.strip() for s in v.split(",") if s.strip()]
+        return itens or None
+    if isinstance(v, list):
+        itens = [str(s).strip() for s in v if str(s).strip()]
+        return itens or None
+    return v
+
+
+def _normalizar_publico_alvo_edital(v: Any) -> str | None:
+    if v is None:
+        return None
+    if isinstance(v, list):
+        itens = [str(s).strip() for s in v if str(s).strip()]
+        return ", ".join(itens) if itens else None
+    if isinstance(v, str):
+        s = v.strip()
+        return s or None
+    return str(v)
 
 
 class EditalInternoBase(BaseModel):
@@ -1167,6 +1418,9 @@ class EditalInternoBase(BaseModel):
     data_publicacao: date | None = None
     data_resultado: date | None = None
     link: str | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
     criterios_merito: str | None = None
     criterios_inelegibilidade: str | None = None
     prazo_recurso_dias: int | None = None
@@ -1179,12 +1433,53 @@ class EditalInternoBase(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    @field_validator("vagas", "data_publicacao", "data_resultado", mode="before")
+    @field_validator(
+        "ies_emissora",
+        "numero",
+        "tipo_fluxo",
+        "publico_alvo",
+        "vagas",
+        "data_publicacao",
+        "data_resultado",
+        "link",
+        "tema_id",
+        "ano",
+        "arquivo_id",
+        "criterios_merito",
+        "criterios_inelegibilidade",
+        "prazo_recurso_dias",
+        "data_limite_recurso",
+        "qtd_recursos_interpostos",
+        "data_resposta_recursos",
+        "arquivo_decisao_recursos_id",
+        mode="before",
+    )
     @classmethod
     def _vazio_para_none(cls, v):
-        if isinstance(v, str) and not v.strip():
-            return None
+        if isinstance(v, str):
+            s = v.strip()
+            return s or None
         return v
+
+    @field_validator("publico_alvo", mode="before")
+    @classmethod
+    def _normalizar_publico_alvo(cls, v):
+        return _normalizar_publico_alvo_edital(v)
+
+    @field_validator("tipo_fluxo")
+    @classmethod
+    def _normalizar_fluxo_edital(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        up = v.strip().upper()
+        if up in FLUXOS_EDITAL_VALIDOS:
+            return up
+        raise ValueError("Sentido do fluxo inválido. Permitidos: IN, OUT, AMBOS.")
+
+    @field_validator("meios_divulgacao", mode="before")
+    @classmethod
+    def _normalizar_meios(cls, v):
+        return _normalizar_lista_meios(v)
 
     @model_validator(mode="after")
     def validar_requisitos_item_16(self):
@@ -1213,6 +1508,9 @@ class EditalInternoUpdate(BaseModel):
     data_publicacao: date | None = None
     data_resultado: date | None = None
     link: str | None = None
+    tema_id: str | None = None
+    ano: int | None = None
+    arquivo_id: UUID | None = None
     criterios_merito: str | None = None
     criterios_inelegibilidade: str | None = None
     prazo_recurso_dias: int | None = None
@@ -1225,12 +1523,54 @@ class EditalInternoUpdate(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    @field_validator("vagas", "data_publicacao", "data_resultado", mode="before")
+    @field_validator(
+        "ies_emissora",
+        "numero",
+        "titulo",
+        "tipo_fluxo",
+        "publico_alvo",
+        "vagas",
+        "data_publicacao",
+        "data_resultado",
+        "link",
+        "tema_id",
+        "ano",
+        "arquivo_id",
+        "criterios_merito",
+        "criterios_inelegibilidade",
+        "prazo_recurso_dias",
+        "data_limite_recurso",
+        "qtd_recursos_interpostos",
+        "data_resposta_recursos",
+        "arquivo_decisao_recursos_id",
+        mode="before",
+    )
     @classmethod
     def _vazio_para_none_upd(cls, v):
-        if isinstance(v, str) and not v.strip():
-            return None
+        if isinstance(v, str):
+            s = v.strip()
+            return s or None
         return v
+
+    @field_validator("publico_alvo", mode="before")
+    @classmethod
+    def _normalizar_publico_alvo_upd(cls, v):
+        return _normalizar_publico_alvo_edital(v)
+
+    @field_validator("tipo_fluxo")
+    @classmethod
+    def _normalizar_fluxo_edital_upd(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        up = v.strip().upper()
+        if up in FLUXOS_EDITAL_VALIDOS:
+            return up
+        raise ValueError("Sentido do fluxo inválido. Permitidos: IN, OUT, AMBOS.")
+
+    @field_validator("meios_divulgacao", mode="before")
+    @classmethod
+    def _normalizar_meios_upd(cls, v):
+        return _normalizar_lista_meios(v)
 
     @model_validator(mode="after")
     def validar_requisitos_item_16(self):

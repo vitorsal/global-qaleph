@@ -411,6 +411,10 @@ class AcolhimentoIah(Base):
     __tablename__ = "acolhimento_iah"
     __table_args__ = (
         CheckConstraint(
+            "tipo IS NULL OR tipo IN ('ALJ', 'AUX', 'PSI', 'PLE', 'VAM')",
+            name="ck_acolhimento_tipo",
+        ),
+        CheckConstraint(
             "qtd_atendidos_internacional >= 0 AND (qtd_atendidos IS NULL OR qtd_atendidos_internacional <= qtd_atendidos)",
             name="ck_acolhimento_qtd_int",
         ),
@@ -700,6 +704,16 @@ class BeneficiarioRede(Base):
     )
     endereco_profissional = Column(Text, nullable=True)
     telefone = Column(String(32), nullable=True)
+    banco = Column(String(120), nullable=True)
+    agencia = Column(String(32), nullable=True)
+    conta = Column(String(32), nullable=True)
+    beneficiario_acoes_afirmativas = Column(Boolean, nullable=True)
+    carta_anuencia_brasil_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    carta_anuencia_exterior_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 

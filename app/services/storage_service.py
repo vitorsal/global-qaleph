@@ -54,6 +54,7 @@ EXTENSOES_PERMITIDAS: dict[str, set[str]] = {
     "setor_nao_academico": {".pdf"},
     "governanca_ies": {".pdf"},
     "pedidos": {".pdf", ".png", ".jpg", ".jpeg"},
+    "beneficiarios": {".pdf", ".png", ".jpg", ".jpeg"},
 }
 
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB

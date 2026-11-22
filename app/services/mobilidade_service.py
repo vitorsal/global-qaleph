@@ -4,15 +4,27 @@ mobilidade_service.py — Serviços e regras de negócio para a Dimensão 5: Mob
 Gerencia Diagnóstico de Mobilidade Agregado (2017-2024), Bolsas Futuras e Missões de Trabalho Internacionais.
 """
 
+import logging
+import re
+import uuid
 from collections import defaultdict
 from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.core.geografia import derivar_continente_por_pais, is_pais_brics
-from app.models import BolsaMobilidade, DiagnosticoMobilidade, EditalInterno, MissaoTrabalho
+from app.core.security import gerar_hash_cpf
+from app.models import (
+    BolsaAnexo,
+    BolsaMobilidade,
+    DiagnosticoMobilidade,
+    EditalInterno,
+    MissaoTrabalho,
+)
+from app.schemas.membros import extrair_lattes_id, extrair_orcid_id, validar_cpf
 from app.schemas.mobilidade import (
     BolsaMobilidadeCreate,
     BolsaMobilidadeUpdate,
@@ -496,10 +508,214 @@ def obter_bolsa(db: Session, rede_id: str, bolsa_id: UUID) -> BolsaMobilidade:
     return bolsa
 
 
+def _validar_ppg_rede(db: Session, rede_id: str, ppg_id: str | None) -> None:
+    """Garante que `ppg_id`, quando informado, pertence a `ppg_rede` da rede."""
+    if not ppg_id:
+        return
+    from fastapi import HTTPException
+    from sqlalchemy import text as sql_text
+
+    existe = db.execute(
+        sql_text("SELECT 1 FROM ppg_rede WHERE rede_id = :r AND codigo_ppg = :p"),
+        {"r": rede_id, "p": ppg_id},
+    ).first()
+    if not existe:
+        raise HTTPException(
+            status_code=422,
+            detail=f"PPG '{ppg_id}' não encontrado no cadastro da rede '{rede_id}'.",
+        )
+
+
+def _separar_documento_beneficiario(doc: str | None) -> tuple[str | None, str | None]:
+    """Classifica documento em (cpf_hash, passaporte). Rejeita CPF numérico de 11 dígitos inválido."""
+    if not doc or not doc.strip():
+        return None, None
+    bruto = doc.strip()
+    digitos = re.sub(r"\D", "", bruto)
+    if digitos and not re.search(r"[A-Za-z]", bruto):
+        cpf_norm = validar_cpf(digitos)
+        return (gerar_hash_cpf(cpf_norm) if cpf_norm else None), None
+    return None, bruto[:64]
+
+
+def _vincular_ou_criar_beneficiario_indicacao(
+    db: Session, rede_id: str, dados: BolsaMobilidadeCreate
+):
+    """Localiza ou cria ficha mínima do beneficiário indicado na bolsa."""
+    from app.models.onda0_entidades import BeneficiarioRede
+
+    email = (getattr(dados, "beneficiario_email", None) or "").strip().lower() or None
+    cpf_hash, passaporte = _separar_documento_beneficiario(
+        getattr(dados, "beneficiario_documento", None)
+    )
+
+    ben = None
+    if cpf_hash:
+        ben = (
+            db.query(BeneficiarioRede)
+            .filter(BeneficiarioRede.rede_id == rede_id, BeneficiarioRede.cpf_hash == cpf_hash)
+            .first()
+        )
+    if not ben and email:
+        ben = (
+            db.query(BeneficiarioRede)
+            .filter(
+                BeneficiarioRede.rede_id == rede_id,
+                func.lower(BeneficiarioRede.email) == email,
+            )
+            .first()
+        )
+    if not ben and passaporte:
+        ben = (
+            db.query(BeneficiarioRede)
+            .filter(BeneficiarioRede.rede_id == rede_id, BeneficiarioRede.passaporte == passaporte)
+            .first()
+        )
+
+    pais_res = dados.pais_origem if dados.tipo_fluxo == "IN" and dados.pais_origem else "Brasil"
+    lattes = extrair_lattes_id(getattr(dados, "beneficiario_lattes", None))
+    orcid = extrair_orcid_id(getattr(dados, "beneficiario_orcid", None))
+    if not ben:
+        ben = BeneficiarioRede(
+            id=uuid.uuid4(),
+            rede_id=rede_id,
+            nome=dados.beneficiario_nome.strip(),
+            email=email,
+            cpf_hash=cpf_hash,
+            passaporte=passaporte,
+            ies=dados.instituicao_id,
+            ppg=dados.ppg_id,
+            codigo_sucupira_ppg=dados.ppg_id,
+            vinculo=dados.categoria_beneficiario,
+            pais_residencia=pais_res,
+            lattes_id=lattes,
+            orcid_id=orcid,
+            tema_id=dados.tema_id,
+            ano=dados.ano,
+            has_pendencia_orcid=not bool(orcid),
+            has_pendencia_lattes=not bool(lattes),
+            cadastro_completo=False,
+            origem="manual",
+        )
+        db.add(ben)
+        db.flush()
+    else:
+        if email and not ben.email:
+            ben.email = email
+        if cpf_hash and not ben.cpf_hash:
+            ben.cpf_hash = cpf_hash
+        if passaporte and not ben.passaporte:
+            ben.passaporte = passaporte
+        if dados.instituicao_id and not ben.ies:
+            ben.ies = dados.instituicao_id
+        if dados.ppg_id and not ben.ppg:
+            ben.ppg = dados.ppg_id
+            ben.codigo_sucupira_ppg = ben.codigo_sucupira_ppg or dados.ppg_id
+        if lattes and not ben.lattes_id:
+            ben.lattes_id = lattes
+            ben.has_pendencia_lattes = False
+        if orcid and not ben.orcid_id:
+            ben.orcid_id = orcid
+            ben.has_pendencia_orcid = False
+
+    return ben
+
+
+def _garantir_acesso_beneficiario_rede(
+    db: Session,
+    rede_id: str,
+    email: str,
+    nome: str,
+    ies_origem: str | None,
+    tema_id: str | None,
+    projeto_id: str | None,
+    ppg: str | None,
+) -> None:
+    """Garante usuário e vínculo ativo com papel `beneficiario` se ainda não for membro da rede."""
+    from app.services import membros_repo
+
+    db.execute(
+        text(
+            """
+            INSERT INTO usuarios (id, email, nome, criado_em, atualizado_em)
+            VALUES (gen_random_uuid(), LOWER(:email), :nome, NOW(), NOW())
+            ON CONFLICT (email) DO UPDATE SET nome = COALESCE(usuarios.nome, EXCLUDED.nome);
+            """
+        ),
+        {"email": email, "nome": nome},
+    )
+
+    existente = membros_repo.obter_dict(db, rede_id, email)
+    if existente:
+        return
+
+    membro_dados = {
+        "email": email,
+        "nome": nome,
+        "papel": "beneficiario",
+        "funcao_rede": "beneficiario",
+        "ies_origem": ies_origem,
+        "tema_id": tema_id,
+        "projeto_id": projeto_id,
+        "ppg": ppg,
+        "data_inicio": datetime.now(UTC).strftime("%Y-%m-%d"),
+        "ativo": True,
+        "cadastrado_por": "indicacao_bolsa",
+        "cadastrado_em": datetime.now(UTC).isoformat(),
+        "historico": [
+            {
+                "acao": "indicacao_bolsa",
+                "em": datetime.now(UTC).isoformat(),
+                "papel": "beneficiario",
+            }
+        ],
+    }
+    membros_repo.salvar(db, rede_id, membro_dados, commit=False)
+
+
+def _enviar_email_indicacao_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> bool:
+    """Envia convite por e-mail ao bolsista indicado com link direto para Meus dados."""
+    email = (getattr(dados, "beneficiario_email", None) or "").strip().lower()
+    if not email:
+        return False
+    log = logging.getLogger(__name__)
+    try:
+        from app.services.email_service import send_email
+        from app.services.email_templates import build_indicacao_bolsa
+
+        rede_row = db.execute(
+            text("SELECT nome FROM redes WHERE id = :r"), {"r": rede_id}
+        ).fetchone()
+        rede_nome = rede_row[0] if rede_row and rede_row[0] else rede_id
+        duracao = ""
+        if dados.duracao_dias:
+            duracao = f"{int(dados.duracao_dias)} dias"
+        elif dados.duracao_meses:
+            m_txt = str(dados.duracao_meses).rstrip("0").rstrip(".")
+            duracao = f"{m_txt} {'mês' if m_txt == '1' else 'meses'}"
+
+        assunto, _tit, corpo = build_indicacao_bolsa(
+            email=email,
+            nome=dados.beneficiario_nome.strip(),
+            rede=rede_id,
+            rede_nome=rede_nome,
+            ies=dados.instituicao_id or "",
+            modalidade=dados.modalidade or "",
+            tipo_fluxo=dados.tipo_fluxo or "",
+            tema=dados.tema_id or "",
+            duracao=duracao,
+        )
+        return bool(send_email(email, assunto, corpo))
+    except Exception as exc:
+        log.warning("[bolsas] Falha ao enviar e-mail de indicação para %s: %s", email, exc)
+        return False
+
+
 def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> BolsaMobilidade:
     """
     Cadastra bolsa de mobilidade na execução via Fluxo Manual Excepcional (origem_registro='MANUAL_EXTERNO').
-    Aplica rigorosamente validação de dados nominais mínimos e travas de duração da CAPES.
+    Quando dados mínimos de beneficiário são informados, cria/vincula a ficha em `beneficiarios`,
+    garante acesso na rede com papel `beneficiario` e dispara e-mail para completar `Meus dados`.
     """
     if not dados.beneficiario_nome or not dados.beneficiario_nome.strip():
         raise HTTPException(
@@ -507,14 +723,37 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
             detail="O nome do beneficiário é obrigatório para cadastro nominal na execução.",
         )
 
-    if dados.beneficiario_id:
-        from app.models.governanca import Comite, MembroComite
-        from app.models.onda0_entidades import BeneficiarioRede
-        from app.models.rede import Projeto
+    from app.models.governanca import Comite, MembroComite
+    from app.models.onda0_entidades import BeneficiarioRede
+    from app.models.rede import Projeto
 
+    beneficiario_id_resolvido: UUID | None = None
+    if dados.beneficiario_id:
+        try:
+            beneficiario_id_resolvido = UUID(str(dados.beneficiario_id))
+        except ValueError:
+            beneficiario_id_resolvido = None
+
+    email_indicacao = (getattr(dados, "beneficiario_email", None) or "").strip().lower() or None
+    doc_indicacao = (getattr(dados, "beneficiario_documento", None) or "").strip() or None
+    indicacao_minima = bool(not beneficiario_id_resolvido and (email_indicacao or doc_indicacao))
+
+    ben = None
+    if beneficiario_id_resolvido:
         ben = (
-            db.query(BeneficiarioRede).filter(BeneficiarioRede.id == dados.beneficiario_id).first()
+            db.query(BeneficiarioRede)
+            .filter(BeneficiarioRede.id == beneficiario_id_resolvido)
+            .first()
         )
+    elif indicacao_minima:
+        try:
+            ben = _vincular_ou_criar_beneficiario_indicacao(db, rede_id, dados)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        beneficiario_id_resolvido = ben.id
+
+    status_efetivo = dados.status or "planejada"
+    if beneficiario_id_resolvido:
         if ben:
             # DOC-18: Pró-Reitor ativo ou coordenador de projeto não pode ser bolsista
             pr_ativo = (
@@ -540,8 +779,12 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
                         status_code=422,
                         detail="Coordenador de projeto não pode ser bolsista do próprio projeto (DOC-18).",
                     )
-            # FIN-28: Bolsista estrangeiro no Brasil (Anexo XII)
-            if dados.tipo_fluxo == "IN":
+            # FIN-28: Na indicação inicial (rascunho/planejada) o estrangeiro ainda completará em Meus dados;
+            # exige ficha completa ao implementar/conceder ou quando beneficiário já vinculado manualmente.
+            exigir_ficha_in = dados.tipo_fluxo == "IN" and (
+                status_efetivo not in ("rascunho", "planejada") or not indicacao_minima
+            )
+            if exigir_ficha_in:
                 if not ben.pais_residencia or ben.pais_residencia.strip().lower() in (
                     "brasil",
                     "br",
@@ -560,13 +803,13 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
         mesma_mod = (
             db.query(BolsaMobilidade)
             .filter(
-                BolsaMobilidade.beneficiario_id == dados.beneficiario_id,
+                BolsaMobilidade.beneficiario_id == beneficiario_id_resolvido,
                 BolsaMobilidade.modalidade == dados.modalidade,
                 BolsaMobilidade.status.notin_(("cancelada", "desistencia", "rascunho")),
             )
             .first()
         )
-        if mesma_mod:
+        if mesma_mod and status_efetivo != "rascunho":
             raise HTTPException(
                 status_code=422,
                 detail=f"Vedada nova concessão na mesma modalidade '{dados.modalidade}' (Portaria 1/2020 Art. 7º / MET-18).",
@@ -576,12 +819,12 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
         ativas = (
             db.query(BolsaMobilidade)
             .filter(
-                BolsaMobilidade.beneficiario_id == dados.beneficiario_id,
+                BolsaMobilidade.beneficiario_id == beneficiario_id_resolvido,
                 BolsaMobilidade.status.in_(("implementada", "em_andamento", "em_curso")),
             )
             .all()
         )
-        if ativas and (dados.status or "planejada") in ("implementada", "em_andamento", "em_curso"):
+        if ativas and status_efetivo in ("implementada", "em_andamento", "em_curso"):
             raise HTTPException(
                 status_code=422,
                 detail="Vedado acúmulo simultâneo de bolsas (Portaria CAPES nº 23/2017 / FIN-30).",
@@ -591,7 +834,7 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
                 float(b.duracao_meses or 0)
                 for b in db.query(BolsaMobilidade)
                 .filter(
-                    BolsaMobilidade.beneficiario_id == dados.beneficiario_id,
+                    BolsaMobilidade.beneficiario_id == beneficiario_id_resolvido,
                     BolsaMobilidade.modalidade.ilike("%DOUTORADO%"),
                     BolsaMobilidade.status.notin_(("cancelada", "desistencia")),
                 )
@@ -603,11 +846,13 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
                     detail="Duração total de bolsas de doutorado excede o limite de 48 meses (Portaria 23/2017 / FIN-30).",
                 )
 
+    _validar_ppg_rede(db, rede_id, dados.ppg_id)
+
     origem = dados.origem_registro or "MANUAL_EXTERNO"
     nova = BolsaMobilidade(
         rede_id=rede_id,
         instituicao_id=dados.instituicao_id,
-        beneficiario_id=dados.beneficiario_id,
+        beneficiario_id=beneficiario_id_resolvido,
         beneficiario_nome=dados.beneficiario_nome.strip(),
         modalidade=dados.modalidade,
         duracao_meses=dados.duracao_meses,
@@ -617,6 +862,7 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
         pais_origem=dados.pais_origem,
         continente=dados.continente,
         is_brics=bool(dados.is_brics) if dados.is_brics is not None else False,
+        formato=dados.formato or "presencial",
         com_acordo=bool(dados.com_acordo),
         acordo_id=dados.acordo_id,
         categoria_beneficiario=dados.categoria_beneficiario,
@@ -624,17 +870,64 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
         fonte_recurso=dados.fonte_recurso,
         data_inicio=dados.data_inicio,
         data_fim=dados.data_fim,
-        status=dados.status or "planejada",
+        status=status_efetivo,
+        janela=getattr(dados, "janela", None),
+        situacao_selecao=getattr(dados, "situacao_selecao", None),
         valor_mensal=dados.valor_mensal,
         tema_id=dados.tema_id,
         projeto_id=dados.projeto_id,
+        ano=dados.ano,
+        arquivo_id=dados.arquivo_id,
         origem_registro=origem,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
     db.add(nova)
+    db.flush()
+
+    anexos_in = getattr(dados, "anexos", None) or []
+    for item in anexos_in:
+        arq_uuid = None
+        tipo_doc = "Comprovante da Indicação"
+        if isinstance(item, dict):
+            raw_id = item.get("arquivo_id") or item.get("id")
+            if raw_id:
+                arq_uuid = UUID(str(raw_id))
+            if item.get("tipo_documento") or item.get("label"):
+                tipo_doc = str(item.get("tipo_documento") or item.get("label"))[:64]
+        elif item:
+            arq_uuid = UUID(str(item))
+        if arq_uuid:
+            if not nova.arquivo_id:
+                nova.arquivo_id = arq_uuid
+            db.add(
+                BolsaAnexo(
+                    id=uuid.uuid4(),
+                    bolsa_id=nova.id,
+                    tipo_documento=tipo_doc,
+                    arquivo_id=arq_uuid,
+                    observacao=getattr(dados, "justificativa_indicacao", None),
+                )
+            )
+
+    if email_indicacao and status_efetivo != "rascunho":
+        _garantir_acesso_beneficiario_rede(
+            db,
+            rede_id=rede_id,
+            email=email_indicacao,
+            nome=dados.beneficiario_nome.strip(),
+            ies_origem=dados.instituicao_id,
+            tema_id=dados.tema_id,
+            projeto_id=dados.projeto_id,
+            ppg=dados.ppg_id,
+        )
+
     db.commit()
     db.refresh(nova)
+
+    if email_indicacao and status_efetivo != "rascunho":
+        _enviar_email_indicacao_bolsa(db, rede_id, dados)
+
     return nova
 
 
@@ -645,13 +938,41 @@ def atualizar_bolsa(
     dados: BolsaMobilidadeUpdate,
 ) -> BolsaMobilidade:
     """Atualização parcial de dados da bolsa de mobilidade."""
+    from fastapi import HTTPException
+
+    from app.core.geografia import derivar_continente_por_pais, is_pais_brics
+    from app.schemas.mobilidade import validar_regras_duracao_bolsa
+
     bolsa = obter_bolsa(db, rede_id, bolsa_id)
     update_data = dados.model_dump(exclude_unset=True)
 
     novo_status = update_data.get("status")
-    if novo_status in ("implementada", "em_andamento", "em_curso"):
-        from fastapi import HTTPException
+    if novo_status in ("concedida", "implementada", "em_andamento", "em_curso"):
+        fluxo_efetivo = update_data.get("tipo_fluxo") or bolsa.tipo_fluxo
+        if fluxo_efetivo == "IN" and bolsa.beneficiario_id:
+            from app.models.onda0_entidades import BeneficiarioRede
 
+            ben_chk = (
+                db.query(BeneficiarioRede)
+                .filter(BeneficiarioRede.id == bolsa.beneficiario_id)
+                .first()
+            )
+            if ben_chk:
+                if not ben_chk.pais_residencia or ben_chk.pais_residencia.strip().lower() in (
+                    "brasil",
+                    "br",
+                ):
+                    raise HTTPException(
+                        status_code=422,
+                        detail="Bolsista no Brasil (Anexo XII) exige país de residência no exterior (FIN-28).",
+                    )
+                if not ben_chk.data_nascimento or not ben_chk.instituicao_exterior:
+                    raise HTTPException(
+                        status_code=422,
+                        detail="Bolsista no Brasil (Anexo XII) exige data_nascimento e instituicao_exterior (FIN-28).",
+                    )
+
+    if novo_status in ("implementada", "em_andamento", "em_curso"):
         from app.models.onda0_entidades import TermoOutorga
 
         termo_assinado = (
@@ -670,8 +991,68 @@ def atualizar_bolsa(
                 detail="Implementação da bolsa exige Termo de Outorga assinado (Portaria 289/2018 Art. 47 / DOC-09).",
             )
 
+    if "ppg_id" in update_data:
+        _validar_ppg_rede(db, rede_id, update_data["ppg_id"])
+
+    anexos_upd = update_data.pop("anexos", None)
     for campo, valor in update_data.items():
+        if campo == "beneficiario_nome" and isinstance(valor, str):
+            valor = valor.strip()
         setattr(bolsa, campo, valor)
+
+    for item in anexos_upd or []:
+        arq_uuid = None
+        tipo_doc = "Comprovante da Indicação"
+        if isinstance(item, dict):
+            raw_id = item.get("arquivo_id") or item.get("id")
+            if raw_id:
+                arq_uuid = UUID(str(raw_id))
+            if item.get("tipo_documento") or item.get("label"):
+                tipo_doc = str(item.get("tipo_documento") or item.get("label"))[:64]
+        elif item:
+            arq_uuid = UUID(str(item))
+        if arq_uuid:
+            if not bolsa.arquivo_id:
+                bolsa.arquivo_id = arq_uuid
+            db.add(
+                BolsaAnexo(
+                    id=uuid.uuid4(),
+                    bolsa_id=bolsa.id,
+                    tipo_documento=tipo_doc,
+                    arquivo_id=arq_uuid,
+                )
+            )
+
+    if bolsa.data_inicio and bolsa.data_fim and bolsa.data_fim < bolsa.data_inicio:
+        raise HTTPException(
+            status_code=422,
+            detail="A data de fim não pode ser anterior à data de início.",
+        )
+
+    if any(k in update_data for k in ("modalidade", "duracao_meses", "duracao_dias")):
+        try:
+            validar_regras_duracao_bolsa(
+                modalidade_norm=bolsa.modalidade,
+                duracao_meses=float(bolsa.duracao_meses)
+                if bolsa.duracao_meses is not None
+                else None,
+                duracao_dias=bolsa.duracao_dias,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    if any(k in update_data for k in ("tipo_fluxo", "pais_destino", "pais_origem")):
+        pais_ref = (
+            bolsa.pais_origem
+            if (bolsa.tipo_fluxo == "IN" and bolsa.pais_origem)
+            else bolsa.pais_destino
+        )
+        if pais_ref:
+            bolsa.continente = derivar_continente_por_pais(pais_ref)
+            bolsa.is_brics = is_pais_brics(pais_ref)
+
+    if "data_inicio" in update_data and "ano" not in update_data and bolsa.data_inicio:
+        bolsa.ano = bolsa.data_inicio.year if 2026 <= bolsa.data_inicio.year <= 2030 else None
 
     bolsa.atualizado_em = datetime.now(UTC)
     db.commit()
@@ -988,7 +1369,13 @@ def obter_edital_interno(db: Session, rede_id: str, edital_id: UUID) -> EditalIn
 
 def criar_edital_interno(db: Session, rede_id: str, dados: EditalInternoCreate) -> EditalInterno:
     """Cria novo edital interno na tabela editais_internos."""
-    reg = EditalInterno(rede_id=rede_id, **dados.model_dump())
+    payload = dados.model_dump()
+    payload["declaracao_lei_15124"] = bool(payload.get("declaracao_lei_15124"))
+    if payload.get("qtd_recursos_interpostos") is None:
+        payload["qtd_recursos_interpostos"] = 0
+    if payload.get("ano") is None and payload.get("data_publicacao") is not None:
+        payload["ano"] = payload["data_publicacao"].year
+    reg = EditalInterno(rede_id=rede_id, **payload)
     db.add(reg)
     db.commit()
     db.refresh(reg)
@@ -1000,8 +1387,40 @@ def atualizar_edital_interno(
 ) -> EditalInterno:
     """Atualiza parcialmente um edital interno."""
     reg = obter_edital_interno(db, rede_id, edital_id)
-    for k, v in dados.model_dump(exclude_unset=True).items():
+    mudancas = dados.model_dump(exclude_unset=True)
+    if "declaracao_lei_15124" in mudancas and mudancas["declaracao_lei_15124"] is None:
+        mudancas["declaracao_lei_15124"] = False
+    for k, v in mudancas.items():
         setattr(reg, k, v)
+    if (
+        reg.data_publicacao is not None
+        and reg.data_resultado is not None
+        and reg.data_resultado < reg.data_publicacao
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="A data de resultado não pode ser anterior à data de publicação.",
+        )
+    if (
+        reg.data_publicacao is not None
+        and reg.data_limite_recurso is not None
+        and reg.data_limite_recurso < reg.data_publicacao
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="A data limite para recurso não pode ser anterior à data de publicação.",
+        )
+    if (
+        reg.data_limite_recurso is not None
+        and reg.data_resposta_recursos is not None
+        and reg.data_resposta_recursos < reg.data_limite_recurso
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="A data de resposta aos recursos não pode ser anterior ao prazo limite de recurso.",
+        )
+    if "data_publicacao" in mudancas and "ano" not in mudancas and reg.data_publicacao is not None:
+        reg.ano = reg.data_publicacao.year
     reg.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(reg)

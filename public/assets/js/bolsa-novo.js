@@ -1,296 +1,101 @@
-
+/* bolsa-novo.js — Indicação de Bolsa (Brasil / Exterior) na folha A4.
+ *
+ * O representante de programa ou coordenador preenche os dados da bolsa e os
+ * dados mínimos do beneficiário (nome, documento e e-mail). Ao enviar, a API
+ * vincula/cria a ficha em `beneficiarios`, garante acesso na rede e dispara
+ * e-mail com link direto para o bolsista completar seu cadastro em Meus dados.
+ */
 (function () {
   'use strict';
 
-  const { esc, fmtMoeda } = window.CGT;
+  const { esc } = window.CGT;
 
   const MODALIDADES = {
-    exterior: [
-      { valor: 'doutorado_sanduiche_ext',      label: 'Doutorado Sanduíche' },
-      { valor: 'professor_visitante_junior',    label: 'Professor Visitante Júnior' },
-      { valor: 'professor_visitante_senior',    label: 'Professor Visitante Sênior' },
-      { valor: 'capacitacao',                   label: 'Capacitação' },
+    OUT: [
+      { valor: 'DOUTORADO_SANDUICHE_EXTERIOR', label: 'Doutorado Sanduíche no Exterior' },
+      { valor: 'PROFESSOR_VISITANTE_JUNIOR', label: 'Professor Visitante Júnior' },
+      { valor: 'PROFESSOR_VISITANTE_SENIOR', label: 'Professor Visitante Sênior' },
+      { valor: 'CAPACITACAO_CURTA_DURACAO', label: 'Capacitação de Curta Duração' },
     ],
-    brasil: [
-      { valor: 'pos_doutorado',                 label: 'Pós-Doutorado' },
-      { valor: 'doutorado_sanduiche_br',         label: 'Doutorado Sanduíche no Brasil' },
-      { valor: 'professor_visitante',            label: 'Professor Visitante' },
-      { valor: 'jovem_talento',                  label: 'Jovem Talento' },
+    IN: [
+      { valor: 'POS_DOUTORADO_BRASIL', label: 'Pós-Doutorado no Brasil' },
+      { valor: 'DOUTORADO_SANDUICHE_BRASIL', label: 'Doutorado Sanduíche no Brasil' },
+      { valor: 'PROFESSOR_VISITANTE_BRASIL', label: 'Professor Visitante no Brasil' },
+      { valor: 'JOVEM_TALENTO_BRASIL', label: 'Jovem Talento no Brasil' },
     ],
   };
-
-  const VIGENCIAS = [
-    '0.5','1','2','3','4','5','6','7','8','9','10','11','12'
-  ];
 
   const VIGENCIAS_POR_MODALIDADE = {
-    doutorado_sanduiche_ext:    { unidade: 'meses', opcoes: ['4','5','6','7','8','9'] },
-    professor_visitante_junior: { unidade: 'meses', opcoes: ['2','3','4','5','6','7','8','9','10'] },
-    professor_visitante_senior: { unidade: 'meses', opcoes: ['2','3','4','5','6','7','8','9','10'] },
-    capacitacao:                { unidade: 'dias',  opcoes: ['15','30','45','60','75','90'] },
-    pos_doutorado:              { unidade: 'meses', opcoes: ['6','7','8','9','10','11','12'] },
-    doutorado_sanduiche_br:     { unidade: 'meses', opcoes: ['6','7','8','9','10'] },
-    professor_visitante:        { unidade: 'meses', opcoes: ['0.5','1','2','3','4','5','6','7','8','9','10','11','12'] },
-    jovem_talento:              { unidade: 'meses', opcoes: ['6','7','8','9','10','11','12'] },
+    DOUTORADO_SANDUICHE_EXTERIOR: { unidade: 'meses', opcoes: ['4', '5', '6', '7', '8', '9'] },
+    PROFESSOR_VISITANTE_JUNIOR: { unidade: 'meses', opcoes: ['2', '3', '4', '5', '6', '7', '8', '9', '10'] },
+    PROFESSOR_VISITANTE_SENIOR: { unidade: 'meses', opcoes: ['2', '3', '4', '5', '6', '7', '8', '9', '10'] },
+    CAPACITACAO_CURTA_DURACAO: { unidade: 'dias', opcoes: ['15', '30', '45', '60', '75', '90'] },
+    POS_DOUTORADO_BRASIL: { unidade: 'meses', opcoes: ['6', '7', '8', '9', '10', '11', '12'] },
+    DOUTORADO_SANDUICHE_BRASIL: { unidade: 'meses', opcoes: ['6', '7', '8', '9', '10'] },
+    PROFESSOR_VISITANTE_BRASIL: { unidade: 'meses', opcoes: ['0.5', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'] },
+    JOVEM_TALENTO_BRASIL: { unidade: 'meses', opcoes: ['6', '7', '8', '9', '10', '11', '12'] },
   };
 
-  function opcoesVigenciaHTML(modalidade) {
-    const cfg = VIGENCIAS_POR_MODALIDADE[modalidade];
-    if (!cfg) {
-      return VIGENCIAS.map(v =>
-        '<option value="' + v + '">' + (v === '0.5' ? '0,5 mês' : v + (v === '1' ? ' mês' : ' meses')) + '</option>'
-      ).join('');
-    }
-    if (cfg.unidade === 'dias') {
-      return cfg.opcoes.map(v => '<option value="' + v + '">' + v + ' dias</option>').join('');
-    }
-    return cfg.opcoes.map(v =>
-      '<option value="' + v + '">' + (v === '0.5' ? '0,5 mês' : v + (v === '1' ? ' mês' : ' meses')) + '</option>'
-    ).join('');
-  }
+  const CATEGORIAS = [
+    { valor: 'pos_graduando', label: 'Pós-graduando' },
+    { valor: 'docente', label: 'Docente' },
+    { valor: 'pesquisador', label: 'Pesquisador' },
+    { valor: 'tecnico', label: 'Técnico' },
+  ];
 
   const DOCS_EXTERIOR = [
-    { nome: 'Plano de Trabalho no Exterior (PDF)',                              obrigatorio: true  },
-    { nome: 'Carta de Aceite da Instituição Parceira no Exterior (PDF)',        obrigatorio: true  },
-    { nome: 'Comprovante de Apólice de Seguro-Saúde com Repatriação (PDF)',     obrigatorio: true  },
-    { nome: 'Autorização de Afastamento Assinada pelo Dirigente (PDF)',         obrigatorio: true  },
-    { nome: 'Termo de Outorga e Aceite de Bolsa - Anexo XI (PDF)',              obrigatorio: true  },
+    'Plano de Trabalho no Exterior (PDF)',
+    'Carta de Aceite da Instituição Parceira no Exterior (PDF)',
+    'Comprovante de Apólice de Seguro-Saúde com Repatriação (PDF)',
+    'Autorização de Afastamento Assinada pelo Dirigente (PDF)',
+    'Termo de Outorga e Aceite de Bolsa - Anexo XI (PDF)',
   ];
 
   const DOCS_BRASIL = [
-    { nome: 'Plano de Atividades no Brasil (PDF)',                              obrigatorio: true  },
-    { nome: 'Termo de Outorga e Aceite para Estrangeiro/Visitante - Anexo XII (PDF)', obrigatorio: true  },
-    { nome: 'Cópia do Passaporte e Visto de Entrada (PDF)',                    obrigatorio: false },
+    'Plano de Atividades no Brasil (PDF)',
+    'Termo de Outorga e Aceite para Estrangeiro/Visitante - Anexo XII (PDF)',
+    'Cópia do Passaporte e Visto de Entrada (PDF)',
   ];
-
-  function sec(num, titulo, corpo) {
-    return '<div class="pn-sec">'
-      + '<div class="pn-sec-label"><span class="pn-sec-num">' + num + '</span>' + titulo + '</div>'
-      + '<div class="pn-sec-corpo">' + corpo + '</div>'
-      + '</div>';
-  }
-
-  function grupo(id, label, inp, obrigatorio) {
-    const req = obrigatorio ? ' <span class="pdc-req">*</span>' : '';
-    return '<div class="srv-form-group">'
-      + '<label class="srv-form-label" for="' + id + '">' + esc(label) + req + '</label>'
-      + inp
-      + '</div>';
-  }
-
-  function input(id, type, placeholder, obrigatorio) {
-    return grupo(id, placeholder || id, '<input type="' + type + '" class="srv-form-input" id="' + id
-      + '" placeholder="' + esc(placeholder || '') + '">', obrigatorio);
-  }
-
-  function select(id, label, opcoes, placeholder, obrigatorio) {
-    return grupo(id, label,
-      '<select class="srv-form-input" id="' + id + '">'
-      + '<option value="">' + esc(placeholder || 'Selecione…') + '</option>'
-      + opcoes.map(o => '<option value="' + esc(o.valor || o) + '">' + esc(o.label || o) + '</option>').join('')
-      + '</select>', obrigatorio);
-  }
-
-  function uploadInput(idx, nome, obrigatorio, anexos) {
-    const ja  = (anexos || []).find(a => a && (a.label || '') === nome && a.status !== 'rejeitado');
-    const rej = (anexos || []).find(a => a && (a.label || '') === nome && a.status === 'rejeitado');
-    const rot = '<label class="srv-form-label">' + esc(nome)
-      + (obrigatorio ? ' <span class="pdc-req">*</span>' : '') + '</label>';
-    const inp = '<input type="file" class="srv-form-input pn-arquivo"'
-      + ' id="bn-doc-' + idx + '" data-nome="' + esc(nome) + '"'
-      + (obrigatorio && !ja ? ' data-obrigatorio="1"' : '')
-      + (ja ? ' hidden' : '') + ' accept="application/pdf,image/*">';
-    if (ja) {
-      const ok = ja.status === 'aprovado';
-      return '<div class="srv-form-group pn-doc-feito">' + rot
-        + '<p class="pn-doc-ja"><i class="fi ' + (ok ? 'fi-rr-check' : 'fi-rr-hourglass-end') + ' pn-doc-ic" aria-hidden="true"></i>'
-        + '<span class="pn-doc-arq">' + esc(ja.nome_original || ja.name || 'arquivo enviado') + '</span>'
-        + '<span class="pn-doc-sit">' + (ok ? 'aprovado pelo comitê' : 'entregue, em análise') + '</span>'
-        + '<button type="button" class="pn-doc-trocar" data-trocar="bn-doc-' + idx + '">Substituir</button>'
-        + '</p>' + inp + '</div>';
-    }
-    if (rej) {
-      return '<div class="srv-form-group pn-doc-recusado">' + rot
-        + '<p class="pn-doc-ja pn-doc-ja--recusa"><i class="fi fi-rr-cross-circle pn-doc-ic" aria-hidden="true"></i>'
-        + '<span class="pn-doc-arq">' + esc(rej.nome_original || rej.name || 'arquivo') + '</span>'
-        + '<span class="pn-doc-sit">recusado' + (rej.justificativaRejeicao ? ': ' + esc(rej.justificativaRejeicao) : '') + ' — envie outro</span>'
-        + '</p>' + inp + '</div>';
-    }
-    return '<div class="srv-form-group">' + rot + inp + '</div>';
-  }
-
-  function esqueleto(ctx) {
-    const anoAtual = new Date().getFullYear();
-    const fixos = '<div class="pn-fixos pn-perfil-novo">'
-      + '<div><dt>Solicitante</dt><dd>' + esc(ctx.sessao.nome || ctx.sessao.uid || '—') + '</dd></div>'
-      + '<div><dt>Instituição</dt><dd>' + esc(ctx.sessao.ies_origem || '—') + '</dd></div>'
-      + '<div><dt>Exercício Orçamentário</dt><dd>' + anoAtual + '</dd></div>'
-      + '</div>';
-
-    const temasOpts = (ctx.temas || [])
-      .map(t => '<option value="' + esc(t.nome || t.id) + '">' + esc(t.titulo || t.nome || t.id) + '</option>')
-      .join('');
-    const corpoS1 = '<div class="srv-form-group">'
-        + '<label class="srv-form-label" for="bn-tema">Tema Estratégico <span class="pdc-req">*</span></label>'
-        + '<select class="srv-form-input" id="bn-tema" required>'
-            + '<option value="">Selecione o tema…</option>' + temasOpts
-        + '</select>'
-      + '</div>'
-      + '<div class="srv-form-group">'
-        + '<label class="srv-form-label" for="bn-plano_acao">Plano de Ação <span class="pdc-req">*</span></label>'
-        + '<select class="srv-form-input" id="bn-plano_acao" required>'
-            + '<option value="">Selecione primeiro o tema…</option>'
-        + '</select>'
-      + '</div>';
-
-    const localidadeCards = '<div class="srv-form-group pn-rub-grupo">'
-      + '<span class="srv-form-label pn-rub-titulo">Localidade da Bolsa <span class="pdc-req">*</span></span>'
-      + '<select id="bn-localidade" hidden required>'
-          + '<option value="">Selecione…</option>'
-          + '<option value="exterior">Bolsa no Exterior</option>'
-          + '<option value="brasil">Bolsa no Brasil</option>'
-      + '</select>'
-      + '<div class="pn-rub-cards" role="radiogroup">'
-          + ['exterior','brasil'].map(v =>
-              '<label class="pn-rub-card">'
-              + '<input type="radio" class="bn-loc-radio" name="bn-loc-radio" value="' + v + '" aria-label="' + (v === 'exterior' ? 'Bolsa no Exterior' : 'Bolsa no Brasil') + '">'
-              + '<div class="pn-rub-card-body">'
-                  + '<div class="pn-rub-text">'
-                      + '<div class="pn-rub-name">' + (v === 'exterior' ? 'Bolsa no Exterior' : 'Bolsa no Brasil') + '</div>'
-                      + '<div class="pn-rub-desc">' + (v === 'exterior' ? 'Atividade em instituição parceira no exterior' : 'Atividade em instituição parceira no Brasil') + '</div>'
-                  + '</div>'
-                  + '<div class="pn-rub-dot" aria-hidden="true"></div>'
-              + '</div>'
-              + '</label>'
-          ).join('')
-      + '</div>'
-    + '</div>';
-
-    const modalidadeBloco = '<div id="bn-modalidade-grupo" hidden>'
-      + '<div class="srv-form-group">'
-          + '<label class="srv-form-label" for="bn-modalidade">Modalidade da Bolsa <span class="pdc-req">*</span></label>'
-          + '<select class="srv-form-input" id="bn-modalidade" required>'
-              + '<option value="">Selecione a modalidade…</option>'
-          + '</select>'
-      + '</div>'
-    + '</div>';
-
-    const vigenciaOpts = opcoesVigenciaHTML('');
-
-    const corpoS2 = localidadeCards
-      + modalidadeBloco
-      + '<div class="srv-form-group">'
-          + '<label class="srv-form-label" for="bn-vigencia" id="bn-vigencia-label">Vigência (Meses) <span class="pdc-req">*</span></label>'
-          + '<select class="srv-form-input" id="bn-vigencia" required>'
-              + '<option value="">Selecione…</option>' + vigenciaOpts
-          + '</select>'
-      + '</div>'
-      + '<div class="pn-par">'
-          + grupo('bn-bolsista_nome', 'Nome Completo',
-              '<input type="text" class="srv-form-input" id="bn-bolsista_nome" placeholder="Nome completo do bolsista">', true)
-          + grupo('bn-bolsista_doc', 'CPF / Passaporte',
-              '<input type="text" class="srv-form-input" id="bn-bolsista_doc" placeholder="000.000.000-00 ou passaporte">', true)
-      + '</div>'
-      + '<div class="pn-par">'
-          + grupo('bn-bolsista_email', 'E-mail',
-              '<input type="email" class="srv-form-input" id="bn-bolsista_email" placeholder="email@instituicao.br">', true)
-          + grupo('bn-bolsista_lattes', 'Currículo Lattes / ORCID',
-              '<input type="url" class="srv-form-input" id="bn-bolsista_lattes" placeholder="http://lattes.cnpq.br/…">', false)
-      + '</div>';
-
-    const corpoS3 = '<div id="bn-anexos">'
-      + '<div id="bn-docs-exterior" hidden>'
-          + DOCS_EXTERIOR.map((d, i) => uploadInput(i, d.nome, d.obrigatorio, ctx.anexos)).join('')
-      + '</div>'
-      + '<div id="bn-docs-brasil" hidden>'
-          + DOCS_BRASIL.map((d, i) => uploadInput(DOCS_EXTERIOR.length + i, d.nome, d.obrigatorio, ctx.anexos)).join('')
-      + '</div>'
-      + '<p class="pn-docs-aviso" id="bn-docs-aviso">Escolha a localidade da bolsa para ver os documentos exigidos.</p>'
-    + '</div>';
-
-    const corpoS4 = '<div class="srv-form-group">'
-      + '<label class="srv-form-label" for="bn-justificativa">Justificativa da Indicação <span class="pdc-req">*</span></label>'
-      + '<textarea class="srv-form-input srv-form-textarea" id="bn-justificativa" required '
-          + 'placeholder="Descreva o impacto da bolsa para o desenvolvimento do projeto…"></textarea>'
-    + '</div>';
-
-    return ''
-      + '<div class="srv-modal-header pn-header-novo">'
-          + '<div class="pn-header-esq">'
-              + '<div class="pn-header-icon" aria-hidden="true">'
-                  + '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
-                  + '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>'
-                  + '</svg>'
-              + '</div>'
-              + '<h3>Indicação de Bolsa (Brasil / Exterior)</h3>'
-          + '</div>'
-          + '<div class="srv-modal-actions">'
-              + '<button type="button" class="dash-btn-cancelar" id="bn-cancelar">Cancelar</button>'
-              + '<button type="button" class="dash-btn-cancelar pn-btn-rascunho" id="bn-rascunho">'
-                  + '<i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar rascunho</button>'
-              + '<button type="button" class="dash-btn-nova" id="bn-enviar">'
-                  + '<i class="fi fi-rr-paper-plane" aria-hidden="true"></i> Enviar indicação</button>'
-          + '</div>'
-          + '<button type="button" class="srv-modal-close" id="bn-fechar" title="Fechar" aria-label="Fechar">'
-              + '<i class="fi fi-rr-cross" aria-hidden="true"></i></button>'
-      + '</div>'
-      + '<div class="srv-modal-body">'
-          + '<div class="srv-panel-left"><div id="bn-guia"></div></div>'
-          + '<div class="srv-panel-right"><div class="srv-panel-right-inner">'
-              + fixos
-              + '<form id="bn-form">'
-                  + sec(1, 'Vínculo Acadêmico', corpoS1)
-                  + sec(2, 'Configuração da Bolsa e Dados do Beneficiário', corpoS2)
-                  + sec(3, 'Documentação e Comprovantes', corpoS3)
-                  + sec(4, 'Justificativa Acadêmica', corpoS4)
-              + '</form>'
-              + '<p class="pn-status" id="bn-status" role="status"></p>'
-          + '</div></div>'
-      + '</div>';
-  }
-
-  function coletar(modal) {
-    const v = id => { const el = modal.querySelector('#' + id); return el ? String(el.value || '').trim() : ''; };
-    return {
-      tema:           v('bn-tema'),
-      plano_acao:     v('bn-plano_acao'),
-      localidade:     v('bn-localidade'),
-      modalidade:     v('bn-modalidade'),
-      vigencia:       v('bn-vigencia'),
-      bolsista_nome:  v('bn-bolsista_nome'),
-      bolsista_doc:   v('bn-bolsista_doc'),
-      bolsista_email: v('bn-bolsista_email'),
-      bolsista_lattes:v('bn-bolsista_lattes'),
-      justificativa:  v('bn-justificativa'),
-    };
-  }
 
   const MAX_BYTES = 10 * 1024 * 1024;
   const TIPOS_OK = /^(application\/pdf|image\/)/;
+  const RE_ORCID = /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i;
 
-  const MAPA_MODALIDADES_CAPES = {
-    doutorado_sanduiche_ext:    'DOUTORADO_SANDUICHE',
-    professor_visitante_junior: 'PROFESSOR_VISITANTE_OUT',
-    professor_visitante_senior: 'PROFESSOR_VISITANTE_OUT',
-    capacitacao:                'CAPACITACAO_CURTA',
-    pos_doutorado:              'POS_DOC_IN',
-    doutorado_sanduiche_br:     'DOUTORADO_SANDUICHE_BRASIL',
-    professor_visitante:        'PROFESSOR_VISITANTE_IN',
-    jovem_talento:              'JOVEM_TALENTO',
-  };
-
-  function mapearModalidadeCapes(valor, localidade) {
-    if (MAPA_MODALIDADES_CAPES[valor]) return MAPA_MODALIDADES_CAPES[valor];
-    if (valor === 'professor_visitante') {
-      return localidade === 'exterior' ? 'PROFESSOR_VISITANTE_OUT' : 'PROFESSOR_VISITANTE_IN';
+  function cpfValido(cpfStr) {
+    const dig = String(cpfStr || '').replace(/\D/g, '');
+    if (dig.length !== 11 || /^(\d)\1{10}$/.test(dig)) return false;
+    for (let t = 9; t < 11; t++) {
+      let soma = 0;
+      for (let i = 0; i < t; i++) soma += Number(dig[i]) * (t + 1 - i);
+      const dv = ((10 * soma) % 11) % 10;
+      if (Number(dig[t]) !== dv) return false;
     }
-    return valor;
+    return true;
+  }
+
+  function isoDe(v) {
+    const s = String(v || '').trim();
+    if (!s) return '';
+    const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (br) return br[3] + '-' + br[2] + '-' + br[1];
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return iso ? iso[0] : '';
+  }
+
+  function opcoesVigenciaHTML(modalidade) {
+    const cfg = VIGENCIAS_POR_MODALIDADE[modalidade];
+    const lista = cfg ? cfg.opcoes : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+    const dias = cfg && cfg.unidade === 'dias';
+    return lista.map((v) => {
+      const lbl = dias ? (v + ' dias') : (v === '0.5' ? '0,5 mês' : (v + (v === '1' ? ' mês' : ' meses')));
+      return '<option value="' + esc(v) + '">' + esc(lbl) + '</option>';
+    }).join('');
   }
 
   function formatarErroApi(errJson, statusCode) {
     if (errJson && Array.isArray(errJson.detail)) {
-      const msgs = errJson.detail.map(e => {
-        const campo = Array.isArray(e.loc) ? e.loc.filter(x => x !== 'body').join('.') : '';
+      const msgs = errJson.detail.map((e) => {
+        const campo = Array.isArray(e.loc) ? e.loc.filter((x) => x !== 'body').join('.') : '';
         const msg = String(e.msg || '').replace(/^Value error,\s*/i, '');
         return campo ? `${campo}: ${msg}` : msg;
       }).filter(Boolean);
@@ -302,38 +107,221 @@
     return `Erro HTTP ${statusCode} ao processar indicação de bolsa.`;
   }
 
-  function validar(modal, dados, status) {
-    if (status === 'rascunho') return { faltando: [], semDoc: [] };
-    const obrigatorios = [
-      ['tema',          'Tema Estratégico'],
-      ['plano_acao',    'Plano de Ação'],
-      ['localidade',    'Localidade da Bolsa'],
-      ['modalidade',    'Modalidade da Bolsa'],
-      ['vigencia',      'Vigência'],
-      ['bolsista_nome', 'Nome Completo do Bolsista'],
-      ['bolsista_doc',  'CPF / Passaporte'],
-      ['bolsista_email','E-mail do Bolsista'],
-      ['justificativa', 'Justificativa da Indicação'],
-    ];
-    const faltando = obrigatorios.filter(([k]) => !dados[k]).map(([, l]) => l);
-    const semDoc = Array.from(modal.querySelectorAll('input[type="file"].pn-arquivo[data-obrigatorio]'))
-      .filter(inp => !inp.closest('[hidden]') && (!inp.files || !inp.files.length))
-      .map(inp => inp.dataset.nome || 'Documento obrigatório');
-    return { faltando, semDoc };
+  function renderUpload(idx, nome, anexos) {
+    const ja = (anexos || []).find((a) => a && (a.label || a.tipo_documento || '') === nome && a.status !== 'rejeitado');
+    const idInput = 'bn-doc-' + idx;
+    return '<label class="a4f-opcional" data-doc-wrap="' + idx + '">'
+      + '<span class="fc-rot">' + esc(nome) + '</span>'
+      + (ja
+        ? '<small class="a4f-dica">Anexo já enviado: ' + esc(ja.nome_original || ja.name || 'arquivo') + '</small>'
+        : '')
+      + '<div class="fc-arquivo-wrap">'
+        + '<input type="file" class="fc-arquivo-nativo bn-arquivo" id="' + idInput + '" data-nome="' + esc(nome) + '" accept="application/pdf,image/*" tabindex="-1" aria-hidden="true">'
+        + '<div class="fc-arquivo-box" onclick="event.preventDefault();document.getElementById(\'' + idInput + '\').click()" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();document.getElementById(\'' + idInput + '\').click();}" aria-label="Escolher arquivo">'
+          + '<button type="button" class="fc-arquivo-btn" tabindex="-1"><i class="fi fi-rr-upload" aria-hidden="true"></i> Escolher arquivo</button>'
+          + '<span class="fc-arquivo-nome" id="' + idInput + '-nome">Nenhum arquivo selecionado</span>'
+          + '<button type="button" class="fc-arquivo-limpar" id="' + idInput + '-limpar" style="display:none;" title="Remover arquivo" aria-label="Remover arquivo" onclick="event.stopPropagation();"><i class="fi fi-rr-cross" aria-hidden="true"></i></button>'
+        + '</div>'
+        + '<small class="a4f-dica">PDF ou imagem, até 10 MB.</small>'
+      + '</div>'
+      + '</label>';
   }
 
-  async function subirAnexosBolsa(modal, ctx, rede) {
+  function construirHTML(ctx) {
+    const anoPadrao = Math.min(2030, Math.max(2026, new Date().getFullYear()));
+    const anos = [2026, 2027, 2028, 2029, 2030];
+
+    const iesOpts = (ctx.iesLista || []).map((i) => {
+      const v = String(i.valor || i.sigla || i.ies || i);
+      const lbl = String(i.label || i.nome || v);
+      return '<option value="' + esc(v) + '">' + esc(lbl) + '</option>';
+    }).join('');
+
+    const temasOpts = (ctx.temas || []).map((t) => {
+      const v = String(t.nome || t.id || '');
+      const lbl = (t.numero != null && t.numero !== '' ? 'Tema ' + t.numero + ': ' : '') + (t.titulo || t.nome || v);
+      return '<option value="' + esc(v) + '">' + esc(lbl) + '</option>';
+    }).join('');
+
+    const docsExtHtml = DOCS_EXTERIOR.map((n, i) => renderUpload(i, n, ctx.anexos)).join('');
+    const docsBrHtml = DOCS_BRASIL.map((n, i) => renderUpload(DOCS_EXTERIOR.length + i, n, ctx.anexos)).join('');
+    const ehEdicao = Boolean(ctx.id);
+    const edicaoComBeneficiario = Boolean(ehEdicao && ctx.bolsa && ctx.bolsa.beneficiario_id);
+
+    return '<form id="bn-form" class="fc-form a4-familias" novalidate>'
+      + '<h1 class="a4f-titulo">' + (ehEdicao ? 'Editando indicação de bolsa' : 'Indicação de bolsa') + '</h1>'
+      + '<div class="fc-grade">'
+        // Família 1 — Vínculo e seleção da indicação
+        + '<div class="a4f-familia">'
+          + '<div class="a4f-par a4f-par--bolsa-vinculo">'
+            + '<label data-campo="instituicao_id">'
+              + '<span class="fc-rot">IES proponente</span>'
+              + '<select name="instituicao_id" id="bn-ies" required>'
+                + '<option value="">Selecione a IES…</option>' + iesOpts
+              + '</select>'
+            + '</label>'
+            + '<label data-campo="tema_id">'
+              + '<span class="fc-rot">Tema estratégico</span>'
+              + '<select name="tema_id" id="bn-tema" required>'
+                + '<option value="">Selecione o tema…</option>' + temasOpts
+              + '</select>'
+            + '</label>'
+          + '</div>'
+          + '<div class="a4f-par a4f-par--bolsa-mods">'
+            + '<label class="a4f-opcional" data-campo="projeto_id">'
+              + '<span class="fc-rot">Projeto vinculado</span>'
+              + '<select name="projeto_id" id="bn-projeto">'
+                + '<option value="">Nenhum projeto específico</option>'
+              + '</select>'
+              + '<small class="a4f-dica">Projetos cadastrados no tema selecionado.</small>'
+            + '</label>'
+            + '<label class="a4f-opcional" data-campo="ppg_id">'
+              + '<span class="fc-rot">PPG vinculado</span>'
+              + '<select name="ppg_id" id="bn-ppg">'
+                + '<option value="">Selecione o PPG…</option>'
+              + '</select>'
+            + '</label>'
+          + '</div>'
+          + '<div class="a4f-par a4f-par--bolsa-selecao">'
+            + '<label data-campo="janela">'
+              + '<span class="fc-rot">Janela</span>'
+              + '<select name="janela" id="bn-janela" data-seg="1" required>'
+                + '<option value="">Selecione…</option>'
+                + '<option value="1_janela">1ª janela</option>'
+                + '<option value="2_janela">2ª janela</option>'
+              + '</select>'
+            + '</label>'
+            + '<label data-campo="situacao_selecao">'
+              + '<span class="fc-rot">Situação</span>'
+              + '<select name="situacao_selecao" id="bn-situacao_selecao" data-seg="1" required>'
+                + '<option value="">Selecione…</option>'
+                + '<option value="aprovado">Aprovado</option>'
+                + '<option value="cadastro_reserva">Cadastro reserva</option>'
+              + '</select>'
+            + '</label>'
+          + '</div>'
+        + '</div>'
+
+        // Família 2 — Configuração da bolsa
+        + '<div class="a4f-familia">'
+          + '<label data-campo="tipo_fluxo">'
+            + '<span class="fc-rot">Localidade da bolsa</span>'
+            + '<select name="tipo_fluxo" id="bn-fluxo" data-seg="1" required>'
+              + '<option value="OUT">Bolsa no Exterior (OUT)</option>'
+              + '<option value="IN">Bolsa no Brasil (IN)</option>'
+            + '</select>'
+          + '</label>'
+          + '<div class="a4f-par a4f-par--bolsa-mods">'
+            + '<label data-campo="modalidade">'
+              + '<span class="fc-rot">Modalidade da bolsa</span>'
+              + '<select name="modalidade" id="bn-modalidade" required>'
+                + '<option value="">Selecione a modalidade…</option>'
+              + '</select>'
+            + '</label>'
+            + '<label data-campo="vigencia">'
+              + '<span class="fc-rot" id="bn-vigencia-rot">Vigência (meses)</span>'
+              + '<select name="vigencia" id="bn-vigencia" required>'
+                + '<option value="">Selecione…</option>'
+              + '</select>'
+            + '</label>'
+          + '</div>'
+          + '<div class="a4f-par a4f-par--bolsa-geo">'
+            + '<label data-campo="pais">'
+              + '<span class="fc-rot" id="bn-pais-rot">País de destino</span>'
+              + '<input type="text" name="pais" id="bn-pais" list="bn-dl-paises" placeholder="Ex.: Portugal, Alemanha, Estados Unidos" required>'
+              + '<datalist id="bn-dl-paises"></datalist>'
+            + '</label>'
+            + '<label class="a4f-opcional" data-campo="ano">'
+              + '<span class="fc-rot">Ano de referência</span>'
+              + '<select name="ano" id="bn-ano">'
+                + anos.map((a) => '<option value="' + a + '"' + (a === anoPadrao ? ' selected' : '') + '>' + a + '</option>').join('')
+              + '</select>'
+            + '</label>'
+          + '</div>'
+          + '<div class="a4f-par a4f-par--bolsa-datas">'
+            + '<label class="a4f-opcional" data-campo="data_inicio">'
+              + '<span class="fc-rot">Início previsto</span>'
+              + '<input type="date" name="data_inicio" id="bn-data_inicio">'
+            + '</label>'
+            + '<label class="a4f-opcional" data-campo="data_fim">'
+              + '<span class="fc-rot">Término previsto</span>'
+              + '<input type="date" name="data_fim" id="bn-data_fim">'
+            + '</label>'
+          + '</div>'
+          + '<div class="a4f-erro" id="bn-erro-datas" hidden></div>'
+        + '</div>'
+
+        // Família 3 — Dados mínimos do beneficiário
+        + '<div class="a4f-familia">'
+          + '<div class="a4f-par a4f-par--bolsa-pessoa">'
+            + '<label data-campo="beneficiario_nome">'
+              + '<span class="fc-rot">Nome completo do bolsista</span>'
+              + '<input type="text" name="beneficiario_nome" id="bn-bolsista_nome" placeholder="Nome completo" required>'
+            + '</label>'
+            + '<label' + (edicaoComBeneficiario ? ' class="a4f-opcional"' : '') + ' data-campo="beneficiario_documento">'
+              + '<span class="fc-rot">CPF ou passaporte</span>'
+              + '<input type="text" name="beneficiario_documento" id="bn-bolsista_doc" placeholder="' + (edicaoComBeneficiario ? 'Preencha apenas para alterar' : '000.000.000-00 ou passaporte') + '"' + (edicaoComBeneficiario ? '' : ' required') + '>'
+            + '</label>'
+          + '</div>'
+          + '<div class="a4f-erro" id="bn-erro-doc" hidden></div>'
+          + '<div class="a4f-par a4f-par--bolsa-contato">'
+            + '<label' + (edicaoComBeneficiario ? ' class="a4f-opcional"' : '') + ' data-campo="beneficiario_email">'
+              + '<span class="fc-rot">E-mail institucional / Google do bolsista</span>'
+              + '<input type="text" name="beneficiario_email" id="bn-bolsista_email" placeholder="' + (edicaoComBeneficiario ? 'Opcional na edição' : 'bolsista@instituicao.br') + '"' + (edicaoComBeneficiario ? '' : ' required') + '>'
+            + '</label>'
+            + '<label class="a4f-opcional" data-campo="categoria_beneficiario">'
+              + '<span class="fc-rot">Categoria</span>'
+              + '<select name="categoria_beneficiario" id="bn-categoria">'
+                + '<option value="">Selecione…</option>'
+                + CATEGORIAS.map((c) => '<option value="' + esc(c.valor) + '">' + esc(c.label) + '</option>').join('')
+              + '</select>'
+            + '</label>'
+          + '</div>'
+          + '<label class="a4f-opcional" data-campo="beneficiario_lattes">'
+            + '<span class="fc-rot">Currículo Lattes ou ORCID</span>'
+            + '<input type="text" name="beneficiario_lattes" id="bn-bolsista_lattes" placeholder="https://lattes.cnpq.br/... ou 0000-0000-0000-0000">'
+          + '</label>'
+          + '<div class="a4f-aviso">'
+            + '<strong>Cadastro pelo próprio bolsista:</strong> ao enviar a indicação, o beneficiário recebe no e-mail acima um link para entrar com o Google na plataforma e completar os dados pessoais, de endereço, acadêmicos e de diversidade em <strong>Meus dados</strong>.'
+          + '</div>'
+        + '</div>'
+
+        // Família 4 — Justificativa e documentos (opcionais)
+        + '<div class="a4f-familia">'
+          + '<label class="a4f-opcional" data-campo="justificativa">'
+            + '<span class="fc-rot">Justificativa acadêmica da indicação</span>'
+            + '<textarea name="justificativa" id="bn-justificativa" rows="3" placeholder="Descreva brevemente o vínculo com a ação/projeto e a finalidade da bolsa…"></textarea>'
+          + '</label>'
+          + '<details class="a4f-expansivel" data-grupo="anexos-bolsa">'
+            + '<summary>Documentos comprobatórios (opcionais na indicação)</summary>'
+            + '<div class="a4f-expansivel-corpo">'
+              + '<div id="bn-docs-out" style="display:flex;flex-direction:column;gap:14px;">' + docsExtHtml + '</div>'
+              + '<div id="bn-docs-in" style="display:flex;flex-direction:column;gap:14px;" hidden>' + docsBrHtml + '</div>'
+            + '</div>'
+          + '</details>'
+        + '</div>'
+      + '</div>'
+      + '<div class="mb-acoes">'
+        + '<span class="a4f-resumo" id="bn-resumo"></span>'
+        + '<span class="mb-status" id="bn-status" role="status" aria-live="polite"></span>'
+        + '<button type="button" class="mb-btn mb-btn-secundario" id="bn-cancelar">Cancelar</button>'
+        + ((ehEdicao && ctx.bolsa && ctx.bolsa.status !== 'rascunho') ? '' : '<button type="button" class="mb-btn mb-btn-secundario" id="bn-rascunho">Salvar rascunho</button>')
+        + '<button type="button" class="mb-btn mb-btn-primario" id="bn-enviar">' + (ehEdicao ? 'Salvar alterações' : 'Enviar indicação') + '</button>'
+      + '</div>'
+    + '</form>';
+  }
+
+  async function subirAnexosBolsa(form, ctx, rede) {
     const anexos = (ctx.anexos || []).slice();
-    const inputs = Array.from(modal.querySelectorAll('input[type="file"].pn-arquivo'));
+    const inputs = Array.from(form.querySelectorAll('input[type="file"].bn-arquivo'));
     const token = localStorage.getItem('cgt_token');
 
     for (const inp of inputs) {
-      if (!inp.files || !inp.files[0]) continue;
+      if (inp.closest('[hidden]') || !inp.files || !inp.files[0]) continue;
       const file = inp.files[0];
       if (file.size >= MAX_BYTES) throw new Error('"' + file.name + '" passa de 10 MB.');
       if (!TIPOS_OK.test(file.type)) throw new Error('"' + file.name + '" não é PDF nem imagem.');
 
-      const nome = inp.dataset.nome || file.name;
       const formData = new FormData();
       formData.append('file', file);
       formData.append('rede', rede || 'default');
@@ -341,7 +329,7 @@
 
       const res = await fetch('/api/upload', {
         method: 'POST',
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData,
       });
       if (!res.ok) {
@@ -352,115 +340,33 @@
       anexos.push({
         id: data.id,
         arquivo_id: data.id,
-        label: nome,
+        tipo_documento: inp.dataset.nome || file.name,
         nome_original: data.nome_original || file.name,
-        status: 'pendente',
       });
     }
     return anexos;
   }
 
-  async function gravar(modal, ctx, status) {
-    const statusEl = modal.querySelector('#bn-status');
-    const dados = coletar(modal);
-    const { faltando, semDoc } = validar(modal, dados, status);
-
-    if (faltando.length) {
-      statusEl.textContent = 'Falta preencher: ' + faltando.join(', ') + '.';
-      statusEl.className = 'pn-status pn-erro';
-      return false;
+  async function carregarIesRede(sessao, rascunho) {
+    const vistas = new Set();
+    const lista = [];
+    const add = (sigla, nome) => {
+      const s = String(sigla || '').trim();
+      if (!s || vistas.has(s.toUpperCase())) return;
+      vistas.add(s.toUpperCase());
+      lista.push({ valor: s, label: nome && nome !== s ? `${s} — ${nome}` : s });
+    };
+    if (window.CGT && typeof window.CGT.carregar === 'function') {
+      const diag = await window.CGT.carregar('diagnostico').catch(() => []);
+      (diag || []).forEach((d) => add(d.sigla || d.ies || d.id, d.nome_completo));
     }
-    if (semDoc.length) {
-      statusEl.textContent = 'Falta anexar: ' + semDoc.join(', ') + '.';
-      statusEl.className = 'pn-status pn-erro';
-      return false;
+    if (!lista.length && window.CGT_LISTAS && typeof window.CGT_LISTAS.instituicoes === 'function') {
+      const insts = await window.CGT_LISTAS.instituicoes().catch(() => []);
+      (insts || []).forEach((i) => add(i.sigla, i.nome));
     }
-
-    const btnEnviar  = modal.querySelector('#bn-enviar');
-    const btnRascunho = modal.querySelector('#bn-rascunho');
-    if (btnEnviar)   btnEnviar.disabled   = true;
-    if (btnRascunho) btnRascunho.disabled = true;
-    statusEl.textContent = status === 'rascunho' ? 'Salvando rascunho…' : 'Enviando indicação…';
-    statusEl.className = 'pn-status';
-
-    try {
-      const escopo = window.CGT.escopoDeEscrita('bolsas', ctx.sessao);
-      if (!escopo) throw new Error('Vínculo não permite indicar bolsa nesta rede.');
-
-      const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
-      if (!rede) throw new Error('Nenhuma rede identificada para envio da bolsa.');
-
-      const anexos = await subirAnexosBolsa(modal, ctx, rede);
-      ctx.anexos = anexos;
-
-      const isCapacitacao = dados.modalidade === 'capacitacao';
-      const payload = {
-        instituicao_id: ctx.sessao.ies_origem || escopo.ies || 'COMITE_GESTOR',
-        beneficiario_id: dados.bolsista_doc || null,
-        beneficiario_nome: dados.bolsista_nome,
-        modalidade: mapearModalidadeCapes(dados.modalidade, dados.localidade),
-        duracao_meses: !isCapacitacao && dados.vigencia ? Number(dados.vigencia) : null,
-        duracao_dias: isCapacitacao && dados.vigencia ? Number(dados.vigencia) : null,
-        tipo_fluxo: dados.localidade === 'brasil' ? 'IN' : 'OUT',
-        status: status === 'rascunho' ? 'rascunho' : 'planejada',
-        tema_id: dados.tema || escopo.tema || null,
-        projeto_id: dados.plano_acao || escopo.projeto_id || null,
-        origem_registro: 'MANUAL_EXTERNO',
-        anexos: anexos.map(a => a.arquivo_id || a.id).filter(Boolean),
-      };
-
-      const token = localStorage.getItem('cgt_token');
-      const res = await fetch(`/api/mobilidade/${encodeURIComponent(rede)}/bolsas`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(formatarErroApi(errJson, res.status));
-      }
-
-      const criada = await res.json();
-      if (criada && criada.id) ctx.id = criada.id;
-
-      statusEl.textContent = status === 'rascunho'
-        ? 'Rascunho salvo com sucesso.'
-        : 'Indicação enviada! Aguarde a análise do comitê.';
-      statusEl.className = 'pn-status pn-ok';
-
-      if (status !== 'rascunho') {
-        setTimeout(() => {
-          fechar(modal, true);
-          if (typeof ctx.aoSalvar === 'function') {
-            ctx.aoSalvar(criada);
-          } else {
-            window.location.href = `/${encodeURIComponent(rede)}/orcamento`;
-          }
-        }, 1200);
-      } else {
-        if (btnEnviar)   btnEnviar.disabled   = false;
-        if (btnRascunho) btnRascunho.disabled = false;
-      }
-      return true;
-    } catch (e) {
-      statusEl.textContent = 'Erro ao salvar: ' + (e.message || String(e));
-      statusEl.className = 'pn-status pn-erro';
-      if (btnEnviar)   btnEnviar.disabled   = false;
-      if (btnRascunho) btnRascunho.disabled = false;
-      return false;
-    }
-  }
-
-  function fechar(modal, salvou, aoCancelar) {
-    const overlay = document.getElementById('bn-overlay');
-    if (overlay) overlay.remove();
-    if (modal)   modal.remove();
-    if (overlay) document.body.style.overflow = '';
-    if (!salvou && typeof aoCancelar === 'function') aoCancelar();
+    if (sessao && sessao.ies_origem) add(sessao.ies_origem, '');
+    if (rascunho && rascunho.instituicao_id) add(rascunho.instituicao_id, '');
+    return lista.sort((a, b) => a.valor.localeCompare(b.valor, 'pt-BR'));
   }
 
   async function abrir(opcoes) {
@@ -468,187 +374,440 @@
     const sessao = o.sessao || (window.CGT_GATE && window.CGT_GATE.sessao);
     if (!sessao) return;
 
-    const hostA4 = o.host || null;
+    const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || '';
+    const token = localStorage.getItem('cgt_token');
+    const authHeaders = token ? { Authorization: 'Bearer ' + token } : {};
 
-    document.getElementById('bn-modal')?.remove();
-    document.getElementById('bn-overlay')?.remove();
-
-    let overlay = null;
-    if (!hostA4) {
-      overlay = document.createElement('div');
-      overlay.id        = 'bn-overlay';
-      overlay.className = 'srv-modal-overlay open';
-    }
-
-    const modal = document.createElement('div');
-    modal.id        = 'bn-modal';
-    modal.className = hostA4
-      ? 'gaia-form-modal a4-gaia-form'
-      : 'srv-modal open gaia-form-modal';
-    if (!hostA4) {
-      modal.setAttribute('role',       'dialog');
-      modal.setAttribute('aria-modal', 'true');
-      modal.setAttribute('aria-label', 'Indicação de bolsa');
-    }
-
-    const [temasDocs, planosDocs] = await Promise.all([
-      window.CGT.carregar('temas').catch(() => []),
-      window.CGT.carregar('planos').catch(() => []),
-    ]);
+    const carregarJson = (url) =>
+      fetch(url, { headers: authHeaders, credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => []);
 
     const rascunho = o.bolsa || null;
+    const [temasDocs, projetosDocs, ppgsDocs, iesNorm, paisesLista] = await Promise.all([
+      window.CGT.carregar('temas').catch(() => []),
+      rede ? carregarJson('/api/planejamento/' + encodeURIComponent(rede) + '/projetos') : Promise.resolve([]),
+      rede ? carregarJson('/api/rede/' + encodeURIComponent(rede) + '/tema_ppgs') : Promise.resolve([]),
+      carregarIesRede(sessao, rascunho),
+      (window.CGT_LISTAS && typeof window.CGT_LISTAS.paises === 'function')
+        ? window.CGT_LISTAS.paises().catch(() => [])
+        : Promise.resolve([]),
+    ]);
+
     const ctx = {
       sessao,
-      id:     rascunho ? rascunho.id : null,
+      rede,
+      id: rascunho ? rascunho.id : null,
+      bolsa: rascunho,
       anexos: (rascunho && rascunho.attachments) || [],
-      temas:  temasDocs  || [],
-      planos: planosDocs || [],
+      temas: Array.isArray(temasDocs) ? temasDocs : [],
+      projetos: Array.isArray(projetosDocs) ? projetosDocs : [],
+      ppgs: Array.isArray(ppgsDocs) ? ppgsDocs : [],
+      iesLista: iesNorm,
       aoSalvar: o.aoSalvar || null,
+      aoCancelar: o.aoCancelar || null,
     };
 
-    modal.innerHTML = esqueleto(ctx);
-    if (hostA4) {
-      hostA4.innerHTML = '';
-      hostA4.appendChild(modal);
-    } else {
+    const host = o.host || null;
+    let container = host;
+    let overlay = null;
+    if (!host) {
+      document.getElementById('bn-modal')?.remove();
+      document.getElementById('bn-overlay')?.remove();
+      overlay = document.createElement('div');
+      overlay.id = 'bn-overlay';
+      overlay.className = 'srv-modal-overlay open';
+      const wrap = document.createElement('div');
+      wrap.id = 'bn-modal';
+      wrap.className = 'srv-modal open gaia-form-modal';
       document.body.appendChild(overlay);
-      document.body.appendChild(modal);
+      document.body.appendChild(wrap);
       document.body.style.overflow = 'hidden';
+      container = wrap;
     }
 
-    const fnFechar = () => fechar(modal, false, o.aoCancelar);
-    modal.querySelector('#bn-fechar')?.addEventListener('click', fnFechar);
-    modal.querySelector('#bn-cancelar')?.addEventListener('click', fnFechar);
-    if (overlay) overlay.addEventListener('click', fnFechar);
+    container.innerHTML = host
+      ? construirHTML(ctx)
+      : '<div id="a4-page"><div class="a4-doc-body">' + construirHTML(ctx) + '</div></div>';
 
-    modal.querySelector('#bn-enviar')?.addEventListener('click',   () => gravar(modal, ctx, 'enviado'));
-    modal.querySelector('#bn-rascunho')?.addEventListener('click', () => gravar(modal, ctx, 'rascunho'));
+    const form = container.querySelector('#bn-form');
+    const selIes = form.querySelector('#bn-ies');
+    const selTema = form.querySelector('#bn-tema');
+    const selProjeto = form.querySelector('#bn-projeto');
+    const selPpg = form.querySelector('#bn-ppg');
+    const selJanela = form.querySelector('#bn-janela');
+    const selSituacao = form.querySelector('#bn-situacao_selecao');
+    const selFluxo = form.querySelector('#bn-fluxo');
+    const selMod = form.querySelector('#bn-modalidade');
+    const selVig = form.querySelector('#bn-vigencia');
+    const rotVig = form.querySelector('#bn-vigencia-rot');
+    const inpPais = form.querySelector('#bn-pais');
+    const rotPais = form.querySelector('#bn-pais-rot');
+    const dlPaises = form.querySelector('#bn-dl-paises');
+    const selAno = form.querySelector('#bn-ano');
+    const inpIni = form.querySelector('#bn-data_inicio');
+    const inpFim = form.querySelector('#bn-data_fim');
+    const inpNome = form.querySelector('#bn-bolsista_nome');
+    const inpDoc = form.querySelector('#bn-bolsista_doc');
+    const inpEmail = form.querySelector('#bn-bolsista_email');
+    const selCat = form.querySelector('#bn-categoria');
+    const inpLattes = form.querySelector('#bn-bolsista_lattes');
+    const txtJust = form.querySelector('#bn-justificativa');
+    const docsOut = form.querySelector('#bn-docs-out');
+    const docsIn = form.querySelector('#bn-docs-in');
+    const erroDatas = form.querySelector('#bn-erro-datas');
+    const erroDoc = form.querySelector('#bn-erro-doc');
+    const resumo = form.querySelector('#bn-resumo');
+    const statusEl = form.querySelector('#bn-status');
 
-    modal.addEventListener('click', ev => {
-      const b = ev.target.closest('[data-trocar]');
-      if (!b) return;
-      const campo = modal.querySelector('#' + b.dataset.trocar);
-      if (campo) { campo.hidden = false; campo.focus(); }
+    if (dlPaises && Array.isArray(paisesLista)) {
+      dlPaises.innerHTML = paisesLista
+        .map((p) => {
+          const nome = typeof p === 'string' ? p : (p.nome || p.name || '');
+          return nome ? '<option value="' + esc(nome) + '">' : '';
+        })
+        .join('');
+    }
+
+    if (sessao.ies_origem && selIes) {
+      selIes.value = sessao.ies_origem;
+      if (sessao.papel === 'representante_programa') {
+        selIes.disabled = true;
+      }
+    }
+    if (sessao.tema_id && selTema && !selTema.value) {
+      selTema.value = sessao.tema_id;
+    }
+
+    if (window.CGT_FORM && typeof window.CGT_FORM.segmentado === 'function') {
+      if (selJanela) window.CGT_FORM.segmentado(selJanela);
+      if (selSituacao) window.CGT_FORM.segmentado(selSituacao);
+      if (selFluxo) window.CGT_FORM.segmentado(selFluxo);
+    }
+
+    function popularProjetos() {
+      if (!selProjeto) return;
+      const tema = selTema ? selTema.value : '';
+      const lista = ctx.projetos.filter((p) => !tema || (p.tema_id || p.tema) === tema);
+      const atual = selProjeto.value;
+      selProjeto.innerHTML = '<option value="">Nenhum projeto específico</option>'
+        + lista.map((p) => '<option value="' + esc(p.id) + '">' + esc(p.titulo || p.id) + '</option>').join('');
+      if (atual && lista.some((p) => String(p.id) === String(atual))) selProjeto.value = atual;
+    }
+
+    function popularPpgs() {
+      if (!selPpg) return;
+      const ies = selIes ? String(selIes.value || '').trim().toUpperCase() : '';
+      const lista = ctx.ppgs.filter((p) => !ies || String(p.ies || '').trim().toUpperCase() === ies);
+      const base = lista.length ? lista : ctx.ppgs;
+      const vistos = new Set();
+      const ops = [];
+      base.forEach((p) => {
+        const cod = String(p.codigo_ppg || '').trim();
+        if (!cod || vistos.has(cod)) return;
+        vistos.add(cod);
+        const rot = [p.nome_ppg || cod, cod !== p.nome_ppg ? '(' + cod + ')' : '', p.ies, p.nota ? 'Nota ' + p.nota : ''].filter(Boolean).join(' · ');
+        ops.push('<option value="' + esc(cod) + '">' + esc(rot) + '</option>');
+      });
+      const atual = selPpg.value;
+      selPpg.innerHTML = '<option value="">Selecione o PPG…</option>' + ops.join('');
+      if (atual && vistos.has(atual)) selPpg.value = atual;
+    }
+
+    function atualizarPorFluxo() {
+      const fluxo = selFluxo ? selFluxo.value : 'OUT';
+      const listaMod = MODALIDADES[fluxo] || MODALIDADES.OUT;
+      const modAtual = selMod ? selMod.value : '';
+      if (selMod) {
+        selMod.innerHTML = '<option value="">Selecione a modalidade…</option>'
+          + listaMod.map((m) => '<option value="' + esc(m.valor) + '">' + esc(m.label) + '</option>').join('');
+        if (modAtual && listaMod.some((m) => m.valor === modAtual)) selMod.value = modAtual;
+      }
+      if (rotPais) rotPais.textContent = fluxo === 'IN' ? 'País de origem' : 'País de destino';
+      if (docsOut) docsOut.hidden = fluxo === 'IN';
+      if (docsIn) docsIn.hidden = fluxo !== 'IN';
+      atualizarPorModalidade();
+    }
+
+    function atualizarPorModalidade() {
+      const mod = selMod ? selMod.value : '';
+      const cfg = VIGENCIAS_POR_MODALIDADE[mod];
+      if (rotVig) rotVig.textContent = cfg && cfg.unidade === 'dias' ? 'Vigência (dias)' : 'Vigência (meses)';
+      const vigAtual = selVig ? selVig.value : '';
+      if (selVig) {
+        selVig.innerHTML = '<option value="">Selecione…</option>' + opcoesVigenciaHTML(mod);
+        if (vigAtual && (!cfg || cfg.opcoes.includes(vigAtual))) selVig.value = vigAtual;
+      }
+    }
+
+    function atualizarPendencias() {
+      const isoIni = isoDe(inpIni && inpIni.value);
+      const isoFim = isoDe(inpFim && inpFim.value);
+      const datasInv = Boolean(isoIni && isoFim && isoFim < isoIni);
+      const lFim = form.querySelector('[data-campo="data_fim"]');
+      if (lFim) lFim.classList.toggle('a4f-invalido', datasInv);
+      erroDatas.hidden = !datasInv;
+      erroDatas.textContent = datasInv ? 'O término previsto não pode ser anterior ao início.' : '';
+
+      const docRaw = String((inpDoc && inpDoc.value) || '').trim();
+      const digDoc = docRaw.replace(/\D/g, '');
+      const cpfInv = Boolean(docRaw && digDoc && !/[A-Za-z]/.test(docRaw) && !cpfValido(digDoc));
+      const lDoc = form.querySelector('[data-campo="beneficiario_documento"]');
+      if (lDoc) lDoc.classList.toggle('a4f-invalido', cpfInv);
+      erroDoc.hidden = !cpfInv;
+      erroDoc.textContent = cpfInv ? 'CPF inválido — verifique os 11 dígitos ou informe o número do passaporte.' : '';
+
+      const emailTxt = String((inpEmail && inpEmail.value) || '').trim();
+      const emailInv = Boolean(emailTxt && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailTxt));
+
+      const edicaoComBeneficiario = Boolean(ctx.id && ctx.bolsa && ctx.bolsa.beneficiario_id);
+      const faltam = [];
+      if (!selIes || !selIes.value) faltam.push('IES proponente');
+      if (!selTema || !selTema.value) faltam.push('tema estratégico');
+      if (!selJanela || !selJanela.value) faltam.push('janela');
+      if (!selSituacao || !selSituacao.value) faltam.push('situação');
+      if (!selMod || !selMod.value) faltam.push('modalidade');
+      if (!selVig || !selVig.value) faltam.push('vigência');
+      if (!inpPais || !String(inpPais.value || '').trim()) faltam.push('país');
+      if (!inpNome || !String(inpNome.value || '').trim()) faltam.push('nome do bolsista');
+      if (!edicaoComBeneficiario && !docRaw) faltam.push('CPF ou passaporte');
+      else if (cpfInv) faltam.push('CPF válido');
+      if (!edicaoComBeneficiario && !emailTxt) faltam.push('e-mail do bolsista');
+      else if (emailInv) faltam.push('e-mail válido');
+      if (datasInv) faltam.push('datas válidas');
+
+      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
+      return { datasInv, cpfInv, emailInv, faltam };
+    }
+
+    async function enviar(statusAlvo) {
+      const statusTxt = statusAlvo === 'rascunho'
+        ? 'rascunho'
+        : (ctx.id && ctx.bolsa && ctx.bolsa.status && ctx.bolsa.status !== 'rascunho'
+            ? ctx.bolsa.status
+            : 'planejada');
+      statusEl.textContent = '';
+      statusEl.className = 'mb-status';
+
+      const chk = atualizarPendencias();
+      if (statusTxt !== 'rascunho' && chk.faltam.length) {
+        statusEl.textContent = 'Confira: ' + chk.faltam.join(', ') + '.';
+        statusEl.className = 'mb-status mb-erro';
+        return;
+      }
+      if (chk.cpfInv || chk.datasInv || chk.emailInv) {
+        statusEl.textContent = 'Corrija os campos inválidos antes de salvar.';
+        statusEl.className = 'mb-status mb-erro';
+        return;
+      }
+
+      const nomeBolsista = String((inpNome && inpNome.value) || '').trim();
+      if (statusTxt === 'rascunho' && nomeBolsista.length < 2) {
+        statusEl.textContent = 'Informe ao menos o nome do bolsista para salvar o rascunho.';
+        statusEl.className = 'mb-status mb-erro';
+        if (inpNome) inpNome.focus();
+        return;
+      }
+
+      const btnEnv = form.querySelector('#bn-enviar');
+      const btnRas = form.querySelector('#bn-rascunho');
+      if (btnEnv) btnEnv.disabled = true;
+      if (btnRas) btnRas.disabled = true;
+      statusEl.textContent = statusTxt === 'rascunho'
+        ? 'Salvando rascunho…'
+        : (ctx.id ? 'Salvando alterações…' : 'Enviando indicação e e-mail…');
+
+      try {
+        const escopo = window.CGT.escopoDeEscrita('bolsas', sessao);
+        if (!escopo) throw new Error('Seu vínculo não possui permissão para indicar bolsas nesta rede.');
+        if (!rede) throw new Error('Rede não identificada.');
+
+        const anexos = await subirAnexosBolsa(form, ctx, rede);
+        ctx.anexos = anexos;
+
+        const modVal = selMod ? selMod.value : 'DOUTORADO_SANDUICHE_EXTERIOR';
+        const fluxoVal = selFluxo ? selFluxo.value : 'OUT';
+        const vigVal = selVig && selVig.value ? Number(selVig.value) : null;
+        const ehDias = modVal === 'CAPACITACAO_CURTA_DURACAO';
+        const paisVal = String((inpPais && inpPais.value) || '').trim() || null;
+        const refLattes = String((inpLattes && inpLattes.value) || '').trim();
+        const ehOrcid = RE_ORCID.test(refLattes);
+
+        const payload = {
+          instituicao_id: (selIes && selIes.value) || sessao.ies_origem || escopo.ies || 'COMITE_GESTOR',
+          tema_id: (selTema && selTema.value) || escopo.tema || null,
+          projeto_id: (selProjeto && selProjeto.value) || null,
+          ppg_id: (selPpg && selPpg.value) || null,
+          janela: (selJanela && selJanela.value) || null,
+          situacao_selecao: (selSituacao && selSituacao.value) || null,
+          tipo_fluxo: fluxoVal,
+          modalidade: modVal,
+          duracao_meses: !ehDias && vigVal ? vigVal : null,
+          duracao_dias: ehDias && vigVal ? vigVal : null,
+          pais_destino: fluxoVal === 'OUT' ? paisVal : null,
+          pais_origem: fluxoVal === 'IN' ? paisVal : null,
+          ano: selAno && selAno.value ? Number(selAno.value) : null,
+          data_inicio: (inpIni && inpIni.value) || null,
+          data_fim: (inpFim && inpFim.value) || null,
+          beneficiario_nome: nomeBolsista,
+          beneficiario_documento: String((inpDoc && inpDoc.value) || '').trim() || null,
+          beneficiario_email: String((inpEmail && inpEmail.value) || '').trim().toLowerCase() || null,
+          beneficiario_lattes: (!ehOrcid && refLattes) ? refLattes : null,
+          beneficiario_orcid: ehOrcid ? refLattes : null,
+          categoria_beneficiario: (selCat && selCat.value) || null,
+          justificativa_indicacao: String((txtJust && txtJust.value) || '').trim() || null,
+          status: statusTxt,
+          origem_registro: 'MANUAL_EXTERNO',
+          anexos: anexos.map((a) => ({ arquivo_id: a.arquivo_id || a.id, tipo_documento: a.tipo_documento })),
+        };
+
+        const url = ctx.id
+          ? '/api/mobilidade/' + encodeURIComponent(rede) + '/bolsas/' + encodeURIComponent(ctx.id)
+          : '/api/mobilidade/' + encodeURIComponent(rede) + '/bolsas';
+        const res = await fetch(url, {
+          method: ctx.id ? 'PUT' : 'POST',
+          headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders),
+          credentials: 'same-origin',
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => ({}));
+          throw new Error(formatarErroApi(errJson, res.status));
+        }
+
+        const criada = await res.json();
+        ctx.id = criada && criada.id ? criada.id : ctx.id;
+        statusEl.textContent = statusTxt === 'rascunho'
+          ? 'Rascunho salvo com sucesso.'
+          : (o.bolsa ? 'Alterações salvas com sucesso!' : 'Indicação registrada e convite encaminhado ao bolsista!');
+        statusEl.className = 'mb-status mb-ok';
+
+        if (statusTxt !== 'rascunho') {
+          setTimeout(() => {
+            if (!host) {
+              document.getElementById('bn-overlay')?.remove();
+              document.getElementById('bn-modal')?.remove();
+              document.body.style.overflow = '';
+            }
+            if (typeof ctx.aoSalvar === 'function') {
+              ctx.aoSalvar(criada);
+            } else {
+              window.location.href = '/' + encodeURIComponent(rede) + '/orcamento';
+            }
+          }, 900);
+        } else {
+          if (btnEnv) btnEnv.disabled = false;
+          if (btnRas) btnRas.disabled = false;
+        }
+      } catch (err) {
+        statusEl.textContent = err && err.message ? err.message : 'Erro ao salvar indicação.';
+        statusEl.className = 'mb-status mb-erro';
+        if (btnEnv) btnEnv.disabled = false;
+        if (btnRas) btnRas.disabled = false;
+      }
+    }
+
+    if (selTema) selTema.addEventListener('change', () => { popularProjetos(); atualizarPendencias(); });
+    if (selIes) selIes.addEventListener('change', () => { popularPpgs(); atualizarPendencias(); });
+    if (selFluxo) selFluxo.addEventListener('change', () => { atualizarPorFluxo(); atualizarPendencias(); });
+    if (selMod) selMod.addEventListener('change', () => { atualizarPorModalidade(); atualizarPendencias(); });
+    form.addEventListener('click', (ev) => {
+      const btnLimpar = ev.target.closest('.fc-arquivo-limpar');
+      if (!btnLimpar) return;
+      ev.stopPropagation();
+      const wrap = btnLimpar.closest('.fc-arquivo-wrap');
+      const inp = wrap && wrap.querySelector('input[type="file"]');
+      const nomeEl = wrap && wrap.querySelector('.fc-arquivo-nome');
+      const box = wrap && wrap.querySelector('.fc-arquivo-box');
+      if (inp) inp.value = '';
+      if (nomeEl) nomeEl.textContent = 'Nenhum arquivo selecionado';
+      if (box) box.classList.remove('tem-arquivo');
+      btnLimpar.style.display = 'none';
+    });
+    form.addEventListener('input', atualizarPendencias);
+    form.addEventListener('change', (ev) => {
+      const inp = ev.target && ev.target.matches('input[type="file"].fc-arquivo-nativo') ? ev.target : null;
+      if (inp) {
+        const wrap = inp.closest('.fc-arquivo-wrap');
+        const nomeEl = wrap && wrap.querySelector('.fc-arquivo-nome');
+        const box = wrap && wrap.querySelector('.fc-arquivo-box');
+        const limpar = wrap && wrap.querySelector('.fc-arquivo-limpar');
+        const f = inp.files && inp.files[0];
+        if (nomeEl) nomeEl.textContent = f ? f.name : 'Nenhum arquivo selecionado';
+        if (box) box.classList.toggle('tem-arquivo', !!f);
+        if (limpar) limpar.style.display = f ? '' : 'none';
+      }
+      atualizarPendencias();
     });
 
-    (function () {
-      const selTema  = modal.querySelector('#bn-tema');
-      const selPlano = modal.querySelector('#bn-plano_acao');
-      if (!selTema || !selPlano) return;
-      const todosPlanos = ctx.planos;
-
-      function popularPlanos(temaNome) {
-        const filtrados = temaNome
-          ? todosPlanos.filter(p => p.tema === temaNome)
-          : [];
-        selPlano.innerHTML = filtrados.length
-          ? '<option value="">Selecione o plano…</option>'
-            + filtrados.map(p => '<option value="' + esc(p.id || p.nome || '') + '">'
-                + esc(p.titulo || p.nome || p.id || '') + '</option>').join('')
-          : '<option value="">Selecione primeiro o tema…</option>';
+    form.querySelector('#bn-enviar')?.addEventListener('click', () => enviar('enviado'));
+    form.querySelector('#bn-rascunho')?.addEventListener('click', () => enviar('rascunho'));
+    form.querySelector('#bn-cancelar')?.addEventListener('click', () => {
+      if (!host) {
+        document.getElementById('bn-overlay')?.remove();
+        document.getElementById('bn-modal')?.remove();
+        document.body.style.overflow = '';
       }
-
-      selTema.addEventListener('change', () => { popularPlanos(selTema.value); selPlano.value = ''; });
-      if (selTema.value) popularPlanos(selTema.value);
-    })();
-
-    (function () {
-      const selLoc  = modal.querySelector('#bn-localidade');
-      const modGrupo = modal.querySelector('#bn-modalidade-grupo');
-      const selMod  = modal.querySelector('#bn-modalidade');
-      const dExt    = modal.querySelector('#bn-docs-exterior');
-      const dBr     = modal.querySelector('#bn-docs-brasil');
-      const dAviso  = modal.querySelector('#bn-docs-aviso');
-      if (!selLoc) return;
-
-      const selVig = modal.querySelector('#bn-vigencia');
-      const lblVig = modal.querySelector('#bn-vigencia-label');
-
-      function atualizarVigenciaPorModalidade(modVal) {
-        if (!selVig) return;
-        const atual = selVig.value;
-        const cfg = VIGENCIAS_POR_MODALIDADE[modVal];
-        if (lblVig) {
-          lblVig.innerHTML = (cfg && cfg.unidade === 'dias' ? 'Vigência (Dias)' : 'Vigência (Meses)')
-            + ' <span class="pdc-req">*</span>';
-        }
-        selVig.innerHTML = '<option value="">Selecione…</option>' + opcoesVigenciaHTML(modVal);
-        if (atual && (!cfg || cfg.opcoes.includes(atual))) selVig.value = atual;
-      }
-
-      if (selMod) {
-        selMod.addEventListener('change', () => atualizarVigenciaPorModalidade(selMod.value));
-      }
-
-      function atualizar(val) {
-        const eExt = val === 'exterior';
-        const eBr  = val === 'brasil';
-
-        if (modGrupo) modGrupo.hidden = !val;
-        if (selMod && val) {
-          const opts = (MODALIDADES[val] || []);
-          selMod.innerHTML = '<option value="">Selecione a modalidade…</option>'
-            + opts.map(o => '<option value="' + esc(o.valor) + '">' + esc(o.label) + '</option>').join('');
-          atualizarVigenciaPorModalidade(selMod.value);
-        }
-
-        if (dExt)   dExt.hidden   = !eExt;
-        if (dBr)    dBr.hidden    = !eBr;
-        if (dAviso) dAviso.hidden = !!(eExt || eBr);
-      }
-
-      modal.querySelectorAll('.bn-loc-radio').forEach(r => {
-        r.addEventListener('change', () => {
-          selLoc.value = r.value;
-          atualizar(r.value);
-        });
+      if (typeof ctx.aoCancelar === 'function') ctx.aoCancelar();
+    });
+    if (overlay) {
+      overlay.addEventListener('click', () => {
+        document.getElementById('bn-overlay')?.remove();
+        document.getElementById('bn-modal')?.remove();
+        document.body.style.overflow = '';
+        if (typeof ctx.aoCancelar === 'function') ctx.aoCancelar();
       });
-      selLoc.addEventListener('change', () => {
-        modal.querySelectorAll('.bn-loc-radio').forEach(r => { r.checked = (r.value === selLoc.value); });
-        atualizar(selLoc.value);
-      });
-
-      if (selLoc.value) atualizar(selLoc.value);
-    })();
-
-    if (rascunho) {
-      const puts = {
-        'bn-tema': rascunho.tema, 'bn-plano_acao': rascunho.plano_acao,
-        'bn-localidade': rascunho.localidade, 'bn-modalidade': rascunho.modalidade,
-        'bn-vigencia': rascunho.vigencia,
-        'bn-bolsista_nome': rascunho.bolsista_nome, 'bn-bolsista_doc': rascunho.bolsista_doc,
-        'bn-bolsista_email': rascunho.bolsista_email, 'bn-bolsista_lattes': rascunho.bolsista_lattes,
-        'bn-justificativa': rascunho.justificativa,
-      };
-      Object.entries(puts).forEach(([id, val]) => {
-        const el = modal.querySelector('#' + id);
-        if (el && val) el.value = val;
-      });
-
-      ['#bn-tema', '#bn-localidade'].forEach(sel => {
-        const el = modal.querySelector(sel);
-        if (el && el.value) el.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      if (rascunho.plano_acao) {
-        const pa = modal.querySelector('#bn-plano_acao');
-        if (pa) pa.value = rascunho.plano_acao;
-      }
-      if (rascunho.modalidade) {
-        const mod = modal.querySelector('#bn-modalidade');
-        if (mod) {
-          mod.value = rascunho.modalidade;
-          mod.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-      }
-      if (rascunho.vigencia) {
-        const vig = modal.querySelector('#bn-vigencia');
-        if (vig) vig.value = String(rascunho.vigencia);
-      }
     }
 
-    modal.querySelector('#bn-tema')?.focus();
+    popularProjetos();
+    popularPpgs();
+    atualizarPorFluxo();
+
+    if (rascunho) {
+      const poe = (el, val) => {
+        if (!el || val === undefined || val === null || val === '') return;
+        const s = String(val);
+        if (el.tagName === 'SELECT' && !Array.from(el.options).some((op) => op.value === s)) {
+          el.add(new Option(s, s));
+        }
+        el.value = s;
+      };
+      poe(selIes, rascunho.instituicao_id);
+      popularPpgs();
+      poe(selTema, rascunho.tema_id);
+      popularProjetos();
+      poe(selProjeto, rascunho.projeto_id);
+      poe(selPpg, rascunho.ppg_id);
+      if (rascunho.janela && selJanela) {
+        selJanela.value = rascunho.janela;
+        selJanela.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (rascunho.situacao_selecao && selSituacao) {
+        selSituacao.value = rascunho.situacao_selecao;
+        selSituacao.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (rascunho.tipo_fluxo && selFluxo) {
+        selFluxo.value = rascunho.tipo_fluxo;
+        selFluxo.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      poe(selMod, rascunho.modalidade);
+      atualizarPorModalidade();
+      const vigSaved = rascunho.duracao_dias != null ? rascunho.duracao_dias : rascunho.duracao_meses;
+      if (vigSaved != null) {
+        const vNorm = String(vigSaved).replace(/\.0+$/, '');
+        poe(selVig, vNorm);
+      }
+      if (inpPais) inpPais.value = (rascunho.tipo_fluxo === 'IN' ? rascunho.pais_origem : rascunho.pais_destino) || '';
+      if (rascunho.ano != null) poe(selAno, rascunho.ano);
+      if (inpIni && rascunho.data_inicio) inpIni.value = String(rascunho.data_inicio).slice(0, 10);
+      if (inpFim && rascunho.data_fim) inpFim.value = String(rascunho.data_fim).slice(0, 10);
+      if (inpNome && rascunho.beneficiario_nome) inpNome.value = rascunho.beneficiario_nome;
+      if (rascunho.categoria_beneficiario) poe(selCat, rascunho.categoria_beneficiario);
+    }
+
+    atualizarPendencias();
   }
 
   window.CGT_BOLSA = { abrir };
-
 })();

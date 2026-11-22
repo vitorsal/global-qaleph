@@ -6,16 +6,20 @@ e regras estritas de missões de trabalho internacionais (7 a 20 dias e nível d
 """
 
 import unittest
+from datetime import date
 
 from pydantic import ValidationError
 
 from app.core.database import SessionLocal
-from app.models import BolsaMobilidade, DiagnosticoMobilidade, MissaoTrabalho
+from app.models import BolsaMobilidade, DiagnosticoMobilidade, EditalInterno, MissaoTrabalho
 from app.models.acesso import Pedido  # noqa: E402
 from app.routers.colecoes_relacionais import _aplicar_payload, _parse_uuid  # noqa: E402
 from app.schemas.mobilidade import (
     BolsaMobilidadeCreate,
+    BolsaMobilidadeUpdate,
     DiagnosticoMobilidadeCreate,
+    EditalInternoCreate,
+    EditalInternoUpdate,
     MissaoTrabalhoCreate,
 )
 from app.schemas.pedidos import (
@@ -45,6 +49,7 @@ class TestMobilidadeInOut(unittest.TestCase):
             DiagnosticoMobilidade.rede_id == self.rede_id
         ).delete()
         self.db.query(BolsaMobilidade).filter(BolsaMobilidade.rede_id == self.rede_id).delete()
+        self.db.query(EditalInterno).filter(EditalInterno.rede_id == self.rede_id).delete()
         self.db.query(MissaoTrabalho).filter(MissaoTrabalho.rede_id == self.rede_id).delete()
         self.db.query(Pedido).filter(
             Pedido.rede_id == self.rede_id,
@@ -67,7 +72,18 @@ class TestMobilidadeInOut(unittest.TestCase):
             ),
             {"r": self.rede_id},
         )
+        self.db.execute(
+            sql_text(
+                "INSERT INTO ppg_rede (rede_id, codigo_ppg, ies, nome_ppg) "
+                "VALUES (:r, 'PPG-TESTE-01', 'UFG', 'Programa Teste') "
+                "ON CONFLICT DO NOTHING"
+            ),
+            {"r": self.rede_id},
+        )
         self.db.commit()
+
+    def tearDown(self):
+        self.db.rollback()
 
     # ── 1. Diagnóstico de Mobilidade Agregado ──────────────────────────────────
 
@@ -674,6 +690,283 @@ class TestMobilidadeInOut(unittest.TestCase):
         self.assertEqual(bolsa.continente, "EUROPA")
         self.assertEqual(bolsa.categoria_beneficiario, "docente")
         self.assertTrue(bolsa.com_acordo)
+
+    def test_editais_internos_edital_13_2025(self):
+        """Valida criação/edição completa de edital interno com limpeza, derivação de ano e datas."""
+        ed = mobilidade_service.criar_edital_interno(
+            self.db,
+            self.rede_id,
+            EditalInternoCreate(
+                numero="Edital 01/2026-GAIA/UFG",
+                titulo="Chamada Interna Doutorado Sanduíche",
+                ies_emissora="UFG",
+                tipo_fluxo="out",
+                publico_alvo=["Doutorado Sanduíche", "Professor Visitante Júnior"],
+                vagas=4,
+                data_publicacao=date(2026, 3, 1),
+                data_resultado=date(2026, 4, 15),
+                criterios_merito="Qualidade do projeto e aderência aos temas",
+                criterios_inelegibilidade="Pendências em prestações de contas",
+                prazo_recurso_dias=5,
+                data_limite_recurso=date(2026, 4, 20),
+                meios_divulgacao="Portal da IES, Redes sociais",
+                declaracao_lei_15124=True,
+                tema_id="",
+            ),
+        )
+        self.assertEqual(ed.tipo_fluxo, "OUT")
+        self.assertEqual(ed.publico_alvo, "Doutorado Sanduíche, Professor Visitante Júnior")
+        self.assertEqual(ed.ano, 2026)
+        self.assertIsNone(ed.tema_id)
+        self.assertEqual(ed.meios_divulgacao, ["Portal da IES", "Redes sociais"])
+        self.assertTrue(ed.declaracao_lei_15124)
+
+        # Sem declaracao_lei_15124 no payload não deve falhar NOT NULL no banco
+        ed_min = mobilidade_service.criar_edital_interno(
+            self.db,
+            self.rede_id,
+            EditalInternoCreate(titulo="Chamada mínima", declaracao_lei_15124=None),
+        )
+        self.assertFalse(ed_min.declaracao_lei_15124)
+
+        # Atualização recalcula ano ao mudar data_publicacao
+        ed_upd = mobilidade_service.atualizar_edital_interno(
+            self.db,
+            self.rede_id,
+            ed.id,
+            EditalInternoUpdate(
+                data_publicacao=date(2027, 2, 10),
+                data_resultado=date(2027, 3, 15),
+                data_limite_recurso=date(2027, 3, 20),
+            ),
+        )
+        self.assertEqual(ed_upd.ano, 2027)
+
+        # Resultado anterior à publicação deve falhar
+        with self.assertRaises(ValidationError):
+            EditalInternoCreate(
+                titulo="Edital inválido",
+                data_publicacao=date(2026, 5, 10),
+                data_resultado=date(2026, 5, 1),
+                declaracao_lei_15124=True,
+            )
+
+    def test_afastamentos_bolsas_modalidades_oficiais_e_validacoes(self):
+        """Valida modalidades oficiais IN/OUT, ppg_id/fonte_recurso/status/formato, datas e update parcial."""
+        # 1. Modalidade oficial OUT com ppg_id, fonte_recurso, status, formato e derivação de ano
+        b_out = mobilidade_service.criar_bolsa(
+            self.db,
+            self.rede_id,
+            BolsaMobilidadeCreate(
+                instituicao_id="UFG",
+                beneficiario_nome="Lucas Martins",
+                categoria_beneficiario="pos_graduando",
+                ppg_id="PPG-TESTE-01",
+                tipo_fluxo="OUT",
+                formato="Híbrido",
+                modalidade="DOUTORADO_SANDUICHE_EXTERIOR",
+                pais_destino="Portugal",
+                com_acordo=True,
+                duracao_meses=6.0,
+                data_inicio=date(2026, 8, 1),
+                data_fim=date(2027, 1, 31),
+                status="concedida",
+                fonte_recurso="fap",
+                tema_id="",
+                arquivo_id="",
+            ),
+        )
+        self.assertEqual(b_out.modalidade, "DOUTORADO_SANDUICHE_EXTERIOR")
+        self.assertEqual(b_out.formato, "hibrido")
+        self.assertEqual(b_out.ppg_id, "PPG-TESTE-01")
+        self.assertEqual(b_out.fonte_recurso, "fap")
+        self.assertEqual(b_out.status, "concedida")
+        self.assertEqual(b_out.continente, "EUROPA")
+        self.assertEqual(b_out.ano, 2026)
+        self.assertIsNone(b_out.tema_id)
+        self.assertIsNone(b_out.arquivo_id)
+
+        # 2. Modalidade IN "Doutorado Sanduíche no Brasil" deve mapear para DOUTORADO_SANDUICHE_BRASIL (IN)
+        b_in = mobilidade_service.criar_bolsa(
+            self.db,
+            self.rede_id,
+            BolsaMobilidadeCreate(
+                instituicao_id="UFG",
+                beneficiario_nome="Dra. Mei Lin",
+                categoria_beneficiario="pos_graduando",
+                tipo_fluxo="IN",
+                formato="presencial",
+                modalidade="Doutorado Sanduíche no Brasil",
+                pais_origem="China",
+                duracao_meses=8.0,
+                data_inicio=date(2027, 3, 1),
+                status="planejada",
+                fonte_recurso="capes",
+            ),
+        )
+        self.assertEqual(b_in.modalidade, "DOUTORADO_SANDUICHE_BRASIL")
+        self.assertEqual(b_in.continente, "ASIA")
+        self.assertTrue(b_in.is_brics)
+        self.assertEqual(b_in.ano, 2027)
+
+        # 3. Atualização parcial não deve sobrescrever tipo_fluxo ou instituicao_id omitidos
+        b_upd = mobilidade_service.atualizar_bolsa(
+            self.db,
+            self.rede_id,
+            b_in.id,
+            BolsaMobilidadeUpdate(duracao_meses=9.0, status="finalizada"),
+        )
+        self.assertEqual(b_upd.instituicao_id, "UFG")
+        self.assertEqual(b_upd.tipo_fluxo, "IN")
+        self.assertEqual(float(b_upd.duracao_meses), 9.0)
+        self.assertEqual(b_upd.status, "finalizada")
+
+        # 4. Data fim anterior à data de início deve falhar
+        with self.assertRaises(ValidationError):
+            BolsaMobilidadeCreate(
+                instituicao_id="UFG",
+                beneficiario_nome="Carlos Silva",
+                modalidade="CAPACITACAO_CURTA_DURACAO",
+                duracao_dias=30,
+                tipo_fluxo="OUT",
+                data_inicio=date(2026, 6, 10),
+                data_fim=date(2026, 6, 1),
+            )
+
+        # 5. Duração fora da faixa para modalidade oficial deve falhar
+        with self.assertRaises(ValidationError):
+            BolsaMobilidadeCreate(
+                instituicao_id="UFG",
+                beneficiario_nome="Carlos Silva",
+                modalidade="DOUTORADO_SANDUICHE_BRASIL",
+                duracao_meses=4.0,
+                tipo_fluxo="IN",
+            )
+
+    def test_indicacao_bolsa_cria_beneficiario_envia_email_e_completa_meus_dados(self):
+        """Indicação mínima vincula beneficiário, dá acesso como 'beneficiario', envia link e permite completar em Meus dados."""
+        import uuid
+        from unittest.mock import patch
+
+        from fastapi.testclient import TestClient
+        from sqlalchemy import text as sql_text
+
+        from app.core.security import criar_jwt
+        from app.main import app
+        from app.models.onda0_entidades import BeneficiarioRede
+
+        email_bolsista = f"bolsista.{uuid.uuid4().hex[:8]}@ufg.br"
+        client = TestClient(app)
+
+        try:
+            with patch("app.services.email_service.send_email", return_value=True) as mock_email:
+                bolsa = mobilidade_service.criar_bolsa(
+                    self.db,
+                    self.rede_id,
+                    BolsaMobilidadeCreate(
+                        instituicao_id="UFG",
+                        beneficiario_nome="Maria Bolsista Teste",
+                        beneficiario_documento="52998224725",
+                        beneficiario_email=email_bolsista,
+                        categoria_beneficiario="pos_graduando",
+                        tipo_fluxo="OUT",
+                        modalidade="DOUTORADO_SANDUICHE_EXTERIOR",
+                        pais_destino="Alemanha",
+                        duracao_meses=6.0,
+                        status="planejada",
+                        janela="1_janela",
+                        situacao_selecao="aprovado",
+                    ),
+                )
+            self.assertIsNotNone(bolsa.beneficiario_id)
+            self.assertEqual(bolsa.janela, "1_janela")
+            self.assertEqual(bolsa.situacao_selecao, "aprovado")
+            mock_email.assert_called_once()
+            destino, assunto, html = mock_email.call_args[0]
+            self.assertEqual(destino, email_bolsista)
+            self.assertIn("bolsa", assunto.lower())
+            self.assertIn(f"/{self.rede_id}/meus-dados", html)
+
+            ben = (
+                self.db.query(BeneficiarioRede)
+                .filter(BeneficiarioRede.id == bolsa.beneficiario_id)
+                .first()
+            )
+            self.assertIsNotNone(ben)
+            self.assertEqual(ben.email, email_bolsista)
+            self.assertIsNotNone(ben.cpf_hash)
+            self.assertFalse(ben.cadastro_completo)
+
+            # Bolsista entra com Google usando o mesmo e-mail e acessa /meus-dados
+            token_ben = criar_jwt(
+                {
+                    "sub": email_bolsista,
+                    "email": email_bolsista,
+                    "nome": "Maria Bolsista Teste",
+                    "plataforma": False,
+                }
+            )
+            headers_ben = {"Authorization": f"Bearer {token_ben}"}
+            r_get = client.get(f"/api/membros/{self.rede_id}/meus-dados", headers=headers_ben)
+            self.assertEqual(r_get.status_code, 200, r_get.text)
+            body_get = r_get.json()
+            self.assertTrue(body_get["eh_beneficiario"])
+            self.assertEqual(body_get["papel"], "beneficiario")
+            self.assertEqual(len(body_get["bolsas"]), 1)
+            self.assertTrue(body_get["beneficiario"]["cpf_registrado"])
+            self.assertFalse(body_get["perfil_completo"])
+
+            r_put = client.put(
+                f"/api/membros/{self.rede_id}/meus-dados",
+                headers=headers_ben,
+                json={
+                    "nome": "Maria Bolsista Completa",
+                    "cargo": "Doutoranda",
+                    "orcid": "0000-0002-1825-0097",
+                    "lattes": "https://lattes.cnpq.br/1234567890123456",
+                    "data_nascimento": "1995-07-12",
+                    "telefone": "+55 62 99999-0000",
+                    "nacionalidade": "Brasileira",
+                    "pais_residencia": "Brasil",
+                    "endereco_brasil": "Rua Teste, 100 - Goiânia/GO",
+                    "banco": "Banco do Brasil",
+                    "agencia": "1234-5",
+                    "conta": "98765-0",
+                    "beneficiario_acoes_afirmativas": True,
+                },
+            )
+            self.assertEqual(r_put.status_code, 200, r_put.text)
+            self.assertTrue(r_put.json()["dados"]["perfil_completo"])
+
+            self.db.expire_all()
+            ben_apos = (
+                self.db.query(BeneficiarioRede)
+                .filter(BeneficiarioRede.id == bolsa.beneficiario_id)
+                .first()
+            )
+            self.assertTrue(ben_apos.cadastro_completo)
+            self.assertEqual(ben_apos.telefone, "+55 62 99999-0000")
+            self.assertEqual(ben_apos.banco, "Banco do Brasil")
+            self.assertEqual(ben_apos.agencia, "1234-5")
+            self.assertEqual(ben_apos.conta, "98765-0")
+            self.assertTrue(ben_apos.beneficiario_acoes_afirmativas)
+            self.assertFalse(ben_apos.has_pendencia_orcid)
+            self.assertFalse(ben_apos.has_pendencia_lattes)
+        finally:
+            self.db.query(BolsaMobilidade).filter(BolsaMobilidade.rede_id == self.rede_id).delete()
+            self.db.execute(
+                sql_text("DELETE FROM beneficiarios WHERE rede_id = :r AND LOWER(email) = :e"),
+                {"r": self.rede_id, "e": email_bolsista},
+            )
+            self.db.execute(
+                sql_text("DELETE FROM membros_rede WHERE rede_id = :r AND LOWER(email) = :e"),
+                {"r": self.rede_id, "e": email_bolsista},
+            )
+            self.db.execute(
+                sql_text("DELETE FROM usuarios WHERE LOWER(email) = :e"),
+                {"e": email_bolsista},
+            )
+            self.db.commit()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,152 @@
+# -*- coding: utf-8 -*-
+"""Testes do fluxo de pedidos financeiros (PedidoPayload e endpoints /api/{rede}/pedidos)."""
+
+import uuid
+from datetime import date
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
+from app.core.database import SessionLocal
+from app.core.security import criar_jwt
+from app.main import app
+from app.models.acesso import MembroRede, Pedido
+from app.models.usuario import Usuario
+from app.schemas.colecoes_onda0 import PedidoPayload
+
+
+client = TestClient(app)
+
+
+def _headers(email: str, nome: str = "Pesquisador Teste") -> dict[str, str]:
+    token = criar_jwt({"sub": email, "email": email, "nome": nome, "plataforma": False})
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_pedido_payload_normaliza_campos_e_sincroniza_tema_id():
+    payload = PedidoPayload.model_validate(
+        {
+            "tema": "Transição Energética",
+            "rubrica": "missoes_trabalho",
+            "ano": "",
+            "valor": "1500.50",
+            "meses": "",
+            "data_ida": "10/07/2026",
+            "data_volta": "2026-07-20",
+            "beneficiario_email": "  Viajante@UFG.BR ",
+            "beneficiario_vinculo": "",
+        }
+    )
+    assert payload.tema == "Transição Energética"
+    assert payload.tema_id == "Transição Energética"
+    assert payload.ano is None
+    assert payload.meses is None
+    assert payload.valor == 1500.50
+    assert payload.data_ida == date(2026, 7, 10)
+    assert payload.data_volta == date(2026, 7, 20)
+    assert payload.beneficiario_email == "viajante@ufg.br"
+    assert payload.beneficiario_vinculo is None
+
+
+def test_pedido_payload_rejeita_valor_negativo_e_data_invertida():
+    with pytest.raises(ValidationError):
+        PedidoPayload.model_validate({"valor": -1})
+
+    with pytest.raises(ValidationError):
+        PedidoPayload.model_validate({"data_ida": "2026-08-15", "data_volta": "2026-08-10"})
+
+
+def test_pedido_payload_valida_bolsas_apenas_quando_rubrica_bolsas():
+    with pytest.raises(ValidationError):
+        PedidoPayload.model_validate(
+            {
+                "rubrica": "bolsas",
+                "item": "Doutorado Sanduíche",
+                "status": "enviado",
+                "meses": 2,
+            }
+        )
+
+
+def test_post_pedido_missao_persiste_em_pedidos_e_preenche_solicitante():
+    db = SessionLocal()
+    rede_id = "demo"
+    email = f"coord_{uuid.uuid4().hex[:8]}@ufg.br"
+    uid = uuid.uuid4()
+    membro_id = uuid.uuid4()
+    pedido_id = None
+    try:
+        db.add(
+            Usuario(
+                id=uid,
+                email=email,
+                nome="Profa. Maria Coord",
+                plataforma=False,
+            )
+        )
+        db.add(
+            MembroRede(
+                id=membro_id,
+                email=email,
+                nome="Profa. Maria Coord",
+                rede_id=rede_id,
+                papel="representante_programa",
+                ies_origem="UFG",
+                ativo=True,
+            )
+        )
+        db.commit()
+
+        resp = client.post(
+            f"/api/{rede_id}/pedidos",
+            headers=_headers(email, nome="Profa. Maria Coord"),
+            json={
+                "status": "enviado",
+                "rubrica": "missoes_trabalho",
+                "tema": "Biodiversidade",
+                "plano_acao": "PA-01",
+                "ano": 2026,
+                "valor": 8450.75,
+                "descricao": "Missão de trabalho em Lisboa",
+                "nome_viajante": "Dr. João Silva",
+                "pais_destino": "Portugal",
+                "destino_pais": "Portugal",
+                "cidade_destino": "Lisboa",
+                "data_ida": "2026-09-01",
+                "data_volta": "2026-09-12",
+                "beneficiario": "Dr. João Silva",
+                "beneficiario_email": "JOAO.SILVA@UFG.BR",
+                "beneficiario_vinculo": "docente",
+            },
+        )
+        assert resp.status_code == 201, resp.text
+        body = resp.json()
+        pedido_id = body["id"]
+        assert body["rubrica"] == "missoes_trabalho"
+        assert body["status"] == "enviado"
+        assert body["tema_id"] == "Biodiversidade"
+        assert body["solicitante_email"] == email
+        assert body["solicitante_nome"] == "Profa. Maria Coord"
+        assert body["solicitante_uid"] in (str(uid), email)
+        assert body["beneficiario_email"] == "joao.silva@ufg.br"
+        assert float(body["valor"]) == pytest.approx(8450.75)
+
+        resp_bad = client.post(
+            f"/api/{rede_id}/pedidos",
+            headers=_headers(email, nome="Profa. Maria Coord"),
+            json={
+                "rubrica": "missoes_trabalho",
+                "data_ida": "2026-09-20",
+                "data_volta": "2026-09-10",
+                "valor": 1000,
+            },
+        )
+        assert resp_bad.status_code == 422
+    finally:
+        if pedido_id:
+            db.query(Pedido).filter(Pedido.id == uuid.UUID(pedido_id)).delete()
+        db.query(MembroRede).filter(MembroRede.id == membro_id).delete()
+        db.query(Usuario).filter(Usuario.id == uid).delete()
+        db.commit()
+        db.close()

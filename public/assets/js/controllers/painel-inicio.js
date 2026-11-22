@@ -120,7 +120,7 @@
             ['Convênios internacionais ativos', s => temAlgum(s.convenios, c => semAcento(c.status) === 'ativo')],
             ['Mobilidade de entrada e saída registrada', s => s.mobilidade.length > 0],
             ['Disciplinas em língua estrangeira', s => temAlgum(s.curriculo, c => c.registro === 'disciplina')],
-            ['Capacitação linguística', s => temAlgum(s.curriculo, c => c.registro === 'curso' && c.tipo === 'capacitacao_linguistica') || temAlgum(s.govIES, g => g.temCentro)],
+            ['Capacitação linguística', s => temAlgum(s.curriculo, c => c.registro === 'curso' && ['LINGUA_ESTRANGEIRA', 'PLE_PLA_ESTRANGEIROS', 'INTERCULTURALIDADE', 'GESTAO_RI', 'CAPACITACAO_LINGUISTICA'].includes(String(c.tipo || '').toUpperCase())) || temAlgum(s.govIES, g => g.temCentro)],
             ['Produção científica validada', s => num(s.prod.validadas) > 0],
             ['Coautoria internacional', s => num(s.prod.coautoria_intl) > 0],
             ['Publicações citam a CAPES', s => num(s.prod.validadas) > 0 && num(s.prod.citam_capes) >= num(s.prod.validadas)],

@@ -9,10 +9,20 @@ import unittest
 from datetime import date
 
 from app.core.database import SessionLocal
-from app.models import EventoIaH, PresencaEstrangeiro, ProjetoCooperacaoAcademica
+from app.models import (
+    AcolhimentoIah,
+    EventoIaH,
+    PresencaEstrangeiro,
+    ProjetoCooperacaoAcademica,
+)
 from app.schemas.casa import (
+    EIXOS_ACOLHIMENTO_VALIDOS,
+    AcolhimentoIahCreate,
+    AcolhimentoIahUpdate,
     EventoIaHCreate,
+    EventoIaHUpdate,
     PresencaEstrangeiroCreate,
+    PresencaEstrangeiroUpdate,
     ProjetoCooperacaoAcademicaCreate,
 )
 from app.schemas.diagnostico import DiagnosticoIesUpdate
@@ -31,6 +41,7 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
 
     def setUp(self):
         # Limpa registros das tabelas de teste
+        self.db.query(AcolhimentoIah).filter(AcolhimentoIah.rede_id == self.rede_id).delete()
         self.db.query(EventoIaH).filter(EventoIaH.rede_id == self.rede_id).delete()
         self.db.query(PresencaEstrangeiro).filter(
             PresencaEstrangeiro.rede_id == self.rede_id
@@ -114,17 +125,40 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
         self.assertEqual(est.total_publico, 750)
         self.assertEqual(est.total_publico_internacional, 155)
 
+        # Atualização recalcula ano ao alterar data_realizacao e limpa tema_id vazio
+        ev2_upd = casa_service.atualizar_evento(
+            self.db,
+            self.rede_id,
+            ev2.id,
+            EventoIaHUpdate(data_realizacao=date(2027, 4, 10), tema_id=""),
+        )
+        self.assertEqual(ev2_upd.ano, 2027)
+        self.assertIsNone(ev2_upd.tema_id)
+
+        # Validação de público internacional maior que total estimado
+        with self.assertRaises(ValueError):
+            EventoIaHCreate(
+                instituicao_id="UFG",
+                titulo="Evento inconsistente",
+                tipo_evento="coloquio",
+                data_realizacao=date(2026, 8, 1),
+                descricao="Descrição válida com mais de cinco caracteres",
+                publico_estimado=20,
+                publico_internacional=25,
+            )
+
     def test_presenca_estrangeiros_exclusao_mobilidade_formal(self):
         """
         Garante que a contabilização de estrangeiros da IaH EXCLUA rigorosamente mobilidade formal
         e quantifique pessoas distintas e cortes temporais.
         """
-        # Estrangeiro 1: Professor visitante (IaH válida - histórico)
-        casa_service.criar_presenca(
+        # Estrangeiro 1: Professor visitante (IaH válida - histórico, com ppg_id)
+        p1 = casa_service.criar_presenca(
             self.db,
             self.rede_id,
             PresencaEstrangeiroCreate(
                 instituicao_id="UFG",
+                ppg_id="PPG-QUI-01",
                 identificador="PASS-US-001",
                 nome="Dr. John Smith",
                 categoria="docente",
@@ -134,6 +168,30 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
                 data_inicio=date(2023, 3, 1),
             ),
         )
+        self.assertEqual(p1.ppg_id, "PPG-QUI-01")
+
+        # Edição recalcula ano ao alterar data_inicio e limpa ppg_id/tema_id vazios
+        p1_upd = casa_service.atualizar_presenca(
+            self.db,
+            self.rede_id,
+            p1.id,
+            PresencaEstrangeiroUpdate(data_inicio=date(2024, 2, 1), ppg_id="", tema_id=""),
+        )
+        self.assertEqual(p1_upd.ano, 2024)
+        self.assertIsNone(p1_upd.ppg_id)
+        self.assertIsNone(p1_upd.tema_id)
+
+        # Data de término anterior à data de início deve falhar
+        with self.assertRaises(ValueError):
+            PresencaEstrangeiroCreate(
+                instituicao_id="UFG",
+                nome="Data Inválida",
+                categoria="docente",
+                pais_origem="Portugal",
+                tipo_vinculo="visitante_convidado",
+                data_inicio=date(2026, 5, 10),
+                data_fim=date(2026, 5, 1),
+            )
 
         # Estrangeiro 2: Pesquisador colaborador (IaH válida - vigência)
         casa_service.criar_presenca(
@@ -223,6 +281,50 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
         self.assertEqual(est.por_fomento["internacional"], 1)
         self.assertEqual(est.por_fomento["ambos"], 1)
         self.assertEqual(est.ies_parceiras_distintas, 2)
+
+    def test_acolhimento_iah_eixos_e_validacoes(self):
+        """Valida os 5 eixos oficiais, limpeza de strings vazias, sincronização ies/instituicao_id e datas."""
+        for eixo in sorted(EIXOS_ACOLHIMENTO_VALIDOS):
+            reg = casa_service.criar_acolhimento(
+                self.db,
+                self.rede_id,
+                AcolhimentoIahCreate(
+                    instituicao_id="UFG",
+                    tipo=eixo,
+                    titulo=f"Ação {eixo}",
+                    data_inicio=date(2026, 3, 1),
+                    atendidos=12,
+                    periodicidade="continua",
+                    equipe_responsavel="SRI",
+                    paises_representados=["França", "Portugal"],
+                    tema_id="",
+                ),
+            )
+            self.assertEqual(reg.tipo, eixo)
+            self.assertEqual(reg.ies, "UFG")
+            self.assertEqual(reg.instituicao_id, "UFG")
+            self.assertEqual(reg.qtd_atendidos, 12)
+            self.assertEqual(reg.ano, 2026)
+            self.assertIsNone(reg.tema_id)
+
+        # Atualização recalcula ano ao mudar data_inicio
+        upd = casa_service.atualizar_acolhimento(
+            self.db,
+            self.rede_id,
+            reg.id,
+            AcolhimentoIahUpdate(data_inicio=date(2027, 4, 15)),
+        )
+        self.assertEqual(upd.ano, 2027)
+
+        # Data de fim anterior à data de início deve falhar
+        with self.assertRaises(ValueError):
+            AcolhimentoIahCreate(
+                instituicao_id="UFG",
+                tipo="ALJ",
+                titulo="Ação inválida",
+                data_inicio=date(2026, 5, 10),
+                data_fim=date(2026, 5, 1),
+            )
 
 
 if __name__ == "__main__":

@@ -418,6 +418,59 @@ def build_convite(
     return assunto, titulo, build_html(titulo, corpo, url)
 
 
+def build_indicacao_bolsa(
+    *,
+    email: str,
+    nome: str = "",
+    rede: str,
+    rede_nome: str = "",
+    ies: str = "",
+    modalidade: str = "",
+    tipo_fluxo: str = "",
+    tema: str = "",
+    duracao: str = "",
+) -> tuple[str, str, str]:
+    """Monta assunto, titulo e corpo do e-mail de indicação de bolsa para completar Meus dados."""
+    url = settings.SITE_URL
+    rede_display = rede_nome or rede
+    fluxo_lbl = "No Brasil (IN)" if str(tipo_fluxo or "").upper() == "IN" else "No Exterior (OUT)"
+    linhas: list[tuple[str, Any]] = [
+        ("Rede", rede_display),
+        ("Modalidade", modalidade or "Bolsa de Mobilidade"),
+        ("Fluxo", fluxo_lbl),
+    ]
+    if ies:
+        linhas.append(("IES proponente", ies))
+    if tema:
+        linhas.append(("Tema estratégico", tema))
+    if duracao:
+        linhas.append(("Vigência prevista", duracao))
+
+    saudacao = f"{esc(nome)}, v" if nome else "V"
+    link_meus_dados = f"{url.rstrip('/')}/{esc(rede)}/meus-dados"
+    corpo = (
+        paragrafo(
+            f"{saudacao}ocê foi indicado(a) como beneficiário(a) de bolsa no âmbito da "
+            f"{com_rede(rede_display)} (programa CAPES-Global.edu)."
+        )
+        + tabela(linhas)
+        + destaque(
+            "Complete seus dados para ativar a indicação",
+            f'<p style="{_PROSA_BLOCO}">Entre na plataforma com sua conta <strong>Google</strong> '
+            f"usando este mesmo e-mail (<strong>{esc(email)}</strong>) e preencha seus dados "
+            "cadastrais, acadêmicos e de prestação de contas em <strong>Meus dados</strong>.</p>"
+            + _botao(link_meus_dados, "Completar meus dados"),
+            "info",
+        )
+        + _nota(
+            "O acesso é feito diretamente com o login Google vinculado ao endereço indicado acima."
+        )
+    )
+    assunto = f"Indicação de bolsa na {com_rede(rede_display)} — Complete seu cadastro"
+    titulo = "Você foi indicado(a) para uma bolsa"
+    return assunto, titulo, build_html(titulo, corpo, link_meus_dados)
+
+
 # ═══════════════════════════════════════════════════════════════
 # Motor de Templates Jinja2 (com herança de base.html)
 # ═══════════════════════════════════════════════════════════════

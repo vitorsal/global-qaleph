@@ -148,6 +148,20 @@ def atualizar_evento(
     for campo, valor in update_data.items():
         setattr(evento, campo, valor)
 
+    if (
+        evento.publico_estimado is not None
+        and evento.publico_internacional is not None
+        and evento.publico_estimado > 0
+        and evento.publico_internacional > evento.publico_estimado
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="O público internacional não pode ser maior que o público total estimado.",
+        )
+
+    if "data_realizacao" in update_data and "ano" not in update_data and evento.data_realizacao:
+        evento.ano = evento.data_realizacao.year
+
     evento.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(evento)
@@ -223,6 +237,7 @@ def formatar_presenca_response(presenca: PresencaEstrangeiro) -> PresencaEstrang
         pais_origem=presenca.pais_origem,
         tipo_vinculo=presenca.tipo_vinculo,
         is_mobilidade_formal=presenca.is_mobilidade_formal,
+        ppg_id=presenca.ppg_id,
         tema_id=presenca.tema_id,
         ano=presenca.ano if presenca.ano is not None else ano,
         arquivo_id=presenca.arquivo_id,
@@ -366,6 +381,7 @@ def criar_presenca(
         data_inicio=dados.data_inicio,
         data_fim=dados.data_fim,
         observacao=dados.observacao,
+        ppg_id=dados.ppg_id,
         tema_id=dados.tema_id,
         ano=dados.ano if dados.ano is not None else dados.data_inicio.year,
         arquivo_id=dados.arquivo_id,
@@ -390,6 +406,19 @@ def atualizar_presenca(
 
     for campo, valor in update_data.items():
         setattr(presenca, campo, valor)
+
+    if (
+        presenca.data_fim is not None
+        and presenca.data_inicio is not None
+        and presenca.data_fim < presenca.data_inicio
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="A data de término não pode ser anterior à data de início.",
+        )
+
+    if "data_inicio" in update_data and "ano" not in update_data and presenca.data_inicio:
+        presenca.ano = presenca.data_inicio.year
 
     # Re-sincroniza flag se tipo_vinculo tiver sido alterado
     if presenca.tipo_vinculo and presenca.tipo_vinculo.strip().lower() in (
@@ -732,6 +761,10 @@ def atualizar_acolhimento(
     """Atualiza parcialmente uma ação de acolhimento."""
     reg = obter_acolhimento(db, rede_id, acolhimento_id)
     mudancas = dados.model_dump(exclude_unset=True)
+    if "instituicao_id" in mudancas and "ies" not in mudancas:
+        mudancas["ies"] = mudancas["instituicao_id"]
+    elif "ies" in mudancas and "instituicao_id" not in mudancas:
+        mudancas["instituicao_id"] = mudancas["ies"]
     extras = dict(reg.dados_extras or {})
     for k in CAMPOS_EXTRAS_ACOLHIMENTO:
         if k in mudancas:
@@ -739,6 +772,13 @@ def atualizar_acolhimento(
     reg.dados_extras = {k: v for k, v in extras.items() if v not in (None, "", [])} or None
     for k, v in mudancas.items():
         setattr(reg, k, v)
+    if reg.data_fim is not None and reg.data_inicio is not None and reg.data_fim < reg.data_inicio:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="A data de término não pode ser anterior à data de início.",
+        )
+    if "data_inicio" in mudancas and "ano" not in mudancas and reg.data_inicio is not None:
+        reg.ano = reg.data_inicio.year
     reg.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(reg)

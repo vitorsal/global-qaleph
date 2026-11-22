@@ -343,6 +343,70 @@ class TestProducoesIntelectuais(unittest.TestCase):
         self.assertEqual(stats["execucao_com_credito_capes"], 4)
         self.assertEqual(stats["percentual_credito_capes_execucao"], 100.0)
 
+    def test_campos_d6_e_texto_credito_persistidos_no_post(self):
+        payload = {
+            "instituicao_id": "UFG",
+            "tema_id": "TEMA-BIOTEC",
+            "fase_projeto": "EXECUCAO_VIGENCIA",
+            "categoria": "TECNOLOGICA",
+            "tipo_manual": "TECNICA",
+            "titulo": "Sistema de Monitoramento Internacional",
+            "is_veiculo_internacional": True,
+            "pais_veiculo": "GB",
+            "paises_coautores": ["PT", "DE"],
+            "possui_credito_capes": True,
+            "texto_credito_capes": "Apoio CAPES - Código 001",
+            "ppg_id": "",
+        }
+        res = self.client.post(f"/api/producoes/{self.rede_id}", json=payload, headers=self.headers)
+        self.assertEqual(res.status_code, 201, res.text)
+        criado = res.json()
+        self.assertEqual(criado["tipo_manual"], "TECNICA")
+        self.assertIsNone(criado["subtipo"])
+        self.assertTrue(criado["is_veiculo_internacional"])
+        self.assertEqual(criado["pais_veiculo"], "GB")
+        self.assertEqual(criado["paises_coautores"], ["PT", "DE"])
+        self.assertEqual(criado["texto_credito_capes"], "Apoio CAPES - Código 001")
+        self.assertIsNone(criado["ppg_id"])
+
+    def test_escopo_ies_representante_no_put_e_delete(self):
+        payload = {
+            "instituicao_id": "UFG",
+            "tema_id": "TEMA-BIOTEC",
+            "fase_projeto": "EXECUCAO_VIGENCIA",
+            "categoria": "CIENTIFICA",
+            "titulo": "Artigo Restrito UFG",
+            "possui_credito_capes": True,
+        }
+        res = self.client.post(f"/api/producoes/{self.rede_id}", json=payload, headers=self.headers)
+        self.assertEqual(res.status_code, 201, res.text)
+        prod_id = res.json()["id"]
+
+        token_usp = criar_jwt(
+            {
+                "sub": "rep-usp",
+                "email": "rep.usp@usp.br",
+                "nome": "Representante USP",
+                "papel": "representante_programa",
+                "ies_origem": "USP",
+                "rede": self.rede_id,
+            }
+        )
+        headers_usp = {"Authorization": f"Bearer {token_usp}"}
+
+        res_put_negado = self.client.put(
+            f"/api/producoes/{self.rede_id}/{prod_id}",
+            json={"titulo": "Tentativa indevida"},
+            headers=headers_usp,
+        )
+        self.assertEqual(res_put_negado.status_code, 403)
+
+        res_del_negado = self.client.delete(
+            f"/api/producoes/{self.rede_id}/{prod_id}",
+            headers=headers_usp,
+        )
+        self.assertEqual(res_del_negado.status_code, 403)
+
 
 if __name__ == "__main__":
     unittest.main()

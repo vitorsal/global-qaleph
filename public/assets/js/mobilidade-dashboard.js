@@ -132,25 +132,53 @@
     function normalizarEdital(ed) {
         const vagas = Number(ed.vagas || 0);
         const inscritos = Number(ed.inscritos || 0);
+        const hoje = new Date().toISOString().slice(0, 10);
+        const dtPub = String(ed.data_publicacao || '').slice(0, 10);
+        const dtRes = String(ed.data_resultado || '').slice(0, 10);
         const statusMap = {
             aberto: 'Inscrições Abertas',
             em_andamento: 'Em Avaliação',
             concluido: 'Resultado Publicado',
         };
+        let statusCalc = '';
+        if (ed.status) {
+            statusCalc = statusMap[ed.status] || ed.status;
+        } else if (dtRes && dtRes <= hoje) {
+            statusCalc = 'Resultado Publicado';
+        } else if (dtPub && dtPub <= hoje) {
+            statusCalc = 'Publicado';
+        } else if (dtPub && dtPub > hoje) {
+            statusCalc = 'Previsto';
+        } else {
+            statusCalc = 'Ativo';
+        }
         return Object.assign({}, ed, {
             vagas,
             inscritos,
             tipo_fluxo: ed.tipo_fluxo || 'OUT',
             publico_alvo: ed.publico_alvo || ed.modalidades || 'Doutorado Sanduíche',
-            status_label: statusMap[ed.status] || ed.status || 'Ativo',
+            modalidades: ed.modalidades || ed.publico_alvo || '',
+            status_label: statusCalc,
         });
     }
 
     function normalizarAfastamento(af) {
-        const dias = Number(af.dias_autorizados || 0);
+        const ies = af.instituicao_id || af.ies || '';
+        const fluxo = String(af.tipo_fluxo || 'OUT').trim().toUpperCase();
+        const paisExibicao = fluxo === 'IN'
+            ? (af.pais_origem || af.pais_destino || '—')
+            : (af.pais_destino || af.pais_origem || '—');
+        const duracaoExibicao = af.duracao_dias
+            ? (af.duracao_dias + ' dias')
+            : (af.duracao_meses != null && af.duracao_meses !== '' ? (af.duracao_meses + ' meses') : '—');
         return Object.assign({}, af, {
-            modalidade: af.modalidade || af.motivo || 'Doutorado Sanduíche',
-            dias_autorizados: dias,
+            instituicao_id: ies,
+            ies,
+            beneficiario_nome: af.beneficiario_nome || af.beneficiario || '—',
+            tipo_fluxo: fluxo,
+            modalidade: af.modalidade || 'DOUTORADO_SANDUICHE_EXTERIOR',
+            pais_exibicao: paisExibicao,
+            duracao_exibicao: duracaoExibicao,
         });
     }
 
@@ -173,9 +201,13 @@
             return true;
         });
 
+        const normFiltro = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        const modFiltro = normFiltro(estado.filtroModalidade);
         const afastamentosFiltrados = todosAfastamentos.filter(af => {
-            if (estado.filtroIES && af.ies !== estado.filtroIES) return false;
-            if (estado.filtroModalidade && !String(af.motivo || '').toLowerCase().includes(estado.filtroModalidade.toLowerCase())) return false;
+            if (estado.filtroIES && af.instituicao_id !== estado.filtroIES) return false;
+            if (estado.filtroFluxo && af.tipo_fluxo !== estado.filtroFluxo) return false;
+            if (estado.filtroContinente && af.continente && af.continente !== estado.filtroContinente) return false;
+            if (modFiltro && !normFiltro(af.modalidade).includes(modFiltro)) return false;
             return true;
         });
 
@@ -1237,7 +1269,7 @@
 
         bolsas.forEach(item => {
             const d = item.dados || item;
-            const nome = d.bolsista_nome || d.beneficiario || d.nome || d.ies || 'Bolsista';
+            const nome = d.bolsista_nome || d.beneficiario_nome || d.beneficiario || d.nome || d.instituicao_id || d.ies || 'Bolsista';
             const st = String(d.status || '').toLowerCase();
             const dtFimStr = d.data_retorno_brasil || d.data_fim || d.termino || '';
             if (dtFimStr) {
@@ -1246,13 +1278,13 @@
                     const diffDias = Math.round((dtFim - hoje) / 86400000);
                     if (diffDias >= -60 && diffDias <= 60 && st !== 'concluida' && st !== 'cancelada') {
                         const vencido = String(d.situacao_retorno || '').toLowerCase() === 'vencido' || diffDias < 0;
-                        retorno60.push({ nome, ies: d.ies || '', dias: diffDias, data: String(dtFimStr).slice(0, 10), vencido });
+                        retorno60.push({ nome, ies: d.instituicao_id || d.ies || '', dias: diffDias, data: String(dtFimStr).slice(0, 10), vencido });
                     }
                 }
             }
             if (st === 'em_intersticio' || d.intersticio_ativo === true || d.intersticio_fim) {
                 const fimInt = d.intersticio_fim ? String(d.intersticio_fim).slice(0, 10) : 'Em curso';
-                emIntersticio.push({ nome, ies: d.ies || '', fim: fimInt });
+                emIntersticio.push({ nome, ies: d.instituicao_id || d.ies || '', fim: fimInt });
             }
         });
 

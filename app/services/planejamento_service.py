@@ -108,11 +108,23 @@ def serializar_plano(p: PlanoAcao) -> dict[str, Any]:
         "indicadores_metas": deserializar_campo(getattr(p, "indicadores_metas", None), None),
         "ies_participantes": deserializar_campo(getattr(p, "ies_participantes", None), None),
         "marco_ano_avaliacao": getattr(p, "marco_ano_avaliacao", None),
+        "meta_1_ano": float(p.meta_1_ano) if getattr(p, "meta_1_ano", None) is not None else None,
         "meta_2_ano": float(p.meta_2_ano) if getattr(p, "meta_2_ano", None) is not None else None,
+        "meta_3_ano": float(p.meta_3_ano) if getattr(p, "meta_3_ano", None) is not None else None,
         "meta_5_ano": float(p.meta_5_ano) if getattr(p, "meta_5_ano", None) is not None else None,
+        "valor_atingido_1_ano": (
+            float(p.valor_atingido_1_ano)
+            if getattr(p, "valor_atingido_1_ano", None) is not None
+            else None
+        ),
         "valor_atingido_2_ano": (
             float(p.valor_atingido_2_ano)
             if getattr(p, "valor_atingido_2_ano", None) is not None
+            else None
+        ),
+        "valor_atingido_3_ano": (
+            float(p.valor_atingido_3_ano)
+            if getattr(p, "valor_atingido_3_ano", None) is not None
             else None
         ),
         "valor_atingido_5_ano": (
@@ -120,6 +132,7 @@ def serializar_plano(p: PlanoAcao) -> dict[str, Any]:
             if getattr(p, "valor_atingido_5_ano", None) is not None
             else None
         ),
+        "arquivo_id": getattr(p, "arquivo_id", None),
         "estrategias_comunicacao_externa": getattr(p, "estrategias_comunicacao_externa", None),
         "mecanismos_transferencia_conhecimento": getattr(
             p, "mecanismos_transferencia_conhecimento", None
@@ -473,12 +486,36 @@ def _sincronizar_indicadores_plano_acao(db: Session, plano: PlanoAcao) -> int:
     for item in (deserializar_campo(plano.indicadores_metas, []) or []) + (
         deserializar_campo(plano.indicadores, []) or []
     ):
-        if isinstance(item, dict) and item.get("nome") and item.get("meta") is not None:
+        if not isinstance(item, dict):
+            continue
+        nome_ind = item.get("nome") or item.get("titulo")
+        if not nome_ind:
+            continue
+        val_atual = item.get("valor") or item.get("atingido") or item.get("situacao_atual") or 0
+        if item.get("meta") is not None:
             _adicionar(
-                str(item["nome"]),
-                item.get("valor") or item.get("atingido") or 0,
+                str(nome_ind),
+                val_atual,
                 item.get("meta"),
                 item.get("marco_ano_avaliacao") or getattr(plano, "marco_ano_avaliacao", None),
+            )
+            continue
+        if item.get("meta_2_ano") is not None:
+            _adicionar(
+                f"{nome_ind} (Meta 2º Ano)",
+                val_atual,
+                item.get("meta_2_ano"),
+                "ano_2_intermediario",
+            )
+        meta_final_val = (
+            item.get("meta_final") if item.get("meta_final") is not None else item.get("meta_5_ano")
+        )
+        if meta_final_val is not None:
+            _adicionar(
+                f"{nome_ind} (Meta 5º Ano)",
+                val_atual,
+                meta_final_val,
+                "ano_5_final",
             )
 
     return criados
@@ -545,10 +582,15 @@ def criar_plano_acao(db: Session, rede_id: str, dados: PlanoAcaoCreate) -> dict[
         indicadores_metas=dados.indicadores_metas,
         ies_participantes=dados.ies_participantes,
         marco_ano_avaliacao=dados.marco_ano_avaliacao,
+        meta_1_ano=dados.meta_1_ano,
         meta_2_ano=dados.meta_2_ano,
+        meta_3_ano=dados.meta_3_ano,
         meta_5_ano=dados.meta_5_ano,
+        valor_atingido_1_ano=dados.valor_atingido_1_ano,
         valor_atingido_2_ano=dados.valor_atingido_2_ano,
+        valor_atingido_3_ano=dados.valor_atingido_3_ano,
         valor_atingido_5_ano=dados.valor_atingido_5_ano,
+        arquivo_id=dados.arquivo_id,
         estrategias_comunicacao_externa=dados.estrategias_comunicacao_externa,
         mecanismos_transferencia_conhecimento=dados.mecanismos_transferencia_conhecimento,
     )
@@ -930,6 +972,36 @@ def criar_projeto(db: Session, rede_id: str, dados: ProjetoCreate) -> Projeto:
         coordenador=dados.coordenador,
         ies_executora=dados.ies_executora,
         status=dados.status,
+        coordenador_cpf=dados.coordenador_cpf,
+        coordenador_beneficiario_id=dados.coordenador_beneficiario_id,
+        data_titulacao_doutorado=dados.data_titulacao_doutorado,
+        regime_vinculo=dados.regime_vinculo,
+        ppg_vinculado=dados.ppg_vinculado,
+        declaracao_nacionalidade=bool(dados.declaracao_nacionalidade)
+        if dados.declaracao_nacionalidade is not None
+        else False,
+        declaracao_militar=bool(dados.declaracao_militar)
+        if dados.declaracao_militar is not None
+        else False,
+        declaracao_eleitoral=bool(dados.declaracao_eleitoral)
+        if dados.declaracao_eleitoral is not None
+        else False,
+        declaracao_sem_impedimento_saida=bool(dados.declaracao_sem_impedimento_saida)
+        if dados.declaracao_sem_impedimento_saida is not None
+        else False,
+        declaracao_sem_restricao_cadin=bool(dados.declaracao_sem_restricao_cadin)
+        if dados.declaracao_sem_restricao_cadin is not None
+        else False,
+        declaracao_adimplente_capes=bool(dados.declaracao_adimplente_capes)
+        if dados.declaracao_adimplente_capes is not None
+        else False,
+        declaracao_saude=bool(dados.declaracao_saude)
+        if dados.declaracao_saude is not None
+        else False,
+        vigencia_inicio=dados.vigencia_inicio,
+        vigencia_fim=dados.vigencia_fim,
+        numero_auxpe=dados.numero_auxpe,
+        arquivo_id=dados.arquivo_id,
     )
     db.add(proj)
     try:

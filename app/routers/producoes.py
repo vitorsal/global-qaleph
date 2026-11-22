@@ -346,7 +346,7 @@ def atualizar_producao(
 ) -> ProducaoIntelectualResponse:
     ctx = resolver_contexto_acesso(db, user, rede_id)
     atual = producoes_service.obter_producao(db=db, rede_id=rede_id, producao_id=producao_id)
-    ies_atual = atual.get("ies") if isinstance(atual, dict) else getattr(atual, "ies", None)
+    ies_atual = getattr(atual, "instituicao_id", None) or getattr(atual, "ies", None)
     exigir_escopo_ies(ctx, ies_atual)
     exigir_escopo_ies(ctx, getattr(dados, "ies", None) or getattr(dados, "instituicao_id", None))
     return producoes_service.atualizar_producao(
@@ -367,6 +367,6 @@ def deletar_producao(
 ) -> None:
     ctx = resolver_contexto_acesso(db, user, rede_id)
     atual = producoes_service.obter_producao(db=db, rede_id=rede_id, producao_id=producao_id)
-    ies_atual = atual.get("ies") if isinstance(atual, dict) else getattr(atual, "ies", None)
+    ies_atual = getattr(atual, "instituicao_id", None) or getattr(atual, "ies", None)
     exigir_escopo_ies(ctx, ies_atual)
     producoes_service.deletar_producao(db=db, rede_id=rede_id, producao_id=producao_id)

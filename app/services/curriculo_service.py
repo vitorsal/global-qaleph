@@ -222,6 +222,7 @@ def formatar_iniciativa_response(iniciativa: IniciativaIoc) -> IniciativaIocResp
         id=iniciativa.id,
         rede_id=iniciativa.rede_id,
         instituicao_id=iniciativa.instituicao_id,
+        ppg_id=iniciativa.ppg_id,
         nome=iniciativa.nome,
         tipo=iniciativa.tipo,
         data_inicio=iniciativa.data_inicio,
@@ -291,6 +292,7 @@ def criar_iniciativa(
     nova = IniciativaIoc(
         rede_id=rede_id,
         instituicao_id=dados.instituicao_id,
+        ppg_id=dados.ppg_id,
         nome=dados.nome,
         tipo=dados.tipo,
         data_inicio=dados.data_inicio,
@@ -321,6 +323,9 @@ def atualizar_iniciativa(
 
     for campo, valor in update_data.items():
         setattr(iniciativa, campo, valor)
+
+    if "data_inicio" in update_data and "ano" not in update_data and iniciativa.data_inicio:
+        iniciativa.ano = iniciativa.data_inicio.year
 
     iniciativa.atualizado_em = datetime.now(UTC)
     db.commit()

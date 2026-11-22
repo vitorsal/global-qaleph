@@ -348,7 +348,7 @@
           fetch(`/api/curriculo/${rEnc}/disciplinas${qs}`, { headers }).catch(() => null),
           fetch(`/api/curriculo/${rEnc}/iniciativas${qs}`, { headers }).catch(() => null),
           fetch(`/api/casa/${rEnc}/eventos${qs}`, { headers }).catch(() => null),
-          fetch(`/api/${rEnc}/acolhimento_iah${qs}`, { headers }).catch(() => null),
+          fetch(`/api/casa/${rEnc}/acolhimento${qs}`, { headers }).catch(() => null),
         ]);
         const itens = [];
         if (rDisc && rDisc.ok) {
@@ -394,6 +394,7 @@
             itens.push(Object.assign({}, extras, d, {
               registro: 'acolhimento',
               ies: d.ies || d.instituicao_id || '',
+              instituicao_id: d.instituicao_id || d.ies || '',
               atendidos: d.atendidos ?? d.qtd_atendidos ?? extras.atendidos ?? '',
             }));
           });

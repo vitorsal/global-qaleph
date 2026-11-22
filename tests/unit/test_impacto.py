@@ -185,6 +185,40 @@ class TestImpacto(unittest.TestCase):
         self.assertEqual(res_update.status_code, 200)
         self.assertEqual(res_update.json()["status"], "concluido")
 
+    def test_parceiro_ano_derivado_e_validacao_datas(self):
+        res_inv = self.client.post(
+            f"/api/impacto/{self.rede_id}/parceiros",
+            json={
+                "instituicao_id": "UFG",
+                "tema_id": "TEMA-INOVACAO",
+                "nome_entidade": "Instituto Teste Datas",
+                "tipo_entidade": "POLO_DESENVOLVIMENTO",
+                "justificativa": "Parceria de teste com datas invertidas.",
+                "data_inicio": "2026-06-01",
+                "data_fim": "2026-05-01",
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res_inv.status_code, 422)
+
+        res_ok = self.client.post(
+            f"/api/impacto/{self.rede_id}/parceiros",
+            json={
+                "instituicao_id": "UFG",
+                "tema_id": "TEMA-INOVACAO",
+                "nome_entidade": "Polo de Desenvolvimento Regional",
+                "tipo_entidade": "polo_desenvolvimento",
+                "justificativa": "Parceria de desenvolvimento tecnológico regional.",
+                "data_inicio": "2026-06-01",
+                "data_fim": "",
+            },
+            headers=self.headers,
+        )
+        self.assertEqual(res_ok.status_code, 201, res_ok.text)
+        self.assertEqual(res_ok.json()["tipo_entidade"], "POLO_DESENVOLVIMENTO")
+        self.assertEqual(res_ok.json()["ano"], 2026)
+        self.assertIsNone(res_ok.json()["data_fim"])
+
     # ── 2. Produção Intelectual e Tecnológica de Impacto (Registros Ilimitados) ──
 
     def test_registro_livre_e_ilimitado_de_producoes_por_ies(self):
@@ -252,11 +286,17 @@ class TestImpacto(unittest.TestCase):
             "titulo": "5ª Produção Livre",
             "tipo_producao": "software",
             "impacto_gerado": "Registro ilimitado de produções e impactos gerados pela IES.",
+            "tema_id": "",
+            "parceiro_id": "",
+            "arquivo_id": "",
         }
         res5 = self.client.post(
             f"/api/impacto/{self.rede_id}/producoes", json=p5, headers=self.headers
         )
         self.assertEqual(res5.status_code, 201)
+        self.assertIsNone(res5.json()["tema_id"])
+        self.assertIsNone(res5.json()["parceiro_id"])
+        self.assertIsNone(res5.json()["arquivo_id"])
 
         # Outra IES (ex: 'USP') também cadastra normalmente
         p_outra_ies = {

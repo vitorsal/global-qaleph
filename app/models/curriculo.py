@@ -74,7 +74,9 @@ class IniciativaIoc(Base):
     tema_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
     nome = Column(String, nullable=False)
-    tipo = Column(String, nullable=False)  # 'diversificacao_curricular' | 'capacitacao_linguistica'
+    tipo = Column(
+        String, nullable=False
+    )  # TIPOS_INICIATIVA_VALIDOS (ex: 'LINGUA_ESTRANGEIRA', 'PLE_PLA_ESTRANGEIROS', ...)
     data_inicio = Column(Date, nullable=False)
     docentes = Column(Integer, nullable=False, default=0)
     discentes = Column(Integer, nullable=False, default=0)

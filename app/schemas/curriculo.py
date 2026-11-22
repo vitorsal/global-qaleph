@@ -155,6 +155,28 @@ class IniciativaIocBase(BaseModel):
     arquivo_id: UUID | None = Field(None, description="ID do certificado/programa (PDF)")
     is_seminario_anual_rede: bool | None = False
 
+    @model_validator(mode="before")
+    @classmethod
+    def normalizar_aliases_iniciativa(cls, data: Any):
+        if isinstance(data, dict):
+            out = dict(data)
+            if not out.get("instituicao_id") and out.get("ies"):
+                out["instituicao_id"] = out["ies"]
+            return out
+        return data
+
+    @field_validator("ppg_id", "tema_id", "ano", "arquivo_id", mode="before")
+    @classmethod
+    def limpar_strings_vazias_iniciativa(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
+    @field_validator("instituicao_id", "nome", mode="before")
+    @classmethod
+    def limpar_espacos_iniciativa(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
     @field_validator("tipo")
     @classmethod
     def normalizar_tipo(cls, v: str) -> str:
@@ -186,6 +208,22 @@ class IniciativaIocUpdate(BaseModel):
     tema_id: str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
+
+    @field_validator(
+        "instituicao_id",
+        "nome",
+        "ppg_id",
+        "tema_id",
+        "ano",
+        "arquivo_id",
+        mode="before",
+    )
+    @classmethod
+    def limpar_strings_vazias_iniciativa_upd(cls, v):
+        if isinstance(v, str):
+            s = v.strip()
+            return s or None
+        return v
 
     @field_validator("tipo")
     @classmethod

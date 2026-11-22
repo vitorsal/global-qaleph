@@ -159,6 +159,14 @@ class BolsaMobilidade(Base):
             "OR categoria_beneficiario IN ('pos_graduando', 'docente', 'pesquisador', 'gestor', 'tecnico')",
             name="ck_bolsas_categoria",
         ),
+        CheckConstraint(
+            "janela IS NULL OR janela IN ('1_janela', '2_janela')",
+            name="ck_bolsas_janela",
+        ),
+        CheckConstraint(
+            "situacao_selecao IS NULL OR situacao_selecao IN ('aprovado', 'cadastro_reserva')",
+            name="ck_bolsas_situacao_selecao",
+        ),
     )
 
     id = Column(
@@ -194,6 +202,8 @@ class BolsaMobilidade(Base):
     data_inicio = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
     status = Column(String, default="planejada")
+    janela = Column(String(16), nullable=True)
+    situacao_selecao = Column(String(32), nullable=True)
     valor_mensal = Column(Numeric, nullable=True)
     tema_id = Column(String, nullable=True)
     projeto_id = Column(String, nullable=True)

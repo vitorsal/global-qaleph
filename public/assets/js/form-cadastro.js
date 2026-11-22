@@ -1001,7 +1001,7 @@
     if (colecao === 'temas') return `/api/planejamento/${r}/temas`;
     if (colecao === 'tema_ppg') return `/api/rede/${r}/tema_ppgs`;
     if (colecao === 'diagnostico_mobilidade') return `/api/mobilidade/${r}/diagnostico`;
-    if (colecao === 'bolsas') return `/api/mobilidade/${r}/bolsas`;
+    if (colecao === 'bolsas' || colecao === 'afastamentos') return `/api/mobilidade/${r}/bolsas`;
     if (colecao === 'editais_internos') return `/api/mobilidade/${r}/editais-internos`;
     if (colecao === 'missoes_trabalho') return `/api/mobilidade/${r}/missoes`;
     if (colecao === 'acolhimento_iah') return `/api/casa/${r}/acolhimento`;
@@ -1417,37 +1417,6 @@
     const form = host.querySelector('form');
     const status = host.querySelector('.mb-status');
 
-    if (cfg.colecao === 'producao_cientifica' && form && typeof fetch === 'function') {
-      const cotaBanner = document.createElement('div');
-      cotaBanner.className = 'fc-cota-banner';
-      cotaBanner.id = 'fc-cota-producao';
-      cotaBanner.style.cssText = 'margin-bottom:12px;padding:8px 12px;border-radius:6px;background:#f1f5f9;font-size:.875rem;color:#334155;';
-      form.prepend(cotaBanner);
-      const atualizarCotaProducao = () => {
-        const rede = encodeURIComponent(cfg.rede || (window.CGT_REDE || 'demo'));
-        const ies = (form.elements.instituicao_id && form.elements.instituicao_id.value) || '';
-        const tema = (form.elements.tema_id && form.elements.tema_id.value) || '';
-        const qs = new URLSearchParams();
-        if (ies) qs.set('instituicao_id', ies);
-        if (tema) qs.set('tema_id', tema);
-        fetch('/api/producoes/' + rede + '/estatisticas' + (qs.toString() ? '?' + qs.toString() : ''), { credentials: 'include' })
-          .then(r => (r.ok ? r.json() : null))
-          .then(est => {
-            if (!est) return;
-            const rest = est.vagas_restantes_rede !== undefined ? est.vagas_restantes_rede : '—';
-            const lim = est.limite_global_rede !== undefined ? est.limite_global_rede : '—';
-            cotaBanner.textContent = 'Cota restante na rede: ' + rest + ' / ' + lim + ' (limite Anexo II: 3 produções por tema/IES)';
-          })
-          .catch(() => {});
-      };
-      form.addEventListener('change', (ev) => {
-        if (ev.target && (ev.target.name === 'instituicao_id' || ev.target.name === 'tema_id')) {
-          atualizarCotaProducao();
-        }
-      });
-      atualizarCotaProducao();
-    }
-
     const camposEndpoint = (cfg.campos || []).filter(c => c.endpoint && c.tipo === 'select');
     if (camposEndpoint.length && typeof fetch === 'function') {
       camposEndpoint.forEach(c => {
@@ -1530,19 +1499,37 @@
     if (cfg.colecao === 'editais_internos') {
       const selFluxo = form.elements['tipo_fluxo'];
       const selMod = form.elements['publico_alvo'];
-      if (selFluxo && selMod) {
-        const MODALIDADES_OUT = [
-          'Doutorado Sanduíche',
-          'Professor Visitante Júnior',
-          'Professor Visitante Sênior',
-          'Capacitação de Curta Duração',
-        ];
-        const MODALIDADES_IN = [
-          'Professor Visitante no Brasil',
-          'Jovem Talento com Experiência no Exterior',
-          'Pós-Doutorado com Experiência no Exterior',
-          'Doutorado Sanduíche no Brasil',
-        ];
+      const chkMod = form.querySelector('.fc-check[data-campo="publico_alvo"]');
+      const MODALIDADES_OUT = [
+        'Doutorado Sanduíche',
+        'Professor Visitante Júnior',
+        'Professor Visitante Sênior',
+        'Capacitação de Curta Duração',
+      ];
+      const MODALIDADES_IN = [
+        'Professor Visitante no Brasil',
+        'Jovem Talento com Experiência no Exterior',
+        'Pós-Doutorado com Experiência no Exterior',
+        'Doutorado Sanduíche no Brasil',
+      ];
+      if (selFluxo && chkMod) {
+        const filtrarChecklistEdital = (limparOcultas) => {
+          const fluxo = String(selFluxo.value || '').toUpperCase();
+          const permitidas = fluxo === 'OUT'
+            ? new Set(MODALIDADES_OUT)
+            : (fluxo === 'IN' ? new Set(MODALIDADES_IN) : null);
+          chkMod.querySelectorAll('.fc-check-item').forEach(item => {
+            const inp = item.querySelector('input[type="checkbox"]');
+            if (!inp) return;
+            const visivel = !permitidas || permitidas.has(inp.value);
+            item.hidden = !visivel;
+            item.style.display = visivel ? '' : 'none';
+            if (!visivel && limparOcultas) inp.checked = false;
+          });
+        };
+        selFluxo.addEventListener('change', () => filtrarChecklistEdital(true));
+        setTimeout(() => filtrarChecklistEdital(false), 0);
+      } else if (selFluxo && selMod) {
         const atualizarModalidadesEdital = () => {
           const fluxo = String(selFluxo.value || '').toUpperCase();
           const atual = selMod.value || (cfg.valores && cfg.valores.publico_alvo) || '';
@@ -1588,11 +1575,11 @@
       }
     }
 
-    if ((cfg.campos || []).some(c => (c.nome === 'pais' || c.nome === 'pais_origem' || c.nome === 'pais_estrangeiro') && c.tipo === 'select')) {
+    if ((cfg.campos || []).some(c => (c.nome === 'pais' || c.nome === 'pais_origem' || c.nome === 'pais_destino' || c.nome === 'pais_estrangeiro') && c.tipo === 'select')) {
       paises().then(nomes => {
         if (!nomes || !nomes.length) return;
         (cfg.campos || []).forEach(c => {
-          if ((c.nome === 'pais' || c.nome === 'pais_origem' || c.nome === 'pais_estrangeiro') && c.tipo === 'select') {
+          if ((c.nome === 'pais' || c.nome === 'pais_origem' || c.nome === 'pais_destino' || c.nome === 'pais_estrangeiro') && c.tipo === 'select') {
             const select = form.elements[c.nome];
             if (select && select.tagName === 'SELECT') {
               const valorAtual = select.value || (cfg.valores && cfg.valores[c.nome]) || '';
@@ -2177,119 +2164,6 @@
       }
     }
 
-    if (cfg.colecao === 'producao_cientifica') {
-      const selTipoProd = form.elements['tipo'];
-      const inpVeiculoProd = form.elements['veiculo'] || form.elements['fonte'];
-      const inpRegProd = form.elements['issn_isbn'];
-      const aplicarPlaceholdersTipoProd = () => {
-        if (!selTipoProd) return;
-        const val = String(selTipoProd.value || '').trim();
-        const ehPatente = val === 'Patente / Registro de propriedade intelectual';
-        const ehSoftware = val === 'Software / Produto tecnológico';
-        if (inpVeiculoProd) {
-          inpVeiculoProd.placeholder = (ehPatente || ehSoftware)
-            ? 'Órgão depositário / Registro (ex.: INPI, USPTO, Registro de Software)'
-            : 'Nome do periódico, editora, evento ou órgão (ex.: INPI)';
-        }
-        if (inpRegProd) {
-          inpRegProd.placeholder = (ehPatente || ehSoftware)
-            ? 'Ex.: BR 10 2024 000000-0 ou nº do registro/depósito'
-            : 'Ex.: 0000-0000 ou nº do depósito';
-        }
-      };
-      if (selTipoProd) {
-        selTipoProd.addEventListener('change', aplicarPlaceholdersTipoProd);
-        form.addEventListener('reset', () => setTimeout(aplicarPlaceholdersTipoProd, 0));
-        aplicarPlaceholdersTipoProd();
-      }
-
-      const inpDoi = form.querySelector('input[name="doi"]');
-      if (inpDoi) {
-        let ultimoDoiBuscado = '';
-        inpDoi.addEventListener('change', async () => {
-          const raw = String(inpDoi.value || '').trim();
-          const m = /(10\.\d{4,9}\/[^\s"<>]+)/i.exec(raw);
-          if (!m) return;
-          const doi = m[1].replace(/[.,;)]+$/, '');
-          if (!doi || doi === ultimoDoiBuscado) return;
-          ultimoDoiBuscado = doi;
-
-          const inpTit = form.querySelector('[name="titulo"]');
-          const inpFonte = form.querySelector('[name="veiculo"], [name="fonte"]');
-          const inpAno = form.querySelector('[name="ano"]');
-          const chkOa = form.querySelector('input[name="acesso_aberto"]');
-          const chkCoaut = form.querySelector('input[name="coautoria_internacional"]');
-
-          if (status) {
-            status.textContent = 'Buscando metadados do DOI…';
-            status.className = 'mb-status';
-          }
-          try {
-            let titulo = '';
-            let periodico = '';
-            let ano = '';
-            let isOa = null;
-            let isIntl = null;
-
-            const rOa = await fetch('https://api.openalex.org/works/doi:' + encodeURIComponent(doi));
-            if (rOa.ok) {
-              const w = await rOa.json();
-              titulo = w.title || w.display_name || '';
-              const loc = w.primary_location || {};
-              const src = loc.source || {};
-              periodico = src.display_name || (w.host_venue && w.host_venue.display_name) || src.host_organization_name || '';
-              ano = w.publication_year ? String(w.publication_year) : '';
-              if (w.open_access && typeof w.open_access.is_oa === 'boolean') isOa = w.open_access.is_oa;
-              const paises = new Set();
-              (w.authorships || []).forEach(a => {
-                (a.institutions || []).forEach(inst => {
-                  if (inst && inst.country_code) paises.add(inst.country_code);
-                });
-              });
-              if (paises.size > 0) {
-                isIntl = Array.from(paises).some(p => p !== 'BR');
-              }
-            } else {
-              const rCr = await fetch('https://api.crossref.org/works/' + encodeURIComponent(doi));
-              if (rCr.ok) {
-                const cr = await rCr.json();
-                const msg = (cr && cr.message) || {};
-                if (Array.isArray(msg.title) && msg.title[0]) {
-                  titulo = String(msg.title[0]).replace(/<[^>]+>/g, '').trim();
-                }
-                if (Array.isArray(msg['container-title']) && msg['container-title'][0]) {
-                  periodico = String(msg['container-title'][0]).trim();
-                }
-                const parts = msg.issued && msg.issued['date-parts'] && msg.issued['date-parts'][0];
-                if (Array.isArray(parts) && parts[0]) ano = String(parts[0]);
-              }
-            }
-
-            if (titulo && inpTit && (!inpTit.value.trim() || inpTit.value.startsWith('Artigo Científico Internacional ('))) {
-              inpTit.value = titulo;
-            }
-            if (periodico && inpFonte && (!inpFonte.value.trim() || inpFonte.value.includes('Periódico Internacional Indexado'))) {
-              inpFonte.value = periodico;
-            }
-            if (ano && inpAno && !inpAno.value.trim()) {
-              inpAno.value = ano;
-            }
-            if (isOa !== null && chkOa) chkOa.checked = isOa;
-            if (isIntl !== null && chkCoaut) chkCoaut.checked = isIntl;
-
-            if (status) {
-              status.textContent = titulo ? 'Metadados preenchidos pelo DOI.' : '';
-              status.className = 'mb-status';
-            }
-          } catch (_) {
-            if (status && status.textContent === 'Buscando metadados do DOI…') {
-              status.textContent = '';
-            }
-          }
-        });
-      }
-    }
-
     form.querySelectorAll('.fc-checklist-box').forEach(box => {
       const campoNome = box.dataset.campoBox;
       const inpFiltro = box.querySelector('.fc-checklist-filtro');
@@ -2506,12 +2380,18 @@
         }
       }
 
-      if (cfg.colecao === 'governanca' || cfg.colecao === 'riscos' || cfg.colecao === 'comunicacao' || cfg.colecao === 'convenios' || cfg.colecao === 'projetos_cooperacao' || cfg.colecao === 'redes_internacionais' || cfg.colecao === 'visibilidade_internacional' || cfg.colecao === 'curriculo_internacional') {
+      if (cfg.colecao === 'governanca' || cfg.colecao === 'riscos' || cfg.colecao === 'comunicacao' || cfg.colecao === 'convenios' || cfg.colecao === 'projetos_cooperacao' || cfg.colecao === 'redes_internacionais' || cfg.colecao === 'visibilidade_internacional' || cfg.colecao === 'curriculo_internacional' || cfg.colecao === 'editais_internos' || cfg.colecao === 'producao_cientifica' || cfg.colecao === 'setor_nao_academico' || cfg.colecao === 'producoes_impacto_sociedade' || cfg.colecao === 'producoes_impacto') {
         const campoVazio = (cfg.campos || []).find(
-          c => c.obrigatorio && (dados[c.nome] === undefined || dados[c.nome] === null || !String(dados[c.nome]).trim())
+          c => c.obrigatorio && (
+            c.tipo === 'checkbox'
+              ? !dados[c.nome]
+              : (dados[c.nome] === undefined || dados[c.nome] === null || !String(dados[c.nome]).trim())
+          )
         );
         if (campoVazio) {
-          status.textContent = `O campo "${campoVazio.label}" é obrigatório.`;
+          status.textContent = campoVazio.tipo === 'checkbox'
+            ? `É obrigatório marcar "${campoVazio.label}".`
+            : `O campo "${campoVazio.label}" é obrigatório.`;
           status.className = 'mb-status mb-erro';
           const alvo = form.elements[campoVazio.nome];
           if (alvo) alvo.focus();
@@ -2519,7 +2399,55 @@
         }
       }
 
-      if (cfg.colecao === 'convenios' || cfg.colecao === 'projetos_cooperacao') {
+      if (cfg.colecao === 'editais_internos') {
+        const isoPub = brParaIso(dados.data_publicacao || '') || String(dados.data_publicacao || '').trim();
+        const isoRes = brParaIso(dados.data_resultado || '') || String(dados.data_resultado || '').trim();
+        const isoLim = brParaIso(dados.data_limite_recurso || '') || String(dados.data_limite_recurso || '').trim();
+        const isoResp = brParaIso(dados.data_resposta_recursos || '') || String(dados.data_resposta_recursos || '').trim();
+        if (isoPub && isoRes && isoRes < isoPub) {
+          status.textContent = 'A data de resultado não pode ser anterior à data de publicação.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['data_resultado'];
+          if (alvo) alvo.focus();
+          return;
+        }
+        if (isoPub && isoLim && isoLim < isoPub) {
+          status.textContent = 'A data limite para recurso não pode ser anterior à data de publicação.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['data_limite_recurso'];
+          if (alvo) alvo.focus();
+          return;
+        }
+        if (isoLim && isoResp && isoResp < isoLim) {
+          status.textContent = 'A data de resposta aos recursos não pode ser anterior à data limite para recurso.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['data_resposta_recursos'];
+          if (alvo) alvo.focus();
+          return;
+        }
+      }
+
+      if (cfg.colecao === 'curriculo_internacional' && (cfg.variante === 'evento' || (cfg.fixos && cfg.fixos.registro === 'evento'))) {
+        const desc = String(dados.descricao || '').trim();
+        if (desc.length < 5) {
+          status.textContent = 'A "Descrição das atividades no campus" deve ter pelo menos 5 caracteres.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['descricao'];
+          if (alvo) alvo.focus();
+          return;
+        }
+        const tot = Number(dados.publico_estimado) || 0;
+        const intl = Number(dados.publico_internacional) || 0;
+        if (tot > 0 && intl > tot) {
+          status.textContent = 'O "Público internacional" não pode ser maior que o "Público total estimado".';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['publico_internacional'];
+          if (alvo) alvo.focus();
+          return;
+        }
+      }
+
+      if (cfg.colecao === 'convenios' || cfg.colecao === 'projetos_cooperacao' || cfg.colecao === 'presencas_internacionais' || cfg.colecao === 'setor_nao_academico' || (cfg.colecao === 'curriculo_internacional' && (cfg.variante === 'acolhimento' || (cfg.fixos && cfg.fixos.registro === 'acolhimento')))) {
         const iniRaw = dados.data_inicio || dados.inicio || dados.data_assinatura;
         const fimRaw = dados.data_fim || dados.fim;
         if (iniRaw && fimRaw && String(fimRaw).trim() !== '') {
@@ -2584,6 +2512,184 @@
         }
       }
 
+      if (cfg.colecao === 'producao_cientifica') {
+        const anoVal = Number(dados.ano);
+        if (!Number.isInteger(anoVal) || anoVal < 2017 || anoVal > 2031) {
+          status.textContent = 'Informe um ano de publicação válido entre 2017 e 2031.';
+          status.className = 'mb-status mb-erro';
+          const inpAno = form.elements['ano'];
+          if (inpAno) inpAno.focus();
+          return;
+        }
+        if (window.CGT_PRODUCAO_A4 && !window.CGT_PRODUCAO_A4.temEvidenciaD6(dados)) {
+          status.textContent = 'Sem veículo internacional, informe os coautores estrangeiros ou ao menos um país estrangeiro.';
+          status.className = 'mb-status mb-erro';
+          const inpCoaut = form.elements['coautores_estrangeiros'];
+          if (inpCoaut) inpCoaut.focus();
+          return;
+        }
+      }
+
+      if (cfg.colecao === 'setor_nao_academico') {
+        const justVal = String(dados.justificativa || '').trim();
+        if (justVal.length < 5) {
+          status.textContent = 'A justificativa / objeto deve ter ao menos 5 caracteres.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['justificativa'];
+          if (alvo) alvo.focus();
+          return;
+        }
+      }
+
+      if ((cfg.colecao === 'producoes_impacto_sociedade' || cfg.colecao === 'producoes_impacto') && dados.ano !== undefined && dados.ano !== null && dados.ano !== '') {
+        const anoImp = Number(dados.ano);
+        if (!Number.isInteger(anoImp) || anoImp < 2017 || anoImp > 2031) {
+          status.textContent = 'Informe um ano válido entre 2017 e 2031.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['ano'];
+          if (alvo) alvo.focus();
+          return;
+        }
+      }
+
+      if (cfg.colecao === 'planos') {
+        const temaInformado = String(
+          dados.tema_nome || dados.tema || (cfg.fixos && (cfg.fixos.tema_nome || cfg.fixos.tema)) || ''
+        ).trim();
+        if (!temaInformado) {
+          status.textContent = 'O campo "Tema Estratégico" é obrigatório.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['tema_nome'];
+          if (alvo) alvo.focus();
+          return;
+        }
+        if (!String(dados.titulo || '').trim()) {
+          status.textContent = 'O campo "Título da Ação" é obrigatório.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['titulo'];
+          if (alvo) alvo.focus();
+          return;
+        }
+        const isoIniPl = brParaIso(dados.data_inicio || '') || String(dados.data_inicio || '').trim();
+        const isoFimPl = brParaIso(dados.data_fim || '') || String(dados.data_fim || '').trim();
+        if (isoIniPl && isoFimPl && isoFimPl < isoIniPl) {
+          status.textContent = 'A data "Término Previsto" deve ser maior ou igual à data "Início".';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['data_fim'];
+          if (alvo) alvo.focus();
+          return;
+        }
+        if (dados.progresso !== undefined && dados.progresso !== null && dados.progresso !== '') {
+          const progPl = Number(dados.progresso);
+          if (!Number.isFinite(progPl) || progPl < 0 || progPl > 100) {
+            status.textContent = 'O campo "Progresso (%)" deve estar entre 0 e 100.';
+            status.className = 'mb-status mb-erro';
+            const alvo = form.elements['progresso'];
+            if (alvo) alvo.focus();
+            return;
+          }
+        }
+        const camposMetasPl = [
+          'meta_1_ano', 'valor_atingido_1_ano',
+          'meta_2_ano', 'valor_atingido_2_ano',
+          'meta_3_ano', 'valor_atingido_3_ano',
+          'meta_5_ano', 'valor_atingido_5_ano',
+        ];
+        const metaNegativa = camposMetasPl.find((k) => {
+          const v = dados[k];
+          return v !== undefined && v !== null && v !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0);
+        });
+        if (metaNegativa) {
+          status.textContent = 'As metas e valores atingidos devem ser maiores ou iguais a zero.';
+          status.className = 'mb-status mb-erro';
+          const grupoExp = form.querySelector('.a4f-expansivel[data-grupo="metas-1-3"]');
+          if (grupoExp && (metaNegativa.endsWith('1_ano') || metaNegativa.endsWith('3_ano'))) {
+            grupoExp.open = true;
+          }
+          const alvo = form.elements[metaNegativa];
+          if (alvo) alvo.focus();
+          return;
+        }
+        if (cfg.id) {
+          const stPl = String(dados.status || '').trim();
+          const progRawPl = dados.progresso;
+          const progValPl = progRawPl !== undefined && progRawPl !== null && progRawPl !== '' ? Number(progRawPl) : NaN;
+          const ehPlanPl = stPl === 'planejado' || stPl === 'em_planejamento';
+          const exigeJustPl = stPl === 'cancelado'
+            || (Number.isFinite(progValPl) && progValPl < 100 && !ehPlanPl);
+          if (exigeJustPl && !String(dados.justificativa_nao_execucao || '').trim()) {
+            status.textContent = 'Informe a justificativa de não execução para ações canceladas ou em andamento abaixo de 100%.';
+            status.className = 'mb-status mb-erro';
+            const alvo = form.elements['justificativa_nao_execucao'];
+            if (alvo) alvo.focus();
+            return;
+          }
+        }
+      }
+
+      if (cfg.colecao === 'projetos') {
+        const temaProj = String(
+          dados.tema_id || dados.tema || (cfg.fixos && (cfg.fixos.tema_id || cfg.fixos.tema)) || ''
+        ).trim();
+        if (!temaProj) {
+          status.textContent = 'O campo "Tema Estratégico" é obrigatório.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['tema_id'];
+          if (alvo) alvo.focus();
+          return;
+        }
+        if (!String(dados.titulo || '').trim()) {
+          status.textContent = 'O campo "Título do Projeto" é obrigatório.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['titulo'];
+          if (alvo) alvo.focus();
+          return;
+        }
+        const cpfProj = String(dados.coordenador_cpf || '').trim();
+        const cpfEhMascara = Boolean(cfg.id && cpfProj.includes('*'));
+        if (!cpfProj && !cpfEhMascara) {
+          status.textContent = 'O campo "CPF do Coordenador" é obrigatório.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['coordenador_cpf'];
+          if (alvo) alvo.focus();
+          return;
+        }
+        if (cpfProj && !cpfEhMascara && window.CGT_PROJETOS_REDE_A4 && !window.CGT_PROJETOS_REDE_A4.cpfValido(cpfProj)) {
+          status.textContent = 'Informe um CPF válido para o coordenador do projeto.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['coordenador_cpf'];
+          if (alvo) alvo.focus();
+          return;
+        }
+        const benefProj = String(dados.coordenador_beneficiario_id || '').trim();
+        if (benefProj && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(benefProj)) {
+          status.textContent = 'O ID do coordenador em Beneficiários deve ser um UUID válido.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['coordenador_beneficiario_id'];
+          if (alvo) alvo.focus();
+          return;
+        }
+        const declFaltando = (cfg.campos || []).find(
+          c => c.nome && c.nome.startsWith('declaracao_') && c.obrigatorio && !dados[c.nome]
+        );
+        if (declFaltando) {
+          status.textContent = `Confirme todas as declarações do Anexo X ("${declFaltando.label}").`;
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements[declFaltando.nome];
+          if (alvo) alvo.focus();
+          return;
+        }
+        const isoVigIni = brParaIso(dados.vigencia_inicio || '') || String(dados.vigencia_inicio || '').trim();
+        const isoVigFim = brParaIso(dados.vigencia_fim || '') || String(dados.vigencia_fim || '').trim();
+        if (isoVigIni && isoVigFim && isoVigFim < isoVigIni) {
+          status.textContent = 'O campo "Fim da Vigência" deve ser maior ou igual ao "Início da Vigência".';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['vigencia_fim'];
+          if (alvo) alvo.focus();
+          return;
+        }
+      }
+
       if (cfg.derivar) Object.assign(dados, (await cfg.derivar(dados)) || {});
 
       if (cfg.colecao === 'convenios' && dados.pais) {
@@ -2595,11 +2701,6 @@
         const naoAcad = dados.is_parceiro_nao_academico === true || dados.is_parceiro_nao_academico === 'true';
         dados.tipo_parceria = dados.tipo_parceria || (naoAcad ? 'MULTISSETORIAL_INOVACAO' : 'ACADEMICA_CIENTIFICA');
       }
-      if (cfg.colecao === 'producao_cientifica') {
-        dados.is_destaque_impacto = Boolean(dados.is_destaque_impacto);
-        dados.possui_credito_capes = Boolean(dados.possui_credito_capes);
-      }
-
       if (cfg.colecao === 'comunicacao_ppgs' && !('traduzido' in dados)) {
         dados.traduzido = !!(dados.link || (Array.isArray(dados.idiomas) ? dados.idiomas.length : dados.idiomas));
       }
