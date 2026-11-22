@@ -1383,7 +1383,7 @@
       + '<details class="fc-bloco"' + (cfg.aberto ? ' open' : '') + '>'
         + '<summary>' + esc(cfg.titulo || ('Novo em ' + cfg.colecao)) + '</summary>'
         + '<form class="mb-form fc-form" data-colecao="' + esc(cfg.colecao || '') + '"'
-          + (cfg.colecao === 'comunicacao_ppgs' ? ' novalidate' : '') + '>'
+          + (cfg.colecao === 'comunicacao_ppgs' || cfg.colecao === 'governanca' ? ' novalidate' : '') + '>'
 
           + '<div class="fc-grade' + classeGradeFrente
             + '">'
@@ -2381,19 +2381,36 @@
       }
 
       if (cfg.colecao === 'governanca' || cfg.colecao === 'riscos' || cfg.colecao === 'comunicacao' || cfg.colecao === 'convenios' || cfg.colecao === 'projetos_cooperacao' || cfg.colecao === 'redes_internacionais' || cfg.colecao === 'visibilidade_internacional' || cfg.colecao === 'curriculo_internacional' || cfg.colecao === 'editais_internos' || cfg.colecao === 'producao_cientifica' || cfg.colecao === 'setor_nao_academico' || cfg.colecao === 'producoes_impacto_sociedade' || cfg.colecao === 'producoes_impacto') {
-        const campoVazio = (cfg.campos || []).find(
-          c => c.obrigatorio && (
-            c.tipo === 'checkbox'
-              ? !dados[c.nome]
-              : (dados[c.nome] === undefined || dados[c.nome] === null || !String(dados[c.nome]).trim())
-          )
-        );
+        const campoVazio = (cfg.campos || []).find((c) => {
+          if (!c.obrigatorio) return false;
+          if (c.tipo === 'checkbox') return !dados[c.nome];
+          if (c.tipo === 'arquivo') {
+            const inpArq = form.querySelector(`input[type="file"][name="${c.nome}"]`);
+            const temNovoArq = !!(inpArq && inpArq.files && inpArq.files.length > 0);
+            const temArqSalvo = !!(cfg.id && cfg.valores && cfg.valores[c.nome]);
+            return !temNovoArq && !temArqSalvo;
+          }
+          return dados[c.nome] === undefined || dados[c.nome] === null || !String(dados[c.nome]).trim();
+        });
         if (campoVazio) {
           status.textContent = campoVazio.tipo === 'checkbox'
             ? `É obrigatório marcar "${campoVazio.label}".`
             : `O campo "${campoVazio.label}" é obrigatório.`;
           status.className = 'mb-status mb-erro';
-          const alvo = form.elements[campoVazio.nome];
+          const alvo = campoVazio.tipo === 'arquivo'
+            ? (form.querySelector(`[data-campo="${campoVazio.nome}"] .fc-arquivo-box`) || form.elements[campoVazio.nome])
+            : form.elements[campoVazio.nome];
+          if (alvo) alvo.focus();
+          return;
+        }
+      }
+
+      if (cfg.colecao === 'governanca' && dados.ano_vigencia !== undefined && dados.ano_vigencia !== null && dados.ano_vigencia !== '') {
+        const anoVig = Number(dados.ano_vigencia);
+        if (!Number.isInteger(anoVig) || anoVig < 2020 || anoVig > 2040) {
+          status.textContent = 'Informe um ano de vigência inteiro entre 2020 e 2040.';
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['ano_vigencia'];
           if (alvo) alvo.focus();
           return;
         }

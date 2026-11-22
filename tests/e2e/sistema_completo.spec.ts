@@ -95,19 +95,6 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     expect(errosCriticos).toEqual([]);
   });
 
-  test('1.3 Gestão de Pedidos CAPES (Diárias, Passagens, Bolsas) deve carregar', async ({ page }) => {
-    const errosConsole: string[] = [];
-    page.on('pageerror', (err) => errosConsole.push(err.message));
-
-    await page.goto(`${BASE_REDE}/capes-pedidos/`);
-    await page.waitForLoadState('domcontentloaded');
-
-    await expect(page.locator('main#conteudo, .ped-main, body').first()).toBeVisible();
-
-    const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
-    expect(errosCriticos).toEqual([]);
-  });
-
   test('1.4 Beneficiários e Bolsistas deve carregar listagem', async ({ page }) => {
     const errosConsole: string[] = [];
     page.on('pageerror', (err) => errosConsole.push(err.message));
@@ -142,19 +129,6 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     await page.waitForLoadState('domcontentloaded');
 
     await expect(page.locator('main#conteudo, #diag-app, body').first()).toBeVisible();
-
-    const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
-    expect(errosCriticos).toEqual([]);
-  });
-
-  test('1.7 Termos e Instrumentos de Comprovação deve carregar', async ({ page }) => {
-    const errosConsole: string[] = [];
-    page.on('pageerror', (err) => errosConsole.push(err.message));
-
-    await page.goto(`${BASE_REDE}/instrumentos/`);
-    await page.waitForLoadState('domcontentloaded');
-
-    await expect(page.locator('main#conteudo, .in-main, body').first()).toBeVisible();
 
     const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
     expect(errosCriticos).toEqual([]);
@@ -205,27 +179,14 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     expect(errosCriticos).toEqual([]);
   });
 
-  test('3.2 Comunicação da Rede deve carregar clipping e notícias', async ({ page }) => {
+  test('3.2 Estrutura da Rede deve carregar abas de configuração', async ({ page }) => {
     const errosConsole: string[] = [];
     page.on('pageerror', (err) => errosConsole.push(err.message));
 
-    await page.goto(`${BASE_REDE}/comunicacao/`);
+    await page.goto(`${BASE_REDE}/estrutura/`);
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.locator('main#conteudo, #com-app, body').first()).toBeVisible();
-
-    const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
-    expect(errosCriticos).toEqual([]);
-  });
-
-  test('3.3 Configurações da Rede deve carregar formulários de parâmetros', async ({ page }) => {
-    const errosConsole: string[] = [];
-    page.on('pageerror', (err) => errosConsole.push(err.message));
-
-    await page.goto(`${BASE_REDE}/configuracoes/`);
-    await page.waitForLoadState('domcontentloaded');
-
-    await expect(page.locator('main#conteudo, #cfg-app, body').first()).toBeVisible();
+    await expect(page.locator('main#conteudo, #cf-rede, body').first()).toBeVisible();
 
     const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
     expect(errosCriticos).toEqual([]);
@@ -237,7 +198,6 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     { rota: '/institucional/acessibilidade.html', titulo: 'Acessibilidade' },
     { rota: '/institucional/privacidade.html', titulo: 'Privacidade' },
     { rota: '/institucional/termos.html', titulo: 'Termos' },
-    { rota: '/institucional/tutorial-assinatura-externa.html', titulo: 'Tutorial' },
   ];
 
   for (const pub of paginasInstitucionais) {
@@ -326,15 +286,12 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
   const rotasTipografia = [
     { nome: 'Painel', rota: `${BASE_REDE}/painel/` },
     { nome: 'Orçamento', rota: `${BASE_REDE}/orcamento/` },
-    { nome: 'Pedidos CAPES', rota: `${BASE_REDE}/capes-pedidos/` },
     { nome: 'Beneficiários', rota: `${BASE_REDE}/beneficiarios/` },
     { nome: 'Plano de Ação', rota: `${BASE_REDE}/plano-acao/` },
     { nome: 'Relatórios', rota: `${BASE_REDE}/relatorios/` },
     { nome: 'Estrutura', rota: `${BASE_REDE}/estrutura/` },
-    { nome: 'Instrumentos', rota: `${BASE_REDE}/instrumentos/` },
     { nome: 'Meus Dados', rota: `${BASE_REDE}/meus-dados/` },
     { nome: 'Diagnóstico', rota: `${BASE_REDE}/diagnostico/` },
-    { nome: 'Comunicação', rota: `${BASE_REDE}/comunicacao/` },
     { nome: 'Plataforma', rota: '/plataforma', semSessao: true },
     { nome: 'Dimensões (Hub)', rota: `${BASE_REDE}/dimensoes/` },
     { nome: 'Dimensão Governança', rota: `${BASE_REDE}/dimensoes/governanca/` },
@@ -348,7 +305,6 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     { nome: 'Institucional Acessibilidade', rota: '/institucional/acessibilidade.html', institucional: true },
     { nome: 'Institucional Privacidade', rota: '/institucional/privacidade.html', institucional: true },
     { nome: 'Institucional Termos', rota: '/institucional/termos.html', institucional: true },
-    { nome: 'Institucional Tutorial SEI', rota: '/institucional/tutorial-assinatura-externa.html', tutorial: true },
   ];
 
   const viewports = [
@@ -393,7 +349,7 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
           await page.waitForTimeout(80);
 
           const diag = await page.evaluate((opts) => {
-            const { institucional, tutorial } = opts;
+            const { institucional } = opts;
             const problemasFontFamily: string[] = [];
             const problemasFontSize: string[] = [];
             const problemasLayout: string[] = [];
@@ -418,8 +374,7 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
             };
 
             const isMonoEl = (el: Element) => {
-              return Boolean(el.closest('code, pre, kbd, .cp-codigo, .orc-ped-cod, .a4-doc-meta, .a4-doc-stamp, .pd-codigo, .mini-row .k, .crumb, .addr, .card .mail')
-                || (tutorial && (el.closest('.fld .input, .tbl td') || el.matches('.mail-body .cta-link'))));
+              return Boolean(el.closest('code, pre, kbd, .cp-codigo, .orc-ped-cod, .a4-doc-meta, .a4-doc-stamp, .pd-codigo, .mini-row .k, .crumb, .addr, .card .mail'));
             };
 
             const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
@@ -517,7 +472,7 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
             });
 
             return { problemasFontFamily, problemasFontSize, problemasLayout };
-          }, { institucional: Boolean(r.institucional), tutorial: Boolean(r.tutorial) });
+          }, { institucional: Boolean(r.institucional) });
 
           expect(diag.problemasFontFamily, `[${r.nome} | ${vp.label} | ${tema.label}] fontFamily`).toEqual([]);
           expect(diag.problemasFontSize, `[${r.nome} | ${vp.label} | ${tema.label}] fontSize >= 11px`).toEqual([]);

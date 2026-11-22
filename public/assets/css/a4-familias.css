@@ -172,6 +172,7 @@
 #a4-page form.a4-familias .fc-checkbox-unico { border: 0 !important; background: none !important; padding: 0 !important; font-size: var(--a4-fs-input); font-weight: 400; color: var(--a4f-mid); }
 #a4-page form.a4-familias .fc-check[data-campo="recursos"] { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
 #a4-page form.a4-familias .a4f-par--ies { grid-template-columns: minmax(0, 1fr) 140px; }
+#a4-page form.a4-familias .a4f-par--gov-formalizacao { grid-template-columns: 180px minmax(0, 1fr); column-gap: 24px; }
 #a4-page form.a4-familias .a4f-par--plano-exec { grid-template-columns: minmax(0, 1fr) 230px; }
 #a4-page form.a4-familias .a4f-par--plano-parceria { grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; }
 #a4-page form.a4-familias .a4f-par--plano-datas { grid-template-columns: 180px 180px; column-gap: 24px; }
@@ -274,6 +275,7 @@
 #a4-page .pn-recolhido > summary { cursor: pointer; font-weight: 600; font-size: var(--a4-fs-input); color: var(--a4f-ink); }
 #a4-page .pn-recolhido > .a4f-familia:first-of-type { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--a4f-soft); }
 @media (max-width: 720px) {
+  #a4-page form.a4-familias .a4f-par--gov-formalizacao,
   #a4-page form.a4-familias .a4f-par--bolsa-selecao,
   #a4-page form.a4-familias .a4f-par--ped-ies,
   #a4-page form.a4-familias .a4f-par--ped-tema,

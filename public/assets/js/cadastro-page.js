@@ -146,25 +146,21 @@
       });
     }
     if (colecao === 'governanca') {
+      const partesOrg = [
+        doc.responsabilidades_comite_gestor,
+        doc.responsabilidades_comite_administrativo,
+        doc.responsabilidades_coordenadores_tema,
+        doc.justificativa_composicao_rede,
+      ].map(s => (typeof s === 'string' ? s.trim() : '')).filter(Boolean);
       return Object.assign({}, doc, {
-        responsabilidades_comite_gestor: doc.responsabilidades_comite_gestor || doc.organograma_deliberativo || '',
-        distribuicao_equitativa: doc.distribuicao_equitativa || doc.politica_distribuicao_recursos || '',
-        estrategias: doc.estrategias || doc.diretrizes_inclusao_assimetrias || '',
-        estrategias_comunicacao_divulgacao: doc.estrategias_comunicacao_divulgacao || doc.plano_comunicacao_difusao || '',
-        gestao_riscos_estrategia: doc.gestao_riscos_estrategia || doc.gestao_riscos_mitigacao || '',
-      });
-    }
-    if (colecao === 'governanca') {
-      return Object.assign({}, doc, {
-        responsabilidades_comite_gestor: doc.responsabilidades_comite_gestor || '',
-        responsabilidades_comite_administrativo: doc.responsabilidades_comite_administrativo || '',
-        responsabilidades_coordenadores_tema: doc.responsabilidades_coordenadores_tema || '',
-        estrategias: doc.estrategias || '',
-        controle_monitoramento: doc.controle_monitoramento || '',
-        gestao_riscos_estrategia: doc.gestao_riscos_estrategia || '',
-        estrategias_comunicacao_divulgacao: doc.estrategias_comunicacao_divulgacao || '',
-        justificativa_composicao_rede: doc.justificativa_composicao_rede || '',
-        distribuicao_equitativa: doc.distribuicao_equitativa || '',
+        organograma_deliberativo: doc.organograma_deliberativo || partesOrg.join('\n\n'),
+        politica_distribuicao_recursos: doc.politica_distribuicao_recursos || doc.distribuicao_equitativa || '',
+        diretrizes_inclusao_assimetrias: doc.diretrizes_inclusao_assimetrias || doc.estrategias || '',
+        plano_comunicacao_difusao: doc.plano_comunicacao_difusao || doc.estrategias_comunicacao_divulgacao || '',
+        gestao_riscos_mitigacao: doc.gestao_riscos_mitigacao || doc.gestao_riscos_estrategia || doc.controle_monitoramento || '',
+        contrapartidas_institucionais: doc.contrapartidas_institucionais || '',
+        ano_vigencia: doc.ano_vigencia != null && doc.ano_vigencia !== '' ? String(doc.ano_vigencia) : '',
+        arquivo_id: doc.arquivo_id || '',
       });
     }
     if (colecao === 'riscos') {
@@ -1579,6 +1575,15 @@
     // Infraestrutura da IES: famílias, estados com nome, PPGs por nota (gov-ies-a4.js).
     if (colecao === 'governanca_ies' && window.CGT_GOV_IES_A4) {
       window.CGT_GOV_IES_A4.ajustar(host, { rede: rede, id: idResolvido || '', valores: valores || null });
+    }
+
+    // Plano de Governança da Rede: famílias, vigência e formalização em PDF (governanca-a4.js).
+    if (colecao === 'governanca' && window.CGT_GOVERNANCA_A4) {
+      window.CGT_GOVERNANCA_A4.ajustar(host, {
+        id: idResolvido || '',
+        valores: valores || null,
+        temArquivo: !!(valores && valores.arquivo_id),
+      });
     }
 
     // PEI / PDI: famílias, situação segmentada e pé da folha (pei-a4.js).

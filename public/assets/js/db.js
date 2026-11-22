@@ -454,6 +454,8 @@
         itens = data.map(d => normalizarItemRelacional(c, d));
       } else if (data && Array.isArray(data.documentos)) {
         itens = data.documentos.map(d => normalizarItemRelacional(c, { id: d.id, ...(d.dados || {}) }));
+      } else if ((c === 'governanca' || c === 'plano_governanca_rede') && data && typeof data === 'object' && (data.id || data.rede_id)) {
+        itens = [normalizarItemRelacional(c, data)];
       }
       MOTIVOS.set(colecao, null);
       return itens;

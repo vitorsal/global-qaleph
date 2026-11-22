@@ -103,7 +103,7 @@ O banco é inicializado automaticamente:
 | `http://localhost/{rede}/orcamento/` | Execução financeira + Central de Pedidos |
 | `http://localhost/{rede}/relatorios/` | Marcos CAPES e comprovação documental |
 | `http://localhost/{rede}/dimensoes/` | Dashboards das 7 dimensões do Anexo III |
-| `http://localhost/{rede}/cadastro` | Página dedicada de cadastro/edição em folha A4 (PEI, Governança IES, Orçamento e coleções) |
+| `http://localhost/{rede}/cadastro` | Página dedicada de cadastro/edição em folha A4 (Plano de Governança, PEI, Governança IES, Orçamento e coleções) |
 | `http://localhost/{rede}/meus-dados/` | Perfil e dados cadastrais do membro autenticado (layout A4) |
 | `http://localhost/health` | Healthcheck da aplicação (via Nginx) |
 
@@ -192,7 +192,7 @@ global/
 │   │   │   └── i18n/               # Dicionários PT/EN/ES
 │   │   ├── dados/                  # Listas IBGE, moedas, TopoJSON
 │   │   └── img/
-│   ├── institucional/              # Páginas institucionais e tutoriais (acessibilidade, privacidade, termos, assinatura)
+│   ├── institucional/              # Páginas institucionais (acessibilidade, privacidade, termos)
 │   └── redes/                      # Módulos da plataforma (uma pasta por tela + cadastro.html em A4)
 │
 ├── tests/

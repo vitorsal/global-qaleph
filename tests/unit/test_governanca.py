@@ -250,6 +250,50 @@ class TestGovernanca(unittest.TestCase):
             payload_update["contrapartidas_institucionais"],
         )
 
+    def test_plano_governanca_post_canonico_e_legado(self):
+        # Payload vazio deve ser rejeitado (422)
+        res_vazio = self.client.post(
+            f"/api/governanca/{self.rede_id}/plano",
+            json={},
+            headers=self.headers,
+        )
+        self.assertEqual(res_vazio.status_code, 422)
+
+        # Payload canônico (plano_governanca_rede) deve ser aceito
+        payload_canonico = {
+            "organograma_deliberativo": "Comitê Gestor e Administrativo",
+            "politica_distribuicao_recursos": "Rateio transparente entre as IES",
+            "diretrizes_inclusao_assimetrias": "Ações afirmativas e redução de assimetrias",
+            "plano_comunicacao_difusao": "Divulgação científica multilíngue",
+            "gestao_riscos_mitigacao": "Monitoramento contínuo e contingência",
+            "contrapartidas_institucionais": "Salas, laboratórios e bolsas institucionais",
+            "ano_vigencia": 2026,
+        }
+        res_post_canonico = self.client.post(
+            f"/api/governanca/{self.rede_id}/plano",
+            json=payload_canonico,
+            headers=self.headers,
+        )
+        self.assertEqual(res_post_canonico.status_code, 200, res_post_canonico.text)
+        self.assertEqual(res_post_canonico.json()["ano_vigencia"], 2026)
+
+        # Payload legado completo deve continuar aceito
+        payload_legado = {
+            "responsabilidades_comite_gestor": "Decisões estratégicas",
+            "responsabilidades_comite_administrativo": "Execução financeira",
+            "estrategias": "Inclusão regional",
+            "estrategias_comunicacao_divulgacao": "Portal institucional",
+            "controle_monitoramento": "Indicadores trimestrais",
+            "gestao_riscos_estrategia": "Contingência operacional",
+            "distribuicao_equitativa": "Critérios de paridade",
+        }
+        res_post_legado = self.client.post(
+            f"/api/governanca/{self.rede_id}/plano",
+            json=payload_legado,
+            headers=self.headers,
+        )
+        self.assertEqual(res_post_legado.status_code, 200, res_post_legado.text)
+
     # ── 3. Marcos e Entregas (Checklist dos 5 Anos) ─────────────────────────
 
     def test_inicializar_e_listar_marcos(self):

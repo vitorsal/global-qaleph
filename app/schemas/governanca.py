@@ -527,6 +527,15 @@ _CAMPOS_OBRIGATORIOS_GOVERNANCA_REDE: tuple[tuple[str, str], ...] = (
     ("distribuicao_equitativa", "Distribuição equitativa de recursos"),
 )
 
+_CAMPOS_OBRIGATORIOS_GOVERNANCA_CANONICOS: tuple[tuple[str, str], ...] = (
+    ("organograma_deliberativo", "Organograma Deliberativo e Atribuições"),
+    ("politica_distribuicao_recursos", "Política de Distribuição Equitativa de Recursos"),
+    ("diretrizes_inclusao_assimetrias", "Diretrizes de Inclusão e Redução de Assimetrias"),
+    ("plano_comunicacao_difusao", "Plano de Comunicação e Difusão Científica"),
+    ("gestao_riscos_mitigacao", "Gestão de Riscos, Controle e Mitigação"),
+    ("contrapartidas_institucionais", "Contrapartidas Institucionais da Rede"),
+)
+
 
 class PlanoGovernancaRedeCreate(PlanoGovernancaBase):
     """Payload de validação para a coleção 'governanca' (Plano de Governança da Rede)."""
@@ -549,16 +558,24 @@ class PlanoGovernancaRedeCreate(PlanoGovernancaBase):
 
     @model_validator(mode="after")
     def validar_campos_obrigatorios_governanca_rede(self):
-        """Exige preenchimento não vazio (após strip) nos campos obrigatórios do Plano de Governança da Rede."""
-        faltando = [
+        """Exige preenchimento não vazio (após strip) nos campos canônicos ou no conjunto legado completo."""
+        faltando_legado = [
             rotulo
             for campo, rotulo in _CAMPOS_OBRIGATORIOS_GOVERNANCA_REDE
             if not isinstance(getattr(self, campo, None), str) or not getattr(self, campo).strip()
         ]
-        if len(faltando) == 1:
-            raise ValueError(f"O campo '{faltando[0]}' é obrigatório.")
-        if faltando:
-            lista = ", ".join(f"'{r}'" for r in faltando)
+        if not faltando_legado:
+            return self
+
+        faltando_canonico = [
+            rotulo
+            for campo, rotulo in _CAMPOS_OBRIGATORIOS_GOVERNANCA_CANONICOS
+            if not isinstance(getattr(self, campo, None), str) or not getattr(self, campo).strip()
+        ]
+        if len(faltando_canonico) == 1:
+            raise ValueError(f"O campo '{faltando_canonico[0]}' é obrigatório.")
+        if faltando_canonico:
+            lista = ", ".join(f"'{r}'" for r in faltando_canonico)
             raise ValueError(f"Os seguintes campos obrigatórios devem ser preenchidos: {lista}.")
         return self
 
