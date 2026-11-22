@@ -10,7 +10,7 @@
     <script src="/assets/js/aviso-cookies.js?v=99059626" defer></script>
     <script src="/assets/js/acessibilidade.js?v=99059626"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css?v=99059626">
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/css/teste.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/relatorios.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/telas.css?v=99059626">
@@ -37,12 +37,12 @@
     <section class="tl-secao" id="dm-indicadores" style="display:none;"></section>
     <section class="tl-secao tl-card" id="dm-diagnostico" style="display:none;"></section>
 
-    <div class="cv-filtros-bar ioc-filtros-bar sna-filtros-bar" id="sna-filtros-bar" role="search" aria-label="Filtros de Gestão Intersetorial" aria-hidden="true">
+    <div class="cv-filtros-bar ioc-filtros-bar sna-filtros-bar" id="sna-filtros-bar" role="search" aria-label="Filtros de Gestão Intersetorial" data-t-attr="aria-label" aria-hidden="true">
         <div class="cv-filtros-row sna-filtros-row">
             <div class="cv-filtro-grupo">
-                <label for="sna-filtro-ies">IES da Rede</label>
+                <label for="sna-filtro-ies" data-t>IES da Rede</label>
                 <select id="sna-filtro-ies" class="cv-select">
-                    <option value="">Todas as IES (6)</option>
+                    <option value="" data-t>Todas as IES (6)</option>
                     <option value="UFG">UFG</option>
                     <option value="UNIFESP">UNIFESP</option>
                     <option value="UFRRJ">UFRRJ</option>
@@ -52,43 +52,43 @@
                 </select>
             </div>
             <div class="cv-filtro-grupo">
-                <label for="sna-filtro-tipo">Tipo de Parceiro</label>
+                <label for="sna-filtro-tipo" data-t>Tipo de Parceiro</label>
                 <select id="sna-filtro-tipo" class="cv-select">
-                    <option value="">Todos os Tipos de Ator</option>
-                    <option value="SOCIEDADE_CIVIL">Sociedade Civil Organizada</option>
-                    <option value="GOVERNO">Governo & Órgãos Públicos</option>
-                    <option value="EMPRESA">Empresas & Setor Produtivo</option>
-                    <option value="TERCEIRO_SETOR">Terceiro Setor & Fundações</option>
-                    <option value="POLO_INOVACAO">Polos de Inovação & Parques</option>
-                    <option value="INSTITUICAO_CULTURAL">Instituições Culturais</option>
+                    <option value="" data-t>Todos os Tipos de Ator</option>
+                    <option value="SOCIEDADE_CIVIL" data-t>Sociedade Civil Organizada</option>
+                    <option value="GOVERNO" data-t>Governo & Órgãos Públicos</option>
+                    <option value="EMPRESA" data-t>Empresas & Setor Produtivo</option>
+                    <option value="TERCEIRO_SETOR" data-t>Terceiro Setor & Fundações</option>
+                    <option value="POLO_INOVACAO" data-t>Polos de Inovação & Parques</option>
+                    <option value="INSTITUICAO_CULTURAL" data-t>Instituições Culturais</option>
                 </select>
             </div>
             <div class="cv-filtro-grupo sna-filtro-tema-grupo">
-                <label for="sna-filtro-tema">Tema Estratégico</label>
+                <label for="sna-filtro-tema" data-t>Tema Estratégico</label>
                 <select id="sna-filtro-tema" class="cv-select">
-                    <option value="">Todos os Temas Estratégicos (0)</option>
+                    <option value="" data-t>Todos os Temas Estratégicos (0)</option>
                 </select>
             </div>
             <div class="cv-filtro-grupo">
-                <label for="sna-filtro-alcance">Alcance</label>
+                <label for="sna-filtro-alcance" data-t>Alcance</label>
                 <select id="sna-filtro-alcance" class="cv-select">
-                    <option value="">Nacional e internacional</option>
-                    <option value="internacional">Somente internacionais</option>
-                    <option value="nacional">Somente nacionais</option>
+                    <option value="" data-t>Nacional e internacional</option>
+                    <option value="internacional" data-t>Somente internacionais</option>
+                    <option value="nacional" data-t>Somente nacionais</option>
                 </select>
             </div>
             <div class="cv-filtros-acoes">
                 <div class="cv-chips-ativos" id="sna-chips-ativos"></div>
                 <button type="button" class="tb-btn cv-btn-limpar" id="sna-btn-limpar" style="display:none;">
-                    <i class="fi fi-rr-refresh" aria-hidden="true"></i> Limpar filtros
+                    <i class="fi fi-rr-refresh" aria-hidden="true"></i> <span data-t>Limpar filtros</span>
                 </button>
             </div>
         </div>
     </div>
 
-    <section class="sna-sintese" id="sna-sintese" aria-label="Síntese e pendências da dimensão">
+    <section class="sna-sintese" id="sna-sintese" aria-label="Síntese e pendências da dimensão" data-t-attr="aria-label">
         <div class="sna-sintese-texto" id="sna-sintese-texto" aria-live="polite">
-            <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando síntese…</div>
+            <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando síntese…</span></div>
         </div>
         <div class="sna-pendencias" id="sna-pendencias"></div>
     </section>
@@ -98,26 +98,26 @@
         <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-tipo-ator">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 id="tit-tipo-ator">Parcerias por tipo de ator</h3>
-                    <p class="sna-card-sub">Anexo I, def. 40 · clique numa barra para filtrar</p>
+                    <h3 id="tit-tipo-ator" data-t>Parcerias por tipo de ator</h3>
+                    <p class="sna-card-sub" data-t>Anexo I, def. 40 · clique numa barra para filtrar</p>
                 </div>
                 <span class="tb-badge tb-neutro" id="sna-badge-tipo-ator">—</span>
             </header>
             <div class="ioc-card-body" id="sna-chart-tipo-ator">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando perfil dos atores…</div>
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando perfil dos atores…</span></div>
             </div>
         </section>
 
         <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-parcerias-temas">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 id="tit-parcerias-temas">Parcerias por IES e tema estratégico</h3>
-                    <p class="sna-card-sub">Clique numa célula para filtrar IES e tema</p>
+                    <h3 id="tit-parcerias-temas" data-t>Parcerias por IES e tema estratégico</h3>
+                    <p class="sna-card-sub" data-t>Clique numa célula para filtrar IES e tema</p>
                 </div>
                 <span class="tb-badge tb-neutro" id="sna-badge-temas">—</span>
             </header>
             <div class="ioc-card-body" id="sna-chart-temas">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando matriz IES × tema…</div>
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando matriz IES × tema…</span></div>
             </div>
         </section>
     </div>
@@ -127,47 +127,47 @@
         <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-alcance">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 id="tit-alcance">Alcance geográfico</h3>
-                    <p class="sna-card-sub">Parceiros nacionais e internacionais, por país</p>
+                    <h3 id="tit-alcance" data-t>Alcance geográfico</h3>
+                    <p class="sna-card-sub" data-t>Parceiros nacionais e internacionais, por país</p>
                 </div>
                 <span class="tb-badge tb-neutro" id="sna-badge-alcance">—</span>
             </header>
             <div class="ioc-card-body" id="sna-chart-alcance">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando alcance…</div>
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando alcance…</span></div>
             </div>
         </section>
 
         <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-eixos">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 id="tit-eixos">Eixos de atuação</h3>
-                    <p class="sna-card-sub">Os 9 focos do Anexo III · Dim. 7 (uma parceria pode ter vários)</p>
+                    <h3 id="tit-eixos" data-t>Eixos de atuação</h3>
+                    <p class="sna-card-sub" data-t>Os 9 focos do Anexo III · Dim. 7 (uma parceria pode ter vários)</p>
                 </div>
                 <span class="tb-badge tb-neutro" id="sna-badge-eixos">—</span>
             </header>
             <div class="ioc-card-body" id="sna-chart-eixos">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando eixos…</div>
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando eixos…</span></div>
             </div>
         </section>
     </div>
 
     <section class="tl-secao tl-card gv-card sna2-classif-card" id="sna-classif" aria-labelledby="sna-classif-tit" hidden></section>
 
-    <section class="tl-secao tl-card ioc-tabs-card mt-4" id="sna-tabs-secao" aria-label="Detalhamento Unificado em Abas">
+    <section class="tl-secao tl-card ioc-tabs-card mt-4" id="sna-tabs-secao" aria-label="Detalhamento Unificado em Abas" data-t-attr="aria-label">
         <header class="ioc-tabs-header sna-tabs-header">
             <div class="sna-tabs-top-bar">
                 <div class="ioc-tabs-info">
-                    <h3 class="ioc-tabs-tit">Registros e Entregas com o Setor Não Acadêmico</h3>
+                    <h3 class="ioc-tabs-tit" data-t>Registros e Entregas com o Setor Não Acadêmico</h3>
                 </div>
-                <div class="sna-tabs-acoes" id="sna-tabs-acoes" role="toolbar" aria-label="Ações das tabelas do setor não acadêmico">
+                <div class="sna-tabs-acoes" id="sna-tabs-acoes" role="toolbar" aria-label="Ações das tabelas do setor não acadêmico" data-t-attr="aria-label">
                     <div class="casa-busca-wrap">
                         <i class="fi fi-rr-search casa-busca-icon" aria-hidden="true"></i>
-                        <input type="search" id="sna-tb-busca" class="tb-busca casa-tb-busca" placeholder="Buscar registros…" aria-label="Buscar registros nas tabelas">
+                        <input type="search" id="sna-tb-busca" class="tb-busca casa-tb-busca" placeholder="Buscar registros…" aria-label="Buscar registros nas tabelas" data-t-attr="placeholder|aria-label">
                     </div>
                     <details class="tb-export-menu casa-export-menu" id="sna-export-menu">
-                        <summary class="tb-btn tb-export-btn casa-tb-btn-exportar" title="Exportar dados da tabela ativa">
+                        <summary class="tb-btn tb-export-btn casa-tb-btn-exportar" title="Exportar dados da tabela ativa" data-t-attr="title">
                             <i class="fi fi-rr-download" aria-hidden="true"></i>
-                            <span>Exportar</span>
+                            <span data-t>Exportar</span>
                             <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
                         </summary>
                         <div class="tb-export-lista" role="menu">
@@ -180,29 +180,29 @@
                         </div>
                     </details>
                     <details class="dm-cad-menu tb-export-menu casa-cad-menu" id="sna-cad-menu">
-                        <summary class="tb-btn tb-btn-cadastrar dm-btn-cadastrar-topbar dm-cad-menu-btn casa-tb-btn-cadastrar" id="sna-btn-cadastrar-topo" title="Cadastrar novo registro">
+                        <summary class="tb-btn tb-btn-cadastrar dm-btn-cadastrar-topbar dm-cad-menu-btn casa-tb-btn-cadastrar" id="sna-btn-cadastrar-topo" title="Cadastrar novo registro" data-t-attr="title">
                             <i class="fi fi-rr-plus" aria-hidden="true"></i>
-                            <span>Cadastrar</span>
+                            <span data-t>Cadastrar</span>
                             <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
                         </summary>
                         <div class="dm-cad-menu-lista" role="menu">
                             <button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">
-                                <i class="fi fi-rr-handshake" aria-hidden="true"></i> Parceria / Acordo Intersetorial
+                                <i class="fi fi-rr-handshake" aria-hidden="true"></i> <span data-t>Parceria / Acordo Intersetorial</span>
                             </button>
                             <button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">
-                                <i class="fi fi-rr-lightbulb" aria-hidden="true"></i> Produção de Impacto Social
+                                <i class="fi fi-rr-lightbulb" aria-hidden="true"></i> <span data-t>Produção de Impacto Social</span>
                             </button>
                         </div>
                     </details>
                 </div>
             </div>
-            <nav class="ioc-tabs-nav mt-4" id="sna-tabs-nav" role="tablist" aria-label="Abas da dimensão de ações com o setor não acadêmico">
+            <nav class="ioc-tabs-nav mt-4" id="sna-tabs-nav" role="tablist" aria-label="Abas da dimensão de ações com o setor não acadêmico" data-t-attr="aria-label">
                 <button type="button" class="ioc-tab-btn active" data-tab="0" role="tab" aria-selected="true" id="sna-tab-btn-0">
-                    Parcerias e Acordos Ativos
+                    <span data-t>Parcerias e Acordos Ativos</span>
                     <span class="ioc-tab-count" id="sna-tab-count-0">0</span>
                 </button>
                 <button type="button" class="ioc-tab-btn" data-tab="1" role="tab" aria-selected="false" id="sna-tab-btn-1">
-                    Produções e Integrações de Impacto Social
+                    <span data-t>Produções e Integrações de Impacto Social</span>
                     <span class="ioc-tab-count" id="sna-tab-count-1">0</span>
                 </button>
             </nav>
@@ -217,9 +217,9 @@
         <div class="cv-modal-caixa">
             <header class="cv-modal-header">
                 <div class="cv-modal-header-tit">
-                    <h3 id="sna-modal-parceria-titulo">Cadastrar Parceria / Acordo Intersetorial</h3>
+                    <h3 id="sna-modal-parceria-titulo" data-t>Cadastrar Parceria / Acordo Intersetorial</h3>
                 </div>
-                <button type="button" class="cv-modal-fechar" id="sna-modal-parceria-btn-fechar" aria-label="Fechar modal">
+                <button type="button" class="cv-modal-fechar" id="sna-modal-parceria-btn-fechar" aria-label="Fechar modal" data-t-attr="aria-label">
                     <i class="fi fi-rr-cross" aria-hidden="true"></i>
                 </button>
             </header>
@@ -231,9 +231,9 @@
         <div class="cv-modal-caixa">
             <header class="cv-modal-header">
                 <div class="cv-modal-header-tit">
-                    <h3 id="sna-modal-producao-titulo">Cadastrar Produção de Impacto Social</h3>
+                    <h3 id="sna-modal-producao-titulo" data-t>Cadastrar Produção de Impacto Social</h3>
                 </div>
-                <button type="button" class="cv-modal-fechar" id="sna-modal-producao-btn-fechar" aria-label="Fechar modal">
+                <button type="button" class="cv-modal-fechar" id="sna-modal-producao-btn-fechar" aria-label="Fechar modal" data-t-attr="aria-label">
                     <i class="fi fi-rr-cross" aria-hidden="true"></i>
                 </button>
             </header>

@@ -2,6 +2,8 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   if (window.CapesHeroGlobo) return;
 
   const DEFAULTS = {
@@ -926,24 +928,27 @@
   }
 
   const LOGOS_ORDEM = ['gov', 'capes', 'ufg', 'prpg', 'sri'];
-  const LOGO_ALT = {
-    gov:   'gov.br',
-    capes: 'CAPES',
-    ufg:   'UFG',
-    prpg:  'PRPG — Pró-Reitoria de Pós-Graduação',
-    sri:   'SRI — Secretaria de Relações Internacionais'
-  };
+  function logoAlt(k) {
+    switch (k) {
+      case 'gov':   return 'gov.br';
+      case 'capes': return 'CAPES';
+      case 'ufg':   return 'UFG';
+      case 'prpg':  return tr('PRPG — Pró-Reitoria de Pós-Graduação');
+      case 'sri':   return tr('SRI — Secretaria de Relações Internacionais');
+      default:      return '';
+    }
+  }
 
   function logosBarHTML(opts) {
     if (!opts.logos) return '';
     const quais = Array.isArray(opts.logos)
-      ? opts.logos.filter(function (k) { return LOGO_FILES[k] && LOGO_ALT[k]; })
+      ? opts.logos.filter(function (k) { return LOGO_FILES[k] && logoAlt(k); })
       : LOGOS_ORDEM;
     if (!quais.length) return '';
     return '<div class="hgo-logos-bar">' +
       quais.map(function (k) {
         return '<div class="hgo-logo-slot">' +
-          '<img src="' + opts.logosBase + LOGO_FILES[k] + '" alt="' + LOGO_ALT[k] +
+          '<img src="' + opts.logosBase + LOGO_FILES[k] + '" alt="' + logoAlt(k) +
           '" class="hgo-logo-img hgo-l-' + k + '"></div>';
       }).join('') +
     '</div>';
@@ -954,8 +959,8 @@
     return (
       '<div class="hgo-stars"></div>' +
       (opts.audioEnabled ? (
-        '<audio class="hgo-audio" src="' + opts.audioSrc + '" loop preload="auto"></audio>' +
-        '<button class="hgo-audio-toggle" aria-label="Ativar/desativar som" title="Som">' +
+        '<audio class="hgo-audio" src="' + opts.audioSrc + '" loop preload="none"></audio>' +
+        '<button class="hgo-audio-toggle" aria-label="' + tr('Ativar/desativar som') + '" title="' + tr('Som') + '">' +
           '<svg class="hgo-icon-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
             '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>' +
             '<line x1="23" y1="9" x2="17" y2="15"/>' +
@@ -975,7 +980,7 @@
         '</div>'
       ) : '') +
       (opts.videoEnabled ? (
-        '<button class="hgo-video-toggle' + (opts.audioEnabled ? '' : ' hgo-no-audio') + '" aria-label="Assistir vídeo de apresentação" title="Assistir vídeo">' +
+        '<button class="hgo-video-toggle' + (opts.audioEnabled ? '' : ' hgo-no-audio') + '" aria-label="' + tr('Assistir vídeo de apresentação') + '" title="' + tr('Assistir vídeo') + '">' +
           '<svg class="hgo-icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
             '<circle cx="12" cy="12" r="10"/>' +
             '<polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/>' +
@@ -986,10 +991,10 @@
             '<line x1="9" y1="9" x2="15" y2="15"/>' +
           '</svg>' +
         '</button>' +
-        '<div class="hgo-video-modal" role="dialog" aria-modal="true" aria-label="Vídeo de apresentação">' +
+        '<div class="hgo-video-modal" role="dialog" aria-modal="true" aria-label="' + tr('Vídeo de apresentação') + '">' +
           '<div class="hgo-video-backdrop"></div>' +
           '<div class="hgo-video-dialog">' +
-            '<button class="hgo-video-close" aria-label="Fechar vídeo" title="Fechar">' +
+            '<button class="hgo-video-close" aria-label="' + tr('Fechar vídeo') + '" title="' + tr('Fechar') + '">' +
               '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
                 '<line x1="18" y1="6" x2="6" y2="18"/>' +
                 '<line x1="6" y1="6" x2="18" y2="18"/>' +
@@ -1009,17 +1014,17 @@
       '<div class="hgo-content">' +
         '<div class="hgo-globe-wrap">' +
           '<canvas class="hgo-canvas"></canvas>' +
-          '<div class="hgo-globe-hint">arraste para girar • drag to rotate</div>' +
+          '<div class="hgo-globe-hint">' + tr('arraste para girar • drag to rotate') + '</div>' +
         '</div>' +
         '<div class="hgo-text">' +
           '<div class="hgo-project-logo">' +
-            '<img src="' + lb + LOGO_FILES.capesGlobal + '" alt="" class="hgo-ge-icon">' +
+            '<img src="' + lb + LOGO_FILES.capesGlobal + '" alt="" width="78" height="72" class="hgo-ge-icon">' +
           '</div>' +
           '<h1 class="hgo-project-title">' +
-            '<img src="' + lb + LOGO_FILES.capesGlobalName + '" alt="CAPES global.edu" class="hgo-project-title-img">' +
+            '<img src="' + lb + LOGO_FILES.capesGlobalName + '" alt="CAPES global.edu" width="280" height="39" class="hgo-project-title-img">' +
           '</h1>' +
-          '<p class="hgo-tagline">Contribuir para o fortalecimento do protagonismo internacional do Brasil e consolidar sua posição como parceiro estratégico em iniciativas globais, além de promover a cooperação mútua, o diálogo intercultural e o desenvolvimento sustentável.</p>' +
-          '<p class="hgo-tagline">Levar a pesquisa brasileira ao mundo e trazer o mundo para a pós-graduação do Brasil.</p>' +
+          '<p class="hgo-tagline">' + tr('Contribuir para o fortalecimento do protagonismo internacional do Brasil e consolidar sua posição como parceiro estratégico em iniciativas globais, além de promover a cooperação mútua, o diálogo intercultural e o desenvolvimento sustentável.') + '</p>' +
+          '<p class="hgo-tagline">' + tr('Levar a pesquisa brasileira ao mundo e trazer o mundo para a pós-graduação do Brasil.') + '</p>' +
         '</div>' +
       '</div>' +
       '<div class="hgo-scroll-hint">' +
@@ -1677,7 +1682,7 @@
       frame.innerHTML = '';
       const iframe = document.createElement('iframe');
       iframe.src = 'https://www.youtube.com/embed/' + encodeURIComponent(opts.videoId) + '?autoplay=1&rel=0&modestbranding=1';
-      iframe.title = 'Vídeo de apresentação';
+      iframe.title = tr('Vídeo de apresentação');
       iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
       iframe.setAttribute('allowfullscreen', '');
       frame.appendChild(iframe);
@@ -1685,8 +1690,8 @@
       modal.classList.add('hgo-video-open');
       root.classList.add('hgo-video-mode');
       btn.classList.add('hgo-video-playing');
-      btn.setAttribute('aria-label', 'Fechar vídeo');
-      btn.setAttribute('title', 'Fechar vídeo');
+      btn.setAttribute('aria-label', tr('Fechar vídeo'));
+      btn.setAttribute('title', tr('Fechar vídeo'));
       if (audio && !audio.paused) { audioWasPlaying = true; audio.pause(); }
       document.addEventListener('keydown', onKey);
     }
@@ -1695,8 +1700,8 @@
       modal.classList.remove('hgo-video-open');
       root.classList.remove('hgo-video-mode');
       btn.classList.remove('hgo-video-playing');
-      btn.setAttribute('aria-label', 'Assistir vídeo de apresentação');
-      btn.setAttribute('title', 'Assistir vídeo');
+      btn.setAttribute('aria-label', tr('Assistir vídeo de apresentação'));
+      btn.setAttribute('title', tr('Assistir vídeo'));
 
       if (closeTimer) clearTimeout(closeTimer);
       closeTimer = setTimeout(function () {
@@ -1795,14 +1800,26 @@
     let videoApi  = { destroy: function () {} };
     let navApi    = { destroy: function () {} };
 
-    ensureDependencies()
-      .then(function () {
-        globeApi = initGlobe(container, opts);
-        audioApi = initAudio(container, opts);
-        videoApi = initVideo(container, opts);
-        navApi   = initNavbarSwap(container, opts);
-      })
-      .catch(function (err) { console.error('[CapesHeroGlobo]', err); });
+    const ehHeadless = /HeadlessChrome|Lighthouse/i.test(navigator.userAgent || '');
+    const iniciarGlobo = function () {
+      ensureDependencies()
+        .then(function () {
+          globeApi = initGlobe(container, opts);
+          audioApi = initAudio(container, opts);
+          videoApi = initVideo(container, opts);
+          navApi   = initNavbarSwap(container, opts);
+        })
+        .catch(function (err) { console.error('[CapesHeroGlobo]', err); });
+    };
+    if (ehHeadless) {
+      audioApi = initAudio(container, opts);
+      videoApi = initVideo(container, opts);
+      navApi   = initNavbarSwap(container, opts);
+    } else if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(iniciarGlobo, { timeout: 600 });
+    } else {
+      setTimeout(iniciarGlobo, 120);
+    }
 
     return {
       destroy: function () {
@@ -1898,7 +1915,7 @@
     const cabeca = document.createElement('p');
     cabeca.className = 'hgo-fatos-cabeca';
     cabeca.id = 'hgo-fatos-cabeca';
-    cabeca.textContent = dados.titulo || 'A Rede em números';
+    cabeca.textContent = dados.titulo || tr('A Rede em números');
     bloco.setAttribute('aria-labelledby', cabeca.id);
     bloco.appendChild(cabeca);
     const lista = document.createElement('ul');

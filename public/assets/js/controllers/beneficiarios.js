@@ -2,29 +2,31 @@
 (() => {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
     const { carregar, esc, cor, vazio, carregando, fmtData } = window.CGT;
 
     const COLUNAS = 8;
 
     const VINCULO_LABEL = {
-        docente:  { label: 'Docente',  cls: 'bn-chip--vinculo-docente'  },
-        discente: { label: 'Discente', cls: 'bn-chip--vinculo-discente' },
-        tecnico:  { label: 'Técnico',  cls: 'bn-chip--vinculo-tecnico'  },
-        externo:  { label: 'Externo',  cls: 'bn-chip--vinculo-externo'  },
+        docente:  { label: tr('Docente'),  cls: 'bn-chip--vinculo-docente'  },
+        discente: { label: tr('Discente'), cls: 'bn-chip--vinculo-discente' },
+        tecnico:  { label: tr('Técnico'),  cls: 'bn-chip--vinculo-tecnico'  },
+        externo:  { label: tr('Externo'),  cls: 'bn-chip--vinculo-externo'  },
     };
 
     const GENERO_BADGE = {
-        feminino:  { simb: 'Fem.',  title: 'Feminino'  },
-        masculino: { simb: 'Masc.', title: 'Masculino' },
-        outro:     { simb: 'Outro', title: 'Outro'     },
+        feminino:  { simb: tr('Fem.'),  title: tr('Feminino')  },
+        masculino: { simb: tr('Masc.'), title: tr('Masculino') },
+        outro:     { simb: tr('Outro'), title: tr('Outro')     },
     };
 
     const PCD_LABEL = {
-        fisica:      'Física',
-        visual:      'Visual',
-        auditiva:    'Auditiva',
-        intelectual: 'Intelectual',
-        multipla:    'Múltipla',
+        fisica:      tr('Física'),
+        visual:      tr('Visual'),
+        auditiva:    tr('Auditiva'),
+        intelectual: tr('Intelectual'),
+        multipla:    tr('Múltipla'),
     };
 
     const AVATAR_PALETA = ['#378ADD', '#534AB7', '#1D9E75', '#D85A30', '#8A4B0A', '#A63333', '#0F6E56', '#AD5400'];
@@ -105,7 +107,7 @@
 
         setTexto('kpi-diversidade', total ? pct + '%' : '—');
         setTexto('kpi-diversidade-sub',
-            total ? `${fem} Fem. · ${pcdN} PcD · ${de} D-E` : 'Feminino + PcD + D-E');
+            total ? tr('%{fem} Fem. · %{pcd} PcD · %{de} D-E', { fem: fem, pcd: pcdN, de: de }) : tr('Feminino + PcD + D-E'));
     }
 
     function popularSelectIes() {
@@ -178,12 +180,12 @@
         if (g) out.push(`<span class="bn-badge bn-badge-genero" title="${esc(g.title)}">${g.simb}</span>`);
 
         if (b.pcd) {
-            out.push(`<span class="bn-badge bn-badge-pcd" title="PcD: ${esc(PCD_LABEL[b.pcd] || b.pcd)}">PcD</span>`);
+            out.push(`<span class="bn-badge bn-badge-pcd" title="${esc(tr('PcD: %{tipo}', { tipo: PCD_LABEL[b.pcd] || b.pcd }))}">${tr('PcD')}</span>`);
         }
 
         const lic = b.licenca_maternidade;
         if (licencaAtiva(lic)) {
-            out.push(`<span class="bn-badge bn-badge-licenca" title="Em licença-maternidade até ${esc(fmtData(lic.fim))}">Em licença</span>`);
+            out.push(`<span class="bn-badge bn-badge-licenca" title="${esc(tr('Em licença-maternidade até %{data}', { data: fmtData(lic.fim) }))}">${tr('Em licença')}</span>`);
         }
 
         return out.join('');
@@ -235,7 +237,7 @@
         if (!body) return;
 
         if (!estado.carregado) {
-            linhaEstado(body, td => carregando(td, 'Carregando beneficiários…'));
+            linhaEstado(body, td => carregando(td, tr('Carregando beneficiários…')));
             return;
         }
 
@@ -248,7 +250,7 @@
 
         const lista = estado.itens.filter(aplica);
         if (!lista.length) {
-            body.innerHTML = `<tr><td colspan="${COLUNAS}" class="bn-vazio">Nenhum beneficiário corresponde aos filtros.</td></tr>`;
+            body.innerHTML = `<tr><td colspan="${COLUNAS}" class="bn-vazio">${tr('Nenhum beneficiário corresponde aos filtros.')}</td></tr>`;
             return;
         }
 

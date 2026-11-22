@@ -28,7 +28,7 @@
 
   var CHAVE = 'cgt-idioma';
 
-  var VERSAO = '1';
+  var VERSAO = '2';
 
   function normalizar(v) {
     var p = String(v || '').toLowerCase().split('-')[0];

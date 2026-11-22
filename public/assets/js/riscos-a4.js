@@ -10,26 +10,13 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const RESPONSAVEIS = [
     { valor: 'comite_gestor', label: 'Comitê Gestor', nomes: ['comite gestor'] },
     { valor: 'comite_administrativo', label: 'Comitê Administrativo', nomes: ['comite administrativo'] },
     { valor: 'coordenacao_tema', label: 'Coordenação de Tema', nomes: ['coordenacao de tema', 'coordenador de tema', 'coordenacao tema'] },
   ];
-
-  const ROTULOS = {
-    titulo: 'Descrição do risco',
-    categoria: 'Categoria',
-    probabilidade: 'Probabilidade',
-    impacto: 'Impacto',
-    instituicao_id: 'IES',
-    tema_id: 'Tema',
-    ano_referencia: 'Ano',
-    status: 'Situação',
-    responsavel: 'Instância responsável',
-    mitigacao: 'Ação de mitigação',
-    prazo_mitigacao: 'Prazo da mitigação',
-    evidencia_arquivo_id: 'Evidência',
-  };
 
   // Campos sem a marca "opcional": os exigidos pela API (titulo, categoria,
   // probabilidade, impacto, responsavel, status, mitigacao).
@@ -38,7 +25,6 @@
 
   const NIVEL_P = { baixa: 0, media: 1, alta: 2 };
   const NIVEL_I = { baixo: 0, medio: 1, alto: 2 };
-  const NIVEL_NOME = ['Baixo', 'Médio', 'Alto', 'Crítico'];
 
   function semAcento(v) {
     return String(v == null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
@@ -103,9 +89,31 @@
     formAtual = form;
     form.classList.add('riscos-a4', 'a4-familias');
 
+    const ROTULOS = {
+      titulo: tr('Descrição do risco'),
+      categoria: tr('Categoria'),
+      probabilidade: tr('Probabilidade'),
+      impacto: tr('Impacto'),
+      instituicao_id: tr('IES'),
+      tema_id: tr('Tema'),
+      ano_referencia: tr('Ano'),
+      status: tr('Situação'),
+      responsavel: tr('Instância responsável'),
+      mitigacao: tr('Ação de mitigação'),
+      prazo_mitigacao: tr('Prazo da mitigação'),
+      evidencia_arquivo_id: tr('Evidência'),
+    };
+
+    const NIVEL_MSG = [
+      tr('<strong>Nível baixo.</strong> Entra no quadro de riscos do painel de Governança.'),
+      tr('<strong>Nível médio.</strong> Entra no quadro de riscos do painel de Governança.'),
+      tr('<strong>Nível alto.</strong> Enquanto não for mitigado, aparece em destaque no painel de Governança.'),
+      tr('<strong>Nível crítico.</strong> Enquanto não for mitigado, aparece em destaque no painel de Governança.'),
+    ];
+
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Risco institucional';
+    h1.textContent = tr('Risco institucional');
     form.insertBefore(h1, form.firstChild);
 
     Object.keys(ROTULOS).forEach((n) => trocarRotulo(labelDe(form, n), ROTULOS[n]));
@@ -113,15 +121,17 @@
 
     // "Toda a rede" / "Todos os temas" no lugar do placeholder genérico.
     const selIes = form.elements.instituicao_id;
+    const txtTodaRede = tr('Toda a rede');
     const textoIes = () => {
       const o = selIes && selIes.options && selIes.options[0];
-      if (o && !o.value && o.textContent !== 'Toda a rede') o.textContent = 'Toda a rede';
+      if (o && !o.value && o.textContent !== txtTodaRede) o.textContent = txtTodaRede;
     };
     if (selIes && selIes.tagName === 'SELECT') { textoIes(); new MutationObserver(textoIes).observe(selIes, { childList: true }); }
     const selTema = form.elements.tema_id;
+    const txtTodosTemas = tr('Todos os temas');
     const textoTema = () => {
       const o = selTema && selTema.options && selTema.options[0];
-      if (o && !o.value && o.textContent !== 'Todos os temas') o.textContent = 'Todos os temas';
+      if (o && !o.value && o.textContent !== txtTodosTemas) o.textContent = txtTodosTemas;
     };
     if (selTema && selTema.tagName === 'SELECT') { textoTema(); new MutationObserver(textoTema).observe(selTema, { childList: true }); }
 
@@ -179,8 +189,10 @@
     const lOutra = document.createElement('label');
     lOutra.className = 'a4f-nome';
     lOutra.dataset.campo = 'responsavel__outra';
-    lOutra.innerHTML = '<span class="fc-rot">Qual instância</span><input type="text" autocomplete="off" placeholder="Ex.: Pró-reitoria de pós-graduação da UFG">';
+    lOutra.innerHTML = '<span class="fc-rot"></span><input type="text" autocomplete="off">';
+    lOutra.querySelector('.fc-rot').textContent = tr('Qual instância');
     const inpOutra = lOutra.querySelector('input');
+    inpOutra.placeholder = tr('Ex.: Pró-reitoria de pós-graduação da UFG');
     inpOutra.dataset.a4fNome = 'responsavel';
     inpOutra.value = (opts.valores && opts.valores.responsavel_texto) || '';
     subResp.appendChild(lOutra);
@@ -203,7 +215,7 @@
     });
 
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar risco';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar risco');
 
     function atualizar() {
       if (selResp) {
@@ -217,9 +229,7 @@
         nivelBox.hidden = true;
       } else {
         nivelBox.hidden = false;
-        nivelBox.innerHTML = '<strong>Nível ' + NIVEL_NOME[n].toLowerCase() + '.</strong> '
-          + (n >= 2 ? 'Enquanto não for mitigado, aparece em destaque no painel de Governança.'
-            : 'Entra no quadro de riscos do painel de Governança.');
+        nivelBox.innerHTML = NIVEL_MSG[n];
       }
     }
 

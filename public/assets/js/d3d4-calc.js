@@ -2,6 +2,8 @@
 (() => {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
     const TOTAL_IES_POR_REDE = Object.assign({
         demo: 5
     }, window.TOTAL_IES_POR_REDE || {});
@@ -11,23 +13,23 @@
     }, window.TOTAL_PPGS_POR_REDE || {});
 
     const INDICADORES_D3 = {
-        d3_1: { nome: 'Disciplinas em L.E.',          unidade: 'disciplinas/ano', descricao: 'Média anual (FAQ Q26)',     icone: 'fi-rr-book-alt' },
-        d3_2: { nome: 'Discentes alcançados',         unidade: 'discentes/ano',   descricao: 'Média anual',                icone: 'fi-rr-users' },
-        d3_3: { nome: 'Idiomas ofertados',            unidade: 'idiomas',         descricao: 'Distintos',                  icone: 'fi-rr-language' },
-        d3_4: { nome: 'PPGs com disc. L.E.',          unidade: '%',               descricao: 'Do total de PPGs da rede',   icone: 'fi-rr-graduation-cap' },
-        d3_5: { nome: 'Cursos de capacitação',        unidade: 'cursos',          descricao: 'Ativos ou concluídos',       icone: 'fi-rr-chalkboard' },
-        d3_6: { nome: 'Português p/ estrangeiros',    unidade: 'sim/não',         descricao: 'Oferta disponível',          icone: 'fi-rr-globe' },
-        d3_7: { nome: 'Compartilhados na rede',       unidade: 'cursos',          descricao: 'Capacitação compartilhável', icone: 'fi-rr-share' },
+        d3_1: { nome: tr('Disciplinas em L.E.'),          unidade: tr('disciplinas/ano'), descricao: tr('Média anual (FAQ Q26)'),     icone: 'fi-rr-book-alt' },
+        d3_2: { nome: tr('Discentes alcançados'),         unidade: tr('discentes/ano'),   descricao: tr('Média anual'),                icone: 'fi-rr-users' },
+        d3_3: { nome: tr('Idiomas ofertados'),            unidade: tr('idiomas'),         descricao: tr('Distintos'),                  icone: 'fi-rr-language' },
+        d3_4: { nome: tr('PPGs com disc. L.E.'),          unidade: '%',                   descricao: tr('Do total de PPGs da rede'),   icone: 'fi-rr-graduation-cap' },
+        d3_5: { nome: tr('Cursos de capacitação'),        unidade: tr('cursos'),          descricao: tr('Ativos ou concluídos'),       icone: 'fi-rr-chalkboard' },
+        d3_6: { nome: tr('Português p/ estrangeiros'),    unidade: 'sim/não',             descricao: tr('Oferta disponível'),          icone: 'fi-rr-globe' },
+        d3_7: { nome: tr('Compartilhados na rede'),       unidade: tr('cursos'),          descricao: tr('Capacitação compartilhável'), icone: 'fi-rr-share' },
     };
 
     const INDICADORES_D4 = {
-        d4_1: { nome: 'Eventos no campus',            unidade: 'eventos',        descricao: 'Internacionais realizados',   icone: 'fi-rr-calendar' },
-        d4_2: { nome: 'Público total',                unidade: 'participantes',  descricao: 'Soma estimada',                icone: 'fi-rr-users-alt' },
-        d4_3: { nome: 'Público internacional',        unidade: 'participantes',  descricao: 'Estrangeiros nos eventos',     icone: 'fi-rr-globe' },
-        d4_4: { nome: 'Países representados',         unidade: 'países',         descricao: 'Distintos no total',            icone: 'fi-rr-world' },
-        d4_5: { nome: 'Diversidade de tipos',         unidade: 'tipos',          descricao: 'Seminários, congressos, etc.', icone: 'fi-rr-apps' },
-        d4_6: { nome: 'Eventos multilíngues',         unidade: '%',              descricao: 'Com mais de 1 idioma',          icone: 'fi-rr-comment' },
-        d4_7: { nome: 'IES com eventos',              unidade: '%',              descricao: 'Da rede com ao menos 1 evento', icone: 'fi-rr-building' },
+        d4_1: { nome: tr('Eventos no campus'),            unidade: tr('eventos'),         descricao: tr('Internacionais realizados'),   icone: 'fi-rr-calendar' },
+        d4_2: { nome: tr('Público total'),                unidade: tr('participantes'),   descricao: tr('Soma estimada'),                icone: 'fi-rr-users-alt' },
+        d4_3: { nome: tr('Público internacional'),        unidade: tr('participantes'),   descricao: tr('Estrangeiros nos eventos'),     icone: 'fi-rr-globe' },
+        d4_4: { nome: tr('Países representados'),         unidade: tr('países'),          descricao: tr('Distintos no total'),            icone: 'fi-rr-world' },
+        d4_5: { nome: tr('Diversidade de tipos'),         unidade: tr('tipos'),           descricao: tr('Seminários, congressos, etc.'), icone: 'fi-rr-apps' },
+        d4_6: { nome: tr('Eventos multilíngues'),         unidade: '%',                   descricao: tr('Com mais de 1 idioma'),          icone: 'fi-rr-comment' },
+        d4_7: { nome: tr('IES com eventos'),              unidade: '%',                   descricao: tr('Da rede com ao menos 1 evento'), icone: 'fi-rr-building' },
     };
 
     function getDados(rede, ies) {

@@ -11,6 +11,12 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
+  const escHtml = (s) => (window.CGT_I18N && window.CGT_I18N.esc
+    ? window.CGT_I18N.esc(s)
+    : String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'));
+
   const ESTADOS = ['sim', 'nao', 'em_inclusao', 'parceria_externa'];
 
   // Textos gravados pela proposta → códigos da lista (mesmo mapa do painel).
@@ -31,27 +37,27 @@
     'repositorios', 'prog_mobilidade', 'delegacoes', 'imersao', 'boas_vindas'];
 
   const ROTULOS = {
-    ies: 'Instituição',
-    ano: 'Ano',
-    unidade_ri: 'Unidade de relações internacionais no organograma',
-    centro_linguistico: 'Centro de capacitação linguística',
-    recursos: 'Recursos e infraestrutura disponíveis',
-    recursos_descricao: 'Descrição dos recursos',
-    unidade_ri_arquivo_id: 'Organograma ou ato de criação',
-    centro_linguistico_arquivo_id: 'Ato de criação ou termo',
-    recursos_arquivo_id: 'Comprovante ou regulamento',
-    ppgs_nota_5: 'Nota 5',
-    ppgs_nota_6: 'Nota 6',
-    ppgs_nota_7: 'Nota 7',
-    observacoes: 'Observações',
+    ies: tr('Instituição'),
+    ano: tr('Ano'),
+    unidade_ri: tr('Unidade de relações internacionais no organograma'),
+    centro_linguistico: tr('Centro de capacitação linguística'),
+    recursos: tr('Recursos e infraestrutura disponíveis'),
+    recursos_descricao: tr('Descrição dos recursos'),
+    unidade_ri_arquivo_id: tr('Organograma ou ato de criação'),
+    centro_linguistico_arquivo_id: tr('Ato de criação ou termo'),
+    recursos_arquivo_id: tr('Comprovante ou regulamento'),
+    ppgs_nota_5: tr('Nota 5'),
+    ppgs_nota_6: tr('Nota 6'),
+    ppgs_nota_7: tr('Nota 7'),
+    observacoes: tr('Observações'),
   };
   const EXIGIDOS = ['ies', 'ano', 'unidade_ri', 'centro_linguistico'];
   // Campos sem a marca "opcional": exigidos ou "um ou outro" (recursos/descrição).
   const SEM_MARCA = EXIGIDOS.concat(['recursos']);
 
   const ESTRUTURAS = [
-    { campo: 'unidade_ri', arquivo: 'unidade_ri_arquivo_id', nome: 'Nome da unidade', ph: 'Ex.: Secretaria de Relações Internacionais (SRI)' },
-    { campo: 'centro_linguistico', arquivo: 'centro_linguistico_arquivo_id', nome: 'Nome do centro', ph: 'Ex.: Centro de Línguas (CL)' },
+    { campo: 'unidade_ri', arquivo: 'unidade_ri_arquivo_id', nome: tr('Nome da unidade'), ph: tr('Ex.: Secretaria de Relações Internacionais (SRI)') },
+    { campo: 'centro_linguistico', arquivo: 'centro_linguistico_arquivo_id', nome: tr('Nome do centro'), ph: tr('Ex.: Centro de Línguas (CL)') },
   ];
 
   let formAtual = null;
@@ -141,22 +147,23 @@
 
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Infraestrutura institucional';
+    h1.textContent = tr('Infraestrutura institucional');
     form.insertBefore(h1, form.firstChild);
 
     Object.keys(ROTULOS).forEach((n) => trocarRotulo(labelDe(form, n), ROTULOS[n]));
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
     const semTxt = form.querySelector('[data-campo="sem_recursos"] .fc-checkbox-unico span');
-    if (semTxt) semTxt.textContent = 'A instituição não possui nenhum destes recursos';
+    if (semTxt) semTxt.textContent = tr('A instituição não possui nenhum destes recursos');
 
     const selIes = form.elements.ies;
     const textoIes = () => {
       const o = selIes && selIes.options && selIes.options[0];
-      if (o && !o.value && o.textContent !== 'Selecione a instituição…') o.textContent = 'Selecione a instituição…';
+      const phIes = tr('Selecione a instituição…');
+      if (o && !o.value && o.textContent !== phIes) o.textContent = phIes;
     };
     if (selIes && selIes.tagName === 'SELECT') { textoIes(); new MutationObserver(textoIes).observe(selIes, { childList: true }); }
     const selAno = form.elements.ano;
-    if (selAno && selAno.options && selAno.options[0] && !selAno.options[0].value) selAno.options[0].textContent = 'Ano…';
+    if (selAno && selAno.options && selAno.options[0] && !selAno.options[0].value) selAno.options[0].textContent = tr('Ano…');
 
     // ── Famílias ──────────────────────────────────────────────
     const fam = () => { const d = document.createElement('div'); d.className = 'a4f-familia'; return d; };
@@ -212,15 +219,21 @@
     mover(f4, 'recursos'); mover(f4, 'sem_recursos'); mover(f4, 'recursos_descricao'); mover(f4, 'recursos_arquivo_id');
     const lDesc = labelDe(form, 'recursos_descricao');
     const taDesc = lDesc && lDesc.querySelector('textarea');
-    if (taDesc && !taDesc.placeholder) taDesc.placeholder = 'O que existe, onde fica, quem atende.';
-    if (taDesc) taDesc.placeholder = 'O que existe, onde fica, quem atende.';
+    if (taDesc && !taDesc.placeholder) taDesc.placeholder = tr('O que existe, onde fica, quem atende.');
+    if (taDesc) taDesc.placeholder = tr('O que existe, onde fica, quem atende.');
 
     // 5. PPGs por nota
     const f5 = fam();
     const grupo = document.createElement('div');
     grupo.className = 'a4f-grupo a4f-opcional';
-    grupo.innerHTML = '<span class="a4f-grupo-rot">PPGs da instituição por nota CAPES</span><div class="a4f-num3"></div>';
-    ['ppgs_nota_5', 'ppgs_nota_6', 'ppgs_nota_7'].forEach((n) => mover(grupo.querySelector('.a4f-num3'), n));
+    const grupoRot = document.createElement('span');
+    grupoRot.className = 'a4f-grupo-rot';
+    grupoRot.textContent = tr('PPGs da instituição por nota CAPES');
+    const grupoNum3 = document.createElement('div');
+    grupoNum3.className = 'a4f-num3';
+    grupo.appendChild(grupoRot);
+    grupo.appendChild(grupoNum3);
+    ['ppgs_nota_5', 'ppgs_nota_6', 'ppgs_nota_7'].forEach((n) => mover(grupoNum3, n));
     const totalPpg = dica(grupo, '');
     f5.appendChild(grupo);
 
@@ -243,7 +256,7 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Salvar';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Salvar');
 
     // Registros existentes: mesma IES + ano abre o registro; ano novo pode
     // começar com os dados do ano anterior (preenche a folha, não grava nada).
@@ -280,7 +293,7 @@
       });
 
       const ano = Number(selAno && selAno.value) || 0;
-      dicaAno.textContent = !ano ? '' : (ano <= 2025 ? ano + ' entra no diagnóstico.' : ano + ' entra no acompanhamento.');
+      dicaAno.textContent = !ano ? '' : (ano <= 2025 ? tr('%{ano} entra no diagnóstico.', { ano: ano }) : tr('%{ano} entra no acompanhamento.', { ano: ano }));
       dicaAno.hidden = !dicaAno.textContent;
 
       const ies = selIes ? selIes.value : '';
@@ -295,12 +308,16 @@
           bloqueia = true;
           const url = new URL(location.href);
           url.searchParams.set('id', mesmo.id);
-          aviso.innerHTML = '<strong>A ' + ies + ' já tem ' + ano + '.</strong> '
-            + '<a class="a4f-link" href="' + url.pathname + url.search + '">Abrir esse registro</a> para alterar.';
+          aviso.innerHTML = tr(
+            '<strong>A %{ies} já tem %{ano}.</strong> <a class="a4f-link" href="%{href}">Abrir esse registro</a> para alterar.',
+            { ies: escHtml(ies), ano: ano, href: escHtml(url.pathname + url.search) }
+          );
           aviso.hidden = false;
         } else if (anterior) {
-          aviso.innerHTML = '<strong>A ' + ies + ' já tem ' + anterior.ano + '.</strong> '
-            + '<button type="button" class="a4f-link">Começar com os dados de ' + anterior.ano + '</button> e ajustar o que mudou.';
+          aviso.innerHTML = tr(
+            '<strong>A %{ies} já tem %{ano}.</strong> <button type="button" class="a4f-link">Começar com os dados de %{ano}</button> e ajustar o que mudou.',
+            { ies: escHtml(ies), ano: anterior.ano }
+          );
           aviso.querySelector('button').addEventListener('click', () => preencher(anterior));
           aviso.hidden = false;
         }
@@ -308,11 +325,14 @@
 
       const n = ['ppgs_nota_5', 'ppgs_nota_6', 'ppgs_nota_7'].map((k) => Number(form.elements[k] && form.elements[k].value) || 0);
       const total = n.reduce((a, b) => a + b, 0);
-      totalPpg.textContent = (total ? total + (total === 1 ? ' PPG' : ' PPGs') + ' nota 5 a 7 · ' : '')
-        + 'todos os da instituição, não só os vinculados à rede.';
+      totalPpg.textContent = total === 0
+        ? tr('todos os da instituição, não só os vinculados à rede.')
+        : (total === 1
+          ? tr('%{total} PPG nota 5 a 7 · todos os da instituição, não só os vinculados à rede.', { total: total })
+          : tr('%{total} PPGs nota 5 a 7 · todos os da instituição, não só os vinculados à rede.', { total: total }));
 
       if (btn) btn.disabled = bloqueia;
-      resumo.textContent = bloqueia ? 'Esse ano já tem registro: abra-o para alterar.' : '';
+      resumo.textContent = bloqueia ? tr('Esse ano já tem registro: abra-o para alterar.') : '';
       resumo.classList.toggle('a4f-resumo--falta', bloqueia);
     }
 

@@ -11,14 +11,16 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const REGIOES = {
-    AFRICA: 'África',
-    AMERICA_NORTE: 'América do Norte',
-    AMERICA_LATINA_CARIBE: 'América Latina e Caribe',
-    AMERICA_SUL: 'América Latina e Caribe',
-    ASIA: 'Ásia',
-    EUROPA: 'Europa',
-    OCEANIA: 'Oceania',
+    AFRICA: tr('África'),
+    AMERICA_NORTE: tr('América do Norte'),
+    AMERICA_LATINA_CARIBE: tr('América Latina e Caribe'),
+    AMERICA_SUL: tr('América Latina e Caribe'),
+    ASIA: tr('Ásia'),
+    EUROPA: tr('Europa'),
+    OCEANIA: tr('Oceania'),
   };
 
   const OPCIONAIS = ['tema_id', 'arquivo_id'];
@@ -26,9 +28,9 @@
   // O form-cadastro troca "Presencial"/"Remota" pelo vocabulário de eventos
   // ("Presencial no Campus", "Remota / EAD"); aqui vale o da banca.
   const ROTULO_FORMATO = {
-    'Presencial': 'Presencial',
-    'Remota / Videoconferência': 'Remota',
-    'Híbrida': 'Híbrida',
+    'Presencial': tr('Presencial'),
+    'Remota / Videoconferência': tr('Remota'),
+    'Híbrida': tr('Híbrida'),
   };
 
   let formAtual = null;
@@ -85,7 +87,7 @@
 
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Banca internacional';
+    h1.textContent = tr('Banca internacional');
     form.insertBefore(h1, form.firstChild);
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
@@ -157,13 +159,17 @@
 
     const selTema = form.elements.tema_id;
     if (selTema && selTema.tagName === 'SELECT') {
-      const aplicar = () => { const o = selTema.options[0]; if (o && !o.value && o.textContent !== 'Todos os temas') o.textContent = 'Todos os temas'; };
+      const aplicar = () => {
+        const o = selTema.options[0];
+        const todos = tr('Todos os temas');
+        if (o && !o.value && o.textContent !== todos) o.textContent = todos;
+      };
       aplicar();
       new MutationObserver(aplicar).observe(selTema, { childList: true });
     }
 
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar banca';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar banca');
 
     let paises = null;
     if (window.CGT_LISTAS && typeof window.CGT_LISTAS.paises === 'function') {
@@ -175,13 +181,13 @@
       const p = paises.filter((x) => semAcento(x.nome) === k || semAcento(x.nome_en) === k)[0];
       if (!p) return '';
       const reg = REGIOES[String(p.regiao || '').toUpperCase()] || '';
-      return [reg, p.brics ? 'BRICS' : 'fora do BRICS'].filter(Boolean).join(' · ');
+      return [reg, p.brics ? 'BRICS' : tr('fora do BRICS')].filter(Boolean).join(' · ');
     }
 
     function atualizar() {
       if (dicaPpg) {
         const p = lerPpg(selPpg);
-        dicaPpg.textContent = p ? p.ies + (p.nota ? ' · nota ' + p.nota : '') : '';
+        dicaPpg.textContent = p ? p.ies + (p.nota ? ' · ' + tr('nota %{nota}', { nota: p.nota }) : '') : '';
         dicaPpg.hidden = !dicaPpg.textContent;
       }
       if (dicaPais) {
@@ -190,7 +196,7 @@
       }
       if (dicaAno) {
         const ano = anoDe(inpData && inpData.value);
-        dicaAno.textContent = ano ? 'Entra em ' + ano + '.' : '';
+        dicaAno.textContent = ano ? tr('Entra em %{ano}.', { ano: ano }) : '';
         dicaAno.hidden = !dicaAno.textContent;
       }
     }

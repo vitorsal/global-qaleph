@@ -3,6 +3,7 @@
   'use strict';
 
   const { esc } = window.CGT;
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
 
   let _paises = null;
   function paises() {
@@ -160,31 +161,31 @@
     const texto = String(rotulo || valor || '').trim();
     if (!texto) return '';
     const chaveSlug = texto.toLowerCase().replace(/[\s-]+/g, '_');
-    if (MAPA_LABELS_SELECT[chaveSlug]) return MAPA_LABELS_SELECT[chaveSlug];
+    if (MAPA_LABELS_SELECT[chaveSlug]) return tr(MAPA_LABELS_SELECT[chaveSlug]);
     if (valor) {
       const chaveValor = String(valor).toLowerCase().replace(/[\s-]+/g, '_');
-      if (MAPA_LABELS_SELECT[chaveValor]) return MAPA_LABELS_SELECT[chaveValor];
+      if (MAPA_LABELS_SELECT[chaveValor]) return tr(MAPA_LABELS_SELECT[chaveValor]);
     }
     if (texto.includes('_')) {
-      return texto.split('_')
+      return tr(texto.split('_')
         .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-        .join(' ');
+        .join(' '));
     }
     if (texto === texto.toLowerCase() && texto.length > 0) {
-      return texto.charAt(0).toUpperCase() + texto.slice(1);
+      return tr(texto.charAt(0).toUpperCase() + texto.slice(1));
     }
-    return texto;
+    return tr(texto);
   }
 
   function parLinhaHTML(c, a, b) {
     return '<div class="fc-par">'
       + '<input type="text" class="fc-par-a" value="' + esc(a || '') + '"'
-        + ' aria-label="' + esc(c.rotuloA || 'Instituição') + '">'
+        + ' aria-label="' + esc(tr(c.rotuloA || 'Instituição')) + '">'
       + '<input type="text" class="fc-par-b" list="fc-lista-paises"'
         + ' value="' + esc(b || '') + '" autocomplete="off"'
-        + ' aria-label="' + esc(c.rotuloB || 'País') + '">'
+        + ' aria-label="' + esc(tr(c.rotuloB || 'País')) + '">'
       + '<button type="button" class="fc-par-x" data-par-tirar'
-        + ' aria-label="Tirar esta linha">'
+        + ' aria-label="' + esc(tr('Tirar esta linha')) + '">'
         + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>'
       + '</div>';
   }
@@ -225,7 +226,7 @@
     const bruto = temValor ? String(v[col.nome])
       : (v ? '' : String(col.padrao === undefined ? '' : col.padrao));
     const rot = ' data-col="' + esc(col.nome) + '"'
-      + ' aria-label="' + esc(col.label || col.nome) + '"';
+      + ' aria-label="' + esc(tr(col.label || col.nome)) + '"';
     if (col.tipo === 'select') {
       return '<select class="fc-linha-c"' + rot + '>'
         + '<option value="">—</option>'
@@ -234,14 +235,14 @@
             const ol = typeof o === 'string' ? o : o.label;
             return '<option value="' + esc(ov) + '"'
               + (bruto === String(ov) ? ' selected' : '')
-              + '>' + esc(ol) + '</option>';
+              + '>' + esc(tr(ol)) + '</option>';
           }).join('')
         + '</select>';
     }
     return '<input type="' + (col.tipo === 'numero' ? 'number' : 'text') + '"'
       + ' class="fc-linha-c"' + rot
       + ' value="' + esc(bruto) + '"'
-      + (col.placeholder ? ' placeholder="' + esc(col.placeholder) + '"' : '')
+      + (col.placeholder ? ' placeholder="' + esc(tr(col.placeholder)) + '"' : '')
       + '>';
   }
 
@@ -251,24 +252,24 @@
       const colsL1 = cols.filter(col => col.linha1);
       const colsL2 = cols.filter(col => !col.linha1);
       const numItem = (idx || 0) + 1;
-      const rotItem = c.itemTitulo || 'Indicador';
+      const rotItem = tr(c.itemTitulo || 'Indicador');
       return '<div class="fc-linha fc-linha-cartao">'
         + '<div class="fc-linha-cartao-topo">'
           + '<span class="fc-linha-cartao-titulo">' + esc(rotItem) + ' #<span class="fc-linha-num">' + numItem + '</span></span>'
-          + '<button type="button" class="fc-par-x" data-linha-tirar aria-label="Remover ' + esc(rotItem.toLowerCase()) + '">'
+          + '<button type="button" class="fc-par-x" data-linha-tirar aria-label="' + esc(tr('Remover %{item}', { item: rotItem.toLowerCase() })) + '">'
             + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>'
         + '</div>'
         + (colsL1.length
             ? '<div class="fc-linha-cartao-linha1">'
                 + colsL1.map(col => '<label class="fc-linha-cel fc-col-12">'
-                    + '<span class="fc-linha-campo-rot">' + esc(col.label || col.nome) + '</span>'
+                    + '<span class="fc-linha-campo-rot">' + esc(tr(col.label || col.nome)) + '</span>'
                     + controleColunaHTML(col, v)
                   + '</label>').join('')
               + '</div>'
             : '')
         + '<div class="fc-linha-cartao-linha2">'
           + colsL2.map(col => '<label class="fc-linha-cel">'
-              + '<span class="fc-linha-campo-rot">' + esc(col.label || col.nome) + '</span>'
+              + '<span class="fc-linha-campo-rot">' + esc(tr(col.label || col.nome)) + '</span>'
               + controleColunaHTML(col, v)
             + '</label>').join('')
         + '</div>'
@@ -277,7 +278,7 @@
     return '<div class="fc-linha">'
       + cols.map((col) => controleColunaHTML(col, v)).join('')
       + '<button type="button" class="fc-par-x" data-linha-tirar'
-        + ' aria-label="Tirar esta linha">'
+        + ' aria-label="' + esc(tr('Tirar esta linha')) + '">'
         + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>'
       + '</div>';
   }
@@ -310,23 +311,23 @@
     }
     const m = val.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     if (!m) {
-      input.setCustomValidity('Data incompleta (use DD/MM/AAAA)');
+      input.setCustomValidity(tr('Data incompleta (use DD/MM/AAAA)'));
       return false;
     }
     const dia = Number(m[1]);
     const mes = Number(m[2]);
     const ano = Number(m[3]);
     if (mes < 1 || mes > 12) {
-      input.setCustomValidity('Mês inválido (1 a 12)');
+      input.setCustomValidity(tr('Mês inválido (1 a 12)'));
       return false;
     }
     if (ano < 1900 || ano > 2100) {
-      input.setCustomValidity('Ano inválido');
+      input.setCustomValidity(tr('Ano inválido'));
       return false;
     }
     const diasNoMes = new Date(ano, mes, 0).getDate();
     if (dia < 1 || dia > diasNoMes) {
-      input.setCustomValidity('Dia inválido para este mês');
+      input.setCustomValidity(tr('Dia inválido para este mês'));
       return false;
     }
     input.setCustomValidity('');
@@ -429,6 +430,10 @@
       c.tipo = 'select';
       if (!c.placeholder) c.placeholder = 'Selecione a IES…';
     }
+    const labelTrad = tr(c.label || c.nome);
+    const placeholderTrad = c.placeholder ? tr(c.placeholder) : '';
+    const dicaTrad = c.dica ? tr(c.dica) : '';
+    const ajudaTrad = c.ajuda ? tr(c.ajuda) : '';
     const req = c.obrigatorio ? '<span class="mb-req">*</span>' : '';
     const roAttr = c.readonly ? ' readonly aria-readonly="true"' : '';
     const roSelectAttr = c.readonly ? ' disabled data-readonly="true" aria-readonly="true"' : '';
@@ -442,8 +447,8 @@
           + (c.step !== undefined ? ' step="' + c.step + '"' : '')
           + (c.obrigatorio ? ' required' : '')
           + roAttr
-          + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '')
-          + ' aria-label="' + esc(c.label || c.nome) + '">';
+          + (placeholderTrad ? ' placeholder="' + esc(placeholderTrad) + '"' : '')
+          + ' aria-label="' + esc(labelTrad) + '">';
         break;
 
       case 'moeda':
@@ -452,15 +457,15 @@
           + ' name="' + c.nome + '"'
           + (c.obrigatorio ? ' required' : '')
           + roAttr
-          + ' placeholder="' + esc(c.placeholder || '0,00') + '"></span>';
+          + ' placeholder="' + esc(placeholderTrad || '0,00') + '"></span>';
         break;
       case 'data': {
         const maxAttr = c.maxHoje ? ' max="' + new Date().toISOString().slice(0, 10) + '"' : '';
         controle = '<div class="fc-data-wrap">'
           + '<input type="text" inputmode="numeric" class="fc-data-campo" name="' + c.nome + '"'
-          + ' placeholder="DD/MM/AAAA" maxlength="10" autocomplete="off"'
+          + ' placeholder="' + esc(tr('DD/MM/AAAA')) + '" maxlength="10" autocomplete="off"'
           + (c.obrigatorio ? ' required' : '') + roAttr + '>'
-          + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1" aria-label="Abrir calendário">'
+          + '<button type="button" class="fc-data-btn" title="' + esc(tr('Abrir calendário')) + '" tabindex="-1" aria-label="' + esc(tr('Abrir calendário')) + '">'
           + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
           + '<input type="date" class="fc-data-picker" tabindex="-1" aria-hidden="true"' + maxAttr + '>'
           + '</div>';
@@ -469,15 +474,15 @@
       case 'booleano': {
         if (c.semVazio) {
           controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + roSelectAttr + '>'
-            + '<option value="nao">Não</option>'
-            + '<option value="sim">Sim</option>'
+            + '<option value="nao">' + esc(tr('Não')) + '</option>'
+            + '<option value="sim">' + esc(tr('Sim')) + '</option>'
             + '</select>';
         } else {
-          const phBool = c.placeholder || 'Não informado';
+          const phBool = placeholderTrad || tr('Não informado');
           controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + roSelectAttr + '>'
             + '<option value="">' + esc(phBool) + '</option>'
-            + '<option value="sim">Sim</option>'
-            + '<option value="nao">Não</option>'
+            + '<option value="sim">' + esc(tr('Sim')) + '</option>'
+            + '<option value="nao">' + esc(tr('Não')) + '</option>'
             + '</select>';
         }
         break;
@@ -485,18 +490,18 @@
       case 'area': {
         const mlAttr = c.maxlength ? ' maxlength="' + c.maxlength + '"' : '';
         const contadorHtml = c.maxlength
-          ? '<div class="fc-contador-caracteres" id="fc-count-' + c.nome + '"><span class="fc-count-atual">0</span> / ' + c.maxlength + ' caracteres</div>'
+          ? '<div class="fc-contador-caracteres" id="fc-count-' + c.nome + '"><span class="fc-count-atual">0</span> / ' + c.maxlength + ' ' + esc(tr('caracteres')) + '</div>'
           : '';
         controle = '<textarea name="' + c.nome + '" rows="' + (c.rows || 3) + '"'
           + (c.obrigatorio ? ' required' : '')
           + roAttr
           + mlAttr
-          + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '') + '></textarea>'
+          + (placeholderTrad ? ' placeholder="' + esc(placeholderTrad) + '"' : '') + '></textarea>'
           + contadorHtml;
         break;
       }
       case 'select': {
-        const ph = c.placeholder || (c.nome === 'status' ? 'Selecione o status...' : (c.nome === 'modalidade' ? 'Selecione a modalidade...' : 'Selecione...'));
+        const ph = placeholderTrad || (c.nome === 'status' ? tr('Selecione o status...') : (c.nome === 'modalidade' ? tr('Selecione a modalidade...') : tr('Selecione...')));
         controle = '<select name="' + c.nome + '" id="' + c.nome + '"' + (c.obrigatorio ? ' required' : '') + roSelectAttr + '>'
           + '<option value="">' + esc(ph) + '</option>'
           + obterOpcoesCampo(c).map(o => {
@@ -504,7 +509,7 @@
               const bruto = typeof o === 'string' ? o : (o.label !== undefined ? o.label : o.valor);
               const t = formatarLabelOpcao(bruto, v);
               const des = (typeof o === 'object' && o.desabilitado)
-                ? ' disabled data-motivo="' + esc(o.motivo || '') + '"' : '';
+                ? ' disabled data-motivo="' + esc(tr(o.motivo || '')) + '"' : '';
               return '<option value="' + esc(v) + '"' + des + '>' + esc(t) + '</option>';
             }).join('')
           + '</select>';
@@ -525,8 +530,8 @@
         controle = '<div class="fc-chips" data-campo="' + c.nome + '" role="group">'
           + obterOpcoesCampo(c).map(o => {
               const v = typeof o === 'string' ? o : o.valor;
-              const t = typeof o === 'string' ? o : o.label;
-              const titulo = (typeof o === 'object' && o.titulo) ? o.titulo : t;
+              const t = tr(typeof o === 'string' ? o : o.label);
+              const titulo = (typeof o === 'object' && o.titulo) ? tr(o.titulo) : t;
               return '<button type="button" class="fc-chip ' + (c.chipClasse || '') + '"'
                 + ' data-valor="' + esc(v) + '" aria-pressed="false"'
                 + ' title="' + esc(titulo) + '">' + esc(t) + '</button>';
@@ -537,13 +542,13 @@
       case 'pares':
         controle = '<div class="fc-pares" data-campo="' + c.nome + '">'
           + '<div class="fc-par-cab" hidden>'
-            + '<span>' + esc(c.rotuloA || 'Instituição') + '</span>'
-            + '<span>' + esc(c.rotuloB || 'País') + '</span>'
+            + '<span>' + esc(tr(c.rotuloA || 'Instituição')) + '</span>'
+            + '<span>' + esc(tr(c.rotuloB || 'País')) + '</span>'
 
           + '</div>'
           + '<button type="button" class="fc-par-mais" data-par-mais>'
             + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
-            + esc(c.rotuloMais || 'Acrescentar instituição') + '</button>'
+            + esc(tr(c.rotuloMais || 'Acrescentar instituição')) + '</button>'
           + '</div>';
         break;
 
@@ -561,7 +566,7 @@
             + linhaHTML(c, null, 0)
             + '<button type="button" class="fc-par-mais" data-linha-mais>'
               + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
-              + esc(c.rotuloMais || 'Acrescentar linha') + '</button>'
+              + esc(tr(c.rotuloMais || 'Acrescentar linha')) + '</button>'
             + '</div>';
         } else {
           const grade = cols.map((col) => 'minmax(' + (col.minWidth || '0') + ', ' + (col.peso || 1) + 'fr)')
@@ -569,12 +574,12 @@
           controle = '<div class="fc-linhas" data-campo="' + c.nome + '"'
             + ' style="--fc-cols: ' + grade + '">'
             + '<div class="fc-linha-cab">'
-              + cols.map((col) => '<span>' + esc(col.label || col.nome) + '</span>').join('')
+              + cols.map((col) => '<span>' + esc(tr(col.label || col.nome)) + '</span>').join('')
             + '</div>'
             + linhaHTML(c, null, 0)
             + '<button type="button" class="fc-par-mais" data-linha-mais>'
               + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
-              + esc(c.rotuloMais || 'Acrescentar linha') + '</button>'
+              + esc(tr(c.rotuloMais || 'Acrescentar linha')) + '</button>'
             + '</div>';
         }
         break;
@@ -583,7 +588,7 @@
       case 'checklist': {
         const itensHtml = (c.itens || c.opcoes || []).map((o, i) => {
           const v = typeof o === 'string' ? o : o.valor;
-          const t = typeof o === 'string' ? o : o.label;
+          const t = tr(typeof o === 'string' ? o : o.label);
           const id = 'fc-ck-' + c.nome + '-' + i;
           const busca = String(t + ' ' + v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
           return '<label class="fc-check-item" for="' + id + '" data-filtro-texto="' + esc(busca) + '">'
@@ -595,18 +600,18 @@
           controle = '<div class="fc-checklist-box" data-campo-box="' + c.nome + '">'
             + '<div class="fc-checklist-toolbar">'
               + '<input type="search" class="fc-checklist-filtro" data-check-filtro="' + c.nome + '"'
-                + ' placeholder="' + esc(c.filtroPlaceholder || 'Filtrar...') + '"'
-                + ' aria-label="Filtrar ' + esc(c.label || c.nome) + '">'
-              + '<span class="fc-checklist-contador" data-check-count="' + c.nome + '">0 selecionado(s)</span>'
+                + ' placeholder="' + esc(tr(c.filtroPlaceholder || 'Filtrar...')) + '"'
+                + ' aria-label="' + esc(tr('Filtrar %{campo}', { campo: labelTrad })) + '">'
+              + '<span class="fc-checklist-contador" data-check-count="' + c.nome + '">' + esc(tr('0 selecionado(s)')) + '</span>'
             + '</div>'
             + '<div class="fc-check fc-check--vertical" data-campo="' + c.nome + '" role="group"'
-              + ' aria-label="' + esc(c.label || c.nome) + '">'
+              + ' aria-label="' + esc(labelTrad) + '">'
               + itensHtml
             + '</div>'
             + '</div>';
         } else {
           controle = '<div class="fc-check" data-campo="' + c.nome + '" role="group"'
-            + ' aria-label="' + esc(c.label || c.nome) + '">'
+            + ' aria-label="' + esc(labelTrad) + '">'
             + itensHtml
             + '</div>';
         }
@@ -614,33 +619,31 @@
       }
       case 'lista':
         controle = '<input type="text" name="' + c.nome + '"'
-          + ' placeholder="' + esc(c.placeholder || 'separe por vírgula') + '">';
+          + ' placeholder="' + esc(placeholderTrad || tr('separe por vírgula')) + '">';
         break;
 
       case 'url':
         controle = '<input type="url" name="' + c.nome + '"'
           + (c.obrigatorio ? ' required' : '')
-          + ' placeholder="' + esc(c.placeholder || 'https://…') + '">';
+          + ' placeholder="' + esc(placeholderTrad || 'https://…') + '">';
         break;
 
       case 'arquivo': {
         const accept = esc(c.accept || 'application/pdf');
-        const dica = esc(c.dicaArquivo || 'PDF, até 10 MB.');
+        const dica = esc(tr(c.dicaArquivo || 'PDF, até 10 MB.'));
         const idInput = 'fc-arq-' + c.nome + '-' + Math.random().toString(36).slice(2, 7);
         controle = '<div class="fc-arquivo-wrap">'
           + '  <input type="file" id="' + idInput + '" name="' + c.nome + '" class="fc-arquivo fc-arquivo-nativo"'
           + '    accept="' + accept + '"'
           + (c.multiplo ? ' multiple' : '')
           + (c.obrigatorio ? ' required' : '') + ' tabindex="-1" aria-hidden="true">'
-          // preventDefault: a caixa fica dentro do <label>; sem ele o rótulo dispara um 2º clique
-          // no input, já sem gesto do usuário ("File chooser dialog can only be shown with a user activation").
-          + '  <div class="fc-arquivo-box" onclick="event.preventDefault();document.getElementById(\'' + idInput + '\').click()" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();document.getElementById(\'' + idInput + '\').click();}" aria-label="Escolher arquivo PDF">'
+          + '  <div class="fc-arquivo-box" data-fc-trigger="' + idInput + '" role="button" tabindex="0" aria-label="' + esc(tr('Escolher arquivo PDF')) + '">'
           + '    <button type="button" class="fc-arquivo-btn" tabindex="-1">'
-          + '      <i class="fi fi-rr-upload" aria-hidden="true"></i> Escolher arquivo'
+          + '      <i class="fi fi-rr-upload" aria-hidden="true"></i> ' + esc(tr('Escolher arquivo'))
           + '    </button>'
-          + '    <span class="fc-arquivo-nome" id="' + idInput + '-nome">Nenhum arquivo selecionado</span>'
+          + '    <span class="fc-arquivo-nome" id="' + idInput + '-nome">' + esc(tr('Nenhum arquivo selecionado')) + '</span>'
           + (c.dicaInline ? '    <small class="fc-dica-campo fc-dica-inline">' + dica + '</small>' : '')
-          + '    <button type="button" class="fc-arquivo-limpar" id="' + idInput + '-limpar" style="display:none;" title="Remover arquivo" aria-label="Remover arquivo" onclick="event.stopPropagation();">'
+          + '    <button type="button" class="fc-arquivo-limpar" id="' + idInput + '-limpar" style="display:none;" title="' + esc(tr('Remover arquivo')) + '" aria-label="' + esc(tr('Remover arquivo')) + '">'
           + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
           + '    </button>'
           + '  </div>'
@@ -654,7 +657,7 @@
           + (c.lista === 'paises' ? ' list="fc-lista-paises" autocomplete="off"' : '')
           + (c.obrigatorio ? ' required' : '')
           + roAttr
-          + (c.placeholder ? ' placeholder="' + esc(c.placeholder) + '"' : '') + '>';
+          + (placeholderTrad ? ' placeholder="' + esc(placeholderTrad) + '"' : '') + '>';
     }
 
     let largura = '';
@@ -669,13 +672,13 @@
     }
     const secaoHTML = c.secao
       ? (c.secaoHr ? '<hr class="fc-secao-hr">' : '')
-        + '<div class="fc-secao-titulo"><span>' + esc(c.secao) + '</span></div>'
+        + '<div class="fc-secao-titulo"><span>' + esc(tr(c.secao)) + '</span></div>'
       : '';
     let dicaConteudo = '';
     if (c.dicaHTML) {
-      dicaConteudo = c.dicaHTML;
-    } else if (c.dica) {
-      const linhas = String(c.dica).split('\n').map(l => l.trim()).filter(Boolean);
+      dicaConteudo = tr(c.dicaHTML);
+    } else if (dicaTrad) {
+      const linhas = String(dicaTrad).split('\n').map(l => l.trim()).filter(Boolean);
       if (linhas.length > 1) {
         dicaConteudo = '<span class="fc-tooltip-list">'
           + linhas.map((linha, idx) => {
@@ -690,12 +693,12 @@
             }).join('')
           + '</span>';
       } else {
-        dicaConteudo = '<span class="fc-tooltip-item">' + esc(c.dica) + '</span>';
+        dicaConteudo = '<span class="fc-tooltip-item">' + esc(dicaTrad) + '</span>';
       }
     }
 
-    const dicaIcone = (c.dica || c.dicaHTML)
-      ? ' <span class="fc-campo-ajuda" tabindex="0" role="button" aria-label="' + esc(c.dica || 'Ajuda') + '">'
+    const dicaIcone = (dicaTrad || c.dicaHTML)
+      ? ' <span class="fc-campo-ajuda" tabindex="0" role="button" aria-label="' + esc(dicaTrad || tr('Ajuda')) + '">'
           + '<i class="fi fi-rr-interrogation" aria-hidden="true"></i>'
           + '<span class="fc-tooltip" role="tooltip">' + dicaConteudo + '</span>'
         + '</span>'
@@ -709,21 +712,21 @@
         + '<label class="fc-check-item fc-checkbox-unico" for="' + idChk + '">'
         + '<input type="checkbox" id="' + idChk + '" name="' + esc(c.nome) + '"'
         + (c.obrigatorio ? ' required' : '') + '>'
-        + '<span>' + esc(c.label) + sufixoRot + '</span>'
+        + '<span>' + esc(labelTrad) + sufixoRot + '</span>'
         + '</label></div>';
     }
     return secaoHTML + '<label class="' + largura + '" data-campo="' + esc(c.nome) + '">'
-      + '<span class="fc-rot">' + esc(c.label) + sufixoRot + '</span>'
+      + '<span class="fc-rot">' + esc(labelTrad) + sufixoRot + '</span>'
       + controle
-      + (c.ajuda ? '<small class="fc-ajuda">' + esc(c.ajuda) + '</small>' : '')
+      + (ajudaTrad ? '<small class="fc-ajuda">' + esc(ajudaTrad) + '</small>' : '')
       + '</label>';
   }
 
 
-  // ── Modal pequeno (padrão nov/2026) ──────────────────────────────────────
-  // Dentro de um <dialog> que não seja tela cheia/A4: listas de 2 a 4 opções
-  // viram controle segmentado; listas longas (12+) viram busca com sugestões.
-  // O <select> original continua no formulário (valor, validação, eventos).
+  // ── Modal compacto (padrão nov/2026) ─────────────────────────────────────
+  // Em caixas de diálogo compactas: listas de 2 a 4 opções viram controle
+  // segmentado; listas longas (12+) viram busca com sugestões.
+  // O controle nativo permanece sincronizado no formulário.
   function emModalPequeno(el) {
     const d = el.closest('dialog');
     return !!d && !d.classList.contains('gov-modal-tela-cheia') && !el.closest('.a4-page');
@@ -757,7 +760,7 @@
     const montar = () => {
       const ops = Array.from(sel.options).filter(o => o.value !== '');
       wrap.innerHTML = ops.map(o => '<button type="button" role="radio" data-v="' + esc(o.value) + '"'
-        + (o.disabled ? ' disabled title="' + esc(o.dataset.motivo || 'Indisponível') + '"' : '')
+        + (o.disabled ? ' disabled title="' + esc(o.dataset.motivo || tr('Indisponível')) + '"' : '')
         + '>' + rotuloSeg(o.textContent) + '</button>').join('');
       sincronizar();
     };
@@ -809,9 +812,9 @@
     const box = document.createElement('div');
     box.className = 'fc-busca';
     box.innerHTML = '<input type="text" class="fc-busca-inp" role="combobox" aria-autocomplete="list" aria-expanded="false"'
-      + ' aria-controls="' + id + '" autocomplete="off" spellcheck="false" placeholder="' + esc(sel.dataset.buscaPlaceholder || 'Buscar por sigla ou nome…') + '"'
+      + ' aria-controls="' + id + '" autocomplete="off" spellcheck="false" placeholder="' + esc(tr(sel.dataset.buscaPlaceholder || 'Buscar por sigla ou nome…')) + '"'
       + ' aria-label="' + esc(rotuloDoCampo(sel)) + '">'
-      + '<button type="button" class="fc-busca-limpar" aria-label="Limpar escolha" hidden>×</button>'
+      + '<button type="button" class="fc-busca-limpar" aria-label="' + esc(tr('Limpar escolha')) + '" hidden>×</button>'
       + '<ul class="fc-busca-lista" role="listbox" id="' + id + '" hidden></ul>';
     sel.insertAdjacentElement('afterend', box);
     const inp = box.querySelector('input');
@@ -843,12 +846,12 @@
           || ((normBusca(b.value).startsWith(q) ? 1 : 0) - (normBusca(a.value).startsWith(q) ? 1 : 0)))
         .slice(0, 8);
       if (!itens.length) {
-        lista.innerHTML = '<li class="fc-busca-vazio" role="presentation">Nada encontrado para “' + esc(inp.value.trim()) + '”.</li>';
+        lista.innerHTML = '<li class="fc-busca-vazio" role="presentation">' + esc(tr('Nada encontrado para “%{q}”.', { q: inp.value.trim() })) + '</li>';
       } else {
         lista.innerHTML = itens.map((o, k) => {
           const partes = textoDe(o).split(' — ');
           const sigla = partes.length > 1 ? partes[0] : o.value;
-          const resto = o.disabled ? (o.dataset.motivo || 'indisponível') : (partes.length > 1 ? partes.slice(1).join(' — ') : textoDe(o));
+          const resto = o.disabled ? (o.dataset.motivo || tr('indisponível')) : (partes.length > 1 ? partes.slice(1).join(' — ') : textoDe(o));
           return '<li role="option" id="' + id + '-' + k + '" data-v="' + esc(o.value) + '"'
             + (o.disabled ? ' aria-disabled="true" class="is-des"' : '') + '>'
             + '<strong>' + esc(sigla) + '</strong><span>' + esc(resto) + '</span></li>';
@@ -1080,7 +1083,7 @@
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw erroHttp(res, err, 'Falha ao excluir.');
+      throw erroHttp(res, err, tr('Falha ao excluir.'));
     }
     if (res.status === 204) return { ok: true };
     return await res.json().catch(() => ({ ok: true }));
@@ -1115,12 +1118,12 @@
       for (const f of files) {
         if (f.size > limiteBytes) {
           const mb = (f.size / (1024 * 1024)).toFixed(1).replace('.', ',');
-          throw erroUsuario('O arquivo tem ' + mb + ' MB; o limite é ' + limiteMb + ' MB.');
+          throw erroUsuario(tr('O arquivo tem %{mb} MB; o limite é %{limite} MB.', { mb: mb, limite: limiteMb }));
         }
         const aceito = (c.accept || 'application/pdf').split(',').map(s => s.trim());
         if (!aceito.some(a => a === '*/*' || (a.endsWith('/*')
             ? f.type.startsWith(a.slice(0, -1)) : f.type === a))) {
-          throw erroUsuario('"' + f.name + '" não é do tipo aceito.');
+          throw erroUsuario(tr('"%{nome}" não é do tipo aceito.', { nome: f.name }));
         }
         const formData = new FormData();
         formData.append('file', f);
@@ -1133,7 +1136,7 @@
         });
         if (!res.ok) {
           const erroJson = await res.json().catch(() => ({}));
-          throw erroUsuario(typeof erroJson.detail === 'string' ? erroJson.detail : 'Falha ao enviar o arquivo.');
+          throw erroUsuario(typeof erroJson.detail === 'string' ? erroJson.detail : tr('Falha ao enviar o arquivo.'));
         }
         const data = await res.json();
         ids.push(data.id);
@@ -1254,8 +1257,8 @@
 
   function erroHttp(res, err, padrao) {
     const e = new Error(err.detail || padrao);
-    if (res.status === 401) { e.sessao = true; e.usuario = MSG_SESSAO; }
-    else if (res.status === 403) e.usuario = 'Você não tem permissão para esta operação.';
+    if (res.status === 401) { e.sessao = true; e.usuario = tr(MSG_SESSAO); }
+    else if (res.status === 403) e.usuario = tr('Você não tem permissão para esta operação.');
     return e;
   }
 
@@ -1305,7 +1308,7 @@
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw erroHttp(res, err, 'Falha ao salvar dados.');
+        throw erroHttp(res, err, tr('Falha ao salvar dados.'));
       }
       return await res.json();
     } else {
@@ -1317,7 +1320,7 @@
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw erroHttp(res, err, 'Falha ao cadastrar registro.');
+        throw erroHttp(res, err, tr('Falha ao cadastrar registro.'));
       }
       return await res.json();
     }
@@ -1373,7 +1376,7 @@
       : (frente.some(c => c.span || c.secao) ? ' fc-grade-6' : '');
     const htmlMais = resto.length
       ? '<details class="' + classeMais + '"' + (abertoGaveta ? ' open' : '') + '>'
-        + '<summary>Outros campos (' + resto.length + ')</summary>'
+        + '<summary>' + esc(tr('Outros campos (%{n})', { n: resto.length })) + '</summary>'
         + '<div class="fc-grade' + classeGradeResto + '">'
         + resto.map(campoHTML).join('') + '</div>'
         + '</details>'
@@ -1381,7 +1384,7 @@
 
     host.innerHTML = ''
       + '<details class="fc-bloco"' + (cfg.aberto ? ' open' : '') + '>'
-        + '<summary>' + esc(cfg.titulo || ('Novo em ' + cfg.colecao)) + '</summary>'
+        + '<summary>' + esc(cfg.titulo ? tr(cfg.titulo) : tr('Novo em %{colecao}', { colecao: cfg.colecao })) + '</summary>'
         + '<form class="mb-form fc-form" data-colecao="' + esc(cfg.colecao || '') + '"'
           + (cfg.colecao === 'comunicacao_ppgs' || cfg.colecao === 'governanca' ? ' novalidate' : '') + '>'
 
@@ -1393,9 +1396,9 @@
           + '<div class="mb-acoes fc-rodape no-print">'
             + '<span class="mb-status" role="status" aria-live="polite"></span>'
             + (cfg.aoCancelar || cfg.id
-                ? '<button type="button" class="mb-btn mb-btn-secundario" data-fc-cancelar>Cancelar</button>'
+                ? '<button type="button" class="mb-btn mb-btn-secundario" data-fc-cancelar>' + esc(tr('Cancelar')) + '</button>'
                 : '')
-            + '<button type="submit" class="mb-btn mb-btn-primario">' + esc(cfg.textoSalvar || 'Salvar') + '</button>'
+            + '<button type="submit" class="mb-btn mb-btn-primario">' + esc(tr(cfg.textoSalvar || 'Salvar')) + '</button>'
           + '</div>'
         + '</form>'
       + '</details>';
@@ -1427,7 +1430,7 @@
             const select = form.elements[c.nome];
             if (!select || select.tagName !== 'SELECT') return;
             const valorAtual = select.value || (cfg.valores && cfg.valores[c.nome]) || '';
-            let html = '<option value="">' + esc(c.placeholder || 'Selecione...') + '</option>';
+            let html = '<option value="">' + esc(tr(c.placeholder || 'Selecione...')) + '</option>';
             html += lista.map(item => {
               const v = String(item.codigo || item.valor || item.id || '');
               const lbl = String(item.descricao || item.label || item.nome || v);
@@ -1471,7 +1474,7 @@
             const countEl = form.querySelector('[data-check-count="ies_participantes"]');
             if (countEl) {
               const n = box.querySelectorAll('input[type="checkbox"]:checked').length;
-              countEl.textContent = n + (n === 1 ? ' selecionado' : ' selecionados');
+              countEl.textContent = n === 1 ? tr('%{n} selecionado', { n: n }) : tr('%{n} selecionados', { n: n });
             }
             return;
           }
@@ -1480,7 +1483,7 @@
             if (select && select.tagName === 'SELECT') {
               const valorAtual = select.value || (cfg.valores && cfg.valores[c.nome]) || '';
               const temValor = valorAtual && !lista.some(o => String(o.valor).toUpperCase() === String(valorAtual).toUpperCase());
-              let opcoesHtml = '<option value="">' + esc(c.placeholder || 'Selecione a IES...') + '</option>';
+              let opcoesHtml = '<option value="">' + esc(tr(c.placeholder || 'Selecione a IES...')) + '</option>';
               if (temValor) {
                 opcoesHtml += '<option value="' + esc(valorAtual) + '" selected>' + esc(valorAtual) + '</option>';
               }
@@ -1536,11 +1539,11 @@
           const lista = fluxo === 'OUT'
             ? MODALIDADES_OUT
             : (fluxo === 'IN' ? MODALIDADES_IN : MODALIDADES_OUT.concat(MODALIDADES_IN));
-          let html = '<option value="">Selecione...</option>';
+          let html = '<option value="">' + esc(tr('Selecione...')) + '</option>';
           if (atual && !lista.includes(atual)) {
-            html += '<option value="' + esc(atual) + '" selected>' + esc(atual) + '</option>';
+            html += '<option value="' + esc(atual) + '" selected>' + esc(tr(atual)) + '</option>';
           }
-          html += lista.map(m => '<option value="' + esc(m) + '"' + (m === atual ? ' selected' : '') + '>' + esc(m) + '</option>').join('');
+          html += lista.map(m => '<option value="' + esc(m) + '"' + (m === atual ? ' selected' : '') + '>' + esc(tr(m)) + '</option>').join('');
           selMod.innerHTML = html;
           if (atual && (lista.includes(atual) || selMod.querySelector('option[value="' + atual.replace(/"/g, '\\"') + '"]'))) {
             selMod.value = atual;
@@ -1558,7 +1561,7 @@
         const outroWrap = document.createElement('div');
         outroWrap.className = 'fc-idioma-outro-wrap';
         outroWrap.style.display = 'none';
-        outroWrap.innerHTML = '<input type="text" name="idioma_outro" placeholder="Especifique outro(s) idioma(s)..." aria-label="Especifique outro(s) idioma(s)">';
+        outroWrap.innerHTML = '<input type="text" name="idioma_outro" placeholder="' + esc(tr('Especifique outro(s) idioma(s)...')) + '" aria-label="' + esc(tr('Especifique outro(s) idioma(s)')) + '">';
         chkWrap.insertAdjacentElement('afterend', outroWrap);
         const inpOutro = outroWrap.querySelector('input[name="idioma_outro"]');
         if (inpOutro && cfg.valores && cfg.valores.idioma_outro) {
@@ -1584,7 +1587,7 @@
             if (select && select.tagName === 'SELECT') {
               const valorAtual = select.value || (cfg.valores && cfg.valores[c.nome]) || '';
               const temValor = valorAtual && !nomes.some(n => chave(n) === chave(valorAtual));
-              let opcoesHtml = '<option value="">' + esc(c.placeholder || 'Selecione o país...') + '</option>';
+              let opcoesHtml = '<option value="">' + esc(tr(c.placeholder || 'Selecione o país...')) + '</option>';
               if (temValor) {
                 opcoesHtml += '<option value="' + esc(valorAtual) + '" selected>' + esc(valorAtual) + '</option>';
               }
@@ -1650,7 +1653,7 @@
             }
           });
           const valorAtual = selPpg.value || (cfg.valores && (cfg.valores[campoPpg.nome] || cfg.valores.ppg_id || cfg.valores.ppg)) || '';
-          let html = '<option value="">' + esc(campoPpg.placeholder || 'Selecione o PPG…') + '</option>';
+          let html = '<option value="">' + esc(tr(campoPpg.placeholder || 'Selecione o PPG…')) + '</option>';
           if (valorAtual && !unicos.some(p => valorOpcaoPpg(p) === valorAtual)) {
             html += '<option value="' + esc(valorAtual) + '" selected>' + esc(valorAtual) + '</option>';
           }
@@ -1708,10 +1711,10 @@
                 rot: t.label || t.nome || t.titulo || (t.valor || t.nome || t.id),
               }));
               if (c.nome === 'tema_vinculado') {
-                opcoesBase.push({ val: 'Outro / Não se aplica', rot: 'Outro / Não se aplica' });
+                opcoesBase.push({ val: 'Outro / Não se aplica', rot: tr('Outro / Não se aplica') });
               }
               const temValor = valorAtual && !opcoesBase.some(o => String(o.val).toLowerCase() === String(valorAtual).toLowerCase());
-              let opcoesHtml = '<option value="">' + esc(c.placeholder || 'Selecione o tema estratégico...') + '</option>';
+              let opcoesHtml = '<option value="">' + esc(tr(c.placeholder || 'Selecione o tema estratégico...')) + '</option>';
               if (temValor) {
                 opcoesHtml += '<option value="' + esc(valorAtual) + '" selected>' + esc(valorAtual) + '</option>';
               }
@@ -1734,7 +1737,7 @@
           const select = form.elements.repasse_id;
           if (!select || select.tagName !== 'SELECT') return;
           const valorAtual = select.value || (cfg.valores && cfg.valores.repasse_id) || '';
-          let html = '<option value="">Selecione o repasse…</option>';
+          let html = '<option value="">' + esc(tr('Selecione o repasse…')) + '</option>';
           if (valorAtual && !lista.some(r => String(r.id) === String(valorAtual))) {
             html += '<option value="' + esc(valorAtual) + '" selected>' + esc(valorAtual) + '</option>';
           }
@@ -1804,7 +1807,7 @@
           const countEl = form.querySelector('[data-check-count="' + c.nome + '"]');
           if (countEl) {
             const totalSel = form.querySelectorAll('.fc-check[data-campo="' + c.nome + '"] input[type="checkbox"]:checked').length;
-            countEl.textContent = totalSel + (totalSel === 1 ? ' selecionado' : ' selecionados');
+            countEl.textContent = totalSel === 1 ? tr('%{n} selecionado', { n: totalSel }) : tr('%{n} selecionados', { n: totalSel });
           }
           continue;
         }
@@ -1817,7 +1820,7 @@
             if (inpCustom) {
               const nomeEl = document.getElementById(inpCustom.id + '-nome');
               if (nomeEl) {
-                nomeEl.innerHTML = '<span class="fc-arquivo-existente"><i class="fi fi-rr-file-pdf" aria-hidden="true"></i> Arquivo cadastrado (' + esc(cfg.valores.tamanho || 'PDF anexado') + ')</span>';
+                nomeEl.innerHTML = '<span class="fc-arquivo-existente"><i class="fi fi-rr-file-pdf" aria-hidden="true"></i> ' + esc(tr('Arquivo cadastrado (%{tam})', { tam: cfg.valores.tamanho || tr('PDF anexado') })) + '</span>';
                 nomeEl.classList.add('fc-arquivo-selecionado');
               }
             }
@@ -1912,7 +1915,7 @@
           if (limparEl) limparEl.style.display = 'inline-flex';
         } else {
           if (nomeEl) {
-            nomeEl.textContent = 'Nenhum arquivo selecionado';
+            nomeEl.textContent = tr('Nenhum arquivo selecionado');
             nomeEl.classList.remove('fc-arquivo-selecionado');
           }
           if (limparEl) limparEl.style.display = 'none';
@@ -2034,6 +2037,23 @@
           inp.dispatchEvent(new Event('change', { bubbles: true }));
         }
         return;
+      }
+
+      const boxArq = ev.target.closest('.fc-arquivo-box[data-fc-trigger]');
+      if (boxArq) {
+        ev.preventDefault();
+        const inp = document.getElementById(boxArq.dataset.fcTrigger);
+        if (inp) inp.click();
+        return;
+      }
+    });
+
+    form.addEventListener('keydown', (ev) => {
+      const boxArq = ev.target.closest && ev.target.closest('.fc-arquivo-box[data-fc-trigger]');
+      if (boxArq && (ev.key === 'Enter' || ev.key === ' ')) {
+        ev.preventDefault();
+        const inp = document.getElementById(boxArq.dataset.fcTrigger);
+        if (inp) inp.click();
       }
     });
 
@@ -2171,7 +2191,7 @@
       const atualizarContador = () => {
         if (!countEl) return;
         const n = box.querySelectorAll('input[type="checkbox"]:checked').length;
-        countEl.textContent = n + (n === 1 ? ' selecionado' : ' selecionados');
+        countEl.textContent = n === 1 ? tr('%{n} selecionado', { n: n }) : tr('%{n} selecionados', { n: n });
       };
       if (inpFiltro) {
         inpFiltro.addEventListener('input', () => {
@@ -2303,29 +2323,29 @@
           }
         };
 
-        if (!String(dados.ies || '').trim()) addErro('ies', 'Selecione a IES da Rede.');
-        if (!String(dados.ppg || '').trim()) addErro('ppg', 'Informe o nome oficial do PPG.');
+        if (!String(dados.ies || '').trim()) addErro('ies', tr('Selecione a IES da Rede.'));
+        if (!String(dados.ppg || '').trim()) addErro('ppg', tr('Informe o nome oficial do PPG.'));
         if (!['3', '4', '5', '6', '7'].includes(String(dados.nota || '').trim())) {
-          addErro('nota', 'Selecione a Nota CAPES (3 a 7).');
+          addErro('nota', tr('Selecione a Nota CAPES (3 a 7).'));
         }
         if (!Array.isArray(dados.idiomas) || !dados.idiomas.length) {
-          addErro('idiomas', 'Selecione ao menos um idioma disponível.');
+          addErro('idiomas', tr('Selecione ao menos um idioma disponível.'));
         }
         const linkStr = String(dados.link || '').trim();
         if (!linkStr) {
-          addErro('link', 'Informe o link da página traduzida.');
+          addErro('link', tr('Informe o link da página traduzida.'));
         } else if (!/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(linkStr)) {
-          addErro('link', 'Informe uma URL válida iniciando com http:// ou https://.');
+          addErro('link', tr('Informe uma URL válida iniciando com http:// ou https://.'));
         }
         const dataVerif = String(dados.traducao_verificada_em || '').trim();
         const hojeIso = new Date().toISOString().slice(0, 10);
         if (!dataVerif) {
-          addErro('traducao_verificada_em', 'Informe a data da verificação.');
+          addErro('traducao_verificada_em', tr('Informe a data da verificação.'));
         } else if (dataVerif > hojeIso) {
-          addErro('traducao_verificada_em', 'A data da verificação não pode ser futura.');
+          addErro('traducao_verificada_em', tr('A data da verificação não pode ser futura.'));
         }
         if (!String(dados.situacao_pagina || '').trim()) {
-          addErro('situacao_pagina', 'Selecione a situação da página.');
+          addErro('situacao_pagina', tr('Selecione a situação da página.'));
         }
 
         if (errosPpg.length) {
@@ -2344,7 +2364,7 @@
         (c.tipo === 'pares' || c.tipo === 'linhas' || c.tipo === 'checklist')
         && (c.obrigatorio || c._obrigatorioCondicional) && !(dados[c.nome] || []).length);
       if (faltando) {
-        status.textContent = 'Preencha ' + faltando.label + '.';
+        status.textContent = tr('Preencha %{campo}.', { campo: tr(faltando.label) });
         status.className = 'mb-status mb-erro';
         const alvo = faltando.tipo === 'pares'
           ? form.querySelector('.fc-pares[data-campo="' + faltando.nome + '"] .fc-par-a')
@@ -2357,7 +2377,7 @@
 
       if (cfg.colecao === 'plano_acao_pei') {
         if (dados.ano_inicio && dados.ano_fim && Number(dados.ano_fim) < Number(dados.ano_inicio)) {
-          status.textContent = 'O ano de término da vigência deve ser maior ou igual ao ano de início.';
+          status.textContent = tr('O ano de término da vigência deve ser maior ou igual ao ano de início.');
           status.className = 'mb-status mb-erro';
           const inpFim = form.elements['ano_fim'];
           if (inpFim) inpFim.focus();
@@ -2371,7 +2391,7 @@
           const temArqSalvo = !!(cfg.id && cfg.valores && (cfg.valores.arquivo || cfg.valores.arquivo_id));
           const temLink = !!(dados.link_publico && String(dados.link_publico).trim());
           if (!temNovoArq && !temArqSalvo && !temLink) {
-            status.textContent = 'Para planos publicados, anexe o arquivo PDF do PEI / PDI ou informe o link público.';
+            status.textContent = tr('Para planos publicados, anexe o arquivo PDF do PEI / PDI ou informe o link público.');
             status.className = 'mb-status mb-erro';
             const inpLink = form.elements['link_publico'];
             if (inpLink) inpLink.focus();
@@ -2394,8 +2414,8 @@
         });
         if (campoVazio) {
           status.textContent = campoVazio.tipo === 'checkbox'
-            ? `É obrigatório marcar "${campoVazio.label}".`
-            : `O campo "${campoVazio.label}" é obrigatório.`;
+            ? tr('É obrigatório marcar "%{campo}".', { campo: tr(campoVazio.label) })
+            : tr('O campo "%{campo}" é obrigatório.', { campo: tr(campoVazio.label) });
           status.className = 'mb-status mb-erro';
           const alvo = campoVazio.tipo === 'arquivo'
             ? (form.querySelector(`[data-campo="${campoVazio.nome}"] .fc-arquivo-box`) || form.elements[campoVazio.nome])
@@ -2408,7 +2428,7 @@
       if (cfg.colecao === 'governanca' && dados.ano_vigencia !== undefined && dados.ano_vigencia !== null && dados.ano_vigencia !== '') {
         const anoVig = Number(dados.ano_vigencia);
         if (!Number.isInteger(anoVig) || anoVig < 2020 || anoVig > 2040) {
-          status.textContent = 'Informe um ano de vigência inteiro entre 2020 e 2040.';
+          status.textContent = tr('Informe um ano de vigência inteiro entre 2020 e 2040.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['ano_vigencia'];
           if (alvo) alvo.focus();
@@ -2422,21 +2442,21 @@
         const isoLim = brParaIso(dados.data_limite_recurso || '') || String(dados.data_limite_recurso || '').trim();
         const isoResp = brParaIso(dados.data_resposta_recursos || '') || String(dados.data_resposta_recursos || '').trim();
         if (isoPub && isoRes && isoRes < isoPub) {
-          status.textContent = 'A data de resultado não pode ser anterior à data de publicação.';
+          status.textContent = tr('A data de resultado não pode ser anterior à data de publicação.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['data_resultado'];
           if (alvo) alvo.focus();
           return;
         }
         if (isoPub && isoLim && isoLim < isoPub) {
-          status.textContent = 'A data limite para recurso não pode ser anterior à data de publicação.';
+          status.textContent = tr('A data limite para recurso não pode ser anterior à data de publicação.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['data_limite_recurso'];
           if (alvo) alvo.focus();
           return;
         }
         if (isoLim && isoResp && isoResp < isoLim) {
-          status.textContent = 'A data de resposta aos recursos não pode ser anterior à data limite para recurso.';
+          status.textContent = tr('A data de resposta aos recursos não pode ser anterior à data limite para recurso.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['data_resposta_recursos'];
           if (alvo) alvo.focus();
@@ -2447,7 +2467,7 @@
       if (cfg.colecao === 'curriculo_internacional' && (cfg.variante === 'evento' || (cfg.fixos && cfg.fixos.registro === 'evento'))) {
         const desc = String(dados.descricao || '').trim();
         if (desc.length < 5) {
-          status.textContent = 'A "Descrição das atividades no campus" deve ter pelo menos 5 caracteres.';
+          status.textContent = tr('A "Descrição das atividades no campus" deve ter pelo menos 5 caracteres.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['descricao'];
           if (alvo) alvo.focus();
@@ -2456,7 +2476,7 @@
         const tot = Number(dados.publico_estimado) || 0;
         const intl = Number(dados.publico_internacional) || 0;
         if (tot > 0 && intl > tot) {
-          status.textContent = 'O "Público internacional" não pode ser maior que o "Público total estimado".';
+          status.textContent = tr('O "Público internacional" não pode ser maior que o "Público total estimado".');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['publico_internacional'];
           if (alvo) alvo.focus();
@@ -2471,7 +2491,7 @@
           const isoIni = brParaIso(iniRaw) || String(iniRaw).trim();
           const isoFim = brParaIso(fimRaw) || String(fimRaw).trim();
           if (isoIni && isoFim && isoFim < isoIni) {
-            status.textContent = 'A "Data de término" deve ser maior ou igual à "Data de início".';
+            status.textContent = tr('A "Data de término" deve ser maior ou igual à "Data de início".');
             status.className = 'mb-status mb-erro';
             const alvo = form.elements['data_fim'] || form.elements['fim'];
             if (alvo) alvo.focus();
@@ -2484,7 +2504,7 @@
         // O campo é url_comprovacao (a checagem antiga olhava "link" e nunca rodava).
         const linkVal = String(dados.url_comprovacao || '').trim();
         if (linkVal && !/^https?:\/\/\S+$/i.test(linkVal)) {
-          status.textContent = 'O link da publicação deve começar com http:// ou https://.';
+          status.textContent = tr('O link da publicação deve começar com http:// ou https://.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['url_comprovacao'];
           if (alvo) alvo.focus();
@@ -2495,7 +2515,7 @@
         const temNovoArq = !!(inpArq && inpArq.files && inpArq.files.length);
         const temArqSalvo = !!(cfg.id && cfg.valores && cfg.valores.arquivo_id);
         if (!linkVal && !temNovoArq && !temArqSalvo) {
-          status.textContent = 'Informe o link ou anexe o PDF da publicação.';
+          status.textContent = tr('Informe o link ou anexe o PDF da publicação.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['url_comprovacao'];
           if (alvo) alvo.focus();
@@ -2508,7 +2528,7 @@
           if (dados[k] !== undefined && dados[k] !== null && dados[k] !== '') {
             const val = Number(dados[k]);
             if (!Number.isInteger(val) || val < 0) {
-              status.textContent = 'As quantidades de PPGs devem ser números inteiros maiores ou iguais a 0.';
+              status.textContent = tr('As quantidades de PPGs devem ser números inteiros maiores ou iguais a 0.');
               status.className = 'mb-status mb-erro';
               const inpPpg = form.elements[k];
               if (inpPpg) inpPpg.focus();
@@ -2520,7 +2540,7 @@
           const temRecurso = Array.isArray(dados.recursos) && dados.recursos.length > 0;
           const temDesc = !!(dados.recursos_descricao && String(dados.recursos_descricao).trim());
           if (!temRecurso && !temDesc) {
-            status.textContent = 'Selecione ao menos um item em "Recursos e infraestrutura disponíveis" ou preencha "Descrição dos recursos e infraestrutura" (ou marque que não possui recursos).';
+            status.textContent = tr('Selecione ao menos um item em "Recursos e infraestrutura disponíveis" ou preencha "Descrição dos recursos e infraestrutura" (ou marque que não possui recursos).');
             status.className = 'mb-status mb-erro';
             const primeiroChk = form.querySelector('.fc-check[data-campo="recursos"] input[type="checkbox"]');
             if (primeiroChk) primeiroChk.focus();
@@ -2532,14 +2552,14 @@
       if (cfg.colecao === 'producao_cientifica') {
         const anoVal = Number(dados.ano);
         if (!Number.isInteger(anoVal) || anoVal < 2017 || anoVal > 2031) {
-          status.textContent = 'Informe um ano de publicação válido entre 2017 e 2031.';
+          status.textContent = tr('Informe um ano de publicação válido entre 2017 e 2031.');
           status.className = 'mb-status mb-erro';
           const inpAno = form.elements['ano'];
           if (inpAno) inpAno.focus();
           return;
         }
         if (window.CGT_PRODUCAO_A4 && !window.CGT_PRODUCAO_A4.temEvidenciaD6(dados)) {
-          status.textContent = 'Sem veículo internacional, informe os coautores estrangeiros ou ao menos um país estrangeiro.';
+          status.textContent = tr('Sem veículo internacional, informe os coautores estrangeiros ou ao menos um país estrangeiro.');
           status.className = 'mb-status mb-erro';
           const inpCoaut = form.elements['coautores_estrangeiros'];
           if (inpCoaut) inpCoaut.focus();
@@ -2550,7 +2570,7 @@
       if (cfg.colecao === 'setor_nao_academico') {
         const justVal = String(dados.justificativa || '').trim();
         if (justVal.length < 5) {
-          status.textContent = 'A justificativa / objeto deve ter ao menos 5 caracteres.';
+          status.textContent = tr('A justificativa / objeto deve ter ao menos 5 caracteres.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['justificativa'];
           if (alvo) alvo.focus();
@@ -2561,7 +2581,7 @@
       if ((cfg.colecao === 'producoes_impacto_sociedade' || cfg.colecao === 'producoes_impacto') && dados.ano !== undefined && dados.ano !== null && dados.ano !== '') {
         const anoImp = Number(dados.ano);
         if (!Number.isInteger(anoImp) || anoImp < 2017 || anoImp > 2031) {
-          status.textContent = 'Informe um ano válido entre 2017 e 2031.';
+          status.textContent = tr('Informe um ano válido entre 2017 e 2031.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['ano'];
           if (alvo) alvo.focus();
@@ -2574,14 +2594,14 @@
           dados.tema_nome || dados.tema || (cfg.fixos && (cfg.fixos.tema_nome || cfg.fixos.tema)) || ''
         ).trim();
         if (!temaInformado) {
-          status.textContent = 'O campo "Tema Estratégico" é obrigatório.';
+          status.textContent = tr('O campo "Tema Estratégico" é obrigatório.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['tema_nome'];
           if (alvo) alvo.focus();
           return;
         }
         if (!String(dados.titulo || '').trim()) {
-          status.textContent = 'O campo "Título da Ação" é obrigatório.';
+          status.textContent = tr('O campo "Título da Ação" é obrigatório.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['titulo'];
           if (alvo) alvo.focus();
@@ -2590,7 +2610,7 @@
         const isoIniPl = brParaIso(dados.data_inicio || '') || String(dados.data_inicio || '').trim();
         const isoFimPl = brParaIso(dados.data_fim || '') || String(dados.data_fim || '').trim();
         if (isoIniPl && isoFimPl && isoFimPl < isoIniPl) {
-          status.textContent = 'A data "Término Previsto" deve ser maior ou igual à data "Início".';
+          status.textContent = tr('A data "Término Previsto" deve ser maior ou igual à data "Início".');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['data_fim'];
           if (alvo) alvo.focus();
@@ -2599,7 +2619,7 @@
         if (dados.progresso !== undefined && dados.progresso !== null && dados.progresso !== '') {
           const progPl = Number(dados.progresso);
           if (!Number.isFinite(progPl) || progPl < 0 || progPl > 100) {
-            status.textContent = 'O campo "Progresso (%)" deve estar entre 0 e 100.';
+            status.textContent = tr('O campo "Progresso (%)" deve estar entre 0 e 100.');
             status.className = 'mb-status mb-erro';
             const alvo = form.elements['progresso'];
             if (alvo) alvo.focus();
@@ -2617,7 +2637,7 @@
           return v !== undefined && v !== null && v !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0);
         });
         if (metaNegativa) {
-          status.textContent = 'As metas e valores atingidos devem ser maiores ou iguais a zero.';
+          status.textContent = tr('As metas e valores atingidos devem ser maiores ou iguais a zero.');
           status.className = 'mb-status mb-erro';
           const grupoExp = form.querySelector('.a4f-expansivel[data-grupo="metas-1-3"]');
           if (grupoExp && (metaNegativa.endsWith('1_ano') || metaNegativa.endsWith('3_ano'))) {
@@ -2635,7 +2655,7 @@
           const exigeJustPl = stPl === 'cancelado'
             || (Number.isFinite(progValPl) && progValPl < 100 && !ehPlanPl);
           if (exigeJustPl && !String(dados.justificativa_nao_execucao || '').trim()) {
-            status.textContent = 'Informe a justificativa de não execução para ações canceladas ou em andamento abaixo de 100%.';
+            status.textContent = tr('Informe a justificativa de não execução para ações canceladas ou em andamento abaixo de 100%.');
             status.className = 'mb-status mb-erro';
             const alvo = form.elements['justificativa_nao_execucao'];
             if (alvo) alvo.focus();
@@ -2649,14 +2669,14 @@
           dados.tema_id || dados.tema || (cfg.fixos && (cfg.fixos.tema_id || cfg.fixos.tema)) || ''
         ).trim();
         if (!temaProj) {
-          status.textContent = 'O campo "Tema Estratégico" é obrigatório.';
+          status.textContent = tr('O campo "Tema Estratégico" é obrigatório.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['tema_id'];
           if (alvo) alvo.focus();
           return;
         }
         if (!String(dados.titulo || '').trim()) {
-          status.textContent = 'O campo "Título do Projeto" é obrigatório.';
+          status.textContent = tr('O campo "Título do Projeto" é obrigatório.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['titulo'];
           if (alvo) alvo.focus();
@@ -2665,14 +2685,14 @@
         const cpfProj = String(dados.coordenador_cpf || '').trim();
         const cpfEhMascara = Boolean(cfg.id && cpfProj.includes('*'));
         if (!cpfProj && !cpfEhMascara) {
-          status.textContent = 'O campo "CPF do Coordenador" é obrigatório.';
+          status.textContent = tr('O campo "CPF do Coordenador" é obrigatório.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['coordenador_cpf'];
           if (alvo) alvo.focus();
           return;
         }
         if (cpfProj && !cpfEhMascara && window.CGT_PROJETOS_REDE_A4 && !window.CGT_PROJETOS_REDE_A4.cpfValido(cpfProj)) {
-          status.textContent = 'Informe um CPF válido para o coordenador do projeto.';
+          status.textContent = tr('Informe um CPF válido para o coordenador do projeto.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['coordenador_cpf'];
           if (alvo) alvo.focus();
@@ -2680,7 +2700,7 @@
         }
         const benefProj = String(dados.coordenador_beneficiario_id || '').trim();
         if (benefProj && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(benefProj)) {
-          status.textContent = 'O ID do coordenador em Beneficiários deve ser um UUID válido.';
+          status.textContent = tr('O ID do coordenador em Beneficiários deve ser um UUID válido.');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['coordenador_beneficiario_id'];
           if (alvo) alvo.focus();
@@ -2690,7 +2710,7 @@
           c => c.nome && c.nome.startsWith('declaracao_') && c.obrigatorio && !dados[c.nome]
         );
         if (declFaltando) {
-          status.textContent = `Confirme todas as declarações do Anexo X ("${declFaltando.label}").`;
+          status.textContent = tr('Confirme todas as declarações do Anexo X ("%{campo}").', { campo: tr(declFaltando.label) });
           status.className = 'mb-status mb-erro';
           const alvo = form.elements[declFaltando.nome];
           if (alvo) alvo.focus();
@@ -2699,7 +2719,7 @@
         const isoVigIni = brParaIso(dados.vigencia_inicio || '') || String(dados.vigencia_inicio || '').trim();
         const isoVigFim = brParaIso(dados.vigencia_fim || '') || String(dados.vigencia_fim || '').trim();
         if (isoVigIni && isoVigFim && isoVigFim < isoVigIni) {
-          status.textContent = 'O campo "Fim da Vigência" deve ser maior ou igual ao "Início da Vigência".';
+          status.textContent = tr('O campo "Fim da Vigência" deve ser maior ou igual ao "Início da Vigência".');
           status.className = 'mb-status mb-erro';
           const alvo = form.elements['vigencia_fim'];
           if (alvo) alvo.focus();
@@ -2738,18 +2758,18 @@
       salvando = true;
       const botao = form.querySelector('button[type="submit"]');
       if (botao) botao.disabled = true;
-      status.textContent = 'Salvando…';
+      status.textContent = tr('Salvando…');
       status.className = 'mb-status';
       try {
 
         const arqs = await subirArquivos(form, cfg.campos || [], cfg.colecao);
         if (Object.keys(arqs).length) {
-          status.textContent = 'Enviando arquivo…';
+          status.textContent = tr('Enviando arquivo…');
           Object.assign(dados, arqs);
         }
 
         await (cfg.gravar || gravar)(cfg.colecao, dados, cfg.id, apagar, cfg.chave, cfg);
-        status.textContent = 'Salvo.';
+        status.textContent = tr('Salvo.');
         status.className = 'mb-status mb-ok';
 
         if (!cfg.id) form.reset();
@@ -2761,8 +2781,8 @@
 
         status.textContent = (e && e.usuario) ? e.usuario
           : (/permission-denied/.test(codigo)
-            ? 'Você não tem permissão para cadastrar isto. Fale com quem administra a rede.'
-            : 'Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.');
+            ? tr('Você não tem permissão para cadastrar isto. Fale com quem administra a rede.')
+            : tr('Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.'));
         status.className = 'mb-status mb-erro';
         toast((e && e.usuario) || status.textContent, 'erro');
       } finally {

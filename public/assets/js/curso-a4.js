@@ -10,22 +10,24 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const OPCIONAIS = ['ppg_id', 'docentes', 'discentes', 'tecnicos', 'tema_id', 'arquivo_id'];
 
   const OBRIGATORIOS = [
-    ['nome', 'nome'],
-    ['tipo', 'tipo'],
-    ['instituicao_id', 'instituição'],
-    ['data_inicio', 'data de início'],
+    ['nome', tr('nome')],
+    ['tipo', tr('tipo')],
+    ['instituicao_id', tr('instituição')],
+    ['data_inicio', tr('data de início')],
   ];
 
   const DICA_TIPO = {
-    PLE_PLA_ESTRANGEIROS: 'Conta em diversificação curricular (Dimensão 3).',
-    REFORMA_MATRIZ_CURRICULAR: 'Conta em diversificação curricular (Dimensão 3).',
-    COIL_MODULO_INTERNACIONAL: 'Conta em diversificação curricular (Dimensão 3).',
-    LINGUA_ESTRANGEIRA: 'Conta em capacitação linguística e intercultural (Dimensão 4).',
-    INTERCULTURALIDADE: 'Conta em capacitação linguística e intercultural (Dimensão 4).',
-    GESTAO_RI: 'Conta em capacitação linguística e intercultural (Dimensão 4).',
+    PLE_PLA_ESTRANGEIROS: tr('Conta em diversificação curricular (Dimensão 3).'),
+    REFORMA_MATRIZ_CURRICULAR: tr('Conta em diversificação curricular (Dimensão 3).'),
+    COIL_MODULO_INTERNACIONAL: tr('Conta em diversificação curricular (Dimensão 3).'),
+    LINGUA_ESTRANGEIRA: tr('Conta em capacitação linguística e intercultural (Dimensão 4).'),
+    INTERCULTURALIDADE: tr('Conta em capacitação linguística e intercultural (Dimensão 4).'),
+    GESTAO_RI: tr('Conta em capacitação linguística e intercultural (Dimensão 4).'),
   };
 
   function campoDe(form, nome) {
@@ -82,7 +84,7 @@
 
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Curso ou iniciativa formativa';
+    h1.textContent = tr('Curso ou iniciativa formativa');
     form.insertBefore(h1, form.firstChild);
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
@@ -117,7 +119,7 @@
     grupoPart.className = 'a4f-grupo a4f-opcional';
     const rotPart = document.createElement('span');
     rotPart.className = 'a4f-grupo-rot';
-    rotPart.textContent = 'Público participante';
+    rotPart.textContent = tr('Público participante');
     grupoPart.appendChild(rotPart);
     const num3 = document.createElement('div');
     num3.className = 'a4f-num3';
@@ -147,7 +149,8 @@
     if (selTema && selTema.tagName === 'SELECT') {
       const aplicar = () => {
         const o = selTema.options[0];
-        if (o && !o.value && o.textContent !== 'Todos os temas') o.textContent = 'Todos os temas';
+        const todos = tr('Todos os temas');
+        if (o && !o.value && o.textContent !== todos) o.textContent = todos;
       };
       aplicar();
       new MutationObserver(aplicar).observe(selTema, { childList: true });
@@ -158,7 +161,7 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar iniciativa';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar iniciativa');
 
     const refs = {
       nome: inpNome,
@@ -175,16 +178,16 @@
       }
       if (dicaPpg) {
         const p = lerPpg(selPpg);
-        dicaPpg.textContent = p ? [p.ies, p.nota ? 'nota ' + p.nota : ''].filter(Boolean).join(' · ') : '';
+        dicaPpg.textContent = p ? [p.ies, p.nota ? tr('nota %{nota}', { nota: p.nota }) : ''].filter(Boolean).join(' · ') : '';
         dicaPpg.hidden = !dicaPpg.textContent;
       }
       if (dicaAno) {
         const ano = anoDe(inpData && inpData.value);
         let msg = '';
         if (ano) {
-          if (ano >= 2026) msg = 'Entra em ' + ano + ' · vigência do edital.';
-          else if (ano >= 2017 && ano <= 2024) msg = 'Entra em ' + ano + ' · período histórico (2017–2024).';
-          else msg = 'Entra em ' + ano + '.';
+          if (ano >= 2026) msg = tr('Entra em %{ano} · vigência do edital.', { ano: ano });
+          else if (ano >= 2017 && ano <= 2024) msg = tr('Entra em %{ano} · período histórico (2017–2024).', { ano: ano });
+          else msg = tr('Entra em %{ano}.', { ano: ano });
         }
         dicaAno.textContent = msg;
         dicaAno.hidden = !msg;
@@ -193,8 +196,9 @@
         const total = inteiroNaoNegativo(inpDoc && inpDoc.value)
           + inteiroNaoNegativo(inpDisc && inpDisc.value)
           + inteiroNaoNegativo(inpTec && inpTec.value);
+        const totalFmt = total.toLocaleString(document.documentElement.lang || 'pt-BR');
         dicaPart.textContent = total > 0
-          ? 'Total: ' + total.toLocaleString('pt-BR') + (total === 1 ? ' participante.' : ' participantes.')
+          ? (total === 1 ? tr('Total: %{total} participante.', { total: totalFmt }) : tr('Total: %{total} participantes.', { total: totalFmt }))
           : '';
         dicaPart.hidden = !dicaPart.textContent;
       }
@@ -202,7 +206,7 @@
       const faltam = OBRIGATORIOS
         .filter(([campo]) => !String((refs[campo] && refs[campo].value) || '').trim())
         .map(([, rotulo]) => rotulo);
-      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
     }
 

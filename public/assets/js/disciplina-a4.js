@@ -10,6 +10,8 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const IDIOMAS_PADRAO = [
     'Inglês',
     'Espanhol',
@@ -23,14 +25,14 @@
   const OPCIONAIS = ['tema_id', 'arquivo_id'];
 
   const OBRIGATORIOS = [
-    ['nome', 'nome da disciplina'],
-    ['instituicao_id', 'instituição'],
-    ['ppg_id', 'programa'],
-    ['idioma', 'idioma'],
-    ['idioma__outro', 'qual idioma'],
-    ['ano_letivo', 'ano letivo'],
-    ['semestre', 'semestre'],
-    ['matriculados', 'matriculados'],
+    ['nome', tr('nome da disciplina')],
+    ['instituicao_id', tr('instituição')],
+    ['ppg_id', tr('programa')],
+    ['idioma', tr('idioma')],
+    ['idioma__outro', tr('qual idioma')],
+    ['ano_letivo', tr('ano letivo')],
+    ['semestre', tr('semestre')],
+    ['matriculados', tr('matriculados')],
   ];
 
   let formAtual = null;
@@ -75,7 +77,7 @@
 
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Disciplina em língua estrangeira';
+    h1.textContent = tr('Disciplina em língua estrangeira');
     form.insertBefore(h1, form.firstChild);
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
@@ -111,8 +113,16 @@
     const lOutro = document.createElement('label');
     lOutro.className = 'a4f-nome a4f-campo-medio';
     lOutro.dataset.campo = 'idioma__outro';
-    lOutro.innerHTML = '<span class="fc-rot">Qual idioma</span><input type="text" autocomplete="off" maxlength="64" placeholder="Ex.: Japonês, Mandarim">';
-    const inpOutro = lOutro.querySelector('input');
+    const rotOutro = document.createElement('span');
+    rotOutro.className = 'fc-rot';
+    rotOutro.textContent = tr('Qual idioma');
+    const inpOutro = document.createElement('input');
+    inpOutro.type = 'text';
+    inpOutro.autocomplete = 'off';
+    inpOutro.maxLength = 64;
+    inpOutro.placeholder = tr('Ex.: Japonês, Mandarim');
+    lOutro.appendChild(rotOutro);
+    lOutro.appendChild(inpOutro);
     inpOutro.dataset.a4fNome = 'idioma';
     if (opts.valores && opts.valores.idioma_outro) inpOutro.value = String(opts.valores.idioma_outro);
     subOutro.appendChild(lOutro);
@@ -139,7 +149,11 @@
 
     const selTema = form.elements.tema_id;
     if (selTema && selTema.tagName === 'SELECT') {
-      const aplicar = () => { const o = selTema.options[0]; if (o && !o.value && o.textContent !== 'Todos os temas') o.textContent = 'Todos os temas'; };
+      const aplicar = () => {
+        const o = selTema.options[0];
+        const todos = tr('Todos os temas');
+        if (o && !o.value && o.textContent !== todos) o.textContent = todos;
+      };
       aplicar();
       new MutationObserver(aplicar).observe(selTema, { childList: true });
     }
@@ -149,7 +163,7 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar disciplina';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar disciplina');
 
     const refs = {
       nome: inpNome,
@@ -169,7 +183,7 @@
 
       if (dicaPpg) {
         const p = lerPpg(selPpg);
-        dicaPpg.textContent = p ? [p.ies, p.nota ? 'nota ' + p.nota : ''].filter(Boolean).join(' · ') : '';
+        dicaPpg.textContent = p ? [p.ies, p.nota ? tr('nota %{nota}', { nota: p.nota }) : ''].filter(Boolean).join(' · ') : '';
         dicaPpg.hidden = !dicaPpg.textContent;
       }
 
@@ -180,7 +194,7 @@
         return v === undefined || v === null || !String(v).trim();
       }).map(([, rotulo]) => rotulo);
 
-      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
     }
 

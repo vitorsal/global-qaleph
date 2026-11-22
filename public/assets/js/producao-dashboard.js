@@ -1,24 +1,27 @@
 (function () {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+    const langAtual = () => (window.CGT_I18N && window.CGT_I18N.idioma()) || 'pt-BR';
+
     // Cards de distribuição da D6 (países e tipos de produção). A nota, a situação
     // da rede, a evolução anual e as tabelas ficam no bloco D6 de controllers/dimensao.js,
     // que também posiciona este conteúdo (#prd-row-distribuicao) na página e avisa
     // o recorte de IES pelo evento "cgt:d6-recorte".
 
     const SUBTIPO_ROTULOS = {
-        artigo: 'Artigos',
-        livro: 'Livros',
-        capitulo: 'Capítulos de livro',
-        anais: 'Trabalhos em anais',
-        tese: 'Teses',
-        dissertacao: 'Dissertações',
-        patente: 'Patentes',
-        software: 'Softwares',
-        produto_tecnologico: 'Produtos tecnológicos',
-        relatorio_tecnico: 'Relatórios técnicos',
-        outro: 'Outros',
-        '': 'Tipo não informado',
+        artigo: tr('Artigos'),
+        livro: tr('Livros'),
+        capitulo: tr('Capítulos de livro'),
+        anais: tr('Trabalhos em anais'),
+        tese: tr('Teses'),
+        dissertacao: tr('Dissertações'),
+        patente: tr('Patentes'),
+        software: tr('Softwares'),
+        produto_tecnologico: tr('Produtos tecnológicos'),
+        relatorio_tecnico: tr('Relatórios técnicos'),
+        outro: tr('Outros'),
+        '': tr('Tipo não informado'),
     };
     const MAX_PAISES = 8;
 
@@ -39,15 +42,15 @@
     }
 
     function fmtInt(n) {
-        return (Number(n) || 0).toLocaleString('pt-BR');
+        return (Number(n) || 0).toLocaleString(langAtual());
     }
 
     let nomesRegiao = null;
     function nomePais(cod) {
         const c = String(cod || '').trim();
-        if (!/^[A-Za-z]{2}$/.test(c)) return c || 'Não informado';
+        if (!/^[A-Za-z]{2}$/.test(c)) return c || tr('Não informado');
         try {
-            nomesRegiao = nomesRegiao || new Intl.DisplayNames(['pt-BR'], { type: 'region' });
+            nomesRegiao = nomesRegiao || new Intl.DisplayNames([langAtual()], { type: 'region' });
             return nomesRegiao.of(c.toUpperCase()) || c;
         } catch (e) {
             return c;
@@ -114,25 +117,36 @@
 
         const linhas = Array.from(cont.entries())
             .map(([c, n]) => ({ label: nomePais(c), qtd: n }))
-            .sort((a, b) => b.qtd - a.qtd || a.label.localeCompare(b.label, 'pt-BR'));
+            .sort((a, b) => b.qtd - a.qtd || a.label.localeCompare(b.label, langAtual()));
 
-        if (badge) badge.textContent = fmtInt(linhas.length) + (linhas.length === 1 ? ' país' : ' países');
+        if (badge) {
+            badge.textContent = linhas.length === 1
+                ? tr('%{n} país', { n: fmtInt(linhas.length) })
+                : tr('%{n} países', { n: fmtInt(linhas.length) });
+        }
 
         if (!linhas.length) {
-            host.innerHTML = '<div class="sna-vazio"><strong>Nenhum país estrangeiro registrado</strong>'
-                + '<span>' + (modo === 'veic' ? 'Sem produções em veículo internacional no recorte.' : 'Sem coautoria internacional com país informado no recorte.') + '</span></div>';
+            host.innerHTML = '<div class="sna-vazio"><strong>' + tr('Nenhum país estrangeiro registrado') + '</strong>'
+                + '<span>' + (modo === 'veic'
+                    ? tr('Sem produções em veículo internacional no recorte.')
+                    : tr('Sem coautoria internacional com país informado no recorte.')) + '</span></div>';
             return;
         }
 
         const visiveis = linhas.slice(0, MAX_PAISES);
         const resto = linhas.slice(MAX_PAISES);
+        const partesMais = [];
+        if (resto.length) {
+            partesMais.push(resto.length === 1
+                ? tr('+ %{n} outro país', { n: fmtInt(resto.length) })
+                : tr('+ %{n} outros países', { n: fmtInt(resto.length) }));
+        }
+        partesMais.push(modo === 'veic'
+            ? tr('%{base} de %{total} produções em veículo estrangeiro', { base: fmtInt(base), total: fmtInt(docs.length) })
+            : tr('%{base} de %{total} produções com coautor estrangeiro identificado por país · uma produção pode ter vários países', { base: fmtInt(base), total: fmtInt(docs.length) }));
+
         host.innerHTML = barrasHTML(visiveis, 0)
-            + '<p class="sna-mais">'
-            + (resto.length ? '+ ' + resto.length + (resto.length === 1 ? ' outro país · ' : ' outros países · ') : '')
-            + fmtInt(base) + ' de ' + fmtInt(docs.length) + ' produções '
-            + (modo === 'veic' ? 'em veículo estrangeiro' : 'com coautor estrangeiro identificado por país')
-            + (modo === 'coaut' ? ' · uma produção pode ter vários países' : '')
-            + '</p>';
+            + '<p class="sna-mais">' + partesMais.join(' · ') + '</p>';
     }
 
     function renderTipos() {
@@ -150,10 +164,15 @@
             .map(([k, n]) => ({ label: SUBTIPO_ROTULOS[k], qtd: n, semTipo: k === '' }))
             .sort((a, b) => (a.semTipo - b.semTipo) || (b.qtd - a.qtd));
 
-        if (badge) badge.textContent = fmtInt(linhas.filter(l => !l.semTipo).length) + ' tipos';
+        const nTipos = linhas.filter(l => !l.semTipo).length;
+        if (badge) {
+            badge.textContent = nTipos === 1
+                ? tr('%{n} tipo', { n: fmtInt(nTipos) })
+                : tr('%{n} tipos', { n: fmtInt(nTipos) });
+        }
 
         if (!docs.length) {
-            host.innerHTML = '<div class="sna-vazio"><strong>Nenhuma produção no recorte</strong></div>';
+            host.innerHTML = '<div class="sna-vazio"><strong>' + tr('Nenhuma produção no recorte') + '</strong></div>';
             return;
         }
         host.innerHTML = barrasHTML(linhas, docs.length);

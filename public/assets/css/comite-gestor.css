@@ -443,7 +443,7 @@
 .lp-rodape .lp-env { max-width: 1000px; margin: 0 auto; }
 .lp-rodape p { margin: 0 0 16px; max-width: 74ch; }
 .lp-rodape p:last-child { margin-bottom: 0; }
-.lp-rodape a { color: #9dc4ff; }
+.lp-rodape a { color: #9dc4ff; text-decoration: underline; text-underline-offset: 2px; }
 .lp-rodape .lp-legal { font-size: var(--fs-h2); font-weight: 600; margin-bottom: 20px; }
 .lp-rodape .lp-isencao { font-size: var(--fs-h3); color: #6f82a1; }
 @media (max-width: 560px) {

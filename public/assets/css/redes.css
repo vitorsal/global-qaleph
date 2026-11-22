@@ -209,6 +209,8 @@ body.tem-abertura .lp-idioma-hero {
 
 .lp-rodape a {
     color: #9dc4ff;
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
 .lp-rodape .lp-legal {

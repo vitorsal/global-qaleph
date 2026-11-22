@@ -9,15 +9,7 @@
 (function () {
   'use strict';
 
-  const REGIOES = {
-    AFRICA: 'África',
-    AMERICA_NORTE: 'América do Norte',
-    AMERICA_LATINA_CARIBE: 'América Latina e Caribe',
-    AMERICA_SUL: 'América Latina e Caribe',
-    ASIA: 'Ásia',
-    EUROPA: 'Europa',
-    OCEANIA: 'Oceania',
-  };
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
 
   const SUBTIPOS_POR_TIPO = {
     BIBLIOGRAFICA: ['artigo', 'capitulo', 'livro', 'anais', 'outro'],
@@ -72,6 +64,15 @@
   }
 
   function construirIndicePaises(lista) {
+    const regioes = {
+      AFRICA: tr('África'),
+      AMERICA_NORTE: tr('América do Norte'),
+      AMERICA_LATINA_CARIBE: tr('América Latina e Caribe'),
+      AMERICA_SUL: tr('América Latina e Caribe'),
+      ASIA: tr('Ásia'),
+      EUROPA: tr('Europa'),
+      OCEANIA: tr('Oceania'),
+    };
     const idx = new Map();
     (lista || []).forEach((p) => {
       if (!p || !p.iso2) return;
@@ -79,7 +80,7 @@
         iso2: String(p.iso2).toUpperCase(),
         iso3: String(p.iso3 || '').toUpperCase(),
         nome: p.nome || p.iso2,
-        regiao: REGIOES[String(p.regiao || '').toUpperCase()] || '',
+        regiao: regioes[String(p.regiao || '').toUpperCase()] || '',
         brics: !!p.brics,
       };
       idx.set(item.iso2.toLowerCase(), item);
@@ -101,7 +102,8 @@
       const cod = txt.toUpperCase();
       let nome = cod;
       try {
-        nome = new Intl.DisplayNames(['pt-BR'], { type: 'region' }).of(cod) || cod;
+        const lang = (window.CGT_I18N && window.CGT_I18N.idioma && window.CGT_I18N.idioma()) || 'pt-BR';
+        nome = new Intl.DisplayNames([lang], { type: 'region' }).of(cod) || cod;
       } catch (_) {}
       return { iso2: cod, iso3: '', nome, regiao: '', brics: false };
     }
@@ -192,7 +194,7 @@
 
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Produção intelectual';
+    h1.textContent = tr('Produção intelectual');
     form.insertBefore(h1, form.firstChild);
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
@@ -243,7 +245,7 @@
     const acaoDoi = document.createElement('button');
     acaoDoi.type = 'button';
     acaoDoi.className = 'a4f-link a4f-dica';
-    acaoDoi.textContent = 'Buscar metadados pelo DOI';
+    acaoDoi.textContent = tr('Buscar metadados pelo DOI');
     acaoDoi.hidden = true;
     if (lDoi) lDoi.appendChild(acaoDoi);
     const dicaDoi = lDoi ? dica(lDoi, '') : null;
@@ -376,13 +378,13 @@
       const ehReg = sub === 'patente' || sub === 'software' || sub === 'produto_tecnologico';
       if (inpVeiculo) {
         inpVeiculo.placeholder = ehReg
-          ? 'Órgão depositário / registro (ex.: INPI, USPTO)'
-          : 'Nome do periódico, editora, evento ou órgão';
+          ? tr('Órgão depositário / registro (ex.: INPI, USPTO)')
+          : tr('Nome do periódico, editora, evento ou órgão');
       }
       if (inpIssn) {
         inpIssn.placeholder = ehReg
-          ? 'Ex.: BR 10 2026 000000-0 ou nº do registro'
-          : 'Ex.: 0000-0000 ou ISBN';
+          ? tr('Ex.: BR 10 2026 000000-0 ou nº do registro')
+          : tr('Ex.: 0000-0000 ou ISBN');
       }
     }
 
@@ -396,7 +398,7 @@
       ultimoDoiBuscado = doi;
       buscandoDoi = true;
       if (dicaDoi) {
-        dicaDoi.textContent = 'Buscando metadados pelo DOI…';
+        dicaDoi.textContent = tr('Buscando metadados pelo DOI…');
         dicaDoi.hidden = false;
       }
       try {
@@ -498,12 +500,12 @@
         }
 
         if (dicaDoi) {
-          dicaDoi.textContent = titulo ? 'Metadados preenchidos pelo DOI.' : 'DOI não localizado no OpenAlex ou Crossref.';
+          dicaDoi.textContent = titulo ? tr('Metadados preenchidos pelo DOI.') : tr('DOI não localizado no OpenAlex ou Crossref.');
           dicaDoi.hidden = false;
         }
       } catch (_) {
         if (dicaDoi) {
-          dicaDoi.textContent = 'Não foi possível consultar o DOI agora.';
+          dicaDoi.textContent = tr('Não foi possível consultar o DOI agora.');
           dicaDoi.hidden = false;
         }
       } finally {
@@ -522,7 +524,7 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar produção';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar produção');
 
     function atualizar() {
       filtrarSubtipos();
@@ -538,7 +540,7 @@
 
       if (dicaPpg) {
         const p = lerPpg(selPpg);
-        dicaPpg.textContent = p ? [p.ies, p.nota ? 'nota ' + p.nota : ''].filter(Boolean).join(' · ') : '';
+        dicaPpg.textContent = p ? [p.ies, p.nota ? tr('nota %{nota}', { nota: p.nota }) : ''].filter(Boolean).join(' · ') : '';
         dicaPpg.hidden = !dicaPpg.textContent;
       }
 
@@ -560,11 +562,13 @@
       const listaCoaut = resolverPaisesLista(inpPaisesCoaut && inpPaisesCoaut.value);
       if (dicaPaisesCoaut) {
         if (listaCoaut.nomes.length) {
-          dicaPaisesCoaut.textContent = 'Países reconhecidos: ' + listaCoaut.nomes.join(', ')
-            + (listaCoaut.naoReconhecidos.length ? ' · não reconhecido: ' + listaCoaut.naoReconhecidos.join(', ') : '');
+          dicaPaisesCoaut.textContent = tr('Países reconhecidos: %{paises}', { paises: listaCoaut.nomes.join(', ') })
+            + (listaCoaut.naoReconhecidos.length
+              ? ' · ' + tr('não reconhecido: %{itens}', { itens: listaCoaut.naoReconhecidos.join(', ') })
+              : '');
           dicaPaisesCoaut.hidden = false;
         } else if (listaCoaut.apenasBrasil) {
-          dicaPaisesCoaut.textContent = 'Brasil (BR) não conta como coautoria internacional.';
+          dicaPaisesCoaut.textContent = tr('Brasil (BR) não conta como coautoria internacional.');
           dicaPaisesCoaut.hidden = false;
         } else {
           dicaPaisesCoaut.textContent = '';
@@ -580,7 +584,7 @@
       const mostrarErroD6 = Boolean(selVeicInt && selVeicInt.value === 'nao' && !temEvidencia);
       erroD6.hidden = !mostrarErroD6;
       erroD6.textContent = mostrarErroD6
-        ? 'Sem veículo internacional, informe os coautores estrangeiros ou ao menos um país estrangeiro.'
+        ? tr('Sem veículo internacional, informe os coautores estrangeiros ou ao menos um país estrangeiro.')
         : '';
 
       const temCred = selCredito && selCredito.value === 'sim';
@@ -590,22 +594,22 @@
       const checar = (el, rotulo) => {
         if (!el || !String(el.value || '').trim()) faltam.push(rotulo);
       };
-      checar(selIes, 'IES');
-      checar(selTema, 'tema estratégico');
-      checar(selFase, 'fase');
-      checar(selTipoManual, 'tipo oficial');
-      checar(selCategoria, 'categoria');
-      checar(inpTitulo, 'título');
-      checar(inpVeiculo, 'veículo');
+      checar(selIes, tr('IES'));
+      checar(selTema, tr('tema estratégico'));
+      checar(selFase, tr('fase'));
+      checar(selTipoManual, tr('tipo oficial'));
+      checar(selCategoria, tr('categoria'));
+      checar(inpTitulo, tr('título'));
+      checar(inpVeiculo, tr('veículo'));
       const anoNum = inpAno && String(inpAno.value || '').trim();
-      if (!anoNum) faltam.push('ano');
-      else if (Number(anoNum) < 2017 || Number(anoNum) > 2031) faltam.push('ano entre 2017 e 2031');
-      checar(selVeicInt, 'veículo internacional');
+      if (!anoNum) faltam.push(tr('ano'));
+      else if (Number(anoNum) < 2017 || Number(anoNum) > 2031) faltam.push(tr('ano entre 2017 e 2031'));
+      checar(selVeicInt, tr('veículo internacional'));
       if (selVeicInt && selVeicInt.value && !temEvidencia) {
-        faltam.push('coautoria estrangeira (Critério D6)');
+        faltam.push(tr('coautoria estrangeira (Critério D6)'));
       }
 
-      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
     }
 

@@ -11,7 +11,7 @@
     <script src="/assets/js/aviso-cookies.js?v=99059626" defer></script>
     <script src="/assets/js/acessibilidade.js?v=99059626"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css?v=99059626">
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/css/diagnostico.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/teste.css?v=99059626">
     <script src="/assets/js/rotas.js?v=99059626"></script>
@@ -28,28 +28,28 @@
         </div>
     </div>
 
-    <section class="dg-matriz-secao" id="dg-matriz-secao" aria-label="Diagnóstico de Maturidade · D1 a D7">
+    <section class="dg-matriz-secao" id="dg-matriz-secao" aria-label="Diagnóstico de Maturidade · D1 a D7" data-t-attr="aria-label">
         <div class="dg-matriz-head">
             <div>
-                <h2 class="dg-matriz-titulo">Diagnóstico de Maturidade · D1 a D7</h2>
-                <p class="dg-matriz-sub">Resumo das notas por IES e consolidado da Rede nas 7 dimensões do Anexo III</p>
+                <h2 class="dg-matriz-titulo" data-t>Diagnóstico de Maturidade · D1 a D7</h2>
+                <p class="dg-matriz-sub" data-t>Resumo das notas por IES e consolidado da Rede nas 7 dimensões do Anexo III</p>
             </div>
             <div class="dg-matriz-legenda">
-                <span class="dg-matriz-leg-hint">Notas por IES: Base → <strong>Atual</strong></span>
+                <span class="dg-matriz-leg-hint" data-t-html>Notas por IES: Base → <strong>Atual</strong></span>
             </div>
         </div>
         <div class="dg-matriz-wrap">
             <table class="dg-matriz-tabela" id="dg-matriz-tabela">
                 <thead id="dg-matriz-head">
                     <tr>
-                        <th>Dimensão</th>
-                        <th class="dg-mat-th-rede dg-mat-th-rede-ini">Base</th>
-                        <th class="dg-mat-th-rede">Atual</th>
-                        <th class="dg-mat-th-rede">Evolução Δ</th>
+                        <th data-t>Dimensão</th>
+                        <th class="dg-mat-th-rede dg-mat-th-rede-ini" data-t>Base</th>
+                        <th class="dg-mat-th-rede" data-t>Atual</th>
+                        <th class="dg-mat-th-rede" data-t>Evolução Δ</th>
                     </tr>
                 </thead>
                 <tbody id="dg-matriz-body">
-                    <tr><td colspan="4" class="dg-vazio">Carregando…</td></tr>
+                    <tr><td colspan="4" class="dg-vazio" data-t>Carregando…</td></tr>
                 </tbody>
                 <tfoot id="dg-matriz-foot"></tfoot>
             </table>
@@ -57,41 +57,41 @@
     </section>
 
     <div class="dg-kpis" id="dg-kpis">
-        <div class="dg-kpi"><div class="label">Enviados</div><div class="val" id="kpi-enviados">—</div><div class="sub">IES da rede</div></div>
-        <div class="dg-kpi"><div class="label">Maturidade da rede</div><div class="dg-kpi-progresso"><span class="dg-kpi-from" id="kpi-baseline">—</span><span class="dg-kpi-arrow">→</span><span class="dg-kpi-to" id="kpi-atual">—</span></div><div class="sub">diagnóstico → atual</div></div>
-        <div class="dg-kpi dg-kpi-destaque"><div class="label">Evolução</div><div class="val" id="kpi-evolucao">—</div><div class="sub">pontos percentuais</div></div>
-        <div class="dg-kpi"><div class="label">PPGs IDH ≤ 0,699</div><div class="val" id="kpi-idh">—</div><div class="sub">Critério 3.1.2</div></div>
+        <div class="dg-kpi"><div class="label" data-t>Enviados</div><div class="val" id="kpi-enviados">—</div><div class="sub" data-t>IES da rede</div></div>
+        <div class="dg-kpi"><div class="label" data-t>Maturidade da rede</div><div class="dg-kpi-progresso"><span class="dg-kpi-from" id="kpi-baseline">—</span><span class="dg-kpi-arrow">→</span><span class="dg-kpi-to" id="kpi-atual">—</span></div><div class="sub" data-t>diagnóstico → atual</div></div>
+        <div class="dg-kpi dg-kpi-destaque"><div class="label" data-t>Evolução</div><div class="val" id="kpi-evolucao">—</div><div class="sub" data-t>pontos percentuais</div></div>
+        <div class="dg-kpi"><div class="label" data-t>PPGs IDH ≤ 0,699</div><div class="val" id="kpi-idh">—</div><div class="sub" data-t>Critério 3.1.2</div></div>
     </div>
 
     <div class="cv-row-2col ioc-row-2col" style="margin-bottom:16px;">
-        <section class="tl-secao tl-card coop-card" id="dg-composicao-rede" aria-label="Composição Normativa da Rede">
+        <section class="tl-secao tl-card coop-card" id="dg-composicao-rede" aria-label="Composição Normativa da Rede" data-t-attr="aria-label">
             <div class="coop-card-head">
-                <div class="coop-card-tit"><h3>Composição da Rede (4–6 IES &amp; Regiões)</h3></div>
-                <span class="tb-badge tb-neutro" id="dg-comp-badge">Verificando…</span>
+                <div class="coop-card-tit"><h3 data-t>Composição da Rede (4–6 IES &amp; Regiões)</h3></div>
+                <span class="tb-badge tb-neutro" id="dg-comp-badge" data-t>Verificando…</span>
             </div>
             <div class="ioc-card-body" id="dg-comp-body">
-                <div class="ioc-loading-box">Carregando validação de composição…</div>
+                <div class="ioc-loading-box" data-t>Carregando validação de composição…</div>
             </div>
         </section>
 
-        <section class="tl-secao tl-card coop-card" id="dg-ppg-regra-4-7" aria-label="Regra de PPGs 6/7 e Região">
+        <section class="tl-secao tl-card coop-card" id="dg-ppg-regra-4-7" aria-label="Regra de PPGs 6/7 e Região" data-t-attr="aria-label">
             <div class="coop-card-head">
-                <div class="coop-card-tit"><h3>Regras de PPGs (Itens 4.7–4.7.3)</h3></div>
-                <span class="tb-badge tb-neutro" id="dg-ppg-badge">Verificando…</span>
+                <div class="coop-card-tit"><h3 data-t>Regras de PPGs (Itens 4.7–4.7.3)</h3></div>
+                <span class="tb-badge tb-neutro" id="dg-ppg-badge" data-t>Verificando…</span>
             </div>
             <div class="ioc-card-body" id="dg-ppg-body">
-                <div class="ioc-loading-box">Carregando validação de notas PPG…</div>
+                <div class="ioc-loading-box" data-t>Carregando validação de notas PPG…</div>
             </div>
         </section>
     </div>
 
-    <section class="tl-secao tl-card coop-card" id="dg-progresso-blocos" style="margin-bottom:16px;" aria-label="Progresso dos 10 Blocos do Diagnóstico">
+    <section class="tl-secao tl-card coop-card" id="dg-progresso-blocos" style="margin-bottom:16px;" aria-label="Progresso dos 10 Blocos do Diagnóstico" data-t-attr="aria-label">
         <div class="coop-card-head">
-            <div class="coop-card-tit"><h3>Progresso dos 10 Blocos do Diagnóstico por IES</h3></div>
+            <div class="coop-card-tit"><h3 data-t>Progresso dos 10 Blocos do Diagnóstico por IES</h3></div>
             <span class="tb-badge tb-neutro" id="dg-prog-badge">0%</span>
         </div>
         <div class="ioc-card-body" id="dg-prog-body">
-            <div class="ioc-loading-box">Carregando progresso dos blocos…</div>
+            <div class="ioc-loading-box" data-t>Carregando progresso dos blocos…</div>
         </div>
     </section>
 
@@ -99,20 +99,20 @@
 
     <div class="dg-corpo-wrap">
         <div class="dg-seletor" id="dg-seletor">
-            <select id="dg-ies-select" aria-label="Selecionar IES">
-                <option value="consolidado">Toda a Rede</option>
+            <select id="dg-ies-select" aria-label="Selecionar IES" data-t-attr="aria-label">
+                <option value="consolidado" data-t>Toda a Rede</option>
             </select>
             <span class="dg-status" id="dg-status" role="status" aria-live="polite"></span>
         </div>
 
         <div class="dg-corpo">
             <div class="dg-radar-card">
-                <p class="dg-radar-titulo">Radar comparativo</p>
+                <p class="dg-radar-titulo" data-t>Radar comparativo</p>
                 <svg id="dg-radar-svg" class="dg-radar-svg" viewBox="0 0 260 260"
-                     role="img" aria-label="Radar comparativo diagnóstico vs atual"></svg>
+                     role="img" aria-label="Radar comparativo diagnóstico vs atual" data-t-attr="aria-label"></svg>
                 <div class="dg-radar-legenda">
-                    <span><span class="dg-leg-dash"></span> Diagnóstico</span>
-                    <span><span class="dg-leg-solid"></span> Atual</span>
+                    <span><span class="dg-leg-dash"></span> <span data-t>Diagnóstico</span></span>
+                    <span><span class="dg-leg-solid"></span> <span data-t>Atual</span></span>
                 </div>
             </div>
 
@@ -120,14 +120,14 @@
                 <table class="dg-tabela">
                     <thead>
                         <tr>
-                            <th>Dimensão</th>
-                            <th>Diagnóstico</th>
-                            <th>Atual</th>
-                            <th>Evolução</th>
+                            <th data-t>Dimensão</th>
+                            <th data-t>Diagnóstico</th>
+                            <th data-t>Atual</th>
+                            <th data-t>Evolução</th>
                         </tr>
                     </thead>
                     <tbody id="dg-tabela-body">
-                        <tr><td colspan="4" class="dg-vazio">Carregando…</td></tr>
+                        <tr><td colspan="4" class="dg-vazio" data-t>Carregando…</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -139,8 +139,8 @@
             <div class="dg-ppg-summary-left">
                 <i class="fi fi-rr-graduation-cap" aria-hidden="true"></i>
                 <div>
-                    <span class="dg-ppg-summary-title">PPGs por IDH-M do município</span>
-                    <span class="dg-ppg-summary-sub">Critério 3.1.2 · municípios com IDH-M ≤ 0,699 são valorizados</span>
+                    <span class="dg-ppg-summary-title" data-t>PPGs por IDH-M do município</span>
+                    <span class="dg-ppg-summary-sub" data-t>Critério 3.1.2 · municípios com IDH-M ≤ 0,699 são valorizados</span>
                 </div>
             </div>
             <span class="dg-ppg-summary-count" id="dg-ppg-count">— PPGs</span>
@@ -151,18 +151,18 @@
                     <thead>
                         <tr>
                             <th>PPG</th>
-                            <th>Nota</th>
+                            <th data-t>Nota</th>
                             <th>IES</th>
-                            <th>Município</th>
+                            <th data-t>Município</th>
                             <th>IDH-M</th>
                         </tr>
                     </thead>
                     <tbody id="dg-ppg-tbody">
-                        <tr><td colspan="5" class="dg-ppg-vazio">Carregando…</td></tr>
+                        <tr><td colspan="5" class="dg-ppg-vazio" data-t>Carregando…</td></tr>
                     </tbody>
                 </table>
             </div>
-            <p class="dg-ppg-nota">
+            <p class="dg-ppg-nota" data-t>
                 Fonte: Atlas do Desenvolvimento Humano no Brasil (PNUD/IBGE). O Edital CAPES-Global.edu valoriza propostas com PPGs em municípios de IDH-M ≤ 0,699.
             </p>
         </div>
@@ -173,8 +173,8 @@
             <div class="dg-swot-summary-left">
                 <i class="fi fi-rr-assessment-alt" aria-hidden="true"></i>
                 <div>
-                    <span class="dg-swot-summary-title">Análise SWOT da rede</span>
-                    <span class="dg-swot-summary-sub">Diagnóstico qualitativo · pontos fortes, fracos, oportunidades e ameaças</span>
+                    <span class="dg-swot-summary-title" data-t>Análise SWOT da rede</span>
+                    <span class="dg-swot-summary-sub" data-t>Diagnóstico qualitativo · pontos fortes, fracos, oportunidades e ameaças</span>
                 </div>
             </div>
             <span class="dg-swot-summary-badge" id="dg-swot-status">—</span>
@@ -187,8 +187,8 @@
             <div class="dg-infra-summary-left">
                 <i class="fi fi-rr-building" aria-hidden="true"></i>
                 <div>
-                    <span class="dg-infra-summary-title">Infraestrutura de internacionalização</span>
-                    <span class="dg-infra-summary-sub">Itens 9.1.VI e 9.1.VII · Unidade de RI, PEI e capacitação linguística</span>
+                    <span class="dg-infra-summary-title" data-t>Infraestrutura de internacionalização</span>
+                    <span class="dg-infra-summary-sub" data-t>Itens 9.1.VI e 9.1.VII · Unidade de RI, PEI e capacitação linguística</span>
                 </div>
             </div>
             <span class="dg-infra-summary-count" id="dg-infra-count">—</span>
@@ -196,7 +196,7 @@
         <div class="dg-infra-body" id="dg-infra-body"></div>
     </details>
 
-    <div class="dg-rodape">Diagnóstico preenchido uma vez por IES no início do programa. Dados atuais alimentados automaticamente pelos módulos do sistema.</div>
+    <div class="dg-rodape" data-t>Diagnóstico preenchido uma vez por IES no início do programa. Dados atuais alimentados automaticamente pelos módulos do sistema.</div>
 </main>
 
 <script defer src="/assets/js/controllers/diagnostico.js?v=99059626"></script>

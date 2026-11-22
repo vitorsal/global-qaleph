@@ -1,6 +1,8 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;')
@@ -701,37 +703,37 @@
       : (catBruto && Array.isArray(catBruto.campos) ? catBruto.campos : []);
 
     const NOMES_AMIGAVEIS = {
-      convenios: 'Acordo / Convênio',
-      projetos_cooperacao: 'Projeto de Cooperação Internacional',
-      redes_internacionais: 'Rede ou Consórcio Internacional',
-      visibilidade_internacional: 'Evento no Exterior / Marco de Visibilidade',
-      bancas_internacionais: 'Banca com Participação Internacional',
-      plano_acao_pei: 'Plano Estratégico de Internacionalização (PEI / PDI)',
-      governanca_ies: 'Infraestrutura Institucional da IES',
-      governanca: 'Plano de Governança da Rede',
-      mobilidade: 'Mobilidade Acadêmica',
-      diagnostico_mobilidade: 'Linha de Base de Mobilidade (2017–2024)',
-      editais_internos: 'Chamada Interna de Mobilidade',
-      afastamentos: 'Afastamento / Concessão',
-      curriculo: 'Ação Curricular Internacional',
-      curriculo_internacional: variante === 'disciplina' ? 'Disciplina em Língua Estrangeira' : (variante === 'curso' ? 'Curso / Atividade Formativa' : (variante === 'evento' ? 'Evento' : variante === 'acolhimento' ? 'Ação de Acolhimento' : 'Ação Curricular Internacional')),
-      producao: 'Produção Intelectual',
-      producao_cientifica: 'Produção Intelectual em Colaboração Internacional',
-      setor_nao_academico: 'Parceria / Acordo Intersetorial',
-      producoes_impacto_sociedade: 'Produção de Impacto na Sociedade',
-      producoes_impacto: 'Produção de Impacto na Sociedade',
-      beneficiarios: 'Beneficiário',
-      riscos: 'Risco Institucional',
-      comunicacao: 'Ação de Comunicação e Divulgação',
-      comunicacao_ppgs: 'Página do Programa de Pós-Graduação em Língua Estrangeira',
-      presencas_internacionais: 'Estrangeiro Presente',
-      temas: 'Tema Estratégico',
-      projetos: 'Projeto',
-      planos: 'Ação do Plano',
-      plano_acao: 'Meta do Plano de Ação',
-      relatorios: 'Relatório / Instrumento',
-      pedidos: 'Solicitação de Custeio',
-      bolsas: 'Indicação de Bolsa (Brasil / Exterior)',
+      convenios: tr('Acordo / Convênio'),
+      projetos_cooperacao: tr('Projeto de Cooperação Internacional'),
+      redes_internacionais: tr('Rede ou Consórcio Internacional'),
+      visibilidade_internacional: tr('Evento no Exterior / Marco de Visibilidade'),
+      bancas_internacionais: tr('Banca com Participação Internacional'),
+      plano_acao_pei: tr('Plano Estratégico de Internacionalização (PEI / PDI)'),
+      governanca_ies: tr('Infraestrutura Institucional da IES'),
+      governanca: tr('Plano de Governança da Rede'),
+      mobilidade: tr('Mobilidade Acadêmica'),
+      diagnostico_mobilidade: tr('Linha de Base de Mobilidade (2017–2024)'),
+      editais_internos: tr('Chamada Interna de Mobilidade'),
+      afastamentos: tr('Afastamento / Concessão'),
+      curriculo: tr('Ação Curricular Internacional'),
+      curriculo_internacional: variante === 'disciplina' ? tr('Disciplina em Língua Estrangeira') : (variante === 'curso' ? tr('Curso / Atividade Formativa') : (variante === 'evento' ? tr('Evento') : variante === 'acolhimento' ? tr('Ação de Acolhimento') : tr('Ação Curricular Internacional'))),
+      producao: tr('Produção Intelectual'),
+      producao_cientifica: tr('Produção Intelectual em Colaboração Internacional'),
+      setor_nao_academico: tr('Parceria / Acordo Intersetorial'),
+      producoes_impacto_sociedade: tr('Produção de Impacto na Sociedade'),
+      producoes_impacto: tr('Produção de Impacto na Sociedade'),
+      beneficiarios: tr('Beneficiário'),
+      riscos: tr('Risco Institucional'),
+      comunicacao: tr('Ação de Comunicação e Divulgação'),
+      comunicacao_ppgs: tr('Página do Programa de Pós-Graduação em Língua Estrangeira'),
+      presencas_internacionais: tr('Estrangeiro Presente'),
+      temas: tr('Tema Estratégico'),
+      projetos: tr('Projeto'),
+      planos: tr('Ação do Plano'),
+      plano_acao: tr('Meta do Plano de Ação'),
+      relatorios: tr('Relatório / Instrumento'),
+      pedidos: tr('Solicitação de Custeio'),
+      bolsas: tr('Indicação de Bolsa (Brasil / Exterior)'),
     };
 
     const derivarPadrao = (colecao === 'convenios' && window.CGT_TABELA && window.CGT_TABELA.DERIVACOES)
@@ -771,7 +773,7 @@
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.detail || err.error || ('Não foi possível carregar o registro (HTTP ' + res.status + ').'));
+      throw new Error(err.detail || err.error || tr('Não foi possível carregar o registro (HTTP %{status}).', { status: res.status }));
     }
     const payload = await res.json();
     if (payload && typeof payload === 'object' && payload.dados && typeof payload.dados === 'object') {
@@ -863,7 +865,7 @@
       wrapLeft.innerHTML = ''
         + '<button type="button" class="mb-btn mb-btn-secundario" id="a4-btn-voltar">'
         + '  <i class="fi fi-rr-arrow-left" aria-hidden="true"></i>'
-        + '  <span>Voltar</span>'
+        + '  <span>' + esc(tr('Voltar')) + '</span>'
         + '</button>';
 
       const btnVoltar = wrapLeft.querySelector('#a4-btn-voltar');
@@ -887,7 +889,7 @@
 
       wrapCenter.innerHTML = ''
         + '<strong class="a4-topbar-center-title" id="a4-bc-entidade">'
-        + esc(opcoes.entidadeTexto || 'Documento')
+        + esc(opcoes.entidadeTexto || tr('Documento'))
         + '</strong>';
     }
 
@@ -903,7 +905,7 @@
       wrapRight.innerHTML = ''
         + '<button type="button" class="mb-btn mb-btn-secundario" id="a4-btn-imprimir">'
         + '  <i class="fi fi-rr-print" aria-hidden="true"></i>'
-        + '  <span>Imprimir / Salvar PDF</span>'
+        + '  <span>' + esc(tr('Imprimir / Salvar PDF')) + '</span>'
         + '</button>';
 
       const btnImprimir = wrapRight.querySelector('#a4-btn-imprimir');
@@ -919,7 +921,7 @@
   // Orçamento da rede: rateio por exercício e rubrica (orcamento-painel.js).
   async function iniciarOrcamento(host, rede, params, retorno) {
     const editar = (params.get('modo') || '').toLowerCase() === 'edicao';
-    const titulo = editar ? 'Editar orçamento' : 'Cadastrar orçamento';
+    const titulo = editar ? tr('Editar orçamento') : tr('Cadastrar orçamento');
     const voltar = () => navegarDeVolta(retorno, rede, null);
     montarBarraNoCabecalho({ dimensaoTexto: '', entidadeTexto: titulo, aoVoltar: voltar });
     document.title = titulo + ' · CAPES Global';
@@ -958,7 +960,7 @@
 
     montarBarraNoCabecalho({
       dimensaoTexto: '',
-      entidadeTexto: 'Carregando…',
+      entidadeTexto: tr('Carregando…'),
       aoVoltar: () => navegarDeVolta(retorno, rede, null)
     });
 
@@ -972,14 +974,14 @@
     if (!colecao) {
       montarBarraNoCabecalho({
         dimensaoTexto: '',
-        entidadeTexto: 'Coleção não informada',
+        entidadeTexto: tr('Coleção não informada'),
         aoVoltar: () => navegarDeVolta(retorno, rede, null)
       });
       if (host) {
         host.innerHTML = ''
           + '<div class="a4-state-box a4-state-error" role="alert">'
           + '  <i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
-          + '  <p>O parâmetro <code>colecao</code> não foi informado na URL.</p>'
+          + '  <p>' + tr('O parâmetro <code>colecao</code> não foi informado na URL.') + '</p>'
           + '</div>';
       }
       return;
@@ -1002,15 +1004,15 @@
         }
       } catch (_) {}
       meta.campos = [
-        { nome: 'nome', label: 'Nome do tema', obrigatorio: true, frente: true, colSpan: 8, secao: 'Seção 1 — Dados do Tema' },
-        { nome: 'coordenador', label: 'Coordenador', frente: true, colSpan: 4 },
-        { nome: 'ies_participantes', label: 'IES participantes', tipo: 'checklist', listaVertical: true, filtroPlaceholder: 'Filtrar IES...', itens: [], frente: true, colSpan: 12, largo: true },
-        { nome: 'objetivos', label: 'Objetivo do tema', tipo: 'area', rows: 3, largo: true, frente: true, colSpan: 12 },
-        { nome: 'justificativa', label: 'Justificativa', tipo: 'area', rows: 3, largo: true, frente: true, colSpan: 12 },
-        { nome: 'ods', label: 'ODS Vinculados', tipo: 'checklist', numerico: true, listaVertical: true, filtroPlaceholder: 'Filtrar ODS...', largo: true, frente: true, colSpan: 12,
-          secao: 'Seção 2 — Alinhamento Estratégico', secaoHr: true,
-          itens: listaOds.map(o => ({ valor: String(o.num), label: 'ODS ' + o.num + ' — ' + o.nome })) },
-        { nome: 'politicas', label: 'Políticas Nacionais (Anexo IV)', tipo: 'checklist', listaVertical: true, filtroPlaceholder: 'Filtrar política nacional...', largo: true, frente: true, colSpan: 12,
+        { nome: 'nome', label: tr('Nome do tema'), obrigatorio: true, frente: true, colSpan: 8, secao: tr('Seção 1 — Dados do Tema') },
+        { nome: 'coordenador', label: tr('Coordenador'), frente: true, colSpan: 4 },
+        { nome: 'ies_participantes', label: tr('IES participantes'), tipo: 'checklist', listaVertical: true, filtroPlaceholder: tr('Filtrar IES...'), itens: [], frente: true, colSpan: 12, largo: true },
+        { nome: 'objetivos', label: tr('Objetivo do tema'), tipo: 'area', rows: 3, largo: true, frente: true, colSpan: 12 },
+        { nome: 'justificativa', label: tr('Justificativa'), tipo: 'area', rows: 3, largo: true, frente: true, colSpan: 12 },
+        { nome: 'ods', label: tr('ODS Vinculados'), tipo: 'checklist', numerico: true, listaVertical: true, filtroPlaceholder: tr('Filtrar ODS...'), largo: true, frente: true, colSpan: 12,
+          secao: tr('Seção 2 — Alinhamento Estratégico'), secaoHr: true,
+          itens: listaOds.map(o => ({ valor: String(o.num), label: tr('ODS %{num} — %{nome}', { num: o.num, nome: o.nome }) })) },
+        { nome: 'politicas', label: tr('Políticas Nacionais (Anexo IV)'), tipo: 'checklist', listaVertical: true, filtroPlaceholder: tr('Filtrar política nacional...'), largo: true, frente: true, colSpan: 12,
           itens: listaPol.map(pp => ({ valor: pp.sigla, label: pp.nome ? pp.nome + ' (' + pp.sigla + ')' : pp.sigla })) },
       ];
       meta.principais = meta.campos.map(c => c.nome);
@@ -1042,16 +1044,16 @@
           }
           c.opcoes = temasPl.map(t => ({
             valor: t.nome,
-            label: (t.numero != null && t.numero !== '' ? 'Tema ' + t.numero + ': ' : '') + (t.nome || t.titulo || ''),
+            label: (t.numero != null && t.numero !== '' ? tr('Tema %{num}: ', { num: t.numero }) : '') + (t.nome || t.titulo || ''),
           }));
         } else if (!id && (c.nome === 'data_inicio' || c.nome === 'data_fim')) {
           c.colSpan = 6;
         } else if (c.nome === 'titulo' && temaCtx && idx > 0) {
-          c.secao = 'Seção 1 — Dados da Ação';
+          c.secao = tr('Seção 1 — Dados da Ação');
         } else if (c.nome === 'ods') {
           c.itens = listaOdsPl.map(o => ({
             valor: String(o.num),
-            label: 'ODS ' + o.num + ' — ' + o.nome,
+            label: tr('ODS %{num} — %{nome}', { num: o.num, nome: o.nome }),
           }));
         } else if (c.nome === 'politicas') {
           c.itens = listaPolPl.map(pp => ({
@@ -1084,12 +1086,15 @@
       meta.exclusivo = true;
     }
 
-    const acaoLabel = modo === 'visualizar'
-      ? 'Visualizar '
-      : (id ? 'Editar ' : (colecao === 'afastamentos' ? 'Registrar ' : 'Cadastrar '));
     const tituloLimpo = String(meta.tituloBase || colecao)
       .replace(/^(novo|nova|cadastrar|registrar|editar)\s+/i, '');
-    const tituloDocumento = acaoLabel + tituloLimpo;
+    const tituloDocumento = modo === 'visualizar'
+      ? tr('Visualizar %{titulo}', { titulo: tituloLimpo })
+      : (id
+        ? tr('Editar %{titulo}', { titulo: tituloLimpo })
+        : (colecao === 'afastamentos'
+          ? tr('Registrar %{titulo}', { titulo: tituloLimpo })
+          : tr('Cadastrar %{titulo}', { titulo: tituloLimpo })));
 
     document.title = tituloDocumento + ' · CAPES Global';
 
@@ -1105,7 +1110,7 @@
           host.innerHTML = ''
             + '<div class="a4-state-box a4-state-error" role="alert">'
             + '  <i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
-            + '  <p>O módulo de Solicitação de Custeio não foi carregado.</p>'
+            + '  <p>' + esc(tr('O módulo de Solicitação de Custeio não foi carregado.')) + '</p>'
             + '</div>';
         }
         return;
@@ -1119,7 +1124,7 @@
             host.innerHTML = ''
               + '<div class="a4-state-box a4-state-error" role="alert">'
               + '  <i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
-              + '  <p>' + esc(err && err.message ? err.message : 'Erro ao carregar pedido.') + '</p>'
+              + '  <p>' + esc(err && err.message ? err.message : tr('Erro ao carregar pedido.')) + '</p>'
               + '</div>';
           }
           return;
@@ -1146,7 +1151,7 @@
           host.innerHTML = ''
             + '<div class="a4-state-box a4-state-error" role="alert">'
             + '  <i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
-            + '  <p>O módulo de Indicação de Bolsa não foi carregado.</p>'
+            + '  <p>' + esc(tr('O módulo de Indicação de Bolsa não foi carregado.')) + '</p>'
             + '</div>';
         }
         return;
@@ -1160,7 +1165,7 @@
           });
           if (!rBolsa.ok) {
             const errB = await rBolsa.json().catch(() => ({}));
-            throw new Error(errB.detail || ('Erro ao carregar indicação de bolsa (HTTP ' + rBolsa.status + ').'));
+            throw new Error(errB.detail || tr('Erro ao carregar indicação de bolsa (HTTP %{status}).', { status: rBolsa.status }));
           }
           bolsa = await rBolsa.json();
         } catch (err) {
@@ -1168,7 +1173,7 @@
             host.innerHTML = ''
               + '<div class="a4-state-box a4-state-error" role="alert">'
               + '  <i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
-              + '  <p>' + esc(err && err.message ? err.message : 'Erro ao carregar indicação de bolsa.') + '</p>'
+              + '  <p>' + esc(err && err.message ? err.message : tr('Erro ao carregar indicação de bolsa.')) + '</p>'
               + '</div>';
           }
           return;
@@ -1190,7 +1195,7 @@
         host.innerHTML = ''
           + '<div class="a4-state-box a4-state-error" role="alert">'
           + '  <i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
-          + '  <p>Nenhum metadado de formulário encontrado para a coleção <code>' + esc(colecao) + '</code>.</p>'
+          + '  <p>' + tr('Nenhum metadado de formulário encontrado para a coleção <code>%{colecao}</code>.', { colecao: esc(colecao) }) + '</p>'
           + '</div>';
       }
       return;
@@ -1207,7 +1212,7 @@
           host.innerHTML = ''
             + '<div class="a4-state-box a4-state-error" role="alert">'
             + '  <i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
-            + '  <p>' + esc(err && err.message ? err.message : 'Erro ao carregar os dados do registro.') + '</p>'
+            + '  <p>' + esc(err && err.message ? err.message : tr('Erro ao carregar os dados do registro.')) + '</p>'
             + '</div>';
         }
         return;
@@ -1262,32 +1267,32 @@
         : String(v);
     };
     const STATUS_MAP = {
-      planejado: 'Planejado',
-      em_planejamento: 'Em planejamento',
-      em_andamento: 'Em andamento',
-      em_execucao: 'Em execução',
-      concluido: 'Concluído',
-      cancelado: 'Cancelado'
+      planejado: tr('Planejado'),
+      em_planejamento: tr('Em planejamento'),
+      em_andamento: tr('Em andamento'),
+      em_execucao: tr('Em execução'),
+      concluido: tr('Concluído'),
+      cancelado: tr('Cancelado')
     };
     const TIPO_MAP = {
-      pesquisa: 'Pesquisa',
-      projeto_pesquisa: 'Projeto de Pesquisa',
-      ensino: 'Ensino',
-      extensao: 'Extensão',
-      missao_tecnica: 'Missão Técnica',
-      workshop: 'Workshop / Evento',
-      processo_seletivo: 'Processo Seletivo',
-      publicacao: 'Publicação',
-      edital_interno: 'Edital Interno',
-      outro: 'Outro'
+      pesquisa: tr('Pesquisa'),
+      projeto_pesquisa: tr('Projeto de Pesquisa'),
+      ensino: tr('Ensino'),
+      extensao: tr('Extensão'),
+      missao_tecnica: tr('Missão Técnica'),
+      workshop: tr('Workshop / Evento'),
+      processo_seletivo: tr('Processo Seletivo'),
+      publicacao: tr('Publicação'),
+      edital_interno: tr('Edital Interno'),
+      outro: tr('Outro')
     };
 
     const ehPlano = colecao === 'planos';
     const tituloDoc = ehPlano
-      ? ((d.numero != null ? d.numero + '. ' : '') + (d.titulo || 'Ação do Plano de Ação'))
-      : (d.nome || d.titulo || 'Projeto de Pesquisa');
+      ? ((d.numero != null ? d.numero + '. ' : '') + (d.titulo || tr('Ação do Plano de Ação')))
+      : (d.nome || d.titulo || tr('Projeto de Pesquisa'));
     const temaTexto = d.tema || '';
-    const statusTexto = STATUS_MAP[d.status] || d.status || (ehPlano ? 'Em planejamento' : '—');
+    const statusTexto = STATUS_MAP[d.status] || d.status || (ehPlano ? tr('Em planejamento') : '—');
     const tipoTexto = TIPO_MAP[d.tipo] || d.tipo || '—';
 
     let listaOds = [];
@@ -1298,7 +1303,7 @@
         listaPol = (await window.CGT_LISTAS.politicas()) || [];
       } catch (_) {}
     }
-    const odsMap = Object.fromEntries(listaOds.map(o => [String(o.num), `ODS ${o.num} — ${o.nome}`]));
+    const odsMap = Object.fromEntries(listaOds.map(o => [String(o.num), tr('ODS %{num} — %{nome}', { num: o.num, nome: o.nome })]));
     const polMap = Object.fromEntries(listaPol.map(p => [String(p.sigla || p.codigo || p.id), `${p.nome} (${p.sigla || p.codigo || p.id})`]));
 
     const campoKV = (rot, val, span) => `
@@ -1314,26 +1319,26 @@
     if (ehPlano) {
       const progressoStr = d.progresso != null && d.progresso !== '' ? `${d.progresso}%` : '0%';
       sec1Html = `
-        <div class="a4-section-header">Seção 1 — Dados da Ação</div>
+        <div class="a4-section-header">${esc(tr('Seção 1 — Dados da Ação'))}</div>
         <div class="a4-view-grid">
-          ${campoKV('IES Responsável', d.ies || '—')}
-          ${campoKV('Tipo de Ação', tipoTexto)}
-          ${campoKV('Redução de Assimetrias', d.reduz_assimetrias ? 'Sim' : 'Não')}
-          ${campoKV('Início', fmtData(d.data_inicio))}
-          ${campoKV('Término Previsto', fmtData(d.data_fim))}
-          ${campoKV('Prazo', fmtData(d.prazo))}
-          ${campoKV('Situação', statusTexto)}
-          ${campoKV('Responsável', d.responsavel || '—')}
-          ${campoKV('Orçamento Previsto', fmtMoeda(d.orcamento))}
-          ${campoKV('Progresso', progressoStr)}
+          ${campoKV(tr('IES Responsável'), d.ies || '—')}
+          ${campoKV(tr('Tipo de Ação'), tipoTexto)}
+          ${campoKV(tr('Redução de Assimetrias'), d.reduz_assimetrias ? tr('Sim') : tr('Não'))}
+          ${campoKV(tr('Início'), fmtData(d.data_inicio))}
+          ${campoKV(tr('Término Previsto'), fmtData(d.data_fim))}
+          ${campoKV(tr('Prazo'), fmtData(d.prazo))}
+          ${campoKV(tr('Situação'), statusTexto)}
+          ${campoKV(tr('Responsável'), d.responsavel || '—')}
+          ${campoKV(tr('Orçamento Previsto'), fmtMoeda(d.orcamento))}
+          ${campoKV(tr('Progresso'), progressoStr)}
         </div>
         <div class="a4-view-text-block">
-          <span class="a4-view-label">Descrição da Ação</span>
-          <p class="a4-view-paragraph">${d.descricao ? esc(d.descricao) : 'Nenhuma descrição cadastrada.'}</p>
+          <span class="a4-view-label">${esc(tr('Descrição da Ação'))}</span>
+          <p class="a4-view-paragraph">${d.descricao ? esc(d.descricao) : esc(tr('Nenhuma descrição cadastrada.'))}</p>
         </div>
         ${d.justificativa_nao_execucao ? `
         <div class="a4-view-text-block a4-view-text-block--warn">
-          <span class="a4-view-label">Justificativa de Não Execução</span>
+          <span class="a4-view-label">${esc(tr('Justificativa de Não Execução'))}</span>
           <p class="a4-view-paragraph">${esc(d.justificativa_nao_execucao)}</p>
         </div>` : ''}`;
 
@@ -1341,18 +1346,18 @@
       const polArr = Array.isArray(d.politicas) ? d.politicas : [];
       sec2Html = `
         <hr class="fc-secao-hr">
-        <div class="a4-section-header">Seção 2 — Alinhamento Estratégico</div>
+        <div class="a4-section-header">${esc(tr('Seção 2 — Alinhamento Estratégico'))}</div>
         <div class="a4-view-text-block">
-          <span class="a4-view-label">ODS Vinculados (${odsArr.length})</span>
+          <span class="a4-view-label">${esc(tr('ODS Vinculados (%{n})', { n: odsArr.length }))}</span>
           ${odsArr.length
-            ? `<ul class="a4-view-list">${odsArr.map(v => `<li>${esc(odsMap[String(v)] || ('ODS ' + v))}</li>`).join('')}</ul>`
-            : '<p class="a4-view-empty">Nenhum ODS vinculado.</p>'}
+            ? `<ul class="a4-view-list">${odsArr.map(v => `<li>${esc(odsMap[String(v)] || tr('ODS %{num}', { num: v }))}</li>`).join('')}</ul>`
+            : `<p class="a4-view-empty">${esc(tr('Nenhum ODS vinculado.'))}</p>`}
         </div>
         <div class="a4-view-text-block">
-          <span class="a4-view-label">Políticas Nacionais (Anexo IV) (${polArr.length})</span>
+          <span class="a4-view-label">${esc(tr('Políticas Nacionais (Anexo IV) (%{n})', { n: polArr.length }))}</span>
           ${polArr.length
             ? `<ul class="a4-view-list">${polArr.map(v => `<li>${esc(polMap[String(v)] || v)}</li>`).join('')}</ul>`
-            : '<p class="a4-view-empty">Nenhuma política nacional vinculada.</p>'}
+            : `<p class="a4-view-empty">${esc(tr('Nenhuma política nacional vinculada.'))}</p>`}
         </div>`;
 
       const indArr = (Array.isArray(d.indicadores) && d.indicadores.length) ? d.indicadores
@@ -1362,25 +1367,25 @@
           }));
       sec3Html = `
         <hr class="fc-secao-hr">
-        <div class="a4-section-header">Seção 3 — Indicadores &amp; Metas (${indArr.length})</div>
+        <div class="a4-section-header">${esc(tr('Seção 3 — Indicadores & Metas (%{n})', { n: indArr.length }))}</div>
         ${indArr.length ? `
           <div class="a4-view-table-wrap">
             <table class="a4-view-table">
               <thead>
                 <tr>
-                  <th>Indicador</th>
-                  <th>Natureza</th>
-                  <th>Unidade</th>
-                  <th>Situação Atual</th>
-                  <th>Meta 2º Ano</th>
-                  <th>Meta Final</th>
+                  <th>${esc(tr('Indicador'))}</th>
+                  <th>${esc(tr('Natureza'))}</th>
+                  <th>${esc(tr('Unidade'))}</th>
+                  <th>${esc(tr('Situação Atual'))}</th>
+                  <th>${esc(tr('Meta 2º Ano'))}</th>
+                  <th>${esc(tr('Meta Final'))}</th>
                 </tr>
               </thead>
               <tbody>
                 ${indArr.map(ind => `
                   <tr>
                     <td>${esc(ind.nome || ind.indicador || '—')}</td>
-                    <td>${esc(ind.natureza === 'qualitativo' ? 'Qualitativo' : 'Quantitativo')}</td>
+                    <td>${esc(ind.natureza === 'qualitativo' ? tr('Qualitativo') : tr('Quantitativo'))}</td>
                     <td>${esc(ind.unidade || '—')}</td>
                     <td>${esc(ind.situacao_atual != null && ind.situacao_atual !== '' ? ind.situacao_atual : '—')}</td>
                     <td>${esc([ind.meta_2_ano, ind.meta_2ano, ind.meta_intermediaria].find(v => v != null && v !== '') ?? '—')}</td>
@@ -1388,39 +1393,39 @@
                   </tr>`).join('')}
               </tbody>
             </table>
-          </div>` : '<p class="a4-view-empty">Nenhum indicador cadastrado.</p>'}`;
+          </div>` : `<p class="a4-view-empty">${esc(tr('Nenhum indicador cadastrado.'))}</p>`}`;
     } else {
       const declLista = [
-        ['declaracao_nacionalidade', 'Nacionalidade brasileira ou visto permanente'],
-        ['declaracao_saude', 'Aptidão física e mental (Anexo X Cl. 3ª-V)'],
-        ['declaracao_militar', 'Quitação com obrigações militares'],
-        ['declaracao_eleitoral', 'Quitação com obrigações eleitorais'],
-        ['declaracao_sem_impedimento_saida', 'Ausência de impedimento de saída do país'],
-        ['declaracao_sem_restricao_cadin', 'Ausência de restrição no CADIN / Dívida Ativa'],
-        ['declaracao_adimplente_capes', 'Adimplência junto à CAPES'],
+        ['declaracao_nacionalidade', tr('Nacionalidade brasileira ou visto permanente')],
+        ['declaracao_saude', tr('Aptidão física e mental (Anexo X Cl. 3ª-V)')],
+        ['declaracao_militar', tr('Quitação com obrigações militares')],
+        ['declaracao_eleitoral', tr('Quitação com obrigações eleitorais')],
+        ['declaracao_sem_impedimento_saida', tr('Ausência de impedimento de saída do país')],
+        ['declaracao_sem_restricao_cadin', tr('Ausência de restrição no CADIN / Dívida Ativa')],
+        ['declaracao_adimplente_capes', tr('Adimplência junto à CAPES')],
       ];
       sec1Html = `
-        <div class="a4-section-header">Seção 1 — Dados do Projeto</div>
+        <div class="a4-section-header">${esc(tr('Seção 1 — Dados do Projeto'))}</div>
         <div class="a4-view-grid">
-          ${campoKV('IES Executora', d.ies_executora || d.ies || '—')}
-          ${campoKV('Coordenador', d.coordenador || '—')}
-          ${campoKV('CPF do Coordenador', d.coordenador_cpf || '—')}
-          ${campoKV('Regime de Vínculo', d.regime_vinculo === 'efetivo_permanente' ? 'Efetivo permanente' : (d.regime_vinculo || '—'))}
-          ${campoKV('Titulação do Doutorado', fmtData(d.data_titulacao_doutorado))}
-          ${campoKV('PPG Vinculado', d.ppg_vinculado || '—')}
-          ${campoKV('Início da Vigência', fmtData(d.vigencia_inicio || d.inicio || d.data_inicio))}
-          ${campoKV('Fim da Vigência', fmtData(d.vigencia_fim || d.fim || d.data_fim))}
-          ${campoKV('Número do AUXPE', d.numero_auxpe || '—')}
-          ${campoKV('Situação', statusTexto)}
+          ${campoKV(tr('IES Executora'), d.ies_executora || d.ies || '—')}
+          ${campoKV(tr('Coordenador'), d.coordenador || '—')}
+          ${campoKV(tr('CPF do Coordenador'), d.coordenador_cpf || '—')}
+          ${campoKV(tr('Regime de Vínculo'), d.regime_vinculo === 'efetivo_permanente' ? tr('Efetivo permanente') : (d.regime_vinculo || '—'))}
+          ${campoKV(tr('Titulação do Doutorado'), fmtData(d.data_titulacao_doutorado))}
+          ${campoKV(tr('PPG Vinculado'), d.ppg_vinculado || '—')}
+          ${campoKV(tr('Início da Vigência'), fmtData(d.vigencia_inicio || d.inicio || d.data_inicio))}
+          ${campoKV(tr('Fim da Vigência'), fmtData(d.vigencia_fim || d.fim || d.data_fim))}
+          ${campoKV(tr('Número do AUXPE'), d.numero_auxpe || '—')}
+          ${campoKV(tr('Situação'), statusTexto)}
         </div>
         <div class="a4-view-text-block">
-          <span class="a4-view-label">Descrição</span>
-          <p class="a4-view-paragraph">${d.descricao ? esc(d.descricao) : 'Nenhuma descrição cadastrada.'}</p>
+          <span class="a4-view-label">${esc(tr('Descrição'))}</span>
+          <p class="a4-view-paragraph">${d.descricao ? esc(d.descricao) : esc(tr('Nenhuma descrição cadastrada.'))}</p>
         </div>`;
 
       sec2Html = `
         <hr class="fc-secao-hr">
-        <div class="a4-section-header">Seção 2 — Elegibilidade do Coordenador (Anexo X)</div>
+        <div class="a4-section-header">${esc(tr('Seção 2 — Elegibilidade do Coordenador (Anexo X)'))}</div>
         <div class="a4-view-checklist">
           ${declLista.map(([k, lbl]) => `
             <span class="a4-view-check-item">${d[k] ? '☑' : '☐'} ${esc(lbl)}</span>`).join('')}
@@ -1440,13 +1445,13 @@
     host.innerHTML = `
       <header class="a4-doc-header">
         <div class="a4-doc-title-group">
-          <span class="a4-doc-badge">${ehPlano ? 'Ação do Plano de Ação' : 'Projeto de Pesquisa'}</span>
+          <span class="a4-doc-badge">${esc(ehPlano ? tr('Ação do Plano de Ação') : tr('Projeto de Pesquisa'))}</span>
           <h1 class="a4-doc-title">${esc(tituloDoc)}</h1>
-          ${temaTexto ? `<p class="a4-doc-subtitle">Tema Estratégico: ${esc(temaTexto)}</p>` : ''}
+          ${temaTexto ? `<p class="a4-doc-subtitle">${esc(tr('Tema Estratégico: %{tema}', { tema: temaTexto }))}</p>` : ''}
         </div>
         <div class="a4-doc-meta">
           <div class="a4-doc-meta-row">
-            <span class="a4-doc-meta-label">Situação</span>
+            <span class="a4-doc-meta-label">${esc(tr('Situação'))}</span>
             <span class="a4-doc-meta-val">${esc(statusTexto)}</span>
           </div>
           <div class="a4-doc-meta-row">
@@ -1455,7 +1460,7 @@
           </div>
           ${ehPlano ? `
           <div class="a4-doc-meta-row">
-            <span class="a4-doc-meta-label">Progresso</span>
+            <span class="a4-doc-meta-label">${esc(tr('Progresso'))}</span>
             <span class="a4-doc-meta-val">${esc(String(d.progresso != null && d.progresso !== '' ? d.progresso : 0))}%</span>
           </div>` : ''}
         </div>
@@ -1466,8 +1471,8 @@
         ${sec3Html}
       </div>
       <div class="a4-view-actions">
-        <button type="button" class="mb-btn mb-btn-secundario" id="a4-view-voltar">Voltar</button>
-        ${podeEditar ? `<a class="mb-btn mb-btn-primario" href="${esc(editUrl)}">Editar</a>` : ''}
+        <button type="button" class="mb-btn mb-btn-secundario" id="a4-view-voltar">${esc(tr('Voltar'))}</button>
+        ${podeEditar ? `<a class="mb-btn mb-btn-primario" href="${esc(editUrl)}">${esc(tr('Editar'))}</a>` : ''}
       </div>
     `;
 

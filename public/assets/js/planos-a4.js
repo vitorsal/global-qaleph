@@ -9,6 +9,8 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const OPCIONAIS = [
     'ies',
     'tipo',
@@ -42,43 +44,6 @@
     'indicadores',
     'arquivo_id',
   ];
-
-  const ROTULOS = {
-    tema_nome: 'Tema estratégico',
-    titulo: 'Título da ação',
-    ies: 'IES responsável',
-    tipo: 'Tipo de ação',
-    parceiro: 'Instituição estrangeira parceira',
-    reduz_assimetrias: 'Redução de assimetrias regionais',
-    data_inicio: 'Início',
-    data_fim: 'Término previsto',
-    prazo: 'Prazo',
-    status: 'Situação',
-    progresso: 'Progresso (%)',
-    responsavel: 'Responsável',
-    orcamento: 'Orçamento previsto',
-    justificativa_nao_execucao: 'Justificativa de não execução',
-    descricao: 'Descrição da ação',
-    justificativa: 'Justificativa estratégica',
-    objetivos: 'Objetivos e metas estratégicas',
-    acoes_inclusao: 'Ações afirmativas, redução de assimetrias e inclusão',
-    estrategias_comunicacao_externa: 'Estratégias de comunicação externa',
-    mecanismos_transferencia_conhecimento: 'Mecanismos de transferência de conhecimento',
-    ies_participantes: 'IES participantes na ação',
-    ods: 'ODS vinculados',
-    politicas: 'Políticas nacionais (Anexo IV)',
-    marco_ano_avaliacao: 'Marco de avaliação',
-    meta_1_ano: 'Meta quantitativa (1º ano)',
-    valor_atingido_1_ano: 'Valor atingido (1º ano)',
-    meta_2_ano: 'Meta quantitativa (2º ano)',
-    valor_atingido_2_ano: 'Valor atingido (2º ano)',
-    meta_3_ano: 'Meta quantitativa (3º ano)',
-    valor_atingido_3_ano: 'Valor atingido (3º ano)',
-    meta_5_ano: 'Meta quantitativa (5º ano)',
-    valor_atingido_5_ano: 'Valor atingido (5º ano)',
-    indicadores: 'Indicadores e metas',
-    arquivo_id: 'PDF comprobatório',
-  };
 
   const CAMPOS_METAS_NUM = [
     'meta_2_ano',
@@ -194,39 +159,76 @@
     opts = opts || {};
     form.classList.add('a4-familias');
 
+    const ROTULOS_TRAD = {
+      tema_nome: tr('Tema estratégico'),
+      titulo: tr('Título da ação'),
+      ies: tr('IES responsável'),
+      tipo: tr('Tipo de ação'),
+      parceiro: tr('Instituição estrangeira parceira'),
+      reduz_assimetrias: tr('Redução de assimetrias regionais'),
+      data_inicio: tr('Início'),
+      data_fim: tr('Término previsto'),
+      prazo: tr('Prazo'),
+      status: tr('Situação'),
+      progresso: tr('Progresso (%)'),
+      responsavel: tr('Responsável'),
+      orcamento: tr('Orçamento previsto'),
+      justificativa_nao_execucao: tr('Justificativa de não execução'),
+      descricao: tr('Descrição da ação'),
+      justificativa: tr('Justificativa estratégica'),
+      objetivos: tr('Objetivos e metas estratégicas'),
+      acoes_inclusao: tr('Ações afirmativas, redução de assimetrias e inclusão'),
+      estrategias_comunicacao_externa: tr('Estratégias de comunicação externa'),
+      mecanismos_transferencia_conhecimento: tr('Mecanismos de transferência de conhecimento'),
+      ies_participantes: tr('IES participantes na ação'),
+      ods: tr('ODS vinculados'),
+      politicas: tr('Políticas nacionais (Anexo IV)'),
+      marco_ano_avaliacao: tr('Marco de avaliação'),
+      meta_1_ano: tr('Meta quantitativa (1º ano)'),
+      valor_atingido_1_ano: tr('Valor atingido (1º ano)'),
+      meta_2_ano: tr('Meta quantitativa (2º ano)'),
+      valor_atingido_2_ano: tr('Valor atingido (2º ano)'),
+      meta_3_ano: tr('Meta quantitativa (3º ano)'),
+      valor_atingido_3_ano: tr('Valor atingido (3º ano)'),
+      meta_5_ano: tr('Meta quantitativa (5º ano)'),
+      valor_atingido_5_ano: tr('Valor atingido (5º ano)'),
+      indicadores: tr('Indicadores e metas'),
+      arquivo_id: tr('PDF comprobatório'),
+    };
+
     const grade = form.querySelector('.fc-grade');
     const acoes = form.querySelector('.mb-acoes');
     if (!grade) return;
 
     const tituloPage = document.createElement('h1');
     tituloPage.className = 'a4f-titulo';
-    tituloPage.textContent = opts.id ? 'Editar ação do plano de ação' : 'Cadastrar ação do plano de ação';
+    tituloPage.textContent = opts.id ? tr('Editar ação do plano de ação') : tr('Cadastrar ação do plano de ação');
     form.insertBefore(tituloPage, grade);
 
     if (opts.temaFixo) {
       const subTema = document.createElement('p');
       subTema.className = 'a4f-dica';
       subTema.style.margin = '6px 0 0';
-      subTema.textContent = 'Tema estratégico: ' + opts.temaFixo;
+      subTema.textContent = tr('Tema estratégico: %{tema}', { tema: opts.temaFixo });
       form.insertBefore(subTema, grade);
     }
 
     const els = {};
-    Object.keys(ROTULOS).forEach((nome) => {
+    Object.keys(ROTULOS_TRAD).forEach((nome) => {
       const el = campoDe(form, nome);
       if (!el) return;
       els[nome] = el;
-      trocarRotulo(el, ROTULOS[nome]);
+      trocarRotulo(el, ROTULOS_TRAD[nome]);
       if (OPCIONAIS.includes(nome)) el.classList.add('a4f-opcional');
     });
 
-    if (els.ies) dica(els.ies, 'Quem executa a ação — coordenadora e associadas cadastram no mesmo tema.');
-    if (els.prazo) dica(els.prazo, 'Data-limite — referência para cálculo de atraso.');
-    if (els.orcamento) dica(els.orcamento, 'Calculado a partir das dotações em Orçamento.');
-    if (els.justificativa_nao_execucao) dica(els.justificativa_nao_execucao, 'Obrigatória quando a ação estiver cancelada ou em andamento com progresso abaixo de 100%.');
-    if (els.meta_2_ano) dica(els.meta_2_ano, 'Base para o gatilho >= 80% no 2º ano.');
-    if (els.meta_5_ano) dica(els.meta_5_ano, 'Base para a avaliação final >= 80% no 5º ano.');
-    if (els.indicadores) dica(els.indicadores, 'No quantitativo informe números; no qualitativo descreva a meta.');
+    if (els.ies) dica(els.ies, tr('Quem executa a ação — coordenadora e associadas cadastram no mesmo tema.'));
+    if (els.prazo) dica(els.prazo, tr('Data-limite — referência para cálculo de atraso.'));
+    if (els.orcamento) dica(els.orcamento, tr('Calculado a partir das dotações em Orçamento.'));
+    if (els.justificativa_nao_execucao) dica(els.justificativa_nao_execucao, tr('Obrigatória quando a ação estiver cancelada ou em andamento com progresso abaixo de 100%.'));
+    if (els.meta_2_ano) dica(els.meta_2_ano, tr('Base para o gatilho >= 80% no 2º ano.'));
+    if (els.meta_5_ano) dica(els.meta_5_ano, tr('Base para a avaliação final >= 80% no 5º ano.'));
+    if (els.indicadores) dica(els.indicadores, tr('No quantitativo informe números; no qualitativo descreva a meta.'));
 
     const erroDatas = document.createElement('div');
     erroDatas.className = 'a4f-erro';
@@ -285,7 +287,7 @@
     ].filter(Boolean);
     const estrategiaAberta = estrategiaCampos.some(temConteudo);
     const grupoEstrategia = expansivel(
-      'Detalhamento estratégico adicional (justificativa, objetivos, inclusão e comunicação)',
+      tr('Detalhamento estratégico adicional (justificativa, objetivos, inclusão e comunicação)'),
       'estrategia-capes',
       estrategiaAberta,
       ...estrategiaCampos
@@ -313,7 +315,7 @@
       els.valor_atingido_3_ano,
     ].some(temConteudo);
     const grupoMetas13 = expansivel(
-      'Metas anuais adicionais (1º e 3º ano)',
+      tr('Metas anuais adicionais (1º e 3º ano)'),
       'metas-1-3',
       metas13Aberto,
       ...metas13Itens,
@@ -354,7 +356,7 @@
     resumo.className = 'a4f-resumo';
     if (acoes) acoes.insertBefore(resumo, acoes.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar ação';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar ação');
 
     const selTema = form.elements['tema_nome'];
     const inpTitulo = form.elements['titulo'];
@@ -382,12 +384,12 @@
       const datasInv = !!(isoIni && isoFim && isoFim < isoIni);
       if (els.data_fim) els.data_fim.classList.toggle('a4f-invalido', datasInv);
       erroDatas.hidden = !datasInv;
-      erroDatas.textContent = datasInv ? 'O término previsto não pode ser anterior ao início.' : '';
+      erroDatas.textContent = datasInv ? tr('O término previsto não pode ser anterior ao início.') : '';
 
       const progInv = numeroInvalido('progresso', 0, 100);
       if (els.progresso) els.progresso.classList.toggle('a4f-invalido', progInv);
       erroProgresso.hidden = !progInv;
-      erroProgresso.textContent = progInv ? 'O progresso deve ficar entre 0% e 100%.' : '';
+      erroProgresso.textContent = progInv ? tr('O progresso deve ficar entre 0% e 100%.') : '';
 
       const metasPrincKeys = ['meta_2_ano', 'valor_atingido_2_ano', 'meta_5_ano', 'valor_atingido_5_ano'];
       const metasPrincInv = metasPrincKeys.some((k) => {
@@ -396,7 +398,7 @@
         return inv;
       });
       erroMetas.hidden = !metasPrincInv;
-      erroMetas.textContent = metasPrincInv ? 'As metas e valores atingidos devem ser maiores ou iguais a zero.' : '';
+      erroMetas.textContent = metasPrincInv ? tr('As metas e valores atingidos devem ser maiores ou iguais a zero.') : '';
 
       const metas13Keys = ['meta_1_ano', 'valor_atingido_1_ano', 'meta_3_ano', 'valor_atingido_3_ano'];
       const metas13Inv = metas13Keys.some((k) => {
@@ -405,7 +407,7 @@
         return inv;
       });
       erroMetas13.hidden = !metas13Inv;
-      erroMetas13.textContent = metas13Inv ? 'As metas e valores atingidos devem ser maiores ou iguais a zero.' : '';
+      erroMetas13.textContent = metas13Inv ? tr('As metas e valores atingidos devem ser maiores ou iguais a zero.') : '';
       if (metas13Inv && grupoMetas13) grupoMetas13.open = true;
 
       if (subJust && els.justificativa_nao_execucao && txtJust) {
@@ -416,19 +418,19 @@
 
       const faltam = [];
       if (selTema && !opts.temaFixo && !String(selTema.value || '').trim()) {
-        faltam.push('tema estratégico');
+        faltam.push(tr('tema estratégico'));
       }
       if (!inpTitulo || !String(inpTitulo.value || '').trim()) {
-        faltam.push('título da ação');
+        faltam.push(tr('título da ação'));
       }
-      if (datasInv) faltam.push('datas válidas');
-      if (progInv) faltam.push('progresso de 0 a 100%');
-      if (metasPrincInv || metas13Inv) faltam.push('metas não negativas');
+      if (datasInv) faltam.push(tr('datas válidas'));
+      if (progInv) faltam.push(tr('progresso de 0 a 100%'));
+      if (metasPrincInv || metas13Inv) faltam.push(tr('metas não negativas'));
       if (txtJust && txtJust.required && !txtJust.disabled && !String(txtJust.value || '').trim()) {
-        faltam.push('justificativa de não execução');
+        faltam.push(tr('justificativa de não execução'));
       }
 
-      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
     }
 

@@ -11,7 +11,7 @@
     <script src="/assets/js/aviso-cookies.js?v=99059626" defer></script>
     <script src="/assets/js/acessibilidade.js?v=99059626"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css?v=99059626">
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/css/beneficiarios.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/teste.css?v=99059626">
     <script src="/assets/js/rotas.js?v=99059626"></script>
@@ -30,50 +30,50 @@
     </div>
 
     <div class="bn-kpis" id="bn-kpis">
-        <div class="bn-kpi"><div class="label">Total</div><div class="val" id="kpi-total">—</div><div class="sub">beneficiários cadastrados</div></div>
-        <div class="bn-kpi" id="kpi-pend-wrap"><div class="label">Pendências</div><div class="val" id="kpi-pendencias">—</div><div class="sub">sem ORCID ou Lattes</div></div>
-        <div class="bn-kpi"><div class="label">Bolsistas ativos</div><div class="val" id="kpi-bolsistas">—</div><div class="sub">com vigência corrente</div></div>
-        <div class="bn-kpi"><div class="label">IES distintas</div><div class="val" id="kpi-ies">—</div><div class="sub">representadas</div></div>
-        <div class="bn-kpi"><div class="label">Diversidade</div><div class="val" id="kpi-diversidade">—</div><div class="sub" id="kpi-diversidade-sub">feminino + PcD + D-E</div></div>
+        <div class="bn-kpi"><div class="label" data-t>Total</div><div class="val" id="kpi-total">—</div><div class="sub" data-t>beneficiários cadastrados</div></div>
+        <div class="bn-kpi" id="kpi-pend-wrap"><div class="label" data-t>Pendências</div><div class="val" id="kpi-pendencias">—</div><div class="sub" data-t>sem ORCID ou Lattes</div></div>
+        <div class="bn-kpi"><div class="label" data-t>Bolsistas ativos</div><div class="val" id="kpi-bolsistas">—</div><div class="sub" data-t>com vigência corrente</div></div>
+        <div class="bn-kpi"><div class="label" data-t>IES distintas</div><div class="val" id="kpi-ies">—</div><div class="sub" data-t>representadas</div></div>
+        <div class="bn-kpi"><div class="label" data-t>Diversidade</div><div class="val" id="kpi-diversidade">—</div><div class="sub" id="kpi-diversidade-sub" data-t>feminino + PcD + D-E</div></div>
     </div>
 
     <div class="bn-filtros">
         <input type="search" id="bn-busca" placeholder="Buscar por nome…" class="bn-busca" autocomplete="off"
-               aria-label="Buscar beneficiario por nome">
-        <select id="filtro-vinculo" aria-label="Filtrar por tipo de vínculo">
-            <option value="">Todos os vínculos</option>
-            <option value="docente">Docente</option>
-            <option value="discente">Discente</option>
-            <option value="tecnico">Técnico</option>
-            <option value="externo">Externo</option>
+               aria-label="Buscar beneficiario por nome" data-t-attr="placeholder|aria-label">
+        <select id="filtro-vinculo" aria-label="Filtrar por tipo de vínculo" data-t-attr="aria-label">
+            <option value="" data-t>Todos os vínculos</option>
+            <option value="docente" data-t>Docente</option>
+            <option value="discente" data-t>Discente</option>
+            <option value="tecnico" data-t>Técnico</option>
+            <option value="externo" data-t>Externo</option>
         </select>
 
-        <select id="filtro-ies" aria-label="Filtrar por IES">
-            <option value="">Todas as IES</option>
+        <select id="filtro-ies" aria-label="Filtrar por IES" data-t-attr="aria-label">
+            <option value="" data-t>Todas as IES</option>
         </select>
-        <select id="filtro-bolsa" aria-label="Filtrar por status da bolsa">
-            <option value="">Todas as bolsas</option>
-            <option value="ativa">Bolsa ativa</option>
-            <option value="expirada">Bolsa expirada</option>
-            <option value="sem">Sem bolsa</option>
+        <select id="filtro-bolsa" aria-label="Filtrar por status da bolsa" data-t-attr="aria-label">
+            <option value="" data-t>Todas as bolsas</option>
+            <option value="ativa" data-t>Bolsa ativa</option>
+            <option value="expirada" data-t>Bolsa expirada</option>
+            <option value="sem" data-t>Sem bolsa</option>
         </select>
-        <select id="filtro-pendencia" aria-label="Filtrar por pendência">
-            <option value="">Todas as pendências</option>
-            <option value="orcid">Sem ORCID</option>
-            <option value="lattes">Sem Lattes</option>
-            <option value="ambos">Sem ORCID nem Lattes</option>
+        <select id="filtro-pendencia" aria-label="Filtrar por pendência" data-t-attr="aria-label">
+            <option value="" data-t>Todas as pendências</option>
+            <option value="orcid" data-t>Sem ORCID</option>
+            <option value="lattes" data-t>Sem Lattes</option>
+            <option value="ambos" data-t>Sem ORCID nem Lattes</option>
         </select>
-        <select id="filtro-genero" aria-label="Filtrar por gênero">
-            <option value="">Todos os gêneros</option>
-            <option value="masculino">Masculino</option>
-            <option value="feminino">Feminino</option>
-            <option value="outro">Outro</option>
-            <option value="nao_informado">Não informado</option>
+        <select id="filtro-genero" aria-label="Filtrar por gênero" data-t-attr="aria-label">
+            <option value="" data-t>Todos os gêneros</option>
+            <option value="masculino" data-t>Masculino</option>
+            <option value="feminino" data-t>Feminino</option>
+            <option value="outro" data-t>Outro</option>
+            <option value="nao_informado" data-t>Não informado</option>
         </select>
-        <select id="filtro-pcd" aria-label="Filtrar por PcD">
-            <option value="">Todos</option>
-            <option value="sim">PcD — Sim</option>
-            <option value="nao">PcD — Não</option>
+        <select id="filtro-pcd" aria-label="Filtrar por PcD" data-t-attr="aria-label">
+            <option value="" data-t>Todos</option>
+            <option value="sim" data-t>PcD — Sim</option>
+            <option value="nao" data-t>PcD — Não</option>
         </select>
     </div>
 
@@ -81,18 +81,18 @@
         <table class="bn-tabela" id="bn-tabela">
             <thead>
                 <tr>
-                    <th>Nome</th>
-                    <th>Vínculo</th>
+                    <th data-t>Nome</th>
+                    <th data-t>Vínculo</th>
                     <th>IES</th>
-                    <th>Projetos</th>
+                    <th data-t>Projetos</th>
                     <th>ORCID</th>
                     <th>Lattes</th>
-                    <th>Bolsa</th>
-                    <th>Diversidade</th>
+                    <th data-t>Bolsa</th>
+                    <th data-t>Diversidade</th>
                 </tr>
             </thead>
             <tbody id="bn-tabela-body">
-                <tr><td colspan="8" class="bn-vazio">Carregando beneficiários…</td></tr>
+                <tr><td colspan="8" class="bn-vazio" data-t>Carregando beneficiários…</td></tr>
             </tbody>
         </table>
     </div>

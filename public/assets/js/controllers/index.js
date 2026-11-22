@@ -34,6 +34,8 @@ window.CGT_GATE_MANUAL = true;
 (function () {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
     const BASE = (function () {
         if (!window.CGT_ROTAS || !window.CGT_ROTAS.rede) return null;
         const r = window.CGT_ROTAS.rede();
@@ -71,15 +73,14 @@ window.CGT_GATE_MANUAL = true;
     }
 
     function comercial() {
-        return 'Se a sua rede ainda não tem contrato, fale com '
-            + '<a href="mailto:' + COMERCIAL + '">' + COMERCIAL + '</a>.';
+        return tr('Se a sua rede ainda não tem contrato, fale com <a href="mailto:%{email}">%{email}</a>.', { email: COMERCIAL });
     }
 
     function motivoDoDesvio() {
         if (!RECUSADO) return '';
         return RECUSADO.motivo === 'inexistente'
-            ? 'O endereço <code>/' + esc(RECUSADO.slug) + '</code> não corresponde a nenhuma rede cadastrada, então trouxemos você para a entrada.'
-            : 'Você não tem cadastro na rede <strong>' + esc(RECUSADO.slug) + '</strong>, então trouxemos você para a entrada.';
+            ? tr('O endereço <code>/%{slug}</code> não corresponde a nenhuma rede cadastrada, então trouxemos você para a entrada.', { slug: esc(RECUSADO.slug) })
+            : tr('Você não tem cadastro na rede <strong>%{slug}</strong>, então trouxemos você para a entrada.', { slug: esc(RECUSADO.slug) });
     }
 
     function sairDoQuadro() {
@@ -106,7 +107,7 @@ window.CGT_GATE_MANUAL = true;
             p.className = 'lp-falha';
             if (heroEl) heroEl.appendChild(p);
         }
-        p.textContent = 'O login não carregou. Recarregue a página — se continuar assim, avise ' + CONTATO + '.';
+        p.textContent = tr('O login não carregou. Recarregue a página — se continuar assim, avise %{email}.', { email: CONTATO });
     }
 
     function abrirLoginAdmin() {
@@ -159,8 +160,8 @@ window.CGT_GATE_MANUAL = true;
         if (!RECUSADO || autenticou || document.getElementById('lp-modal')) return;
 
         const titulo = RECUSADO.motivo === 'inexistente'
-            ? 'Endereço não encontrado'
-            : 'Você não tem acesso a essa rede';
+            ? tr('Endereço não encontrado')
+            : tr('Você não tem acesso a essa rede');
 
         const div = document.createElement('div');
         div.id = 'lp-modal';
@@ -170,13 +171,13 @@ window.CGT_GATE_MANUAL = true;
         div.setAttribute('aria-labelledby', 'lp-modal-tit');
         div.innerHTML =
             '<div class="lp-modal-caixa">'
-            + '<button type="button" class="lp-modal-x" id="lp-modal-x" aria-label="Fechar">&times;</button>'
+            + '<button type="button" class="lp-modal-x" id="lp-modal-x" aria-label="' + esc(tr('Fechar')) + '">&times;</button>'
             + '<h2 id="lp-modal-tit">' + titulo + '</h2>'
             + '<p>' + motivoDoDesvio() + '</p>'
-            + '<p>Entre com a sua conta: o sistema encontra a sua rede pelo seu cadastro e leva você direto para ela.</p>'
+            + '<p>' + tr('Entre com a sua conta: o sistema encontra a sua rede pelo seu cadastro e leva você direto para ela.') + '</p>'
             + '<div class="lp-modal-acoes">'
-            + '<button type="button" class="lp-modal-btn lp-modal-btn-principal" id="lp-modal-entrar">Entrar</button>'
-            + '<button type="button" class="lp-modal-btn" id="lp-modal-fechar">Fechar</button>'
+            + '<button type="button" class="lp-modal-btn lp-modal-btn-principal" id="lp-modal-entrar">' + tr('Entrar') + '</button>'
+            + '<button type="button" class="lp-modal-btn" id="lp-modal-fechar">' + tr('Fechar') + '</button>'
             + '</div>'
             + '</div>';
         document.body.appendChild(div);
@@ -207,10 +208,10 @@ window.CGT_GATE_MANUAL = true;
     function semCadastro(quem) {
         const desvio = motivoDoDesvio();
         window.CGT_GATE.aviso(
-            'Ainda sem cadastro',
+            tr('Ainda sem cadastro'),
             (desvio ? desvio + '<br><br>' : '')
-            + 'A conta <strong>' + esc(quem.email) + '</strong> entrou, mas não está cadastrada em nenhuma rede.'
-            + '<br><br>Solicite ao <strong>Comitê Administrativo da sua universidade</strong> que faça o seu cadastro — é ele quem cadastra os membros da rede.'
+            + tr('A conta <strong>%{email}</strong> entrou, mas não está cadastrada em nenhuma rede.', { email: esc(quem.email) })
+            + '<br><br>' + tr('Solicite ao <strong>Comitê Administrativo da sua universidade</strong> que faça o seu cadastro — é ele quem cadastra os membros da rede.')
             + '<br><br>' + comercial(),
             window.CGT_GATE.botaoSair()
         );
@@ -220,11 +221,11 @@ window.CGT_GATE_MANUAL = true;
     function naoDeuParaSaber(quem, r) {
         const desvio = motivoDoDesvio();
         window.CGT_GATE.aviso(
-            'Não foi possível identificar a sua rede',
+            tr('Não foi possível identificar a sua rede'),
             (desvio ? desvio + '<br><br>' : '')
-            + 'A conta <strong>' + esc(quem.email) + '</strong> entrou, mas a consulta às suas redes não respondeu — então <strong>não dá para afirmar</strong> que você não tem cadastro.'
-            + '<br><br>Se souber o endereço da sua rede, abra direto: <code>/<i>nome</i>/</code>.'
-            + '<br><br>Se não souber, peça ao Comitê Administrativo da sua rede. '
+            + tr('A conta <strong>%{email}</strong> entrou, mas a consulta às suas redes não respondeu — então <strong>não dá para afirmar</strong> que você não tem cadastro.', { email: esc(quem.email) })
+            + '<br><br>' + tr('Se souber o endereço da sua rede, abra direto: <code>/<i>nome</i>/</code>.')
+            + '<br><br>' + tr('Se não souber, peça ao Comitê Administrativo da sua rede.') + ' '
             + comercial()
             + '<br><br><span class="lp-detalhe">' + esc(r.erro || '') + '</span>',
             window.CGT_GATE.botaoSair()
@@ -236,7 +237,7 @@ window.CGT_GATE_MANUAL = true;
         const desvio = motivoDoDesvio();
         window.CGT_GATE.pintar(
             '<i class="fi fi-rr-users-alt cgt-gate-icone" aria-hidden="true"></i>'
-            + '<h2>Escolha a rede</h2>'
+            + '<h2>' + tr('Escolha a rede') + '</h2>'
             + (desvio ? '<p class="lp-desvio">' + desvio + '</p>' : '')
             + '<div class="lp-redes">'
             + redes.map(function (r) {
@@ -264,7 +265,7 @@ window.CGT_GATE_MANUAL = true;
                     logos: false,
                     assinatura: 'Qaleph Tecnologia &middot; <a href="mailto:global@qaleph.com" style="color:inherit;">global@qaleph.com</a>',
                     hideNavbarSelector: null,
-                    acao: { rotulo: 'Entrar', id: 'lp-entrar' }
+                    acao: { rotulo: tr('Entrar'), id: 'lp-entrar' }
                 });
             }
 
@@ -320,7 +321,7 @@ window.CGT_GATE_MANUAL = true;
                 if (erroEl) erroEl.style.display = 'none';
                 if (submitBtn) {
                     submitBtn.disabled = true;
-                    submitBtn.textContent = 'Entrando…';
+                    submitBtn.textContent = tr('Entrando…');
                 }
 
                 try {
@@ -333,7 +334,7 @@ window.CGT_GATE_MANUAL = true;
 
                     const data = await res.json();
                     if (!res.ok) {
-                        throw new Error(data.detail || 'Usuário ou senha inválidos.');
+                        throw new Error(data.detail || tr('Usuário ou senha inválidos.'));
                     }
 
                     localStorage.removeItem('cgt_token');
@@ -364,13 +365,13 @@ window.CGT_GATE_MANUAL = true;
                     window.location.href = '/' + destino + '/painel/';
                 } catch (err) {
                     if (erroEl) {
-                        erroEl.textContent = err.message || 'Erro ao realizar login.';
+                        erroEl.textContent = err.message || tr('Erro ao realizar login.');
                         erroEl.style.display = 'block';
                     }
                 } finally {
                     if (submitBtn) {
                         submitBtn.disabled = false;
-                        submitBtn.textContent = 'Entrar';
+                        submitBtn.textContent = tr('Entrar');
                     }
                 }
             });
@@ -398,11 +399,11 @@ window.CGT_GATE_MANUAL = true;
 
         async function seguirParaRede(quem) {
             if (window.CGT_GATE && window.CGT_GATE.carregando) {
-                window.CGT_GATE.carregando('Procurando as suas redes…');
+                window.CGT_GATE.carregando(tr('Procurando as suas redes…'));
             }
 
             if (!window.CGT_CALL || !window.CGT_CALL.minhasRedes) {
-                naoDeuParaSaber(quem, { erro: 'Módulo callables indisponível' });
+                naoDeuParaSaber(quem, { erro: tr('Módulo callables indisponível') });
                 return;
             }
 

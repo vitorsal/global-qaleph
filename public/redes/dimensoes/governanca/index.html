@@ -10,7 +10,7 @@
     <script src="/assets/js/aviso-cookies.js?v=99059626" defer></script>
     <script src="/assets/js/acessibilidade.js?v=99059626"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css?v=99059626">
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/css/teste.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/relatorios.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/telas.css?v=99059626">
@@ -36,34 +36,34 @@
     <section class="tl-secao" id="dm-indicadores" style="display:none;"></section>
     <section class="tl-secao tl-card" id="dm-diagnostico" style="display:none;"></section>
 
-    <div class="cv-filtros-bar ioc-filtros-bar gov-filtros-bar cg-filtros-retravel" id="gov-filtros-bar" role="search" aria-label="Filtros de Governança" aria-hidden="true">
+    <div class="cv-filtros-bar ioc-filtros-bar gov-filtros-bar cg-filtros-retravel" id="gov-filtros-bar" role="search" aria-label="Filtros de Governança" data-t-attr="aria-label" aria-hidden="true">
         <div class="cv-filtros-row gov-filtros-row">
             <div class="cv-filtro-grupo">
-                <label for="gov-filtro-ies">IES da Rede</label>
+                <label for="gov-filtro-ies" data-t>IES da Rede</label>
                 <select id="gov-filtro-ies" class="cv-select">
-                    <option value="">Todas as IES</option>
+                    <option value="" data-t>Todas as IES</option>
                 </select>
             </div>
             <div class="cv-filtro-grupo">
-                <label for="gov-filtro-ano">Ano de referência</label>
+                <label for="gov-filtro-ano" data-t>Ano de referência</label>
                 <select id="gov-filtro-ano" class="cv-select">
-                    <option value="">Ano mais recente de cada IES</option>
+                    <option value="" data-t>Ano mais recente de cada IES</option>
                 </select>
             </div>
             <div class="cv-filtro-grupo gov-filtro-status-grupo">
-                <label for="gov-filtro-status">Situação do PEI</label>
+                <label for="gov-filtro-status" data-t>Situação do PEI</label>
                 <select id="gov-filtro-status" class="cv-select">
-                    <option value="">Todas</option>
-                    <option value="Publicado e integrado ao PDI">Publicado e integrado ao PDI</option>
-                    <option value="Publicado (aguardando integração ao PDI)">Publicado (aguardando integração ao PDI)</option>
-                    <option value="Em elaboração">Em elaboração</option>
-                    <option value="Não possui">Não possui</option>
+                    <option value="" data-t>Todas</option>
+                    <option value="Publicado e integrado ao PDI" data-t>Publicado e integrado ao PDI</option>
+                    <option value="Publicado (aguardando integração ao PDI)" data-t>Publicado (aguardando integração ao PDI)</option>
+                    <option value="Em elaboração" data-t>Em elaboração</option>
+                    <option value="Não possui" data-t>Não possui</option>
                 </select>
             </div>
             <div class="cv-filtros-acoes">
                 <div class="cv-chips-ativos" id="gov-chips-ativos"></div>
                 <button type="button" class="tb-btn cv-btn-limpar" id="gov-btn-limpar" style="display:none;">
-                    <i class="fi fi-rr-refresh" aria-hidden="true"></i> Limpar filtros
+                    <i class="fi fi-rr-refresh" aria-hidden="true"></i> <span data-t>Limpar filtros</span>
                 </button>
             </div>
         </div>
@@ -74,7 +74,7 @@
 
     <!-- Pendências com o edital -->
     <section class="tl-secao tl-card coop-card gv-card" id="gv-pendencias" aria-labelledby="gv-pend-tit">
-        <div class="gv-loading"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando pendências…</div>
+        <div class="gv-loading"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando pendências…</span></div>
     </section>
 
     <!-- Prazos CAPES -->
@@ -87,7 +87,7 @@
 
     <!-- Infraestrutura das IES -->
     <section class="tl-secao tl-card coop-card gv-card" id="gv-infra" aria-labelledby="gv-infra-tit">
-        <div class="gv-loading"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando infraestrutura…</div>
+        <div class="gv-loading"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando infraestrutura…</span></div>
     </section>
 
     <div class="gv-row">
@@ -99,9 +99,9 @@
     <section class="tl-secao tl-card ioc-tabs-card" id="gov-tabs-secao" aria-labelledby="gv-reg-tit">
         <header class="ioc-tabs-header">
             <div class="ioc-tabs-info">
-                <h3 class="ioc-tabs-tit" id="gv-reg-tit">Registros</h3>
+                <h3 class="ioc-tabs-tit" id="gv-reg-tit" data-t>Registros</h3>
             </div>
-            <nav class="ioc-tabs-nav" id="gov-tabs-nav" role="tablist" aria-label="Tipos de registro de Governança"></nav>
+            <nav class="ioc-tabs-nav" id="gov-tabs-nav" role="tablist" aria-label="Tipos de registro de Governança" data-t-attr="aria-label"></nav>
         </header>
 
         <div class="ioc-tabs-content-wrap ioc-blocos-tabbed">

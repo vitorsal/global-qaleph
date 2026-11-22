@@ -10,26 +10,9 @@
 (function () {
   'use strict';
 
-  const REGIOES = {
-    AFRICA: 'África',
-    AMERICA_NORTE: 'América do Norte',
-    AMERICA_LATINA_CARIBE: 'América Latina e Caribe',
-    AMERICA_SUL: 'América Latina e Caribe',
-    ASIA: 'Ásia',
-    EUROPA: 'Europa',
-    OCEANIA: 'Oceania',
-  };
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
 
   const OPCIONAIS = ['identificador', 'ppg_id', 'data_fim', 'observacao', 'tema_id', 'arquivo_id'];
-
-  const OBRIGATORIOS = [
-    ['nome', 'nome'],
-    ['pais_origem', 'país de origem'],
-    ['categoria', 'categoria'],
-    ['instituicao_id', 'instituição'],
-    ['tipo_vinculo', 'tipo de vínculo'],
-    ['data_inicio', 'data de início'],
-  ];
 
   function campoDe(form, nome) {
     return form.querySelector('.fc-grade [data-campo="' + nome + '"]');
@@ -91,9 +74,28 @@
     opts = opts || {};
     form.classList.add('presenca-a4', 'a4-familias');
 
+    const REGIOES = {
+      AFRICA: tr('África'),
+      AMERICA_NORTE: tr('América do Norte'),
+      AMERICA_LATINA_CARIBE: tr('América Latina e Caribe'),
+      AMERICA_SUL: tr('América Latina e Caribe'),
+      ASIA: tr('Ásia'),
+      EUROPA: tr('Europa'),
+      OCEANIA: tr('Oceania'),
+    };
+
+    const OBRIGATORIOS = [
+      ['nome', tr('nome')],
+      ['pais_origem', tr('país de origem')],
+      ['categoria', tr('categoria')],
+      ['instituicao_id', tr('instituição')],
+      ['tipo_vinculo', tr('tipo de vínculo')],
+      ['data_inicio', tr('data de início')],
+    ];
+
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Estrangeiro presente na instituição';
+    h1.textContent = tr('Estrangeiro presente na instituição');
     form.insertBefore(h1, form.firstChild);
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
@@ -117,7 +119,7 @@
     f1.appendChild(p1);
     const selPais = controle(lPais);
     const dicaPais = lPais ? dica(lPais, '') : null;
-    if (lIdent) dica(lIdent, 'Para distinguir pessoas únicas sem expor dados sensíveis.');
+    if (lIdent) dica(lIdent, tr('Para distinguir pessoas únicas sem expor dados sensíveis.'));
     const selCat = segmentar(mover(f1, 'categoria'));
 
     // 2. Vínculo e permanência
@@ -138,8 +140,7 @@
     const avisoMob = document.createElement('div');
     avisoMob.className = 'a4f-aviso';
     avisoMob.hidden = true;
-    avisoMob.innerHTML = '<strong>Excluído da contagem da Dimensão 4.</strong> '
-      + 'Vínculos de mobilidade formal são computados na Dimensão 5 para evitar dupla contagem.';
+    avisoMob.innerHTML = tr('<strong>Excluído da contagem da Dimensão 4.</strong> Vínculos de mobilidade formal são computados na Dimensão 5 para evitar dupla contagem.');
     if (wMob) wMob.insertAdjacentElement('afterend', avisoMob);
 
     const p2b = par('a4f-par--vigencia');
@@ -149,7 +150,7 @@
     const inpIni = controle(lIni);
     const inpFim = controle(lFim);
     const dicaIni = lIni ? dica(lIni, '') : null;
-    if (lFim) dica(lFim, 'Em branco se em andamento.');
+    if (lFim) dica(lFim, tr('Em branco se em andamento.'));
 
     const erroFim = document.createElement('span');
     erroFim.className = 'a4f-erro';
@@ -174,10 +175,11 @@
     OPCIONAIS.forEach((n) => { const l = campoDe(form, n); if (l) l.classList.add('a4f-opcional'); });
 
     const selTema = form.elements.tema_id;
+    const txtTodosTemas = tr('Todos os temas');
     if (selTema && selTema.tagName === 'SELECT') {
       const aplicar = () => {
         const o = selTema.options[0];
-        if (o && !o.value && o.textContent !== 'Todos os temas') o.textContent = 'Todos os temas';
+        if (o && !o.value && o.textContent !== txtTodosTemas) o.textContent = txtTodosTemas;
       };
       aplicar();
       new MutationObserver(aplicar).observe(selTema, { childList: true });
@@ -188,7 +190,7 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar presença';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar presença');
 
     let paises = null;
     if (window.CGT_LISTAS && typeof window.CGT_LISTAS.paises === 'function') {
@@ -203,7 +205,7 @@
       const p = paises.filter((x) => semAcento(x.nome) === k || semAcento(x.nome_en) === k)[0];
       if (!p) return '';
       const reg = REGIOES[String(p.regiao || '').toUpperCase()] || '';
-      return [reg, p.brics ? 'BRICS' : 'fora do BRICS'].filter(Boolean).join(' · ');
+      return [reg, p.brics ? 'BRICS' : tr('fora do BRICS')].filter(Boolean).join(' · ');
     }
 
     if (selVinc && chkMob) {
@@ -230,7 +232,7 @@
       }
       if (dicaPpg) {
         const p = lerPpg(selPpg);
-        dicaPpg.textContent = p ? [p.ies, p.nota ? 'nota ' + p.nota : ''].filter(Boolean).join(' · ') : '';
+        dicaPpg.textContent = p ? [p.ies, p.nota ? tr('nota %{nota}', { nota: p.nota }) : ''].filter(Boolean).join(' · ') : '';
         dicaPpg.hidden = !dicaPpg.textContent;
       }
 
@@ -243,15 +245,15 @@
       const invertido = !!(isoIni && isoFim && isoFim < isoIni);
       if (lFim) lFim.classList.toggle('a4f-invalido', invertido);
       erroFim.hidden = !invertido;
-      erroFim.textContent = invertido ? 'O término não pode ser anterior ao início.' : '';
+      erroFim.textContent = invertido ? tr('O término não pode ser anterior ao início.') : '';
 
       if (dicaIni) {
         const ano = anoDe(inpIni && inpIni.value);
         let msg = '';
         if (ano) {
-          if (ano >= 2026) msg = 'Entra em ' + ano + ' · vigência do edital.';
-          else if (ano >= 2017 && ano <= 2024) msg = 'Entra em ' + ano + ' · período histórico (2017–2024).';
-          else msg = 'Entra em ' + ano + '.';
+          if (ano >= 2026) msg = tr('Entra em %{ano} · vigência do edital.', { ano });
+          else if (ano >= 2017 && ano <= 2024) msg = tr('Entra em %{ano} · período histórico (2017–2024).', { ano });
+          else msg = tr('Entra em %{ano}.', { ano });
         }
         dicaIni.textContent = msg;
         dicaIni.hidden = !msg;
@@ -260,9 +262,9 @@
       const faltam = OBRIGATORIOS
         .filter(([campo]) => !String((refs[campo] && refs[campo].value) || '').trim())
         .map(([, rotulo]) => rotulo);
-      if (invertido) faltam.push('datas válidas');
+      if (invertido) faltam.push(tr('datas válidas'));
 
-      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
     }
 

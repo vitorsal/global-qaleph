@@ -9,16 +9,18 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const OPCIONAIS = ['observacoes', 'tema_id'];
 
   const OBRIGATORIOS = [
-    ['ies', 'instituição'],
-    ['ppg', 'programa'],
-    ['nota', 'nota CAPES'],
-    ['situacao_pagina', 'situação'],
-    ['idiomas', 'idiomas'],
-    ['link', 'link da página'],
-    ['traducao_verificada_em', 'data da verificação'],
+    ['ies', tr('instituição')],
+    ['ppg', tr('programa')],
+    ['nota', tr('nota CAPES')],
+    ['situacao_pagina', tr('situação')],
+    ['idiomas', tr('idiomas')],
+    ['link', tr('link da página')],
+    ['traducao_verificada_em', tr('data da verificação')],
   ];
 
   function campoDe(form, nome) {
@@ -59,7 +61,7 @@
 
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Página de PPG em língua estrangeira';
+    h1.textContent = tr('Página de PPG em língua estrangeira');
     form.insertBefore(h1, form.firstChild);
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
@@ -82,7 +84,7 @@
     f1.appendChild(p1);
     const lNota = mover(f1, 'nota');
     const selNota = segmentar(lNota);
-    if (lNota) dica(lNota, 'Preenchida pelo programa quando cadastrado na rede.');
+    if (lNota) dica(lNota, tr('Preenchida pelo programa quando cadastrado na rede.'));
 
     // 2. Situação e idiomas
     const f2 = fam();
@@ -100,7 +102,10 @@
       outroWrap.style.display = '';
       const lOutro = document.createElement('label');
       lOutro.className = 'a4f-nome';
-      lOutro.innerHTML = '<span class="fc-rot">Quais idiomas</span>';
+      const rotOutro = document.createElement('span');
+      rotOutro.className = 'fc-rot';
+      rotOutro.textContent = tr('Quais idiomas');
+      lOutro.appendChild(rotOutro);
       lOutro.appendChild(outroWrap);
       subOutro.appendChild(lOutro);
       f2.appendChild(subOutro);
@@ -128,7 +133,11 @@
 
     const selTema = form.elements.tema_id;
     if (selTema && selTema.tagName === 'SELECT') {
-      const aplicar = () => { const o = selTema.options[0]; if (o && !o.value && o.textContent !== 'Todos os temas') o.textContent = 'Todos os temas'; };
+      const aplicar = () => {
+        const o = selTema.options[0];
+        const todos = tr('Todos os temas');
+        if (o && !o.value && o.textContent !== todos) o.textContent = todos;
+      };
       aplicar();
       new MutationObserver(aplicar).observe(selTema, { childList: true });
     }
@@ -138,7 +147,7 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar página';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar página');
 
     const chkOutro = lIdiomas && lIdiomas.querySelector('input[type="checkbox"][value="Outro(s)"]');
     function temIdiomasMarcados() {
@@ -153,7 +162,7 @@
       }
       if (dicaAno) {
         const ano = anoDe(inpData && inpData.value);
-        dicaAno.textContent = ano ? 'Entra em ' + ano + '.' : '';
+        dicaAno.textContent = ano ? tr('Entra em %{ano}.', { ano: ano }) : '';
         dicaAno.hidden = !dicaAno.textContent;
       }
 
@@ -167,7 +176,7 @@
         return !String((el && el.value) || '').trim();
       }).map(([, rotulo]) => rotulo);
 
-      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
     }
 

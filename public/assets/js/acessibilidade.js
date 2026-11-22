@@ -129,6 +129,10 @@
         return (alvo.innerText || alvo.textContent || '').trim();
     }
 
+    function t(s, p) {
+        return window.CGT_T ? window.CGT_T(s, p) : s;
+    }
+
     function falar() {
         if (!temVoz()) return;
         var s = window.speechSynthesis;
@@ -137,11 +141,13 @@
         var texto = textoParaLer();
         if (!texto) return;
         var fala = new window.SpeechSynthesisUtterance(texto);
-        fala.lang = 'pt-BR';
+        var idiomaAtivo = (window.CGT_I18N && window.CGT_I18N.idioma()) || 'pt-BR';
+        fala.lang = idiomaAtivo === 'en' ? 'en-US' : (idiomaAtivo === 'es' ? 'es-ES' : 'pt-BR');
         fala.rate = 1;
+        var reVoz = idiomaAtivo === 'en' ? /^en/i : (idiomaAtivo === 'es' ? /^es/i : /pt[-_]?BR/i);
         var vozes = s.getVoices() || [];
         for (var i = 0; i < vozes.length; i++) {
-            if (/pt[-_]?BR/i.test(vozes[i].lang)) { fala.voice = vozes[i]; break; }
+            if (reVoz.test(vozes[i].lang)) { fala.voice = vozes[i]; break; }
         }
         s.cancel();
         s.speak(fala);
@@ -192,7 +198,7 @@
             pular.className = 'qg-pular';
             pular.href = '#conteudo';
             pular.accessKey = '1';
-            pular.textContent = 'Pular para o conteúdo';
+            pular.textContent = t('Pular para o conteúdo');
 
             pular.addEventListener('click', function () {
                 var alvo = document.getElementById('conteudo');
@@ -209,38 +215,38 @@
         raiz.innerHTML = ''
             + '<div class="qg-painel" id="qg-painel" role="dialog"'
             + ' aria-labelledby="qg-titulo" hidden>'
-            + '<h2 id="qg-titulo">Acessibilidade</h2>'
+            + '<h2 id="qg-titulo">' + t('Acessibilidade') + '</h2>'
 
-            + '<div class="qg-grupo"><span class="qg-rot" id="qg-r-contraste">Contraste</span>'
+            + '<div class="qg-grupo"><span class="qg-rot" id="qg-r-contraste">' + t('Contraste') + '</span>'
             + '<div class="qg-linha" role="group" aria-labelledby="qg-r-contraste">'
             + '<button type="button" class="qg-acao" id="qg-contraste"'
-            + ' aria-pressed="false">Alto contraste</button></div></div>'
+            + ' aria-pressed="false">' + t('Alto contraste') + '</button></div></div>'
 
-            + '<div class="qg-grupo"><span class="qg-rot" id="qg-r-fonte">Tamanho do texto</span>'
+            + '<div class="qg-grupo"><span class="qg-rot" id="qg-r-fonte">' + t('Tamanho do texto') + '</span>'
             + '<div class="qg-linha" role="group" aria-labelledby="qg-r-fonte">'
-            + '<button type="button" class="qg-acao" id="qg-menor" aria-label="Diminuir o texto">A-</button>'
-            + '<button type="button" class="qg-acao" id="qg-normal" aria-label="Tamanho normal">A</button>'
-            + '<button type="button" class="qg-acao" id="qg-maior" aria-label="Aumentar o texto">A+</button>'
+            + '<button type="button" class="qg-acao" id="qg-menor" aria-label="' + t('Diminuir o texto') + '">A-</button>'
+            + '<button type="button" class="qg-acao" id="qg-normal" aria-label="' + t('Tamanho normal') + '">A</button>'
+            + '<button type="button" class="qg-acao" id="qg-maior" aria-label="' + t('Aumentar o texto') + '">A+</button>'
             + '</div></div>'
 
-            + '<div class="qg-grupo"><span class="qg-rot" id="qg-r-links">Links</span>'
+            + '<div class="qg-grupo"><span class="qg-rot" id="qg-r-links">' + t('Links') + '</span>'
             + '<div class="qg-linha" role="group" aria-labelledby="qg-r-links">'
             + '<button type="button" class="qg-acao" id="qg-links"'
-            + ' aria-pressed="false">Destacar links</button></div></div>'
+            + ' aria-pressed="false">' + t('Destacar links') + '</button></div></div>'
 
             + '<div class="qg-grupo" id="qg-grupo-voz">'
-            + '<span class="qg-rot" id="qg-r-voz">Leitura em voz alta</span>'
+            + '<span class="qg-rot" id="qg-r-voz">' + t('Leitura em voz alta') + '</span>'
             + '<div class="qg-linha" role="group" aria-labelledby="qg-r-voz">'
-            + '<button type="button" class="qg-acao" id="qg-ler">Ouvir</button>'
-            + '<button type="button" class="qg-acao" id="qg-parar">Parar</button>'
+            + '<button type="button" class="qg-acao" id="qg-ler">' + t('Ouvir') + '</button>'
+            + '<button type="button" class="qg-acao" id="qg-parar">' + t('Parar') + '</button>'
             + '</div></div>'
 
-            + '<button type="button" class="qg-fechar" id="qg-fechar">Fechar</button>'
+            + '<button type="button" class="qg-fechar" id="qg-fechar">' + t('Fechar') + '</button>'
             + '</div>'
             + '<button type="button" class="qg-botao" id="qg-botao"'
             + ' aria-expanded="false" aria-controls="qg-painel"'
-            + ' title="Recursos de acessibilidade"'
-            + ' aria-label="Recursos de acessibilidade">'
+            + ' title="' + t('Recursos de acessibilidade') + '"'
+            + ' aria-label="' + t('Recursos de acessibilidade') + '">'
             + '<span aria-hidden="true">&#9855;</span></button>';
         document.body.appendChild(raiz);
 

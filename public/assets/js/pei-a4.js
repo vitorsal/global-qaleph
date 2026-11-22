@@ -9,6 +9,8 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const PUBLICADOS = ['Publicado e integrado ao PDI', 'Publicado (aguardando integração ao PDI)'];
   const NAO_POSSUI = 'Não possui';
 
@@ -20,33 +22,6 @@
     ['arquivo', 'link_publico'],
     ['eixos', 'metas_resumo'],
   ];
-
-  const ROTULOS = {
-    ies: 'Instituição',
-    status: 'Situação do plano',
-    ato_normativo: 'Ato normativo',
-    data_envio: 'Data de aprovação',
-    ano_inicio: 'Início',
-    ano_fim: 'Término',
-    arquivo: 'PDF do plano',
-    link_publico: 'Link público',
-    eixos: 'Eixos contemplados',
-    metas_resumo: 'Principais metas e indicadores',
-  };
-
-  // Rótulos curtos no segmentado (o valor gravado não muda).
-  const SITUACAO_CURTA = {
-    'Publicado (aguardando integração ao PDI)': 'Publicado, sem integração',
-  };
-
-  // Exigidos quando publicado (mesma regra da API: _validar_regras_pei).
-  const EXIGIDOS_PUBLICADO = {
-    ato_normativo: 'ato normativo',
-    data_envio: 'data de aprovação',
-    ano_inicio: 'início',
-    ano_fim: 'término',
-    eixos: 'eixos',
-  };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -103,10 +78,37 @@
     opts = opts || {};
     form.classList.add('pei-a4', 'a4-familias');
 
+    const ROTULOS = {
+      ies: tr('Instituição'),
+      status: tr('Situação do plano'),
+      ato_normativo: tr('Ato normativo'),
+      data_envio: tr('Data de aprovação'),
+      ano_inicio: tr('Início'),
+      ano_fim: tr('Término'),
+      arquivo: tr('PDF do plano'),
+      link_publico: tr('Link público'),
+      eixos: tr('Eixos contemplados'),
+      metas_resumo: tr('Principais metas e indicadores'),
+    };
+
+    // Rótulos curtos no segmentado (o valor gravado não muda).
+    const SITUACAO_CURTA = {
+      'Publicado (aguardando integração ao PDI)': tr('Publicado, sem integração'),
+    };
+
+    // Exigidos quando publicado (mesma regra da API: _validar_regras_pei).
+    const EXIGIDOS_PUBLICADO = {
+      ato_normativo: tr('ato normativo'),
+      data_envio: tr('data de aprovação'),
+      ano_inicio: tr('início'),
+      ano_fim: tr('término'),
+      eixos: tr('eixos'),
+    };
+
     // Título da folha (a barra do topo já diz "Cadastrar…").
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Plano Estratégico de Internacionalização';
+    h1.textContent = tr('Plano Estratégico de Internacionalização');
     form.insertBefore(h1, form.firstChild);
 
     Object.keys(ROTULOS).forEach((n) => trocarRotulo(labelDe(form, n), ROTULOS[n]));
@@ -143,9 +145,10 @@
 
     // A lista de IES pode ser recarregada depois do render: reaplica o texto.
     const selIes = form.elements.ies;
+    const txtSelIes = tr('Selecione a instituição…');
     const textoIes = () => {
       const o = selIes && selIes.options && selIes.options[0];
-      if (o && !o.value && o.textContent !== 'Selecione a instituição…') o.textContent = 'Selecione a instituição…';
+      if (o && !o.value && o.textContent !== txtSelIes) o.textContent = txtSelIes;
     };
     if (selIes && selIes.tagName === 'SELECT') {
       textoIes();
@@ -162,8 +165,7 @@
     const aviso = document.createElement('div');
     aviso.className = 'a4f-aviso';
     aviso.hidden = true;
-    aviso.innerHTML = '<strong>As outras informações não se aplicam.</strong> '
-      + 'A instituição conta como sem plano no indicador da Dimensão 1.';
+    aviso.innerHTML = tr('<strong>As outras informações não se aplicam.</strong> A instituição conta como sem plano no indicador da Dimensão 1.');
     if (lStatus) lStatus.insertAdjacentElement('afterend', aviso);
 
     // Vigência: resumo e término antes do início.
@@ -180,11 +182,11 @@
     if (lArq && lLink) {
       const ou = document.createElement('div');
       ou.className = 'a4f-ou';
-      ou.textContent = 'ou';
+      ou.textContent = tr('ou');
       lArq.insertAdjacentElement('afterend', ou);
       lArq.classList.add('a4f-sem-opcional');
       lLink.classList.add('a4f-sem-opcional');
-      dica(lLink, 'Basta o PDF ou o link.');
+      dica(lLink, tr('Basta o PDF ou o link.'));
     }
 
     // IES que já tem plano: salvar atualiza o existente (um plano por IES).
@@ -198,7 +200,7 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Salvar plano';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Salvar plano');
 
     function atualizar() {
       const st = valor(form, 'status');
@@ -208,8 +210,8 @@
       familias.slice(1).forEach((f) => { f.hidden = naoPossui; });
       aviso.hidden = !naoPossui;
       if (dicaStatus) {
-        dicaStatus.textContent = publicado ? 'Publicado exige aprovação, vigência, eixos e o documento.'
-          : (st === 'Em elaboração' ? 'Em elaboração: tudo abaixo é opcional.' : '');
+        dicaStatus.textContent = publicado ? tr('Publicado exige aprovação, vigência, eixos e o documento.')
+          : (st === 'Em elaboração' ? tr('Em elaboração: tudo abaixo é opcional.') : '');
         dicaStatus.hidden = !dicaStatus.textContent;
       }
 
@@ -224,13 +226,17 @@
       const fim = Number(valor(form, 'ano_fim')) || 0;
       const invertido = !!(ini && fim && fim < ini);
       erroFim.hidden = !invertido;
-      erroFim.textContent = invertido ? 'O término não pode ser antes do início (' + ini + ').' : '';
+      erroFim.textContent = invertido ? tr('O término não pode ser antes do início (%{ini}).', { ini }) : '';
       if (lFim) lFim.classList.toggle('a4f-invalido', invertido);
       if (ini && fim && !invertido) {
         const anos = fim - ini + 1;
         const hoje = new Date().getFullYear();
-        const situacao = hoje < ini ? 'começa em ' + ini : (hoje > fim ? 'encerrada em ' + fim : 'vigente em ' + hoje);
-        resumoVig.textContent = anos + (anos === 1 ? ' ano' : ' anos') + ' · ' + situacao + '.';
+        const situacao = hoje < ini
+          ? tr('começa em %{ano}', { ano: ini })
+          : (hoje > fim ? tr('encerrada em %{ano}', { ano: fim }) : tr('vigente em %{ano}', { ano: hoje }));
+        resumoVig.textContent = anos === 1
+          ? tr('%{n} ano · %{situacao}.', { n: anos, situacao })
+          : tr('%{n} anos · %{situacao}.', { n: anos, situacao });
       } else {
         resumoVig.textContent = '';
       }
@@ -239,7 +245,7 @@
       if (dicaIes) {
         const ies = valor(form, 'ies');
         dicaIes.textContent = (!opts.id && ies && comPlano.has(ies))
-          ? 'A ' + ies + ' já tem plano cadastrado: salvar atualiza o existente.' : '';
+          ? tr('A %{ies} já tem plano cadastrado: salvar atualiza o existente.', { ies }) : '';
         dicaIes.hidden = !dicaIes.textContent;
       }
 
@@ -250,11 +256,13 @@
         }).map((n) => EXIGIDOS_PUBLICADO[n]);
         const inp = form.elements.arquivo;
         const temArq = !!(inp && inp.files && inp.files.length) || !!opts.temArquivo;
-        if (!temArq && !valor(form, 'link_publico')) faltam.push('PDF ou link');
-        if (invertido) faltam.push('vigência');
+        if (!temArq && !valor(form, 'link_publico')) faltam.push(tr('PDF ou link'));
+        if (invertido) faltam.push(tr('vigência'));
         resumo.textContent = faltam.length
-          ? (faltam.length === 1 ? 'Falta 1 item: ' : 'Faltam ' + faltam.length + ' itens: ') + faltam.join(', ') + '.'
-          : 'Tudo certo para um plano publicado.';
+          ? (faltam.length === 1
+            ? tr('Falta 1 item: %{itens}.', { itens: faltam.join(', ') })
+            : tr('Faltam %{n} itens: %{itens}.', { n: faltam.length, itens: faltam.join(', ') }))
+          : tr('Tudo certo para um plano publicado.');
         resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
       } else {
         resumo.textContent = '';

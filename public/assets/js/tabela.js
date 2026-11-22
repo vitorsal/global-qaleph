@@ -3,6 +3,7 @@
   'use strict';
 
   const { esc } = window.CGT;
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
 
   const LIMITE_INICIAL = 10;
 
@@ -319,8 +320,8 @@
                 || (val && typeof val === 'object' && Object.keys(val).length > 0);
             if (val === null || val === undefined || val === '') return '<td' + attrCampo + '>—</td>';
             return '<td' + attrCampo + '>' + (positivo
-                ? '<span class="tb-badge tb-ok">sim</span>'
-                : '<span class="tb-badge tb-neutro">não</span>') + '</td>';
+                ? '<span class="tb-badge tb-ok">' + esc(tr('sim')) + '</span>'
+                : '<span class="tb-badge tb-neutro">' + esc(tr('não')) + '</span>') + '</td>';
         }
         case 'badge': {
             if (v === null || v === undefined || v === '') return '<td' + attrCampo + '>—</td>';
@@ -333,7 +334,7 @@
                 em_analise: 'Em Análise',
                 em_atualizacao: 'Em Atualização',
             };
-            const rotBadge = (col.rotulos && col.rotulos[v]) || MAPA_STATUS_GERAL[v] || rotulo(v);
+            const rotBadge = tr((col.rotulos && col.rotulos[v]) || MAPA_STATUS_GERAL[v] || rotulo(v));
             const classeBadge = String(v).startsWith('aprovado') ? 'tb-ok tb-aprovado' : (String(v).startsWith('em_') ? 'tb-alerta' : '');
             return '<td' + attrCampo + ' class="tb-badge-cell"><span class="tb-badge ' + classeBadge + ' tb-' + esc(String(v).replace(/[^a-z0-9_-]/gi, '')) + '">'
                  + esc(rotBadge) + '</span></td>';
@@ -343,7 +344,7 @@
             if (Array.isArray(v)) {
                 const links = v.map((item, idx) => {
                     const u = urlSegura(item);
-                    const rot = v.length > 1 ? 'abrir ' + (idx + 1) : 'abrir';
+                    const rot = v.length > 1 ? tr('abrir %{n}', { n: idx + 1 }) : tr('abrir');
                     return u
                         ? '<a class="tb-link" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(rot) + '</a>'
                         : esc(String(item).trim());
@@ -353,7 +354,7 @@
 
             const url = urlSegura(v);
             if (!url) return '<td' + attrCampo + '>' + esc(String(v).trim()) + '</td>';
-            return '<td' + attrCampo + '><a class="tb-link" href="' + esc(url) + '" target="_blank" rel="noopener">abrir</a></td>';
+            return '<td' + attrCampo + '><a class="tb-link" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(tr('abrir')) + '</a></td>';
         }
         default: {
             if (col.campo === 'recursos' && Array.isArray(v)) {
@@ -367,12 +368,12 @@
                     imersao: 'Imersão cultural',
                     boas_vindas: 'Boas-vindas/instrucionais',
                 };
-                const s = v.map(k => MAPA_RECURSOS[k] || rotulo(k)).join(', ');
+                const s = v.map(k => tr(MAPA_RECURSOS[k] || rotulo(k))).join(', ');
                 return '<td' + attrCampo + '>' + (s ? esc(s) : '—') + '</td>';
             }
             if (Array.isArray(v) && col.rotulos) {
-                const s = v.map(k => col.rotulos[k] || rotulo(k)).join(', ');
-                return '<td' + attrCampo + '>' + (s ? esc(s) : (col.vazio ? '<span class="tb-vazio">' + esc(col.vazio) + '</span>' : '—')) + '</td>';
+                const s = v.map(k => tr(col.rotulos[k] || rotulo(k))).join(', ');
+                return '<td' + attrCampo + '>' + (s ? esc(s) : (col.vazio ? '<span class="tb-vazio">' + esc(tr(col.vazio)) + '</span>' : '—')) + '</td>';
             }
             const s = achatar(v);
             return '<td' + attrCampo + '>' + (s ? esc(s) : '—') + '</td>';
@@ -517,7 +518,7 @@
         const tit = cabHost.querySelector('[data-tb-colapsar]');
         if (tit) {
             tit.setAttribute('aria-expanded', estado.colapsado ? 'false' : 'true');
-            tit.setAttribute('title', estado.colapsado ? 'Clique para expandir a tabela' : 'Clique para recolher a tabela');
+            tit.setAttribute('title', estado.colapsado ? tr('Clique para expandir a tabela') : tr('Clique para recolher a tabela'));
         }
     }
     const cadastro = cadastroDoBloco(cfg, cfg.sessao);
@@ -598,22 +599,22 @@
         const temFiltroExtra = !!(estado.termo || estado.anoInicio || estado.ies || estado.pais || estado.vigente || estado.periodo);
         const temFiltroExterno = typeof cfg.totalOriginal === 'number' && cfg.totalOriginal !== todos.length;
         const baseContagem = temFiltroExterno
-            ? todos.length + ' de ' + cfg.totalOriginal + ' registro(s)'
+            ? tr('%{n} de %{total} registro(s)', { n: todos.length, total: cfg.totalOriginal })
             : parte
-                ? todos.length + ' registro(s) · ' + fatias.diagnostico.length
-                  + ' até ' + ANO_CORTE + ' · ' + fatias.acompanhamento.length
-                  + ' de ' + (ANO_CORTE + 1)
-                  + (fatias.sem.length ? ' · ' + fatias.sem.length + ' sem data' : '')
-                : todos.length + ' registro(s)';
+                ? tr('%{n} registro(s)', { n: todos.length }) + ' · '
+                  + tr('%{n} até %{ano}', { n: fatias.diagnostico.length, ano: ANO_CORTE }) + ' · '
+                  + tr('%{n} de %{ano}', { n: fatias.acompanhamento.length, ano: ANO_CORTE + 1 })
+                  + (fatias.sem.length ? ' · ' + tr('%{n} sem data', { n: fatias.sem.length }) : '')
+                : tr('%{n} registro(s)', { n: todos.length });
         const contagem = temFiltroExtra && total !== todos.length
-            ? total + ' de ' + baseContagem
+            ? tr('%{n} de %{base}', { n: total, base: baseContagem })
             : baseContagem;
 
         const filtros = parte
-            ? [['', 'Todos'],
-               ['diagnostico', 'Até ' + ANO_CORTE],
-               ['acompanhamento', 'De ' + (ANO_CORTE + 1)]]
-              .concat(fatias.sem.length ? [['sem', 'Sem data']] : [])
+            ? [['', tr('Todos')],
+               ['diagnostico', tr('Até %{ano}', { ano: ANO_CORTE })],
+               ['acompanhamento', tr('De %{ano}', { ano: ANO_CORTE + 1 })]]
+              .concat(fatias.sem.length ? [['sem', tr('Sem data')]] : [])
               .map(([v, r]) => '<button type="button" class="tb-btn'
                   + (estado.periodo === v ? ' tb-btn-ativo' : '')
                   + '" data-periodo="' + v + '">' + esc(r) + '</button>').join('')
@@ -622,8 +623,8 @@
         const classeBtnAcao = 'tb-btn';
         const exportHTML = todos.length
             ? '<details class="tb-export-menu">'
-                + '<summary class="' + classeBtnAcao + ' tb-export-btn" title="Exportar dados">'
-                  + '<i class="fi fi-rr-download" aria-hidden="true"></i> <span>Exportar</span> '
+                + '<summary class="' + classeBtnAcao + ' tb-export-btn" title="' + esc(tr('Exportar dados')) + '">'
+                  + '<i class="fi fi-rr-download" aria-hidden="true"></i> <span>' + esc(tr('Exportar')) + '</span> '
                   + '<i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>'
                 + '</summary>'
                 + '<div class="tb-export-lista" role="menu">'
@@ -640,11 +641,11 @@
         const cadastroHTML = cadastro
             ? '<button type="button" class="' + classeBtnAcao + ' tb-btn-cadastrar tb-btn-cadastro" data-cadastro'
               + (cfg.abrirModal ? ' aria-haspopup="dialog"' : ' aria-expanded="' + (estado.cadastroAberto ? 'true' : 'false') + '" aria-controls="' + idPainel + '"')
-              + ' title="Cadastrar novo registro"><i class="fi fi-rr-plus" aria-hidden="true"></i> <span>Cadastrar</span></button>'
+              + ' title="' + esc(tr('Cadastrar novo registro')) + '"><i class="fi fi-rr-plus" aria-hidden="true"></i> <span>' + esc(tr('Cadastrar')) + '</span></button>'
             : '';
 
         const detalheHTML = cfg.detalhe
-            ? '<a class="tb-btn tb-btn-link" href="' + esc(cfg.detalhe) + '">Ver completo</a>'
+            ? '<a class="tb-btn tb-btn-link" href="' + esc(cfg.detalhe) + '">' + esc(tr('Ver completo')) + '</a>'
             : '';
 
         let barraPesquisaFiltrosHTML = '';
@@ -655,33 +656,33 @@
 
             barraPesquisaFiltrosHTML = ''
                 + '<div class="tb-barra-linha">'
-                  + '<input type="search" class="tb-busca" placeholder="Buscar registros…" '
-                    + 'value="' + esc(estado.termo) + '" aria-label="Buscar registros em ' + esc(cfg.titulo || '') + '">'
+                  + '<input type="search" class="tb-busca" placeholder="' + esc(tr('Buscar registros…')) + '" '
+                    + 'value="' + esc(estado.termo) + '" aria-label="' + esc(tr('Buscar registros em %{titulo}', { titulo: tr(cfg.titulo || '') })) + '">'
                   + (fb.anoInicio
-                      ? '<select class="tb-filtro-select" data-filtro="anoInicio" aria-label="Filtrar por ano de início">'
-                          + '<option value="">Ano de início</option>'
+                      ? '<select class="tb-filtro-select" data-filtro="anoInicio" aria-label="' + esc(tr('Filtrar por ano de início')) + '">'
+                          + '<option value="">' + esc(tr('Ano de início')) + '</option>'
                           + anosOpcoes.map(a => '<option value="' + esc(a) + '"'
                               + (String(estado.anoInicio) === String(a) ? ' selected' : '') + '>' + esc(a) + '</option>').join('')
                         + '</select>'
                       : '')
                   + (fb.ies
-                      ? '<select class="tb-filtro-select" data-filtro="ies" aria-label="Filtrar por IES">'
-                          + '<option value="">Todas as IES</option>'
+                      ? '<select class="tb-filtro-select" data-filtro="ies" aria-label="' + esc(tr('Filtrar por IES')) + '">'
+                          + '<option value="">' + esc(tr('Todas as IES')) + '</option>'
                           + iesOpcoes.map(sigla => '<option value="' + esc(sigla) + '"'
                               + (estado.ies === sigla ? ' selected' : '') + '>' + esc(sigla) + '</option>').join('')
                         + '</select>'
                       : '')
                   + (fb.pais
-                      ? '<select class="tb-filtro-select" data-filtro="pais" aria-label="Filtrar por país">'
-                          + '<option value="">Todos os países</option>'
+                      ? '<select class="tb-filtro-select" data-filtro="pais" aria-label="' + esc(tr('Filtrar por país')) + '">'
+                          + '<option value="">' + esc(tr('Todos os países')) + '</option>'
                           + paisOpcoes.map(p => '<option value="' + esc(p) + '"'
                               + (estado.pais === p ? ' selected' : '') + '>' + esc(p) + '</option>').join('')
                         + '</select>'
                       : '')
                   + (fb.vigente
-                      ? '<label class="tb-filtro-vigente" title="Mostrar apenas registros vigentes">'
+                      ? '<label class="tb-filtro-vigente" title="' + esc(tr('Mostrar apenas registros vigentes')) + '">'
                           + '<input type="checkbox" data-filtro="vigente"' + (estado.vigente ? ' checked' : '') + '>'
-                          + '<span>Vigente</span>'
+                          + '<span>' + esc(tr('Vigente')) + '</span>'
                         + '</label>'
                       : '')
                 + '</div>';
@@ -696,20 +697,21 @@
             ? '<span class="tb-chevron-colapso" aria-hidden="true"><i class="fi fi-rr-angle-small-down"></i></span>'
             : '';
 
+        const titTrad = tr(cfg.titulo || cfg.colecao);
         const cabecalho = ''
             + '<div class="tb-cab">'
               + '<div class="tb-cab-tit' + (isColapsavel ? ' tb-cab-tit-colapsavel' : '') + '"'
-                + (isColapsavel ? ' data-tb-colapsar role="button" tabindex="0" aria-expanded="' + (colapsadoAtual ? 'false' : 'true') + '" title="' + (colapsadoAtual ? 'Clique para expandir a tabela' : 'Clique para recolher a tabela') + '"' : '')
+                + (isColapsavel ? ' data-tb-colapsar role="button" tabindex="0" aria-expanded="' + (colapsadoAtual ? 'false' : 'true') + '" title="' + esc(colapsadoAtual ? tr('Clique para expandir a tabela') : tr('Clique para recolher a tabela')) + '"' : '')
                 + '>'
                 + chevronHTML
-                + '<h3>' + esc(cfg.titulo || cfg.colecao) + '</h3>'
+                + '<h3>' + esc(titTrad) + '</h3>'
                 + '<span class="tb-contagem">' + esc(contagem) + '</span>'
               + '</div>'
               + '<div class="tb-cab-acoes">'
                 + filtros
                 + (!fb && (cfg.sempreBusca || todos.length > estado.porPagina || estado.termo)
-                    ? '<input type="search" class="tb-busca" placeholder="Buscar registros…" '
-                      + 'value="' + esc(estado.termo) + '" aria-label="Buscar registros em ' + esc(cfg.titulo || '') + '">'
+                    ? '<input type="search" class="tb-busca" placeholder="' + esc(tr('Buscar registros…')) + '" '
+                      + 'value="' + esc(estado.termo) + '" aria-label="' + esc(tr('Buscar registros em %{titulo}', { titulo: titTrad })) + '">'
                     : '')
                 + exportHTML
                 + cadastroHTML
@@ -722,7 +724,7 @@
 
         if (!todos.length) {
             if (typeof cfg.totalOriginal === 'number' && cfg.totalOriginal > 0) {
-                corpo.innerHTML = '<p class="tb-nada">Nenhum registro encontrado para os filtros selecionados no painel.</p>';
+                corpo.innerHTML = '<p class="tb-nada">' + esc(tr('Nenhum registro encontrado para os filtros selecionados no painel.')) + '</p>';
                 return;
             }
 
@@ -740,19 +742,19 @@
         }
 
         const paginacaoHTML = total > estado.porPagina
-            ? '<div class="tb-paginacao" role="navigation" aria-label="Paginação da tabela">'
-                + '<div class="tb-pag-resumo">Mostrando <strong>' + numInicio + '–' + numFim + '</strong> de <strong>' + total + '</strong> registros</div>'
+            ? '<div class="tb-paginacao" role="navigation" aria-label="' + esc(tr('Paginação da tabela')) + '">'
+                + '<div class="tb-pag-resumo">' + tr('Mostrando <strong>%{ini}–%{fim}</strong> de <strong>%{total}</strong> registros', { ini: numInicio, fim: numFim, total: total }) + '</div>'
                 + '<div class="tb-pag-botoes">'
                   + '<button type="button" class="tb-btn tb-btn-pag" data-pag="ant"'
-                    + (estado.pagina <= 1 ? ' disabled' : '') + ' aria-label="Página anterior">'
-                    + '<i class="fi fi-rr-arrow-left" aria-hidden="true"></i> Anterior</button>'
-                  + '<span class="tb-pag-info">Página <strong>' + estado.pagina + '</strong> de <strong>' + totalPaginas + '</strong></span>'
+                    + (estado.pagina <= 1 ? ' disabled' : '') + ' aria-label="' + esc(tr('Página anterior')) + '">'
+                    + '<i class="fi fi-rr-arrow-left" aria-hidden="true"></i> ' + esc(tr('Anterior')) + '</button>'
+                  + '<span class="tb-pag-info">' + tr('Página <strong>%{pag}</strong> de <strong>%{total}</strong>', { pag: estado.pagina, total: totalPaginas }) + '</span>'
                   + '<button type="button" class="tb-btn tb-btn-pag" data-pag="prox"'
-                    + (estado.pagina >= totalPaginas ? ' disabled' : '') + ' aria-label="Próxima página">'
-                    + 'Próxima <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
+                    + (estado.pagina >= totalPaginas ? ' disabled' : '') + ' aria-label="' + esc(tr('Próxima página')) + '">'
+                    + esc(tr('Próxima')) + ' <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
                   + '<button type="button" class="tb-btn tb-btn-pag tb-pag-mais" data-pag="mais10"'
-                    + (fimIdx >= total ? ' disabled' : '') + ' title="Expandir lista e mostrar mais 10 registros">'
-                    + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Expandir +10</button>'
+                    + (fimIdx >= total ? ' disabled' : '') + ' title="' + esc(tr('Expandir lista e mostrar mais 10 registros')) + '">'
+                    + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Expandir +10')) + '</button>'
                 + '</div>'
               + '</div>'
             : '';
@@ -762,8 +764,8 @@
             + '<div class="tb-wrap"><table class="tb-tabela">'
               + '<thead><tr>' + colunas.map(c =>
                     '<th data-campo="' + esc(c.campo) + '"' + ((c.tipo === 'numero' || c.tipo === 'ano') ? ' class="tb-num"' : (c.tipo === 'data' ? ' class="tb-data"' : '')) + '>'
-                    + esc(c.label || c.campo) + '</th>').join('')
-              + (temAcao ? '<th class="tb-col-acao" aria-label="Ações"></th>' : '')
+                    + esc(tr(c.label || c.campo)) + '</th>').join('')
+              + (temAcao ? '<th class="tb-col-acao" aria-label="' + esc(tr('Ações')) + '"></th>' : '')
               + '</tr></thead>'
               + '<tbody>' + mostrados.map(d =>
                     '<tr data-id="' + esc(d.id || '') + '">'
@@ -772,23 +774,23 @@
                         ? '<td class="tb-col-acao">'
                           + (cfg.menuContexto
                               ? '<div class="tb-dropdown-wrap">'
-                                + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções" aria-label="Ações para este registro">'
+                                + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '" aria-label="' + esc(tr('Ações para este registro')) + '">'
                                   + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
                                 + '</button>'
                                 + '<div class="tb-dropdown-menu" role="menu" hidden>'
                                   + '<button type="button" class="tb-dropdown-item" role="menuitem" data-acao-detalhe="' + esc(d.id) + '">'
-                                    + '<i class="fi fi-rr-eye" aria-hidden="true"></i> Visualizar detalhes'
+                                    + '<i class="fi fi-rr-eye" aria-hidden="true"></i> ' + esc(tr('Visualizar detalhes'))
                                   + '</button>'
                                   + '<button type="button" class="tb-dropdown-item" role="menuitem" data-editar="' + esc(d.id) + '">'
-                                    + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> Editar'
+                                    + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar'))
                                   + '</button>'
                                   + '<button type="button" class="tb-dropdown-item tb-dropdown-item-danger" role="menuitem" data-acao-excluir="' + esc(d.id) + '">'
-                                    + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Excluir'
+                                    + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Excluir'))
                                   + '</button>'
                                 + '</div>'
                               + '</div>'
                               : '<button type="button" class="tb-btn-editar" data-editar="' + esc(d.id) + '"'
-                                + ' title="Editar este registro" aria-label="Editar registro">'
+                                + ' title="' + esc(tr('Editar este registro')) + '" aria-label="' + esc(tr('Editar registro')) + '">'
                                 + '<i class="fi fi-rr-pencil" aria-hidden="true"></i>'
                                 + '</button>')
                           + '</td>'
@@ -800,14 +802,14 @@
             + (!visiveis.length
                 ? '<p class="tb-nada">'
                   + (estado.termo
-                      ? 'Nenhum registro encontrado para "' + esc(estado.termo) + '".'
-                      : 'Nenhum registro encontrado para os filtros selecionados.')
+                      ? esc(tr('Nenhum registro encontrado para "%{termo}".', { termo: estado.termo }))
+                      : esc(tr('Nenhum registro encontrado para os filtros selecionados.')))
                   + '</p>'
                 : '');
     }
 
     function linhasExport() {
-        const linhas = [colunas.map(c => c.label || c.campo)];
+        const linhas = [colunas.map(c => tr(c.label || c.campo))];
         const fatias = porPeriodo(todos, cfg.campoData);
         const doPeriodo = !cfg.campoData || !estado.periodo ? todos
             : (estado.periodo === 'sem' ? fatias.sem : fatias[estado.periodo]);
@@ -835,7 +837,7 @@
         painel.innerHTML = '';
         window.CGT_FORM.render(painel, {
             colecao: cfg.colecao,
-            titulo: 'Cadastrar ' + cadastro.titulo,
+            titulo: tr('Cadastrar %{item}', { item: tr(cadastro.titulo) }),
             campos: cadastro.campos,
             principais: cadastro.principais,
             fixos: cadastro.fixos,
@@ -879,7 +881,7 @@
             colecao: cfg.colecao,
             id: doc.id,
             valores: doc,
-            titulo: 'Editar ' + cadastro.titulo,
+            titulo: tr('Editar %{item}', { item: tr(cadastro.titulo) }),
             campos: cadastro.campos,
             principais: cadastro.principais,
             fixos: cadastro.fixos,
@@ -1129,23 +1131,23 @@
         const v = achatar(valorBruto(doc, c.campo));
 
         return '<div class="tb-texto-item">'
-             + '<h4>' + esc(c.label) + '</h4>'
+             + '<h4>' + esc(tr(c.label)) + '</h4>'
              + (v ? '<p>' + esc(v) + '</p>'
-                  : '<p class="tb-texto-vazio">Não preenchido</p>')
+                  : '<p class="tb-texto-vazio">' + esc(tr('Não preenchido')) + '</p>')
              + '</div>';
     }).join('');
 
     const cadastro = cadastroDoBloco(cfg, cfg.sessao);
     const idPainel = 'tb-cad-' + (cfg.colecao || 'x') + '-' + (++seq);
-    const rotulo = doc.id ? 'Editar' : 'Preencher';
+    const rotuloAcao = doc.id ? 'Editar' : 'Preencher';
 
     host.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
-        + '<h3>' + esc(cfg.titulo || cfg.colecao) + '</h3></div>'
+        + '<h3>' + esc(tr(cfg.titulo || cfg.colecao)) + '</h3></div>'
         + (cadastro
             ? '<div class="tb-cab-acoes">'
               + '<button type="button" class="tb-btn tb-btn-cadastro" data-cadastro'
               + (typeof cfg.abrirModal === 'function' ? ' aria-haspopup="dialog">' : ' aria-expanded="false" aria-controls="' + idPainel + '">')
-              + '<i class="fi fi-rr-edit" aria-hidden="true"></i>' + rotulo + '</button>'
+              + '<i class="fi fi-rr-edit" aria-hidden="true"></i>' + esc(tr(rotuloAcao)) + '</button>'
               + '</div>'
             : '')
         + '</div>'
@@ -1168,7 +1170,7 @@
         window.CGT_FORM.render(painel, {
             colecao: cfg.colecao,
             id: doc.id || undefined,
-            titulo: rotulo + ' ' + cadastro.titulo,
+            titulo: tr(rotuloAcao + ' %{item}', { item: tr(cadastro.titulo) }),
             campos: cadastro.campos,
             fixos: cadastro.fixos,
             valores: doc,

@@ -2,16 +2,18 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const { esc, fmtMoeda } = window.CGT;
 
   const PALETA = ['#0f172a', '#1e293b', '#334155', '#475569', '#64748b', '#94a3b8',
                   '#0f172a', '#1e293b', '#334155', '#475569'];
 
   const RUBRICA_NOME = {
-    missoes_trabalho: 'Missões',
-    acoes_institucionais: 'Ações institucionais',
-    manutencao_projetos: 'Manutenção de projetos',
-    bolsas: 'Bolsas',
+    missoes_trabalho: tr('Missões'),
+    acoes_institucionais: tr('Ações institucionais'),
+    manutencao_projetos: tr('Manutenção de projetos'),
+    bolsas: tr('Bolsas'),
   };
 
   const RUBRICAS_CG = ['missoes_trabalho', 'acoes_institucionais', 'bolsas'];
@@ -44,8 +46,8 @@
 
   function curto(v) {
     const n = num(v);
-    if (Math.abs(n) >= 1e6) return 'R$ ' + (n / 1e6).toFixed(2).replace('.', ',') + ' mi';
-    if (Math.abs(n) >= 1e3) return 'R$ ' + (n / 1e3).toFixed(1).replace('.', ',') + ' mil';
+    if (Math.abs(n) >= 1e6) return tr('R$ %{valor} mi', { valor: (n / 1e6).toFixed(2).replace('.', ',') });
+    if (Math.abs(n) >= 1e3) return tr('R$ %{valor} mil', { valor: (n / 1e3).toFixed(1).replace('.', ',') });
     return fmtMoeda ? fmtMoeda(n) : 'R$ ' + n.toFixed(2).replace('.', ',');
   }
 
@@ -110,8 +112,7 @@
     const resumo = Object.keys(porRubrica).map(function (r) {
       return '<span class="pn-cg-chip"><i style="background:' + (COR_RUBRICA[r] || '#888')
         + '"></i>' + esc(RUBRICA_NOME[r] || r) + ' ' + esc(fmtMoeda(porRubrica[r])) + '</span>';
-    }).join('') + '<span class="pn-cg-chip pn-cg-chip-total">Total '
-      + esc(fmtMoeda(total)) + '</span>';
+    }).join('') + '<span class="pn-cg-chip pn-cg-chip-total">' + tr('Total %{valor}', { valor: esc(fmtMoeda(total)) }) + '</span>';
 
     const barras = lista.map(function (x) {
       const larguraTotal = (x.total / maior) * 100;
@@ -174,7 +175,7 @@
       return '<div class="pn-ta-item">'
         + '<button type="button" class="pn-ta-cab" aria-expanded="false" aria-controls="' + idp + '">'
         + '<span class="pn-ta-nome">' + esc(t.nome)
-        + (t.coord ? '<small>Coord.: ' + esc(t.coord) + '</small>' : '') + '</span>'
+        + (t.coord ? '<small>' + tr('Coord.: %{coord}', { coord: esc(t.coord) }) + '</small>' : '') + '</span>'
         + '<span class="pn-ta-val">' + esc(fmtMoeda(t.total)) + '</span>'
         + '<i class="pn-ta-seta" aria-hidden="true"></i>'
         + '</button>'

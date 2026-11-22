@@ -106,7 +106,8 @@ body { background: var(--color-surface); }
     background: var(--color-bg);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-lg);
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: hidden;
 }
 .bn-tabela {
     width: 100%;
@@ -564,6 +565,8 @@ html.darkmode .bn-btn--primary:hover {
 @media (max-width: 720px) {
     .bn-form-row { grid-template-columns: 1fr; }
     .bn-projeto-linha { grid-template-columns: 1fr; }
+    .bn-tabela thead th,
+    .bn-tabela tbody td { padding: 8px 6px; }
     .bn-tabela thead th:nth-child(5),
     .bn-tabela thead th:nth-child(6),
     .bn-tabela thead th:nth-child(8),

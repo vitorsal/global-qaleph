@@ -9,15 +9,7 @@
 (function () {
   'use strict';
 
-  const REGIOES = {
-    AFRICA: 'África',
-    AMERICA_NORTE: 'América do Norte',
-    AMERICA_LATINA_CARIBE: 'América Latina e Caribe',
-    AMERICA_SUL: 'América Latina e Caribe',
-    ASIA: 'Ásia',
-    EUROPA: 'Europa',
-    OCEANIA: 'Oceania',
-  };
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
 
   const OPCIONAIS = [
     'entidade_organizadora',
@@ -29,14 +21,6 @@
     'descricao',
     'tema_id',
     'evidencia_arquivo_id',
-  ];
-
-  const OBRIGATORIOS = [
-    ['tipo_registro', 'tipo'],
-    ['titulo', 'título'],
-    ['instituicao_id', 'instituição'],
-    ['pais', 'país'],
-    ['data_evento', 'data'],
   ];
 
   let formAtual = null;
@@ -93,9 +77,27 @@
     formAtual = form;
     form.classList.add('visibilidade-a4', 'a4-familias');
 
+    const REGIOES = {
+      AFRICA: tr('África'),
+      AMERICA_NORTE: tr('América do Norte'),
+      AMERICA_LATINA_CARIBE: tr('América Latina e Caribe'),
+      AMERICA_SUL: tr('América Latina e Caribe'),
+      ASIA: tr('Ásia'),
+      EUROPA: tr('Europa'),
+      OCEANIA: tr('Oceania'),
+    };
+
+    const OBRIGATORIOS = [
+      ['tipo_registro', tr('tipo')],
+      ['titulo', tr('título')],
+      ['instituicao_id', tr('instituição')],
+      ['pais', tr('país')],
+      ['data_evento', tr('data')],
+    ];
+
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Visibilidade internacional';
+    h1.textContent = tr('Visibilidade internacional');
     form.insertBefore(h1, form.firstChild);
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
@@ -165,8 +167,9 @@
     OPCIONAIS.forEach((n) => { const l = campoDe(form, n); if (l) l.classList.add('a4f-opcional'); });
 
     const selTema = form.elements.tema_id;
+    const txtTodosTemas = tr('Todos os temas');
     if (selTema && selTema.tagName === 'SELECT') {
-      const aplicar = () => { const o = selTema.options[0]; if (o && !o.value && o.textContent !== 'Todos os temas') o.textContent = 'Todos os temas'; };
+      const aplicar = () => { const o = selTema.options[0]; if (o && !o.value && o.textContent !== txtTodosTemas) o.textContent = txtTodosTemas; };
       aplicar();
       new MutationObserver(aplicar).observe(selTema, { childList: true });
     }
@@ -176,7 +179,7 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar registro';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar registro');
 
     let paises = null;
     if (window.CGT_LISTAS && typeof window.CGT_LISTAS.paises === 'function') {
@@ -188,7 +191,7 @@
       const p = paises.filter((x) => semAcento(x.nome) === k || semAcento(x.nome_en) === k)[0];
       if (!p) return '';
       const reg = REGIOES[String(p.regiao || '').toUpperCase()] || '';
-      return [reg, p.brics ? 'BRICS' : 'fora do BRICS'].filter(Boolean).join(' · ');
+      return [reg, p.brics ? 'BRICS' : tr('fora do BRICS')].filter(Boolean).join(' · ');
     }
 
     const refs = {
@@ -205,7 +208,7 @@
 
       if (dicaPpg) {
         const p = lerPpg(selPpg);
-        dicaPpg.textContent = p ? [p.ies, p.nota ? 'nota ' + p.nota : ''].filter(Boolean).join(' · ') : '';
+        dicaPpg.textContent = p ? [p.ies, p.nota ? tr('nota %{nota}', { nota: p.nota }) : ''].filter(Boolean).join(' · ') : '';
         dicaPpg.hidden = !dicaPpg.textContent;
       }
       if (dicaPais) {
@@ -214,14 +217,14 @@
       }
       if (dicaAno) {
         const ano = anoDe(inpData && inpData.value);
-        dicaAno.textContent = ano ? 'Entra em ' + ano + '.' : '';
+        dicaAno.textContent = ano ? tr('Entra em %{ano}.', { ano }) : '';
         dicaAno.hidden = !dicaAno.textContent;
       }
 
       const faltam = OBRIGATORIOS
         .filter(([campo]) => !String((refs[campo] && refs[campo].value) || '').trim())
         .map(([, rotulo]) => rotulo);
-      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
     }
 

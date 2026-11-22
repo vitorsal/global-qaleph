@@ -7,7 +7,7 @@
 .pi-main {
     --pi-ink: var(--color-text, #1a1a1a);
     --pi-mid: var(--color-text-mid, #5f5f5c);
-    --pi-soft: var(--color-text-muted, #8a8a86);
+    --pi-soft: #5f5f5c;
     --pi-a: var(--color-bg-card, #ffffff);
     --pi-b: var(--color-surface, #f3f3f1);
     --pi-trilho: var(--color-border, #dcdcdc);
@@ -21,6 +21,7 @@
     font-family: var(--font-main);
 }
 html.darkmode .pi-main {
+    --pi-soft: #cbd5e1;
     --pi-hover: rgba(255, 255, 255, .06);
     --pi-aviso: #fbbf24;
     --pi-critico: #f87171;

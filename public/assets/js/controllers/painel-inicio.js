@@ -11,49 +11,54 @@
 (() => {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
     const DIMENSOES = [
-        { n: 1, nome: 'Governança', slug: 'governanca', chave: 'D1_governanca' },
-        { n: 2, nome: 'Cooperação', slug: 'cooperacao', chave: 'D2_cooperacao' },
-        { n: 3, nome: 'Currículo', slug: 'curriculo', chave: 'D3_curriculo_ioc' },
-        { n: 4, nome: 'Internacionalização em casa', slug: 'casa', chave: 'D4_em_casa_iah' },
-        { n: 5, nome: 'Mobilidade', slug: 'mobilidade', chave: 'D5_mobilidade' },
-        { n: 6, nome: 'Produção intelectual', slug: 'producao', chave: 'D6_producao_intelectual' },
-        { n: 7, nome: 'Setor não acadêmico', slug: 'setor-nao-academico', chave: 'D7_setor_nao_academico' },
+        { n: 1, nome: tr('Governança'), slug: 'governanca', chave: 'D1_governanca' },
+        { n: 2, nome: tr('Cooperação'), slug: 'cooperacao', chave: 'D2_cooperacao' },
+        { n: 3, nome: tr('Currículo'), slug: 'curriculo', chave: 'D3_curriculo_ioc' },
+        { n: 4, nome: tr('Internacionalização em casa'), slug: 'casa', chave: 'D4_em_casa_iah' },
+        { n: 5, nome: tr('Mobilidade'), slug: 'mobilidade', chave: 'D5_mobilidade' },
+        { n: 6, nome: tr('Produção intelectual'), slug: 'producao', chave: 'D6_producao_intelectual' },
+        { n: 7, nome: tr('Setor não acadêmico'), slug: 'setor-nao-academico', chave: 'D7_setor_nao_academico' },
     ];
 
     // Contagens de painel-consolidado.dimensoes → frase. [campo, singular, plural]
     const FATOS = {
-        D1_governanca: [['governanca_ies', 'IES com infraestrutura', 'IES com infraestrutura'], ['marcos_governanca', 'marco CAPES', 'marcos CAPES'], ['acoes_comunicacao', 'ação de comunicação', 'ações de comunicação']],
-        D2_cooperacao: [['acordos_cooperacao', 'acordo internacional', 'acordos internacionais'], ['projetos_cooperacao', 'projeto', 'projetos'], ['redes_internacionais', 'rede', 'redes'], ['bancas_internacionais', 'banca', 'bancas']],
-        D3_curriculo_ioc: [['disciplinas_ioc', 'disciplina em L.E.', 'disciplinas em L.E.'], ['iniciativas_curriculares', 'iniciativa', 'iniciativas'], ['cotutelas_dupla_titulacao', 'cotutela', 'cotutelas']],
-        D4_em_casa_iah: [['eventos_iah', 'evento', 'eventos'], ['presencas_estrangeiros_sem_bolsa', 'estrangeiro', 'estrangeiros'], ['acolhimento_iah', 'ação de acolhimento', 'ações de acolhimento']],
-        D5_mobilidade: [['bolsas_out', 'bolsa de saída', 'bolsas de saída'], ['bolsas_in', 'bolsa de entrada', 'bolsas de entrada'], ['missoes_trabalho', 'missão', 'missões']],
-        D6_producao_intelectual: [['producoes_intelectuais', 'produção', 'produções'], ['propriedade_intelectual', 'registro de PI', 'registros de PI']],
-        D7_setor_nao_academico: [['parceiros_nao_academicos', 'parceiro', 'parceiros'], ['producoes_impacto_sociedade', 'produção de impacto', 'produções de impacto']],
+        D1_governanca: [['governanca_ies', tr('IES com infraestrutura'), tr('IES com infraestrutura')], ['marcos_governanca', tr('marco CAPES'), tr('marcos CAPES')], ['acoes_comunicacao', tr('ação de comunicação'), tr('ações de comunicação')]],
+        D2_cooperacao: [['acordos_cooperacao', tr('acordo internacional'), tr('acordos internacionais')], ['projetos_cooperacao', tr('projeto'), tr('projetos')], ['redes_internacionais', tr('rede'), tr('redes')], ['bancas_internacionais', tr('banca'), tr('bancas')]],
+        D3_curriculo_ioc: [['disciplinas_ioc', tr('disciplina em L.E.'), tr('disciplinas em L.E.')], ['iniciativas_curriculares', tr('iniciativa'), tr('iniciativas')], ['cotutelas_dupla_titulacao', tr('cotutela'), tr('cotutelas')]],
+        D4_em_casa_iah: [['eventos_iah', tr('evento'), tr('eventos')], ['presencas_estrangeiros_sem_bolsa', tr('estrangeiro'), tr('estrangeiros')], ['acolhimento_iah', tr('ação de acolhimento'), tr('ações de acolhimento')]],
+        D5_mobilidade: [['bolsas_out', tr('bolsa de saída'), tr('bolsas de saída')], ['bolsas_in', tr('bolsa de entrada'), tr('bolsas de entrada')], ['missoes_trabalho', tr('missão'), tr('missões')]],
+        D6_producao_intelectual: [['producoes_intelectuais', tr('produção'), tr('produções')], ['propriedade_intelectual', tr('registro de PI'), tr('registros de PI')]],
+        D7_setor_nao_academico: [['parceiros_nao_academicos', tr('parceiro'), tr('parceiros')], ['producoes_impacto_sociedade', tr('produção de impacto'), tr('produções de impacto')]],
     };
 
     const ROTULO_MARCO = {
-        ATA_INICIAL_60_DIAS: 'Ata inicial',
-        RELATORIO_ANO_1: 'Relatório Ano 1',
-        AVALIACAO_INTERMEDIARIA_ANO_2: 'Avaliação intermediária',
-        RELATORIO_ANO_3: 'Relatório Ano 3',
-        AVALIACAO_FINAL_ANO_5: 'Avaliação final',
-        INDICADORES_EVOLUCAO: 'Indicadores de evolução',
-        PRESTACAO_CONTAS_ANUAL: 'Prestação de contas anual',
-        PRESTACAO_CONTAS_FINAL: 'Prestação de contas final',
-        RELATORIO_FINAL_PROJETO_30_DIAS: 'Relatório final',
-        RELATORIO_PARCIAL_PROJETO: 'Relatório parcial',
-        DESISTENCIA_30_DIAS: 'Desistência',
+        ATA_INICIAL_60_DIAS: tr('Ata inicial'),
+        RELATORIO_ANO_1: tr('Relatório Ano 1'),
+        AVALIACAO_INTERMEDIARIA_ANO_2: tr('Avaliação intermediária'),
+        RELATORIO_ANO_3: tr('Relatório Ano 3'),
+        AVALIACAO_FINAL_ANO_5: tr('Avaliação final'),
+        INDICADORES_EVOLUCAO: tr('Indicadores de evolução'),
+        PRESTACAO_CONTAS_ANUAL: tr('Prestação de contas anual'),
+        PRESTACAO_CONTAS_FINAL: tr('Prestação de contas final'),
+        RELATORIO_FINAL_PROJETO_30_DIAS: tr('Relatório final'),
+        RELATORIO_PARCIAL_PROJETO: tr('Relatório parcial'),
+        DESISTENCIA_30_DIAS: tr('Desistência'),
     };
 
     const RUBRICAS = [
-        ['bolsas_mobilidade', 'Bolsas', '#1a1a1a'],
-        ['missoes_trabalho', 'Missões', '#5f5f5c'],
-        ['manutencao_projetos', 'Manutenção', '#9a9a95'],
-        ['acoes_institucionais', 'Ações institucionais', '#cfcfca'],
+        ['bolsas_mobilidade', tr('Bolsas'), '#1a1a1a'],
+        ['missoes_trabalho', tr('Missões'), '#5f5f5c'],
+        ['manutencao_projetos', tr('Manutenção'), '#9a9a95'],
+        ['acoes_institucionais', tr('Ações institucionais'), '#cfcfca'],
     ];
 
-    const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    const MESES = [
+        tr('janeiro'), tr('fevereiro'), tr('março'), tr('abril'), tr('maio'), tr('junho'),
+        tr('julho'), tr('agosto'), tr('setembro'), tr('outubro'), tr('novembro'), tr('dezembro'),
+    ];
     const DIAS_ATENCAO = 90;
 
     const estado = { criteriosAbertos: false, d: null };
@@ -71,12 +76,12 @@
     function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
     function fmtInt(n) { return num(n).toLocaleString('pt-BR'); }
     function plural(n, um, varios) { return fmtInt(n) + ' ' + (n === 1 ? um : varios); }
-    function mi(v) { return 'R$ ' + (num(v) / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mi'; }
+    function mi(v) { return tr('R$ %{valor} mi', { valor: (num(v) / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }); }
     function parseData(iso) { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
     function fmtData(iso) { const d = parseData(iso); return d ? String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear() : ''; }
     function hoje() { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
     function diasAte(iso) { const d = parseData(iso); return d ? Math.round((d - hoje()) / 86400000) : null; }
-    function listaNatural(xs) { return xs.length <= 1 ? xs.join('') : xs.slice(0, -1).join(', ') + ' e ' + xs[xs.length - 1]; }
+    function listaNatural(xs) { return xs.length <= 1 ? xs.join('') : tr('%{inicio} e %{ultimo}', { inicio: xs.slice(0, -1).join(', '), ultimo: xs[xs.length - 1] }); }
     function el(id) { return document.getElementById(id); }
 
     function rede() { return (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || ''; }
@@ -108,39 +113,39 @@
     const temAlgum = (lista, fn) => lista.some(fn);
 
     const CHECKLIST = [
-        { nome: 'Coerência e adequação', peso: 30, itens: [
-            ['Temas estratégicos cadastrados', s => s.temas.length > 0],
-            ['Planos de ação vinculados aos temas', s => temAlgum(s.temas, t => t.nPlanos > 0)],
-            ['ODS vinculados a cada tema', s => temTodos(s.temas, t => Array.isArray(t.ods) && t.ods.length > 0)],
-            ['Políticas públicas vinculadas a cada tema', s => temTodos(s.temas, t => Array.isArray(t.politicas) && t.politicas.length > 0)],
-            ['IES de ao menos 3 regiões do país', s => s.regioes.size >= 3],
+        { nome: tr('Coerência e adequação'), peso: 30, itens: [
+            [tr('Temas estratégicos cadastrados'), s => s.temas.length > 0],
+            [tr('Planos de ação vinculados aos temas'), s => temAlgum(s.temas, t => t.nPlanos > 0)],
+            [tr('ODS vinculados a cada tema'), s => temTodos(s.temas, t => Array.isArray(t.ods) && t.ods.length > 0)],
+            [tr('Políticas públicas vinculadas a cada tema'), s => temTodos(s.temas, t => Array.isArray(t.politicas) && t.politicas.length > 0)],
+            [tr('IES de ao menos 3 regiões do país'), s => s.regioes.size >= 3],
         ] },
-        { nome: 'Promoção da internacionalização', peso: 35, itens: [
-            ['PEI registrado por IES', s => temTodos(s.ies, i => { const p = s.peiPorIES[chave(i.sigla)]; return p && p !== 'Não possui'; })],
-            ['Convênios internacionais ativos', s => temAlgum(s.convenios, c => semAcento(c.status) === 'ativo')],
-            ['Mobilidade de entrada e saída registrada', s => s.mobilidade.length > 0],
-            ['Disciplinas em língua estrangeira', s => temAlgum(s.curriculo, c => c.registro === 'disciplina')],
-            ['Capacitação linguística', s => temAlgum(s.curriculo, c => c.registro === 'curso' && ['LINGUA_ESTRANGEIRA', 'PLE_PLA_ESTRANGEIROS', 'INTERCULTURALIDADE', 'GESTAO_RI', 'CAPACITACAO_LINGUISTICA'].includes(String(c.tipo || '').toUpperCase())) || temAlgum(s.govIES, g => g.temCentro)],
-            ['Produção científica validada', s => num(s.prod.validadas) > 0],
-            ['Coautoria internacional', s => num(s.prod.coautoria_intl) > 0],
-            ['Publicações citam a CAPES', s => num(s.prod.validadas) > 0 && num(s.prod.citam_capes) >= num(s.prod.validadas)],
-            ['Cotutela com beneficiados', s => temAlgum(s.convenios, c => c.tipo === 'cotutela' && num(c.beneficiados_cotutela) > 0)],
-            ['Eventos internacionais no campus', s => temAlgum(s.curriculo, c => c.registro === 'evento')],
-            ['Comunicação e divulgação da rede', s => s.comunicacao.length > 0],
-            ['Páginas de PPG em língua estrangeira', s => s.paginasPpg.length > 0],
+        { nome: tr('Promoção da internacionalização'), peso: 35, itens: [
+            [tr('PEI registrado por IES'), s => temTodos(s.ies, i => { const p = s.peiPorIES[chave(i.sigla)]; return p && p !== 'Não possui'; })],
+            [tr('Convênios internacionais ativos'), s => temAlgum(s.convenios, c => semAcento(c.status) === 'ativo')],
+            [tr('Mobilidade de entrada e saída registrada'), s => s.mobilidade.length > 0],
+            [tr('Disciplinas em língua estrangeira'), s => temAlgum(s.curriculo, c => c.registro === 'disciplina')],
+            [tr('Capacitação linguística'), s => temAlgum(s.curriculo, c => c.registro === 'curso' && ['LINGUA_ESTRANGEIRA', 'PLE_PLA_ESTRANGEIROS', 'INTERCULTURALIDADE', 'GESTAO_RI', 'CAPACITACAO_LINGUISTICA'].includes(String(c.tipo || '').toUpperCase())) || temAlgum(s.govIES, g => g.temCentro)],
+            [tr('Produção científica validada'), s => num(s.prod.validadas) > 0],
+            [tr('Coautoria internacional'), s => num(s.prod.coautoria_intl) > 0],
+            [tr('Publicações citam a CAPES'), s => num(s.prod.validadas) > 0 && num(s.prod.citam_capes) >= num(s.prod.validadas)],
+            [tr('Cotutela com beneficiados'), s => temAlgum(s.convenios, c => c.tipo === 'cotutela' && num(c.beneficiados_cotutela) > 0)],
+            [tr('Eventos internacionais no campus'), s => temAlgum(s.curriculo, c => c.registro === 'evento')],
+            [tr('Comunicação e divulgação da rede'), s => s.comunicacao.length > 0],
+            [tr('Páginas de PPG em língua estrangeira'), s => s.paginasPpg.length > 0],
         ] },
-        { nome: 'Inclusão e redução de assimetrias', peso: 25, itens: [
-            ['Diagnóstico de linha de base das IES', s => temTodos(s.ies, i => Array.isArray(i.base) && i.base.length >= 7)],
-            ['IDH-M dos municípios dos PPGs', s => temTodos(s.ppgs, p => p.idhm_municipio != null && p.idhm_municipio !== '')],
-            ['Orçamento distribuído por IES', s => temAlgum(s.orcamento, o => o.escopo === 'ies' || o.nivel === 'instituicao')],
-            ['Dados de diversidade dos beneficiários', s => temTodos(s.benef, b => !!b.genero && !!b.raca_etnia)],
-            ['Análise SWOT da rede', s => temAlgum(s.ies, i => !!(i.swot || i.forcas))],
+        { nome: tr('Inclusão e redução de assimetrias'), peso: 25, itens: [
+            [tr('Diagnóstico de linha de base das IES'), s => temTodos(s.ies, i => Array.isArray(i.base) && i.base.length >= 7)],
+            [tr('IDH-M dos municípios dos PPGs'), s => temTodos(s.ppgs, p => p.idhm_municipio != null && p.idhm_municipio !== '')],
+            [tr('Orçamento distribuído por IES'), s => temAlgum(s.orcamento, o => o.escopo === 'ies' || o.nivel === 'instituicao')],
+            [tr('Dados de diversidade dos beneficiários'), s => temTodos(s.benef, b => !!b.genero && !!b.raca_etnia)],
+            [tr('Análise SWOT da rede'), s => temAlgum(s.ies, i => !!(i.swot || i.forcas))],
         ] },
-        { nome: 'Governança e monitoramento', peso: 10, itens: [
-            ['Comitê Gestor registrado', s => num(s.paridade && s.paridade.total_membros_ativos) > 0 || temAlgum(s.membros, m => m.papel === 'comite_gestor' && m.ativo !== false)],
-            ['Coordenador em cada tema', s => temTodos(s.temas, t => !!t.coordenador)],
-            ['Riscos com mitigação', s => temAlgum(s.riscos, r => !!r.mitigacao)],
-            ['Unidade de RI em cada IES', s => temTodos(s.ies, i => i.possui_unidade_relacoes_internacionais === true || !!(s.govIESPor[chave(i.sigla)] && s.govIESPor[chave(i.sigla)].temRI))],
+        { nome: tr('Governança e monitoramento'), peso: 10, itens: [
+            [tr('Comitê Gestor registrado'), s => num(s.paridade && s.paridade.total_membros_ativos) > 0 || temAlgum(s.membros, m => m.papel === 'comite_gestor' && m.ativo !== false)],
+            [tr('Coordenador em cada tema'), s => temTodos(s.temas, t => !!t.coordenador)],
+            [tr('Riscos com mitigação'), s => temAlgum(s.riscos, r => !!r.mitigacao)],
+            [tr('Unidade de RI em cada IES'), s => temTodos(s.ies, i => i.possui_unidade_relacoes_internacionais === true || !!(s.govIESPor[chave(i.sigla)] && s.govIESPor[chave(i.sigla)].temRI))],
         ] },
     ];
 
@@ -232,20 +237,20 @@
         const nome = s.rede.nome || s.rede.sigla || rede().toUpperCase();
         const coord = s.rede.ies_coordenadora || (s.ies.find(i => i.is_coordenadora) || {}).sigla || '';
         const fim = parseData(s.rede.contrato_fim);
-        const vigencia = fim ? 'até ' + MESES[fim.getMonth()] + ' de ' + fim.getFullYear() : '';
-        const meta = ['Rede CAPES-Global', coord ? 'coordenada pela ' + coord : '', vigencia].filter(Boolean).join(' · ');
+        const vigencia = fim ? tr('até %{mes} de %{ano}', { mes: MESES[fim.getMonth()], ano: fim.getFullYear() }) : '';
+        const meta = [tr('Rede CAPES-Global'), coord ? tr('coordenada pela %{ies}', { ies: coord }) : '', vigencia].filter(Boolean).join(' · ');
 
         const partes = [];
-        if (s.ies.length) partes.push(plural(s.ies.length, 'instituição', 'instituições') + (s.regioes.size ? ' em ' + plural(s.regioes.size, 'região', 'regiões') + ' do país' : ''));
-        if (s.temas.length) partes.push(plural(s.temas.length, 'tema estratégico', 'temas estratégicos'));
-        if (s.ppgs.length) partes.push(plural(s.ppgs.length, 'programa de pós-graduação', 'programas de pós-graduação'));
+        if (s.ies.length) partes.push(plural(s.ies.length, tr('instituição'), tr('instituições')) + (s.regioes.size ? ' ' + tr('em %{regioes} do país', { regioes: plural(s.regioes.size, tr('região'), tr('regiões')) }) : ''));
+        if (s.temas.length) partes.push(plural(s.temas.length, tr('tema estratégico'), tr('temas estratégicos')));
+        if (s.ppgs.length) partes.push(plural(s.ppgs.length, tr('programa de pós-graduação'), tr('programas de pós-graduação')));
         const resumo = partes.length ? listaNatural(partes) + '.' : '';
 
         const siglas = s.ies.map(i => i.sigla).sort((a, b) => (chave(a) === chave(coord) ? -1 : chave(b) === chave(coord) ? 1 : a.localeCompare(b)));
 
         // Régua do projeto
         const pontos = s.marcos.map(m => ({ rotulo: ROTULO_MARCO[m.tipo_marco] || m.tipo_marco, data: m.data_limite_capes, feito: ['ENTREGUE', 'APROVADA_CAPES'].indexOf(String(m.status_entrega).toUpperCase()) >= 0 }));
-        if (fim) pontos.push({ rotulo: 'Fim da vigência', data: s.rede.contrato_fim, fim: true });
+        if (fim) pontos.push({ rotulo: tr('Fim da vigência'), data: s.rede.contrato_fim, fim: true });
         const proximo = pontos.find(p => !p.feito && !p.fim && diasAte(p.data) >= 0);
         let regua = '';
         if (pontos.length) {
@@ -254,13 +259,13 @@
             const ini = new Date(Math.min(h, datas[0]) - 60 * 86400000);
             const fimR = new Date(Math.max(h, datas[datas.length - 1]));
             const pos = (d) => ((d - ini) / (fimR - ini) * 100).toFixed(2) + '%';
-            regua = '<div class="pi-regua" role="img" aria-label="' + esc('Linha do tempo do projeto' + (proximo ? '. Próximo prazo: ' + proximo.rotulo + ', ' + fmtData(proximo.data) : '')) + '">'
+            regua = '<div class="pi-regua" role="img" aria-label="' + esc(proximo ? tr('Linha do tempo do projeto. Próximo prazo: %{marco}, %{data}', { marco: proximo.rotulo, data: fmtData(proximo.data) }) : tr('Linha do tempo do projeto')) + '">'
                 + '<span class="pi-regua-eixo"></span><span class="pi-regua-passado" style="width:' + pos(h) + '"></span>'
-                + '<span class="pi-regua-ponto pi-regua-ponto--hoje" style="left:' + pos(h) + '" title="Hoje"></span>'
+                + '<span class="pi-regua-ponto pi-regua-ponto--hoje" style="left:' + pos(h) + '" title="' + esc(tr('Hoje')) + '"></span>'
                 + pontos.map(p => '<span class="pi-regua-ponto' + (p === proximo ? ' pi-regua-ponto--proximo' : p.feito ? ' pi-regua-ponto--feito' : '') + '" style="left:' + pos(parseData(p.data)) + '" title="' + esc(p.rotulo + ' · ' + fmtData(p.data)) + '" tabindex="0"></span>').join('')
                 + '</div>'
-                + '<div class="pi-regua-legenda"><span>' + (proximo ? '<strong>Próximo prazo:</strong> ' + esc(proximo.rotulo.toLowerCase()) + ', ' + esc(fmtData(proximo.data)) : 'Sem prazos pendentes') + '</span>'
-                + (fim ? '<span>Fim: ' + esc(MESES[fim.getMonth()].slice(0, 3) + '/' + fim.getFullYear()) + '</span>' : '') + '</div>';
+                + '<div class="pi-regua-legenda"><span>' + (proximo ? tr('<strong>Próximo prazo:</strong> %{marco}, %{data}', { marco: esc(proximo.rotulo.toLowerCase()), data: esc(fmtData(proximo.data)) }) : tr('Sem prazos pendentes')) + '</span>'
+                + (fim ? '<span>' + tr('Fim: %{data}', { data: esc(MESES[fim.getMonth()].slice(0, 3) + '/' + fim.getFullYear()) }) + '</span>' : '') + '</div>';
         }
 
         el('pi-identidade').innerHTML = '<div class="pi-id">'
@@ -278,16 +283,16 @@
             if (st === 'ENTREGUE' || st === 'APROVADA_CAPES') return;
             const dias = typeof m.dias_restantes === 'number' ? m.dias_restantes : diasAte(m.data_limite_capes);
             const rot = ROTULO_MARCO[m.tipo_marco] || m.tipo_marco;
-            if (dias < 0) lista.push({ nivel: 'critico', titulo: rot + ' venceu há ' + plural(-dias, 'dia', 'dias'), detalhe: 'Prazo da CAPES: ' + fmtData(m.data_limite_capes), href: rota('dimensoes/governanca') });
-            else if (dias <= DIAS_ATENCAO) lista.push({ nivel: 'aviso', titulo: rot + ' vence em ' + plural(dias, 'dia', 'dias'), detalhe: 'Prazo da CAPES: ' + fmtData(m.data_limite_capes), href: rota('dimensoes/governanca') });
+            if (dias < 0) lista.push({ nivel: 'critico', titulo: tr('%{marco} venceu há %{prazo}', { marco: rot, prazo: plural(-dias, tr('dia'), tr('dias')) }), detalhe: tr('Prazo da CAPES: %{data}', { data: fmtData(m.data_limite_capes) }), href: rota('dimensoes/governanca') });
+            else if (dias <= DIAS_ATENCAO) lista.push({ nivel: 'aviso', titulo: tr('%{marco} vence em %{prazo}', { marco: rot, prazo: plural(dias, tr('dia'), tr('dias')) }), detalhe: tr('Prazo da CAPES: %{data}', { data: fmtData(m.data_limite_capes) }), href: rota('dimensoes/governanca') });
         });
         const par = s.paridade;
         if (par) {
             if (!num(par.total_membros_ativos)) {
-                lista.push({ nivel: 'aviso', titulo: 'Comitê Gestor sem membros cadastrados', detalhe: '0 de ' + num(par.meta_membros_comite_gestor || 12) + ' representantes', href: rota('comite-gestor') });
+                lista.push({ nivel: 'aviso', titulo: tr('Comitê Gestor sem membros cadastrados'), detalhe: tr('0 de %{meta} representantes', { meta: num(par.meta_membros_comite_gestor || 12) }), href: rota('comite-gestor') });
             } else if (!par.paridade_completa) {
                 const faltam = (par.detalhes_por_ies || []).filter(x => !x.completo).map(x => x.ies);
-                lista.push({ nivel: 'aviso', titulo: 'Comitê Gestor sem paridade', detalhe: faltam.length ? 'Faltam representantes de ' + listaNatural(faltam) : 'Paridade incompleta', href: rota('comite-gestor') });
+                lista.push({ nivel: 'aviso', titulo: tr('Comitê Gestor sem paridade'), detalhe: faltam.length ? tr('Faltam representantes de %{lista}', { lista: listaNatural(faltam) }) : tr('Paridade incompleta'), href: rota('comite-gestor') });
             }
         }
         const validadas = num(s.prod.validadas);
@@ -295,8 +300,8 @@
         if (validadas > 0 && citam < validadas) {
             lista.push({
                 nivel: 'aviso',
-                titulo: citam ? (validadas - citam) + ' de ' + validadas + ' publicações não citam a CAPES' : 'Nenhuma publicação cita a CAPES',
-                detalhe: citam + ' de ' + validadas + ' · exigido pela Portaria 206/2018', href: rota('dimensoes/producao'),
+                titulo: citam ? tr('%{faltam} de %{total} publicações não citam a CAPES', { faltam: validadas - citam, total: validadas }) : tr('Nenhuma publicação cita a CAPES'),
+                detalhe: tr('%{citam} de %{total} · exigido pela Portaria 206/2018', { citam: citam, total: validadas }), href: rota('dimensoes/producao'),
             });
         }
         const peso = { critico: 0, aviso: 1 };
@@ -305,14 +310,14 @@
 
     function renderAtencao(s) {
         const lista = coletarAtencao(s);
-        el('pi-atencao').innerHTML = '<h2 class="pi-lbl" id="pi-at-tit">Precisa de atenção</h2>'
-            + '<div class="pi-numero"><span class="pi-big">' + lista.length + '</span><span class="pi-mid">' + (lista.length === 1 ? 'pendência' : 'pendências') + '</span></div>'
+        el('pi-atencao').innerHTML = '<h2 class="pi-lbl" id="pi-at-tit">' + tr('Precisa de atenção') + '</h2>'
+            + '<div class="pi-numero"><span class="pi-big">' + lista.length + '</span><span class="pi-mid">' + (lista.length === 1 ? tr('pendência') : tr('pendências')) + '</span></div>'
             + (lista.length
                 ? lista.map(a => '<a class="pi-linha pi-linha--pend" href="' + esc(a.href) + '">'
                     + '<span class="pi-dot pi-dot--' + a.nivel + '" aria-hidden="true"></span>'
                     + '<span class="pi-linha-txt">' + esc(a.titulo) + '<small>' + esc(a.detalhe) + '</small></span>'
                     + '<span class="pi-seta" aria-hidden="true">→</span></a>').join('')
-                : '<p class="pi-vazio">Nada pendente com o edital agora.</p>');
+                : '<p class="pi-vazio">' + tr('Nada pendente com o edital agora.') + '</p>');
     }
 
     function renderConformidade(s) {
@@ -321,31 +326,31 @@
         const ok = crit.reduce((n, c) => n + c.ok, 0);
         const pct = total ? Math.round(ok / total * 100) : 0;
         const aberto = estado.criteriosAbertos;
-        el('pi-conformidade').innerHTML = '<h2 class="pi-lbl" id="pi-cf-tit">Conformidade com o edital</h2>'
-            + '<div class="pi-numero"><span class="pi-big">' + pct + '%</span><span class="pi-mid">' + ok + ' de ' + total + ' itens</span></div>'
-            + '<div class="pi-barra" role="img" aria-label="' + ok + ' de ' + total + ' itens atendidos"><span style="width:' + pct + '%"></span></div>'
+        el('pi-conformidade').innerHTML = '<h2 class="pi-lbl" id="pi-cf-tit">' + tr('Conformidade com o edital') + '</h2>'
+            + '<div class="pi-numero"><span class="pi-big">' + pct + '%</span><span class="pi-mid">' + tr('%{ok} de %{total} itens', { ok: ok, total: total }) + '</span></div>'
+            + '<div class="pi-barra" role="img" aria-label="' + esc(tr('%{ok} de %{total} itens atendidos', { ok: ok, total: total })) + '"><span style="width:' + pct + '%"></span></div>'
             + '<div id="pi-criterios"' + (aberto ? '' : ' hidden') + '>'
-            + crit.map(c => '<div class="pi-criterio"><div class="pi-criterio-head"><span>' + esc(c.nome) + ' <small>· ' + c.peso + ' pts</small></span><span class="pi-n">' + c.ok + '/' + c.itens.length + '</span></div>'
+            + crit.map(c => '<div class="pi-criterio"><div class="pi-criterio-head"><span>' + esc(c.nome) + ' <small>' + tr('· %{peso} pts', { peso: c.peso }) + '</small></span><span class="pi-n">' + c.ok + '/' + c.itens.length + '</span></div>'
                 + '<ul>' + c.itens.map(i => '<li class="' + (i.ok ? 'ok' : '') + '"><span class="pi-dot ' + (i.ok ? 'pi-dot--ok' : 'pi-dot--vazio') + '" aria-hidden="true"></span>' + esc(i.rotulo)
-                    + '<span class="pi-sr">' + (i.ok ? ': atendido' : ': pendente') + '</span></li>').join('') + '</ul></div>').join('')
+                    + '<span class="pi-sr">' + (i.ok ? tr(': atendido') : tr(': pendente')) + '</span></li>').join('') + '</ul></div>').join('')
             + '</div>'
-            + '<button type="button" class="pi-link" aria-expanded="' + aberto + '" aria-controls="pi-criterios" data-pi-acao="criterios">' + (aberto ? 'Ocultar itens' : 'Ver itens por critério') + '</button>';
+            + '<button type="button" class="pi-link" aria-expanded="' + aberto + '" aria-controls="pi-criterios" data-pi-acao="criterios">' + (aberto ? tr('Ocultar itens') : tr('Ver itens por critério')) + '</button>';
     }
 
     function renderDimensoes(s) {
         const c = s.consolidado.dimensoes || {};
         const coaut = num(s.prod.coautoria_intl);
-        el('pi-dimensoes').innerHTML = '<h2 class="pi-lbl" id="pi-dm-tit">As 7 dimensões</h2>'
+        el('pi-dimensoes').innerHTML = '<h2 class="pi-lbl" id="pi-dm-tit">' + tr('As 7 dimensões') + '</h2>'
             + DIMENSOES.map(d => {
                 const cont = c[d.chave] || {};
                 const partes = (FATOS[d.chave] || []).filter(([campo]) => num(cont[campo]) > 0).map(([campo, um, varios]) => plural(num(cont[campo]), um, varios));
-                if (d.n === 6 && coaut > 0 && partes.length) partes.splice(1, 0, fmtInt(coaut) + ' com coautoria internacional');
+                if (d.n === 6 && coaut > 0 && partes.length) partes.splice(1, 0, tr('%{n} com coautoria internacional', { n: fmtInt(coaut) }));
                 let fato = partes.slice(0, 2).join(' · ');
                 const tem = partes.length > 0;
-                if (!tem && d.n === 3 && s.ppgs.length) fato = plural(s.ppgs.length, 'PPG', 'PPGs') + ', ' + (s.paginasPpg.length ? s.paginasPpg.length + ' com página em língua estrangeira' : 'nenhum com página em língua estrangeira');
-                if (!fato) fato = 'Sem registros';
+                if (!tem && d.n === 3 && s.ppgs.length) fato = plural(s.ppgs.length, tr('PPG'), tr('PPGs')) + ', ' + (s.paginasPpg.length ? tr('%{n} com página em língua estrangeira', { n: s.paginasPpg.length }) : tr('nenhum com página em língua estrangeira'));
+                if (!fato) fato = tr('Sem registros');
                 return '<a class="pi-linha pi-linha--dim" href="' + esc(rota('dimensoes/' + d.slug)) + '">'
-                    + '<span class="pi-dot ' + (tem ? 'pi-dot--ok' : 'pi-dot--vazio') + '" role="img" aria-label="' + (tem ? 'Com registros' : 'Sem registros') + '"></span>'
+                    + '<span class="pi-dot ' + (tem ? 'pi-dot--ok' : 'pi-dot--vazio') + '" role="img" aria-label="' + (tem ? tr('Com registros') : tr('Sem registros')) + '"></span>'
                     + '<span class="pi-dim-num">D' + d.n + '</span>'
                     + '<span class="pi-dim-nome">' + esc(d.nome) + '</span>'
                     + '<span class="pi-dim-fato' + (tem ? '' : ' pi-mudo') + '">' + esc(fato) + '</span>'
@@ -354,24 +359,24 @@
     }
 
     function renderTemas(s) {
-        el('pi-temas').innerHTML = '<h2 class="pi-lbl" id="pi-tm-tit">Temas estratégicos</h2>'
+        el('pi-temas').innerHTML = '<h2 class="pi-lbl" id="pi-tm-tit">' + tr('Temas estratégicos') + '</h2>'
             + (s.temas.length
                 ? s.temas.map(t => {
                     const exec = t.orc.aprovado ? Math.round(t.orc.executado / t.orc.aprovado * 100) : 0;
-                    const det = [t.coordenador, plural(t.nPlanos, 'ação', 'ações')].filter(Boolean).join(' · ');
-                    return '<a class="pi-linha pi-linha--tema" href="' + esc(rota('plano-acao')) + '" title="' + esc(t.nome + ': ' + mi(t.orc.aprovado) + ' aprovados, ' + exec + '% executado') + '">'
+                    const det = [t.coordenador, plural(t.nPlanos, tr('ação'), tr('ações'))].filter(Boolean).join(' · ');
+                    return '<a class="pi-linha pi-linha--tema" href="' + esc(rota('plano-acao')) + '" title="' + esc(tr('%{nome}: %{valor} aprovados, %{exec}% executado', { nome: t.nome, valor: mi(t.orc.aprovado), exec: exec })) + '">'
                         + '<span class="pi-linha-txt">' + esc(t.nome) + '<small>' + esc(det) + '</small></span>'
                         + '<span class="pi-valor">' + (t.orc.aprovado ? esc(mi(t.orc.aprovado)) : '—') + '</span></a>';
                 }).join('')
-                : '<p class="pi-vazio">Nenhum tema estratégico cadastrado.</p>');
+                : '<p class="pi-vazio">' + tr('Nenhum tema estratégico cadastrado.') + '</p>');
     }
 
     function renderOrcamento(s) {
         const f = s.consolidado.financeiro || {};
         const total = num(f.total_aprovado);
         if (!total) {
-            el('pi-orcamento').innerHTML = '<h2 class="pi-lbl" id="pi-or-tit">Orçamento</h2><p class="pi-vazio">Orçamento ainda não cadastrado.</p>'
-                + '<a class="pi-link" href="' + esc(rota('orcamento')) + '">Cadastrar orçamento</a>';
+            el('pi-orcamento').innerHTML = '<h2 class="pi-lbl" id="pi-or-tit">' + tr('Orçamento') + '</h2><p class="pi-vazio">' + tr('Orçamento ainda não cadastrado.') + '</p>'
+                + '<a class="pi-link" href="' + esc(rota('orcamento')) + '">' + tr('Cadastrar orçamento') + '</a>';
             return;
         }
         const exec = Math.round(num(f.total_executado) / total * 100);
@@ -379,14 +384,14 @@
         const rub = f.por_rubrica || {};
         const partes = RUBRICAS.map(([k, rot, cor]) => ({ rot, cor, v: num(rub[k] && rub[k].aprovado) })).filter(p => p.v > 0);
         const anos = Object.entries(f.por_exercicio || {}).sort((a, b) => a[0] - b[0]).map(([a, v]) => a + ': ' + mi(v && v.aprovado)).join(' · ');
-        el('pi-orcamento').innerHTML = '<h2 class="pi-lbl" id="pi-or-tit">Orçamento</h2>'
+        el('pi-orcamento').innerHTML = '<h2 class="pi-lbl" id="pi-or-tit">' + tr('Orçamento') + '</h2>'
             + '<div class="pi-numero pi-numero--colado"><span class="pi-big">' + esc(mi(total)) + '</span></div>'
-            + '<p class="pi-mid pi-orc-sub">aprovados · ' + exec + '% executado' + (teto ? ' · ' + Math.round(teto) + '% do teto do edital' : '') + '</p>'
-            + '<div class="pi-segmentos" role="img" aria-label="' + esc('Divisão por rubrica: ' + partes.map(p => p.rot + ' ' + Math.round(p.v / total * 100) + '%').join(', ')) + '">'
+            + '<p class="pi-mid pi-orc-sub">' + tr('aprovados · %{exec}% executado', { exec: exec }) + (teto ? tr(' · %{teto}% do teto do edital', { teto: Math.round(teto) }) : '') + '</p>'
+            + '<div class="pi-segmentos" role="img" aria-label="' + esc(tr('Divisão por rubrica: %{partes}', { partes: partes.map(p => p.rot + ' ' + Math.round(p.v / total * 100) + '%').join(', ') })) + '">'
             + partes.map(p => '<span title="' + esc(p.rot + ': ' + mi(p.v)) + '" style="width:' + (p.v / total * 100).toFixed(2) + '%;background:' + p.cor + '"></span>').join('') + '</div>'
             + '<div class="pi-legenda">' + partes.map(p => '<span><i style="background:' + p.cor + '"></i>' + esc(p.rot) + ' ' + Math.round(p.v / total * 100) + '%</span>').join('') + '</div>'
-            + (anos ? '<p class="pi-orc-anos">Por exercício: ' + esc(anos) + '</p>' : '')
-            + '<a class="pi-link" href="' + esc(rota('orcamento')) + '">Ver orçamento completo</a>';
+            + (anos ? '<p class="pi-orc-anos">' + tr('Por exercício: %{anos}', { anos: esc(anos) }) + '</p>' : '')
+            + '<a class="pi-link" href="' + esc(rota('orcamento')) + '">' + tr('Ver orçamento completo') + '</a>';
     }
 
     // ── PDF ─────────────────────────────────────────────────────────────────
@@ -399,7 +404,7 @@
         wrap.id = 'pi-topbar';
         wrap.className = 'pn-topbar-info';
         wrap.innerHTML = '<button type="button" class="pn-btn-pdf" id="pi-btn-pdf">'
-            + '<i class="fi fi-rr-download" style="font-size:var(--fs-xs);" aria-hidden="true"></i> Exportar PDF</button>'
+            + '<i class="fi fi-rr-download" style="font-size:var(--fs-xs);" aria-hidden="true"></i> ' + tr('Exportar PDF') + '</button>'
             + '<span class="nav-sep" style="height:22px;margin:0 4px;"></span>';
         acoes.insertBefore(wrap, acoes.firstChild);
         el('pi-btn-pdf').addEventListener('click', exportarPdf);
@@ -409,7 +414,7 @@
         const btn = el('pi-btn-pdf');
         btn.disabled = true;
         const original = btn.innerHTML;
-        btn.textContent = 'Gerando…';
+        btn.textContent = tr('Gerando…');
         const antes = estado.criteriosAbertos;
         try {
             if (!window.html2pdf) {
@@ -461,7 +466,14 @@
                 if (estado.d) renderConformidade(estado.d);
             });
         }
-        if (window.CGT_GATE && window.CGT_GATE.pronta) { try { await window.CGT_GATE.pronta; } catch (_) { /* segue */ } }
+        if (window.CGT_GATE && window.CGT_GATE.pronta) {
+            let sessao = null;
+            try { sessao = await window.CGT_GATE.pronta; } catch (_) { sessao = null; }
+            if (!sessao) {
+                main && main.setAttribute('aria-busy', 'false');
+                return;
+            }
+        }
         estado.d = await carregarTudo();
         renderTudo(estado.d);
         main && main.setAttribute('aria-busy', 'false');

@@ -2,45 +2,50 @@
 (() => {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
     const { carregar, carregarDoc, esc, cor, vazio, carregando, fmtMoeda, fmtData } = window.CGT;
 
     const DIMENSOES = [
-        { numero: 1, nome_curto: 'Governança' },
-        { numero: 2, nome_curto: 'Cooperação' },
-        { numero: 3, nome_curto: 'Internacionalização do currículo' },
-        { numero: 4, nome_curto: 'Internacionalização em casa' },
-        { numero: 5, nome_curto: 'Mobilidade' },
-        { numero: 6, nome_curto: 'Produção intelectual' },
-        { numero: 7, nome_curto: 'Setor não acadêmico' },
+        { numero: 1, nome_curto: tr('Governança') },
+        { numero: 2, nome_curto: tr('Cooperação') },
+        { numero: 3, nome_curto: tr('Internacionalização do currículo') },
+        { numero: 4, nome_curto: tr('Internacionalização em casa') },
+        { numero: 5, nome_curto: tr('Mobilidade') },
+        { numero: 6, nome_curto: tr('Produção intelectual') },
+        { numero: 7, nome_curto: tr('Setor não acadêmico') },
     ];
 
     const REGIOES = [
-        { key: 'europa',                label: 'Europa' },
-        { key: 'america_latina_caribe', label: 'Am. Latina e Caribe' },
-        { key: 'america_norte',         label: 'Am. Norte' },
-        { key: 'africa',                label: 'África' },
-        { key: 'asia',                  label: 'Ásia' },
-        { key: 'oceania',               label: 'Oceania' },
+        { key: 'europa',                label: tr('Europa') },
+        { key: 'america_latina_caribe', label: tr('Am. Latina e Caribe') },
+        { key: 'america_norte',         label: tr('Am. Norte') },
+        { key: 'africa',                label: tr('África') },
+        { key: 'asia',                  label: tr('Ásia') },
+        { key: 'oceania',               label: tr('Oceania') },
         { key: 'brics',                 label: 'BRICS' },
     ];
-    const REGIAO_OUTRA = { key: '__outra', label: 'Outra / não classificada' };
+    const REGIAO_OUTRA = { key: '__outra', label: tr('Outra / não classificada') };
 
     const TIPOS_PROD = [
-        { key: 'artigo',   label: 'Artigos',   cor: '#378ADD' },
-        { key: 'capitulo', label: 'Capítulos', cor: '#534AB7' },
-        { key: 'anais',    label: 'Anais',     cor: '#1D9E75' },
-        { key: 'livro',    label: 'Livros',    cor: '#D85A30' },
-        { key: 'tecnica',  label: 'Técnica',   cor: '#888780' },
+        { key: 'artigo',   label: tr('Artigos'),   cor: '#378ADD' },
+        { key: 'capitulo', label: tr('Capítulos'), cor: '#534AB7' },
+        { key: 'anais',    label: tr('Anais'),     cor: '#1D9E75' },
+        { key: 'livro',    label: tr('Livros'),    cor: '#D85A30' },
+        { key: 'tecnica',  label: tr('Técnica'),   cor: '#888780' },
     ];
 
     const VINCULOS = {
-        discente: { label: 'Discente', cls: 'pn-v-discente' },
-        docente:  { label: 'Docente',  cls: 'pn-v-docente'  },
-        tecnico:  { label: 'Técnico',  cls: 'pn-v-tecnico'  },
-        externo:  { label: 'Externo',  cls: 'pn-v-externo'  },
+        discente: { label: tr('Discente'), cls: 'pn-v-discente' },
+        docente:  { label: tr('Docente'),  cls: 'pn-v-docente'  },
+        tecnico:  { label: tr('Técnico'),  cls: 'pn-v-tecnico'  },
+        externo:  { label: tr('Externo'),  cls: 'pn-v-externo'  },
     };
 
-    const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const MESES = [
+        tr('jan'), tr('fev'), tr('mar'), tr('abr'), tr('mai'), tr('jun'),
+        tr('jul'), tr('ago'), tr('set'), tr('out'), tr('nov'), tr('dez'),
+    ];
 
     const UF_REGIAO = (() => {
         const grupos = {
@@ -106,8 +111,8 @@
 
     function fmtCurto(v) {
         const x = n0(v);
-        if (x >= 1000000) return 'R$ ' + (x / 1000000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + 'M';
-        if (x >= 1000)    return 'R$ ' + (x / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' mil';
+        if (x >= 1000000) return tr('R$ %{valor}M', { valor: (x / 1000000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) });
+        if (x >= 1000)    return tr('R$ %{valor} mil', { valor: (x / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) });
         return fmtMoeda(x);
     }
 
@@ -392,10 +397,10 @@
                     + '<button type="button" class="pn-btn-pdf pn-btn-rot" id="pn-btn-rot" hidden'
                       + ' aria-haspopup="dialog" aria-controls="pn-roteiro">'
                       + '<i class="fi fi-rr-list-check" style="font-size:var(--fs-xs);" aria-hidden="true"></i>'
-                      + ' <span id="pn-btn-rot-txt">Implantação</span>'
+                      + ' <span id="pn-btn-rot-txt">' + tr('Implantação') + '</span>'
                     + '</button>'
                     + '<button type="button" class="pn-btn-pdf" id="pn-btn-pdf">'
-                      + '<i class="fi fi-rr-download" style="font-size:var(--fs-xs);" aria-hidden="true"></i> Exportar PDF'
+                      + '<i class="fi fi-rr-download" style="font-size:var(--fs-xs);" aria-hidden="true"></i> ' + tr('Exportar PDF')
                     + '</button>'
                     + '<span class="nav-sep" style="height:22px;margin:0 4px;"></span>';
                 acoes.insertBefore(wrap, acoes.firstChild);
@@ -414,11 +419,11 @@
 
         const ini = fmtMesAno(c && c.periodo_inicio) || '';
         const fim = fmtMesAno(c && c.periodo_fim) || '';
-        const textoPeriodo = ini && fim ? ini + ' — ' + fim : (ini || fim || 'Vigência não informada');
+        const textoPeriodo = ini && fim ? ini + ' — ' + fim : (ini || fim || tr('Vigência não informada'));
 
         const dataRef = (c && c.atualizado_em)
             || (estado.carregado ? dataMaisRecente() : null);
-        const textoAtualizado = 'Atualizado em ' + (dataRef ? fmtData(dataRef) : '2026');
+        const textoAtualizado = tr('Atualizado em %{data}', { data: dataRef ? fmtData(dataRef) : '2026' });
 
         perNodes.forEach(n => { n.textContent = textoPeriodo; });
         atuNodes.forEach(n => { n.textContent = textoAtualizado; });
@@ -443,7 +448,7 @@
 
         if (!estado.carregado) {
             limparRadar();
-            carregando(host, 'Carregando dimensões…');
+            carregando(host, tr('Carregando dimensões…'));
             return;
         }
 
@@ -535,7 +540,7 @@
         const media = clampPct(dims.reduce((s, d) => s + d.pct, 0) / dims.length);
         const mediaEl = el('pn-radar-media');
         if (mediaEl) {
-            mediaEl.innerHTML = `Média das dimensões: <strong>${media}%</strong>`;
+            mediaEl.innerHTML = tr('Média das dimensões: <strong>%{media}%</strong>', { media: media });
         }
         const footer = document.querySelector('.pn-radar-footer');
         if (footer) footer.style.display = '';
@@ -570,8 +575,8 @@
     function cardTema(t) {
         const ods = Array.isArray(t.ods) ? t.ods : [];
         const odsChips = ods.slice(0, 2).map(n => NOME_ODS[n]
-            ? `<span class="pn-ods" title="${esc(NOME_ODS[n])}">ODS ${esc(n)}</span>`
-            : `<span class="pn-ods">ODS ${esc(n)}</span>`).join('');
+            ? `<span class="pn-ods" title="${esc(NOME_ODS[n])}">${tr('ODS %{n}', { n: esc(n) })}</span>`
+            : `<span class="pn-ods">${tr('ODS %{n}', { n: esc(n) })}</span>`).join('');
         const odsExtra = ods.length > 2 ? `<span class="pn-ods pn-ods--more">+${ods.length - 2}</span>` : '';
 
         const progresso = temaProgresso(t);
@@ -579,7 +584,7 @@
         const nPlanos = Array.isArray(t.planos) ? t.planos.length : 0;
 
         const badge = pendencia
-            ? '<span class="pn-tema-pend">PEND.</span>'
+            ? '<span class="pn-tema-pend">' + tr('PEND.') + '</span>'
             : (progresso === null
                 ? '<span class="pn-tema-pct pn-tema-pct--sem">—</span>'
                 : `<span class="pn-tema-pct">${progresso}%</span>`);
@@ -592,14 +597,14 @@
         return `
             <article class="pn-tema${pendencia ? ' pn-tema--pend' : ''}">
                 <div class="pn-tema-head">
-                    <span class="pn-tema-num">TEMA ${esc(numero)}</span>
+                    <span class="pn-tema-num">${tr('TEMA %{numero}', { numero: esc(numero) })}</span>
                     ${badge}
                 </div>
                 <div class="pn-tema-nome">${esc(t.nome)}</div>
                 <div class="pn-tema-bar"><span style="width:${progresso || 0}%;background:${barraCor}"></span></div>
                 <div class="pn-tema-rodape">
                     <div class="pn-tema-ods">${odsChips}${odsExtra}</div>
-                    <span class="pn-tema-planos">${nPlanos} ${nPlanos === 1 ? 'plano' : 'planos'}</span>
+                    <span class="pn-tema-planos">${nPlanos === 1 ? tr('%{n} plano', { n: nPlanos }) : tr('%{n} planos', { n: nPlanos })}</span>
                 </div>
             </article>
         `;
@@ -608,7 +613,7 @@
     function renderTemas() {
         const wrap = el('pn-temas');
         if (!wrap) return;
-        if (!estado.carregado) { carregando(wrap, 'Carregando temas…'); return; }
+        if (!estado.carregado) { carregando(wrap, tr('Carregando temas…')); return; }
         if (!estado.temas.length) {
             vazio(wrap, 'temas');
             return;
@@ -619,7 +624,7 @@
     function renderConvenios() {
         const wrap = el('pn-convenios');
         if (!wrap) return;
-        if (!estado.carregado) { carregando(wrap, 'Carregando convênios…'); return; }
+        if (!estado.carregado) { carregando(wrap, tr('Carregando convênios…')); return; }
         if (!estado.convenios.length) {
             vazio(wrap, 'convenios');
             return;
@@ -647,16 +652,16 @@
             <table class="pn-tabela">
                 <thead>
                     <tr>
-                        <th>Região</th>
-                        <th>Conv.</th>
-                        <th>Países</th>
-                        <th>Benef.</th>
+                        <th>${tr('Região')}</th>
+                        <th>${tr('Conv.')}</th>
+                        <th>${tr('Países')}</th>
+                        <th>${tr('Benef.')}</th>
                     </tr>
                 </thead>
                 <tbody>
                     ${htmlGeograficas}
                     <tr class="pn-lin-total">
-                        <td>Total</td>
+                        <td>${tr('Total')}</td>
                         <td>${totais.convenios}</td>
                         <td>${totais.paises}</td>
                         <td>${totais.beneficiarios}</td>
@@ -664,7 +669,7 @@
                     ${htmlBrics}
                 </tbody>
             </table>
-            <p class="pn-tabela-foot">${totais.cobertas} de ${totais.regioes} regiões cobertas · contagem BRICS transversal (países contam também na sua região)</p>
+            <p class="pn-tabela-foot">${tr('%{cobertas} de %{regioes} regiões cobertas · contagem BRICS transversal (países contam também na sua região)', { cobertas: totais.cobertas, regioes: totais.regioes })}</p>
         `;
     }
 
@@ -676,7 +681,7 @@
     function renderProducao() {
         const wrap = el('pn-producao');
         if (!wrap) return;
-        if (!estado.carregado) { carregando(wrap, 'Carregando produção…'); return; }
+        if (!estado.carregado) { carregando(wrap, tr('Carregando produção…')); return; }
         if (!estado.pubs.length) {
             vazio(wrap, 'producao_cientifica');
             return;
@@ -700,26 +705,26 @@
         wrap.innerHTML = `
             <div class="pn-prod-kpis">
                 <div class="pn-mini">
-                    <div class="pn-mini-label">Publicações detectadas</div>
+                    <div class="pn-mini-label">${tr('Publicações detectadas')}</div>
                     <div class="pn-mini-val">${fmtMilhar(p.detectadas)}</div>
                 </div>
                 <div class="pn-mini">
-                    <div class="pn-mini-label">Validadas</div>
+                    <div class="pn-mini-label">${tr('Validadas')}</div>
                     <div class="pn-mini-val">${fmtMilhar(p.validadas)} <span class="pn-mini-sub">(${pctVal}%)</span></div>
                 </div>
                 <div class="pn-mini">
-                    <div class="pn-mini-label">Coautoria internacional</div>
+                    <div class="pn-mini-label">${tr('Coautoria internacional')}</div>
                     <div class="pn-mini-val">${fmtMilhar(p.coautoria_intl)} <span class="pn-mini-sub">(${pctCoa}%)</span></div>
                 </div>
                 <div class="pn-mini">
-                    <div class="pn-mini-label">Citam a CAPES</div>
-                    <div class="pn-mini-val">${fmtMilhar(p.citam_capes)} <span class="pn-mini-sub pn-mini-sub--danger">· ${fmtMilhar(p.sem_citacao)} sem</span></div>
+                    <div class="pn-mini-label">${tr('Citam a CAPES')}</div>
+                    <div class="pn-mini-val">${fmtMilhar(p.citam_capes)} <span class="pn-mini-sub pn-mini-sub--danger">${tr('· %{n} sem', { n: fmtMilhar(p.sem_citacao) })}</span></div>
                 </div>
             </div>
             <div class="pn-prod-barra">
                 <div class="pn-prod-barra-head">
-                    <span>Publicações por tipo</span>
-                    <span class="pn-prod-barra-total">${fmtMilhar(totalTipos)} total</span>
+                    <span>${tr('Publicações por tipo')}</span>
+                    <span class="pn-prod-barra-total">${tr('%{n} total', { n: fmtMilhar(totalTipos) })}</span>
                 </div>
                 <div class="pn-bar">${segs}</div>
                 <div class="pn-leg">${leg}</div>
@@ -728,17 +733,17 @@
     }
 
     const RUBRICA_INFO = {
-        bolsas:              { nome: 'Bolsas',                 cor: '#1e293b', classe: 'pn-rub-bolsas' },
-        missoes_trabalho:    { nome: 'Missões de trabalho',    cor: '#94a3b8', classe: 'pn-rub-missoes_trabalho' },
-        manutencao_projetos: { nome: 'Manutenção de projetos', cor: '#475569', classe: 'pn-rub-manutencao_projetos' },
-        acoes_institucionais:{ nome: 'Ações institucionais',   cor: '#64748b', classe: 'pn-rub-acoes_institucionais' },
+        bolsas:              { nome: tr('Bolsas'),                 cor: '#1e293b', classe: 'pn-rub-bolsas' },
+        missoes_trabalho:    { nome: tr('Missões de trabalho'),    cor: '#94a3b8', classe: 'pn-rub-missoes_trabalho' },
+        manutencao_projetos: { nome: tr('Manutenção de projetos'), cor: '#475569', classe: 'pn-rub-manutencao_projetos' },
+        acoes_institucionais:{ nome: tr('Ações institucionais'),   cor: '#64748b', classe: 'pn-rub-acoes_institucionais' },
     };
 
     function infoRubrica(r) {
         const k = String(r || '').trim();
         if (RUBRICA_INFO[k]) return RUBRICA_INFO[k];
         return {
-            nome: k ? k.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()) : 'Outras',
+            nome: k ? k.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()) : tr('Outras'),
             cor: '#cbd5e1',
             classe: 'pn-rub-outros',
         };
@@ -749,7 +754,7 @@
         const grid   = el('pn-orc-grid');
 
         if (!estado.carregado) {
-            carregando(resumo, 'Carregando orçamento…');
+            carregando(resumo, tr('Carregando orçamento…'));
             if (grid) grid.style.display = 'none';
             return;
         }
@@ -773,15 +778,15 @@
         if (resumo) {
             resumo.innerHTML = `
                 <div class="pn-orc-resumo-head">
-                    <span>Orçamento aprovado</span>
+                    <span>${tr('Orçamento aprovado')}</span>
                     <strong>${esc(fmtMoeda(totalAprovado))}</strong>
                 </div>
                 <div class="pn-orc-resumo-bar">
                     <div class="pn-orc-resumo-fill" style="width:${clampPct(pctExec)}%;"></div>
                 </div>
                 <div class="pn-orc-resumo-labels">
-                    <span>Executado: <strong>${esc(fmtMoeda(totalExecutado))}</strong> (${pctExec}%)</span>
-                    <span>Disponível: <strong>${esc(fmtMoeda(totalSaldo))}</strong></span>
+                    <span>${tr('Executado: <strong>%{valor}</strong> (%{pct}%)', { valor: esc(fmtMoeda(totalExecutado)), pct: pctExec })}</span>
+                    <span>${tr('Disponível: <strong>%{valor}</strong>', { valor: esc(fmtMoeda(totalSaldo)) })}</span>
                 </div>
             `;
         }
@@ -825,7 +830,7 @@
         const mapAno = new Map();
         base.forEach(o => {
             const ano = Number(o.exercicio || o.ano);
-            const k = Number.isFinite(ano) && ano > 0 ? String(ano) : 'Sem ano';
+            const k = Number.isFinite(ano) && ano > 0 ? String(ano) : tr('Sem ano');
             const cur = mapAno.get(k) || { ano: k, aprovado: 0, executado: 0 };
             cur.aprovado  += n0(o.aprovado);
             cur.executado += n0(o.executado);
@@ -858,7 +863,7 @@
 
         const mapTema = new Map();
         orcDe('tema').forEach(o => {
-            const nome = String(o.tema || o.nome || 'Sem tema').trim();
+            const nome = String(o.tema || o.nome || tr('Sem tema')).trim();
             const cur = mapTema.get(nome) || {
                 nome,
                 coordenador: o.coordenador || coordPorTema.get(nome) || '',
@@ -926,25 +931,25 @@
                         <div class="pn-orc-tema-esq">
                             <div class="pn-orc-tema-tit">${esc(t.nome)}</div>
                             <div class="pn-orc-tema-sub">
-                                ${t.coordenador ? `Coord.: ${esc(t.coordenador)} · ` : ''}Executado: ${esc(fmtCurto(t.executado))} (${execPct}%)
+                                ${t.coordenador ? tr('Coord.: %{coord}', { coord: esc(t.coordenador) }) + ' · ' : ''}${tr('Executado: %{valor} (%{pct}%)', { valor: esc(fmtCurto(t.executado)), pct: execPct })}
                             </div>
                         </div>
-                        <div class="pn-orc-tema-meio" title="Composição por rubrica">
+                        <div class="pn-orc-tema-meio" title="${esc(tr('Composição por rubrica'))}">
                             <div class="pn-orc-stack-bar">${fatiasRub}</div>
                         </div>
                         <div class="pn-orc-tema-dir">
                             <strong class="pn-orc-tema-val">${esc(fmtMoeda(t.aprovado))}</strong>
-                            <span class="pn-orc-tema-saldo">Saldo: ${esc(fmtCurto(saldo))}</span>
+                            <span class="pn-orc-tema-saldo">${tr('Saldo: %{valor}', { valor: esc(fmtCurto(saldo)) })}</span>
                         </div>
                         <i class="fi fi-rr-angle-small-down pn-orc-tema-chevron" aria-hidden="true"></i>
                     </summary>
                     <div class="pn-orc-tema-body">
                         <div class="pn-orc-det-grupo">
-                            <div class="pn-orc-det-titulo">Teto por exercício (remanejamento entre anos vedado)</div>
+                            <div class="pn-orc-det-titulo">${tr('Teto por exercício (remanejamento entre anos vedado)')}</div>
                             <div class="pn-orc-det-grid">${chipsAnos}</div>
                         </div>
                         <div class="pn-orc-det-grupo">
-                            <div class="pn-orc-det-titulo">Distribuição por rubrica no tema</div>
+                            <div class="pn-orc-det-titulo">${tr('Distribuição por rubrica no tema')}</div>
                             <div class="pn-orc-det-grid">${chipsRub}</div>
                         </div>
                     </div>
@@ -955,12 +960,12 @@
         grid.innerHTML = `
             <div class="pn-orc-dupla">
                 <div class="pn-orc-painel-box">
-                    <h3 class="pn-orc-subtitulo">Por rubrica de despesa</h3>
+                    <h3 class="pn-orc-subtitulo">${tr('Por rubrica de despesa')}</h3>
                     <div class="pn-orc-stack-bar pn-orc-stack-bar--lg">${barraRubricas}</div>
                     <div class="pn-orc-kv-list">${listaRubricas}</div>
                 </div>
                 <div class="pn-orc-painel-box">
-                    <h3 class="pn-orc-subtitulo">Teto anual por exercício</h3>
+                    <h3 class="pn-orc-subtitulo">${tr('Teto anual por exercício')}</h3>
                     <div class="pn-orc-ano-list">${listaAnos}</div>
                 </div>
             </div>
@@ -987,13 +992,13 @@
         if (!wrap) return;
 
         if (!estado.carregado) {
-            if (titulo) titulo.textContent = 'Beneficiários ativos';
-            carregando(wrap, 'Carregando beneficiários…');
+            if (titulo) titulo.textContent = tr('Beneficiários ativos');
+            carregando(wrap, tr('Carregando beneficiários…'));
             return;
         }
 
         const t = totaisBeneficiarios();
-        if (titulo) titulo.textContent = `Beneficiários ativos (${t.total})`;
+        if (titulo) titulo.textContent = tr('Beneficiários ativos (%{n})', { n: t.total });
 
         if (!t.total) {
             vazio(wrap, 'beneficiarios');
@@ -1026,31 +1031,31 @@
             <table class="pn-b-tabela">
                 <thead>
                     <tr>
-                        <th>Beneficiário</th>
-                        <th>Vínculo</th>
-                        <th>IES</th>
-                        <th>Projeto</th>
-                        <th>ORCID</th>
-                        <th>Lattes</th>
-                        <th>Bolsa</th>
+                        <th>${tr('Beneficiário')}</th>
+                        <th>${tr('Vínculo')}</th>
+                        <th>${tr('IES')}</th>
+                        <th>${tr('Projeto')}</th>
+                        <th>${tr('ORCID')}</th>
+                        <th>${tr('Lattes')}</th>
+                        <th>${tr('Bolsa')}</th>
                     </tr>
                 </thead>
                 <tbody>
                     ${linhas}
                     ${restante > 0 ? `<tr class="pn-b-mais">
                         <td colspan="7">
-                            <a href="${window.CGT_ROTAS.base()}beneficiarios/">${restante} beneficiário${restante === 1 ? '' : 's'} (ver todos →)</a>
+                            <a href="${window.CGT_ROTAS.base()}beneficiarios/">${restante === 1 ? tr('%{n} beneficiário (ver todos →)', { n: restante }) : tr('%{n} beneficiários (ver todos →)', { n: restante })}</a>
                         </td>
                     </tr>` : ''}
                 </tbody>
             </table>
             <p class="pn-b-rodape">
-                Docentes: <strong>${t.docentes}</strong> ·
-                Discentes: <strong>${t.discentes}</strong> ·
-                Técnicos: <strong>${t.tecnicos}</strong> ·
-                Externos: <strong>${t.externos}</strong> ·
-                <span class="pn-b-pend">Sem ORCID: ${t.sem_orcid}</span> ·
-                <span class="pn-b-pend">Sem Lattes: ${t.sem_lattes}</span>
+                ${tr('Docentes:')} <strong>${t.docentes}</strong> ·
+                ${tr('Discentes:')} <strong>${t.discentes}</strong> ·
+                ${tr('Técnicos:')} <strong>${t.tecnicos}</strong> ·
+                ${tr('Externos:')} <strong>${t.externos}</strong> ·
+                <span class="pn-b-pend">${tr('Sem ORCID: %{n}', { n: t.sem_orcid })}</span> ·
+                <span class="pn-b-pend">${tr('Sem Lattes: %{n}', { n: t.sem_lattes })}</span>
             </p>
         `;
     }
@@ -1082,77 +1087,77 @@
 
     const CHECKLIST = [
         {
-            criterio: '1', nome: 'Coerência e adequação', peso: 30,
+            criterio: '1', nome: tr('Coerência e adequação'), peso: 30,
             itens: [
-                { label: 'Temas estratégicos cadastrados',         descricao: 'Ao menos 1 tema com ações vinculadas',       modulo: 'plano-acao',
+                { label: tr('Temas estratégicos cadastrados'),         descricao: tr('Ao menos 1 tema com ações vinculadas'),       modulo: 'plano-acao',
                   verificar: s => s.temas.length > 0 },
-                { label: 'Planos de ação com metas e indicadores', descricao: 'Planos cadastrados com responsável',         modulo: 'plano-acao',
+                { label: tr('Planos de ação com metas e indicadores'), descricao: tr('Planos cadastrados com responsável'),         modulo: 'plano-acao',
                   verificar: s => temAlgum(s.temas, t => Array.isArray(t.planos) && t.planos.length > 0) },
-                { label: 'ODS vinculados aos temas',               descricao: 'Cada tema tem ao menos 1 ODS associado',     modulo: 'plano-acao',
+                { label: tr('ODS vinculados aos temas'),               descricao: tr('Cada tema tem ao menos 1 ODS associado'),     modulo: 'plano-acao',
                   verificar: s => temTodos(s.temas, t => Array.isArray(t.ods) && t.ods.length > 0) },
-                { label: 'Políticas públicas vinculadas',          descricao: 'Políticas do Anexo IV por tema',             modulo: 'plano-acao',
+                { label: tr('Políticas públicas vinculadas'),          descricao: tr('Políticas do Anexo IV por tema'),             modulo: 'plano-acao',
                   verificar: s => temTodos(s.temas, t => Array.isArray(t.politicas) && t.politicas.length > 0) },
-                { label: 'IES de múltiplas regiões',               descricao: 'Rede com IES de ao menos 3 regiões do país', modulo: 'diagnostico',
+                { label: tr('IES de múltiplas regiões'),               descricao: tr('Rede com IES de ao menos 3 regiões do país'), modulo: 'diagnostico',
                   verificar: s => new Set(s.ies.map(i => UF_REGIAO[String(i.uf || '').toUpperCase()]).filter(Boolean)).size >= 3 },
             ],
         },
         {
-            criterio: '2', nome: 'Promoção da internacionalização', peso: 35,
+            criterio: '2', nome: tr('Promoção da internacionalização'), peso: 35,
             itens: [
-                { label: 'PEI registrado por IES',                 descricao: 'Status do Plano Estratégico por IES',              modulo: 'diagnostico',
+                { label: tr('PEI registrado por IES'),                 descricao: tr('Status do Plano Estratégico por IES'),              modulo: 'diagnostico',
                   verificar: s => temTodos(s.ies, i => !!(i.infraestrutura && i.infraestrutura.pei)) },
-                { label: 'Convênios internacionais cadastrados',   descricao: 'Ao menos 1 convênio ativo por região coberta',     modulo: 'convenios',
+                { label: tr('Convênios internacionais cadastrados'),   descricao: tr('Ao menos 1 convênio ativo por região coberta'),     modulo: 'convenios',
                   verificar: s => temAlgum(s.convenios, c => c.status === 'ativo') },
-                { label: 'Mobilidade IN e OUT registrada',         descricao: 'Dados de entrada e saída',                         modulo: 'mobilidade',
+                { label: tr('Mobilidade IN e OUT registrada'),         descricao: tr('Dados de entrada e saída'),                         modulo: 'mobilidade',
                   verificar: s => s.tem.mobilidade },
 
-                { label: 'Disciplinas em língua estrangeira',      descricao: 'Ao menos 1 disciplina em L.E. cadastrada',         modulo: 'curriculo-internacional',
+                { label: tr('Disciplinas em língua estrangeira'),      descricao: tr('Ao menos 1 disciplina em L.E. cadastrada'),         modulo: 'curriculo-internacional',
                   verificar: s => temAlgum(s.dimDocs.curriculo_internacional || [],
                                            c => window.CGT_TIPO_REGISTRO(c) === 'disciplina') },
-                { label: 'Capacitação linguística registrada',     descricao: 'Cursos de idiomas para a comunidade acadêmica',    modulo: 'diagnostico',
+                { label: tr('Capacitação linguística registrada'),     descricao: tr('Cursos de idiomas para a comunidade acadêmica'),    modulo: 'diagnostico',
                   verificar: s => temAlgum(s.ies, i => !!(i.infraestrutura && i.infraestrutura.capacitacao_linguistica)) },
-                { label: 'Produção científica detectada',          descricao: 'Publicações via ORCID/OpenAlex validadas',         modulo: 'producao-cientifica',
+                { label: tr('Produção científica detectada'),          descricao: tr('Publicações via ORCID/OpenAlex validadas'),         modulo: 'producao-cientifica',
                   verificar: s => temAlgum(s.pubs, p => p.status === 'validado') },
-                { label: 'Coautoria internacional registrada',     descricao: 'Ao menos 1 publicação com coautor estrangeiro',    modulo: 'producao-cientifica',
+                { label: tr('Coautoria internacional registrada'),     descricao: tr('Ao menos 1 publicação com coautor estrangeiro'),    modulo: 'producao-cientifica',
                   verificar: s => temAlgum(s.pubs, p => p.coautoria === 'internacional') },
-                { label: 'Citação CAPES nas publicações',          descricao: 'Monitoramento conforme Portaria 206/2018',         modulo: 'producao-cientifica',
+                { label: tr('Citação CAPES nas publicações'),          descricao: tr('Monitoramento conforme Portaria 206/2018'),         modulo: 'producao-cientifica',
                   verificar: s => temTodos(s.pubs, p => p.cita_capes && p.cita_capes !== 'indefinida') },
-                { label: 'Cotutela com beneficiados',              descricao: 'Convênios de cotutela com campo preenchido',       modulo: 'convenios',
+                { label: tr('Cotutela com beneficiados'),              descricao: tr('Convênios de cotutela com campo preenchido'),       modulo: 'convenios',
                   verificar: s => temAlgum(s.convenios, c => c.tipo === 'cotutela' && n0(c.beneficiados_cotutela) > 0) },
-                { label: 'Eventos internacionais no campus',       descricao: 'Ao menos 1 evento da D4 cadastrado',               modulo: 'curriculo-internacional',
+                { label: tr('Eventos internacionais no campus'),       descricao: tr('Ao menos 1 evento da D4 cadastrado'),               modulo: 'curriculo-internacional',
                   verificar: s => temAlgum(s.dimDocs.curriculo_internacional || [],
                                            c => window.CGT_TIPO_REGISTRO(c) === 'evento') },
-                { label: 'Comunicação e divulgação',               descricao: 'Publicações de divulgação da rede registradas',    modulo: 'governanca',
+                { label: tr('Comunicação e divulgação'),               descricao: tr('Publicações de divulgação da rede registradas'),    modulo: 'governanca',
                   verificar: s => s.tem.comunicacao },
-                { label: 'Páginas de PPG em língua estrangeira',   descricao: 'Status de tradução das páginas dos PPGs',          modulo: 'curriculo-internacional',
+                { label: tr('Páginas de PPG em língua estrangeira'),   descricao: tr('Status de tradução das páginas dos PPGs'),          modulo: 'curriculo-internacional',
                   verificar: s => s.tem.ppgs },
             ],
         },
         {
-            criterio: '3', nome: 'Inclusão e redução de assimetrias', peso: 25,
+            criterio: '3', nome: tr('Inclusão e redução de assimetrias'), peso: 25,
             itens: [
-                { label: 'Diagnóstico baseline preenchido',  descricao: 'Todas as IES com diagnóstico das 7 dimensões',   modulo: 'diagnostico',
+                { label: tr('Diagnóstico baseline preenchido'),  descricao: tr('Todas as IES com diagnóstico das 7 dimensões'),   modulo: 'diagnostico',
                   verificar: s => temTodos(s.ies, i => Array.isArray(i.base) && i.base.length >= 7) },
-                { label: 'IDH-M dos municípios registrado',  descricao: 'PPGs com IDH-M do município preenchido',         modulo: 'diagnostico',
+                { label: tr('IDH-M dos municípios registrado'),  descricao: tr('PPGs com IDH-M do município preenchido'),         modulo: 'diagnostico',
                   verificar: s => temTodos(todosPpgs(), p => Number.isFinite(Number(p && p.idh_m))) },
-                { label: 'Orçamento distribuído por IES',    descricao: 'Distribuição equitativa com dados por IES',      modulo: 'painel',
+                { label: tr('Orçamento distribuído por IES'),    descricao: tr('Distribuição equitativa com dados por IES'),      modulo: 'painel',
                   verificar: s => s.orcamento.some(o => o.escopo === 'ies') },
-                { label: 'Dados de diversidade nos benef.',  descricao: 'Campos de gênero, raça/etnia e PcD preenchidos', modulo: 'beneficiarios',
+                { label: tr('Dados de diversidade nos benef.'),  descricao: tr('Campos de gênero, raça/etnia e PcD preenchidos'), modulo: 'beneficiarios',
                   verificar: s => temTodos(s.benef, b => !!b.genero && !!b.raca_etnia) },
-                { label: 'Análise SWOT da rede',             descricao: 'Pontos fortes, fracos, ameaças e oportunidades', modulo: 'diagnostico',
+                { label: tr('Análise SWOT da rede'),             descricao: tr('Pontos fortes, fracos, ameaças e oportunidades'), modulo: 'diagnostico',
                   verificar: s => temAlgum(s.ies, i => !!(i.swot || i.forcas)) },
             ],
         },
         {
-            criterio: '4', nome: 'Governança e monitoramento', peso: 10,
+            criterio: '4', nome: tr('Governança e monitoramento'), peso: 10,
             itens: [
-                { label: 'Comitê Gestor registrado',        descricao: 'Membros do CG cadastrados com papel e IES',       modulo: 'estrutura',
+                { label: tr('Comitê Gestor registrado'),        descricao: tr('Membros do CG cadastrados com papel e IES'),       modulo: 'estrutura',
                   verificar: s => s.tem.comiteGestor },
-                { label: 'Coordenadores de tema definidos', descricao: 'Cada tema tem um coordenador designado',          modulo: 'plano-acao',
+                { label: tr('Coordenadores de tema definidos'), descricao: tr('Cada tema tem um coordenador designado'),          modulo: 'plano-acao',
                   verificar: s => temTodos(s.temas, t => !!t.coordenador) },
-                { label: 'Riscos cadastrados',              descricao: 'Ao menos 1 risco registrado com mitigação',       modulo: 'governanca',
+                { label: tr('Riscos cadastrados'),              descricao: tr('Ao menos 1 risco registrado com mitigação'),       modulo: 'governanca',
                   verificar: s => temAlgum(s.riscos, r => !!r.mitigacao) },
-                { label: 'Infraestrutura de RI registrada', descricao: 'Unidade de RI e capacitação linguística por IES', modulo: 'diagnostico',
+                { label: tr('Infraestrutura de RI registrada'), descricao: tr('Unidade de RI e capacitação linguística por IES'), modulo: 'diagnostico',
                   verificar: s => temTodos(s.ies, i => !!(i.infraestrutura && i.infraestrutura.unidade_ri)) },
             ],
         },
@@ -1165,8 +1170,8 @@
         if (!grid || !resumo || !barra) return;
 
         if (!estado.carregado) {
-            resumo.textContent = 'Verificando…';
-            carregando(grid, 'Verificando conformidade…');
+            resumo.textContent = tr('Verificando…');
+            carregando(grid, tr('Verificando conformidade…'));
             barra.innerHTML = '';
             return;
         }
@@ -1199,12 +1204,12 @@
                 <div class="pn-check-card">
                     <div class="pn-check-card-head">
                         <div class="pn-check-card-head-info">
-                            <span class="pn-check-card-num">Critério ${esc(criterio.criterio)}</span>
+                            <span class="pn-check-card-num">${tr('Critério %{n}', { n: esc(criterio.criterio) })}</span>
                             <span class="pn-check-card-nome">${esc(criterio.nome)}</span>
                         </div>
                         <div class="pn-check-card-score">
                             <span class="pn-check-frac">${okCount}/${resultados.length}</span>
-                            <span class="pn-check-peso">${criterio.peso} pts</span>
+                            <span class="pn-check-peso">${tr('%{peso} pts', { peso: criterio.peso })}</span>
                         </div>
                     </div>
                     <div class="pn-check-card-body">${itensHtml}</div>
@@ -1214,10 +1219,10 @@
 
         const pctTotal = pct(totalOk, totalItens);
 
-        resumo.textContent = `${totalOk} de ${totalItens} itens preenchidos (${pctTotal}%)`;
+        resumo.textContent = tr('%{ok} de %{total} itens preenchidos (%{pct}%)', { ok: totalOk, total: totalItens, pct: pctTotal });
         barra.innerHTML = `
             <div class="pn-check-barra-info">
-                <span><strong>${totalOk}</strong> de <strong>${totalItens}</strong> itens preenchidos</span>
+                <span>${tr('<strong>%{ok}</strong> de <strong>%{total}</strong> itens preenchidos', { ok: totalOk, total: totalItens })}</span>
                 <span class="pn-check-pct">${pctTotal}%</span>
             </div>
             <div class="pn-check-barra-track">
@@ -1235,8 +1240,8 @@
         const feitos = passos.filter(p => p.feito).length;
         if (!passos.length || feitos === passos.length) { btn.hidden = true; return; }
         btn.hidden = false;
-        btn.title = feitos + ' de ' + passos.length + ' passos de implantação concluídos';
-        if (btnTxt) btnTxt.textContent = 'Implantação ' + feitos + '/' + passos.length;
+        btn.title = tr('%{feitos} de %{total} passos de implantação concluídos', { feitos: feitos, total: passos.length });
+        if (btnTxt) btnTxt.textContent = tr('Implantação %{feitos}/%{total}', { feitos: feitos, total: passos.length });
     }
 
     function secao(id, tem) {
@@ -1283,10 +1288,10 @@
                 banner.className = 'cgt-vazio';
                 banner.style.cssText = 'padding:40px 24px;text-align:center;';
                 banner.innerHTML = '<i class="fi fi-rr-inbox" aria-hidden="true"></i>'
-                    + '<strong>Ainda não há dados lançados nesta rede.</strong>'
-                    + '<span>Conclua os passos da implantação e cadastre os primeiros registros para ver o painel.</span>'
+                    + '<strong>' + tr('Ainda não há dados lançados nesta rede.') + '</strong>'
+                    + '<span>' + tr('Conclua os passos da implantação e cadastre os primeiros registros para ver o painel.') + '</span>'
                     + '<button type="button" class="tb-btn tb-btn-primario" id="pn-vazio-btn-impl" style="margin-top:10px;">'
-                    + '<i class="fi fi-rr-list-check" aria-hidden="true"></i> Ver Passos de Implantação</button>';
+                    + '<i class="fi fi-rr-list-check" aria-hidden="true"></i> ' + tr('Ver Passos de Implantação') + '</button>';
                 body.insertBefore(banner, body.firstChild);
                 banner.querySelector('#pn-vazio-btn-impl').addEventListener('click', () => {
                     if (window.CGT_SINO && typeof window.CGT_SINO.abrirImplantacao === 'function') {
@@ -1301,8 +1306,8 @@
         const tituloTemas = el('pn-temas-titulo');
         if (tituloTemas) {
             tituloTemas.textContent = temTema
-                ? 'Os ' + estado.temas.length + ' Temas Estratégicos da Rede'
-                : 'Temas Estratégicos & Plano de Ação';
+                ? tr('Os %{n} Temas Estratégicos da Rede', { n: estado.temas.length })
+                : tr('Temas Estratégicos & Plano de Ação');
         }
     }
 
@@ -1375,7 +1380,7 @@
         btn.dataset.boundPdf = '1';
         btn.addEventListener('click', async () => {
             btn.disabled = true;
-            btn.innerHTML = '<i class="fi fi-rr-spinner" style="font-size:var(--fs-xs);animation:spin 1s linear infinite;" aria-hidden="true"></i> Gerando...';
+            btn.innerHTML = '<i class="fi fi-rr-spinner" style="font-size:var(--fs-xs);animation:spin 1s linear infinite;" aria-hidden="true"></i> ' + tr('Gerando...');
 
             const body = document.body;
             let expandidos = [];
@@ -1407,13 +1412,13 @@
                 }).from(alvo).save();
             } catch (e) {
                 console.error('Erro ao gerar PDF:', e);
-                alert('Erro ao gerar PDF. Tente novamente.');
+                alert(tr('Erro ao gerar PDF. Tente novamente.'));
             } finally {
 
                 body.classList.remove('pn-pdf-mode');
                 expandidos.forEach(d => d.removeAttribute('open'));
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fi fi-rr-download" style="font-size:var(--fs-xs);" aria-hidden="true"></i> Exportar PDF';
+                btn.innerHTML = '<i class="fi fi-rr-download" style="font-size:var(--fs-xs);" aria-hidden="true"></i> ' + tr('Exportar PDF');
             }
         });
     }
@@ -1581,28 +1586,26 @@
                 const badge = el('pn-eq-badge');
                 if (!body || !eq) return;
                 if (badge) {
-                    badge.textContent = eq.atende_item_14_5 ? 'Atende Item 14.5' : 'IES descobertas';
+                    badge.textContent = eq.atende_item_14_5 ? tr('Atende Item 14.5') : tr('IES descobertas');
                 }
                 const semMissao = (eq.ies_sem_beneficiario_missao || []);
                 const semBolsa = (eq.ies_sem_beneficiario_bolsa || []);
                 const temasDesc = (eq.temas_com_ies_descoberta || []);
                 const ppgHtml = Array.isArray(eqPpg) && eqPpg.length
                     ? '<div style="margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;">'
-                      + '<strong>Equidade ponderada por PPG (MET-13):</strong> '
-                      + eqPpg.map(x => esc(x.ies) + ' (' + x.total_ppgs + ' PPGs: R$ '
-                          + Number(x.alocado_por_ppg || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-                          + '/PPG)').join(' · ')
+                      + '<strong>' + tr('Equidade ponderada por PPG (MET-13):') + '</strong> '
+                      + eqPpg.map(x => esc(x.ies) + ' (' + tr('%{n} PPGs: R$ %{valor}/PPG', { n: x.total_ppgs, valor: Number(x.alocado_por_ppg || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }) + ')').join(' · ')
                       + '</div>'
                     : '';
                 if (eq.atende_item_14_5) {
-                    body.innerHTML = '<p style="margin:0;color:#15803d;">Todas as IES da rede possuem beneficiários contemplados em missões e bolsas.</p>' + ppgHtml;
+                    body.innerHTML = '<p style="margin:0;color:#15803d;">' + tr('Todas as IES da rede possuem beneficiários contemplados em missões e bolsas.') + '</p>' + ppgHtml;
                 } else {
                     body.innerHTML = ''
                         + '<div style="display:grid;gap:6px;">'
-                          + '<div><strong>Sem beneficiário em missões:</strong> ' + (semMissao.length ? esc(semMissao.join(', ')) : 'Nenhuma') + '</div>'
-                          + '<div><strong>Sem beneficiário em bolsas:</strong> ' + (semBolsa.length ? esc(semBolsa.join(', ')) : 'Nenhuma') + '</div>'
+                          + '<div><strong>' + tr('Sem beneficiário em missões:') + '</strong> ' + (semMissao.length ? esc(semMissao.join(', ')) : tr('Nenhuma')) + '</div>'
+                          + '<div><strong>' + tr('Sem beneficiário em bolsas:') + '</strong> ' + (semBolsa.length ? esc(semBolsa.join(', ')) : tr('Nenhuma')) + '</div>'
                           + (temasDesc.length
-                              ? '<div><strong>Temas com IES descoberta:</strong> ' + temasDesc.map(t => esc((t.tema || t.tema_id || 'Tema') + ' (' + ((t.ies_descobertas || []).join(', ')) + ')')).join(' · ') + '</div>'
+                              ? '<div><strong>' + tr('Temas com IES descoberta:') + '</strong> ' + temasDesc.map(t => esc((t.tema || t.tema_id || tr('Tema')) + ' (' + ((t.ies_descobertas || []).join(', ')) + ')')).join(' · ') + '</div>'
                               : '')
                         + '</div>'
                         + ppgHtml;

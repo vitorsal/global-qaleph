@@ -11,6 +11,8 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const OPCIONAIS = [
     'ano',
     'autores',
@@ -18,16 +20,6 @@
     'nome_parceiro',
     'arquivo_id',
   ];
-
-  const ROTULO_TIPO_PARCEIRO = {
-    EMPRESA: 'Empresa',
-    GOVERNO: 'Governo',
-    SOCIEDADE_CIVIL: 'Sociedade civil',
-    POLO_INOVACAO: 'Polo de inovação',
-    POLO_DESENVOLVIMENTO: 'Polo de desenvolvimento',
-    TERCEIRO_SETOR: 'Terceiro setor',
-    INSTITUICAO_CULTURAL: 'Instituição cultural',
-  };
 
   function campoDe(form, nome) {
     return form.querySelector('.fc-grade [data-campo="' + nome + '"]');
@@ -63,9 +55,19 @@
     const valores = opts.valores || {};
     form.classList.add('producao-impacto-a4', 'a4-familias');
 
+    const ROTULO_TIPO_PARCEIRO = {
+      EMPRESA: tr('Empresa'),
+      GOVERNO: tr('Governo'),
+      SOCIEDADE_CIVIL: tr('Sociedade civil'),
+      POLO_INOVACAO: tr('Polo de inovação'),
+      POLO_DESENVOLVIMENTO: tr('Polo de desenvolvimento'),
+      TERCEIRO_SETOR: tr('Terceiro setor'),
+      INSTITUICAO_CULTURAL: tr('Instituição cultural'),
+    };
+
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Produção de impacto na sociedade';
+    h1.textContent = tr('Produção de impacto na sociedade');
     form.insertBefore(h1, form.firstChild);
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
@@ -138,7 +140,7 @@
             .slice()
             .sort((a, b) => String(a.nome_entidade).localeCompare(String(b.nome_entidade), 'pt-BR'));
           const atual = selParc.value || valores.parceiro_id || '';
-          selParc.innerHTML = '<option value="">Selecione a parceria (opcional)…</option>';
+          selParc.innerHTML = '<option value="">' + tr('Selecione a parceria (opcional)…') + '</option>';
           arr.forEach((p) => {
             const idStr = String(p.id);
             mapaParceiros.set(idStr, p);
@@ -175,7 +177,7 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar produção';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar produção');
 
     function atualizar() {
       if (dicaParc) {
@@ -199,14 +201,14 @@
       const checar = (el, rotulo) => {
         if (!el || !String(el.value || '').trim()) faltam.push(rotulo);
       };
-      checar(inpTitulo, 'título');
-      checar(selTipo, 'tipo de produção');
-      checar(selIes, 'IES');
-      checar(selTema, 'tema estratégico');
-      checar(txtImpacto, 'impacto gerado');
-      if (anoInv) faltam.push('ano entre 2017 e 2031');
+      checar(inpTitulo, tr('título'));
+      checar(selTipo, tr('tipo de produção'));
+      checar(selIes, tr('IES'));
+      checar(selTema, tr('tema estratégico'));
+      checar(txtImpacto, tr('impacto gerado'));
+      if (anoInv) faltam.push(tr('ano entre 2017 e 2031'));
 
-      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
     }
 

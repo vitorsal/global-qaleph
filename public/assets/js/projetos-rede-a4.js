@@ -8,15 +8,7 @@
 (function () {
   'use strict';
 
-  const DECLARACOES = [
-    ['declaracao_nacionalidade', 'Nacionalidade brasileira ou situação regular / visto permanente (inciso I)'],
-    ['declaracao_saude', 'Aptidão física e mental para exercício das atividades do projeto (inciso V)'],
-    ['declaracao_militar', 'Quitação com as obrigações militares, quando aplicável (inciso VI)'],
-    ['declaracao_eleitoral', 'Quitação com as obrigações eleitorais (inciso VII)'],
-    ['declaracao_sem_impedimento_saida', 'Ausência de impedimento legal para se ausentar do país (inciso VIII)'],
-    ['declaracao_sem_restricao_cadin', 'Ausência de restrições na Dívida Ativa da União e no CADIN (inciso IX)'],
-    ['declaracao_adimplente_capes', 'Adimplência junto à CAPES para prestação de contas (inciso IX)'],
-  ];
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
 
   const OPCIONAIS = [
     'ies_executora',
@@ -32,24 +24,6 @@
     'numero_auxpe',
     'arquivo_id',
   ];
-
-  const ROTULOS = {
-    tema_id: 'Tema estratégico',
-    titulo: 'Título do projeto',
-    ies_executora: 'IES executora principal',
-    status: 'Situação',
-    descricao: 'Descrição e objetivos',
-    coordenador: 'Coordenador do projeto',
-    coordenador_cpf: 'CPF do coordenador',
-    regime_vinculo: 'Regime de vínculo (Anexo X)',
-    data_titulacao_doutorado: 'Titulação do doutorado',
-    ppg_vinculado: 'PPG vinculado',
-    coordenador_beneficiario_id: 'ID do coordenador em Beneficiários (UUID)',
-    vigencia_inicio: 'Início da vigência',
-    vigencia_fim: 'Fim da vigência',
-    numero_auxpe: 'Número do AUXPE',
-    arquivo_id: 'Termo / Projeto de cooperação (PDF)',
-  };
 
   function cpfValido(cpfStr) {
     const dig = String(cpfStr || '').replace(/\D/g, '');
@@ -140,20 +114,48 @@
     opts = opts || {};
     form.classList.add('a4-familias');
 
+    const DECLARACOES = [
+      ['declaracao_nacionalidade', tr('Nacionalidade brasileira ou situação regular / visto permanente (inciso I)')],
+      ['declaracao_saude', tr('Aptidão física e mental para exercício das atividades do projeto (inciso V)')],
+      ['declaracao_militar', tr('Quitação com as obrigações militares, quando aplicável (inciso VI)')],
+      ['declaracao_eleitoral', tr('Quitação com as obrigações eleitorais (inciso VII)')],
+      ['declaracao_sem_impedimento_saida', tr('Ausência de impedimento legal para se ausentar do país (inciso VIII)')],
+      ['declaracao_sem_restricao_cadin', tr('Ausência de restrições na Dívida Ativa da União e no CADIN (inciso IX)')],
+      ['declaracao_adimplente_capes', tr('Adimplência junto à CAPES para prestação de contas (inciso IX)')],
+    ];
+
+    const ROTULOS = {
+      tema_id: tr('Tema estratégico'),
+      titulo: tr('Título do projeto'),
+      ies_executora: tr('IES executora principal'),
+      status: tr('Situação'),
+      descricao: tr('Descrição e objetivos'),
+      coordenador: tr('Coordenador do projeto'),
+      coordenador_cpf: tr('CPF do coordenador'),
+      regime_vinculo: tr('Regime de vínculo (Anexo X)'),
+      data_titulacao_doutorado: tr('Titulação do doutorado'),
+      ppg_vinculado: tr('PPG vinculado'),
+      coordenador_beneficiario_id: tr('ID do coordenador em Beneficiários (UUID)'),
+      vigencia_inicio: tr('Início da vigência'),
+      vigencia_fim: tr('Fim da vigência'),
+      numero_auxpe: tr('Número do AUXPE'),
+      arquivo_id: tr('Termo / Projeto de cooperação (PDF)'),
+    };
+
     const grade = form.querySelector('.fc-grade');
     const acoes = form.querySelector('.mb-acoes');
     if (!grade) return;
 
     const tituloPage = document.createElement('h1');
     tituloPage.className = 'a4f-titulo';
-    tituloPage.textContent = opts.id ? 'Editar projeto da rede' : 'Cadastrar projeto da rede';
+    tituloPage.textContent = opts.id ? tr('Editar projeto da rede') : tr('Cadastrar projeto da rede');
     form.insertBefore(tituloPage, grade);
 
     if (opts.temaFixo) {
       const subTema = document.createElement('p');
       subTema.className = 'a4f-dica';
       subTema.style.margin = '6px 0 0';
-      subTema.textContent = 'Tema estratégico: ' + opts.temaFixo;
+      subTema.textContent = tr('Tema estratégico: %{tema}', { tema: opts.temaFixo });
       form.insertBefore(subTema, grade);
     }
 
@@ -180,15 +182,15 @@
       dica(
         els.coordenador_cpf,
         cpfMascaradoInicial
-          ? 'CPF já registrado em sigilo — informe outro apenas se desejar substituir.'
-          : 'Exigido pelo Anexo X (apenas um projeto por coordenador na rede).'
+          ? tr('CPF já registrado em sigilo — informe outro apenas se desejar substituir.')
+          : tr('Exigido pelo Anexo X (apenas um projeto por coordenador na rede).')
       );
     }
     if (els.coordenador_beneficiario_id) {
-      dica(els.coordenador_beneficiario_id, 'Opcional — vincule o UUID de beneficiário, se aplicável.');
+      dica(els.coordenador_beneficiario_id, tr('Opcional — vincule o UUID de beneficiário, se aplicável.'));
     }
     if (els.ppg_vinculado) {
-      dica(els.ppg_vinculado, 'Informe o código Sucupira do PPG (autocomplete pelos PPGs da rede).');
+      dica(els.ppg_vinculado, tr('Informe o código Sucupira do PPG (autocomplete pelos PPGs da rede).'));
     }
 
     const erroCpf = document.createElement('div');
@@ -210,12 +212,12 @@
     topoDecl.className = 'a4f-declaracoes-topo';
     const rotDecl = document.createElement('span');
     rotDecl.className = 'a4f-declaracoes-rot';
-    rotDecl.textContent = 'Declarações de elegibilidade do coordenador (Anexo X, Cláusula 3ª)';
+    rotDecl.textContent = tr('Declarações de elegibilidade do coordenador (Anexo X, Cláusula 3ª)');
     const btnTodas = document.createElement('button');
     btnTodas.type = 'button';
     btnTodas.className = 'a4f-link';
     btnTodas.style.fontSize = 'var(--a4-fs-sm, 12.5px)';
-    btnTodas.textContent = 'Marcar todas';
+    btnTodas.textContent = tr('Marcar todas');
     topoDecl.appendChild(rotDecl);
     topoDecl.appendChild(btnTodas);
     boxDecl.appendChild(topoDecl);
@@ -308,7 +310,7 @@
         const cod = String(p.codigo_ppg || '').trim();
         if (!cod || vistos.has(cod.toUpperCase())) return;
         vistos.add(cod.toUpperCase());
-        const meta = [p.nome_ppg, p.ies, p.nota ? 'Nota ' + p.nota : ''].filter(Boolean).join(' · ');
+        const meta = [p.nome_ppg, p.ies, p.nota ? tr('Nota %{nota}', { nota: p.nota }) : ''].filter(Boolean).join(' · ');
         const opt = document.createElement('option');
         opt.value = cod;
         if (meta) opt.label = meta;
@@ -323,14 +325,14 @@
       if (!dicaPpg || !inpPpg) return;
       const val = String(inpPpg.value || '').trim();
       if (!val) {
-        dicaPpg.textContent = 'Opcional — selecione ou digite o código Sucupira de um PPG da rede.';
+        dicaPpg.textContent = tr('Opcional — selecione ou digite o código Sucupira de um PPG da rede.');
         return;
       }
       const achado = ppgsRede.find((p) => String(p.codigo_ppg || '').trim().toUpperCase() === val.toUpperCase());
       if (achado) {
-        dicaPpg.textContent = [achado.nome_ppg, achado.ies, achado.nota ? 'Nota ' + achado.nota : ''].filter(Boolean).join(' · ');
+        dicaPpg.textContent = [achado.nome_ppg, achado.ies, achado.nota ? tr('Nota %{nota}', { nota: achado.nota }) : ''].filter(Boolean).join(' · ');
       } else if (ppgsRede.length) {
-        dicaPpg.textContent = 'Código não encontrado na lista carregada de PPGs da rede.';
+        dicaPpg.textContent = tr('Código não encontrado na lista carregada de PPGs da rede.');
       }
     }
 
@@ -363,7 +365,7 @@
     resumo.className = 'a4f-resumo';
     if (acoes) acoes.insertBefore(resumo, acoes.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar projeto';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar projeto');
 
     const selTema = form.elements['tema_id'];
     const inpTitulo = form.elements['titulo'];
@@ -378,46 +380,46 @@
       const cpfInvalido = Boolean(cpfTxt && !cpfEhMascara && !cpfValido(cpfTxt));
       if (els.coordenador_cpf) els.coordenador_cpf.classList.toggle('a4f-invalido', cpfInvalido);
       erroCpf.hidden = !cpfInvalido;
-      erroCpf.textContent = cpfInvalido ? 'CPF inválido — confira os 11 dígitos.' : '';
+      erroCpf.textContent = cpfInvalido ? tr('CPF inválido — confira os 11 dígitos.') : '';
 
       const benefTxt = String((inpBenef && inpBenef.value) || '').trim();
       const benefInv = Boolean(benefTxt && !UUID_RE.test(benefTxt));
       if (els.coordenador_beneficiario_id) els.coordenador_beneficiario_id.classList.toggle('a4f-invalido', benefInv);
       erroBenef.hidden = !benefInv;
-      erroBenef.textContent = benefInv ? 'Informe um UUID válido (ex.: 550e8400-e29b-41d4-a716-446655440000).' : '';
+      erroBenef.textContent = benefInv ? tr('Informe um UUID válido (ex.: 550e8400-e29b-41d4-a716-446655440000).') : '';
 
       const isoIni = isoDe(inpIni && inpIni.value);
       const isoFim = isoDe(inpFim && inpFim.value);
       const vigInv = Boolean(isoIni && isoFim && isoFim < isoIni);
       if (els.vigencia_fim) els.vigencia_fim.classList.toggle('a4f-invalido', vigInv);
       erroVigencia.hidden = !vigInv;
-      erroVigencia.textContent = vigInv ? 'O fim da vigência não pode ser anterior ao início.' : '';
+      erroVigencia.textContent = vigInv ? tr('O fim da vigência não pode ser anterior ao início.') : '';
 
       const marcadas = declCheckboxes.filter((c) => c.checked).length;
-      btnTodas.textContent = marcadas === declCheckboxes.length ? 'Desmarcar todas' : 'Marcar todas';
+      btnTodas.textContent = marcadas === declCheckboxes.length ? tr('Desmarcar todas') : tr('Marcar todas');
       if (dicaDecl) {
-        dicaDecl.textContent = marcadas + ' de ' + declCheckboxes.length + ' declarações confirmadas.';
+        dicaDecl.textContent = tr('%{marcadas} de %{total} declarações confirmadas.', { marcadas, total: declCheckboxes.length });
       }
 
       const faltam = [];
       if (selTema && !opts.temaFixo && !String(selTema.value || '').trim()) {
-        faltam.push('tema estratégico');
+        faltam.push(tr('tema estratégico'));
       }
       if (!inpTitulo || !String(inpTitulo.value || '').trim()) {
-        faltam.push('título do projeto');
+        faltam.push(tr('título do projeto'));
       }
       if (!cpfTxt && !cpfMascaradoInicial) {
-        faltam.push('CPF do coordenador');
+        faltam.push(tr('CPF do coordenador'));
       } else if (cpfInvalido) {
-        faltam.push('CPF válido');
+        faltam.push(tr('CPF válido'));
       }
-      if (benefInv) faltam.push('UUID válido de beneficiário');
+      if (benefInv) faltam.push(tr('UUID válido de beneficiário'));
       if (declCheckboxes.length && marcadas < declCheckboxes.length) {
-        faltam.push('declarações do Anexo X (' + (declCheckboxes.length - marcadas) + ')');
+        faltam.push(tr('declarações do Anexo X (%{n})', { n: declCheckboxes.length - marcadas }));
       }
-      if (vigInv) faltam.push('datas de vigência válidas');
+      if (vigInv) faltam.push(tr('datas de vigência válidas'));
 
-      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
     }
 

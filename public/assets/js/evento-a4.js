@@ -10,14 +10,16 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const OPCIONAIS = ['publico_estimado', 'publico_internacional', 'tema_id', 'arquivo_id'];
 
   const OBRIGATORIOS = [
-    ['titulo', 'título'],
-    ['tipo_evento', 'tipo'],
-    ['instituicao_id', 'instituição'],
-    ['data_realizacao', 'data'],
-    ['descricao', 'descrição'],
+    ['titulo', tr('título')],
+    ['tipo_evento', tr('tipo')],
+    ['instituicao_id', tr('instituição')],
+    ['data_realizacao', tr('data')],
+    ['descricao', tr('descrição')],
   ];
 
   function campoDe(form, nome) {
@@ -72,7 +74,7 @@
 
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Evento internacional no campus';
+    h1.textContent = tr('Evento internacional no campus');
     form.insertBefore(h1, form.firstChild);
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
@@ -143,7 +145,8 @@
     if (selTema && selTema.tagName === 'SELECT') {
       const aplicar = () => {
         const o = selTema.options[0];
-        if (o && !o.value && o.textContent !== 'Todos os temas') o.textContent = 'Todos os temas';
+        const todos = tr('Todos os temas');
+        if (o && !o.value && o.textContent !== todos) o.textContent = todos;
       };
       aplicar();
       new MutationObserver(aplicar).observe(selTema, { childList: true });
@@ -154,7 +157,7 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar evento';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar evento');
 
     const refs = {
       titulo: inpTitulo,
@@ -169,9 +172,9 @@
         const ano = anoDe(inpData && inpData.value);
         let msg = '';
         if (ano) {
-          if (ano >= 2026) msg = 'Entra em ' + ano + ' · vigência do edital.';
-          else if (ano >= 2017 && ano <= 2024) msg = 'Entra em ' + ano + ' · período histórico (2017–2024).';
-          else msg = 'Entra em ' + ano + '.';
+          if (ano >= 2026) msg = tr('Entra em %{ano} · vigência do edital.', { ano: ano });
+          else if (ano >= 2017 && ano <= 2024) msg = tr('Entra em %{ano} · período histórico (2017–2024).', { ano: ano });
+          else msg = tr('Entra em %{ano}.', { ano: ano });
         }
         dicaAno.textContent = msg;
         dicaAno.hidden = !msg;
@@ -183,11 +186,11 @@
       if (lPubInt) lPubInt.classList.toggle('a4f-invalido', excede);
       erroPublico.hidden = !excede;
       erroPublico.textContent = excede
-        ? 'O público internacional (' + intl + ') não pode ser maior que o total (' + tot + ').'
+        ? tr('O público internacional (%{intl}) não pode ser maior que o total (%{tot}).', { intl: intl, tot: tot })
         : '';
       if (!excede && tot > 0 && inpPubInt && inpPubInt.value !== '') {
         const pct = Math.round((intl / tot) * 100);
-        dicaPublico.textContent = pct + '% de público internacional.';
+        dicaPublico.textContent = tr('%{pct}% de público internacional.', { pct: pct });
         dicaPublico.hidden = false;
       } else {
         dicaPublico.textContent = '';
@@ -197,17 +200,17 @@
       const descTxt = String((inpDesc && inpDesc.value) || '').trim();
       const descCurta = descTxt.length > 0 && descTxt.length < 5;
       if (dicaDesc) {
-        dicaDesc.textContent = descCurta ? 'Mínimo de 5 caracteres (' + descTxt.length + '/5).' : '';
+        dicaDesc.textContent = descCurta ? tr('Mínimo de 5 caracteres (%{len}/5).', { len: descTxt.length }) : '';
         dicaDesc.hidden = !dicaDesc.textContent;
       }
 
       const faltam = OBRIGATORIOS
         .filter(([campo]) => !String((refs[campo] && refs[campo].value) || '').trim())
         .map(([, rotulo]) => rotulo);
-      if (descCurta && !faltam.includes('descrição')) faltam.push('descrição (mín. 5 caracteres)');
-      if (excede) faltam.push('público');
+      if (descCurta && !faltam.includes(tr('descrição'))) faltam.push(tr('descrição (mín. 5 caracteres)'));
+      if (excede) faltam.push(tr('público'));
 
-      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
     }
 

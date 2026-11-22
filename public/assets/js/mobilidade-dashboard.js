@@ -2,6 +2,8 @@
 (() => {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
     const IES_ORDEM = [];
 
     function sincronizarIesDaRede(diagnostico) {
@@ -20,21 +22,21 @@
     }
 
     const IES_CORES = {
-        'UFG':       { cor: '#16a34a', bg: '#f0fdf4', border: '#bbf7d0', papel: 'Coordenadora' },
-        'UNIFESP':   { cor: '#2563eb', bg: '#eff6ff', border: '#bfdbfe', papel: 'Associada' },
-        'UFRRJ':     { cor: '#0d9488', bg: '#f0fdfa', border: '#99f6e4', papel: 'Associada' },
-        'UNISC':     { cor: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe', papel: 'Associada' },
-        'IF Goiano': { cor: '#d97706', bg: '#fffbeb', border: '#fde68a', papel: 'Associada' },
-        'URCA':      { cor: '#e11d48', bg: '#fff1f2', border: '#fecdd3', papel: 'Associada' },
+        'UFG':       { cor: '#16a34a', bg: '#f0fdf4', border: '#bbf7d0', papel: tr('Coordenadora') },
+        'UNIFESP':   { cor: '#2563eb', bg: '#eff6ff', border: '#bfdbfe', papel: tr('Associada') },
+        'UFRRJ':     { cor: '#0d9488', bg: '#f0fdfa', border: '#99f6e4', papel: tr('Associada') },
+        'UNISC':     { cor: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe', papel: tr('Associada') },
+        'IF Goiano': { cor: '#d97706', bg: '#fffbeb', border: '#fde68a', papel: tr('Associada') },
+        'URCA':      { cor: '#e11d48', bg: '#fff1f2', border: '#fecdd3', papel: tr('Associada') },
     };
 
     const CONTINENTES_MAP = {
-        'EUROPA':                { label: 'Europa',                  cor: '#2563eb', icone: 'fi-rr-earth-europa' },
-        'AMERICA_LATINA_CARIBE': { label: 'América Latina e Caribe', cor: '#16a34a', icone: 'fi-rr-earth-americas' },
-        'AMERICA_NORTE':         { label: 'América do Norte',        cor: '#7c3aed', icone: 'fi-rr-flag' },
-        'AFRICA':                { label: 'África',                  cor: '#d97706', icone: 'fi-rr-earth-africa' },
-        'OCEANIA':               { label: 'Oceania',                 cor: '#0891b2', icone: 'fi-rr-globe' },
-        'ASIA':                  { label: 'Ásia',                    cor: '#e11d48', icone: 'fi-rr-globe' },
+        'EUROPA':                { label: tr('Europa'),                  cor: '#2563eb', icone: 'fi-rr-earth-europa' },
+        'AMERICA_LATINA_CARIBE': { label: tr('América Latina e Caribe'), cor: '#16a34a', icone: 'fi-rr-earth-americas' },
+        'AMERICA_NORTE':         { label: tr('América do Norte'),        cor: '#7c3aed', icone: 'fi-rr-flag' },
+        'AFRICA':                { label: tr('África'),                  cor: '#d97706', icone: 'fi-rr-earth-africa' },
+        'OCEANIA':               { label: tr('Oceania'),                 cor: '#0891b2', icone: 'fi-rr-globe' },
+        'ASIA':                  { label: tr('Ásia'),                    cor: '#e11d48', icone: 'fi-rr-globe' },
     };
 
     const MODALIDADE_CORES = {
@@ -99,7 +101,7 @@
 
     function normalizarMobilidade(d) {
         const cRaw = String(d.continente || '').trim().toUpperCase();
-        const contInfo = CONTINENTES_MAP[cRaw] || { label: d.continente || 'Outro', cor: '#64748b' };
+        const contInfo = CONTINENTES_MAP[cRaw] || { label: d.continente || tr('Outro'), cor: '#64748b' };
         const qtd_bolsas = Number(d.qtd_bolsas || 0);
         // A linha de base registra a agência por linha (`agencia_fomento` = CAPES / NAO_CAPES);
         // as quantidades separadas só existem quando vierem explícitas.
@@ -116,7 +118,7 @@
             continente_cod: cRaw,
             continente_label: contInfo.label,
             tipo_fluxo: d.tipo_fluxo === 'IN' ? 'IN' : 'OUT',
-            modalidade: d.modalidade || 'Outra',
+            modalidade: d.modalidade || tr('Outra'),
             modalidade_grupo: grupoModalidade(d.modalidade, d.tipo_fluxo === 'IN' ? 'IN' : 'OUT'),
             pais: String(d.pais || '').trim(),
             is_brics: d.is_brics === true,
@@ -136,27 +138,27 @@
         const dtPub = String(ed.data_publicacao || '').slice(0, 10);
         const dtRes = String(ed.data_resultado || '').slice(0, 10);
         const statusMap = {
-            aberto: 'Inscrições Abertas',
-            em_andamento: 'Em Avaliação',
-            concluido: 'Resultado Publicado',
+            aberto: tr('Inscrições Abertas'),
+            em_andamento: tr('Em Avaliação'),
+            concluido: tr('Resultado Publicado'),
         };
         let statusCalc = '';
         if (ed.status) {
             statusCalc = statusMap[ed.status] || ed.status;
         } else if (dtRes && dtRes <= hoje) {
-            statusCalc = 'Resultado Publicado';
+            statusCalc = tr('Resultado Publicado');
         } else if (dtPub && dtPub <= hoje) {
-            statusCalc = 'Publicado';
+            statusCalc = tr('Publicado');
         } else if (dtPub && dtPub > hoje) {
-            statusCalc = 'Previsto';
+            statusCalc = tr('Previsto');
         } else {
-            statusCalc = 'Ativo';
+            statusCalc = tr('Ativo');
         }
         return Object.assign({}, ed, {
             vagas,
             inscritos,
             tipo_fluxo: ed.tipo_fluxo || 'OUT',
-            publico_alvo: ed.publico_alvo || ed.modalidades || 'Doutorado Sanduíche',
+            publico_alvo: ed.publico_alvo || ed.modalidades || tr('Doutorado Sanduíche'),
             modalidades: ed.modalidades || ed.publico_alvo || '',
             status_label: statusCalc,
         });
@@ -169,8 +171,10 @@
             ? (af.pais_origem || af.pais_destino || '—')
             : (af.pais_destino || af.pais_origem || '—');
         const duracaoExibicao = af.duracao_dias
-            ? (af.duracao_dias + ' dias')
-            : (af.duracao_meses != null && af.duracao_meses !== '' ? (af.duracao_meses + ' meses') : '—');
+            ? (Number(af.duracao_dias) === 1 ? tr('1 dia') : tr('%{n} dias', { n: af.duracao_dias }))
+            : (af.duracao_meses != null && af.duracao_meses !== ''
+                ? (Number(af.duracao_meses) === 1 ? tr('1 mês') : tr('%{n} meses', { n: af.duracao_meses }))
+                : '—');
         return Object.assign({}, af, {
             instituicao_id: ies,
             ies,
@@ -224,7 +228,7 @@
     function popularSelects() {
         const selIES = document.getElementById('mob-filtro-ies');
         if (selIES) {
-            selIES.innerHTML = '<option value="">Todas as IES (' + IES_ORDEM.length + ')</option>'
+            selIES.innerHTML = '<option value="">' + esc(tr('Todas as IES (%{n})', { n: IES_ORDEM.length })) + '</option>'
                 + IES_ORDEM.map(sg => '<option value="' + esc(sg) + '">' + esc(sg) + '</option>').join('');
             if (estado.filtroIES && !IES_ORDEM.includes(estado.filtroIES)) estado.filtroIES = '';
             selIES.value = estado.filtroIES;
@@ -238,10 +242,10 @@
             const todas = (estado.diagnostico_mobilidade || []).map(normalizarMobilidade);
             const grupos = (fl) => Array.from(new Set(todas.filter(d => d.tipo_fluxo === fl).map(d => d.modalidade_grupo)))
                 .sort((a, b) => a.localeCompare(b, 'pt-BR'));
-            const opt = (g) => '<option value="' + esc(g) + '">' + esc(g) + '</option>';
-            selMod.innerHTML = '<option value="">Todas as Modalidades</option>'
-                + '<optgroup label="Saída (OUT)">' + grupos('OUT').map(opt).join('') + '</optgroup>'
-                + '<optgroup label="Entrada (IN)">' + grupos('IN').map(opt).join('') + '</optgroup>';
+            const opt = (g) => '<option value="' + esc(g) + '">' + esc(tr(g)) + '</option>';
+            selMod.innerHTML = '<option value="">' + esc(tr('Todas as Modalidades')) + '</option>'
+                + '<optgroup label="' + esc(tr('Saída (OUT)')) + '">' + grupos('OUT').map(opt).join('') + '</optgroup>'
+                + '<optgroup label="' + esc(tr('Entrada (IN)')) + '">' + grupos('IN').map(opt).join('') + '</optgroup>';
             selMod.value = estado.filtroModalidade;
         }
     }
@@ -277,7 +281,7 @@
                     const tit = sec.querySelector('[data-tb-colapsar]');
                     if (tit) {
                         tit.setAttribute('aria-expanded', 'true');
-                        tit.setAttribute('title', 'Clique para recolher a tabela');
+                        tit.setAttribute('title', tr('Clique para recolher a tabela'));
                     }
                 }
             });
@@ -299,7 +303,7 @@
                 if (count > 0) {
                     badge.textContent = count;
                     badge.removeAttribute('hidden');
-                    badge.setAttribute('aria-label', count + (count === 1 ? ' filtro ativo' : ' filtros ativos'));
+                    badge.setAttribute('aria-label', count === 1 ? tr('1 filtro ativo') : tr('%{n} filtros ativos', { n: count }));
                 } else {
                     badge.textContent = '';
                     badge.setAttribute('hidden', '');
@@ -324,13 +328,13 @@
         btn.className = 'cg-filtros-toggle-btn';
         btn.setAttribute('aria-controls', 'mob-filtros-bar');
         btn.setAttribute('aria-expanded', 'false');
-        btn.setAttribute('title', 'Mostrar ou ocultar filtros');
+        btn.setAttribute('title', tr('Mostrar ou ocultar filtros'));
         btn.innerHTML =
             '<svg class="cg-filtros-toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor"'
             + ' stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
             + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/>'
             + '</svg>'
-            + '<span>Filtros</span>'
+            + '<span>' + esc(tr('Filtros')) + '</span>'
             + '<span class="cg-filtros-badge" hidden role="status" aria-atomic="true"></span>';
         btn.addEventListener('click', () => {
             estado.filtroAberto = !estado.filtroAberto;
@@ -529,24 +533,24 @@
 
         const chips = [];
         if (estado.filtroIES) {
-            chips.push({ tipo: 'ies', label: 'IES: ' + estado.filtroIES });
+            chips.push({ tipo: 'ies', label: tr('IES: %{valor}', { valor: estado.filtroIES }) });
         }
         if (estado.filtroFluxo) {
-            chips.push({ tipo: 'fluxo', label: 'Fluxo: ' + (estado.filtroFluxo === 'IN' ? 'Entrada (IN)' : 'Saída (OUT)') });
+            chips.push({ tipo: 'fluxo', label: tr('Fluxo: %{valor}', { valor: estado.filtroFluxo === 'IN' ? tr('Entrada (IN)') : tr('Saída (OUT)') }) });
         }
         if (estado.filtroContinente) {
             const contInfo = CONTINENTES_MAP[estado.filtroContinente];
-            chips.push({ tipo: 'continente', label: 'Região: ' + (contInfo ? contInfo.label : estado.filtroContinente) });
+            chips.push({ tipo: 'continente', label: tr('Região: %{valor}', { valor: contInfo ? contInfo.label : estado.filtroContinente }) });
         }
         if (estado.filtroModalidade) {
-            chips.push({ tipo: 'modalidade', label: 'Mod: ' + estado.filtroModalidade });
+            chips.push({ tipo: 'modalidade', label: tr('Mod: %{valor}', { valor: tr(estado.filtroModalidade) }) });
         }
 
         if (chipsHost) {
             chipsHost.innerHTML = chips.map(c =>
                 '<span class="cv-chip-ativo">'
                 + esc(c.label)
-                + '<button type="button" data-remover-mob-chip="' + esc(c.tipo) + '" aria-label="Remover filtro">×</button>'
+                + '<button type="button" data-remover-mob-chip="' + esc(c.tipo) + '" aria-label="' + esc(tr('Remover filtro')) + '">×</button>'
                 + '</span>'
             ).join('');
 
@@ -581,11 +585,13 @@
 
         if (pillResumo) {
             const totalBolsasFiltradas = recorte.mobFiltradas.reduce((s, d) => s + d.qtd_bolsas, 0);
-            const escopoIES = estado.filtroIES ? estado.filtroIES : (IES_ORDEM.length + ' IES');
-            pillResumo.textContent = escopoIES
-                + ' · ' + fmtInt(totalBolsasFiltradas) + ' Bolsas'
-                + ' · ' + recorte.editaisFiltrados.length + ' Editais'
-                + ' · ' + recorte.afastamentosFiltrados.length + ' Afastamentos';
+            const escopoIES = estado.filtroIES ? estado.filtroIES : tr('%{n} IES', { n: IES_ORDEM.length });
+            pillResumo.textContent = tr('%{escopo} · %{bolsas} Bolsas · %{editais} Editais · %{afast} Afastamentos', {
+                escopo: escopoIES,
+                bolsas: fmtInt(totalBolsasFiltradas),
+                editais: recorte.editaisFiltrados.length,
+                afast: recorte.afastamentosFiltrados.length,
+            });
         }
     }
 
@@ -632,7 +638,7 @@
         const somaTotal = somaOut + somaIn;
 
         if (badge) {
-            badge.innerHTML = 'Total: <strong>' + fmtInt(somaTotal) + ' bolsas</strong>';
+            badge.innerHTML = tr('Total: <strong>%{n} bolsas</strong>', { n: fmtInt(somaTotal) });
         }
 
         linhas.sort((a, b) => b.total - a.total);
@@ -650,18 +656,18 @@
 
                   return '<div class="ioc-bar-row casa-bar-row' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
                       + ' data-mob-ies="' + esc(l.sigla) + '"'
-                      + ' title="' + esc(l.sigla) + ': ' + fmtInt(l.valOut) + ' OUT, ' + fmtInt(l.valIn) + ' IN">'
+                      + ' title="' + esc(tr('%{sigla}: %{out} OUT, %{inn} IN', { sigla: l.sigla, out: fmtInt(l.valOut), inn: fmtInt(l.valIn) })) + '">'
                       + '<div class="ioc-bar-label">'
                         + '<strong class="ioc-ies-sigla">' + esc(l.sigla) + '</strong>'
                       + '</div>'
                       + '<div class="ioc-bar-track casa-bar-track-stacked mob-bar-track-fluxo">'
                         + (l.valOut > 0
-                            ? '<div class="mob-bar-seg mob-bar-seg-out" style="width:' + propOut.toFixed(1) + '%;" title="Saída (OUT): ' + fmtInt(l.valOut) + '">'
+                            ? '<div class="mob-bar-seg mob-bar-seg-out" style="width:' + propOut.toFixed(1) + '%;" title="' + esc(tr('Saída (OUT): %{n}', { n: fmtInt(l.valOut) })) + '">'
                               + (propOut >= 11 ? '<span class="casa-bar-seg-val">' + fmtInt(l.valOut) + '</span>' : '')
                               + '</div>'
                             : '')
                         + (l.valIn > 0
-                            ? '<div class="mob-bar-seg mob-bar-seg-in" style="width:' + propIn.toFixed(1) + '%;" title="Entrada (IN): ' + fmtInt(l.valIn) + '">'
+                            ? '<div class="mob-bar-seg mob-bar-seg-in" style="width:' + propIn.toFixed(1) + '%;" title="' + esc(tr('Entrada (IN): %{n}', { n: fmtInt(l.valIn) })) + '">'
                               + (propIn >= 11 ? '<span class="casa-bar-seg-val">' + fmtInt(l.valIn) + '</span>' : '')
                               + '</div>'
                             : '')
@@ -674,9 +680,9 @@
               }).join('')
             + '</div>'
             + '<div class="mob-regioes-legenda-footer">'
-              + '<span class="mob-reg-leg-item"><span class="mob-reg-dot mob-reg-dot-out"></span> Saída (OUT)</span>'
+              + '<span class="mob-reg-leg-item"><span class="mob-reg-dot mob-reg-dot-out"></span> ' + esc(tr('Saída (OUT)')) + '</span>'
               + '<span class="mob-reg-leg-divider">|</span>'
-              + '<span class="mob-reg-leg-item"><span class="mob-reg-dot mob-reg-dot-in"></span> Entrada (IN)</span>'
+              + '<span class="mob-reg-leg-item"><span class="mob-reg-dot mob-reg-dot-in"></span> ' + esc(tr('Entrada (IN)')) + '</span>'
             + '</div>';
 
         host.querySelectorAll('[data-mob-ies]').forEach(row => {
@@ -735,7 +741,7 @@
             const pct = total ? Math.round((l.qtd / total) * 100) + '%' : '';
             const acao = attr ? ' data-' + attr + '="' + esc(l.cod) + '" role="button" tabindex="0" aria-pressed="' + (sel ? 'true' : 'false') + '"' : '';
             return '<li class="sna-barra' + (attr ? '' : ' is-estatica') + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : '') + '"' + acao
-                + ' title="' + esc(l.label + ': ' + fmtInt(l.qtd) + ' bolsas' + (pct ? ' (' + pct + ')' : '')) + '">'
+                + ' title="' + esc(tr('%{label}: %{n} bolsas%{pct}', { label: l.label, n: fmtInt(l.qtd), pct: pct ? ' (' + pct + ')' : '' })) + '">'
                 + '<span class="sna-barra-nome">' + esc(l.label) + '</span>'
                 + '<span class="sna-barra-trilho" aria-hidden="true"><span class="sna-barra-fill" style="width:' + largura.toFixed(1) + '%"></span></span>'
                 + '<span class="sna-barra-val">' + fmtInt(l.qtd) + (pct ? '<small>' + pct + '</small>' : '') + '</span>'
@@ -754,16 +760,16 @@
             const mapa = new Map();
             docs.forEach(d => mapa.set(d.modalidade_grupo, (mapa.get(d.modalidade_grupo) || 0) + d.qtd_bolsas));
             const linhas = Array.from(mapa.entries())
-                .map(([k, n]) => ({ cod: k, label: k, qtd: n }))
+                .map(([k, n]) => ({ cod: k, label: tr(k), qtd: n }))
                 .sort((a, b) => b.qtd - a.qtd);
             return { fluxo, total, linhas };
         });
 
         const nGrupos = colunas.reduce((s, c) => s + c.linhas.length, 0);
-        if (badge) badge.textContent = nGrupos + (nGrupos === 1 ? ' modalidade' : ' modalidades');
+        if (badge) badge.textContent = nGrupos === 1 ? tr('1 modalidade') : tr('%{n} modalidades', { n: nGrupos });
 
         if (!nGrupos) {
-            host.innerHTML = '<div class="sna-vazio"><strong>Nenhuma bolsa no recorte</strong><span>Ajuste ou limpe os filtros.</span></div>';
+            host.innerHTML = '<div class="sna-vazio"><strong>' + esc(tr('Nenhuma bolsa no recorte')) + '</strong><span>' + esc(tr('Ajuste ou limpe os filtros.')) + '</span></div>';
             return;
         }
 
@@ -771,15 +777,18 @@
             const visiveis = c.linhas.slice(0, MAX_MODALIDADES);
             const resto = c.linhas.slice(MAX_MODALIDADES);
             const restoQtd = resto.reduce((s, l) => s + l.qtd, 0);
+            const restoLabel = resto.length === 1
+                ? tr('+ 1 outra modalidade (%{qtd} bolsas):', { qtd: fmtInt(restoQtd) })
+                : tr('+ %{n} outras modalidades (%{qtd} bolsas):', { n: resto.length, qtd: fmtInt(restoQtd) });
             return '<div class="mob-mod-col">'
-                + '<h4 class="sna-subtit">' + (c.fluxo === 'OUT' ? 'Saída · brasileiros no exterior' : 'Entrada · estrangeiros no Brasil')
+                + '<h4 class="sna-subtit">' + esc(c.fluxo === 'OUT' ? tr('Saída · brasileiros no exterior') : tr('Entrada · estrangeiros no Brasil'))
                 + ' <span class="mob-mod-total">' + fmtInt(c.total) + '</span></h4>'
                 + barrasMobHTML(visiveis, c.total, 'mod', estado.filtroModalidade)
-                + (resto.length ? '<p class="sna-mais">+ ' + resto.length + (resto.length === 1 ? ' outra modalidade' : ' outras modalidades') + ' (' + fmtInt(restoQtd) + ' bolsas): '
+                + (resto.length ? '<p class="sna-mais">' + esc(restoLabel) + ' '
                     + esc(resto.map(l => l.label + ' ' + fmtInt(l.qtd)).join(' · ')) + '</p>' : '')
                 + '</div>';
         }).join('') + '</div>'
-            + '<p class="sna-mais">Professor Visitante: a linha de base não distingue Júnior e Sênior.</p>';
+            + '<p class="sna-mais">' + esc(tr('Professor Visitante: a linha de base não distingue Júnior e Sênior.')) + '</p>';
 
         host.querySelectorAll('[data-mod]').forEach(el => {
             const fn = () => {
@@ -806,32 +815,32 @@
         const pct = (v) => total ? Math.round((v / total) * 100) + '%' : '0%';
 
         if (!total) {
-            host.innerHTML = '<div class="sna-vazio"><strong>Nenhuma bolsa no recorte</strong><span>Ajuste ou limpe os filtros.</span></div>';
+            host.innerHTML = '<div class="sna-vazio"><strong>' + esc(tr('Nenhuma bolsa no recorte')) + '</strong><span>' + esc(tr('Ajuste ou limpe os filtros.')) + '</span></div>';
             return;
         }
         const seg = (cod, n, classe, rot) => n
             ? '<button type="button" class="mob-fluxo-seg ' + classe + (estado.filtroFluxo === cod ? ' is-sel' : '') + (estado.filtroFluxo && estado.filtroFluxo !== cod ? ' is-dim' : '') + '"'
-              + ' style="flex-grow:' + n + ';" data-fluxo-seg="' + cod + '" title="' + esc(rot + ': ' + fmtInt(n) + ' bolsas (' + pct(n) + ') · clique para filtrar') + '"></button>'
+              + ' style="flex-grow:' + n + ';" data-fluxo-seg="' + cod + '" title="' + esc(tr('%{fluxo}: %{n} bolsas (%{pct}) · clique para filtrar', { fluxo: rot, n: fmtInt(n), pct: pct(n) })) + '"></button>'
             : '';
 
         host.innerHTML = ''
             + '<div class="d6-nota-esq mob-resumo-esq">'
-              + '<span class="d6-nota-lbl">Linha de base 2017–2024</span>'
+              + '<span class="d6-nota-lbl">' + esc(tr('Linha de base 2017–2024')) + '</span>'
               + '<div class="d6-nota-val"><strong>' + fmtInt(total) + '</strong></div>'
-              + '<span class="d6-nota-base">bolsas · ' + fmtInt(docs.length) + ' registros · ' + nIes + ' IES</span>'
+              + '<span class="d6-nota-base">' + esc(tr('bolsas · %{reg} registros · %{ies} IES', { reg: fmtInt(docs.length), ies: nIes })) + '</span>'
             + '</div>'
             + '<div class="mob-resumo-dir">'
               + '<div class="mob-fluxo-barra">'
-                + seg('OUT', out, 'mob-bar-seg-out', 'Saída') + seg('IN', inn, 'mob-bar-seg-in', 'Entrada')
+                + seg('OUT', out, 'mob-bar-seg-out', tr('Saída')) + seg('IN', inn, 'mob-bar-seg-in', tr('Entrada'))
               + '</div>'
               + '<div class="mob-fluxo-leg">'
-                + '<span style="flex-grow:' + Math.max(out, 1) + ';"><i class="mob-reg-dot mob-reg-dot-out"></i>Saída <strong>' + fmtInt(out) + '</strong> <small>' + pct(out) + '</small><br><em>brasileiros no exterior</em></span>'
-                + '<span style="flex-grow:' + Math.max(inn, 1) + ';"><i class="mob-reg-dot mob-reg-dot-in"></i>Entrada <strong>' + fmtInt(inn) + '</strong> <small>' + pct(inn) + '</small><br><em>estrangeiros no Brasil</em></span>'
+                + '<span style="flex-grow:' + Math.max(out, 1) + ';"><i class="mob-reg-dot mob-reg-dot-out"></i>' + esc(tr('Saída')) + ' <strong>' + fmtInt(out) + '</strong> <small>' + pct(out) + '</small><br><em>' + esc(tr('brasileiros no exterior')) + '</em></span>'
+                + '<span style="flex-grow:' + Math.max(inn, 1) + ';"><i class="mob-reg-dot mob-reg-dot-in"></i>' + esc(tr('Entrada')) + ' <strong>' + fmtInt(inn) + '</strong> <small>' + pct(inn) + '</small><br><em>' + esc(tr('estrangeiros no Brasil')) + '</em></span>'
               + '</div>'
               + '<div class="mob-fin">'
-                + '<span class="mob-fin-lbl">Financiamento</span>'
+                + '<span class="mob-fin-lbl">' + esc(tr('Financiamento')) + '</span>'
                 + '<span>CAPES <strong>' + fmtInt(capes) + '</strong> <small>' + pct(capes) + '</small></span>'
-                + '<span>Outras agências <strong>' + fmtInt(total - capes) + '</strong> <small>' + pct(total - capes) + '</small></span>'
+                + '<span>' + esc(tr('Outras agências')) + ' <strong>' + fmtInt(total - capes) + '</strong> <small>' + pct(total - capes) + '</small></span>'
               + '</div>'
             + '</div>';
 
@@ -864,34 +873,37 @@
         const temExec = temExecucao();
         if (!temExec) {
             const orc = orcadoBolsas();
-            linhas.push({ estado: 'pend', html: 'Execução não iniciada' + (orc.valor ? ': ' + b(fmtMi(orc.valor)) + ' orçados em bolsas para ' + orc.exercicio + ',' : ':') + ' nenhuma cota ou seleção cadastrada', acao: 'exec', rotulo: 'Cadastrar' });
+            const orcTxt = orc.valor ? tr(': %{valor} orçados em bolsas para %{ano},', { valor: b(fmtMi(orc.valor)), ano: orc.exercicio }) : ':';
+            linhas.push({ estado: 'pend', html: tr('Execução não iniciada%{orc} nenhuma cota ou seleção cadastrada', { orc: orcTxt }), acao: 'exec', rotulo: tr('Cadastrar') });
         }
         const faltaCat = sem(d => !d.categoria_beneficiario);
         const faltaFmt = sem(d => !d.formato);
         if (faltaCat || faltaFmt) {
-            const oq = [faltaCat ? 'categoria do beneficiário' : '', faltaFmt ? 'formato' : ''].filter(Boolean).join(' e ');
-            linhas.push({ estado: 'pend', html: 'Linha de base sem ' + oq + ' (' + b(fmtInt(Math.max(faltaCat, faltaFmt))) + ' registros)', acao: 'completar', rotulo: 'Completar' });
+            const oq = (faltaCat && faltaFmt)
+                ? tr('categoria do beneficiário e formato')
+                : (faltaCat ? tr('categoria do beneficiário') : tr('formato'));
+            linhas.push({ estado: 'pend', html: tr('Linha de base sem %{campos} (%{n} registros)', { campos: oq, n: b(fmtInt(Math.max(faltaCat, faltaFmt))) }), acao: 'completar', rotulo: tr('Completar') });
         }
-        linhas.push({ estado: 'info', html: 'País e BRICS: não se aplicam à linha de base agregada; serão medidos na execução' });
+        linhas.push({ estado: 'info', html: tr('País e BRICS: não se aplicam à linha de base agregada; serão medidos na execução') });
         const iesCom = new Set(todas.filter(d => d.qtd_bolsas > 0).map(d => d.instituicao_id));
         const semMob = IES_ORDEM.filter(i => !iesCom.has(i));
         linhas.push(semMob.length
-            ? { estado: 'pend', html: b(semMob.join(', ')) + ' sem mobilidade registrada' }
-            : { estado: 'ok', html: b(iesCom.size + '/' + (IES_ORDEM.length || iesCom.size)) + ' IES com mobilidade' });
+            ? { estado: 'pend', html: tr('%{ies} sem mobilidade registrada', { ies: b(semMob.join(', ')) }) }
+            : { estado: 'ok', html: tr('%{n} IES com mobilidade', { n: b(iesCom.size + '/' + (IES_ORDEM.length || iesCom.size)) }) });
         const temOut = todas.some(d => d.tipo_fluxo === 'OUT' && d.qtd_bolsas > 0);
         const temIn = todas.some(d => d.tipo_fluxo === 'IN' && d.qtd_bolsas > 0);
-        if (temOut && temIn) linhas.push({ estado: 'ok', html: 'Fluxos de saída e de entrada registrados' });
+        if (temOut && temIn) linhas.push({ estado: 'ok', html: tr('Fluxos de saída e de entrada registrados') });
 
         const nPend = linhas.filter(l => l.estado === 'pend').length;
         host.innerHTML = ''
             + '<div class="sna-pend-head">'
-              + '<h3 class="sna-pend-tit">Situação da rede</h3>'
-              + '<span class="sna-pend-cont' + (nPend ? ' is-pend' : ' is-ok') + '">' + (nPend ? nPend + (nPend === 1 ? ' pendência' : ' pendências') : 'Sem pendências') + '</span>'
+              + '<h3 class="sna-pend-tit">' + esc(tr('Situação da rede')) + '</h3>'
+              + '<span class="sna-pend-cont' + (nPend ? ' is-pend' : ' is-ok') + '">' + esc(nPend ? (nPend === 1 ? tr('1 pendência') : tr('%{n} pendências', { n: nPend })) : tr('Sem pendências')) + '</span>'
             + '</div>'
             + '<ul class="sna-pend-lista">'
             + linhas.map(l => '<li class="sna-pend-item is-' + l.estado + '">'
                 + '<span class="gv-dot gv-dot--' + ({ ok: 'ok', pend: 'aviso', info: 'neutro' })[l.estado] + '" aria-hidden="true"></span>'
-                + '<span class="sr-only">' + ({ ok: 'Concluído: ', pend: 'Pendente: ', info: 'Informação: ' })[l.estado] + '</span>'
+                + '<span class="sr-only">' + esc(({ ok: tr('Concluído: '), pend: tr('Pendente: '), info: tr('Informação: ') })[l.estado]) + '</span>'
                 + '<span class="sna-pend-txt">' + l.html + '</span>'
                 + (l.acao ? '<button type="button" class="sna-pend-acao" data-mob-acao="' + l.acao + '">' + esc(l.rotulo) + '</button>' : '')
                 + '</li>').join('')
@@ -940,11 +952,11 @@
         const total = docs.reduce((s, d) => s + d.qtd_bolsas, 0);
         const brics = docs.filter(d => d.is_brics);
         const totBrics = brics.reduce((s, d) => s + d.qtd_bolsas, 0);
-        if (badge) badge.innerHTML = 'BRICS: <strong>' + fmtInt(totBrics) + ' bolsas</strong>';
+        if (badge) badge.innerHTML = tr('BRICS: <strong>%{n} bolsas</strong>', { n: fmtInt(totBrics) });
 
         if (!comPais.length) {
-            host.innerHTML = '<div class="sna-vazio"><strong>País não informado</strong>'
-                + '<span>Nenhum dos ' + fmtInt(docs.length) + ' registros tem país. Informe o país na linha de base para identificar Rússia, Índia, China, África do Sul e os demais membros do BRICS. Essas bolsas continuam contadas no continente de cada país.</span></div>';
+            host.innerHTML = '<div class="sna-vazio"><strong>' + esc(tr('País não informado')) + '</strong>'
+                + '<span>' + esc(tr('Nenhum dos %{n} registros tem país. Informe o país na linha de base para identificar Rússia, Índia, China, África do Sul e os demais membros do BRICS. Essas bolsas continuam contadas no continente de cada país.', { n: fmtInt(docs.length) })) + '</span></div>';
             return;
         }
         const mapa = new Map();
@@ -952,9 +964,9 @@
         const linhas = Array.from(mapa.entries()).map(([p, q]) => ({ cod: p, label: p, qtd: q })).sort((a, b) => b.qtd - a.qtd);
         host.innerHTML = (linhas.length
             ? barrasMobHTML(linhas, totBrics, null, '')
-            : '<div class="sna-vazio"><strong>Nenhuma bolsa com país BRICS no recorte</strong></div>')
-            + '<p class="sna-mais">' + fmtInt(totBrics) + ' de ' + fmtInt(total) + ' bolsas (' + (total ? Math.round(totBrics / total * 100) : 0) + '%) com país BRICS'
-            + (comPais.length < docs.length ? ' · ' + fmtInt(docs.length - comPais.length) + ' registros ainda sem país' : '') + '</p>';
+            : '<div class="sna-vazio"><strong>' + esc(tr('Nenhuma bolsa com país BRICS no recorte')) + '</strong></div>')
+            + '<p class="sna-mais">' + esc(tr('%{brics} de %{total} bolsas (%{pct}%) com país BRICS', { brics: fmtInt(totBrics), total: fmtInt(total), pct: total ? Math.round(totBrics / total * 100) : 0 }))
+            + (comPais.length < docs.length ? ' · ' + esc(tr('%{n} registros ainda sem país', { n: fmtInt(docs.length - comPais.length) })) : '') + '</p>';
     }
 
     function renderGraficoRegioes(recorte) {
@@ -985,7 +997,7 @@
         const somaGeral = linhas.reduce((s, l) => s + l.total, 0);
 
         if (badge && estado.abaGeo === 'cont') {
-            badge.innerHTML = 'Circulação Global: <strong>' + fmtInt(somaGeral) + ' bolsas</strong>';
+            badge.innerHTML = tr('Circulação Global: <strong>%{n} bolsas</strong>', { n: fmtInt(somaGeral) });
         }
 
         host.innerHTML = ''
@@ -1000,18 +1012,18 @@
                   return '<div class="ioc-bar-row casa-bar-row' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
                       + ' data-cont-bar="' + esc(l.cod) + '"'
                       + ' style="grid-template-columns: 140px 1fr 90px;"'
-                      + ' title="' + esc(l.label) + ': ' + fmtInt(l.outTotal) + ' OUT, ' + fmtInt(l.inTotal) + ' IN">'
+                      + ' title="' + esc(tr('%{label}: %{out} OUT, %{inn} IN', { label: l.label, out: fmtInt(l.outTotal), inn: fmtInt(l.inTotal) })) + '">'
                       + '<div class="ioc-bar-label">'
                         + '<strong class="ioc-ies-sigla" style="font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(l.label) + '</strong>'
                       + '</div>'
                       + '<div class="ioc-bar-track casa-bar-track-stacked mob-bar-track-fluxo">'
                         + (l.outTotal > 0
-                            ? '<div class="mob-bar-seg mob-bar-seg-out" style="width:' + propOut.toFixed(1) + '%;" title="OUT: ' + fmtInt(l.outTotal) + '">'
+                            ? '<div class="mob-bar-seg mob-bar-seg-out" style="width:' + propOut.toFixed(1) + '%;" title="' + esc(tr('OUT: %{n}', { n: fmtInt(l.outTotal) })) + '">'
                               + (propOut >= 12 ? '<span class="casa-bar-seg-val">' + fmtInt(l.outTotal) + '</span>' : '')
                               + '</div>'
                             : '')
                         + (l.inTotal > 0
-                            ? '<div class="mob-bar-seg mob-bar-seg-in" style="width:' + propIn.toFixed(1) + '%;" title="IN: ' + fmtInt(l.inTotal) + '">'
+                            ? '<div class="mob-bar-seg mob-bar-seg-in" style="width:' + propIn.toFixed(1) + '%;" title="' + esc(tr('IN: %{n}', { n: fmtInt(l.inTotal) })) + '">'
                               + (propIn >= 12 ? '<span class="casa-bar-seg-val">' + fmtInt(l.inTotal) + '</span>' : '')
                               + '</div>'
                             : '')
@@ -1024,9 +1036,9 @@
               }).join('')
             + '</div>'
             + '<div class="mob-regioes-legenda-footer">'
-              + '<span class="mob-reg-leg-item"><span class="mob-reg-dot mob-reg-dot-out"></span> Saída (OUT)</span>'
+              + '<span class="mob-reg-leg-item"><span class="mob-reg-dot mob-reg-dot-out"></span> ' + esc(tr('Saída (OUT)')) + '</span>'
               + '<span class="mob-reg-leg-divider">|</span>'
-              + '<span class="mob-reg-leg-item"><span class="mob-reg-dot mob-reg-dot-in"></span> Entrada (IN)</span>'
+              + '<span class="mob-reg-leg-item"><span class="mob-reg-dot mob-reg-dot-in"></span> ' + esc(tr('Entrada (IN)')) + '</span>'
             + '</div>';
 
         host.querySelectorAll('[data-cont-bar]').forEach(row => {
@@ -1048,7 +1060,7 @@
     // ── Orçamento de bolsas (rubrica bolsas_mobilidade; aceita o nome antigo "bolsas") ──
     function fmtMi(v) {
         const n = Number(v) || 0;
-        if (n >= 1e6) return 'R$ ' + (n / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' mi';
+        if (n >= 1e6) return tr('R$ %{valor} mi', { valor: (n / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
         return 'R$ ' + Math.round(n).toLocaleString('pt-BR');
     }
     function orcadoBolsas() {
@@ -1078,11 +1090,11 @@
         const bolsistas = recorte.afastamentosFiltrados.length + (estado.bolsas || []).length;
 
         const etapas = [
-            { n: 'Orçado ' + orc.exercicio, v: orc.valor ? fmtMi(orc.valor) : 'R$ 0', d: orc.n ? 'rubrica Bolsas de mobilidade · ' + orc.n + (orc.n === 1 ? ' linha' : ' linhas') : 'sem rubrica de bolsas no orçamento', st: orc.valor ? 'ok' : 'neutro' },
-            { n: 'Cotas', v: fmtInt(cotas), d: 'bolsas distribuídas por IES e modalidade', st: cotas ? 'ok' : (orc.valor ? 'aviso' : 'neutro') },
-            { n: 'Seleções', v: fmtInt(editais.length), d: editais.length ? fmtInt(vagas) + ' vagas · ' + fmtInt(inscritos) + ' inscritos' : 'editais internos publicados', st: editais.length ? 'ok' : (cotas ? 'aviso' : 'neutro') },
-            { n: 'Bolsistas', v: fmtInt(bolsistas), d: 'afastamentos e concessões ativas', st: bolsistas ? 'ok' : (editais.length ? 'aviso' : 'neutro') },
-            { n: 'Retorno', v: bolsistas ? '<span id="mob-exec-retorno-n">—</span>' : '—', d: 'retorno ao Brasil em 60 dias e interstício', st: 'neutro', html: true },
+            { n: tr('Orçado %{ano}', { ano: orc.exercicio }), v: orc.valor ? fmtMi(orc.valor) : 'R$ 0', d: orc.n ? (orc.n === 1 ? tr('rubrica Bolsas de mobilidade · 1 linha') : tr('rubrica Bolsas de mobilidade · %{n} linhas', { n: orc.n })) : tr('sem rubrica de bolsas no orçamento'), st: orc.valor ? 'ok' : 'neutro' },
+            { n: tr('Cotas'), v: fmtInt(cotas), d: tr('bolsas distribuídas por IES e modalidade'), st: cotas ? 'ok' : (orc.valor ? 'aviso' : 'neutro') },
+            { n: tr('Seleções'), v: fmtInt(editais.length), d: editais.length ? tr('%{vagas} vagas · %{inscritos} inscritos', { vagas: fmtInt(vagas), inscritos: fmtInt(inscritos) }) : tr('editais internos publicados'), st: editais.length ? 'ok' : (cotas ? 'aviso' : 'neutro') },
+            { n: tr('Bolsistas'), v: fmtInt(bolsistas), d: tr('afastamentos e concessões ativas'), st: bolsistas ? 'ok' : (editais.length ? 'aviso' : 'neutro') },
+            { n: tr('Retorno'), v: bolsistas ? '<span id="mob-exec-retorno-n">—</span>' : '—', d: tr('retorno ao Brasil em 60 dias e interstício'), st: 'neutro', html: true },
         ];
         document.querySelectorAll('[data-mob-cad-top]').forEach(btn => {
             if (btn._ligado) return;
@@ -1091,7 +1103,7 @@
                 if (typeof window.CGT_MOBILIDADE_ABRIR_CADASTRO === 'function') window.CGT_MOBILIDADE_ABRIR_CADASTRO(Number(btn.getAttribute('data-mob-cad-top')));
             });
         });
-        if (badge) badge.textContent = temExecucao() ? fmtInt(bolsistas) + (bolsistas === 1 ? ' bolsista' : ' bolsistas') : 'Não iniciada';
+        if (badge) badge.textContent = temExecucao() ? (bolsistas === 1 ? tr('1 bolsista') : tr('%{n} bolsistas', { n: fmtInt(bolsistas) })) : tr('Não iniciada');
 
         host.innerHTML = '<ol class="mob2-etapas">' + etapas.map(e => '<li class="mob2-etapa' + (e.st === 'neutro' ? ' is-vazia' : '') + '">'
                 + '<span class="mob2-etapa-n"><span class="gv-dot gv-dot--' + e.st + '" aria-hidden="true"></span>' + esc(e.n) + '</span>'
@@ -1099,7 +1111,7 @@
                 + '<span class="mob2-etapa-d">' + esc(e.d) + '</span>'
             + '</li>').join('') + '</ol>'
             + (!cotas && orc.valor
-                ? '<p class="mob2-nota"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span> O orçamento de ' + esc(orc.exercicio) + ' já prevê <strong>' + fmtMi(orc.valor) + '</strong> em bolsas de mobilidade, mas nenhuma cota foi distribuída.</p>'
+                ? '<p class="mob2-nota"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span> ' + tr('O orçamento de %{ano} já prevê <strong>%{valor}</strong> em bolsas de mobilidade, mas nenhuma cota foi distribuída.', { ano: esc(orc.exercicio), valor: esc(fmtMi(orc.valor)) }) + '</p>'
                 : '');
     }
 
@@ -1114,14 +1126,14 @@
         if (/t[ée]cnic/.test(m)) return 'tecnico';
         return '';
     }
-    const ROT_CAT = { pos_graduando: 'pós-graduando', docente: 'docente', pesquisador: 'pesquisador', gestor: 'gestor', tecnico: 'técnico' };
+    const ROT_CAT = { pos_graduando: tr('pós-graduando'), docente: tr('docente'), pesquisador: tr('pesquisador'), gestor: tr('gestor'), tecnico: tr('técnico') };
 
     function planoCompletar() {
         const todas = estado.diagnostico_mobilidade || [];
         const semCat = todas.filter(d => !d.categoria_beneficiario);
         const cat = semCat.map(d => ({ d, v: categoriaPelaModalidade(d.modalidade) })).filter(x => x.v);
         const manuais = {};
-        semCat.filter(d => !categoriaPelaModalidade(d.modalidade)).forEach(d => { const k = d.modalidade || 'sem modalidade'; manuais[k] = (manuais[k] || 0) + 1; });
+        semCat.filter(d => !categoriaPelaModalidade(d.modalidade)).forEach(d => { const k = d.modalidade || tr('sem modalidade'); manuais[k] = (manuais[k] || 0) + 1; });
         const fmt = todas.filter(d => !d.formato);
         return { total: todas.length, semCat: semCat.length, cat, manuais, fmt };
     }
@@ -1143,23 +1155,23 @@
         const chk = (k, on, dis) => '<input type="checkbox" class="mob2-chk" data-comp="' + k + '"' + (on ? ' checked' : '') + (dis ? ' disabled' : '') + '>';
 
         sec.innerHTML = '<div class="gv-head">'
-              + '<div><h2 class="gv-tit" id="mob-completar-tit">Completar a linha de base</h2>'
-              + '<p class="gv-sub">Os ' + fmtInt(P.total) + ' registros são agregados (IES × continente × modalidade). Nem todo campo cabe nesse nível. Veja o que dá para preencher em lote.</p></div>'
+              + '<div><h2 class="gv-tit" id="mob-completar-tit">' + esc(tr('Completar a linha de base')) + '</h2>'
+              + '<p class="gv-sub">' + esc(tr('Os %{n} registros são agregados (IES × continente × modalidade). Nem todo campo cabe nesse nível. Veja o que dá para preencher em lote.', { n: fmtInt(P.total) })) + '</p></div>'
               + '<button type="button" class="gv-btn gv-btn--primario" data-comp-aplicar' + (nAplicar && !C.salvando ? '' : ' disabled') + '>'
-                + (C.salvando ? 'Aplicando…' : 'Aplicar ' + nAplicar + (nAplicar === 1 ? ' preenchimento' : ' preenchimentos')) + '</button>'
+                + esc(C.salvando ? tr('Aplicando…') : (nAplicar === 1 ? tr('Aplicar 1 preenchimento') : tr('Aplicar %{n} preenchimentos', { n: nAplicar }))) + '</button>'
             + '</div>'
-            + '<div class="mob2-tab-wrap"><table class="mob2-tab"><thead><tr><th scope="col" class="mob2-c-sel"><span class="sr-only">Aplicar</span></th><th scope="col">Campo</th><th scope="col">Proposta</th><th scope="col" class="tb-num">Registros</th></tr></thead><tbody>'
-              + '<tr><td>' + chk('categoria', usarCat, !P.cat.length) + '</td><th scope="row">Categoria do beneficiário</th>'
+            + '<div class="mob2-tab-wrap"><table class="mob2-tab"><thead><tr><th scope="col" class="mob2-c-sel"><span class="sr-only">' + esc(tr('Aplicar')) + '</span></th><th scope="col">' + esc(tr('Campo')) + '</th><th scope="col">' + esc(tr('Proposta')) + '</th><th scope="col" class="tb-num">' + esc(tr('Registros')) + '</th></tr></thead><tbody>'
+              + '<tr><td>' + chk('categoria', usarCat, !P.cat.length) + '</td><th scope="row">' + esc(tr('Categoria do beneficiário')) + '</th>'
                 + '<td>' + (P.semCat
-                    ? 'Deduzir da modalidade: ' + esc(Object.entries(porCat).map(([k, n]) => ROT_CAT[k] + ' ' + n).join(' · ')) + '.'
-                      + (manuaisTxt ? ' <span class="mob2-mut">Ficam para indicar à mão: ' + esc(manuaisTxt) + '.</span>' : '')
-                    : 'Já preenchida.') + '</td>'
-                + '<td class="tb-num">' + fmtInt(P.cat.length) + ' de ' + fmtInt(P.semCat) + '</td></tr>'
-              + '<tr><td>' + chk('formato', usarFmt, !P.fmt.length) + '</td><th scope="row">Formato</th>'
-                + '<td>' + (P.fmt.length ? 'Marcar como <strong>presencial</strong>: as modalidades da linha de base são estadias no exterior ou no Brasil.' : 'Já preenchido.') + '</td>'
+                    ? esc(tr('Deduzir da modalidade: %{resumo}.', { resumo: Object.entries(porCat).map(([k, n]) => ROT_CAT[k] + ' ' + n).join(' · ') }))
+                      + (manuaisTxt ? ' <span class="mob2-mut">' + esc(tr('Ficam para indicar à mão: %{itens}.', { itens: manuaisTxt })) + '</span>' : '')
+                    : esc(tr('Já preenchida.'))) + '</td>'
+                + '<td class="tb-num">' + esc(tr('%{a} de %{b}', { a: fmtInt(P.cat.length), b: fmtInt(P.semCat) })) + '</td></tr>'
+              + '<tr><td>' + chk('formato', usarFmt, !P.fmt.length) + '</td><th scope="row">' + esc(tr('Formato')) + '</th>'
+                + '<td>' + (P.fmt.length ? tr('Marcar como <strong>presencial</strong>: as modalidades da linha de base são estadias no exterior ou no Brasil.') : esc(tr('Já preenchido.'))) + '</td>'
                 + '<td class="tb-num">' + fmtInt(P.fmt.length) + '</td></tr>'
-              + '<tr class="is-na"><td></td><th scope="row">Com acordo</th><td>Não dá para deduzir. Fica “não informado” e não conta como pendência.</td><td class="tb-num">—</td></tr>'
-              + '<tr class="is-na"><td></td><th scope="row">País · BRICS · ano</th><td>Cada registro agrega um continente e o período 2017–2024. Não se aplica à linha de base.</td><td class="tb-num">—</td></tr>'
+              + '<tr class="is-na"><td></td><th scope="row">' + esc(tr('Com acordo')) + '</th><td>' + esc(tr('Não dá para deduzir. Fica “não informado” e não conta como pendência.')) + '</td><td class="tb-num">—</td></tr>'
+              + '<tr class="is-na"><td></td><th scope="row">' + esc(tr('País · BRICS · ano')) + '</th><td>' + esc(tr('Cada registro agrega um continente e o período 2017–2024. Não se aplica à linha de base.')) + '</td><td class="tb-num">—</td></tr>'
             + '</tbody></table></div>'
             + '<p class="mob2-erro" role="alert"' + (C.erro ? '' : ' hidden') + '>' + esc(C.erro) + '</p>';
 
@@ -1177,7 +1189,7 @@
         if (C.categoria) P.cat.forEach(x => mapa.set(x.d.id, Object.assign(mapa.get(x.d.id) || {}, { categoria_beneficiario: x.v })));
         if (C.formato) P.fmt.forEach(d => mapa.set(d.id, Object.assign(mapa.get(d.id) || {}, { formato: 'presencial' })));
         if (!mapa.size) return;
-        if (!window.confirm('Atualizar ' + mapa.size + ' registros da linha de base?')) return;
+        if (!window.confirm(tr('Atualizar %{n} registros da linha de base?', { n: mapa.size }))) return;
         const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || location.pathname.split('/').filter(Boolean)[0];
         const token = localStorage.getItem('cgt_token');
         const headers = Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {});
@@ -1195,8 +1207,8 @@
             }));
         }
         C.salvando = false;
-        C.erro = falhas ? falhas + ' registros não foram atualizados. Tente de novo.' : '';
-        if (window.CGT_FORM && window.CGT_FORM.toast) window.CGT_FORM.toast(falhas ? 'Parte dos registros não foi atualizada.' : 'Linha de base atualizada.', falhas ? 'erro' : undefined);
+        C.erro = falhas ? (falhas === 1 ? tr('1 registro não foi atualizado. Tente de novo.') : tr('%{n} registros não foram atualizados. Tente de novo.', { n: falhas })) : '';
+        if (window.CGT_FORM && window.CGT_FORM.toast) window.CGT_FORM.toast(falhas ? tr('Parte dos registros não foi atualizada.') : tr('Linha de base atualizada.'), falhas ? 'erro' : undefined);
         atualizarDashboard();
     }
 
@@ -1244,15 +1256,15 @@
 
         const soma = (f) => informados.filter(d => d.formato === f).reduce((s, d) => s + d.qtd_bolsas, 0);
         const linhas = [
-            { cod: 'presencial', label: 'Presencial', qtd: soma('presencial') },
-            { cod: 'virtual', label: 'Virtual', qtd: soma('virtual') },
-            { cod: 'hibrido', label: 'Híbrido', qtd: soma('hibrido') },
+            { cod: 'presencial', label: tr('Presencial'), qtd: soma('presencial') },
+            { cod: 'virtual', label: tr('Virtual'), qtd: soma('virtual') },
+            { cod: 'hibrido', label: tr('Híbrido'), qtd: soma('hibrido') },
         ];
         const totInf = linhas.reduce((s, l) => s + l.qtd, 0);
         const semInf = docs.filter(d => !d.formato).reduce((s, d) => s + d.qtd_bolsas, 0);
-        if (badge) badge.textContent = fmtInt(totInf) + ' bolsas';
+        if (badge) badge.textContent = tr('%{n} bolsas', { n: fmtInt(totInf) });
         host.innerHTML = barrasMobHTML(linhas, totInf, null, '')
-            + (semInf ? '<p class="sna-mais">' + fmtInt(semInf) + ' bolsas sem formato informado</p>' : '');
+            + (semInf ? '<p class="sna-mais">' + esc(tr('%{n} bolsas sem formato informado', { n: fmtInt(semInf) })) + '</p>' : '');
     }
 
     function renderCardRetornoIntersticio(recorte) {
@@ -1269,7 +1281,7 @@
 
         bolsas.forEach(item => {
             const d = item.dados || item;
-            const nome = d.bolsista_nome || d.beneficiario_nome || d.beneficiario || d.nome || d.instituicao_id || d.ies || 'Bolsista';
+            const nome = d.bolsista_nome || d.beneficiario_nome || d.beneficiario || d.nome || d.instituicao_id || d.ies || tr('Bolsista');
             const st = String(d.status || '').toLowerCase();
             const dtFimStr = d.data_retorno_brasil || d.data_fim || d.termino || '';
             if (dtFimStr) {
@@ -1283,38 +1295,38 @@
                 }
             }
             if (st === 'em_intersticio' || d.intersticio_ativo === true || d.intersticio_fim) {
-                const fimInt = d.intersticio_fim ? String(d.intersticio_fim).slice(0, 10) : 'Em curso';
+                const fimInt = d.intersticio_fim ? String(d.intersticio_fim).slice(0, 10) : tr('Em curso');
                 emIntersticio.push({ nome, ies: d.instituicao_id || d.ies || '', fim: fimInt });
             }
         });
 
         const totalMon = retorno60.length + emIntersticio.length;
-        if (badge) badge.textContent = totalMon + (totalMon === 1 ? ' monitorado' : ' monitorados');
+        if (badge) badge.textContent = totalMon === 1 ? tr('1 monitorado') : tr('%{n} monitorados', { n: totalMon });
         const nRet = document.getElementById('mob-exec-retorno-n');
         if (nRet) nRet.textContent = fmtInt(totalMon);
 
         if (!totalMon) {
-            host.innerHTML = '<div class="ioc-loading-box">Nenhum bolsista com retorno nos próximos 60 dias ou interstício em curso.</div>';
+            host.innerHTML = '<div class="ioc-loading-box">' + esc(tr('Nenhum bolsista com retorno nos próximos 60 dias ou interstício em curso.')) + '</div>';
             return;
         }
 
         host.innerHTML = ''
             + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">'
               + '<div style="padding:10px 12px;border:1px solid var(--color-border,#e2e8f0);border-radius:8px;">'
-                + '<strong style="font-size:var(--fs-sm);">Retorno em até 60 dias (' + retorno60.length + ')</strong>'
+                + '<strong style="font-size:var(--fs-sm);">' + esc(tr('Retorno em até 60 dias (%{n})', { n: retorno60.length })) + '</strong>'
                 + (retorno60.length
                     ? '<ul style="margin:6px 0 0 16px;font-size:var(--fs-sm);">'
-                      + retorno60.slice(0, 5).map(r => '<li>' + esc(r.nome) + (r.ies ? ' (' + esc(r.ies) + ')' : '') + ' — ' + esc(r.data) + (r.vencido ? ' <span class="tb-badge tb-danger">retorno vencido</span>' : '') + '</li>').join('')
+                      + retorno60.slice(0, 5).map(r => '<li>' + esc(r.nome) + (r.ies ? ' (' + esc(r.ies) + ')' : '') + ' — ' + esc(r.data) + (r.vencido ? ' <span class="tb-badge tb-danger">' + esc(tr('retorno vencido')) + '</span>' : '') + '</li>').join('')
                       + '</ul>'
-                    : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#64748b;">Sem retornos pendentes na janela.</p>')
+                    : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#64748b;">' + esc(tr('Sem retornos pendentes na janela.')) + '</p>')
               + '</div>'
               + '<div style="padding:10px 12px;border:1px solid var(--color-border,#e2e8f0);border-radius:8px;">'
-                + '<strong style="font-size:var(--fs-sm);">Interstício em curso (' + emIntersticio.length + ')</strong>'
+                + '<strong style="font-size:var(--fs-sm);">' + esc(tr('Interstício em curso (%{n})', { n: emIntersticio.length })) + '</strong>'
                 + (emIntersticio.length
                     ? '<ul style="margin:6px 0 0 16px;font-size:var(--fs-sm);">'
-                      + emIntersticio.slice(0, 5).map(r => '<li>' + esc(r.nome) + (r.ies ? ' (' + esc(r.ies) + ')' : '') + ' — até ' + esc(r.fim) + '</li>').join('')
+                      + emIntersticio.slice(0, 5).map(r => '<li>' + tr('%{item} — até %{data}', { item: esc(r.nome) + (r.ies ? ' (' + esc(r.ies) + ')' : ''), data: esc(r.fim) }) + '</li>').join('')
                       + '</ul>'
-                    : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#64748b;">Nenhum interstício ativo.</p>')
+                    : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#64748b;">' + esc(tr('Nenhum interstício ativo.')) + '</p>')
               + '</div>'
             + '</div>';
     }

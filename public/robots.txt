@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Allow: /redes/
+Allow: /institucional/
+Allow: /acessibilidade
+Allow: /privacidade
+Allow: /termos
+Disallow: /api/
+Disallow: /uploads/
+Disallow: /plataforma
+
+Sitemap: http://localhost/sitemap.xml

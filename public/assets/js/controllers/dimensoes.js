@@ -2,6 +2,9 @@
 (() => {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+    const idiomaAtual = () => (window.CGT_I18N && window.CGT_I18N.idioma()) || 'pt-BR';
+
     const { carregar, esc, cor, vazio, carregando, fmtMoeda, fmtData } = window.CGT;
 
     const REDE = '_cg';
@@ -94,7 +97,15 @@
         if (!iso) return '—';
         const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));
         if (!m) return fmtData(iso);
-        const mes = MESES[parseInt(m[2], 10) - 1];
+        const idx = parseInt(m[2], 10) - 1;
+        if (idiomaAtual() !== 'pt-BR' && idx >= 0 && idx < 12) {
+            try {
+                const d = new Date(Number(m[1]), idx, Number(m[3]));
+                const mesLoc = new Intl.DateTimeFormat(idiomaAtual(), { month: 'short' }).format(d).replace(/\.$/, '');
+                return `${m[3]}/${mesLoc}/${m[1]}`;
+            } catch (_) {}
+        }
+        const mes = MESES[idx];
         return mes ? `${m[3]}/${mes}/${m[1]}` : fmtData(iso);
     }
 
@@ -122,13 +133,13 @@
     function formatValor(valor, unidade, ind) {
         if (valor === null || valor === undefined) return '—';
         if (isMoeda(unidade, ind)) return fmtMoeda(valor);
-        if (unidade === 'sim/não' || unidade === 'sim/nao') return valor ? 'Sim' : 'Não';
-        return valor.toLocaleString('pt-BR') + (unidade ? ` ${unidade}` : '');
+        if (unidade === 'sim/não' || unidade === 'sim/nao') return valor ? tr('Sim') : tr('Não');
+        return valor.toLocaleString(idiomaAtual()) + (unidade ? ` ${tr(unidade)}` : '');
     }
 
     function formatMeta(meta, unidade, ind) {
         if (isMoeda(unidade, ind)) return fmtMoeda(meta);
-        return num(meta).toLocaleString('pt-BR') + (unidade && !unidade.startsWith('sim') ? ` ${unidade}` : '');
+        return num(meta).toLocaleString(idiomaAtual()) + (unidade && !unidade.startsWith('sim') ? ` ${tr(unidade)}` : '');
     }
 
     function indicadores() {
@@ -140,7 +151,9 @@
     }
 
     function dimDe(n) {
-        return DIMENSOES[n - 1] || { numero: n, nome: `Dimensão ${n}`, nome_curto: `D${n}`, cor: '#999' };
+        const d = DIMENSOES[n - 1];
+        if (d) return Object.assign({}, d, { nome: tr(d.nome), nome_curto: tr(d.nome_curto) });
+        return { numero: n, nome: tr('Dimensão %{n}', { n }), nome_curto: `D${n}`, cor: '#999' };
     }
 
     function corDim(n) {
@@ -247,7 +260,7 @@
         if (!subt) return;
 
         if (!estado.carregado) {
-            subt.textContent = 'Anexo III · 7 dimensões · carregando indicadores…';
+            subt.textContent = tr('Anexo III · 7 dimensões · carregando indicadores…');
             return;
         }
 
@@ -256,9 +269,15 @@
             i.atualizado_em && i.atualizado_em > max ? i.atualizado_em : max
         ), '');
 
-        subt.textContent = 'Anexo III · 7 dimensões · '
-            + `${total} indicador${total === 1 ? '' : 'es'} · `
-            + (ultima ? 'última atualização: ' + formatISO(ultima) : 'sem atualizações ainda');
+        if (ultima) {
+            subt.textContent = total === 1
+                ? tr('Anexo III · 7 dimensões · %{n} indicador · última atualização: %{data}', { n: total, data: formatISO(ultima) })
+                : tr('Anexo III · 7 dimensões · %{n} indicadores · última atualização: %{data}', { n: total, data: formatISO(ultima) });
+        } else {
+            subt.textContent = total === 1
+                ? tr('Anexo III · 7 dimensões · %{n} indicador · sem atualizações ainda', { n: total })
+                : tr('Anexo III · 7 dimensões · %{n} indicadores · sem atualizações ainda', { n: total });
+        }
     }
 
     function renderRadar() {
@@ -345,7 +364,7 @@
             d7.innerHTML =
                 `<span class="dm-radar-d7-dot" style="background:${faixaCor(pct7)}"></span>`
               + `<span>7. ${esc(dimDe(7).nome_curto)}: <strong style="color:${faixaCor(pct7)}">${pct7}%</strong>`
-              + (base7 !== null ? ` <small style="opacity:0.75;">(base: ${base7}%)</small>` : '')
+              + (base7 !== null ? ` <small style="opacity:0.75;">${esc(tr('(base: %{pct}%)', { pct: base7 }))}</small>` : '')
               + `</span>`;
         }
     }
@@ -360,23 +379,23 @@
         const c = faixaCor(pct);
         const ativo = estado.dimSelecionada === n ? ' active' : '';
         const atencao = n === 7 && pend > 0
-            ? `<span class="dm-dim-atencao">atenção prioritária</span>` : '';
+            ? `<span class="dm-dim-atencao">${esc(tr('atenção prioritária'))}</span>` : '';
 
         const fonteBadge = op
-            ? `<span class="dm-val-fonte dm-val-operacional" title="Calculado automaticamente a partir do módulo Currículo Internacional">auto</span>`
-            : `<span class="dm-val-fonte dm-val-indicadores" title="Calculado a partir dos indicadores da dimensão">ind.</span>`;
+            ? `<span class="dm-val-fonte dm-val-operacional" title="${esc(tr('Calculado automaticamente a partir do módulo Currículo Internacional'))}">${esc(tr('auto'))}</span>`
+            : `<span class="dm-val-fonte dm-val-indicadores" title="${esc(tr('Calculado a partir dos indicadores da dimensão'))}">${esc(tr('ind.'))}</span>`;
 
         let resumo;
         if (op) {
             const cfg = n === 3 ? window.D3D4.INDICADORES_D3 : window.D3D4.INDICADORES_D4;
-            resumo = `${Object.keys(cfg || {}).length} ind. operacionais · curriculo-internacional/`;
+            resumo = esc(tr('%{n} ind. operacionais · curriculo-internacional/', { n: Object.keys(cfg || {}).length }));
         } else if (!estado.carregado) {
-            resumo = 'carregando…';
+            resumo = esc(tr('carregando…'));
         } else if (!lista.length) {
-            resumo = 'sem indicadores cadastrados';
+            resumo = esc(tr('sem indicadores cadastrados'));
         } else {
-            resumo = `${lista.length} ind. · ${preenchidos} preenchidos`
-                   + (pend ? ` · <span class="dm-dim-pend">${pend} pendentes</span>` : '');
+            resumo = esc(tr('%{n} ind. · %{preenchidos} preenchidos', { n: lista.length, preenchidos }))
+                   + (pend ? ` · <span class="dm-dim-pend">${esc(tr('%{n} pendentes', { n: pend }))}</span>` : '');
         }
 
         let deltaHtml = '';
@@ -427,27 +446,36 @@
     }
 
     function chipTipo(i) {
-        if (i.tipo === 'auto') return '<span class="dm-chip dm-chip--auto">AUTO</span>';
-        if (isPendente(i))     return '<span class="dm-chip dm-chip--pendente">PENDENTE</span>';
-        return '<span class="dm-chip dm-chip--manual">MANUAL</span>';
+        if (i.tipo === 'auto') return `<span class="dm-chip dm-chip--auto">${esc(tr('AUTO'))}</span>`;
+        if (isPendente(i))     return `<span class="dm-chip dm-chip--pendente">${esc(tr('PENDENTE'))}</span>`;
+        return `<span class="dm-chip dm-chip--manual">${esc(tr('MANUAL'))}</span>`;
     }
 
     function infoAux(i) {
         if (i.tipo === 'auto') {
-            return `<div class="dm-ind-aux">Calculado a partir de: ${esc(i.fonte_auto || 'dados do sistema')}</div>`;
+            return `<div class="dm-ind-aux">${esc(tr('Calculado a partir de: %{fonte}', { fonte: i.fonte_auto || tr('dados do sistema') }))}</div>`;
         }
         if (!i.atualizado_em) {
-            return `<div class="dm-ind-aux dm-ind-aux--danger">Nunca preenchido${i.proxima ? ' · venceu em ' + esc(formatISO(i.proxima)) : ''}</div>`;
+            const txt = i.proxima
+                ? tr('Nunca preenchido · venceu em %{data}', { data: formatISO(i.proxima) })
+                : tr('Nunca preenchido');
+            return `<div class="dm-ind-aux dm-ind-aux--danger">${esc(txt)}</div>`;
         }
-        const quem = esc(i.atualizado_por || 'responsável não informado');
+        const quem = i.atualizado_por || tr('responsável não informado');
+        const dataAt = formatISO(i.atualizado_em);
         if (venceu(i.proxima)) {
             const m = mesesEntre(i.proxima, hojeISO());
-            const atraso = (m === null || m <= 0)
-                ? 'atualização vencida'
-                : `atualização vencida há ${m} ${m === 1 ? 'mês' : 'meses'}`;
-            return `<div class="dm-ind-aux dm-ind-aux--danger">Atualizado por ${quem} em ${esc(formatISO(i.atualizado_em))} · ${atraso}</div>`;
+            let txt;
+            if (m === null || m <= 0) {
+                txt = tr('Atualizado por %{quem} em %{data} · atualização vencida', { quem, data: dataAt });
+            } else if (m === 1) {
+                txt = tr('Atualizado por %{quem} em %{data} · atualização vencida há 1 mês', { quem, data: dataAt });
+            } else {
+                txt = tr('Atualizado por %{quem} em %{data} · atualização vencida há %{m} meses', { quem, data: dataAt, m });
+            }
+            return `<div class="dm-ind-aux dm-ind-aux--danger">${esc(txt)}</div>`;
         }
-        return `<div class="dm-ind-aux">Atualizado por ${quem} em ${esc(formatISO(i.atualizado_em))} · próxima: ${esc(formatISO(i.proxima))}</div>`;
+        return `<div class="dm-ind-aux">${esc(tr('Atualizado por %{quem} em %{data} · próxima: %{proxima}', { quem, data: dataAt, proxima: formatISO(i.proxima) }))}</div>`;
     }
 
     function miniBar(i) {
@@ -466,21 +494,21 @@
         let botao = '';
         if (i.tipo === 'manual') {
             const pend = isPendente(i);
-            const label = i.valor === null ? 'Preencher' : 'Editar';
-            botao = `<button type="button" class="dm-ind-btn ${pend ? 'dm-ind-btn--danger' : 'dm-ind-btn--outline'}" data-acao="editar" data-id="${esc(i.id)}">${label}</button>`;
+            const label = i.valor === null ? tr('Preencher') : tr('Editar');
+            botao = `<button type="button" class="dm-ind-btn ${pend ? 'dm-ind-btn--danger' : 'dm-ind-btn--outline'}" data-acao="editar" data-id="${esc(i.id)}">${esc(label)}</button>`;
         }
 
         return `
             <article class="dm-ind ${cls}" data-id="${esc(i.id)}">
                 <div class="dm-ind-head">
                     ${chipTipo(i)}
-                    <div class="dm-ind-nome">${esc(i.nome || '(indicador sem nome)')}</div>
+                    <div class="dm-ind-nome">${esc(i.nome || tr('(indicador sem nome)'))}</div>
                 </div>
                 ${infoAux(i)}
                 ${miniBar(i)}
                 <div class="dm-ind-valores">
                     <span class="dm-ind-atual">${esc(formatValor(i.valor, i.unidade, i))}</span>
-                    <span class="dm-ind-meta">meta: ${esc(formatMeta(i.meta, i.unidade, i))}</span>
+                    <span class="dm-ind-meta">${esc(tr('meta: %{meta}', { meta: formatMeta(i.meta, i.unidade, i) }))}</span>
                 </div>
                 ${botao ? `<div class="dm-ind-acoes">${botao}</div>` : ''}
             </article>
@@ -492,18 +520,18 @@
         if (!wrap) return;
 
         if (!estado.carregado) {
-            carregando(wrap, 'Carregando indicadores…');
+            carregando(wrap, tr('Carregando indicadores…'));
             return;
         }
 
         if (!indicadores().length) {
             vazio(wrap, 'dimensoes',
-                'um indicador por dimensão, com o valor medido e a meta');
+                tr('um indicador por dimensão, com o valor medido e a meta'));
             return;
         }
 
         if (estado.dimSelecionada === null) {
-            wrap.innerHTML = `<div class="dm-vazio">Selecione uma dimensão acima para ver seus indicadores.</div>`;
+            wrap.innerHTML = `<div class="dm-vazio">${esc(tr('Selecione uma dimensão acima para ver seus indicadores.'))}</div>`;
             return;
         }
 
@@ -515,14 +543,18 @@
         const n = estado.dimSelecionada;
         const lista = indDaDim(n);
         if (!lista.length) {
-            wrap.innerHTML = `<div class="dm-vazio">Nenhum indicador cadastrado para esta dimensão.</div>`;
+            wrap.innerHTML = `<div class="dm-vazio">${esc(tr('Nenhum indicador cadastrado para esta dimensão.'))}</div>`;
             return;
         }
 
+        const countTxt = lista.length === 1
+            ? tr('%{n} indicador', { n: lista.length })
+            : tr('%{n} indicadores', { n: lista.length });
+
         wrap.innerHTML = `
             <div class="dm-indicadores-head">
-                <h2>Dimensão ${n} — ${esc(dimDe(n).nome)}</h2>
-                <span class="dm-indicadores-count">${lista.length} indicador${lista.length === 1 ? '' : 'es'}</span>
+                <h2>${esc(tr('Dimensão %{n} — %{nome}', { n, nome: dimDe(n).nome }))}</h2>
+                <span class="dm-indicadores-count">${esc(countTxt)}</span>
             </div>
             <div class="dm-ind-lista">${lista.map(cardInd).join('')}</div>
         `;
@@ -531,43 +563,42 @@
     function renderIndicadoresOperacional(n) {
         const cfg = (n === 3 ? window.D3D4.INDICADORES_D3 : window.D3D4.INDICADORES_D4) || {};
         const res = calcD3D4(n);
-        if (!res) return `<div class="dm-vazio">Não foi possível calcular esta dimensão.</div>`;
+        if (!res) return `<div class="dm-vazio">${esc(tr('Não foi possível calcular esta dimensão.'))}</div>`;
 
         const chaves = Object.keys(cfg);
         const cards = chaves.map(key => {
             const c = cfg[key];
             const raw = res.indicadores[key];
             let valor;
-            if (c.unidade === 'sim/não')   valor = raw ? 'Sim' : 'Não';
+            if (c.unidade === 'sim/não')   valor = raw ? tr('Sim') : tr('Não');
             else if (c.unidade === '%')    valor = num(raw) + '%';
-            else                           valor = num(raw).toLocaleString('pt-BR');
+            else                           valor = num(raw).toLocaleString(idiomaAtual());
             const unidade = (c.unidade === 'sim/não' || c.unidade === '%') ? '' : c.unidade;
             return `
                 <div class="dm-op-card">
                     <div class="dm-op-icon"><i class="fi ${esc(c.icone)}" style="font-size:var(--fs-h3);" aria-hidden="true"></i></div>
                     <div class="dm-op-body">
-                        <div class="dm-op-valor">${esc(valor)}${unidade ? ` <span class="dm-op-unidade">${esc(unidade)}</span>` : ''}</div>
-                        <div class="dm-op-titulo">${esc(c.nome)}</div>
-                        <div class="dm-op-desc">${esc(c.descricao)}</div>
+                        <div class="dm-op-valor">${esc(valor)}${unidade ? ` <span class="dm-op-unidade">${esc(tr(unidade))}</span>` : ''}</div>
+                        <div class="dm-op-titulo">${esc(tr(c.nome))}</div>
+                        <div class="dm-op-desc">${esc(tr(c.descricao))}</div>
                     </div>
                 </div>`;
         }).join('');
 
         return `
             <div class="dm-op-head">
-                <h2>Dimensão ${n} — ${esc(dimDe(n).nome)}</h2>
-                <span class="dm-op-fonte" title="Dados calculados automaticamente a partir do módulo Currículo Internacional">
-                    <i class="fi fi-rr-refresh" style="font-size:var(--fs-xs);" aria-hidden="true"></i> auto · curriculo-internacional/
+                <h2>${esc(tr('Dimensão %{n} — %{nome}', { n, nome: dimDe(n).nome }))}</h2>
+                <span class="dm-op-fonte" title="${esc(tr('Dados calculados automaticamente a partir do módulo Currículo Internacional'))}">
+                    <i class="fi fi-rr-refresh" style="font-size:var(--fs-xs);" aria-hidden="true"></i> ${esc(tr('auto · curriculo-internacional/'))}
                 </span>
             </div>
             <div class="dm-op-nota">
-                Score de <strong>${clampPct(res.score)}%</strong> representa cobertura operacional:
-                ${chaves.length} indicadores monitorados, quantos têm atividade registrada.
+                ${tr('Score de <strong>%{score}%</strong> representa cobertura operacional: %{total} indicadores monitorados, quantos têm atividade registrada.', { score: clampPct(res.score), total: chaves.length })}
             </div>
             <div class="dm-op-grid">${cards}</div>
             <div class="dm-op-link">
                 <a href="${window.CGT_ROTAS.base()}curriculo-internacional/">
-                    Ver detalhes no módulo Currículo Internacional <i class="fi fi-rr-arrow-right" style="font-size:var(--fs-xs);" aria-hidden="true"></i>
+                    ${esc(tr('Ver detalhes no módulo Currículo Internacional'))} <i class="fi fi-rr-arrow-right" style="font-size:var(--fs-xs);" aria-hidden="true"></i>
                 </a>
             </div>
         `;
@@ -575,20 +606,28 @@
 
     function linhaPendencia(i) {
         const m = mesesEntre(i.proxima, hojeISO());
-        const aux = !i.atualizado_em
-            ? `Nunca preenchido${i.proxima ? ' · venceu em ' + formatISO(i.proxima) : ''}`
-            : `Último: ${formatISO(i.atualizado_em)}` + (m === null || m <= 0 ? ' · vencido' : ` · vencido há ${m} ${m === 1 ? 'mês' : 'meses'}`);
-        const botao = !i.atualizado_em ? 'Preencher' : 'Atualizar';
+        let aux;
+        if (!i.atualizado_em) {
+            aux = i.proxima
+                ? tr('Nunca preenchido · venceu em %{data}', { data: formatISO(i.proxima) })
+                : tr('Nunca preenchido');
+        } else {
+            const ult = formatISO(i.atualizado_em);
+            if (m === null || m <= 0) aux = tr('Último: %{data} · vencido', { data: ult });
+            else if (m === 1) aux = tr('Último: %{data} · vencido há 1 mês', { data: ult });
+            else aux = tr('Último: %{data} · vencido há %{m} meses', { data: ult, m });
+        }
+        const botao = !i.atualizado_em ? tr('Preencher') : tr('Atualizar');
         const btnCls = !i.atualizado_em ? 'dm-ind-btn--danger' : 'dm-ind-btn--outline';
         return `
             <div class="dm-pend-row" data-id="${esc(i.id)}" data-dim="${i.dim}">
                 <span class="dm-pend-badge" style="background:${corDim(i.dim)}">${i.dim}</span>
                 <div class="dm-pend-info">
-                    <div class="dm-pend-nome">${esc(i.nome || '(indicador sem nome)')}</div>
+                    <div class="dm-pend-nome">${esc(i.nome || tr('(indicador sem nome)'))}</div>
                     <div class="dm-pend-aux">${esc(aux)}</div>
                 </div>
-                <span class="dm-chip dm-chip--manual">MANUAL</span>
-                <button type="button" class="dm-ind-btn ${btnCls}" data-acao="ir-pend" data-id="${esc(i.id)}">${botao}</button>
+                <span class="dm-chip dm-chip--manual">${esc(tr('MANUAL'))}</span>
+                <button type="button" class="dm-ind-btn ${btnCls}" data-acao="ir-pend" data-id="${esc(i.id)}">${esc(botao)}</button>
             </div>
         `;
     }
@@ -600,7 +639,7 @@
 
         if (!estado.carregado) {
             if (cnt) cnt.textContent = '0';
-            carregando(wrap, 'Carregando pendências…');
+            carregando(wrap, tr('Carregando pendências…'));
             return;
         }
 
@@ -608,11 +647,11 @@
         if (cnt) cnt.textContent = String(lista.length);
 
         if (!indicadores().length) {
-            wrap.innerHTML = `<div class="dm-vazio">Nenhum indicador cadastrado ainda.</div>`;
+            wrap.innerHTML = `<div class="dm-vazio">${esc(tr('Nenhum indicador cadastrado ainda.'))}</div>`;
             return;
         }
         if (!lista.length) {
-            wrap.innerHTML = `<div class="dm-pend-ok">Todos os indicadores estão em dia.</div>`;
+            wrap.innerHTML = `<div class="dm-pend-ok">${esc(tr('Todos os indicadores estão em dia.'))}</div>`;
             return;
         }
         wrap.innerHTML = lista.map(linhaPendencia).join('');
@@ -656,7 +695,7 @@
         const delta = avgAtual - avgBase;
         const c = delta > 0 ? 'var(--color-positive)' : delta < 0 ? 'var(--color-negative)' : 'var(--color-text-mid)';
         const sign = delta > 0 ? '+' : '';
-        evolEl.innerHTML = `Evolução desde o diagnóstico: <strong style="color:${c}">${sign}${delta}pp</strong>`;
+        evolEl.innerHTML = `${esc(tr('Evolução desde o diagnóstico:'))} <strong style="color:${c}">${sign}${delta}pp</strong>`;
     }
 
     function renderAll() {
@@ -691,30 +730,30 @@
         if (ehSN) {
             inputHtml = `
                 <select class="dm-form-input" data-campo="valor">
-                    <option value="">— selecione —</option>
-                    <option value="1" ${valorAtual === 1 ? 'selected' : ''}>Sim</option>
-                    <option value="0" ${valorAtual === 0 ? 'selected' : ''}>Não</option>
+                    <option value="">${esc(tr('— selecione —'))}</option>
+                    <option value="1" ${valorAtual === 1 ? 'selected' : ''}>${esc(tr('Sim'))}</option>
+                    <option value="0" ${valorAtual === 0 ? 'selected' : ''}>${esc(tr('Não'))}</option>
                 </select>`;
         } else {
             const step = ehRs ? '0.01' : '1';
-            inputHtml = `<input type="number" class="dm-form-input" data-campo="valor" value="${esc(valorAtual)}" step="${step}" min="0" placeholder="${ehRs ? 'valor em R$' : 'novo valor'}">`;
+            inputHtml = `<input type="number" class="dm-form-input" data-campo="valor" value="${esc(valorAtual)}" step="${step}" min="0" placeholder="${esc(ehRs ? tr('valor em R$') : tr('novo valor'))}">`;
         }
 
         const form = document.createElement('div');
         form.className = 'dm-form';
         form.innerHTML = `
             <label class="dm-form-label">
-                Valor${indicador.unidade ? ` (${esc(indicador.unidade)})` : ''}
+                ${indicador.unidade ? esc(tr('Valor (%{unidade})', { unidade: indicador.unidade })) : esc(tr('Valor'))}
                 ${inputHtml}
             </label>
             <label class="dm-form-label">
-                Observação (opcional)
-                <textarea class="dm-form-input" data-campo="obs" rows="2" placeholder="Notas sobre a atualização…">${esc(indicador.observacao)}</textarea>
+                ${esc(tr('Observação (opcional)'))}
+                <textarea class="dm-form-input" data-campo="obs" rows="2" placeholder="${esc(tr('Notas sobre a atualização…'))}">${esc(indicador.observacao)}</textarea>
             </label>
-            <div class="dm-ind-aux">Ambiente de teste: a alteração vale só nesta sessão e não é gravada no banco.</div>
+            <div class="dm-ind-aux">${esc(tr('Ambiente de teste: a alteração vale só nesta sessão e não é gravada no banco.'))}</div>
             <div class="dm-form-acoes">
-                <button type="button" class="dm-ind-btn dm-ind-btn--save" data-acao="salvar" data-id="${esc(indicador.id)}">Salvar</button>
-                <button type="button" class="dm-ind-btn dm-ind-btn--outline" data-acao="cancelar" data-id="${esc(indicador.id)}">Cancelar</button>
+                <button type="button" class="dm-ind-btn dm-ind-btn--save" data-acao="salvar" data-id="${esc(indicador.id)}">${esc(tr('Salvar'))}</button>
+                <button type="button" class="dm-ind-btn dm-ind-btn--outline" data-acao="cancelar" data-id="${esc(indicador.id)}">${esc(tr('Cancelar'))}</button>
             </div>
         `;
         card.appendChild(form);
@@ -735,7 +774,7 @@
 
         indicador.valor          = Number(raw);
         indicador.observacao     = obsEl ? obsEl.value.trim() : '';
-        indicador.atualizado_por = 'você (local)';
+        indicador.atualizado_por = tr('você (local)');
         indicador.atualizado_em  = hojeISO();
         const d = new Date();
         d.setMonth(d.getMonth() + 6);
@@ -859,14 +898,12 @@
         if (!host || !window.CGT_FORM || !window.CGT_CAMPOS_DE) return;
 
         const blocos = [
-            { colecao: 'dimensoes', titulo: 'Cadastrar indicador medido',
+            { colecao: 'dimensoes', titulo: tr('Cadastrar indicador medido'),
               principais: ['dim', 'nome', 'valor', 'meta', 'ies', 'periodo_referencia'],
-              ajuda: 'Um indicador por documento, com a dimensão (1 a 7) e o '
-                   + 'período de referência. O painel compara valor contra meta.' },
-            { colecao: 'dimensoes_baseline', titulo: 'Cadastrar linha de base',
+              ajuda: tr('Um indicador por documento, com a dimensão (1 a 7) e o período de referência. O painel compara valor contra meta.') },
+            { colecao: 'dimensoes_baseline', titulo: tr('Cadastrar linha de base'),
               principais: ['ies', 'dim', 'valor'],
-              ajuda: 'O ponto de partida de cada IES, por dimensão. Sem ele não '
-                   + 'há como medir evolução — e evolução é o que a CAPES avalia.' },
+              ajuda: tr('O ponto de partida de cada IES, por dimensão. Sem ele não há como medir evolução — e evolução é o que a CAPES avalia.') },
         ];
 
         host.innerHTML = '';

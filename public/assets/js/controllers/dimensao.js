@@ -2,6 +2,9 @@
 (() => {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+    const idiomaAtual = () => (window.CGT_I18N && window.CGT_I18N.idioma()) || 'pt-BR';
+
     const { carregar, esc, carregando } = window.CGT;
 
     function slugDaUrl() {
@@ -16,15 +19,16 @@
 
     const base = (window.CGT_ROTAS && window.CGT_ROTAS.base) ? window.CGT_ROTAS.base() : '/';
     const LINK_DIAGNOSTICO =
-      '<a class="tb-btn tb-btn-link" href="' + base + 'diagnostico/">Abrir Diagnóstico</a>';
+      '<a class="tb-btn tb-btn-link" href="' + base + 'diagnostico/">' + esc(tr('Abrir Diagnóstico')) + '</a>';
 
     const estado = { dados: {}, carregado: false, sessao: null };
 
     function renderCabecalho() {
         if (!DIM) return;
+        const nomeDim = tr(DIM.nome);
         const titulo = document.getElementById('dm-titulo');
-        if (titulo) titulo.textContent = DIM.nome;
-        document.title = DIM.nome + ' · CAPES Global · teste';
+        if (titulo) titulo.textContent = nomeDim;
+        document.title = tr('%{nome} · CAPES Global · teste', { nome: nomeDim });
     }
 
     function secaoVazia(host, cabecalho, colecao, oQue) {
@@ -81,13 +85,16 @@
     }
 
     function celulaNota(d, campo, valor, tem) {
-        const sigla = esc(String(d.sigla || d.id));
+        const rawSigla = String(d.sigla || d.id);
+        const sigla = esc(rawSigla);
         if (!podeDarNota()) return tem ? String(valor) : '—';
+        const label = campo === 'base'
+            ? tr('Linha de base de %{sigla} nesta dimensão', { sigla: rawSigla })
+            : tr('Valor atual de %{sigla} nesta dimensão', { sigla: rawSigla });
         return '<input type="number" class="dm-nota" min="0" max="100"'
             + ' data-sigla="' + sigla + '" data-campo="' + campo + '"'
             + ' value="' + (tem ? String(valor) : '') + '"'
-            + ' aria-label="' + (campo === 'base' ? 'Linha de base' : 'Valor atual')
-            + ' de ' + sigla + ' nesta dimensão">';
+            + ' aria-label="' + esc(label) + '">';
     }
 
     function resumoMediaDimensao(ies, i) {
@@ -118,7 +125,7 @@
 
         if (!ies.length) {
             return '<div class="dm-vazio-modal" style="padding:24px;text-align:center;color:var(--color-text-muted);">'
-                + 'Nenhuma instituição cadastrada no diagnóstico da Rede.</div>';
+                + esc(tr('Nenhuma instituição cadastrada no diagnóstico da Rede.')) + '</div>';
         }
 
         const linhas = ies.map(d => {
@@ -130,7 +137,7 @@
             const sinal = delta === null ? '' : delta > 0 ? 'dm-sobe' : delta < 0 ? 'dm-desce' : 'dm-igual';
             return '<tr data-row-sigla="' + esc(d.sigla || d.id) + '">'
                  + '<td><strong>' + esc(d.sigla || d.id) + '</strong>'
-                   + (d.papel ? '<span class="dm-papel">' + esc(d.papel) + '</span>' : '') + '</td>'
+                   + (d.papel ? '<span class="dm-papel">' + esc(tr(d.papel)) + '</span>' : '') + '</td>'
                  + '<td class="tb-num">' + celulaNota(d, 'base', baseVal, temBase) + '</td>'
                  + '<td class="tb-num">' + celulaNota(d, 'atual', atualVal, temAtual) + '</td>'
                  + '<td class="tb-num dm-cel-delta ' + sinal + '">'
@@ -146,7 +153,7 @@
         const { mediaBase, mediaAtual, deltaMed } = resumoMediaDimensao(ies, i);
         const sinalMed = deltaMed === null ? '' : deltaMed > 0 ? 'dm-sobe' : deltaMed < 0 ? 'dm-desce' : 'dm-igual';
         const linhaMedia = '<tr class="dm-diag-media-row" style="font-weight:700;background:var(--color-bg-alt,#f8fafc);border-top:2px solid var(--color-border,#cbd5e1);">'
-            + '<td>Média da Rede (' + ies.length + ' IES)</td>'
+            + '<td>' + esc(tr('Média da Rede (%{n} IES)', { n: ies.length })) + '</td>'
             + '<td class="tb-num">' + (mediaBase !== null ? mediaBase + '%' : '—') + '</td>'
             + '<td class="tb-num">' + (mediaAtual !== null ? mediaAtual + '%' : '—') + '</td>'
             + '<td class="tb-num ' + sinalMed + '">' + (deltaMed === null ? '—' : (deltaMed > 0 ? '+' : '') + deltaMed + 'pp') + '</td>'
@@ -159,25 +166,25 @@
 
         const detalhes = DIM.diagCampos.length ? DIM.diagCampos.map(c => {
             const comValor = ies.filter(d => temValor(d[c.campo]));
-            return '<li>' + esc(c.label || c.campo) + ' — '
+            return '<li>' + esc(tr(c.label || c.campo)) + ' — '
                  + (comValor.length
-                    ? comValor.length + ' de ' + ies.length + ' IES preencheram'
-                    : '<span class="dm-falta">nenhuma IES preencheu</span>') + '</li>';
+                    ? esc(tr('%{com} de %{total} IES preencheram', { com: comValor.length, total: ies.length }))
+                    : '<span class="dm-falta">' + esc(tr('nenhuma IES preencheu')) + '</span>') + '</li>';
         }).join('') : '';
 
         return (semMedicao && !podeDarNota()
             ? '<p class="cgt-sem-registro">'
               + '<i class="fi fi-rr-file" aria-hidden="true"></i><span>'
-              + 'As ' + ies.length + ' instituições da Rede estão cadastradas, '
-              + 'e nenhuma tem medição nesta dimensão ainda.</span></p>'
+              + esc(tr('As %{n} instituições da Rede estão cadastradas, e nenhuma tem medição nesta dimensão ainda.', { n: ies.length }))
+              + '</span></p>'
             : '<div class="tb-wrap"><table class="tb-tabela">'
-              + '<thead><tr><th>IES</th><th class="tb-num">Base</th><th class="tb-num">Atual</th>'
-              + '<th class="tb-num">Δ</th><th>Situação</th></tr></thead>'
+              + '<thead><tr><th>IES</th><th class="tb-num">' + esc(tr('Base')) + '</th><th class="tb-num">' + esc(tr('Atual')) + '</th>'
+              + '<th class="tb-num">Δ</th><th>' + esc(tr('Situação')) + '</th></tr></thead>'
               + '<tbody>' + linhas + '</tbody>'
               + '<tfoot>' + linhaMedia + '</tfoot>'
               + '</table></div>')
             + (detalhes
-                ? '<div class="dm-diag-campos"><h4>Declarações desta dimensão</h4>'
+                ? '<div class="dm-diag-campos"><h4>' + esc(tr('Declarações desta dimensão')) + '</h4>'
                   + '<ul>' + detalhes + '</ul></div>'
                 : '');
     }
@@ -202,14 +209,14 @@
               + '<div>'
                 + '<h3 style="margin:0; font-size:var(--fs-h2); font-weight:700; color:var(--color-text,#0f172a); display:flex; align-items:center; gap:8px;">'
                   + '<i class="fi fi-rr-chart-histogram" style="color:var(--uc-primary,#2E7D32);" aria-hidden="true"></i>'
-                  + 'Diagnóstico — Dimensão ' + DIM.num + ' · ' + esc(DIM.nome)
+                  + esc(tr('Diagnóstico — Dimensão %{num} · %{nome}', { num: DIM.num, nome: tr(DIM.nome) }))
                 + '</h3>'
                 + '<p style="margin:4px 0 0; font-size:var(--fs-sm); color:var(--color-text-mid,#64748b);">'
-                  + ies.length + ' IES da Rede'
-                  + (podeDarNota() ? ' · Edite as notas (0 a 100) diretamente nos campos abaixo' : '')
+                  + esc(tr('%{n} IES da Rede', { n: ies.length }))
+                  + (podeDarNota() ? ' · ' + esc(tr('Edite as notas (0 a 100) diretamente nos campos abaixo')) : '')
                 + '</p>'
               + '</div>'
-              + '<button type="button" class="dm-diag-modal-fechar" style="background:transparent; border:none; font-size:var(--fs-h2); cursor:pointer; color:var(--color-text-mid,#64748b); padding:4px 8px; border-radius:6px;" aria-label="Fechar">'
+              + '<button type="button" class="dm-diag-modal-fechar" style="background:transparent; border:none; font-size:var(--fs-h2); cursor:pointer; color:var(--color-text-mid,#64748b); padding:4px 8px; border-radius:6px;" aria-label="' + esc(tr('Fechar')) + '">'
                 + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
               + '</button>'
             + '</div>'
@@ -219,11 +226,11 @@
             + '<div style="padding:14px 24px; border-top:1px solid var(--color-border,#e2e8f0); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:var(--color-bg-alt,#f8fafc); border-radius:0 0 12px 12px;">'
               + '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">'
                 + (DIM.slug === 'producao'
-                    ? '<button type="button" class="tb-btn tb-btn-sec" id="dm-modal-btn-explicacao"><i class="fi fi-rr-calculator" aria-hidden="true"></i> Como a nota é calculada?</button>'
+                    ? '<button type="button" class="tb-btn tb-btn-sec" id="dm-modal-btn-explicacao"><i class="fi fi-rr-calculator" aria-hidden="true"></i> ' + esc(tr('Como a nota é calculada?')) + '</button>'
                     : '')
                 + LINK_DIAGNOSTICO
               + '</div>'
-              + '<button type="button" class="tb-btn dm-diag-modal-fechar" style="padding:6px 18px;">Fechar</button>'
+              + '<button type="button" class="tb-btn dm-diag-modal-fechar" style="padding:6px 18px;">' + esc(tr('Fechar')) + '</button>'
             + '</div>';
 
         modal.querySelectorAll('.dm-diag-modal-fechar').forEach(btn => {
@@ -259,132 +266,124 @@
             acoesTopbar.insertBefore(wrap, acoesTopbar.firstChild);
         }
 
+        const btnCadSummary = '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="' + esc(tr('Cadastrar')) + '">'
+            + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Cadastrar')) + ' <i class="fi fi-rr-angle-small-down" style="font-size:var(--fs-xs);margin-left:2px;"></i>'
+            + '</summary>';
+
         let botaoCadHTML = '';
         if (DIM.slug === 'cooperacao') {
             botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-coop">'
-                + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:var(--fs-xs);margin-left:2px;"></i>'
-                + '</summary>'
+                + btnCadSummary
                 + '<div class="dm-cad-menu-lista" role="menu">'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
-                    + '<i class="fi fi-rr-handshake" aria-hidden="true"></i> Acordo / Convênio'
+                    + '<i class="fi fi-rr-handshake" aria-hidden="true"></i> ' + esc(tr('Acordo / Convênio'))
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">'
-                    + '<i class="fi fi-rr-graduation-cap" aria-hidden="true"></i> Banca Internacional'
+                    + '<i class="fi fi-rr-graduation-cap" aria-hidden="true"></i> ' + esc(tr('Banca Internacional'))
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="2" role="menuitem">'
-                    + '<i class="fi fi-rr-document-signed" aria-hidden="true"></i> Projeto de Cooperação'
+                    + '<i class="fi fi-rr-document-signed" aria-hidden="true"></i> ' + esc(tr('Projeto de Cooperação'))
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="3" role="menuitem">'
-                    + '<i class="fi fi-rr-globe" aria-hidden="true"></i> Rede / Consórcio'
+                    + '<i class="fi fi-rr-globe" aria-hidden="true"></i> ' + esc(tr('Rede / Consórcio'))
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="4" role="menuitem">'
-                    + '<i class="fi fi-rr-calendar-star" aria-hidden="true"></i> Evento / Visibilidade'
+                    + '<i class="fi fi-rr-calendar-star" aria-hidden="true"></i> ' + esc(tr('Evento / Visibilidade'))
                   + '</button>'
                 + '</div>'
               + '</details>';
         } else if (DIM.slug === 'curriculo') {
             botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-curriculo">'
-                + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:var(--fs-xs);margin-left:2px;"></i>'
-                + '</summary>'
+                + btnCadSummary
                 + '<div class="dm-cad-menu-lista" role="menu">'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
-                    + '<i class="fi fi-rr-globe" aria-hidden="true"></i> Página de PPG em L.E.'
+                    + '<i class="fi fi-rr-globe" aria-hidden="true"></i> ' + esc(tr('Página de PPG em L.E.'))
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">'
-                    + '<i class="fi fi-rr-book-open-cover" aria-hidden="true"></i> Disciplina em L.E.'
+                    + '<i class="fi fi-rr-book-open-cover" aria-hidden="true"></i> ' + esc(tr('Disciplina em L.E.'))
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="2" role="menuitem">'
-                    + '<i class="fi fi-rr-comment-alt" aria-hidden="true"></i> Curso / Iniciativa Multilíngue'
+                    + '<i class="fi fi-rr-comment-alt" aria-hidden="true"></i> ' + esc(tr('Curso / Iniciativa Multilíngue'))
                   + '</button>'
                 + '</div>'
               + '</details>';
         } else if (DIM.slug === 'casa') {
             botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-casa">'
-                + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:var(--fs-xs);margin-left:2px;"></i>'
-                + '</summary>'
+                + btnCadSummary
                 + '<div class="dm-cad-menu-lista" role="menu">'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
-                    + '<i class="fi fi-rr-calendar-star" aria-hidden="true"></i> Evento no Campus / Virtual'
+                    + '<i class="fi fi-rr-calendar-star" aria-hidden="true"></i> ' + esc(tr('Evento no Campus / Virtual'))
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">'
-                    + '<i class="fi fi-rr-user-graduate" aria-hidden="true"></i> Estrangeiro Presente na IES'
+                    + '<i class="fi fi-rr-user-graduate" aria-hidden="true"></i> ' + esc(tr('Estrangeiro Presente na IES'))
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="2" role="menuitem">'
-                    + '<i class="fi fi-rr-hand-holding-heart" aria-hidden="true"></i> Programa / Ação de Acolhimento'
+                    + '<i class="fi fi-rr-hand-holding-heart" aria-hidden="true"></i> ' + esc(tr('Programa / Ação de Acolhimento'))
                   + '</button>'
                 + '</div>'
               + '</details>';
         } else if (DIM.slug === 'mobilidade') {
             botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-mob">'
-                + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:var(--fs-xs);margin-left:2px;"></i>'
-                + '</summary>'
+                + btnCadSummary
                 + '<div class="dm-cad-menu-lista" role="menu">'
                 + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
-                    + '<i class="fi fi-rr-chart-histogram" aria-hidden="true"></i> Linha de Base (Agregada)'
+                    + '<i class="fi fi-rr-chart-histogram" aria-hidden="true"></i> ' + esc(tr('Linha de Base (Agregada)'))
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">'
-                    + '<i class="fi fi-rr-document-signed" aria-hidden="true"></i> Chamada Interna de Mobilidade'
+                    + '<i class="fi fi-rr-document-signed" aria-hidden="true"></i> ' + esc(tr('Chamada Interna de Mobilidade'))
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="2" role="menuitem">'
-                    + '<i class="fi fi-rr-plane-departure" aria-hidden="true"></i> Afastamento / Concessão'
+                    + '<i class="fi fi-rr-plane-departure" aria-hidden="true"></i> ' + esc(tr('Afastamento / Concessão'))
                   + '</button>'
                 + '</div>'
               + '</details>';
         } else if (DIM.slug === 'setor-nao-academico') {
             botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-sna">'
-                + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:var(--fs-xs);margin-left:2px;"></i>'
-                + '</summary>'
+                + btnCadSummary
                 + '<div class="dm-cad-menu-lista" role="menu">'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
-                    + '<i class="fi fi-rr-handshake" aria-hidden="true"></i> Parceria Intersetorial Ativa'
+                    + '<i class="fi fi-rr-handshake" aria-hidden="true"></i> ' + esc(tr('Parceria Intersetorial Ativa'))
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">'
-                    + '<i class="fi fi-rr-lightbulb" aria-hidden="true"></i> Produção / Tecnologia de Impacto Social'
+                    + '<i class="fi fi-rr-lightbulb" aria-hidden="true"></i> ' + esc(tr('Produção / Tecnologia de Impacto Social'))
                   + '</button>'
                 + '</div>'
               + '</details>';
         } else if (DIM.slug === 'governanca') {
             botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-gov">'
-                + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:var(--fs-xs);margin-left:2px;"></i>'
-                + '</summary>'
+                + btnCadSummary
                 + '<div class="dm-cad-menu-lista" role="menu">'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
-                    + '<i class="fi fi-rr-document" aria-hidden="true"></i> Plano Estratégico (PEI / PDI)'
+                    + '<i class="fi fi-rr-document" aria-hidden="true"></i> ' + esc(tr('Plano Estratégico (PEI / PDI)'))
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">'
-                    + '<i class="fi fi-rr-building" aria-hidden="true"></i> Infraestrutura da IES'
+                    + '<i class="fi fi-rr-building" aria-hidden="true"></i> ' + esc(tr('Infraestrutura da IES'))
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="3" role="menuitem">'
-                    + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Plano de Governança da Rede'
+                    + '<i class="fi fi-rr-edit" aria-hidden="true"></i> ' + esc(tr('Plano de Governança da Rede'))
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="4" role="menuitem">'
-                    + '<i class="fi fi-rr-shield-exclamation" aria-hidden="true"></i> Risco Institucional'
+                    + '<i class="fi fi-rr-shield-exclamation" aria-hidden="true"></i> ' + esc(tr('Risco Institucional'))
                   + '</button>'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="5" role="menuitem">'
-                    + '<i class="fi fi-rr-bullhorn" aria-hidden="true"></i> Ação de Comunicação'
+                    + '<i class="fi fi-rr-bullhorn" aria-hidden="true"></i> ' + esc(tr('Ação de Comunicação'))
                   + '</button>'
                 + '</div>'
               + '</details>';
         } else if (DIM.slug === 'producao') {
-            botaoCadHTML = '<button type="button" class="tb-btn dm-btn-cadastrar-topbar" id="dm-btn-topbar-cad-producao" title="Cadastrar Produção Intelectual em Colaboração Internacional">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar'
+            botaoCadHTML = '<button type="button" class="tb-btn dm-btn-cadastrar-topbar" id="dm-btn-topbar-cad-producao" title="' + esc(tr('Cadastrar Produção Intelectual em Colaboração Internacional')) + '">'
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Cadastrar'))
                 + '</button>';
         }
 
         wrap.innerHTML = ''
             + (DIM.slug === 'producao'
                 ? '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-explicacao">'
-                  + '<i class="fi fi-rr-calculator" aria-hidden="true"></i> Como a nota é calculada?'
+                  + '<i class="fi fi-rr-calculator" aria-hidden="true"></i> ' + esc(tr('Como a nota é calculada?'))
                   + '</button>'
                 : '')
             + '<button type="button" class="tb-btn dm-btn-abrir-diag" id="dm-btn-abrir-diag">'
-              + '<i class="fi fi-rr-table-list" aria-hidden="true"></i> Ver diagnóstico desta dimensão'
+              + '<i class="fi fi-rr-table-list" aria-hidden="true"></i> ' + esc(tr('Ver diagnóstico desta dimensão'))
             + '</button>'
             + botaoCadHTML
             + '<span class="nav-sep" style="height:22px;margin:0 4px;"></span>';
@@ -481,125 +480,126 @@
             document.body.appendChild(modal);
         }
 
+        const fmtPtNum = (v) => Number(v).toLocaleString(idiomaAtual(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
         modal.innerHTML = ''
             + '<header class="d6-calc-header">'
               + '<div class="d6-calc-tit-wrap">'
                 + '<h3 id="d6-calc-titulo">'
-                  + '<i class="fi fi-rr-calculator" aria-hidden="true"></i> Metodologia de Cálculo da Dimensão 6'
+                  + '<i class="fi fi-rr-calculator" aria-hidden="true"></i> ' + esc(tr('Metodologia de Cálculo da Dimensão 6'))
                 + '</h3>'
                 + '<p>'
-                  + 'Produção Intelectual e Tecnológica Internacionalizada · Edital CAPES 13/2025 (Anexo III)'
+                  + esc(tr('Produção Intelectual e Tecnológica Internacionalizada · Edital CAPES 13/2025 (Anexo III)'))
                 + '</p>'
               + '</div>'
-              + '<button type="button" class="dm-modal-fechar cv-modal-fechar" aria-label="Fechar modal">'
+              + '<button type="button" class="dm-modal-fechar cv-modal-fechar" aria-label="' + esc(tr('Fechar modal')) + '">'
                 + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
               + '</button>'
             + '</header>'
 
             + '<div class="d6-calc-body">'
 
-              + '<section class="d6-calc-formula-box" aria-label="Fórmula Matemática Oficial">'
+              + '<section class="d6-calc-formula-box" aria-label="' + esc(tr('Fórmula Matemática Oficial')) + '">'
                 + '<div class="d6-calc-formula-tag">'
-                  + '<i class="fi fi-rr-function" aria-hidden="true"></i> Fórmula Matemática Oficial (D6)'
+                  + '<i class="fi fi-rr-function" aria-hidden="true"></i> ' + esc(tr('Fórmula Matemática Oficial (D6)'))
                 + '</div>'
                 + '<div>'
                   + '<code class="d6-calc-formula-expr">'
-                    + 'Nota D6 = min(100, (Taxa Veículo Int × 40) + ((Taxa Coautoria Int / 50%) × 60))'
+                    + esc(tr('Nota D6 = min(100, (Taxa Veículo Int × 40) + ((Taxa Coautoria Int / 50%) × 60))'))
                   + '</code>'
                 + '</div>'
                 + '<div class="d6-calc-formula-sub">'
-                  + 'A pontuação varia de 0 a 100 pontos, ponderada entre qualidade do veículo e cooperação internacional.'
+                  + esc(tr('A pontuação varia de 0 a 100 pontos, ponderada entre qualidade do veículo e cooperação internacional.'))
                 + '</div>'
               + '</section>'
 
               + '<section class="d6-calc-secao">'
-                + '<h4 class="d6-calc-sec-tit">Componentes da Nota</h4>'
+                + '<h4 class="d6-calc-sec-tit">' + esc(tr('Componentes da Nota')) + '</h4>'
                 + '<div class="d6-calc-grid-2">'
 
                   + '<article class="d6-calc-card">'
                     + '<header class="d6-calc-card-head">'
-                      + '<strong class="d6-calc-card-tit">Veículo Internacional</strong>'
-                      + '<span class="d6-calc-badge-peso">Peso 40%</span>'
+                      + '<strong class="d6-calc-card-tit">' + esc(tr('Veículo Internacional')) + '</strong>'
+                      + '<span class="d6-calc-badge-peso">' + esc(tr('Peso 40%')) + '</span>'
                     + '</header>'
                     + '<p class="d6-calc-card-desc">'
-                      + 'Proporção de artigos publicados em periódicos indexados na Scopus com <strong>ISSN internacional</strong> reconhecido.'
+                      + tr('Proporção de artigos publicados em periódicos indexados na Scopus com <strong>ISSN internacional</strong> reconhecido.')
                     + '</p>'
                     + '<div class="d6-calc-card-calc">'
-                      + '(Artigos em Veículo Internacional / Total) × 40'
+                      + esc(tr('(Artigos em Veículo Internacional / Total) × 40'))
                     + '</div>'
                   + '</article>'
 
                   + '<article class="d6-calc-card">'
                     + '<header class="d6-calc-card-head">'
-                      + '<strong class="d6-calc-card-tit">Coautoria Internacional</strong>'
-                      + '<span class="d6-calc-badge-peso">Peso 60%</span>'
+                      + '<strong class="d6-calc-card-tit">' + esc(tr('Coautoria Internacional')) + '</strong>'
+                      + '<span class="d6-calc-badge-peso">' + esc(tr('Peso 60%')) + '</span>'
                     + '</header>'
                     + '<p class="d6-calc-card-desc">'
-                      + 'Proporção de artigos com pesquisadores de instituições estrangeiras, normalizada pela <strong>Meta OCDE de 50,0%</strong>.'
+                      + tr('Proporção de artigos com pesquisadores de instituições estrangeiras, normalizada pela <strong>Meta OCDE de 50,0%</strong>.')
                     + '</p>'
                     + '<div class="d6-calc-card-calc">'
-                      + '((Artigos Coautoria Int / Total) / 50%) × 60'
+                      + esc(tr('((Artigos Coautoria Int / Total) / 50%) × 60'))
                     + '</div>'
                   + '</article>'
                 + '</div>'
               + '</section>'
 
               + '<section class="d6-calc-secao">'
-                + '<h4 class="d6-calc-sec-tit">Períodos de Avaliação</h4>'
+                + '<h4 class="d6-calc-sec-tit">' + esc(tr('Períodos de Avaliação')) + '</h4>'
                 + '<div class="d6-calc-periodos-grid">'
                   + '<article class="d6-calc-periodo-card">'
                     + '<div class="d6-calc-periodo-tit">'
-                      + '<i class="fi fi-rr-time-past" aria-hidden="true"></i> Linha de Base (2017–2024)'
+                      + '<i class="fi fi-rr-time-past" aria-hidden="true"></i> ' + esc(tr('Linha de Base (2017–2024)'))
                     + '</div>'
                     + '<p class="d6-calc-periodo-desc">'
-                      + 'Diagnóstico histórico consolidado a partir do extrato de <strong>38.522 artigos Scopus</strong> da proposta da Rede GAIA.'
+                      + tr('Diagnóstico histórico consolidado a partir do extrato de <strong>38.522 artigos Scopus</strong> da proposta da Rede GAIA.')
                     + '</p>'
                   + '</article>'
                   + '<article class="d6-calc-periodo-card">'
                     + '<div class="d6-calc-periodo-tit">'
-                      + '<i class="fi fi-rr-play-alt" aria-hidden="true"></i> Execução (2026+)'
+                      + '<i class="fi fi-rr-play-alt" aria-hidden="true"></i> ' + esc(tr('Execução (2026+)'))
                     + '</div>'
                     + '<p class="d6-calc-periodo-desc">'
-                      + 'Acompanhamento contínuo e dinâmico dos novos artigos gerados durante a vigência do projeto da Rede GAIA.'
+                      + esc(tr('Acompanhamento contínuo e dinâmico dos novos artigos gerados durante a vigência do projeto da Rede GAIA.'))
                     + '</p>'
                   + '</article>'
                 + '</div>'
               + '</section>'
 
               + '<section class="d6-calc-secao">'
-                + '<h4 class="d6-calc-sec-tit">Exemplos Práticos da Rede GAIA</h4>'
+                + '<h4 class="d6-calc-sec-tit">' + esc(tr('Exemplos Práticos da Rede GAIA')) + '</h4>'
                 + '<div class="d6-calc-tabela-wrap">'
                   + '<table class="d6-calc-tabela">'
                     + '<thead>'
                       + '<tr>'
                         + '<th>IES</th>'
-                        + '<th class="num">Veículo Int (40 pts)</th>'
-                        + '<th class="num">Coautoria (60 pts)</th>'
-                        + '<th class="num">Nota Final D6</th>'
+                        + '<th class="num">' + esc(tr('Veículo Int (40 pts)')) + '</th>'
+                        + '<th class="num">' + esc(tr('Coautoria (60 pts)')) + '</th>'
+                        + '<th class="num">' + esc(tr('Nota Final D6')) + '</th>'
                       + '</tr>'
                     + '</thead>'
                     + '<tbody>'
                       + '<tr>'
                         + '<td><strong>URCA</strong></td>'
-                        + '<td class="num">39,6 pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(98,9%)</span></td>'
-                        + '<td class="num">63,9 pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(53,3%)</span></td>'
+                        + '<td class="num">' + fmtPtNum(39.6) + ' pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(' + fmtPtNum(98.9) + '%)</span></td>'
+                        + '<td class="num">' + fmtPtNum(63.9) + ' pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(' + fmtPtNum(53.3) + '%)</span></td>'
                         + '<td class="num">'
                           + '<span class="nota-badge">100</span>'
-                          + '<span class="obs-teto">Teto (103,5 pts)</span>'
+                          + '<span class="obs-teto">' + esc(tr('Teto (103,5 pts)')) + '</span>'
                         + '</td>'
                       + '</tr>'
                       + '<tr>'
                         + '<td><strong>UNIFESP</strong></td>'
-                        + '<td class="num">38,2 pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(95,6%)</span></td>'
-                        + '<td class="num">56,6 pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(47,2%)</span></td>'
+                        + '<td class="num">' + fmtPtNum(38.2) + ' pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(' + fmtPtNum(95.6) + '%)</span></td>'
+                        + '<td class="num">' + fmtPtNum(56.6) + ' pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(' + fmtPtNum(47.2) + '%)</span></td>'
                         + '<td class="num">'
                           + '<span class="nota-badge">95</span>'
                         + '</td>'
                       + '</tr>'
                       + '<tr>'
                         + '<td><strong>IF Goiano</strong></td>'
-                        + '<td class="num">38,5 pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(96,3%)</span></td>'
-                        + '<td class="num">41,2 pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(34,3%)</span></td>'
+                        + '<td class="num">' + fmtPtNum(38.5) + ' pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(' + fmtPtNum(96.3) + '%)</span></td>'
+                        + '<td class="num">' + fmtPtNum(41.2) + ' pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(' + fmtPtNum(34.3) + '%)</span></td>'
                         + '<td class="num">'
                           + '<span class="nota-badge">80</span>'
                         + '</td>'
@@ -611,7 +611,7 @@
             + '</div>'
 
             + '<footer class="d6-calc-footer">'
-              + '<button type="button" class="tb-btn dm-modal-fechar" style="padding:7px 22px; font-size:var(--fs-body); font-weight:600;">Entendido</button>'
+              + '<button type="button" class="tb-btn dm-modal-fechar" style="padding:7px 22px; font-size:var(--fs-body); font-weight:600;">' + esc(tr('Entendido')) + '</button>'
             + '</footer>';
 
         modal.querySelectorAll('.dm-modal-fechar').forEach(btn => {
@@ -659,9 +659,9 @@
                 + '  <header class="cv-modal-header">'
                 + '    <div class="cv-modal-header-tit">'
                 + '      <i id="ioc-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>'
-                + '      <h3 id="ioc-modal-titulo">Cadastrar</h3>'
+                + '      <h3 id="ioc-modal-titulo">' + esc(tr('Cadastrar')) + '</h3>'
                 + '    </div>'
-                + '    <button type="button" class="cv-modal-fechar" id="ioc-modal-btn-fechar" aria-label="Fechar modal">'
+                + '    <button type="button" class="cv-modal-fechar" id="ioc-modal-btn-fechar" aria-label="' + esc(tr('Fechar modal')) + '">'
                 + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
                 + '    </button>'
                 + '  </header>'
@@ -755,20 +755,20 @@
         const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
         if (!cadastro) return;
 
-        let nomeItem = 'Item';
+        let nomeItem = tr('Item');
         let iconeCls = 'fi-rr-edit';
         if (idx === 0 || (bloco && bloco.colecao === 'comunicacao_ppgs')) {
-            nomeItem = 'Página Traduzida';
+            nomeItem = tr('Página Traduzida');
             iconeCls = 'fi-rr-globe';
         } else if (idx === 1 || (bloco && bloco.filtro && bloco.filtro.valor === 'disciplina')) {
-            nomeItem = 'Disciplina em L.E.';
+            nomeItem = tr('Disciplina em L.E.');
             iconeCls = 'fi-rr-book-open-cover';
         } else if (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'curso')) {
-            nomeItem = 'Curso/Iniciativa';
+            nomeItem = tr('Curso/Iniciativa');
             iconeCls = 'fi-rr-comments';
         }
 
-        const titulo = (doc ? 'Editar ' : 'Cadastrar ') + nomeItem;
+        const titulo = doc ? tr('Editar %{item}', { item: nomeItem }) : tr('Cadastrar %{item}', { item: nomeItem });
 
         const titElem = modal.querySelector('#ioc-modal-titulo');
         if (titElem) titElem.textContent = titulo;
@@ -781,68 +781,68 @@
         corpo.innerHTML = '';
 
         const OPCOES_IDIOMA_FORMATADAS = [
-            { valor: 'ingles', label: 'Inglês' },
-            { valor: 'espanhol', label: 'Espanhol' },
-            { valor: 'frances', label: 'Francês' },
-            { valor: 'alemao', label: 'Alemão' },
-            { valor: 'italiano', label: 'Italiano' },
-            { valor: 'portugues', label: 'Português (PLE)' },
-            { valor: 'libras', label: 'Libras' },
-            { valor: 'outro', label: 'Outro idioma' },
+            { valor: 'ingles', label: tr('Inglês') },
+            { valor: 'espanhol', label: tr('Espanhol') },
+            { valor: 'frances', label: tr('Francês') },
+            { valor: 'alemao', label: tr('Alemão') },
+            { valor: 'italiano', label: tr('Italiano') },
+            { valor: 'portugues', label: tr('Português (PLE)') },
+            { valor: 'libras', label: tr('Libras') },
+            { valor: 'outro', label: tr('Outro idioma') },
         ];
 
         const OPCOES_STATUS_FORMATADAS = [
-            { valor: 'em_andamento', label: 'Em andamento' },
-            { valor: 'concluido', label: 'Concluído' },
-            { valor: 'planejado', label: 'Planejado' },
+            { valor: 'em_andamento', label: tr('Em andamento') },
+            { valor: 'concluido', label: tr('Concluído') },
+            { valor: 'planejado', label: tr('Planejado') },
         ];
 
         const OPCOES_MODALIDADE_FORMATADAS = [
-            { valor: 'presencial', label: 'Presencial' },
-            { valor: 'hibrida', label: 'Híbrida' },
-            { valor: 'remota', label: 'Remota / EAD' },
+            { valor: 'presencial', label: tr('Presencial') },
+            { valor: 'hibrida', label: tr('Híbrida') },
+            { valor: 'remota', label: tr('Remota / EAD') },
         ];
 
         const camposModal = (cadastro.campos || []).map(c => {
             if (c.nome === 'idioma') {
                 return Object.assign({}, c, {
-                    label: 'Idioma',
+                    label: tr('Idioma'),
                     tipo: 'select',
                     opcoes: OPCOES_IDIOMA_FORMATADAS,
                 });
             }
             if (c.nome === 'modalidade') {
                 return Object.assign({}, c, {
-                    label: 'Modalidade',
+                    label: tr('Modalidade'),
                     tipo: 'select',
-                    placeholder: 'Selecione a modalidade...',
+                    placeholder: tr('Selecione a modalidade...'),
                     opcoes: OPCOES_MODALIDADE_FORMATADAS,
                 });
             }
             if (c.nome === 'status') {
                 return Object.assign({}, c, {
-                    label: 'Status',
+                    label: tr('Status'),
                     tipo: 'select',
-                    placeholder: 'Selecione o status...',
+                    placeholder: tr('Selecione o status...'),
                     opcoes: OPCOES_STATUS_FORMATADAS,
                 });
             }
             if (c.nome === 'periodo') {
                 return Object.assign({}, c, {
-                    placeholder: 'Ex.: 2026/1',
-                    dica: 'Ano e semestre (ex.: 2026/1)',
+                    placeholder: tr('Ex.: 2026/1'),
+                    dica: tr('Ano e semestre (ex.: 2026/1)'),
                 });
             }
             if (c.nome === 'tipo' && (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'curso'))) {
                 return Object.assign({}, c, {
-                    label: 'Tipo',
+                    label: tr('Tipo'),
                     tipo: 'select',
-                    dica: 'Tipologias da CAPES:\nIdioma Estrangeiro/IsF: Capacitação em línguas estrangeiras.\nPLE: Português para Estrangeiros (acolhimento).\nPreparatório: Suporte para PDSE / Cotutela.\nIntercultural/COIL: Aprendizagem colaborativa internacional.',
+                    dica: tr('Tipologias da CAPES:\nIdioma Estrangeiro/IsF: Capacitação em línguas estrangeiras.\nPLE: Português para Estrangeiros (acolhimento).\nPreparatório: Suporte para PDSE / Cotutela.\nIntercultural/COIL: Aprendizagem colaborativa internacional.'),
                     opcoes: [
-                        { valor: 'idioma_estrangeiro', label: 'Idioma Estrangeiro / IsF' },
-                        { valor: 'portugues_estrangeiros', label: 'Português para Estrangeiros (PLE)' },
-                        { valor: 'preparatorio', label: 'Preparatório (PDSE / Cotutela)' },
-                        { valor: 'intercultural', label: 'Interculturalidade & COIL' },
+                        { valor: 'idioma_estrangeiro', label: tr('Idioma Estrangeiro / IsF') },
+                        { valor: 'portugues_estrangeiros', label: tr('Português para Estrangeiros (PLE)') },
+                        { valor: 'preparatorio', label: tr('Preparatório (PDSE / Cotutela)') },
+                        { valor: 'intercultural', label: tr('Interculturalidade & COIL') },
                     ],
                 });
             }
@@ -912,9 +912,9 @@
                 + '  <header class="cv-modal-header">'
                 + '    <div class="cv-modal-header-tit">'
                 + '      <i id="casa-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>'
-                + '      <h3 id="casa-modal-titulo">Cadastrar</h3>'
+                + '      <h3 id="casa-modal-titulo">' + esc(tr('Cadastrar')) + '</h3>'
                 + '    </div>'
-                + '    <button type="button" class="cv-modal-fechar" id="casa-modal-btn-fechar" aria-label="Fechar modal">'
+                + '    <button type="button" class="cv-modal-fechar" id="casa-modal-btn-fechar" aria-label="' + esc(tr('Fechar modal')) + '">'
                 + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
                 + '    </button>'
                 + '  </header>'
@@ -1008,20 +1008,20 @@
         const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
         if (!cadastro) return;
 
-        let nomeItem = 'Item';
+        let nomeItem = tr('Item');
         let iconeCls = 'fi-rr-edit';
         if (idx === 0 || (bloco && bloco.filtro && bloco.filtro.valor === 'evento')) {
-            nomeItem = 'Evento';
+            nomeItem = tr('Evento');
             iconeCls = 'fi-rr-calendar-star';
         } else if (idx === 1 || (bloco && bloco.colecao === 'presencas_internacionais')) {
-            nomeItem = 'Estrangeiro Presente';
+            nomeItem = tr('Estrangeiro Presente');
             iconeCls = 'fi-rr-user-graduate';
         } else if (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'acolhimento')) {
-            nomeItem = 'Ação de Acolhimento';
+            nomeItem = tr('Ação de Acolhimento');
             iconeCls = 'fi-rr-hand-holding-heart';
         }
 
-        const titulo = (doc ? 'Editar ' : 'Cadastrar ') + nomeItem;
+        const titulo = doc ? tr('Editar %{item}', { item: nomeItem }) : tr('Cadastrar %{item}', { item: nomeItem });
 
         const titElem = modal.querySelector('#casa-modal-titulo');
         if (titElem) titElem.textContent = titulo;
@@ -1034,97 +1034,97 @@
         corpo.innerHTML = '';
 
         const OPCOES_TIPO_EVENTO = [
-            { valor: 'seminario', label: 'Seminário' },
-            { valor: 'congresso', label: 'Congresso' },
-            { valor: 'conferencia', label: 'Conferência' },
-            { valor: 'reuniao_rede', label: 'Reunião da Rede' },
-            { valor: 'aula_magna', label: 'Aula Magna' },
-            { valor: 'coloquio', label: 'Colóquio' },
+            { valor: 'seminario', label: tr('Seminário') },
+            { valor: 'congresso', label: tr('Congresso') },
+            { valor: 'conferencia', label: tr('Conferência') },
+            { valor: 'reuniao_rede', label: tr('Reunião da Rede') },
+            { valor: 'aula_magna', label: tr('Aula Magna') },
+            { valor: 'coloquio', label: tr('Colóquio') },
         ];
 
         const OPCOES_MODALIDADE = [
-            { valor: 'presencial', label: 'Presencial no Campus' },
-            { valor: 'virtual', label: 'Virtual / COIL' },
-            { valor: 'hibrido', label: 'Híbrido' },
+            { valor: 'presencial', label: tr('Presencial no Campus') },
+            { valor: 'virtual', label: tr('Virtual / COIL') },
+            { valor: 'hibrido', label: tr('Híbrido') },
         ];
 
         const OPCOES_CATEGORIA_PRESENCA = [
-            { valor: 'docente', label: 'Docente' },
-            { valor: 'pesquisador', label: 'Pesquisador' },
-            { valor: 'pos_graduando', label: 'Pós-Graduando' },
-            { valor: 'tecnico', label: 'Técnico' },
+            { valor: 'docente', label: tr('Docente') },
+            { valor: 'pesquisador', label: tr('Pesquisador') },
+            { valor: 'pos_graduando', label: tr('Pós-Graduando') },
+            { valor: 'tecnico', label: tr('Técnico') },
         ];
 
         const OPCOES_VINCULO = [
-            { valor: 'visitante', label: 'Visitante' },
-            { valor: 'regular', label: 'Regular / Contratado' },
-            { valor: 'pesquisador_convidado', label: 'Pesquisador Convidado' },
-            { valor: 'bolsista', label: 'Bolsista de Pós-Doutorado' },
-            { valor: 'outro', label: 'Outro' },
+            { valor: 'visitante', label: tr('Visitante') },
+            { valor: 'regular', label: tr('Regular / Contratado') },
+            { valor: 'pesquisador_convidado', label: tr('Pesquisador Convidado') },
+            { valor: 'bolsista', label: tr('Bolsista de Pós-Doutorado') },
+            { valor: 'outro', label: tr('Outro') },
         ];
 
         const OPCOES_TIPO_ACOLHIMENTO = [
-            { valor: 'ALJ', label: 'ALJ — Alojamento / Moradia' },
-            { valor: 'AUX', label: 'AUX — Apoio financeiro / material' },
-            { valor: 'PSI', label: 'PSI — Apoio psicossocial' },
-            { valor: 'PLE', label: 'PLE — Português para estrangeiros' },
-            { valor: 'VAM', label: 'VAM — Visitas e adaptação migratória / regularização' },
+            { valor: 'ALJ', label: tr('ALJ — Alojamento / Moradia') },
+            { valor: 'AUX', label: tr('AUX — Apoio financeiro / material') },
+            { valor: 'PSI', label: tr('PSI — Apoio psicossocial') },
+            { valor: 'PLE', label: tr('PLE — Português para estrangeiros') },
+            { valor: 'VAM', label: tr('VAM — Visitas e adaptação migratória / regularização') },
         ];
 
         const OPCOES_PERIODICIDADE = [
-            { valor: 'continuo', label: 'Fluxo Contínuo' },
-            { valor: 'semestral', label: 'Semestral' },
-            { valor: 'anual', label: 'Anual' },
-            { valor: 'pontual', label: 'Ação Pontual' },
+            { valor: 'continuo', label: tr('Fluxo Contínuo') },
+            { valor: 'semestral', label: tr('Semestral') },
+            { valor: 'anual', label: tr('Anual') },
+            { valor: 'pontual', label: tr('Ação Pontual') },
         ];
 
         const camposOrig = (cadastro && cadastro.campos) || [];
         const camposModal = camposOrig.map(c => {
             if ((c.nome === 'tipo_evento' || c.nome === 'tipo') && idx === 0) {
                 return Object.assign({}, c, {
-                    label: 'Tipo de Evento',
+                    label: tr('Tipo de Evento'),
                     tipo: 'select',
                     opcoes: OPCOES_TIPO_EVENTO,
                 });
             }
             if (c.nome === 'modalidade') {
                 return Object.assign({}, c, {
-                    label: 'Formato / Modalidade',
+                    label: tr('Formato / Modalidade'),
                     tipo: 'select',
                     opcoes: OPCOES_MODALIDADE,
                 });
             }
             if (c.nome === 'categoria' && idx === 1) {
                 return Object.assign({}, c, {
-                    label: 'Categoria',
+                    label: tr('Categoria'),
                     tipo: 'select',
                     opcoes: OPCOES_CATEGORIA_PRESENCA,
                 });
             }
             if (c.nome === 'natureza_vinculo') {
                 return Object.assign({}, c, {
-                    label: 'Natureza do Vínculo',
+                    label: tr('Natureza do Vínculo'),
                     tipo: 'select',
                     opcoes: OPCOES_VINCULO,
                 });
             }
             if (c.nome === 'tipo' && idx === 2) {
                 return Object.assign({}, c, {
-                    label: 'Tipo / Eixo de Acolhimento',
+                    label: tr('Tipo / Eixo de Acolhimento'),
                     tipo: 'select',
                     opcoes: OPCOES_TIPO_ACOLHIMENTO,
                 });
             }
             if (c.nome === 'periodicidade' && idx === 2) {
                 return Object.assign({}, c, {
-                    label: 'Periodicidade',
+                    label: tr('Periodicidade'),
                     tipo: 'select',
                     opcoes: OPCOES_PERIODICIDADE,
                 });
             }
             if (c.nome === 'paises_representados' || c.nome === 'pais_origem' || c.nome === 'paises') {
                 return Object.assign({}, c, {
-                    placeholder: 'Ex.: França, Alemanha, Portugal',
+                    placeholder: tr('Ex.: França, Alemanha, Portugal'),
                 });
             }
             return c;
@@ -1204,9 +1204,9 @@
                 + '  <header class="cv-modal-header">'
                 + '    <div class="cv-modal-header-tit">'
                 + '      <i id="mob-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>'
-                + '      <h3 id="mob-modal-titulo">Cadastrar</h3>'
+                + '      <h3 id="mob-modal-titulo">' + esc(tr('Cadastrar')) + '</h3>'
                 + '    </div>'
-                + '    <button type="button" class="cv-modal-fechar" id="mob-modal-btn-fechar" aria-label="Fechar modal">'
+                + '    <button type="button" class="cv-modal-fechar" id="mob-modal-btn-fechar" aria-label="' + esc(tr('Fechar modal')) + '">'
                 + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
                 + '    </button>'
                 + '  </header>'
@@ -1263,21 +1263,22 @@
         const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
         if (!cadastro) return;
 
-        let nomeItem = 'Registro de Mobilidade';
+        let nomeItem = tr('Registro de Mobilidade');
         let iconeCls = 'fi-rr-plane';
         if (idx === 0) {
-            nomeItem = 'Linha de Base de Mobilidade (2017–2024)';
+            nomeItem = tr('Linha de Base de Mobilidade (2017–2024)');
             iconeCls = 'fi-rr-chart-histogram';
         } else if (idx === 1) {
-            nomeItem = 'Chamada Interna de Mobilidade';
+            nomeItem = tr('Chamada Interna de Mobilidade');
             iconeCls = 'fi-rr-document-signed';
         } else if (idx === 2) {
-            nomeItem = 'Afastamento / Concessão';
+            nomeItem = tr('Afastamento / Concessão');
             iconeCls = 'fi-rr-plane-departure';
         }
 
-        const acao = doc ? 'Editar ' : (idx === 2 ? 'Registrar ' : 'Cadastrar ');
-        const titulo = acao + nomeItem;
+        const titulo = doc
+            ? tr('Editar %{item}', { item: nomeItem })
+            : (idx === 2 ? tr('Registrar %{item}', { item: nomeItem }) : tr('Cadastrar %{item}', { item: nomeItem }));
 
         const titElem = modal.querySelector('#mob-modal-titulo');
         if (titElem) titElem.textContent = titulo;
@@ -1477,13 +1478,14 @@
             h.className = 'gov-modal-secao';
             var iconeHtml = sec.icone ? '<i class="' + sec.icone + '" aria-hidden="true"></i> ' : '';
             var reqHtml = sec.obrigatorio ? '<span class="mb-req" style="color:#dc2626;font-weight:700;margin-left:2px;">*</span>' : '';
-            var dicaHtml = sec.dica
-                ? ' <span class="fc-campo-ajuda" tabindex="0" role="button" aria-label="' + sec.dica + '">'
+            var dicaTrad = sec.dica ? tr(sec.dica) : '';
+            var dicaHtml = dicaTrad
+                ? ' <span class="fc-campo-ajuda" tabindex="0" role="button" aria-label="' + esc(dicaTrad) + '">'
                     + '<i class="fi fi-rr-interrogation" aria-hidden="true"></i>'
-                    + '<span class="fc-tooltip" role="tooltip"><span class="fc-tooltip-item">' + sec.dica + '</span></span>'
+                    + '<span class="fc-tooltip" role="tooltip"><span class="fc-tooltip-item">' + esc(dicaTrad) + '</span></span>'
                   + '</span>'
                 : '';
-            h.innerHTML = iconeHtml + '<span>' + sec.titulo + '</span>' + reqHtml + dicaHtml;
+            h.innerHTML = iconeHtml + '<span>' + esc(tr(sec.titulo)) + '</span>' + reqHtml + dicaHtml;
             grade.insertBefore(h, primeiro);
         });
     }
@@ -1524,7 +1526,7 @@
             btn.setAttribute('role', 'tab');
             btn.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
             btn.setAttribute('data-gov-tab', String(i));
-            btn.textContent = g.label;
+            btn.textContent = tr(g.label);
             btn.addEventListener('click', function () {
                 navEl.querySelectorAll('.gov-modal-tab-btn').forEach(function (b) {
                     var ativo = b.getAttribute('data-gov-tab') === String(i);
@@ -1566,7 +1568,7 @@
             + '  <i class="fi fi-rr-shield-check" aria-hidden="true"></i>'
             + '  <span id="fc-ies-papel-texto"></span>'
             + '</span>'
-            + '<span class="fc-ies-papel-dica">Papel institucional previamente cadastrado na Rede</span>';
+            + '<span class="fc-ies-papel-dica">' + esc(tr('Papel institucional previamente cadastrado na Rede')) + '</span>';
         if (lblIes && lblIes.nextSibling) {
             lblIes.parentNode.insertBefore(containerPapel, lblIes.nextSibling);
         } else if (grade) {
@@ -1580,7 +1582,7 @@
         erroVig.className = 'fc-erro-inline';
         erroVig.style.display = 'none';
         erroVig.setAttribute('role', 'alert');
-        erroVig.innerHTML = '<i class="fi fi-rr-exclamation" aria-hidden="true"></i> O Ano de Término da Vigência deve ser maior ou igual ao Ano de Início.';
+        erroVig.innerHTML = '<i class="fi fi-rr-exclamation" aria-hidden="true"></i> ' + esc(tr('O Ano de Término da Vigência deve ser maior ou igual ao Ano de Início.'));
         if (lblAnoFim && lblAnoFim.nextSibling) {
             lblAnoFim.parentNode.insertBefore(erroVig, lblAnoFim.nextSibling);
         } else if (grade) {
@@ -1608,7 +1610,7 @@
 
             function renderizarPapel(papel) {
                 var ehCoord = String(papel).toLowerCase().indexOf('coord') >= 0;
-                txtEl.textContent = ehCoord ? 'IES Coordenadora da Rede' : 'IES Associada à Rede';
+                txtEl.textContent = ehCoord ? tr('IES Coordenadora da Rede') : tr('IES Associada à Rede');
                 badgeEl.className = 'tb-badge ' + (ehCoord ? 'tb-ok' : 'tb-neutro');
                 containerPapel.style.display = 'flex';
             }
@@ -1700,14 +1702,14 @@
                 btnSalvar.removeAttribute('title');
             } else {
                 btnSalvar.setAttribute('title', passo === 1
-                    ? 'Preencha os campos obrigatórios (*) desta etapa para avançar.'
-                    : 'Selecione pelo menos um eixo para salvar.');
+                    ? tr('Preencha os campos obrigatórios (*) desta etapa para avançar.')
+                    : tr('Selecione pelo menos um eixo para salvar.'));
             }
             if (navEl) {
                 var b2 = navEl.querySelector('[data-gov-passo="2"]');
                 if (b2) {
                     b2.setAttribute('aria-disabled', estado1 ? 'false' : 'true');
-                    b2.title = estado1 ? '' : 'Preencha os campos obrigatórios da Etapa 1 para avançar.';
+                    b2.title = estado1 ? '' : tr('Preencha os campos obrigatórios da Etapa 1 para avançar.');
                 }
             }
         }
@@ -1726,11 +1728,11 @@
                 el.classList.toggle('gov-oculto', ehPasso2 ? n !== 2 : n !== 1);
             });
             if (n === 1) {
-                btnSalvar.innerHTML = 'Próximo <span aria-hidden="true">→</span>';
-                btnCancelar.innerHTML = 'Cancelar';
+                btnSalvar.innerHTML = esc(tr('Próximo')) + ' <span aria-hidden="true">→</span>';
+                btnCancelar.innerHTML = esc(tr('Cancelar'));
             } else {
                 btnSalvar.innerHTML = salvarHtmlOrig;
-                btnCancelar.innerHTML = '<span aria-hidden="true">←</span> Voltar';
+                btnCancelar.innerHTML = '<span aria-hidden="true">←</span> ' + esc(tr('Voltar'));
             }
             var sc = corpo; if (sc) sc.scrollTop = 0;
             atualizarBotoes();
@@ -1744,7 +1746,7 @@
         PASSO1.forEach(function (c) { var l = grade.querySelector('label[data-campo="' + c + '"]'); if (l) l.setAttribute('data-gov-tab', '0'); });
         PASSO2.forEach(function (c) { var l = grade.querySelector('label[data-campo="' + c + '"]'); if (l) l.setAttribute('data-gov-tab', '1'); });
         navEl.innerHTML = '';
-        [['1', '1. Dados Institucionais e Documentação'], ['2', '2. Eixos Estratégicos e Metas']].forEach(function (par) {
+        [['1', tr('1. Dados Institucionais e Documentação')], ['2', tr('2. Eixos Estratégicos e Metas')]].forEach(function (par) {
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'gov-modal-tab-btn' + (par[0] === '1' ? ' active' : '');
@@ -1828,7 +1830,8 @@
             { nome: 'Ação de Comunicação e Divulgação',                      icone: 'fi-rr-bullhorn'           },
         ];
         var meta   = META[idx] || META[0];
-        var titulo = (doc ? 'Editar ' : 'Novo registro — ') + meta.nome;
+        var metaNome = tr(meta.nome);
+        var titulo = doc ? tr('Editar %{item}', { item: metaNome }) : tr('Novo registro — %{item}', { item: metaNome });
 
         var modal = document.getElementById('gov-modal-cadastro');
         if (!modal) {
@@ -1842,22 +1845,22 @@
                 + '    <div class="gov-modal-header-tit">'
                 + '      <i id="gov-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>'
                 + '      <div>'
-                + '        <h2 id="gov-modal-titulo" class="gov-modal-titulo">Novo registro</h2>'
+                + '        <h2 id="gov-modal-titulo" class="gov-modal-titulo">' + esc(tr('Novo registro')) + '</h2>'
                 + '        <p  id="gov-modal-subtit"  class="gov-modal-subtit"></p>'
                 + '      </div>'
                 + '    </div>'
-                + '    <button type="button" class="gov-modal-fechar" id="gov-modal-btn-fechar" aria-label="Fechar modal">'
+                + '    <button type="button" class="gov-modal-fechar" id="gov-modal-btn-fechar" aria-label="' + esc(tr('Fechar modal')) + '">'
                 + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
                 + '    </button>'
                 + '  </header>'
-                + '  <nav class="gov-modal-tabs-nav" id="gov-modal-tabs-nav" role="tablist" aria-label="Seções do formulário" style="display:none;"></nav>'
+                + '  <nav class="gov-modal-tabs-nav" id="gov-modal-tabs-nav" role="tablist" aria-label="' + esc(tr('Seções do formulário')) + '" style="display:none;"></nav>'
                 + '  <div class="gov-modal-corpo" id="gov-modal-corpo" role="tabpanel"></div>'
                 + '  <footer class="gov-modal-footer">'
-                + '    <span class="gov-modal-obrig">* Campos obrigatórios</span>'
+                + '    <span class="gov-modal-obrig">' + esc(tr('* Campos obrigatórios')) + '</span>'
                 + '    <div class="gov-modal-footer-acoes">'
-                + '      <button type="button" class="gov-modal-btn-cancelar" id="gov-modal-btn-cancelar">Cancelar</button>'
+                + '      <button type="button" class="gov-modal-btn-cancelar" id="gov-modal-btn-cancelar">' + esc(tr('Cancelar')) + '</button>'
                 + '      <button type="button" class="gov-modal-btn-salvar"   id="gov-modal-btn-salvar">'
-                + '        <i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar'
+                + '        <i class="fi fi-rr-disk" aria-hidden="true"></i> ' + esc(tr('Salvar'))
                 + '      </button>'
                 + '    </div>'
                 + '  </footer>'
@@ -1876,7 +1879,7 @@
                 modal._peiNext = modal._peiBack = modal._peiPasso = null;
                 var bs = modal.querySelector('#gov-modal-btn-salvar'), bc = modal.querySelector('#gov-modal-btn-cancelar');
                 if (bs && bs.getAttribute('data-html-orig')) { bs.innerHTML = bs.getAttribute('data-html-orig'); bs.disabled = false; bs.removeAttribute('title'); }
-                if (bc) bc.innerHTML = 'Cancelar';
+                if (bc) bc.innerHTML = esc(tr('Cancelar'));
             });
             modal.querySelector('#gov-modal-btn-salvar').addEventListener('click', function () {
                 if (modal.classList.contains('gov-modal--pei') && modal._peiPasso && modal._peiPasso() === 1) { modal._peiNext(); return; }
@@ -1891,7 +1894,7 @@
         }
 
         var titEl = modal.querySelector('#gov-modal-titulo');
-        if (titEl) titEl.textContent = doc ? 'Editar ' + meta.nome : meta.nome;
+        if (titEl) titEl.textContent = doc ? tr('Editar %{item}', { item: metaNome }) : metaNome;
         var subtEl = modal.querySelector('#gov-modal-subtit');
         if (subtEl) { subtEl.textContent = ''; subtEl.style.display = 'none'; }
         var iconeEl = modal.querySelector('#gov-modal-icone');
@@ -1929,9 +1932,9 @@
                 Promise.resolve(iniciar()).then(function () {
                     var d = estado.dados || {};
                     if (txtRiscos && !(d.riscos || []).length) {
-                        govAvisoEstrategia('Isso registra sua estratégia geral de gestão de riscos. Para que ela conte no indicador do Anexo III, cadastre também os riscos individuais.', 'Cadastrar riscos →', 4);
+                        govAvisoEstrategia(tr('Isso registra sua estratégia geral de gestão de riscos. Para que ela conte no indicador do Anexo III, cadastre também os riscos individuais.'), tr('Cadastrar riscos →'), 4);
                     } else if (txtComunic && !(d.comunicacao || []).length) {
-                        govAvisoEstrategia('Isso registra sua estratégia geral de comunicação e divulgação. Para que ela conte no indicador do Anexo III, cadastre também as ações de comunicação.', 'Cadastrar ações →', 5);
+                        govAvisoEstrategia(tr('Isso registra sua estratégia geral de comunicação e divulgação. Para que ela conte no indicador do Anexo III, cadastre também as ações de comunicação.'), tr('Cadastrar ações →'), 5);
                     }
                 });
             },
@@ -1962,7 +1965,7 @@
         el.setAttribute('role', 'status');
         el.innerHTML = '<i class="fi fi-rr-info" aria-hidden="true"></i><p></p>'
             + '<button type="button" class="gov-aviso-estrategia-btn"></button>'
-            + '<button type="button" class="gov-aviso-estrategia-fechar" aria-label="Fechar aviso">&times;</button>';
+            + '<button type="button" class="gov-aviso-estrategia-fechar" aria-label="' + esc(tr('Fechar aviso')) + '">&times;</button>';
         el.querySelector('p').textContent = texto;
         var ir = el.querySelector('.gov-aviso-estrategia-btn');
         ir.textContent = rotuloBtn;
@@ -1979,7 +1982,7 @@
     function abrirModalCadastroProducao(doc, cadCfg, blocoCfg) {
         const bloco = blocoCfg || (DIM && DIM.blocos && DIM.blocos.find(b => b.colecao === 'producao_cientifica')) || {
             colecao: 'producao_cientifica',
-            titulo: 'Produção'
+            titulo: tr('Produção')
         };
         const colecaoDest = bloco.colecao || 'producao_cientifica';
         const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
@@ -2014,17 +2017,17 @@
         }
 
         const bloco = blocoCfg || (DIM && DIM.blocos && DIM.blocos[0]);
-        const parceiro = doc.nome_parceiro || doc.instituicao || 'Parceiro Internacional';
+        const parceiro = doc.nome_parceiro || doc.instituicao || tr('Parceiro Internacional');
         const ies = doc.instituicao_id || doc.ies || '—';
         const pais = doc.pais || '—';
         const regiao = doc.regiao_geografica || doc.regiao || '—';
         const tipo = doc.tipo_parceria || doc.tipo || '—';
         const tema = doc.tema_id || doc.tema || '—';
-        const desc = doc.descricao || doc.objeto || 'Nenhum detalhe ou objeto cadastrado.';
+        const desc = doc.descricao || doc.objeto || tr('Nenhum detalhe ou objeto cadastrado.');
         const processo = doc.numero_processo || '—';
-        const status = doc.status_vigencia || doc.status || 'Ativo';
+        const status = doc.status_vigencia || doc.status || tr('Ativo');
         const inicio = doc.inicio ? window.CGT_TABELA.fmtData(doc.inicio) : '—';
-        const fim = doc.fim ? window.CGT_TABELA.fmtData(doc.fim) : 'Indeterminado';
+        const fim = doc.fim ? window.CGT_TABELA.fmtData(doc.fim) : tr('Indeterminado');
         const cotutelaQtd = doc.beneficiados_cotutela != null ? doc.beneficiados_cotutela : (doc.beneficiarios_cotutela || null);
         const ppgs = doc.ppgs_envolvidos || null;
         const mobQtd = doc.beneficiarios_mobilidade != null ? doc.beneficiarios_mobilidade : (doc.beneficiarios || null);
@@ -2033,20 +2036,20 @@
         if (cotutelaQtd != null || ppgs) {
             if (cotutelaQtd != null) {
                 camposCondicionaisHtml += '<div class="cv-det-item">'
-                    + '<span class="cv-det-rotulo">Beneficiários (Cotutela)</span>'
+                    + '<span class="cv-det-rotulo">' + esc(tr('Beneficiários (Cotutela)')) + '</span>'
                     + '<span class="cv-det-valor">' + window.CGT.esc(cotutelaQtd) + '</span>'
                     + '</div>';
             }
             if (ppgs) {
                 camposCondicionaisHtml += '<div class="cv-det-item">'
-                    + '<span class="cv-det-rotulo">PPGs Envolvidos</span>'
+                    + '<span class="cv-det-rotulo">' + esc(tr('PPGs Envolvidos')) + '</span>'
                     + '<span class="cv-det-valor">' + window.CGT.esc(ppgs) + '</span>'
                     + '</div>';
             }
         }
         if (mobQtd != null) {
             camposCondicionaisHtml += '<div class="cv-det-item">'
-                + '<span class="cv-det-rotulo">Beneficiários (Mobilidade)</span>'
+                + '<span class="cv-det-rotulo">' + esc(tr('Beneficiários (Mobilidade)')) + '</span>'
                 + '<span class="cv-det-valor">' + window.CGT.esc(mobQtd) + '</span>'
                 + '</div>';
         }
@@ -2057,63 +2060,63 @@
             + '    <div class="cv-modal-header-tit">'
             + '      <i class="fi fi-rr-eye" aria-hidden="true"></i>'
             + '      <div>'
-            + '        <h3 id="cv-modal-det-titulo">Detalhes do Convênio</h3>'
+            + '        <h3 id="cv-modal-det-titulo">' + esc(tr('Detalhes do Convênio')) + '</h3>'
             + '        <span class="cv-modal-subt">' + window.CGT.esc(parceiro) + '</span>'
             + '      </div>'
             + '    </div>'
-            + '    <button type="button" class="cv-modal-fechar" id="cv-modal-det-btn-fechar" aria-label="Fechar">'
+            + '    <button type="button" class="cv-modal-fechar" id="cv-modal-det-btn-fechar" aria-label="' + esc(tr('Fechar')) + '">'
             + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
             + '    </button>'
             + '  </header>'
             + '  <div class="cv-modal-body cv-detalhes-body">'
             + '    <div class="cv-det-chips">'
-            + '      <span class="tb-badge tb-ativo">' + window.CGT.esc(status) + '</span>'
-            + '      <span class="tb-badge tb-neutro">' + window.CGT.esc(tipo) + '</span>'
+            + '      <span class="tb-badge tb-ativo">' + window.CGT.esc(tr(status)) + '</span>'
+            + '      <span class="tb-badge tb-neutro">' + window.CGT.esc(tr(tipo)) + '</span>'
             + '    </div>'
             + '    <div class="cv-det-grid">'
             + '      <div class="cv-det-item">'
-            + '        <span class="cv-det-rotulo">Instituição Parceira</span>'
+            + '        <span class="cv-det-rotulo">' + esc(tr('Instituição Parceira')) + '</span>'
             + '        <span class="cv-det-valor cv-det-destaque">' + window.CGT.esc(parceiro) + '</span>'
             + '      </div>'
             + '      <div class="cv-det-item">'
-            + '        <span class="cv-det-rotulo">País</span>'
+            + '        <span class="cv-det-rotulo">' + esc(tr('País')) + '</span>'
             + '        <span class="cv-det-valor">' + window.CGT.esc(pais) + '</span>'
             + '      </div>'
             + '      <div class="cv-det-item">'
-            + '        <span class="cv-det-rotulo">IES da Rede</span>'
+            + '        <span class="cv-det-rotulo">' + esc(tr('IES da Rede')) + '</span>'
             + '        <span class="cv-det-valor">' + window.CGT.esc(ies) + '</span>'
             + '      </div>'
             + '      <div class="cv-det-item">'
-            + '        <span class="cv-det-rotulo">Região Geográfica</span>'
-            + '        <span class="cv-det-valor">' + window.CGT.esc(regiao) + '</span>'
+            + '        <span class="cv-det-rotulo">' + esc(tr('Região Geográfica')) + '</span>'
+            + '        <span class="cv-det-valor">' + window.CGT.esc(tr(regiao)) + '</span>'
             + '      </div>'
             + '      <div class="cv-det-item">'
-            + '        <span class="cv-det-rotulo">Vigência</span>'
-            + '        <span class="cv-det-valor">' + window.CGT.esc(inicio) + ' a ' + window.CGT.esc(fim) + '</span>'
+            + '        <span class="cv-det-rotulo">' + esc(tr('Vigência')) + '</span>'
+            + '        <span class="cv-det-valor">' + esc(tr('%{inicio} a %{fim}', { inicio, fim })) + '</span>'
             + '      </div>'
             + '      <div class="cv-det-item">'
-            + '        <span class="cv-det-rotulo">Processo</span>'
+            + '        <span class="cv-det-rotulo">' + esc(tr('Processo')) + '</span>'
             + '        <span class="cv-det-valor">' + window.CGT.esc(processo) + '</span>'
             + '      </div>'
             + camposCondicionaisHtml
             + '      <div class="cv-det-item cv-det-item-full">'
-            + '        <span class="cv-det-rotulo">Tema Estratégico</span>'
+            + '        <span class="cv-det-rotulo">' + esc(tr('Tema Estratégico')) + '</span>'
             + '        <span class="cv-det-valor">' + window.CGT.esc(tema) + '</span>'
             + '      </div>'
             + '      <div class="cv-det-item cv-det-item-full">'
-            + '        <span class="cv-det-rotulo">Objeto / Descrição</span>'
+            + '        <span class="cv-det-rotulo">' + esc(tr('Objeto / Descrição')) + '</span>'
             + '        <div class="cv-det-desc">' + window.CGT.esc(desc) + '</div>'
             + '      </div>'
             + '    </div>'
             + '  </div>'
             + '  <div class="cv-modal-foot">'
             + '    <button type="button" class="mb-btn mb-btn-danger" id="cv-det-btn-excluir">'
-            + '      <i class="fi fi-rr-trash" aria-hidden="true"></i> Excluir'
+            + '      <i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Excluir'))
             + '    </button>'
             + '    <div style="display:flex; gap:8px;">'
-            + '      <button type="button" class="mb-btn mb-btn-secundario" id="cv-det-btn-fechar">Fechar</button>'
+            + '      <button type="button" class="mb-btn mb-btn-secundario" id="cv-det-btn-fechar">' + esc(tr('Fechar')) + '</button>'
             + '      <button type="button" class="mb-btn mb-btn-primario" id="cv-det-btn-editar">'
-            + '        <i class="fi fi-rr-pencil" aria-hidden="true"></i> Editar'
+            + '        <i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar'))
             + '      </button>'
             + '    </div>'
             + '  </div>'
@@ -2142,8 +2145,8 @@
 
     async function excluirConvenio(doc, blocoCfg) {
         if (!doc || !doc.id) return;
-        const nome = doc.nome_parceiro || doc.instituicao || 'este convênio';
-        const confirmou = window.confirm('Deseja realmente excluir o convênio com "' + nome + '"?\nEsta ação é permanente e não poderá ser desfeita.');
+        const nome = doc.nome_parceiro || doc.instituicao || tr('este convênio');
+        const confirmou = window.confirm(tr('Deseja realmente excluir o convênio com "%{nome}"?\nEsta ação é permanente e não poderá ser desfeita.', { nome }));
         if (!confirmou) return;
 
         try {
@@ -2155,12 +2158,12 @@
             });
             if (!res.ok) {
                 const err = await res.json().catch(() => ({}));
-                throw new Error(err.detail || 'Falha ao excluir convênio do servidor.');
+                throw new Error(err.detail || tr('Falha ao excluir convênio do servidor.'));
             }
             await iniciar();
         } catch (err) {
             console.error('Erro ao excluir convênio:', err);
-            alert('Não foi possível excluir o convênio: ' + (err.message || err));
+            alert(tr('Não foi possível excluir o convênio: %{erro}', { erro: err.message || err }));
         }
     }
 
@@ -2174,7 +2177,7 @@
             const n = bruto === '' ? null : Number(bruto);
             if (n !== null && (!isFinite(n) || n < 0 || n > 100)) {
                 campo.classList.add('dm-nota-erro');
-                campo.title = 'A nota vai de 0 a 100.';
+                campo.title = tr('A nota vai de 0 a 100.');
                 return;
             }
 
@@ -2185,7 +2188,7 @@
 
             if (!r || !r.ok) {
                 campo.classList.add('dm-nota-erro');
-                campo.title = (r && r.erro) || 'Não foi possível salvar.';
+                campo.title = (r && r.erro) || tr('Não foi possível salvar.');
                 return;
             }
             campo.title = '';
@@ -2221,19 +2224,20 @@
 
         const n = (estado.dados.diagnostico || []).length;
         const contexto = n
-            ? (n === 1 ? 'A IES da Rede está cadastrada' : 'As ' + n + ' IES da Rede estão cadastradas')
-              + '; falta a nota desta dimensão.'
-            : 'Começa no Diagnóstico, onde cada IES da Rede entra.';
+            ? (n === 1
+                ? tr('A IES da Rede está cadastrada; falta a nota desta dimensão.')
+                : tr('As %{n} IES da Rede estão cadastradas; falta a nota desta dimensão.', { n }))
+            : tr('Começa no Diagnóstico, onde cada IES da Rede entra.');
 
         host.innerHTML = ''
             + '<div class="cgt-vazio dm-comeco">'
               + '<i class="fi fi-rr-flag" aria-hidden="true"></i>'
-              + '<strong>Esta dimensão ainda não foi medida.</strong>'
-              + '<span>' + contexto + '</span>'
+              + '<strong>' + esc(tr('Esta dimensão ainda não foi medida.')) + '</strong>'
+              + '<span>' + esc(contexto) + '</span>'
               + '<div class="dm-comeco-acoes">'
 
-                + '<a class="tb-btn" href="../../diagnostico/">Abrir Diagnóstico</a>'
-                + '<a class="tb-btn" href="../../dimensoes/">Abrir Dimensões</a>'
+                + '<a class="tb-btn" href="../../diagnostico/">' + esc(tr('Abrir Diagnóstico')) + '</a>'
+                + '<a class="tb-btn" href="../../dimensoes/">' + esc(tr('Abrir Dimensões')) + '</a>'
               + '</div>'
             + '</div>';
     }
@@ -2260,35 +2264,35 @@
 
         host.innerHTML = ''
 
-            + '<section class="tl-secao tl-card cv-filtros-bar ioc-filtros-bar d6-filtros-bar cg-filtros-retravel" id="d6-filtros-bar" aria-label="Filtros de Produção Intelectual" aria-hidden="true">'
+            + '<section class="tl-secao tl-card cv-filtros-bar ioc-filtros-bar d6-filtros-bar cg-filtros-retravel" id="d6-filtros-bar" aria-label="' + esc(tr('Filtros de Produção Intelectual')) + '" aria-hidden="true">'
               + '<div class="cv-filtros-row d6-filtros-row">'
                 + '<div class="d6-filtro-ies-wrap">'
-                  + '<label class="d6-filtro-label">Rede / Instituição (IES)</label>'
+                  + '<label class="d6-filtro-label">' + esc(tr('Rede / Instituição (IES)')) + '</label>'
                   + '<div class="d6-ies-pills" id="d6-ies-pills">'
-                    + '<button type="button" class="d6-ies-pill active" data-d6-ies="REDE">Toda a Rede GAIA</button>'
+                    + '<button type="button" class="d6-ies-pill active" data-d6-ies="REDE">' + esc(tr('Toda a Rede GAIA')) + '</button>'
                   + '</div>'
                 + '</div>'
                 + '<div class="cv-filtro-grupo d6-filtro-tema-grupo">'
-                  + '<label for="d6-filtro-tema">Tema Estratégico</label>'
+                  + '<label for="d6-filtro-tema">' + esc(tr('Tema Estratégico')) + '</label>'
                   + '<select id="d6-filtro-tema" class="cv-select">'
-                    + '<option value="">Todos os Temas Estratégicos (' + temasLista.length + ')</option>'
+                    + '<option value="">' + esc(tr('Todos os Temas Estratégicos (%{n})', { n: temasLista.length })) + '</option>'
                     + temasLista.map(t =>
-                        '<option value="' + esc(String(t.numero || t.id)) + '">Tema ' + esc(String(t.numero || '')) + ' — ' + esc(t.nome || '') + '</option>'
+                        '<option value="' + esc(String(t.numero || t.id)) + '">' + esc(tr('Tema %{num} — %{nome}', { num: t.numero || '', nome: t.nome || '' })) + '</option>'
                     ).join('')
                   + '</select>'
                 + '</div>'
                 + '<div class="cv-filtros-acoes d6-filtros-acoes">'
                   + '<button type="button" class="tb-btn cv-btn-limpar" id="d6-btn-limpar" style="display:none;">'
-                    + '<i class="fi fi-rr-refresh" aria-hidden="true"></i> Limpar'
+                    + '<i class="fi fi-rr-refresh" aria-hidden="true"></i> ' + esc(tr('Limpar'))
                   + '</button>'
                 + '</div>'
               + '</div>'
             + '</section>'
 
-            + '<section class="sna-sintese d6-topo" id="d6-topo" aria-label="Nota D6 e situação da rede">'
+            + '<section class="sna-sintese d6-topo" id="d6-topo" aria-label="' + esc(tr('Nota D6 e situação da rede')) + '">'
               + '<div class="d6-nota" id="d6-nota">'
                 + '<div class="tb-carregando" style="padding:24px;color:var(--color-text-muted);">'
-                  + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>Calculando nota…</div>'
+                  + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>' + esc(tr('Calculando nota…')) + '</div>'
               + '</div>'
               + '<div class="sna-pendencias" id="d6-situacao"></div>'
             + '</section>'
@@ -2298,18 +2302,18 @@
             + '<section class="tl-secao tl-card cv-chart-card coop-card d6-card-evolucao" id="d6-card-evolucao">'
               + '<div class="coop-card-head">'
                 + '<div class="coop-card-tit">'
-                  + '<h3>Evolução anual da produção internacionalizada</h3>'
+                  + '<h3>' + esc(tr('Evolução anual da produção internacionalizada')) + '</h3>'
                   + '<p class="sna-card-sub" id="d6-evolucao-sub"></p>'
                 + '</div>'
-                + '<div class="d6-visao-tabs" role="tablist" aria-label="Critério exibido no gráfico">'
-                  + '<button type="button" class="d6-visao-tab-btn active" data-d6-visao="coaut" role="tab">Coautoria internacional</button>'
-                  + '<button type="button" class="d6-visao-tab-btn" data-d6-visao="veic" role="tab">Veículo internacional</button>'
+                + '<div class="d6-visao-tabs" role="tablist" aria-label="' + esc(tr('Critério exibido no gráfico')) + '">'
+                  + '<button type="button" class="d6-visao-tab-btn active" data-d6-visao="coaut" role="tab">' + esc(tr('Coautoria internacional')) + '</button>'
+                  + '<button type="button" class="d6-visao-tab-btn" data-d6-visao="veic" role="tab">' + esc(tr('Veículo internacional')) + '</button>'
                 + '</div>'
               + '</div>'
-              + '<div class="d6-evo-ies" id="d6-evo-ies" role="group" aria-label="Filtrar a série por IES"></div>'
+              + '<div class="d6-evo-ies" id="d6-evo-ies" role="group" aria-label="' + esc(tr('Filtrar a série por IES')) + '"></div>'
               + '<div class="cv-chart-body d6-evolucao-body" id="d6-evolucao-body">'
                 + '<div class="tb-carregando" style="padding:32px;text-align:center;color:var(--color-text-muted);">'
-                  + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>Carregando série histórica...</div>'
+                  + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>' + esc(tr('Carregando série histórica...')) + '</div>'
               + '</div>'
               + '<div class="d6-chart-footer" id="d6-chart-footer"></div>'
             + '</section>'
@@ -2319,17 +2323,17 @@
             + '<section class="tl-secao tl-card ioc-tabs-card coop-card d6-tabs-card" id="d6-secao-tabelas">'
               + '<div class="ioc-tabs-header">'
                 + '<div class="coop-card-tit ioc-tabs-title-wrap">'
-                  + '<h3>Indicadores por IES e base de produções</h3>'
+                  + '<h3>' + esc(tr('Indicadores por IES e base de produções')) + '</h3>'
                 + '</div>'
-                + '<div class="ioc-tabs-nav" id="d6-tabs-nav" role="tablist" aria-label="Abas de Produção Intelectual">'
+                + '<div class="ioc-tabs-nav" id="d6-tabs-nav" role="tablist" aria-label="' + esc(tr('Abas de Produção Intelectual')) + '">'
                   + '<button type="button" class="ioc-tab-btn active" role="tab" aria-selected="true" data-d6-tab="0" id="d6-tab-btn-0">'
                     + '<i class="fi fi-rr-chart-Kanban" aria-hidden="true"></i>'
-                    + '<span>Desempenho por IES</span>'
-                    + '<span class="ioc-tab-count" id="d6-tab-count-0">0 IES</span>'
+                    + '<span>' + esc(tr('Desempenho por IES')) + '</span>'
+                    + '<span class="ioc-tab-count" id="d6-tab-count-0">' + esc(tr('%{n} IES', { n: 0 })) + '</span>'
                   + '</button>'
                   + '<button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-d6-tab="1" id="d6-tab-btn-1">'
-                    + '<span>Base de produções</span>'
-                    + '<span class="ioc-tab-count" id="d6-tab-count-1">38.522</span>'
+                    + '<span>' + esc(tr('Base de produções')) + '</span>'
+                    + '<span class="ioc-tab-count" id="d6-tab-count-1">' + esc((38522).toLocaleString(idiomaAtual())) + '</span>'
                   + '</button>'
                 + '</div>'
               + '</div>'
@@ -2415,7 +2419,7 @@
 
         function obterConsolidadoRecorte() {
             const cons = estadoD6.dadosConsolidado;
-            const vazio = { itens: [], escopo: 'Rede', totalGeral: 0, totalCoaut: 0, pctCoautGeral: 0, totalVeic: 0,
+            const vazio = { itens: [], escopo: tr('Rede'), totalGeral: 0, totalCoaut: 0, pctCoautGeral: 0, totalVeic: 0,
                 pctVeicGeral: 0, ptsCoaut: 0, ptsVeic: 0, notaConsolidada: 0, semEvidencia: 0, semAno: 0, destaques: 0, nIes: 0 };
             if (!cons || !Array.isArray(cons.itens)) return vazio;
 
@@ -2426,7 +2430,7 @@
 
             const temaObj = obterTemaObjeto();
             let alvo = itensBase;
-            let escopo = temaObj ? ('Tema ' + (temaObj.numero || '')) : 'Rede GAIA';
+            let escopo = temaObj ? tr('Tema %{num}', { num: temaObj.numero || '' }) : tr('Rede GAIA');
             if (estadoD6.iesSelecionada !== 'REDE') {
                 const itemIES = cons.itens.find(i => i.ies === estadoD6.iesSelecionada);
                 if (itemIES) {
@@ -2459,8 +2463,8 @@
             };
         }
 
-        const fmtN = (v) => Number(v || 0).toLocaleString('pt-BR');
-        const fmtDec = (v) => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+        const fmtN = (v) => Number(v || 0).toLocaleString(idiomaAtual());
+        const fmtDec = (v) => Number(v || 0).toLocaleString(idiomaAtual(), { maximumFractionDigits: 1 });
         const fmtPctD6 = (v) => Math.round(Number(v || 0)) + '%';
 
         function renderBarraTopo() {
@@ -2474,7 +2478,7 @@
 
             if (pillsHost) {
                 pillsHost.innerHTML = ''
-                    + '<button type="button" class="d6-ies-pill' + (estadoD6.iesSelecionada === 'REDE' ? ' active' : '') + '" data-d6-ies="REDE">Toda a Rede GAIA</button>'
+                    + '<button type="button" class="d6-ies-pill' + (estadoD6.iesSelecionada === 'REDE' ? ' active' : '') + '" data-d6-ies="REDE">' + esc(tr('Toda a Rede GAIA')) + '</button>'
                     + iesOrdenadas.map(sigla => {
                         const ativo = estadoD6.iesSelecionada === sigla;
                         const foraDoTema = iesDoTema && !iesDoTema.includes(sigla);
@@ -2482,7 +2486,7 @@
                             + (ativo ? ' active' : '')
                             + (foraDoTema ? ' is-muted' : '')
                             + '" data-d6-ies="' + esc(sigla) + '"'
-                            + (foraDoTema ? ' title="Não participa diretamente deste Tema Estratégico"' : '')
+                            + (foraDoTema ? ' title="' + esc(tr('Não participa diretamente deste Tema Estratégico')) + '"' : '')
                             + '>' + esc(sigla) + '</button>';
                     }).join('');
 
@@ -2504,26 +2508,31 @@
             const C = r.totalCoaut;
             if (C * 2 >= T) {
                 const folga = Math.floor(2 * C - T);
-                return folga === 0
-                    ? 'Na meta OCDE (50%), sem folga: 1 produção nova sem coautoria já tira ' + sujeito + ' da meta'
-                    : 'Na meta OCDE (50%), com folga de ' + fmtN(folga) + (folga === 1 ? ' produção nova' : ' produções novas') + ' sem coautoria';
+                if (folga === 0) {
+                    return tr('Na meta OCDE (50%), sem folga: 1 produção nova sem coautoria já tira %{sujeito} da meta', { sujeito });
+                }
+                return folga === 1
+                    ? tr('Na meta OCDE (50%), com folga de %{n} produção nova sem coautoria', { n: fmtN(folga) })
+                    : tr('Na meta OCDE (50%), com folga de %{n} produções novas sem coautoria', { n: fmtN(folga) });
             }
             const faltam = Math.ceil(T - 2 * C);
-            return 'Faltam ' + fmtN(faltam) + (faltam === 1 ? ' produção' : ' produções') + ' com coautoria para a meta OCDE (50%): +'
-                + fmtDec(60 - r.ptsCoaut) + ' pts';
+            const pts = fmtDec(60 - r.ptsCoaut);
+            return faltam === 1
+                ? tr('Faltam %{n} produção com coautoria para a meta OCDE (50%): +%{pts} pts', { n: fmtN(faltam), pts })
+                : tr('Faltam %{n} produções com coautoria para a meta OCDE (50%): +%{pts} pts', { n: fmtN(faltam), pts });
         }
 
         function textoVeiculo(r) {
             const T = r.totalGeral;
-            if (r.totalVeic >= T) return 'Todas as produções em veículo internacional';
-            return 'Cada produção a mais registrada em veículo internacional soma +' + fmtDec(40 / T) + ' pt';
+            if (r.totalVeic >= T) return tr('Todas as produções em veículo internacional');
+            return tr('Cada produção a mais registrada em veículo internacional soma +%{pts} pt', { pts: fmtDec(40 / T) });
         }
 
         // Coluna com a mesma proporção (60/40) do trecho correspondente da barra.
         function colunaPtsHTML(nome, pts, peso, qtd, texto) {
             return '<div class="d6-pts-col" style="flex-grow:' + peso + ';">'
                 + '<span class="d6-pts-nome">' + esc(nome) + '</span>'
-                + '<span class="d6-pts-val"><strong>' + fmtDec(pts) + '</strong> de ' + peso + ' pts</span>'
+                + '<span class="d6-pts-val">' + tr('<strong>%{pts}</strong> de %{peso} pts', { pts: esc(fmtDec(pts)), peso }) + '</span>'
                 + '<span class="d6-pts-qtd">' + esc(qtd) + '</span>'
                 + '<span class="d6-pts-txt">' + esc(texto) + '</span>'
               + '</div>';
@@ -2534,23 +2543,28 @@
             if (!alvo) return;
             const r = obterConsolidadoRecorte();
             if (!r.totalGeral) {
-                alvo.innerHTML = '<p class="cgt-sem-registro">Sem produções no recorte selecionado.</p>';
+                alvo.innerHTML = '<p class="cgt-sem-registro">' + esc(tr('Sem produções no recorte selecionado.')) + '</p>';
                 return;
             }
             const daRede = estadoD6.iesSelecionada === 'REDE';
-            const sujeito = daRede ? 'a rede' : 'a ' + r.escopo;
+            const sujeito = daRede ? tr('a rede') : tr('a %{escopo}', { escopo: r.escopo });
             const faltam = Math.max(0, 100 - r.notaConsolidada);
             const pctC = Math.min(100, (r.ptsCoaut / 60) * 100);
             const pctV = Math.min(100, (r.ptsVeic / 40) * 100);
-            const dicaBarra = 'Nota ' + r.notaConsolidada + ' de 100: coautoria internacional ' + fmtDec(r.ptsCoaut)
-                + ' de 60 pts e veículo internacional ' + fmtDec(r.ptsVeic) + ' de 40 pts';
+            const dicaBarra = tr('Nota %{nota} de 100: coautoria internacional %{ptsC} de 60 pts e veículo internacional %{ptsV} de 40 pts', {
+                nota: r.notaConsolidada,
+                ptsC: fmtDec(r.ptsCoaut),
+                ptsV: fmtDec(r.ptsVeic),
+            });
 
             alvo.innerHTML = ''
                 + '<div class="d6-nota-esq">'
-                  + '<span class="d6-nota-lbl">' + (daRede ? 'Nota da dimensão' : 'Nota da ' + esc(r.escopo)) + '</span>'
+                  + '<span class="d6-nota-lbl">' + esc(daRede ? tr('Nota da dimensão') : tr('Nota da %{escopo}', { escopo: r.escopo })) + '</span>'
                   + '<div class="d6-nota-val"><strong>' + r.notaConsolidada + '</strong><span>/100</span></div>'
-                  + '<span class="d6-pts-faltam">' + (faltam ? 'faltam ' + faltam + ' pts' : 'nota máxima') + '</span>'
-                  + '<span class="d6-nota-base">' + fmtN(r.totalGeral) + ' produções' + (daRede ? ' · ' + r.nIes + ' IES' : '') + '</span>'
+                  + '<span class="d6-pts-faltam">' + esc(faltam ? tr('faltam %{n} pts', { n: faltam }) : tr('nota máxima')) + '</span>'
+                  + '<span class="d6-nota-base">' + esc(daRede
+                        ? tr('%{total} produções · %{ies} IES', { total: fmtN(r.totalGeral), ies: r.nIes })
+                        : tr('%{total} produções', { total: fmtN(r.totalGeral) })) + '</span>'
                 + '</div>'
                 + '<div class="d6-pts">'
                   + '<div class="d6-pts-barra" role="img" aria-label="' + esc(dicaBarra) + '" title="' + esc(dicaBarra) + '">'
@@ -2558,11 +2572,11 @@
                     + '<span class="d6-pts-regiao" style="flex-grow:40;"><span class="d6-pts-fill" style="width:' + pctV.toFixed(1) + '%;"></span></span>'
                   + '</div>'
                   + '<div class="d6-pts-colunas">'
-                    + colunaPtsHTML('Coautoria internacional', r.ptsCoaut, 60,
-                        fmtN(r.totalCoaut) + ' de ' + fmtN(r.totalGeral) + ' produções (' + fmtPctD6(r.pctCoautGeral) + ')',
+                    + colunaPtsHTML(tr('Coautoria internacional'), r.ptsCoaut, 60,
+                        tr('%{com} de %{total} produções (%{pct})', { com: fmtN(r.totalCoaut), total: fmtN(r.totalGeral), pct: fmtPctD6(r.pctCoautGeral) }),
                         textoCoautoria(r, sujeito))
-                    + colunaPtsHTML('Veículo internacional', r.ptsVeic, 40,
-                        fmtN(r.totalVeic) + ' de ' + fmtN(r.totalGeral) + ' produções (' + fmtPctD6(r.pctVeicGeral) + ')',
+                    + colunaPtsHTML(tr('Veículo internacional'), r.ptsVeic, 40,
+                        tr('%{com} de %{total} produções (%{pct})', { com: fmtN(r.totalVeic), total: fmtN(r.totalGeral), pct: fmtPctD6(r.pctVeicGeral) }),
                         textoVeiculo(r))
                   + '</div>'
                 + '</div>';
@@ -2581,59 +2595,66 @@
             const cons = estadoD6.dadosConsolidado;
             if (!alvo || !cons || !Array.isArray(cons.itens)) return;
             const itensIes = cons.itens;
-            const juntar = (l) => l.length <= 1 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1];
+            const juntar = (l) => l.length <= 1 ? l.join('') : l.slice(0, -1).join(', ') + tr(' e ') + l[l.length - 1];
             const b = (t) => '<strong>' + esc(t) + '</strong>';
 
             const linhas = [];
             if (cons.total_sem_evidencia) {
-                linhas.push({ estado: 'pend', html: b(fmtN(cons.total_sem_evidencia)) + ' sem veículo nem coautoria internacional', acao: 'fila', rotulo: 'Revisar' });
+                linhas.push({ estado: 'pend', html: tr('%{n} sem veículo nem coautoria internacional', { n: b(fmtN(cons.total_sem_evidencia)) }), acao: 'fila', rotulo: tr('Revisar') });
             }
             if (cons.total_sem_ano) {
-                linhas.push({ estado: 'pend', html: b(fmtN(cons.total_sem_ano)) + ' sem ano de publicação', acao: 'ano', rotulo: 'Completar' });
+                linhas.push({ estado: 'pend', html: tr('%{n} sem ano de publicação', { n: b(fmtN(cons.total_sem_ano)) }), acao: 'ano', rotulo: tr('Completar') });
             }
             itensIes.filter(i => Number(i.destaques || 0) > Number(i.destaques_cota || 3)).forEach(i => {
-                linhas.push({ estado: 'pend', html: b(i.ies) + ' com ' + fmtN(i.destaques) + ' destaques (cota: ' + (i.destaques_cota || 3) + ')', acao: 0, rotulo: 'Ver' });
+                linhas.push({ estado: 'pend', html: tr('%{ies} com %{n} destaques (cota: %{cota})', { ies: b(i.ies), n: fmtN(i.destaques), cota: i.destaques_cota || 3 }), acao: 0, rotulo: tr('Ver') });
             });
             const semDestaque = itensIes.filter(i => Number(i.total || 0) > 0 && !Number(i.destaques || 0)).map(i => i.ies);
             const totDest = Math.min(Number(cons.total_destaques || 0), Number(cons.cota_destaques || 0));
             if (cons.cota_destaques && Number(cons.total_destaques || 0) < cons.cota_destaques) {
-                linhas.push({ estado: 'pend', html: b(fmtN(cons.total_destaques) + ' de ' + fmtN(cons.cota_destaques)) + ' destaques de impacto'
-                    + (semDestaque.length ? ' (' + esc(juntar(semDestaque)) + ' sem nenhum)' : ''), acao: 0, rotulo: 'Ver' });
+                const parcialDest = b(tr('%{a} de %{b}', { a: fmtN(cons.total_destaques), b: fmtN(cons.cota_destaques) }));
+                linhas.push({
+                    estado: 'pend',
+                    html: semDestaque.length
+                        ? tr('%{parcial} destaques de impacto (%{lista} sem nenhum)', { parcial: parcialDest, lista: esc(juntar(semDestaque)) })
+                        : tr('%{parcial} destaques de impacto', { parcial: parcialDest }),
+                    acao: 0,
+                    rotulo: tr('Ver'),
+                });
             } else if (cons.cota_destaques) {
-                linhas.push({ estado: 'ok', html: b(fmtN(totDest) + '/' + fmtN(cons.cota_destaques)) + ' destaques de impacto' });
+                linhas.push({ estado: 'ok', html: tr('%{parcial} destaques de impacto', { parcial: b(fmtN(totDest) + '/' + fmtN(cons.cota_destaques)) }) });
             }
             const iesSemProd = itensIes.filter(i => !Number(i.total || 0)).map(i => i.ies);
             linhas.push(iesSemProd.length
-                ? { estado: 'pend', html: b(juntar(iesSemProd)) + ' sem produções registradas' }
-                : { estado: 'ok', html: b(itensIes.length + '/' + itensIes.length) + ' IES com produções' });
+                ? { estado: 'pend', html: tr('%{lista} sem produções registradas', { lista: b(juntar(iesSemProd)) }) }
+                : { estado: 'ok', html: tr('%{n} IES com produções', { n: b(itensIes.length + '/' + itensIes.length) }) });
             linhas.push(Number(cons.pct_coautoria_geral || 0) >= 50
-                ? { estado: 'ok', html: 'Coautoria na meta OCDE (' + b(fmtPctD6(cons.pct_coautoria_geral)) + ')' }
-                : { estado: 'pend', html: 'Coautoria abaixo da meta OCDE (' + b(fmtPctD6(cons.pct_coautoria_geral)) + ' de 50%)' });
+                ? { estado: 'ok', html: tr('Coautoria na meta OCDE (%{pct})', { pct: b(fmtPctD6(cons.pct_coautoria_geral)) }) }
+                : { estado: 'pend', html: tr('Coautoria abaixo da meta OCDE (%{pct} de 50%)', { pct: b(fmtPctD6(cons.pct_coautoria_geral)) }) });
             if (!Number(cons.total_execucao || 0)) {
-                linhas.push({ estado: 'info', html: 'Crédito CAPES (Código 001) será verificado nas produções da execução (2026+)' });
+                linhas.push({ estado: 'info', html: esc(tr('Crédito CAPES (Código 001) será verificado nas produções da execução (2026+)')) });
             } else {
                 const semCred = Number(cons.total_execucao) - Number(cons.execucao_com_credito || 0);
                 linhas.push(semCred
-                    ? { estado: 'pend', html: b(fmtN(semCred) + ' de ' + fmtN(cons.total_execucao)) + ' produções da execução sem crédito CAPES' }
-                    : { estado: 'ok', html: 'Crédito CAPES em todas as ' + b(fmtN(cons.total_execucao)) + ' produções da execução' });
+                    ? { estado: 'pend', html: tr('%{parcial} produções da execução sem crédito CAPES', { parcial: b(tr('%{a} de %{b}', { a: fmtN(semCred), b: fmtN(cons.total_execucao) })) }) }
+                    : { estado: 'ok', html: tr('Crédito CAPES em todas as %{n} produções da execução', { n: b(fmtN(cons.total_execucao)) }) });
             }
 
             const ordem = { pend: 0, info: 1, ok: 2 };
             linhas.sort((x, y) => ordem[x.estado] - ordem[y.estado]);
             const nPend = linhas.filter(l => l.estado === 'pend').length;
             const icone = { pend: 'fi-rr-exclamation', ok: 'fi-rr-check-circle', info: 'fi-rr-time-past' };
-            const sr = { pend: 'Pendente: ', ok: 'Concluído: ', info: 'Informação: ' };
+            const sr = { pend: tr('Pendente: '), ok: tr('Concluído: '), info: tr('Informação: ') };
 
             alvo.innerHTML = ''
                 + '<div class="sna-pend-head">'
-                  + '<h3 class="sna-pend-tit">Situação da rede</h3>'
+                  + '<h3 class="sna-pend-tit">' + esc(tr('Situação da rede')) + '</h3>'
                   + '<span class="sna-pend-cont' + (nPend ? ' is-pend' : ' is-ok') + '">'
-                    + (nPend ? nPend + (nPend === 1 ? ' pendência' : ' pendências') : 'Sem pendências') + '</span>'
+                    + esc(nPend ? (nPend === 1 ? tr('%{n} pendência', { n: nPend }) : tr('%{n} pendências', { n: nPend })) : tr('Sem pendências')) + '</span>'
                 + '</div>'
                 + '<ul class="sna-pend-lista">'
                 + linhas.map(l => '<li class="sna-pend-item is-' + l.estado + '">'
                     + '<span class="gv-dot gv-dot--' + ({ pend: 'aviso', ok: 'ok', info: 'neutro' })[l.estado] + '" aria-hidden="true"></span>'
-                    + '<span class="sr-only">' + sr[l.estado] + '</span>'
+                    + '<span class="sr-only">' + esc(sr[l.estado]) + '</span>'
                     + '<span class="sna-pend-txt">' + l.html + '</span>'
                     + (l.acao != null ? '<button type="button" class="sna-pend-acao" data-d6-ir="' + l.acao + '">' + esc(l.rotulo) + '</button>' : '')
                     + '</li>').join('')
@@ -2675,7 +2696,7 @@
                 const totRede = itensCons.reduce((s2, i) => s2 + Number(i.total || 0), 0);
                 iesHost.innerHTML = '<span class="d6-evo-ies-lbl">IES</span><div class="d6-seg">'
                     + '<button type="button" data-evo-ies="REDE" aria-pressed="' + (estadoD6.iesSelecionada === 'REDE') + '"'
-                    + (estadoD6.iesSelecionada === 'REDE' ? ' class="on"' : '') + '>Rede · ' + fmtN(totRede) + '</button>'
+                    + (estadoD6.iesSelecionada === 'REDE' ? ' class="on"' : '') + '>' + esc(tr('Rede · %{n}', { n: fmtN(totRede) })) + '</button>'
                     + itensCons.slice().sort((a, b) => String(a.ies).localeCompare(String(b.ies))).map(i =>
                         '<button type="button" data-evo-ies="' + esc(i.ies) + '" aria-pressed="' + (estadoD6.iesSelecionada === i.ies) + '"'
                         + (estadoD6.iesSelecionada === i.ies ? ' class="on"' : '') + '>' + esc(i.ies) + ' · ' + fmtN(i.total) + '</button>').join('')
@@ -2689,22 +2710,24 @@
 
             const serie = obterSerieEvolucaoRecorte().filter(i => Number(i.total || 0) > 0);
             const r = obterConsolidadoRecorte();
-            if (sub) sub.textContent = r.escopo + ' · produções por ano de publicação';
+            if (sub) sub.textContent = tr('%{escopo} · produções por ano de publicação', { escopo: r.escopo });
 
             if (!serie.length) {
-                body.innerHTML = '<p class="cgt-sem-registro">Sem produções com ano informado para a seleção.</p>';
+                body.innerHTML = '<p class="cgt-sem-registro">' + esc(tr('Sem produções com ano informado para a seleção.')) + '</p>';
                 if (footerEl) footerEl.innerHTML = '';
                 return;
             }
 
-            const rotulo = modo === 'veic' ? 'Em veículo internacional' : 'Com coautoria internacional';
+            const rotulo = modo === 'veic' ? tr('Em veículo internacional') : tr('Com coautoria internacional');
             const max = Math.max(1, ...serie.map(i => Number(i.total || 0)));
             const colunas = serie.map(item => {
                 const total = Number(item.total || 0);
                 const com = Number(modo === 'veic' ? item.veiculo_int : item.coautoria_int) || 0;
                 const sem = Math.max(0, total - com);
                 const pct = total ? Math.round((com / total) * 100) : 0;
-                const dica = item.ano + ': ' + total + ' produções · ' + com + ' ' + rotulo.toLowerCase() + ' (' + pct + '%)';
+                const dica = modo === 'veic'
+                    ? tr('%{ano}: %{total} produções · %{com} em veículo internacional (%{pct}%)', { ano: item.ano, total, com, pct })
+                    : tr('%{ano}: %{total} produções · %{com} com coautoria internacional (%{pct}%)', { ano: item.ano, total, com, pct });
                 return '<div class="d6-evo-col" title="' + esc(dica) + '" role="img" aria-label="' + esc(dica) + '">'
                     + '<span class="d6-evo-total">' + fmtN(total) + '</span>'
                     + '<div class="d6-evo-pilha" style="height:' + ((total / max) * 100).toFixed(1) + '%;">'
@@ -2722,10 +2745,13 @@
                 footerEl.innerHTML = ''
                     + '<div class="d6-chart-legenda-itens">'
                       + '<span class="d6-chart-leg-item"><span class="d6-evo-dot is-com"></span>' + esc(rotulo) + '</span>'
-                      + '<span class="d6-chart-leg-item"><span class="d6-evo-dot is-sem"></span>Demais produções</span>'
+                      + '<span class="d6-chart-leg-item"><span class="d6-evo-dot is-sem"></span>' + esc(tr('Demais produções')) + '</span>'
                     + '</div>'
-                    + (r.semAno ? '<span class="d6-evo-nota"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span> ' + fmtN(r.semAno) + (r.semAno === 1 ? ' produção sem ano fica' : ' produções sem ano ficam') + ' fora da série · '
-                        + '<button type="button" class="d6-link" data-evo-ano>completar o ano</button></span>' : '');
+                    + (r.semAno ? '<span class="d6-evo-nota"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span> '
+                        + esc(r.semAno === 1
+                            ? tr('%{n} produção sem ano fica fora da série · ', { n: fmtN(r.semAno) })
+                            : tr('%{n} produções sem ano ficam fora da série · ', { n: fmtN(r.semAno) }))
+                        + '<button type="button" class="d6-link" data-evo-ano>' + esc(tr('completar o ano')) + '</button></span>' : '');
                 const btnAno = footerEl.querySelector('[data-evo-ano]');
                 if (btnAno) btnAno.addEventListener('click', () => {
                     estadoD6.fila.semAno = true;
@@ -2758,7 +2784,7 @@
             if (tabCount0) tabCount0.textContent = itens.length;
 
             if (!itens.length) {
-                pane0.innerHTML = '<p class="cgt-sem-registro">Nenhuma instituição encontrada para o filtro selecionado.</p>';
+                pane0.innerHTML = '<p class="cgt-sem-registro">' + esc(tr('Nenhuma instituição encontrada para o filtro selecionado.')) + '</p>';
                 return;
             }
 
@@ -2768,16 +2794,16 @@
                 const dest = Number(item.destaques || 0);
                 const classeDest = dest > cota ? ' is-acima' : (dest === 0 ? ' is-zero' : '');
                 const semEv = Number(item.sem_evidencia || 0);
-                return '<tr class="d6-ies-row' + (isSel ? ' is-selected' : '') + '" data-row-ies="' + esc(item.ies) + '" tabindex="0" title="Clique para focar em ' + esc(item.ies) + '">'
+                return '<tr class="d6-ies-row' + (isSel ? ' is-selected' : '') + '" data-row-ies="' + esc(item.ies) + '" tabindex="0" title="' + esc(tr('Clique para focar em %{ies}', { ies: item.ies })) + '">'
                     + '<td class="d6-ies-nome"><strong>' + esc(item.ies) + '</strong>'
-                      + (item.papel ? ' <span class="d6-ies-papel">' + esc(item.papel) + '</span>' : '')
+                      + (item.papel ? ' <span class="d6-ies-papel">' + esc(tr(item.papel)) + '</span>' : '')
                       + '<div class="d6-ies-sub">' + esc(item.nome || '') + '</div></td>'
                     + '<td class="tb-num">' + fmtN(item.total) + '</td>'
                     + '<td>' + barraIesHTML(item.coautoria_int, item.pct_coautoria, 50) + '</td>'
                     + '<td>' + barraIesHTML(item.veiculo_int, item.pct_veiculo, null) + '</td>'
                     + '<td class="tb-num' + (semEv ? '' : ' d6-muted') + '">' + fmtN(semEv) + '</td>'
                     + '<td class="tb-num"><span class="d6-dest' + classeDest + '">' + dest + '/' + cota + '</span></td>'
-                    + '<td class="tb-num d6-nota-cel" title="Coautoria ' + fmtDec(item.pts_coautoria) + ' + veículo ' + fmtDec(item.pts_veiculo) + ' pts">'
+                    + '<td class="tb-num d6-nota-cel" title="' + esc(tr('Coautoria %{ptsC} + veículo %{ptsV} pts', { ptsC: fmtDec(item.pts_coautoria), ptsV: fmtDec(item.pts_veiculo) })) + '">'
                       + '<strong>' + fmtN(item.nota_base) + '</strong></td>'
                   + '</tr>';
             }).join('');
@@ -2792,17 +2818,17 @@
             pane0.innerHTML = ''
                 + '<div class="tb-wrap"><table class="tb-tabela d6-ies-tabela">'
                   + '<thead><tr>'
-                    + '<th style="text-align:left;">Instituição (IES)</th>'
-                    + '<th class="tb-num">Produções</th>'
-                    + '<th>Coautoria internacional <small>(meta 50%)</small></th>'
-                    + '<th>Veículo internacional</th>'
-                    + '<th class="tb-num" title="Sem veículo nem coautoria internacional">Sem evidência</th>'
-                    + '<th class="tb-num" title="Cota de 3 destaques de impacto por IES">Destaques</th>'
-                    + '<th class="tb-num">Nota D6</th>'
+                    + '<th style="text-align:left;">' + esc(tr('Instituição (IES)')) + '</th>'
+                    + '<th class="tb-num">' + esc(tr('Produções')) + '</th>'
+                    + '<th>' + tr('Coautoria internacional <small>(meta 50%)</small>') + '</th>'
+                    + '<th>' + esc(tr('Veículo internacional')) + '</th>'
+                    + '<th class="tb-num" title="' + esc(tr('Sem veículo nem coautoria internacional')) + '">' + esc(tr('Sem evidência')) + '</th>'
+                    + '<th class="tb-num" title="' + esc(tr('Cota de 3 destaques de impacto por IES')) + '">' + esc(tr('Destaques')) + '</th>'
+                    + '<th class="tb-num">' + esc(tr('Nota D6')) + '</th>'
                   + '</tr></thead>'
                   + '<tbody>' + linhasHtml + '</tbody>'
                   + '<tfoot><tr class="d6-ies-total">'
-                    + '<td style="text-align:left;">Rede (' + itens.length + ' IES)</td>'
+                    + '<td style="text-align:left;">' + esc(tr('Rede (%{n} IES)', { n: itens.length })) + '</td>'
                     + '<td class="tb-num">' + fmtN(somaK('total')) + '</td>'
                     + '<td>' + barraIesHTML(somaK('coautoria_int'), tot.pctCoaut, 50) + '</td>'
                     + '<td>' + barraIesHTML(somaK('veiculo_int'), tot.pctVeic, null) + '</td>'
@@ -2834,15 +2860,15 @@
             pane1.innerHTML = ''
                 + '<div class="dm-filtros-bar d6-artigos-bar">'
                   + '<div class="d6-art-field">'
-                    + '<label for="dm-filtro-ies">Instituição (IES)</label>'
+                    + '<label for="dm-filtro-ies">' + esc(tr('Instituição (IES)')) + '</label>'
                     + '<select id="dm-filtro-ies" class="cv-select">'
-                      + '<option value="">Todas as IES</option>'
+                      + '<option value="">' + esc(tr('Todas as IES')) + '</option>'
                     + '</select>'
                   + '</div>'
                   + '<div class="d6-art-field">'
-                    + '<label for="dm-filtro-ano">Ano</label>'
+                    + '<label for="dm-filtro-ano">' + esc(tr('Ano')) + '</label>'
                     + '<select id="dm-filtro-ano" class="cv-select">'
-                      + '<option value="">Todos (2017–2026+)</option>'
+                      + '<option value="">' + esc(tr('Todos (2017–2026+)')) + '</option>'
                       + '<option value="2026">2026</option>'
                       + '<option value="2025">2025</option>'
                       + '<option value="2024">2024</option>'
@@ -2856,15 +2882,15 @@
                     + '</select>'
                   + '</div>'
                   + '<div class="d6-art-field d6-art-field-grow">'
-                    + '<label for="dm-filtro-busca">Buscar por título do artigo</label>'
-                    + '<input type="text" id="dm-filtro-busca" class="cv-select d6-art-input" placeholder="Digite termos em inglês ou português...">'
+                    + '<label for="dm-filtro-busca">' + esc(tr('Buscar por título do artigo')) + '</label>'
+                    + '<input type="text" id="dm-filtro-busca" class="cv-select d6-art-input" placeholder="' + esc(tr('Digite termos em inglês ou português...')) + '">'
                   + '</div>'
                   + '<label class="d6-art-check">'
                     + '<input type="checkbox" id="dm-filtro-coautoria" value="1">'
-                    + '<span>Apenas coautoria int.</span>'
+                    + '<span>' + esc(tr('Apenas coautoria int.')) + '</span>'
                   + '</label>'
                   + '<button type="button" class="d6-art-btn-filtrar" id="dm-btn-filtrar">'
-                    + '<i class="fi fi-rr-search" aria-hidden="true"></i> Filtrar'
+                    + '<i class="fi fi-rr-search" aria-hidden="true"></i> ' + esc(tr('Filtrar'))
                   + '</button>'
                 + '</div>'
                 + '<div id="dm-artigos-resultado"></div>';
@@ -2881,7 +2907,7 @@
                 paginaAtual = pag;
 
                 resultadoHost.innerHTML = '<div style="padding:28px;text-align:center;color:var(--color-text-muted);">'
-                    + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>Carregando artigos Scopus...</div>';
+                    + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>' + esc(tr('Carregando artigos Scopus...')) + '</div>';
 
                 let iesParam = (selIES.value || '').trim();
                 if (!iesParam) {
@@ -2908,17 +2934,17 @@
                         headers: token ? { 'Authorization': 'Bearer ' + token } : {},
                     });
                     if (!resp.ok) {
-                        resultadoHost.innerHTML = '<p class="cgt-sem-registro">Erro ao buscar artigos.</p>';
+                        resultadoHost.innerHTML = '<p class="cgt-sem-registro">' + esc(tr('Erro ao buscar artigos.')) + '</p>';
                         carregandoArtigos = false;
                         return;
                     }
                     const dados = await resp.json();
                     renderTabelaArtigos(resultadoHost, dados, carregarPagina);
                     const tabCount1 = host.querySelector('#d6-tab-count-1');
-                    if (tabCount1) tabCount1.textContent = (dados.total || 0).toLocaleString('pt-BR');
+                    if (tabCount1) tabCount1.textContent = (dados.total || 0).toLocaleString(idiomaAtual());
                 } catch (e) {
                     console.error('[CGT] Erro ao buscar artigos:', e);
-                    resultadoHost.innerHTML = '<p class="cgt-sem-registro">Falha na conexão com o servidor.</p>';
+                    resultadoHost.innerHTML = '<p class="cgt-sem-registro">' + esc(tr('Falha na conexão com o servidor.')) + '</p>';
                 } finally {
                     carregandoArtigos = false;
                 }
@@ -2947,7 +2973,7 @@
         // ── Fila de revisão: produções sem evidência de internacionalização ──
         const SUBTIPO_D6 = { artigo: 'Artigo', livro: 'Livro ou capítulo', anais: 'Trabalho em anais', tese: 'Tese', patente: 'Patente', outro: 'Outro' };
         const nomePaisD6 = (cod) => {
-            try { return new Intl.DisplayNames(['pt-BR'], { type: 'region' }).of(String(cod).toUpperCase()) || cod; } catch (e) { return cod; }
+            try { return new Intl.DisplayNames([idiomaAtual()], { type: 'region' }).of(String(cod).toUpperCase()) || cod; } catch (e) { return cod; }
         };
         const temCoautD6 = (p) => Boolean(String(p.coautores_estrangeiros || '').trim())
             || (Array.isArray(p.paises_coautores) && p.paises_coautores.some(c => c && String(c).toUpperCase() !== 'BR'));
@@ -3037,55 +3063,55 @@
             const linhas = visiveis.map(p => {
                 const v = valorFila(p);
                 const id = esc(String(p.id));
-                const tipo = SUBTIPO_D6[p.subtipo] || (p.subtipo || '');
+                const tipo = SUBTIPO_D6[p.subtipo] ? tr(SUBTIPO_D6[p.subtipo]) : (p.subtipo || '');
                 return '<tr' + (estadoD6.fila.edits.has(String(p.id)) ? ' class="is-editada"' : '') + '>'
                     + '<th scope="row"><span class="d6-fila-ref" title="' + esc(p.titulo || '') + '">' + esc(p.titulo || '—') + '</span>'
                       + '<span class="d6-fila-meta">' + esc([p.ies, tipo].filter(Boolean).join(' · '))
-                      + (p.doi ? ' · DOI ' + esc(p.doi) : '') + (v.origem ? ' · <em>sugestão do OpenAlex</em>' : '') + '</span></th>'
-                    + '<td><input type="number" class="d6-fila-ano" min="1990" max="2040" inputmode="numeric" placeholder="ano" value="' + esc(String(v.ano || '')) + '" data-fila-ano="' + id + '" aria-label="Ano de publicação"></td>'
-                    + '<td><span class="d6-sn" role="group" aria-label="Veículo internacional">'
-                      + '<button type="button" data-fila-veic="' + id + '" data-v="1" aria-pressed="' + (v.veic === true) + '"' + (v.veic === true ? ' class="on"' : '') + '>Sim</button>'
-                      + '<button type="button" data-fila-veic="' + id + '" data-v="0" aria-pressed="' + (v.veic === false) + '"' + (v.veic === false ? ' class="on"' : '') + '>Não</button>'
+                      + (p.doi ? ' · DOI ' + esc(p.doi) : '') + (v.origem ? ' · <em>' + esc(tr('sugestão do OpenAlex')) + '</em>' : '') + '</span></th>'
+                    + '<td><input type="number" class="d6-fila-ano" min="1990" max="2040" inputmode="numeric" placeholder="' + esc(tr('ano')) + '" value="' + esc(String(v.ano || '')) + '" data-fila-ano="' + id + '" aria-label="' + esc(tr('Ano de publicação')) + '"></td>'
+                    + '<td><span class="d6-sn" role="group" aria-label="' + esc(tr('Veículo internacional')) + '">'
+                      + '<button type="button" data-fila-veic="' + id + '" data-v="1" aria-pressed="' + (v.veic === true) + '"' + (v.veic === true ? ' class="on"' : '') + '>' + esc(tr('Sim')) + '</button>'
+                      + '<button type="button" data-fila-veic="' + id + '" data-v="0" aria-pressed="' + (v.veic === false) + '"' + (v.veic === false ? ' class="on"' : '') + '>' + esc(tr('Não')) + '</button>'
                     + '</span></td>'
-                    + '<td><input type="text" class="d6-fila-paises" placeholder="sem coautor estrangeiro (ex.: US, PT)" value="' + esc(v.paises.join(', ')) + '"'
-                      + ' title="' + esc(v.paises.map(nomePaisD6).join(', ')) + '" data-fila-paises="' + id + '" aria-label="Países dos coautores estrangeiros (códigos ISO)"></td>'
-                    + '<td class="tb-num"><input type="checkbox" class="d6-fila-dest" data-fila-dest="' + id + '"' + (v.dest ? ' checked' : '') + ' aria-label="Destaque de impacto"></td>'
+                    + '<td><input type="text" class="d6-fila-paises" placeholder="' + esc(tr('sem coautor estrangeiro (ex.: US, PT)')) + '" value="' + esc(v.paises.join(', ')) + '"'
+                      + ' title="' + esc(v.paises.map(nomePaisD6).join(', ')) + '" data-fila-paises="' + id + '" aria-label="' + esc(tr('Países dos coautores estrangeiros (códigos ISO)')) + '"></td>'
+                    + '<td class="tb-num"><input type="checkbox" class="d6-fila-dest" data-fila-dest="' + id + '"' + (v.dest ? ' checked' : '') + ' aria-label="' + esc(tr('Destaque de impacto')) + '"></td>'
                   + '</tr>';
             }).join('');
 
-            const segIes = '<div class="d6-seg" role="group" aria-label="Filtrar por IES">'
-                + '<button type="button" data-fila-ies=""' + (!F.ies ? ' class="on"' : '') + ' aria-pressed="' + !F.ies + '">Todas · ' + base.length + '</button>'
+            const segIes = '<div class="d6-seg" role="group" aria-label="' + esc(tr('Filtrar por IES')) + '">'
+                + '<button type="button" data-fila-ies=""' + (!F.ies ? ' class="on"' : '') + ' aria-pressed="' + !F.ies + '">' + esc(tr('Todas · %{n}', { n: base.length })) + '</button>'
                 + Object.keys(porIes).sort((a, b) => porIes[b] - porIes[a]).map(k =>
                     '<button type="button" data-fila-ies="' + esc(k) + '"' + (F.ies === k ? ' class="on"' : '') + ' aria-pressed="' + (F.ies === k) + '">' + esc(k) + ' · ' + porIes[k] + '</button>').join('')
                 + '</div>';
-            const segModo = '<div class="d6-seg" role="group" aria-label="O que revisar">'
-                + '<button type="button" data-fila-modo="ev"' + (!F.semAno ? ' class="on"' : '') + '>Sem evidência · ' + todasSemEv.length + '</button>'
-                + '<button type="button" data-fila-modo="ano"' + (F.semAno ? ' class="on"' : '') + '>Sem ano · ' + (estado.dados.producao_cientifica || []).filter(p => !p.ano).length + '</button>'
+            const segModo = '<div class="d6-seg" role="group" aria-label="' + esc(tr('O que revisar')) + '">'
+                + '<button type="button" data-fila-modo="ev"' + (!F.semAno ? ' class="on"' : '') + '>' + esc(tr('Sem evidência · %{n}', { n: todasSemEv.length })) + '</button>'
+                + '<button type="button" data-fila-modo="ano"' + (F.semAno ? ' class="on"' : '') + '>' + esc(tr('Sem ano · %{n}', { n: (estado.dados.producao_cientifica || []).filter(p => !p.ano).length })) + '</button>'
                 + '</div>';
 
             sec.innerHTML = '<div class="gv-head">'
-                  + '<div><h2 class="gv-tit" id="d6-fila-tit">' + (F.semAno ? 'Completar o ano das produções' : 'Revisar produções sem evidência de internacionalização') + '</h2>'
-                  + '<p class="gv-sub">' + (F.semAno
-                      ? 'Produções sem ano ficam fora da evolução anual.'
-                      : todasSemEv.length + ' produções não têm veículo internacional nem coautor estrangeiro informado. Confirme aqui, em lote.') + '</p></div>'
+                  + '<div><h2 class="gv-tit" id="d6-fila-tit">' + esc(F.semAno ? tr('Completar o ano das produções') : tr('Revisar produções sem evidência de internacionalização')) + '</h2>'
+                  + '<p class="gv-sub">' + esc(F.semAno
+                      ? tr('Produções sem ano ficam fora da evolução anual.')
+                      : tr('%{n} produções não têm veículo internacional nem coautor estrangeiro informado. Confirme aqui, em lote.', { n: todasSemEv.length })) + '</p></div>'
                   + '<div class="d6-fila-acoes">'
                     + (comDoi && !F.semAno ? '<button type="button" class="gv-btn" data-fila-doi' + (F.buscandoDoi ? ' disabled' : '') + '>'
-                        + (F.buscandoDoi ? 'Buscando…' : 'Buscar dados pelo DOI · ' + comDoi) + '</button>' : '')
+                        + esc(F.buscandoDoi ? tr('Buscando…') : tr('Buscar dados pelo DOI · %{n}', { n: comDoi })) + '</button>' : '')
                     + '<button type="button" class="gv-btn gv-btn--primario" data-fila-salvar' + (mud.length && !F.salvando ? '' : ' disabled') + '>'
-                      + (F.salvando ? 'Salvando…' : (mud.length ? 'Salvar ' + mud.length + (mud.length === 1 ? ' alteração' : ' alterações') : 'Salvar')) + '</button>'
+                      + esc(F.salvando ? tr('Salvando…') : (mud.length ? (mud.length === 1 ? tr('Salvar 1 alteração') : tr('Salvar %{n} alterações', { n: mud.length })) : tr('Salvar'))) + '</button>'
                   + '</div>'
                 + '</div>'
                 + '<div class="d6-fila-filtros">' + segModo + segIes + '</div>'
                 + (lista.length
                     ? '<div class="d6-fila-wrap"><table class="d6-fila-tab"><thead><tr>'
-                      + '<th scope="col">Produção</th><th scope="col" class="d6-c-ano">Ano</th><th scope="col" class="d6-c-veic">Veículo internacional</th>'
-                      + '<th scope="col" class="d6-c-paises">Países dos coautores</th><th scope="col" class="d6-c-dest tb-num">Destaque</th>'
+                      + '<th scope="col">' + esc(tr('Produção')) + '</th><th scope="col" class="d6-c-ano">' + esc(tr('Ano')) + '</th><th scope="col" class="d6-c-veic">' + esc(tr('Veículo internacional')) + '</th>'
+                      + '<th scope="col" class="d6-c-paises">' + esc(tr('Países dos coautores')) + '</th><th scope="col" class="d6-c-dest tb-num">' + esc(tr('Destaque')) + '</th>'
                       + '</tr></thead><tbody>' + linhas + '</tbody></table></div>'
-                    : '<p class="gv-vazio">Nada a revisar neste recorte.</p>')
+                    : '<p class="gv-vazio">' + esc(tr('Nada a revisar neste recorte.')) + '</p>')
                 + '<p class="d6-fila-rodape">'
-                  + (lista.length > LIM ? (F.todas ? '<button type="button" class="d6-link" data-fila-todas="0">mostrar menos</button>'
-                      : 'Mostrando ' + LIM + ' de ' + lista.length + ' · <button type="button" class="d6-link" data-fila-todas="1">mostrar todas</button>') : '')
-                  + (prev ? (lista.length > LIM ? ' · ' : '') + 'Prévia da nota da rede com as alterações marcadas: <strong>' + fmtN(Math.round(prev.antes)) + ' → ' + fmtDec(prev.depois) + '</strong>' : '')
+                  + (lista.length > LIM ? (F.todas ? '<button type="button" class="d6-link" data-fila-todas="0">' + esc(tr('mostrar menos')) + '</button>'
+                      : esc(tr('Mostrando %{lim} de %{total} · ', { lim: LIM, total: lista.length })) + '<button type="button" class="d6-link" data-fila-todas="1">' + esc(tr('mostrar todas')) + '</button>') : '')
+                  + (prev ? (lista.length > LIM ? ' · ' : '') + tr('Prévia da nota da rede com as alterações marcadas: <strong>%{antes} → %{depois}</strong>', { antes: esc(fmtN(Math.round(prev.antes))), depois: esc(fmtDec(prev.depois)) }) : '')
                 + '</p>'
                 + '<p class="d6-fila-erro" id="d6-fila-erro" role="alert" hidden></p>';
 
@@ -3154,11 +3180,11 @@
             estadoD6.fila.salvando = false;
             await recarregarDadosD6();
             if (window.CGT_FORM && window.CGT_FORM.toast) {
-                window.CGT_FORM.toast(falhas.length ? 'Algumas produções não foram salvas.' : 'Produções atualizadas.', falhas.length ? 'erro' : undefined);
+                window.CGT_FORM.toast(falhas.length ? tr('Algumas produções não foram salvas.') : tr('Produções atualizadas.'), falhas.length ? 'erro' : undefined);
             }
             if (falhas.length) {
                 const erro = host.querySelector('#d6-fila-erro');
-                if (erro) { erro.textContent = 'Não salvou: ' + falhas.join('; ') + '.'; erro.hidden = false; }
+                if (erro) { erro.textContent = tr('Não salvou: %{lista}.', { lista: falhas.join('; ') }); erro.hidden = false; }
             }
         }
 
@@ -3199,8 +3225,8 @@
             renderFilaD6();
             if (window.CGT_FORM && window.CGT_FORM.toast) {
                 window.CGT_FORM.toast(falhou && !achou
-                    ? 'Não foi possível consultar o OpenAlex deste computador.'
-                    : achou + ' sugestão(ões) preenchida(s). Confira e clique em Salvar.', falhou && !achou ? 'erro' : undefined);
+                    ? tr('Não foi possível consultar o OpenAlex deste computador.')
+                    : tr('%{n} sugestão(ões) preenchida(s). Confira e clique em Salvar.', { n: achou }), falhou && !achou ? 'erro' : undefined);
             }
         }
 
@@ -3294,7 +3320,7 @@
                 + ' stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
                 + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/>'
                 + '</svg>'
-                + '<span>Filtros</span>'
+                + '<span>' + esc(tr('Filtros')) + '</span>'
                 + '<span class="cg-filtros-badge" hidden role="status" aria-atomic="true"></span>';
             btn.addEventListener('click', () => {
                 estadoD6.filtroAberto = !estadoD6.filtroAberto;
@@ -3401,14 +3427,14 @@
         if (!artigos.length) {
             host.innerHTML = '<div style="padding:32px;text-align:center;color:var(--color-text-muted);">'
                 + '<i class="fi fi-rr-search-alt" style="font-size:var(--fs-kpi);display:block;margin-bottom:8px;opacity:0.6;"></i>'
-                + 'Nenhum artigo encontrado com os filtros aplicados.</div>';
+                + esc(tr('Nenhum artigo encontrado com os filtros aplicados.')) + '</div>';
             return;
         }
 
         const nomePais = (cod) => {
             const c = String(cod || '').trim();
             if (!/^[A-Za-z]{2}$/.test(c)) return c;
-            try { return new Intl.DisplayNames(['pt-BR'], { type: 'region' }).of(c.toUpperCase()) || c; } catch (e) { return c; }
+            try { return new Intl.DisplayNames([idiomaAtual()], { type: 'region' }).of(c.toUpperCase()) || c; } catch (e) { return c; }
         };
         const vazioCel = '<span class="d6-muted">—</span>';
 
@@ -3416,21 +3442,21 @@
             const titulo = '<span class="d6-art-titulo" title="' + esc(a.titulo) + '">' + esc(a.titulo) + '</span>';
             const linkTitulo = a.link
                 ? '<a class="d6-art-link" href="' + esc(a.link) + '" target="_blank" rel="noopener noreferrer">' + titulo
-                  + ' <i class="fi fi-rr-arrow-up-right" aria-hidden="true"></i><span class="sr-only">(abre em nova aba)</span></a>'
+                  + ' <i class="fi fi-rr-arrow-up-right" aria-hidden="true"></i><span class="sr-only">' + esc(tr('(abre em nova aba)')) + '</span></a>'
                 : titulo;
 
             const paisesCo = (a.paises_coautores || []).map(nomePais);
             const celCoaut = a.coautoria_internacional
-                ? '<span class="d6-evid-sim">Sim</span>' + (paisesCo.length ? '<small class="d6-evid-pais">' + esc(paisesCo.join(', ')) + '</small>' : '')
+                ? '<span class="d6-evid-sim">' + esc(tr('Sim')) + '</span>' + (paisesCo.length ? '<small class="d6-evid-pais">' + esc(paisesCo.join(', ')) + '</small>' : '')
                 : vazioCel;
             const celVeic = a.veiculo_internacional
-                ? '<span class="d6-evid-sim">Sim</span>' + (a.pais_veiculo ? '<small class="d6-evid-pais">' + esc(nomePais(a.pais_veiculo)) + '</small>' : '')
+                ? '<span class="d6-evid-sim">' + esc(tr('Sim')) + '</span>' + (a.pais_veiculo ? '<small class="d6-evid-pais">' + esc(nomePais(a.pais_veiculo)) + '</small>' : '')
                 : (a.pais_veiculo ? '<small class="d6-evid-pais">' + esc(nomePais(a.pais_veiculo)) + '</small>' : vazioCel);
             const semEvid = !a.coautoria_internacional && !a.veiculo_internacional;
 
             return '<tr' + (semEvid ? ' class="d6-art-sem-evid"' : '') + '>'
                 + '<td class="d6-art-col-titulo">' + linkTitulo
-                  + (semEvid ? '<span class="d6-art-flag">Sem evidência de internacionalização</span>' : '') + '</td>'
+                  + (semEvid ? '<span class="d6-art-flag">' + esc(tr('Sem evidência de internacionalização')) + '</span>' : '') + '</td>'
                 + '<td class="d6-art-col-veic">' + esc(a.veiculo) + '</td>'
                 + '<td><span class="d6-ies-papel">' + esc(a.ies) + '</span></td>'
                 + '<td class="tb-num">' + esc(a.ano) + '</td>'
@@ -3442,19 +3468,19 @@
         host.innerHTML = ''
             + '<div class="tb-wrap"><table class="tb-tabela">'
               + '<thead><tr>'
-                + '<th>Título da Produção</th>'
-                + '<th>Veículo / Periódico</th>'
+                + '<th>' + esc(tr('Título da Produção')) + '</th>'
+                + '<th>' + esc(tr('Veículo / Periódico')) + '</th>'
                 + '<th>IES</th>'
-                + '<th class="tb-num">Ano</th>'
-                + '<th>Coautoria int.</th>'
-                + '<th>Veículo int.</th>'
+                + '<th class="tb-num">' + esc(tr('Ano')) + '</th>'
+                + '<th>' + esc(tr('Coautoria int.')) + '</th>'
+                + '<th>' + esc(tr('Veículo int.')) + '</th>'
               + '</tr></thead>'
               + '<tbody>' + linhasHtml + '</tbody>'
             + '</table></div>'
             + '<div class="dm-paginacao" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--color-border,#e5e7eb);background:var(--color-bg-card,#fff);border-radius:0 0 8px 8px;">'
-              + '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-ant" ' + (pagina <= 1 ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : '') + ' style="font-size:var(--fs-sm);padding:6px 14px;">« Anterior</button>'
-              + '<span style="font-size:var(--fs-body);color:var(--color-text-muted,#666);font-weight:500;">Página <strong>' + pagina + '</strong> de <strong>' + totalPaginas + '</strong> (' + total.toLocaleString('pt-BR') + ' artigos)</span>'
-              + '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-prox" ' + (pagina >= totalPaginas ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : '') + ' style="font-size:var(--fs-sm);padding:6px 14px;">Próxima »</button>'
+              + '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-ant" ' + (pagina <= 1 ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : '') + ' style="font-size:var(--fs-sm);padding:6px 14px;">' + esc(tr('« Anterior')) + '</button>'
+              + '<span style="font-size:var(--fs-body);color:var(--color-text-muted,#666);font-weight:500;">' + tr('Página <strong>%{pagina}</strong> de <strong>%{totalPaginas}</strong> (%{total} artigos)', { pagina, totalPaginas, total: esc(total.toLocaleString(idiomaAtual())) }) + '</span>'
+              + '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-prox" ' + (pagina >= totalPaginas ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : '') + ' style="font-size:var(--fs-sm);padding:6px 14px;">' + esc(tr('Próxima »')) + '</button>'
             + '</div>';
 
         const btnAnt = host.querySelector('#dm-btn-ant');
@@ -3580,8 +3606,8 @@
         nav.innerHTML = DIM.blocos.map((b, i) =>
             '<button type="button" class="ioc-tab-btn" role="tab" id="coop-aba-' + i + '"'
             + ' aria-controls="bloco-' + i + '" data-coop-aba="' + i + '">'
-            + esc(ROTULOS_ABAS_COOP[b.colecao] || b.titulo || b.colecao)
-            + ' <span class="ioc-tab-count">' + Number(contagens[i] || 0).toLocaleString('pt-BR') + '</span>'
+            + esc(tr(ROTULOS_ABAS_COOP[b.colecao] || b.titulo || b.colecao))
+            + ' <span class="ioc-tab-count">' + Number(contagens[i] || 0).toLocaleString(idiomaAtual()) + '</span>'
             + '</button>'
         ).join('');
         const botoes = Array.from(nav.querySelectorAll('[data-coop-aba]'));
@@ -3631,10 +3657,10 @@
             banner.className = 'dm-vazio-dimensao';
             banner.innerHTML = ''
                 + '<i class="fi fi-rr-inbox" aria-hidden="true"></i>'
-                + '<strong>Ainda não há dados lançados nesta dimensão.</strong>'
-                + '<span>Cadastre o primeiro registro para ver os indicadores e gráficos.</span>'
+                + '<strong>' + esc(tr('Ainda não há dados lançados nesta dimensão.')) + '</strong>'
+                + '<span>' + esc(tr('Cadastre o primeiro registro para ver os indicadores e gráficos.')) + '</span>'
                 + '<button type="button" class="tb-btn dm-btn-cadastrar-topbar" id="dm-vazio-btn-cadastrar">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar</button>';
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Cadastrar')) + '</button>';
             const diag = document.getElementById('dm-diagnostico');
             if (diag && diag.parentNode === main) diag.insertAdjacentElement('afterend', banner);
             else main.insertBefore(banner, main.firstChild);
@@ -3711,8 +3737,8 @@
             const host = document.getElementById('dm-indicadores');
             if (host) {
                 host.innerHTML = '<div class="cgt-vazio"><i class="fi fi-rr-interrogation" aria-hidden="true"></i>'
-                    + '<strong>Dimensão não encontrada.</strong>'
-                    + '<span>Escolha uma dimensão no menu ao lado.</span></div>';
+                    + '<strong>' + esc(tr('Dimensão não encontrada.')) + '</strong>'
+                    + '<span>' + esc(tr('Escolha uma dimensão no menu ao lado.')) + '</span></div>';
             }
             return;
         }
@@ -3726,7 +3752,7 @@
         renderDiagnostico();
         const temDashboardProprio = DIM.slug === 'cooperacao' || DIM.slug === 'curriculo' || DIM.slug === 'casa' || DIM.slug === 'producao' || DIM.slug === 'mobilidade' || DIM.slug === 'setor-nao-academico' || DIM.slug === 'governanca';
         if (!temDashboardProprio) {
-            carregando(document.getElementById('dm-indicadores'), 'Carregando…');
+            carregando(document.getElementById('dm-indicadores'), tr('Carregando…'));
         } else {
             ocultarIndicadores();
         }

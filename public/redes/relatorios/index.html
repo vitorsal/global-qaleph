@@ -11,7 +11,7 @@
     <script src="/assets/js/aviso-cookies.js?v=99059626" defer></script>
     <script src="/assets/js/acessibilidade.js?v=99059626"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css?v=99059626">
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/css/teste.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/relatorios.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/telas.css?v=99059626">
@@ -41,7 +41,7 @@
     <div id="rl-pecas" class="rl2-pecas" hidden>
 
         <section class="tl-secao tl-card coop-card gv-card" id="rl-calendario" aria-labelledby="rl-cal-tit">
-            <p class="gv-loading">Carregando…</p>
+            <p class="gv-loading" data-t>Carregando…</p>
         </section>
 
         <section class="tl-secao tl-card coop-card gv-card" id="rl-agora" aria-labelledby="rl-ag-tit" hidden></section>
@@ -51,32 +51,32 @@
         <section class="tl-secao tl-card coop-card gv-card" id="rl-todas" aria-labelledby="rl-pc-tit">
             <div class="gv-head">
                 <div>
-                    <h2 class="gv-tit" id="rl-pc-tit">Todas as peças</h2>
+                    <h2 class="gv-tit" id="rl-pc-tit" data-t>Todas as peças</h2>
                     <p class="gv-sub" id="rl-pc-sub"></p>
                 </div>
-                <select id="filtro-situacao" aria-label="Filtrar por situação" class="rl2-select">
-                    <option value="">Todas as situações</option>
-                    <option value="vencida">Vencidas</option>
-                    <option value="proxima">Vencem em 60 dias</option>
-                    <option value="futura">No prazo</option>
-                    <option value="entregue">Entregues</option>
-                    <option value="sem_prazo">Sem prazo</option>
+                <select id="filtro-situacao" aria-label="Filtrar por situação" data-t-attr="aria-label" class="rl2-select">
+                    <option value="" data-t>Todas as situações</option>
+                    <option value="vencida" data-t>Vencidas</option>
+                    <option value="proxima" data-t>Vencem em 60 dias</option>
+                    <option value="futura" data-t>No prazo</option>
+                    <option value="entregue" data-t>Entregues</option>
+                    <option value="sem_prazo" data-t>Sem prazo</option>
                 </select>
             </div>
             <div class="rl-tabela-wrap rl2-tabela-wrap">
                 <table class="rl2-tabela" id="rl-tabela">
                     <thead>
                         <tr>
-                            <th scope="col">Peça</th>
-                            <th scope="col" class="rl2-c-prazo">Prazo</th>
-                            <th scope="col" class="rl2-c-sit">Situação</th>
-                            <th scope="col" class="rl2-c-pront">Prontidão</th>
-                            <th scope="col" class="rl2-c-envio">Envio</th>
-                            <th scope="col" class="rl2-c-acoes"><span class="gv-sr">Ações</span></th>
+                            <th scope="col" data-t>Peça</th>
+                            <th scope="col" class="rl2-c-prazo" data-t>Prazo</th>
+                            <th scope="col" class="rl2-c-sit" data-t>Situação</th>
+                            <th scope="col" class="rl2-c-pront" data-t>Prontidão</th>
+                            <th scope="col" class="rl2-c-envio" data-t>Envio</th>
+                            <th scope="col" class="rl2-c-acoes"><span class="gv-sr" data-t>Ações</span></th>
                         </tr>
                     </thead>
                     <tbody id="rl-tabela-body">
-                        <tr><td colspan="6" class="rl-vazio">Carregando…</td></tr>
+                        <tr><td colspan="6" class="rl-vazio" data-t>Carregando…</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -85,8 +85,8 @@
         <section class="tl-secao tl-card coop-card gv-card" id="rl-comp-documentos" aria-labelledby="rl-docs-tit">
             <div class="gv-head">
                 <div>
-                    <h2 class="gv-tit" id="rl-docs-tit">Documentos comprobatórios</h2>
-                    <p class="gv-sub">Comprovantes por etapa e entrega · <span id="rl-docs-contador">0 registros</span></p>
+                    <h2 class="gv-tit" id="rl-docs-tit" data-t>Documentos comprobatórios</h2>
+                    <p class="gv-sub"><span data-t>Comprovantes por etapa e entrega</span> · <span id="rl-docs-contador" data-t>0 registros</span></p>
                 </div>
                 <div id="rl-docs-btn-slot" class="rl-docs-btn-slot"></div>
             </div>
@@ -97,13 +97,13 @@
     <section id="rp-secao" class="rp-secao" hidden aria-labelledby="rp-titulo">
         <div class="rl-header-row">
             <div class="rl-header">
-                <h2 class="rp-titulo" id="rp-titulo">Solicitações Individuais</h2>
-                <p class="subt">Histórico e documentação comprobatória de solicitações de recursos, memórias de cálculo, anexos e despachos.</p>
+                <h2 class="rp-titulo" id="rp-titulo" data-t>Solicitações Individuais</h2>
+                <p class="subt" data-t>Histórico e documentação comprobatória de solicitações de recursos, memórias de cálculo, anexos e despachos.</p>
             </div>
             <div class="rl-gerais">
                 <details class="tb-export-menu">
-                    <summary class="rl-btn rl-btn-geral tb-export-btn" title="Exportar solicitações">
-                        <i class="fi fi-rr-download" aria-hidden="true"></i> Exportar <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
+                    <summary class="rl-btn rl-btn-geral tb-export-btn" title="Exportar solicitações" data-t-attr="title">
+                        <i class="fi fi-rr-download" aria-hidden="true"></i> <span data-t>Exportar</span> <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
                     </summary>
                     <div class="tb-export-lista" role="menu">
                         <button class="tb-export-item" id="rp-btn-xlsx" type="button" role="menuitem">
@@ -113,7 +113,7 @@
                             <i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV (.csv)
                         </button>
                         <button class="tb-export-item" id="rp-btn-pdf-todos" type="button" role="menuitem">
-                            <i class="fi fi-rr-print" aria-hidden="true"></i> PDF com todos (.pdf)
+                            <i class="fi fi-rr-print" aria-hidden="true"></i> <span data-t>PDF com todos (.pdf)</span>
                         </button>
                     </div>
                 </details>
@@ -121,11 +121,11 @@
         </div>
 
         <div class="rl-kpis">
-            <div class="rl-kpi"><div class="label">Total de Solicitações</div><div class="val" id="rp-kpi-n">—</div><div class="sub">Processadas no sistema</div></div>
-            <div class="rl-kpi"><div class="label">Montante Solicitado</div><div class="val" id="rp-kpi-valor">—</div><div class="sub">Total acumulado</div></div>
-            <div class="rl-kpi"><div class="label">Aprovados</div><div class="val" id="rp-kpi-aprovados">—</div><div class="sub">Autorizados pelo Comitê</div></div>
-            <div class="rl-kpi"><div class="label">Em Análise</div><div class="val rl-alerta" id="rp-kpi-fila">—</div><div class="sub">Aguardando deliberação</div></div>
-            <div class="rl-kpi"><div class="label">Período</div><div class="val rp-kpi-periodo" id="rp-kpi-periodo">—</div><div class="sub">Intervalo de vigência</div></div>
+            <div class="rl-kpi"><div class="label" data-t>Total de Solicitações</div><div class="val" id="rp-kpi-n">—</div><div class="sub" data-t>Processadas no sistema</div></div>
+            <div class="rl-kpi"><div class="label" data-t>Montante Solicitado</div><div class="val" id="rp-kpi-valor">—</div><div class="sub" data-t>Total acumulado</div></div>
+            <div class="rl-kpi"><div class="label" data-t>Aprovados</div><div class="val" id="rp-kpi-aprovados">—</div><div class="sub" data-t>Autorizados pelo Comitê</div></div>
+            <div class="rl-kpi"><div class="label" data-t>Em Análise</div><div class="val rl-alerta" id="rp-kpi-fila">—</div><div class="sub" data-t>Aguardando deliberação</div></div>
+            <div class="rl-kpi"><div class="label" data-t>Período</div><div class="val rp-kpi-periodo" id="rp-kpi-periodo">—</div><div class="sub" data-t>Intervalo de vigência</div></div>
         </div>
 
         <div class="rl-tabela-wrap">
@@ -133,15 +133,15 @@
                 <thead>
                     <tr>
                         <th>#</th>
-                        <th>Pedido</th>
-                        <th>Aberto em</th>
-                        <th>Valor</th>
-                        <th>Situação</th>
-                        <th>Baixar</th>
+                        <th data-t>Pedido</th>
+                        <th data-t>Aberto em</th>
+                        <th data-t>Valor</th>
+                        <th data-t>Situação</th>
+                        <th data-t>Baixar</th>
                     </tr>
                 </thead>
                 <tbody id="rp-tabela-body">
-                    <tr><td colspan="6" class="rl-vazio">Carregando…</td></tr>
+                    <tr><td colspan="6" class="rl-vazio" data-t>Carregando…</td></tr>
                 </tbody>
             </table>
         </div>
@@ -155,11 +155,11 @@
             <div class="rl-modal-titulo-wrap">
                 <span class="rl-modal-icon"><i class="fi fi-rr-document"></i></span>
                 <div>
-                    <h3 id="rl-modal-previa-titulo" class="rl-modal-titulo">Prévia do Comprovante Institucional</h3>
-                    <p class="rl-modal-sub">Dossiê oficial consolidado para prestação de contas à CAPES</p>
+                    <h3 id="rl-modal-previa-titulo" class="rl-modal-titulo" data-t>Prévia do Comprovante Institucional</h3>
+                    <p class="rl-modal-sub" data-t>Dossiê oficial consolidado para prestação de contas à CAPES</p>
                 </div>
             </div>
-            <button type="button" class="rl-modal-btn-fechar" id="rl-modal-btn-fechar" aria-label="Fechar prévia">
+            <button type="button" class="rl-modal-btn-fechar" id="rl-modal-btn-fechar" aria-label="Fechar prévia" data-t-attr="aria-label">
                 <i class="fi fi-rr-cross"></i>
             </button>
         </div>
@@ -167,9 +167,9 @@
 
         </div>
         <div class="rl-modal-footer">
-            <button type="button" class="rl-btn rl-btn-sec" id="rl-modal-btn-fechar-rodape">Fechar</button>
+            <button type="button" class="rl-btn rl-btn-sec" id="rl-modal-btn-fechar-rodape" data-t>Fechar</button>
             <button type="button" class="rl-btn rl-btn-pri" id="rl-modal-btn-imprimir">
-                <i class="fi fi-rr-print"></i> Imprimir / Salvar PDF
+                <i class="fi fi-rr-print"></i> <span data-t>Imprimir / Salvar PDF</span>
             </button>
         </div>
     </div>
@@ -179,20 +179,20 @@
     <form method="dialog" class="rl2-modal-caixa" id="rl-form-envio">
         <div class="rl2-modal-cab">
             <div>
-                <h3 id="rl-envio-tit">Registrar envio à CAPES</h3>
+                <h3 id="rl-envio-tit" data-t>Registrar envio à CAPES</h3>
                 <p class="gv-sub" id="rl-envio-sub"></p>
             </div>
-            <button type="button" class="gv-btn-ico" data-fechar-envio aria-label="Fechar">✕</button>
+            <button type="button" class="gv-btn-ico" data-fechar-envio aria-label="Fechar" data-t-attr="aria-label">✕</button>
         </div>
         <div class="rl2-modal-corpo">
-            <label class="rl2-campo"><span>Data do envio *</span><input type="date" name="data_envio" required></label>
-            <label class="rl2-campo"><span>Protocolo SEI</span><input type="text" name="protocolo_sei" placeholder="Ex.: 23038.000000/2026-00"></label>
-            <label class="rl2-campo"><span>PDF enviado</span><input type="file" name="arquivo" accept="application/pdf"></label>
+            <label class="rl2-campo"><span data-t>Data do envio *</span><input type="date" name="data_envio" required></label>
+            <label class="rl2-campo"><span data-t>Protocolo SEI</span><input type="text" name="protocolo_sei" placeholder="Ex.: 23038.000000/2026-00" data-t-attr="placeholder"></label>
+            <label class="rl2-campo"><span data-t>PDF enviado</span><input type="file" name="arquivo" accept="application/pdf"></label>
             <p class="rl2-erro" id="rl-envio-erro" role="alert" hidden></p>
         </div>
         <div class="rl2-modal-rodape">
-            <button type="button" class="gv-btn" data-fechar-envio>Cancelar</button>
-            <button type="submit" class="gv-btn gv-btn--primario" id="rl-envio-salvar">Registrar envio</button>
+            <button type="button" class="gv-btn" data-fechar-envio data-t>Cancelar</button>
+            <button type="submit" class="gv-btn gv-btn--primario" id="rl-envio-salvar" data-t>Registrar envio</button>
         </div>
     </form>
 </dialog>
@@ -205,11 +205,11 @@
             <div class="rl-modal-titulo-wrap">
                 <span class="rl-modal-icon"><i class="fi fi-rr-folder-open"></i></span>
                 <div>
-                    <h3 id="rl-modal-docs-titulo" class="rl-modal-titulo">Cadastrar Documento Comprobatório</h3>
-                    <p class="rl-modal-sub">Registro de comprovante oficial para o dossiê da Rede</p>
+                    <h3 id="rl-modal-docs-titulo" class="rl-modal-titulo" data-t>Cadastrar Documento Comprobatório</h3>
+                    <p class="rl-modal-sub" data-t>Registro de comprovante oficial para o dossiê da Rede</p>
                 </div>
             </div>
-            <button type="button" class="rl-modal-btn-fechar" id="rl-modal-docs-btn-fechar" aria-label="Fechar">
+            <button type="button" class="rl-modal-btn-fechar" id="rl-modal-docs-btn-fechar" aria-label="Fechar" data-t-attr="aria-label">
                 <i class="fi fi-rr-cross"></i>
             </button>
         </div>

@@ -10,35 +10,37 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const ROTULOS = {
-    organograma_deliberativo: 'Organograma deliberativo e atribuições',
-    politica_distribuicao_recursos: 'Política de distribuição equitativa de recursos',
-    contrapartidas_institucionais: 'Contrapartidas institucionais da rede',
-    diretrizes_inclusao_assimetrias: 'Diretrizes de inclusão e redução de assimetrias',
-    plano_comunicacao_difusao: 'Plano de comunicação e difusão científica',
-    gestao_riscos_mitigacao: 'Gestão de riscos, controle e mitigação',
-    ano_vigencia: 'Ano de vigência',
-    arquivo_id: 'Plano de governança assinado (PDF)',
+    organograma_deliberativo: tr('Organograma deliberativo e atribuições'),
+    politica_distribuicao_recursos: tr('Política de distribuição equitativa de recursos'),
+    contrapartidas_institucionais: tr('Contrapartidas institucionais da rede'),
+    diretrizes_inclusao_assimetrias: tr('Diretrizes de inclusão e redução de assimetrias'),
+    plano_comunicacao_difusao: tr('Plano de comunicação e difusão científica'),
+    gestao_riscos_mitigacao: tr('Gestão de riscos, controle e mitigação'),
+    ano_vigencia: tr('Ano de vigência'),
+    arquivo_id: tr('Plano de governança assinado (PDF)'),
   };
 
   const DICAS = {
-    organograma_deliberativo: 'Consolida as responsabilidades do Comitê Gestor, Comitê Administrativo, Coordenadores de Temas Estratégicos e justificativa da composição da Rede.',
-    politica_distribuicao_recursos: 'Regras e critérios transparentes de rateio de recursos e bolsas entre as IES e os Temas Estratégicos.',
-    contrapartidas_institucionais: 'Compromissos institucionais e aportes das IES consorciadas (Compromissos I a V do Edital).',
-    diretrizes_inclusao_assimetrias: 'Ações afirmativas, inclusão, compartilhamento e estratégias de superação de assimetrias regionais.',
-    plano_comunicacao_difusao: 'Estratégias de divulgação científica e comunicação institucional em português e língua estrangeira.',
-    gestao_riscos_mitigacao: 'Mecanismos de controle, monitoramento de metas e planos de contingência e mitigação de riscos.',
+    organograma_deliberativo: tr('Consolida as responsabilidades do Comitê Gestor, Comitê Administrativo, Coordenadores de Temas Estratégicos e justificativa da composição da Rede.'),
+    politica_distribuicao_recursos: tr('Regras e critérios transparentes de rateio de recursos e bolsas entre as IES e os Temas Estratégicos.'),
+    contrapartidas_institucionais: tr('Compromissos institucionais e aportes das IES consorciadas (Compromissos I a V do Edital).'),
+    diretrizes_inclusao_assimetrias: tr('Ações afirmativas, inclusão, compartilhamento e estratégias de superação de assimetrias regionais.'),
+    plano_comunicacao_difusao: tr('Estratégias de divulgação científica e comunicação institucional em português e língua estrangeira.'),
+    gestao_riscos_mitigacao: tr('Mecanismos de controle, monitoramento de metas e planos de contingência e mitigação de riscos.'),
   };
 
   const ITENS_RESUMO = [
-    ['organograma_deliberativo', 'organograma e atribuições'],
-    ['politica_distribuicao_recursos', 'distribuição de recursos'],
-    ['contrapartidas_institucionais', 'contrapartidas'],
-    ['diretrizes_inclusao_assimetrias', 'inclusão e assimetrias'],
-    ['plano_comunicacao_difusao', 'comunicação e difusão'],
-    ['gestao_riscos_mitigacao', 'gestão de riscos'],
-    ['ano_vigencia', 'ano de vigência'],
-    ['arquivo_id', 'PDF assinado'],
+    ['organograma_deliberativo', tr('organograma e atribuições')],
+    ['politica_distribuicao_recursos', tr('distribuição de recursos')],
+    ['contrapartidas_institucionais', tr('contrapartidas')],
+    ['diretrizes_inclusao_assimetrias', tr('inclusão e assimetrias')],
+    ['plano_comunicacao_difusao', tr('comunicação e difusão')],
+    ['gestao_riscos_mitigacao', tr('gestão de riscos')],
+    ['ano_vigencia', tr('ano de vigência')],
+    ['arquivo_id', tr('PDF assinado')],
   ];
 
   function campoDe(form, nome) {
@@ -79,7 +81,7 @@
 
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Plano de Governança da Rede';
+    h1.textContent = tr('Plano de Governança da Rede');
     form.insertBefore(h1, form.firstChild);
 
     Object.keys(ROTULOS).forEach((n) => trocarRotulo(campoDe(form, n), ROTULOS[n]));
@@ -123,13 +125,13 @@
     f3.appendChild(p3);
 
     const inpAno = controle(lAno);
-    if (inpAno && !inpAno.placeholder) inpAno.placeholder = 'Ex.: 2025';
+    if (inpAno && !inpAno.placeholder) inpAno.placeholder = tr('Ex.: 2025');
     const erroAno = document.createElement('span');
     erroAno.className = 'a4f-erro';
     erroAno.setAttribute('role', 'alert');
     erroAno.hidden = true;
     f3.appendChild(erroAno);
-    if (lArq) dica(lArq, 'Documento oficial assinado do Plano de Governança.');
+    if (lArq) dica(lArq, tr('Documento oficial assinado do Plano de Governança.'));
     const inpArq = lArq && lArq.querySelector('input[type="file"]');
 
     Array.from(grade.children).forEach((resto) => {
@@ -145,7 +147,7 @@
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
 
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = temConteudoInicial(opts.valores) ? 'Salvar alterações' : 'Salvar plano';
+    if (btn) btn.textContent = temConteudoInicial(opts.valores) ? tr('Salvar alterações') : tr('Salvar plano');
 
     const camposTexto = {
       organograma_deliberativo: taOrg,
@@ -166,7 +168,7 @@
       const anoRaw = String((inpAno && inpAno.value) || '').trim();
       const anoOk = anoValido(anoRaw);
       erroAno.hidden = anoOk;
-      erroAno.textContent = anoOk ? '' : 'Informe um ano de vigência inteiro entre 2020 e 2040.';
+      erroAno.textContent = anoOk ? '' : tr('Informe um ano de vigência inteiro entre 2020 e 2040.');
       if (lAno) lAno.classList.toggle('a4f-invalido', !anoOk);
 
       const temNovoArq = !!(inpArq && inpArq.files && inpArq.files.length > 0);
@@ -179,14 +181,15 @@
         return !String((el && el.value) || '').trim();
       }).map(([, rot]) => rot);
 
-      if (!anoOk && faltam.indexOf('ano de vigência') < 0) faltam.push('ano de vigência');
+      if (!anoOk && faltam.indexOf(tr('ano de vigência')) < 0) faltam.push(tr('ano de vigência'));
 
       if (faltam.length) {
-        const prefixo = faltam.length === 1 ? 'Falta 1 item: ' : 'Faltam ' + faltam.length + ' itens: ';
-        resumo.textContent = prefixo + faltam.join(', ') + '.';
+        resumo.textContent = faltam.length === 1
+          ? tr('Falta 1 item: %{itens}.', { itens: faltam.join(', ') })
+          : tr('Faltam %{n} itens: %{itens}.', { n: faltam.length, itens: faltam.join(', ') });
         resumo.classList.add('a4f-resumo--falta');
       } else {
-        resumo.textContent = 'Todos os 8 itens do plano preenchidos.';
+        resumo.textContent = tr('Todos os 8 itens do plano preenchidos.');
         resumo.classList.remove('a4f-resumo--falta');
       }
     }

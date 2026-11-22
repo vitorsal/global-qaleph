@@ -9,26 +9,9 @@
 (function () {
   'use strict';
 
-  const REGIOES = {
-    AFRICA: 'África',
-    AMERICA_NORTE: 'América do Norte',
-    AMERICA_LATINA_CARIBE: 'América Latina e Caribe',
-    AMERICA_SUL: 'América Latina e Caribe',
-    ASIA: 'Ásia',
-    EUROPA: 'Europa',
-    OCEANIA: 'Oceania',
-  };
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
 
   const OPCIONAIS = ['sigla', 'ppg_id', 'qtd_paises', 'tema_id', 'evidencia_arquivo_id'];
-
-  const OBRIGATORIOS = [
-    ['nome_rede', 'nome da rede'],
-    ['instituicao_id', 'instituição'],
-    ['papel_ies', 'papel da instituição'],
-    ['pais_sede', 'país-sede'],
-    ['status', 'situação'],
-    ['ano_ingresso', 'ano de ingresso'],
-  ];
 
   function campoDe(form, nome) {
     return form.querySelector('.fc-grade [data-campo="' + nome + '"]');
@@ -70,9 +53,28 @@
     opts = opts || {};
     form.classList.add('redes-a4', 'a4-familias');
 
+    const REGIOES = {
+      AFRICA: tr('África'),
+      AMERICA_NORTE: tr('América do Norte'),
+      AMERICA_LATINA_CARIBE: tr('América Latina e Caribe'),
+      AMERICA_SUL: tr('América Latina e Caribe'),
+      ASIA: tr('Ásia'),
+      EUROPA: tr('Europa'),
+      OCEANIA: tr('Oceania'),
+    };
+
+    const OBRIGATORIOS = [
+      ['nome_rede', tr('nome da rede')],
+      ['instituicao_id', tr('instituição')],
+      ['papel_ies', tr('papel da instituição')],
+      ['pais_sede', tr('país-sede')],
+      ['status', tr('situação')],
+      ['ano_ingresso', tr('ano de ingresso')],
+    ];
+
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Rede ou consórcio internacional';
+    h1.textContent = tr('Rede ou consórcio internacional');
     form.insertBefore(h1, form.firstChild);
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
@@ -113,7 +115,7 @@
     f2.appendChild(p2);
     const selPais = controle(lPais);
     const dicaPais = lPais ? dica(lPais, '') : null;
-    if (lQtd) dica(lQtd, 'Total de países na rede.');
+    if (lQtd) dica(lQtd, tr('Total de países na rede.'));
 
     // 3. Situação e ingresso
     const f3 = fam();
@@ -142,8 +144,9 @@
     OPCIONAIS.forEach((n) => { const l = campoDe(form, n); if (l) l.classList.add('a4f-opcional'); });
 
     const selTema = form.elements.tema_id;
+    const txtTodosTemas = tr('Todos os temas');
     if (selTema && selTema.tagName === 'SELECT') {
-      const aplicar = () => { const o = selTema.options[0]; if (o && !o.value && o.textContent !== 'Todos os temas') o.textContent = 'Todos os temas'; };
+      const aplicar = () => { const o = selTema.options[0]; if (o && !o.value && o.textContent !== txtTodosTemas) o.textContent = txtTodosTemas; };
       aplicar();
       new MutationObserver(aplicar).observe(selTema, { childList: true });
     }
@@ -153,7 +156,7 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar rede';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar rede');
 
     let paises = null;
     if (window.CGT_LISTAS && typeof window.CGT_LISTAS.paises === 'function') {
@@ -165,7 +168,7 @@
       const p = paises.filter((x) => semAcento(x.nome) === k || semAcento(x.nome_en) === k)[0];
       if (!p) return '';
       const reg = REGIOES[String(p.regiao || '').toUpperCase()] || '';
-      return [reg, p.brics ? 'BRICS' : 'fora do BRICS'].filter(Boolean).join(' · ');
+      return [reg, p.brics ? 'BRICS' : tr('fora do BRICS')].filter(Boolean).join(' · ');
     }
 
     const refs = {
@@ -180,7 +183,7 @@
     function atualizar() {
       if (dicaPpg) {
         const p = lerPpg(selPpg);
-        dicaPpg.textContent = p ? [p.ies, p.nota ? 'nota ' + p.nota : ''].filter(Boolean).join(' · ') : '';
+        dicaPpg.textContent = p ? [p.ies, p.nota ? tr('nota %{nota}', { nota: p.nota }) : ''].filter(Boolean).join(' · ') : '';
         dicaPpg.hidden = !dicaPpg.textContent;
       }
       if (dicaPais) {
@@ -189,14 +192,14 @@
       }
       if (dicaAno) {
         const ano = Number(inpAno && inpAno.value);
-        dicaAno.textContent = (ano >= 1950 && ano <= 2035) ? 'Entra em ' + ano + '.' : '';
+        dicaAno.textContent = (ano >= 1950 && ano <= 2035) ? tr('Entra em %{ano}.', { ano }) : '';
         dicaAno.hidden = !dicaAno.textContent;
       }
 
       const faltam = OBRIGATORIOS
         .filter(([campo]) => !String((refs[campo] && refs[campo].value) || '').trim())
         .map(([, rotulo]) => rotulo);
-      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
     }
 

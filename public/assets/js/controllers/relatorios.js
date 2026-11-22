@@ -2,20 +2,21 @@
 (() => {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
     const { carregar, carregarDoc, configRede, esc, carregando } = window.CGT;
     // A ata da 1ª reunião do Comitê Gestor não está no catálogo de peças, mas é a
     // primeira entrega à CAPES (Edital 13/2025, item 25.3) e abre o calendário.
     const PECA_ATA = {
         id: 'ata_inicial',
-        titulo: 'Ata da reunião inicial do Comitê Gestor',
+        titulo: tr('Ata da reunião inicial do Comitê Gestor'),
         nivel: 'rede',
-        quando: '60 dias após a assinatura do Termo de Outorga',
-        base: 'Edital 13/2025, item 25.3',
+        quando: tr('60 dias após a assinatura do Termo de Outorga'),
+        base: tr('Edital 13/2025, item 25.3'),
         herda: null,
-        efeito: 'sem a ata, a liberação dos recursos pode ser suspensa',
-        secoes: [{ secao: 'Ata', colecao: 'reunioes',
+        efeito: tr('sem a ata, a liberação dos recursos pode ser suspensa'),
+        secoes: [{ secao: tr('Ata'), colecao: 'reunioes',
                    campos: ['data', 'pauta', 'data_envio_capes', 'arquivo_id'],
-                   porque: 'comprova o início das atividades', herdada_de: null }],
+                   porque: tr('comprova o início das atividades'), herdada_de: null }],
     };
     const CATALOGO = [PECA_ATA].concat(window.CGT_RELATORIOS || []);
 
@@ -41,12 +42,12 @@
     const STATUS_ENTREGUE = ['enviado', 'aprovado', 'em_analise', 'entregue', 'aprovada_capes'];
 
     const ROTULO_MODULO = {
-        '../dimensoes/governanca/': 'Governança', '../dimensoes/cooperacao/': 'Cooperação',
-        '../dimensoes/curriculo/': 'Currículo', '../dimensoes/mobilidade/': 'Mobilidade',
-        '../dimensoes/producao/': 'Produção', '../dimensoes/setor-nao-academico/': 'Setor não acadêmico',
-        '../plano-acao/': 'Plano de Ação', '../painel/': 'Painel', '../orcamento/': 'Orçamento',
-        '../capes-pedidos/': 'Pedidos', '../instrumentos/': 'Instrumentos', '../estrutura/': 'Estrutura',
-        '../estrutura/?aba=3': 'Estrutura',
+        '../dimensoes/governanca/': tr('Governança'), '../dimensoes/cooperacao/': tr('Cooperação'),
+        '../dimensoes/curriculo/': tr('Currículo'), '../dimensoes/mobilidade/': tr('Mobilidade'),
+        '../dimensoes/producao/': tr('Produção'), '../dimensoes/setor-nao-academico/': tr('Setor não acadêmico'),
+        '../plano-acao/': tr('Plano de Ação'), '../painel/': tr('Painel'), '../orcamento/': tr('Orçamento'),
+        '../capes-pedidos/': tr('Pedidos'), '../instrumentos/': tr('Instrumentos'), '../estrutura/': tr('Estrutura'),
+        '../estrutura/?aba=3': tr('Estrutura'),
     };
 
     const DOC_UNICO = { painel: 'config', diagnostico_swot: 'rede' };
@@ -91,9 +92,9 @@
     };
 
     const NIVEL_LABEL = {
-        'rede': 'Rede',
-        'projeto': 'Projeto',
-        'instrumento de repasse': 'Repasse',
+        'rede': tr('Rede'),
+        'projeto': tr('Projeto'),
+        'instrumento de repasse': tr('Repasse'),
     };
 
     const QUEM_PRESTA_CONTAS = ['comite_administrativo', 'comite_gestor'];
@@ -228,16 +229,34 @@
         });
     }
 
+    const ROTULO_PERIODO = {
+        'ano 1': tr('ano 1'),
+        'ano 2': tr('ano 2'),
+        'ano 3': tr('ano 3'),
+        'fim da vigência': tr('fim da vigência'),
+        'contínuo': tr('contínuo'),
+        'por projeto': tr('por projeto'),
+        'por instrumento': tr('por instrumento'),
+    };
+
+    function rotuloPeriodo(r) {
+        if (!r) return '';
+        if (ROTULO_PERIODO[r]) return ROTULO_PERIODO[r];
+        const m = /^(.*) · ano (\d+)$/.exec(r);
+        if (m) return tr('%{nome} · ano %{n}', { nome: m[1], n: m[2] });
+        return r;
+    }
+
     function periodosCalculados(peca) {
         const v = estado.vigencia;
-        const semVigencia = 'sem vigência da rede — preencha `termos` (outorga da rede) ou `redes.vigencia`';
+        const semVigencia = tr('sem vigência da rede — preencha `termos` (outorga da rede) ou `redes.vigencia`');
 
         switch (peca.id) {
             case 'ata_inicial': {
                 const p = prazoDoInicio();
                 return [{ rotulo: '', ano: null,
                           prazo: p.limite || null,
-                          motivo: p.limite ? null : 'sem Termo de Outorga registrado' }];
+                          motivo: p.limite ? null : tr('sem Termo de Outorga registrado') }];
             }
 
             case 'relatorio_anual':
@@ -262,7 +281,7 @@
             case 'avaliacao_final':
                 if (!v || !v.fim) {
                     return [Object.assign({ rotulo: 'fim da vigência', ano: null },
-                        semPrazo(v ? 'sem `vigencia_fim` no termo da rede' : semVigencia))];
+                        semPrazo(v ? tr('sem `vigencia_fim` no termo da rede') : semVigencia))];
                 }
                 return [{
                     rotulo: 'fim da vigência',
@@ -274,14 +293,14 @@
             case 'indicadores_evolucao':
 
                 return [{ rotulo: 'contínuo', ano: null, prazo: null,
-                          motivo: 'entrega contínua — sem data-limite' }];
+                          motivo: tr('entrega contínua — sem data-limite') }];
 
             case 'relatorio_tecnico_parcial':
             case 'relatorio_tecnico_final': {
                 const projetos = estado.dados.projetos || [];
                 if (!projetos.length) {
                     return [Object.assign({ rotulo: 'por projeto', ano: null, vazio: true },
-                        semPrazo('nenhum projeto cadastrado em `projetos`'))];
+                        semPrazo(tr('nenhum projeto cadastrado em `projetos`')))];
                 }
                 return projetos.map(p => {
                     const fim = paraData(p.data_fim, true);
@@ -293,8 +312,8 @@
                         vinculo_id: p.id,
                         prazo: ehFinal && fim ? somaDias(fim, 30) : null,
                         motivo: ehFinal
-                            ? (fim ? null : 'sem `projetos.data_fim`')
-                            : 'data-limite fixada na documentação de concessão',
+                            ? (fim ? null : tr('sem `projetos.data_fim`'))
+                            : tr('data-limite fixada na documentação de concessão'),
                     };
                 });
             }
@@ -303,7 +322,7 @@
                 const repasses = estado.dados.repasses || [];
                 if (!repasses.length) {
                     return [Object.assign({ rotulo: 'por instrumento', ano: null, vazio: true },
-                        semPrazo('nenhum instrumento em `repasses`'))];
+                        semPrazo(tr('nenhum instrumento em `repasses`')))];
                 }
                 const linhas = [];
                 repasses.forEach(r => {
@@ -313,7 +332,7 @@
                     if (!ini || !fim) {
                         linhas.push(Object.assign(
                             { rotulo: nome, ano: null, escopo: 'repasse', vinculo_id: r.id },
-                            semPrazo('sem `repasses.vigencia`')));
+                            semPrazo(tr('sem `repasses.vigencia`'))));
                         return;
                     }
 
@@ -336,7 +355,7 @@
                 const repasses = estado.dados.repasses || [];
                 if (!repasses.length) {
                     return [Object.assign({ rotulo: 'por instrumento', ano: null, vazio: true },
-                        semPrazo('nenhum instrumento em `repasses`'))];
+                        semPrazo(tr('nenhum instrumento em `repasses`')))];
                 }
                 return repasses.map(r => {
                     const fim = paraData(r.vigencia && r.vigencia.fim, true);
@@ -346,7 +365,7 @@
                         escopo: 'repasse',
                         vinculo_id: r.id,
                         prazo: fim ? somaDias(fim, 60) : null,
-                        motivo: fim ? null : 'sem `repasses.vigencia.fim`',
+                        motivo: fim ? null : tr('sem `repasses.vigencia.fim`'),
                     };
                 });
             }
@@ -449,19 +468,19 @@
 
     function situacaoDe(linha) {
         const dias = diasAte(linha.prazo);
-        if (entregue(linha)) return { chave: 'entregue', label: 'Entregue', classe: 'ok' };
+        if (entregue(linha)) return { chave: 'entregue', label: tr('Entregue'), classe: 'ok' };
         if (linha.peca.id === 'indicadores_evolucao') {
-            return { chave: 'sem_prazo', label: 'Em preenchimento', classe: 'neutro' };
+            return { chave: 'sem_prazo', label: tr('Em preenchimento'), classe: 'neutro' };
         }
         if (dias === null) {
-            return { chave: 'sem_prazo', label: linha.peca.nivel === 'rede' ? 'Sem data' : 'Sem prazo', classe: 'neutro' };
+            return { chave: 'sem_prazo', label: linha.peca.nivel === 'rede' ? tr('Sem data') : tr('Sem prazo'), classe: 'neutro' };
         }
-        if (dias < 0) return { chave: 'vencida', label: 'Vencido há ' + dias2(-dias), classe: 'aviso' };
-        if (dias <= 60) return { chave: 'proxima', label: dias === 0 ? 'Vence hoje' : 'Vence em ' + dias2(dias), classe: 'aviso' };
-        return { chave: 'futura', label: 'No prazo', classe: 'neutro' };
+        if (dias < 0) return { chave: 'vencida', label: tr('Vencido há %{d}', { d: dias2(-dias) }), classe: 'aviso' };
+        if (dias <= 60) return { chave: 'proxima', label: dias === 0 ? tr('Vence hoje') : tr('Vence em %{d}', { d: dias2(dias) }), classe: 'aviso' };
+        return { chave: 'futura', label: tr('No prazo'), classe: 'neutro' };
     }
 
-    function dias2(n) { return n + (n === 1 ? ' dia' : ' dias'); }
+    function dias2(n) { return n === 1 ? tr('1 dia') : tr('%{n} dias', { n }); }
 
     function entregaDa(peca, per) {
         const tipoApi = TIPO_API[peca.id];
@@ -537,9 +556,7 @@
 
         if (p.estado === 'sem_termo') {
             return caixa('in-alerta--nota', 'fi-rr-info',
-                'O prazo de 60 dias para iniciar as atividades começa a contar da '
-                + 'assinatura do <strong>Termo de Outorga da Rede</strong>. Ele ainda '
-                + 'não foi registrado aqui.');
+                tr('O prazo de 60 dias para iniciar as atividades começa a contar da assinatura do <strong>Termo de Outorga da Rede</strong>. Ele ainda não foi registrado aqui.'));
         }
 
         const ate = fmtDataBR(p.limite);
@@ -547,34 +564,34 @@
         if (p.estado === 'comprovado') {
             return p.dentro
                 ? caixa('in-alerta--ok', 'fi-rr-check',
-                    'Início das atividades comprovado: a ata da primeira reunião do '
-                    + 'Comitê Gestor foi enviada em ' + esc(fmtDataBR(p.envio))
-                    + ', dentro do prazo de ' + esc(ate) + '.')
+                    tr('Início das atividades comprovado: a ata da primeira reunião do Comitê Gestor foi enviada em %{envio}, dentro do prazo de %{ate}.', {
+                        envio: esc(fmtDataBR(p.envio)), ate: esc(ate),
+                    }))
                 : caixa('in-alerta--aviso', 'fi-rr-triangle-warning',
-                    'A ata da primeira reunião do Comitê Gestor foi enviada em '
-                    + esc(fmtDataBR(p.envio)) + ', <strong>depois</strong> do prazo de '
-                    + esc(ate) + '.');
+                    tr('A ata da primeira reunião do Comitê Gestor foi enviada em %{envio}, <strong>depois</strong> do prazo de %{ate}.', {
+                        envio: esc(fmtDataBR(p.envio)), ate: esc(ate),
+                    }));
         }
 
         const oQueFalta = p.estado === 'ata_sem_envio'
-            ? 'A primeira reunião do Comitê Gestor está registrada, mas a cópia da '
-              + 'ata ainda <strong>não foi enviada</strong> à CAPES'
-            : 'A primeira reunião do Comitê Gestor ainda não foi registrada';
+            ? tr('A primeira reunião do Comitê Gestor está registrada, mas a cópia da ata ainda <strong>não foi enviada</strong> à CAPES')
+            : tr('A primeira reunião do Comitê Gestor ainda não foi registrada');
 
         if (p.dias !== null && p.dias < 0) {
             return caixa('in-alerta--vencido', 'fi-rr-triangle-warning',
-                oQueFalta + '. O prazo venceu em ' + esc(ate) + ', há '
-                + Math.abs(p.dias) + (Math.abs(p.dias) === 1 ? ' dia' : ' dias')
-                + '. <strong>A liberação dos recursos pode ser suspensa</strong> '
-                + '(Edital 13/2025, item 25.3).');
+                tr('%{falta}. O prazo venceu em %{ate}, há %{dias}. <strong>A liberação dos recursos pode ser suspensa</strong> (Edital 13/2025, item 25.3).', {
+                    falta: oQueFalta,
+                    ate: esc(ate),
+                    dias: dias2(Math.abs(p.dias)),
+                }));
         }
 
         return caixa('in-alerta--aviso', 'fi-rr-triangle-warning',
-            oQueFalta + '. É a comprovação formal do início das atividades da Rede, '
-            + 'e o prazo vence em ' + esc(ate) + ' — '
-            + (p.dias === 0 ? 'hoje' : 'faltam ' + p.dias + (p.dias === 1 ? ' dia' : ' dias'))
-            + '. Sem o envio, a liberação dos recursos pode ser suspensa '
-            + '(Edital 13/2025, item 25.3).');
+            tr('%{falta}. É a comprovação formal do início das atividades da Rede, e o prazo vence em %{ate} — %{restante}. Sem o envio, a liberação dos recursos pode ser suspensa (Edital 13/2025, item 25.3).', {
+                falta: oQueFalta,
+                ate: esc(ate),
+                restante: p.dias === 0 ? tr('hoje') : tr('faltam %{dias}', { dias: dias2(p.dias) }),
+            }));
     }
 
     const DOCS_ORDEM_MODAL = ['escopo', 'vinculo_id', 'tipo', 'etapa', 'obrigatorio_para', 'prazo', 'data_envio', 'status', 'ies', 'arquivo'];
@@ -585,7 +602,7 @@
         const tit = document.getElementById('rl-modal-docs-titulo');
         if (!overlay || !corpo) return;
 
-        tit.textContent = doc ? 'Editar Documento Comprobatório' : 'Cadastrar Documento Comprobatório';
+        tit.textContent = doc ? tr('Editar Documento Comprobatório') : tr('Cadastrar Documento Comprobatório');
         corpo.innerHTML = '';
 
         const campos = cadastro.campos ? [...cadastro.campos].sort((a, b) => {
@@ -601,7 +618,7 @@
             colecao: cadastro.colecao || 'documentos',
             id: doc ? doc.id : undefined,
             valores: doc || undefined,
-            titulo: doc ? 'Editar documento' : 'Salvar Documento',
+            titulo: doc ? tr('Editar documento') : tr('Salvar Documento'),
             campos,
             principais: cadastro.principais,
             fixos: cadastro.fixos,
@@ -615,7 +632,7 @@
         });
 
         const btnSalvar = corpo.querySelector('.mb-btn-primario[type="submit"]');
-        if (btnSalvar) btnSalvar.textContent = doc ? 'Salvar alterações' : 'Salvar Documento';
+        if (btnSalvar) btnSalvar.textContent = doc ? tr('Salvar alterações') : tr('Salvar Documento');
 
         overlay.classList.add('active');
         overlay.removeAttribute('hidden');
@@ -645,24 +662,24 @@
 
         const elContador = document.getElementById('rl-docs-contador');
         if (elContador) {
-            elContador.textContent = docs.length === 1 ? '1 registro' : docs.length + ' registros';
+            elContador.textContent = docs.length === 1 ? tr('1 registro') : tr('%{n} registros', { n: docs.length });
         }
 
         if (window.CGT_TABELA && typeof window.CGT_TABELA.render === 'function') {
             window.CGT_TABELA.render(host, {
                 colecao: 'documentos',
-                titulo: 'Documentos comprobatórios',
-                vazioDica: 'um comprovante por entrega, com o prazo dela',
+                titulo: tr('Documentos comprobatórios'),
+                vazioDica: tr('um comprovante por entrega, com o prazo dela'),
                 abrirModal: abrirModalDocumento,
                 colunas: [
-                    { campo: 'tipo', label: 'Tipo', tipo: 'badge' },
-                    { campo: 'escopo', label: 'Escopo', tipo: 'badge' },
-                    { campo: 'etapa', label: 'Etapa', tipo: 'badge' },
-                    { campo: 'obrigatorio_para', label: 'Obrigatório para' },
-                    { campo: 'prazo', label: 'Prazo', tipo: 'data' },
-                    { campo: 'data_envio', label: 'Envio', tipo: 'data' },
-                    { campo: 'status', label: 'Status', tipo: 'badge' },
-                    { campo: 'arquivo', label: 'Arquivo', tipo: 'link' },
+                    { campo: 'tipo', label: tr('Tipo'), tipo: 'badge' },
+                    { campo: 'escopo', label: tr('Escopo'), tipo: 'badge' },
+                    { campo: 'etapa', label: tr('Etapa'), tipo: 'badge' },
+                    { campo: 'obrigatorio_para', label: tr('Obrigatório para') },
+                    { campo: 'prazo', label: tr('Prazo'), tipo: 'data' },
+                    { campo: 'data_envio', label: tr('Envio'), tipo: 'data' },
+                    { campo: 'status', label: tr('Status'), tipo: 'badge' },
+                    { campo: 'arquivo', label: tr('Arquivo'), tipo: 'link' },
                 ],
                 docs,
                 sessao: estado.sessao,
@@ -681,7 +698,7 @@
                     btn.type = 'button';
                     btn.className = 'rl-btn-cad-docs';
                     btn.setAttribute('aria-haspopup', 'dialog');
-                    btn.innerHTML = '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar';
+                    btn.innerHTML = '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Cadastrar'));
                     btn.addEventListener('click', () => btnGerado.click());
                     slot.appendChild(btn);
                 }
@@ -690,12 +707,12 @@
             const docs = estado.dados.documentos || [];
             if (!docs.length) {
                 host.innerHTML = '<p class="cgt-sem-registro" style="padding: 14px 16px; margin: 0; color: var(--color-text-mid, #64748b); font-size: var(--fs-body);">'
-                    + '<i class="fi fi-rr-folder" aria-hidden="true"></i> Nenhum documento comprobatório anexado ainda.</p>';
+                    + '<i class="fi fi-rr-folder" aria-hidden="true"></i> ' + esc(tr('Nenhum documento comprobatório anexado ainda.')) + '</p>';
                 return;
             }
             const rotuloDe = (v) => (window.CGT_TABELA && window.CGT_TABELA.rotulo ? window.CGT_TABELA.rotulo(v) : (v || '—'));
             const linhas = docs.map(d => {
-                const link = d.arquivo ? '<a class="tb-btn tb-btn-link" href="/uploads/' + esc(d.arquivo) + '" target="_blank"><i class="fi fi-rr-file-pdf"></i> Ver</a>' : '—';
+                const link = d.arquivo ? '<a class="tb-btn tb-btn-link" href="/uploads/' + esc(d.arquivo) + '" target="_blank"><i class="fi fi-rr-file-pdf"></i> ' + esc(tr('Ver')) + '</a>' : '—';
                 return '<tr>'
                     + '<td><strong>' + esc(rotuloDe(d.tipo)) + '</strong></td>'
                     + '<td>' + esc(rotuloDe(d.escopo || '—')) + '</td>'
@@ -708,7 +725,7 @@
                     + '</tr>';
             }).join('');
             host.innerHTML = '<div class="tb-wrap"><table class="tb-tabela" style="width: 100%; border-collapse: collapse;">'
-                + '<thead><tr><th>Tipo</th><th>Escopo</th><th>Etapa</th><th>Obrigatório para</th><th>Prazo</th><th>Envio</th><th>Status</th><th>Arquivo</th></tr></thead>'
+                + '<thead><tr><th>' + esc(tr('Tipo')) + '</th><th>' + esc(tr('Escopo')) + '</th><th>' + esc(tr('Etapa')) + '</th><th>' + esc(tr('Obrigatório para')) + '</th><th>' + esc(tr('Prazo')) + '</th><th>' + esc(tr('Envio')) + '</th><th>' + esc(tr('Status')) + '</th><th>' + esc(tr('Arquivo')) + '</th></tr></thead>'
                 + '<tbody>' + linhas + '</tbody></table></div>';
         }
     }
@@ -886,22 +903,22 @@
     }
 
     function nomeLinha(l) {
-        if (l.peca.id === 'ata_inicial') return '60 dias após a outorga';
+        if (l.peca.id === 'ata_inicial') return tr('60 dias após a outorga');
         const partes = [];
-        if (l.rotulo) partes.push(l.rotulo);
+        if (l.rotulo) partes.push(rotuloPeriodo(l.rotulo));
         if (l.ano && l.peca.nivel === 'rede' && l.peca.id === 'relatorio_anual') partes.push(l.ano);
-        if (l.peca.id === 'avaliacao_intermediaria') partes.push('decide a continuidade (27.6)');
-        if (l.peca.id === 'avaliacao_final' && !l.prazo) partes.push('90 dias após o fim da vigência');
-        if (l.peca.id === 'indicadores_evolucao') return 'Anexo III · contínuo';
+        if (l.peca.id === 'avaliacao_intermediaria') partes.push(tr('decide a continuidade (27.6)'));
+        if (l.peca.id === 'avaliacao_final' && !l.prazo) partes.push(tr('90 dias após o fim da vigência'));
+        if (l.peca.id === 'indicadores_evolucao') return tr('Anexo III · contínuo');
         return partes.join(' · ');
     }
 
     function rotuloCurto(l) {
         const t = {
-            ata_inicial: 'Ata inicial do Comitê',
-            relatorio_anual: 'Relatório anual · ' + (l.rotulo || ''),
-            avaliacao_intermediaria: 'Avaliação intermediária',
-            avaliacao_final: 'Avaliação final',
+            ata_inicial: tr('Ata inicial do Comitê'),
+            relatorio_anual: tr('Relatório anual · %{p}', { p: rotuloPeriodo(l.rotulo || '') }),
+            avaliacao_intermediaria: tr('Avaliação intermediária'),
+            avaliacao_final: tr('Avaliação final'),
         }[l.peca.id];
         return t || l.peca.titulo;
     }
@@ -914,9 +931,9 @@
         const ids = ['ata_inicial', 'relatorio_anual', 'avaliacao_intermediaria', 'avaliacao_final'];
         const pontos = estado.linhas.filter(l => ids.indexOf(l.peca.id) >= 0);
         if (!v || !v.inicio) {
-            host.innerHTML = '<div class="gv-head"><div><h2 class="gv-tit" id="rl-cal-tit">Calendário de entregas à CAPES</h2>'
-                + '<p class="gv-sub">Os prazos contam da assinatura do Termo de Outorga, que ainda não foi registrado.</p></div>'
-                + '<a class="gv-btn" href="../estrutura/?aba=3">Cadastrar Termo de Outorga</a></div>';
+            host.innerHTML = '<div class="gv-head"><div><h2 class="gv-tit" id="rl-cal-tit">' + esc(tr('Calendário de entregas à CAPES')) + '</h2>'
+                + '<p class="gv-sub">' + esc(tr('Os prazos contam da assinatura do Termo de Outorga, que ainda não foi registrado.')) + '</p></div>'
+                + '<a class="gv-btn" href="../estrutura/?aba=3">' + esc(tr('Cadastrar Termo de Outorga')) + '</a></div>';
             return;
         }
         const ini = v.inicio.getTime();
@@ -939,9 +956,9 @@
             const env = envioDe(l);
             const classe = ent ? 'ok' : (l.situacao.chave === 'vencida' ? 'aviso' : 'neutro');
             const quando = ent
-                ? 'Entregue' + (env && env.data ? ' ' + fmtDataBR(env.data) : '')
-                : (!l.prazo ? '90 dias após o fim da vigência'
-                    : (l.situacao.chave === 'vencida' ? 'Venceu ' : '') + fmtDataBR(l.prazo));
+                ? (env && env.data ? tr('Entregue %{data}', { data: fmtDataBR(env.data) }) : tr('Entregue'))
+                : (!l.prazo ? tr('90 dias após o fim da vigência')
+                    : (l.situacao.chave === 'vencida' ? tr('Venceu %{data}', { data: fmtDataBR(l.prazo) }) : fmtDataBR(l.prazo)));
             return '<li class="rl2-cal-marco' + (acima ? ' rl2-cal-marco--acima' : '') + '" style="left:' + p.toFixed(2) + '%">'
                 + '<span class="rl2-cal-ponto rl2-cal-ponto--' + classe + '" aria-hidden="true"></span>'
                 + '<span class="rl2-cal-txt"><strong>' + esc(rotuloCurto(l)) + '</strong>'
@@ -951,19 +968,19 @@
         const hoje = pos(Date.now());
         host.innerHTML = ''
             + '<div class="gv-head">'
-              + '<div><h2 class="gv-tit" id="rl-cal-tit">Calendário de entregas à CAPES</h2>'
-              + '<p class="gv-sub">Contado a partir do Termo de Outorga, assinado em ' + esc(fmtDataBR(v.inicio)) + ' · Edital 13/2025, item 27.3</p></div>'
-              + '<div class="rl2-legenda" aria-hidden="true"><span>' + dot('ok') + 'Entregue</span><span>' + dot('aviso') + 'Vencido</span><span>' + dot('neutro') + 'A vencer</span></div>'
+              + '<div><h2 class="gv-tit" id="rl-cal-tit">' + esc(tr('Calendário de entregas à CAPES')) + '</h2>'
+              + '<p class="gv-sub">' + esc(tr('Contado a partir do Termo de Outorga, assinado em %{data} · Edital 13/2025, item 27.3', { data: fmtDataBR(v.inicio) })) + '</p></div>'
+              + '<div class="rl2-legenda" aria-hidden="true"><span>' + dot('ok') + esc(tr('Entregue')) + '</span><span>' + dot('aviso') + esc(tr('Vencido')) + '</span><span>' + dot('neutro') + esc(tr('A vencer')) + '</span></div>'
             + '</div>'
             + '<div class="rl2-cal">'
               + '<div class="rl2-cal-trilho" style="right:' + (100 - escala) + '%"></div>'
               + '<div class="rl2-cal-feito" style="width:' + hoje.toFixed(2) + '%"></div>'
               + (sem ? '<div class="rl2-cal-aberto" style="left:' + escala + '%"></div>' : '')
-              + '<div class="rl2-cal-hoje" style="left:' + hoje.toFixed(2) + '%"><span>Hoje · ' + esc(fmtDataBR(new Date())) + '</span></div>'
-              + '<div class="rl2-cal-inicio">Início<br><strong>' + esc(fmtDataBR(v.inicio).slice(3)) + '</strong></div>'
+              + '<div class="rl2-cal-hoje" style="left:' + hoje.toFixed(2) + '%"><span>' + esc(tr('Hoje · %{data}', { data: fmtDataBR(new Date()) })) + '</span></div>'
+              + '<div class="rl2-cal-inicio">' + esc(tr('Início')) + '<br><strong>' + esc(fmtDataBR(v.inicio).slice(3)) + '</strong></div>'
               + '<ol class="rl2-cal-lista">' + marcos + '</ol>'
             + '</div>'
-            + '<p class="rl2-nota">Além das datas: o <strong>Formulário de indicadores de evolução</strong> (Anexo III) é contínuo, sem data-limite.</p>';
+            + '<p class="rl2-nota">' + tr('Além das datas: o <strong>Formulário de indicadores de evolução</strong> (Anexo III) é contínuo, sem data-limite.') + '</p>';
     }
 
     // 2. A peça que pede atenção agora ───────────────────────────────────
@@ -990,10 +1007,10 @@
             const onde = sec.ok < sec.total ? ondePreencher(sec) : null;
             linhas.push('<li class="rl2-sec' + (sec.ok ? '' : ' rl2-sec--vazia') + '">'
                 + '<span class="rl2-sec-nome">' + esc(nome) + '</span>'
-                + '<span class="gv-barra" role="img" aria-label="' + sec.ok + ' de ' + sec.total + ' campos"><span style="width:' + pct + '%"></span></span>'
+                + '<span class="gv-barra" role="img" aria-label="' + esc(tr('%{ok} de %{total} campos', { ok: sec.ok, total: sec.total })) + '"><span style="width:' + pct + '%"></span></span>'
                 + '<span class="rl2-sec-n">' + sec.ok + '/' + sec.total + '</span>'
                 + (onde ? '<a class="rl2-sec-link" href="' + esc(onde.href) + '">' + esc(onde.rotulo) + ' <span aria-hidden="true">→</span></a>'
-                        : '<span class="rl2-sec-link rl2-mut">' + (sec.ok === sec.total ? 'completo' : '') + '</span>')
+                        : '<span class="rl2-sec-link rl2-mut">' + (sec.ok === sec.total ? esc(tr('completo')) : '') + '</span>')
                 + '</li>');
         });
         return '<ol class="rl2-secoes">' + linhas.join('') + '</ol>';
@@ -1007,10 +1024,10 @@
         host.hidden = false;
         const d = diasAte(l.prazo);
         const venc = d < 0;
-        const titulo = l.peca.titulo + (l.rotulo && l.peca.id === 'relatorio_anual' ? ' · ' + l.rotulo : '');
+        const titulo = l.peca.titulo + (l.rotulo && l.peca.id === 'relatorio_anual' ? ' · ' + rotuloPeriodo(l.rotulo) : '');
         const linhaSit = venc
-            ? 'Vencido há ' + dias2(-d) + ' · prazo era ' + fmtDataBR(l.prazo)
-            : (d === 0 ? 'Vence hoje' : 'Vence em ' + dias2(d) + ' · ' + fmtDataBR(l.prazo));
+            ? tr('Vencido há %{d} · prazo era %{data}', { d: dias2(-d), data: fmtDataBR(l.prazo) })
+            : (d === 0 ? tr('Vence hoje') : tr('Vence em %{d} · %{data}', { d: dias2(d), data: fmtDataBR(l.prazo) }));
         host.innerHTML = ''
             + '<div class="gv-head">'
               + '<div>'
@@ -1019,21 +1036,22 @@
                 + '<p class="gv-sub">' + esc(l.peca.base) + (l.peca.efeito ? ' · ' + esc(l.peca.efeito) : '') + '</p>'
               + '</div>'
               + '<div class="rl2-acoes">'
-                + '<button type="button" class="gv-btn" data-previa="' + l._i + '">Prévia do relatório</button>'
-                + '<button type="button" class="gv-btn" data-baixar="xlsx" data-i="' + l._i + '">Baixar dados (.xlsx)</button>'
-                + (podeRegistrar(l) ? '<button type="button" class="gv-btn gv-btn--primario" data-registrar="' + l._i + '">Registrar envio à CAPES</button>' : '')
+                + '<button type="button" class="gv-btn" data-previa="' + l._i + '">' + esc(tr('Prévia do relatório')) + '</button>'
+                + '<button type="button" class="gv-btn" data-baixar="xlsx" data-i="' + l._i + '">' + esc(tr('Baixar dados (.xlsx)')) + '</button>'
+                + (podeRegistrar(l) ? '<button type="button" class="gv-btn gv-btn--primario" data-registrar="' + l._i + '">' + esc(tr('Registrar envio à CAPES')) + '</button>' : '')
               + '</div>'
             + '</div>'
             + '<div class="rl2-agora">'
               + '<div class="rl2-pront">'
-                + '<span class="rl2-lbl">Prontidão dos dados</span>'
+                + '<span class="rl2-lbl">' + esc(tr('Prontidão dos dados')) + '</span>'
                 + '<span class="rl2-pront-n">' + l.aval.pct + '%</span>'
                 + '<span class="gv-barra"><span style="width:' + l.aval.pct + '%"></span></span>'
-                + '<p class="rl2-nota">' + l.aval.atendidos + ' de ' + l.aval.exigidos + ' campos que o relatório pede já estão na base. '
-                + 'A prontidão não impede o envio: as seções vazias podem seguir com justificativa.</p>'
+                + '<p class="rl2-nota">' + esc(tr('%{ok} de %{total} campos que o relatório pede já estão na base. A prontidão não impede o envio: as seções vazias podem seguir com justificativa.', {
+                    ok: l.aval.atendidos, total: l.aval.exigidos,
+                })) + '</p>'
               + '</div>'
               + '<div>'
-                + '<div class="rl2-sec-cab"><span class="rl2-lbl">Por seção do relatório</span><span class="rl2-mut">campos preenchidos</span></div>'
+                + '<div class="rl2-sec-cab"><span class="rl2-lbl">' + esc(tr('Por seção do relatório')) + '</span><span class="rl2-mut">' + esc(tr('campos preenchidos')) + '</span></div>'
                 + secoesHTML(l)
               + '</div>'
             + '</div>';
@@ -1053,19 +1071,20 @@
         let texto;
         if (!m || !Number(m.metas_estipuladas)) {
             texto = acoes
-                ? 'Nenhuma das ' + acoes + ' ações do Plano de Ação tem meta numérica cadastrada, então ainda não há o que medir.'
-                : 'O Plano de Ação ainda não tem ações com meta numérica.';
+                ? tr('Nenhuma das %{n} ações do Plano de Ação tem meta numérica cadastrada, então ainda não há o que medir.', { n: acoes })
+                : tr('O Plano de Ação ainda não tem ações com meta numérica.');
         } else {
             const pct = Math.round(Number(m.percentual_global) || 0);
             classe = pct >= 80 ? 'ok' : 'aviso';
-            texto = m.metas_cumpridas + ' de ' + m.metas_estipuladas + ' metas do 2º ano cumpridas até agora (' + pct + '%).'
-                + (pct >= 80 ? '' : ' Abaixo de 80%, o envio exige justificativa.');
+            texto = tr('%{c} de %{t} metas do 2º ano cumpridas até agora (%{pct}%).', {
+                c: m.metas_cumpridas, t: m.metas_estipuladas, pct,
+            }) + (pct >= 80 ? '' : tr(' Abaixo de 80%, o envio exige justificativa.'));
         }
         host.hidden = false;
         host.innerHTML = dot(classe)
-            + '<div class="rl2-faixa-txt"><h2 class="gv-tit" id="rl-mt-tit">A Avaliação Intermediária exige 80% das metas cumpridas</h2>'
-            + '<p class="gv-sub">' + esc(texto) + ' Edital 13/2025, item 27.6.</p></div>'
-            + '<a class="gv-btn" href="../plano-acao/">' + (!m || !Number(m.metas_estipuladas) ? 'Cadastrar metas no Plano de Ação' : (classe === 'ok' ? 'Ver metas' : 'Atualizar situação no Plano de Ação')) + '</a>';
+            + '<div class="rl2-faixa-txt"><h2 class="gv-tit" id="rl-mt-tit">' + esc(tr('A Avaliação Intermediária exige 80% das metas cumpridas')) + '</h2>'
+            + '<p class="gv-sub">' + esc(texto) + ' ' + esc(tr('Edital 13/2025, item 27.6.')) + '</p></div>'
+            + '<a class="gv-btn" href="../plano-acao/">' + esc(!m || !Number(m.metas_estipuladas) ? tr('Cadastrar metas no Plano de Ação') : (classe === 'ok' ? tr('Ver metas') : tr('Atualizar situação no Plano de Ação'))) + '</a>';
     }
 
     // 4. Tabela ───────────────────────────────────────────────────────────
@@ -1081,15 +1100,15 @@
         const semNada = l.vazio || (!l.prazo && l.motivo && l.peca.nivel !== 'rede');
         let envio;
         if (env) {
-            envio = 'Enviado ' + (env.data ? esc(fmtDataBR(env.data)) : '')
-                + (env.protocolo ? '<span class="rl2-mut"> · SEI ' + esc(env.protocolo) + '</span>' : '')
+            envio = esc(env.data ? tr('Enviado %{data}', { data: fmtDataBR(env.data) }) : tr('Enviado'))
+                + (env.protocolo ? '<span class="rl2-mut">' + esc(tr(' · SEI %{p}', { p: env.protocolo })) + '</span>' : '')
                 + (env.arquivo ? ' · <a href="' + esc(urlArquivo(env.arquivo)) + '" target="_blank" rel="noopener">PDF</a>' : '');
         } else if (l.situacao.chave === 'vencida') {
-            envio = '<span class="rl2-mut">Não registrado</span>';
+            envio = '<span class="rl2-mut">' + esc(tr('Não registrado')) + '</span>';
         } else {
             envio = '<span class="rl2-mut">—</span>';
         }
-        const prazo = l.peca.id === 'indicadores_evolucao' ? 'Contínuo'
+        const prazo = l.peca.id === 'indicadores_evolucao' ? esc(tr('Contínuo'))
             : (l.prazo ? fmtDataBR(l.prazo) : '<span class="rl2-mut">—</span>');
         const pront = l.peca.id === 'ata_inicial' && l.situacao.chave === 'entregue'
             ? '<span class="rl2-mut">—</span>'
@@ -1097,15 +1116,15 @@
         const ondeSem = semNada ? acaoFaltante(l) : '';
 
         const menu = '<div class="cf-dropdown-wrap">'
-            + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" aria-label="Ações de ' + esc(l.peca.titulo) + '">'
+            + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" aria-label="' + esc(tr('Ações de %{titulo}', { titulo: l.peca.titulo })) + '">'
               + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
             + '</button>'
             + '<div class="cf-dropdown-menu" role="menu" hidden>'
-              + (podeRegistrar(l) ? '<button type="button" class="cf-dropdown-item" data-registrar="' + i + '" role="menuitem"><i class="fi fi-rr-paper-plane" aria-hidden="true"></i> Registrar envio à CAPES</button>' : '')
-              + '<button type="button" class="cf-dropdown-item" data-previa="' + i + '" role="menuitem"><i class="fi fi-rr-eye" aria-hidden="true"></i> Prévia</button>'
-              + '<button type="button" class="cf-dropdown-item" data-baixar="pdf" data-i="' + i + '" role="menuitem"><i class="fi fi-rr-file-pdf" aria-hidden="true"></i> Baixar PDF</button>'
-              + '<button type="button" class="cf-dropdown-item" data-baixar="xlsx" data-i="' + i + '" role="menuitem"><i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Baixar dados (.xlsx)</button>'
-              + '<button type="button" class="cf-dropdown-item" data-baixar="csv" data-i="' + i + '" role="menuitem"><i class="fi fi-rr-file-csv" aria-hidden="true"></i> Checklist de campos (.csv)</button>'
+              + (podeRegistrar(l) ? '<button type="button" class="cf-dropdown-item" data-registrar="' + i + '" role="menuitem"><i class="fi fi-rr-paper-plane" aria-hidden="true"></i> ' + esc(tr('Registrar envio à CAPES')) + '</button>' : '')
+              + '<button type="button" class="cf-dropdown-item" data-previa="' + i + '" role="menuitem"><i class="fi fi-rr-eye" aria-hidden="true"></i> ' + esc(tr('Prévia')) + '</button>'
+              + '<button type="button" class="cf-dropdown-item" data-baixar="pdf" data-i="' + i + '" role="menuitem"><i class="fi fi-rr-file-pdf" aria-hidden="true"></i> ' + esc(tr('Baixar PDF')) + '</button>'
+              + '<button type="button" class="cf-dropdown-item" data-baixar="xlsx" data-i="' + i + '" role="menuitem"><i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> ' + esc(tr('Baixar dados (.xlsx)')) + '</button>'
+              + '<button type="button" class="cf-dropdown-item" data-baixar="csv" data-i="' + i + '" role="menuitem"><i class="fi fi-rr-file-csv" aria-hidden="true"></i> ' + esc(tr('Checklist de campos (.csv)')) + '</button>'
             + '</div>'
           + '</div>';
 
@@ -1129,11 +1148,11 @@
 
     function acaoFaltante(l) {
         if (l.peca.id.indexOf('relatorio_tecnico') === 0) {
-            return 'Nenhum projeto cadastrado. <a href="../dimensoes/cooperacao/">Cadastrar projeto</a>';
+            return tr('Nenhum projeto cadastrado. <a href="../dimensoes/cooperacao/">Cadastrar projeto</a>');
         }
         if (l.peca.id.indexOf('prestacao_contas') === 0) {
-            return l.vazio ? 'Nenhum instrumento de repasse cadastrado. <a href="../orcamento/">Cadastrar repasse</a>'
-                : 'Falta a vigência do instrumento para calcular o prazo. <a href="../orcamento/">Completar repasse</a>';
+            return l.vazio ? tr('Nenhum instrumento de repasse cadastrado. <a href="../orcamento/">Cadastrar repasse</a>')
+                : tr('Falta a vigência do instrumento para calcular o prazo. <a href="../orcamento/">Completar repasse</a>');
         }
         return esc(l.motivo || '');
     }
@@ -1150,7 +1169,7 @@
         if (!corpo) return;
 
         if (!estado.carregado) {
-            corpo.innerHTML = '<tr><td colspan="6" class="rl-vazio">Carregando…</td></tr>';
+            corpo.innerHTML = '<tr><td colspan="6" class="rl-vazio">' + esc(tr('Carregando…')) + '</td></tr>';
             return;
         }
         renderCalendario();
@@ -1164,15 +1183,15 @@
         const rede = visiveis.filter(l => l.peca.nivel === 'rede');
         const proj = visiveis.filter(l => l.peca.nivel !== 'rede');
         corpo.innerHTML = visiveis.length
-            ? grupo('Rede · Edital 13/2025', rede) + grupo('Projetos e instrumentos de repasse · Portaria 08/2018', proj)
-            : '<tr><td colspan="6" class="rl-vazio">Nenhuma peça com essa situação.</td></tr>';
+            ? grupo(tr('Rede · Edital 13/2025'), rede) + grupo(tr('Projetos e instrumentos de repasse · Portaria 08/2018'), proj)
+            : '<tr><td colspan="6" class="rl-vazio">' + esc(tr('Nenhuma peça com essa situação.')) + '</td></tr>';
 
         const sub = document.getElementById('rl-pc-sub');
         if (sub) {
             const n = k => estado.linhas.filter(l => l.situacao.chave === k).length;
-            const partes = [estado.linhas.length + ' peças'];
-            if (n('entregue')) partes.push(n('entregue') + (n('entregue') === 1 ? ' entregue' : ' entregues'));
-            if (n('vencida')) partes.push(n('vencida') + (n('vencida') === 1 ? ' vencida' : ' vencidas'));
+            const partes = [estado.linhas.length === 1 ? tr('1 peça') : tr('%{n} peças', { n: estado.linhas.length })];
+            if (n('entregue')) partes.push(n('entregue') === 1 ? tr('1 entregue') : tr('%{n} entregues', { n: n('entregue') }));
+            if (n('vencida')) partes.push(n('vencida') === 1 ? tr('1 vencida') : tr('%{n} vencidas', { n: n('vencida') }));
             sub.textContent = partes.join(' · ');
         }
         renderDocumentosComprobatorios();
@@ -1187,8 +1206,8 @@
         f.reset();
         f.elements.data_envio.value = iso(new Date());
         document.getElementById('rl-envio-sub').textContent = l.peca.titulo
-            + (l.rotulo && l.peca.id === 'relatorio_anual' ? ' · ' + l.rotulo : '')
-            + (l.prazo ? ' · prazo ' + fmtDataBR(l.prazo) : '');
+            + (l.rotulo && l.peca.id === 'relatorio_anual' ? ' · ' + rotuloPeriodo(l.rotulo) : '')
+            + (l.prazo ? tr(' · prazo %{data}', { data: fmtDataBR(l.prazo) }) : '');
         document.getElementById('rl-envio-erro').hidden = true;
         if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
         f.elements.data_envio.focus();
@@ -1216,11 +1235,11 @@
             let arquivoId = null;
             const file = f.elements.arquivo.files && f.elements.arquivo.files[0];
             if (file) {
-                if (file.type !== 'application/pdf') throw new Error('O arquivo precisa ser um PDF.');
+                if (file.type !== 'application/pdf') throw new Error(tr('O arquivo precisa ser um PDF.'));
                 const fd = new FormData();
                 fd.append('file', file); fd.append('rede', rede); fd.append('categoria', 'relatorios');
                 const up = await fetch('/api/upload', { method: 'POST', headers: auth, body: fd });
-                if (!up.ok) throw new Error((await up.json().catch(() => ({}))).detail || 'Falha ao enviar o PDF.');
+                if (!up.ok) throw new Error((await up.json().catch(() => ({}))).detail || tr('Falha ao enviar o PDF.'));
                 arquivoId = (await up.json()).id;
             }
             const dataEnvio = f.elements.data_envio.value;
@@ -1239,7 +1258,7 @@
             });
             if (!res.ok) {
                 const j = await res.json().catch(() => ({}));
-                throw new Error(typeof j.detail === 'string' ? j.detail : 'Não foi possível registrar o envio.');
+                throw new Error(typeof j.detail === 'string' ? j.detail : tr('Não foi possível registrar o envio.'));
             }
             // O backend marca o marco como entregue com a data de hoje; corrige para a data informada.
             if (l.marco && l.marco.id) {
@@ -1254,7 +1273,7 @@
             montarLinhas();
             render();
         } catch (e) {
-            erro.textContent = e.message || 'Não foi possível registrar o envio.';
+            erro.textContent = e.message || tr('Não foi possível registrar o envio.');
             erro.hidden = false;
         } finally {
             btn.disabled = false;
@@ -1269,29 +1288,29 @@
     }
 
     function baixarChecklist(l) {
-        const linhas = [['peça', 'seção', 'coleção', 'campo', 'preenchido', 'para quê']];
+        const linhas = [[tr('peça'), tr('seção'), tr('coleção'), tr('campo'), tr('preenchido'), tr('para quê')]];
         const vistos = new Set();
         l.peca.secoes.forEach(s => s.campos.forEach(c => {
             const k = s.colecao + '.' + c;
             if (vistos.has(k)) return;
             vistos.add(k);
             linhas.push([l.peca.id, s.secao, s.colecao, c,
-                         campoAtendido(s.colecao, c) ? 'sim' : 'NÃO', s.porque]);
+                         campoAtendido(s.colecao, c) ? tr('sim') : tr('NÃO'), s.porque]);
         }));
         window.CGT_XLSX.baixarCsv(nomeArquivo(l, 'csv'), linhas);
     }
 
     function baixarDados(l) {
         const abas = [];
-        const resumo = [['peça', l.peca.titulo], ['período', l.rotulo],
-                        ['prazo', l.prazo ? iso(l.prazo) : (l.motivo || '—')],
-                        ['base legal', l.peca.base],
-                        ['completude', l.aval.atendidos + ' de ' + l.aval.exigidos],
-                        [], ['coleção', 'documentos', 'campos preenchidos']];
+        const resumo = [[tr('peça'), l.peca.titulo], [tr('período'), rotuloPeriodo(l.rotulo)],
+                        [tr('prazo'), l.prazo ? iso(l.prazo) : (l.motivo || '—')],
+                        [tr('base legal'), l.peca.base],
+                        [tr('completude'), tr('%{at} de %{ex}', { at: l.aval.atendidos, ex: l.aval.exigidos })],
+                        [], [tr('coleção'), tr('documentos'), tr('campos preenchidos')]];
         l.aval.porColecao.forEach((c, colecao) => {
             resumo.push([colecao, (estado.dados[colecao] || []).length, c.ok + '/' + c.total]);
         });
-        abas.push({ nome: 'Resumo', linhas: resumo });
+        abas.push({ nome: tr('Resumo'), linhas: resumo });
 
         const porColecao = new Map();
         l.peca.secoes.forEach(s => {
@@ -1306,7 +1325,7 @@
             docs.forEach(d => {
                 linhas.push([d.id].concat(cols.map(c => valorPlano(d, c))));
             });
-            if (!docs.length) linhas.push(['(coleção vazia)']);
+            if (!docs.length) linhas.push([tr('(coleção vazia)')]);
             abas.push({ nome: colecao, linhas });
         });
 
@@ -1314,41 +1333,41 @@
     }
 
     const TITULO_COLECAO = {
-        afastamentos: 'Afastamentos',
-        beneficiarios: 'Beneficiários',
-        bolsas: 'Bolsas',
-        bolsas_cotas: 'Cotas de bolsa',
-        comunicacao: 'Comunicação',
-        comunicacao_ppgs: 'Páginas dos PPGs',
-        contrapartidas: 'Contrapartidas',
-        convenios: 'Convênios',
-        curriculo_internacional: 'Currículo internacional',
-        despesas: 'Despesas',
-        diagnostico: 'Diagnóstico das IES',
-        dimensoes: 'Indicadores das dimensões',
-        dimensoes_baseline: 'Linha de base das dimensões',
-        documentos: 'Documentos comprobatórios',
-        editais_internos: 'Editais internos',
-        faps: 'Adesões de FAP',
-        governanca: 'Governança da rede',
-        membros: 'Membros da rede',
-        mobilidade: 'Mobilidade acadêmica',
-        orcamento: 'Orçamento',
-        painel: 'Configuração do painel',
-        pedidos: 'Pedidos de gasto',
-        temas: 'Temas estratégicos',
-        planos: 'Plano de ação',
-        plano_acao_pei: 'PEI por IES',
-        producao_cientifica: 'Produção científica',
-        projetos: 'Projetos',
-        propriedade_intelectual: 'Propriedade intelectual',
-        redes: 'Identificação da rede',
-        relatorios: 'Relatórios à CAPES',
-        repasses: 'Repasses',
-        reunioes: 'Reuniões de governança',
-        riscos: 'Riscos',
-        setor_nao_academico: 'Setor não acadêmico',
-        termos: 'Termos e instrumentos',
+        afastamentos: tr('Afastamentos'),
+        beneficiarios: tr('Beneficiários'),
+        bolsas: tr('Bolsas'),
+        bolsas_cotas: tr('Cotas de bolsa'),
+        comunicacao: tr('Comunicação'),
+        comunicacao_ppgs: tr('Páginas dos PPGs'),
+        contrapartidas: tr('Contrapartidas'),
+        convenios: tr('Convênios'),
+        curriculo_internacional: tr('Currículo internacional'),
+        despesas: tr('Despesas'),
+        diagnostico: tr('Diagnóstico das IES'),
+        dimensoes: tr('Indicadores das dimensões'),
+        dimensoes_baseline: tr('Linha de base das dimensões'),
+        documentos: tr('Documentos comprobatórios'),
+        editais_internos: tr('Editais internos'),
+        faps: tr('Adesões de FAP'),
+        governanca: tr('Governança da rede'),
+        membros: tr('Membros da rede'),
+        mobilidade: tr('Mobilidade acadêmica'),
+        orcamento: tr('Orçamento'),
+        painel: tr('Configuração do painel'),
+        pedidos: tr('Pedidos de gasto'),
+        temas: tr('Temas estratégicos'),
+        planos: tr('Plano de ação'),
+        plano_acao_pei: tr('PEI por IES'),
+        producao_cientifica: tr('Produção científica'),
+        projetos: tr('Projetos'),
+        propriedade_intelectual: tr('Propriedade intelectual'),
+        redes: tr('Identificação da rede'),
+        relatorios: tr('Relatórios à CAPES'),
+        repasses: tr('Repasses'),
+        reunioes: tr('Reuniões de governança'),
+        riscos: tr('Riscos'),
+        setor_nao_academico: tr('Setor não acadêmico'),
+        termos: tr('Termos e instrumentos'),
     };
 
     const SIGLAS = {
@@ -1415,14 +1434,14 @@
 
         const cabecalho = ''
             + '<header class="rl-imp-cab">'
-              + '<span class="rl-imp-badge">Comprovante de Prévia Institucional · CAPES Global</span>'
+              + '<span class="rl-imp-badge">' + esc(tr('Comprovante de Prévia Institucional · CAPES Global')) + '</span>'
               + '<h1>' + esc(l.peca.titulo) + '</h1>'
-              + '<p class="rl-imp-sub">' + esc(estado.rede && estado.rede.nome ? estado.rede.nome : ('Rede ' + (window.CGT.REDE || '—')))
-                + ' · ' + esc(l.rotulo) + (l.ano ? ' · ' + l.ano : '') + '</p>'
+              + '<p class="rl-imp-sub">' + esc(estado.rede && estado.rede.nome ? estado.rede.nome : tr('Rede %{r}', { r: window.CGT.REDE || '—' }))
+                + ' · ' + esc(rotuloPeriodo(l.rotulo)) + (l.ano ? ' · ' + l.ano : '') + '</p>'
               + '<p class="rl-imp-meta">' + esc(l.peca.base)
-                + ' · Prazo: ' + (l.prazo ? esc(fmtDataBR(l.prazo)) : '—')
-                + ' · Completude de Dados: ' + l.aval.pct + '%'
-                + ' · Emitido em ' + esc(fmtDataBR(new Date(new Date().toISOString().slice(0,10)))) + '</p>'
+                + ' · ' + esc(tr('Prazo: %{p}', { p: l.prazo ? fmtDataBR(l.prazo) : '—' }))
+                + ' · ' + esc(tr('Completude de Dados: %{pct}%', { pct: l.aval.pct }))
+                + ' · ' + esc(tr('Emitido em %{d}', { d: fmtDataBR(new Date(new Date().toISOString().slice(0,10))) })) + '</p>'
             + '</header>';
 
         const corpo = secoes.map(sec => {
@@ -1431,7 +1450,7 @@
                 const tituloBloco = '<h3>' + esc(tituloDaColecao(b.colecao)) + '</h3>';
                 if (!docs.length) {
                     return '<div class="rl-imp-bloco">' + tituloBloco
-                         + '<p class="rl-imp-vazio">Sem dados cadastrados. ' + esc(b.porque) + '</p></div>';
+                         + '<p class="rl-imp-vazio">' + esc(tr('Sem dados cadastrados. %{porque}', { porque: b.porque })) + '</p></div>';
                 }
                 const cols = b.campos;
                 const cabs = cols.map(c => '<th>' + esc(rotuloDeCampo(c)) + '</th>').join('');
@@ -1447,10 +1466,9 @@
         }).join('');
 
         return cabecalho + corpo
-            + '<footer class="rl-imp-rodape">Gerado pelo sistema da rede — não substitui a '
-            + 'submissão pelo Sistema Global da CAPES.<br>'
-            + 'Sistema desenvolvido e administrado pela Qaleph Tecnologia — '
-            + 'global@qaleph.com</footer>';
+            + '<footer class="rl-imp-rodape">'
+            + tr('Gerado pelo sistema da rede — não substitui a submissão pelo Sistema Global da CAPES.<br>Sistema desenvolvido e administrado pela Qaleph Tecnologia — global@qaleph.com')
+            + '</footer>';
     }
 
     function abrirPreviaComprovante(l) {
@@ -1460,7 +1478,10 @@
         if (!modal || !corpo) return;
 
         estado.pecaEmPrevia = l;
-        if (tit) tit.textContent = 'Prévia: ' + l.peca.titulo + (l.rotulo ? ' (' + l.rotulo + ')' : '');
+        if (tit) tit.textContent = tr('Prévia: %{titulo}%{rotulo}', {
+            titulo: l.peca.titulo,
+            rotulo: l.rotulo ? ' (' + rotuloPeriodo(l.rotulo) + ')' : '',
+        });
         corpo.innerHTML = gerarHTMLComprovante(l);
         modal.classList.add('active');
     }
@@ -1482,10 +1503,10 @@
     }
 
     function baixarSituacaoGeral() {
-        const linhas = [['peça', 'nível', 'período', 'ano', 'prazo', 'situação',
-                         'campos exigidos', 'preenchidos', 'completude %', 'base legal']];
+        const linhas = [[tr('peça'), tr('nível'), tr('período'), tr('ano'), tr('prazo'), tr('situação'),
+                         tr('campos exigidos'), tr('preenchidos'), tr('completude %'), tr('base legal')]];
         estado.linhas.forEach(l => {
-            linhas.push([l.peca.id, l.peca.nivel, l.rotulo, l.ano || '',
+            linhas.push([l.peca.id, l.peca.nivel, rotuloPeriodo(l.rotulo), l.ano || '',
                          l.prazo ? iso(l.prazo) : (l.motivo || ''), l.situacao.label,
                          l.aval.exigidos, l.aval.atendidos, l.aval.pct, l.peca.base]);
         });
@@ -1493,7 +1514,7 @@
     }
 
     function baixarChecklistGeral() {
-        const linhas = [['peça', 'seção', 'herdada de', 'coleção', 'campo', 'preenchido', 'para quê']];
+        const linhas = [[tr('peça'), tr('seção'), tr('herdada de'), tr('coleção'), tr('campo'), tr('preenchido'), tr('para quê')]];
         CATALOGO.forEach(p => {
             const vistos = new Set();
             p.secoes.forEach(s => s.campos.forEach(c => {
@@ -1501,7 +1522,7 @@
                 if (vistos.has(k)) return;
                 vistos.add(k);
                 linhas.push([p.id, s.secao, s.herdada_de || '', s.colecao, c,
-                             campoAtendido(s.colecao, c) ? 'sim' : 'NÃO', s.porque]);
+                             campoAtendido(s.colecao, c) ? tr('sim') : tr('NÃO'), s.porque]);
             }));
         });
         window.CGT_XLSX.baixarCsv('relatorios-checklist.csv', linhas);
@@ -1509,9 +1530,9 @@
 
     function baixarBaseCompleta() {
         const abas = [{
-            nome: 'Situação',
-            linhas: [['peça', 'período', 'prazo', 'completude']].concat(
-                estado.linhas.map(l => [l.peca.id, l.rotulo,
+            nome: tr('Situação'),
+            linhas: [[tr('peça'), tr('período'), tr('prazo'), tr('completude')]].concat(
+                estado.linhas.map(l => [l.peca.id, rotuloPeriodo(l.rotulo),
                     l.prazo ? iso(l.prazo) : '', l.aval.pct + '%'])),
         }];
         Object.keys(estado.dados).sort().forEach(colecao => {
@@ -1571,17 +1592,16 @@
 
         if (!D) {
             corpo.innerHTML = '<tr><td colspan="6" class="rl-vazio">'
-                + 'O gerador de documentos não carregou. Recarregue a página.</td></tr>';
+                + esc(tr('O gerador de documentos não carregou. Recarregue a página.')) + '</td></tr>';
             return;
         }
         if (!estado.pedidosCarregados) {
-            corpo.innerHTML = '<tr><td colspan="6" class="rl-vazio">Carregando seus pedidos…</td></tr>';
+            corpo.innerHTML = '<tr><td colspan="6" class="rl-vazio">' + esc(tr('Carregando seus pedidos…')) + '</td></tr>';
             return;
         }
         if (!estado.pedidos.length) {
             corpo.innerHTML = '<tr><td colspan="6" class="rl-vazio">'
-                + 'Você ainda não enviou nenhum pedido. Quando enviar, ele aparece aqui '
-                + 'com a documentação completa, pronta para baixar.</td></tr>';
+                + esc(tr('Você ainda não enviou nenhum pedido. Quando enviar, ele aparece aqui com a documentação completa, pronta para baixar.')) + '</td></tr>';
             return;
         }
 
@@ -1590,7 +1610,7 @@
             return '<tr class="rl-linha">'
                 + '<td class="rp-ordem">' + (i + 1) + '</td>'
                 + '<td><div class="rl-td-peca"><div>'
-                    + '<strong>' + esc(String(p.item || D.rotuloRubrica(p.rubrica) || 'Pedido')) + '</strong>'
+                    + '<strong>' + esc(String(p.item || D.rotuloRubrica(p.rubrica) || tr('Pedido'))) + '</strong>'
                     + '<span class="rl-periodo">' + esc(D.codigo(p))
                     + (p.beneficiario ? ' · ' + esc(String(p.beneficiario)) : '')
                     + '</span>'
@@ -1600,7 +1620,7 @@
                 + '<td><span class="rl-badge ' + tom + '">' + esc(D.situacao(p)) + '</span></td>'
                 + '<td class="rl-td-acoes">'
                     + '<button class="rl-btn" type="button" data-pedido="' + i + '" '
-                    + 'title="Baixar a documentação completa deste pedido">'
+                    + 'title="' + esc(tr('Baixar a documentação completa deste pedido')) + '">'
                     + '<i class="fi fi-rr-print" aria-hidden="true"></i> PDF</button>'
                 + '</td>'
                 + '</tr>';
@@ -1608,8 +1628,7 @@
 
         const rodape = document.getElementById('rp-rodape');
         if (rodape) {
-            rodape.innerHTML = estado.pedidos.length + ' pedido(s), do mais antigo para o mais '
-                + 'recente. Rascunho não entra: pedido só existe depois de enviado.';
+            rodape.innerHTML = esc(tr('%{n} pedido(s), do mais antigo para o mais recente. Rascunho não entra: pedido só existe depois de enviado.', { n: estado.pedidos.length }));
         }
     }
 
@@ -1865,18 +1884,18 @@
                 wrapExport.className = 'rl-topbar-export';
                 wrapExport.innerHTML = ''
                     + '<details class="tb-export-menu dm-cad-menu">'
-                        + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Exportações Gerais">'
-                            + '<i class="fi fi-rr-download" aria-hidden="true"></i> Exportações Gerais <i class="fi fi-rr-angle-small-down tb-export-seta" style="font-size:var(--fs-xs);margin-left:2px;" aria-hidden="true"></i>'
+                        + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="' + esc(tr('Exportações Gerais')) + '">'
+                            + '<i class="fi fi-rr-download" aria-hidden="true"></i> ' + esc(tr('Exportações Gerais')) + ' <i class="fi fi-rr-angle-small-down tb-export-seta" style="font-size:var(--fs-xs);margin-left:2px;" aria-hidden="true"></i>'
                         + '</summary>'
                         + '<div class="tb-export-lista dm-cad-menu-lista" role="menu">'
                             + '<button class="tb-export-item dm-cad-menu-item" id="btn-base" type="button" role="menuitem">'
-                                + '<i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> Excel — Base completa (.xlsx)'
+                                + '<i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> ' + esc(tr('Excel — Base completa (.xlsx)'))
                             + '</button>'
                             + '<button class="tb-export-item dm-cad-menu-item" id="btn-situacao" type="button" role="menuitem">'
-                                + '<i class="fi fi-rr-file-csv" aria-hidden="true"></i> CSV — Situação das peças (.csv)'
+                                + '<i class="fi fi-rr-file-csv" aria-hidden="true"></i> ' + esc(tr('CSV — Situação das peças (.csv)'))
                             + '</button>'
                             + '<button class="tb-export-item dm-cad-menu-item" id="btn-checklist" type="button" role="menuitem">'
-                                + '<i class="fi fi-rr-list-check" aria-hidden="true"></i> CSV — Checklist geral (.csv)'
+                                + '<i class="fi fi-rr-list-check" aria-hidden="true"></i> ' + esc(tr('CSV — Checklist geral (.csv)'))
                             + '</button>'
                         + '</div>'
                     + '</details>';
@@ -1913,7 +1932,7 @@
     async function carregarTudo() {
         const nomes = colecoesNecessarias();
         const el = document.getElementById('rl-tabela-body');
-        if (el) carregando(el, `Lendo ${nomes.length} coleções…`);
+        if (el) carregando(el, tr('Lendo %{n} coleções…', { n: nomes.length }));
 
         const [rede, ...resultados] = await Promise.all([
             redeUmaVez(),
@@ -1993,10 +2012,9 @@
         if (!main) return;
         const el = document.createElement('div');
         el.className = 'cgt-aviso';
-        el.innerHTML = '<i class="fi fi-rr-info" aria-hidden="true"></i> <span>Esta tela reúne '
-            + 'as peças que a Rede entrega à CAPES e os pedidos de quem os faz. O seu vínculo '
-            + 'não alcança nenhum dos dois — se isso não deveria ser assim, procure o Comitê '
-            + 'Administrativo da rede.</span>';
+        el.innerHTML = '<i class="fi fi-rr-info" aria-hidden="true"></i> <span>'
+            + esc(tr('Esta tela reúne as peças que a Rede entrega à CAPES e os pedidos de quem os faz. O seu vínculo não alcança nenhum dos dois — se isso não deveria ser assim, procure o Comitê Administrativo da rede.'))
+            + '</span>';
         main.insertBefore(el, main.firstChild);
     }
 

@@ -4,6 +4,7 @@
 
   const MANUAL = !!window.CGT_GATE_MANUAL;
   const REDE = window.CGT_ROTAS ? window.CGT_ROTAS.rede() : '';
+  const t = window.CGT_T || function (s) { return s; };
 
   function esc(s) {
     if (s === null || s === undefined) return '';
@@ -19,7 +20,7 @@
       el.id = 'cgt-gate';
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-modal', 'true');
-      el.setAttribute('aria-label', 'Entrar na rede');
+      el.setAttribute('aria-label', t('Entrar na rede'));
       document.body.appendChild(el);
     }
     return el;
@@ -60,10 +61,12 @@
       recadoDeInatividade() +
       (erro ? '<div class="cgt-gate-erro">' + esc(erro) + '</div>' : '') +
       '<div id="cgt-gate-google-wrapper" style="min-height: 48px; display: flex; justify-content: center; margin: 16px 0;">' +
-        '<div class="cgt-gate-carregando" style="font-size: var(--fs-body);">Carregando botão do Google…</div>' +
+        '<div class="cgt-gate-carregando" style="font-size: var(--fs-body);">' + esc(t('Carregando botão do Google…')) + '</div>' +
       '</div>' +
       '<p class="cgt-gate-nota" style="text-align: center; font-size: var(--fs-body); color: #64748b; margin-top: 14px;">' +
-        'Acesso restrito aos membros autorizados da rede ' + (REDE ? '<strong>' + esc(REDE) + '</strong>' : '') + '.' +
+        (REDE
+          ? t('Acesso restrito aos membros autorizados da rede <strong>%{rede}</strong>.', { rede: esc(REDE) })
+          : t('Acesso restrito aos membros autorizados da rede.')) +
       '</p>'
     );
   }
@@ -81,7 +84,7 @@
       script.async = true;
       script.defer = true;
       script.onload = () => resolve();
-      script.onerror = () => reject(new Error('Falha ao carregar o Google Identity Services.'));
+      script.onerror = () => reject(new Error(t('Falha ao carregar o Google Identity Services.')));
       document.head.appendChild(script);
     });
     return _gsiPromise;
@@ -117,11 +120,11 @@
 
   async function tratarRespostaGoogle(response) {
     if (!response || !response.credential) {
-      abrirLogin('Credencial do Google não recebida.');
+      abrirLogin(t('Credencial do Google não recebida.'));
       return;
     }
 
-    carregando('Autenticando com o servidor…');
+    carregando(t('Autenticando com o servidor…'));
 
     try {
       const res = await fetch('/api/auth/google', {
@@ -136,7 +139,7 @@
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.detail || 'Falha ao autenticar no servidor.');
+        throw new Error(errData.detail || t('Falha ao autenticar no servidor.'));
       }
 
       const data = await res.json();
@@ -147,7 +150,7 @@
       processarSessao(data.sessao);
     } catch (e) {
       console.error('[CGT] Erro no login Google:', e);
-      abrirLogin(e.message || 'Erro ao processar autenticação.');
+      abrirLogin(e.message || t('Erro ao processar autenticação.'));
     }
   }
 
@@ -156,13 +159,13 @@
     const docHtml = semClientId ? `
       <div class="cgt-gate-aviso-config" style="background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(202, 138, 4, 0.35); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; text-align: left; font-size: var(--fs-sm); color: var(--color-text, #1e293b); line-height: 1.45;">
         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-weight: 600; color: #b45309;">
-          <i class="fi fi-rr-info" aria-hidden="true"></i> Autenticação Google OAuth não configurada
+          <i class="fi fi-rr-info" aria-hidden="true"></i> ${esc(t('Autenticação Google OAuth não configurada'))}
         </div>
         <p style="margin: 0 0 6px 0;">
-          A variável de ambiente <code>GOOGLE_CLIENT_ID</code> não está definida no backend (<code>.env</code>). Para habilitar o login nativo do Google, crie uma credencial OAuth no Google Cloud Console e configure-a no arquivo <code>.env</code>.
+          ${t('A variável de ambiente <code>GOOGLE_CLIENT_ID</code> não está definida no backend (<code>.env</code>). Para habilitar o login nativo do Google, crie uma credencial OAuth no Google Cloud Console e configure-a no arquivo <code>.env</code>.')}
         </p>
         <p style="margin: 0; font-size: var(--fs-sm); color: #64748b;">
-          <strong>Ambiente de Avaliação / Demonstração:</strong> informe suas credenciais administrativas configuradas no servidor.
+          ${t('<strong>Ambiente de Avaliação / Demonstração:</strong> informe suas credenciais administrativas configuradas no servidor.')}
         </p>
       </div>
     ` : '';
@@ -170,14 +173,14 @@
     wrapper.innerHTML = `
       <div style="width: 100%; max-width: 320px; margin: 0 auto;">
         ${docHtml}
-        <form id="cgt-gate-admin-form" class="cgt-gate-form">
+        <form id="cgt-gate-admin-form" class="cgt-gate-form" method="post" action="/api/auth/login-admin">
           <div id="cgt-gate-admin-erro" class="cgt-gate-erro" style="display: none;"></div>
-          <label for="cgt-gate-admin-user">Usuário / E-mail</label>
-          <input type="text" id="cgt-gate-admin-user" value="" required autocomplete="username" placeholder="usuario@instituicao.br">
-          <label for="cgt-gate-admin-pass">Senha</label>
+          <label for="cgt-gate-admin-user">${esc(t('Usuário / E-mail'))}</label>
+          <input type="text" id="cgt-gate-admin-user" value="" required autocomplete="username" placeholder="${esc(t('usuario@instituicao.br'))}">
+          <label for="cgt-gate-admin-pass">${esc(t('Senha'))}</label>
           <input type="password" id="cgt-gate-admin-pass" value="" required autocomplete="current-password" placeholder="••••••••">
           <button type="submit" class="cgt-gate-btn cgt-gate-btn-primario" style="margin-top: 6px; width: 100%;">
-            Entrar como Administrador
+            ${esc(t('Entrar como Administrador'))}
           </button>
         </form>
       </div>
@@ -193,7 +196,7 @@
         const senha = form.querySelector('#cgt-gate-admin-pass').value || '';
 
         if (errDiv) errDiv.style.display = 'none';
-        if (btn) { btn.disabled = true; btn.textContent = 'Autenticando…'; }
+        if (btn) { btn.disabled = true; btn.textContent = t('Autenticando…'); }
 
         try {
           const res = await fetch('/api/auth/login-admin', {
@@ -204,7 +207,7 @@
           });
           if (!res.ok) {
             const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.detail || 'Usuário ou senha inválidos.');
+            throw new Error(errData.detail || t('Usuário ou senha inválidos.'));
           }
           const data = await res.json();
           localStorage.removeItem('cgt_token');
@@ -213,11 +216,11 @@
           processarSessao(data.sessao);
         } catch (e) {
           if (errDiv) {
-            errDiv.textContent = e.message || 'Falha ao autenticar.';
+            errDiv.textContent = e.message || t('Falha ao autenticar.');
             errDiv.style.display = 'block';
           }
         } finally {
-          if (btn) { btn.disabled = false; btn.textContent = 'Entrar como Administrador'; }
+          if (btn) { btn.disabled = false; btn.textContent = t('Entrar como Administrador'); }
         }
       });
     }
@@ -235,7 +238,7 @@
         if (adminHabilitado) {
           renderFallbackAdmin(wrapper, true);
         } else if (wrapper) {
-          wrapper.innerHTML = '<p style="font-size:var(--fs-body);color:#b91c1c;">Login Google OAuth não configurado neste ambiente de produção.</p>';
+          wrapper.innerHTML = '<p style="font-size:var(--fs-body);color:#b91c1c;">' + esc(t('Login Google OAuth não configurado neste ambiente de produção.')) + '</p>';
         }
         return;
       }
@@ -249,6 +252,7 @@
 
       if (wrapper) {
         wrapper.innerHTML = '';
+        const idiomaGsi = (window.CGT_I18N && window.CGT_I18N.idioma()) || 'pt-BR';
         window.google.accounts.id.renderButton(wrapper, {
           type: 'standard',
           theme: 'filled_blue',
@@ -257,7 +261,7 @@
           shape: 'rectangular',
           logo_alignment: 'left',
           width: 280,
-          locale: 'pt-BR',
+          locale: idiomaGsi,
         });
 
         if (adminHabilitado) {
@@ -265,7 +269,7 @@
           altDiv.style.marginTop = '12px';
           altDiv.innerHTML = `
             <details style="font-size: var(--fs-sm); color: #64748b; text-align: left; margin-top: 10px;">
-              <summary style="cursor: pointer; text-align: center; color: #475569;">Acesso alternativo (administração / testes)</summary>
+              <summary style="cursor: pointer; text-align: center; color: #475569;">${esc(t('Acesso alternativo (administração / testes)'))}</summary>
               <div id="cgt-gate-admin-alt-wrapper" style="margin-top: 10px;"></div>
             </details>
           `;
@@ -289,7 +293,7 @@
   }
 
   function botaoSair() {
-    return '<button type="button" class="cgt-gate-btn" id="cgt-gate-sair">Sair e entrar com outra conta</button>';
+    return '<button type="button" class="cgt-gate-btn" id="cgt-gate-sair">' + esc(t('Sair e entrar com outra conta')) + '</button>';
   }
 
   function ligarBotaoSair() {
@@ -346,10 +350,10 @@
     if (!sessao.papel) {
       if (mandarParaPortaDeEntrada('sem-vinculo')) return;
 
-      aviso('Sem vínculo com esta rede',
-        'A conta <strong>' + esc(sessao.email) + '</strong> entrou, mas não está '
-        + 'cadastrada na rede <strong>' + esc(redeAlvo) + '</strong>. '
-        + 'Quem cadastra é o Comitê Administrativo da rede.',
+      aviso(t('Sem vínculo com esta rede'),
+        t('A conta <strong>%{email}</strong> entrou, mas não está '
+        + 'cadastrada na rede <strong>%{rede}</strong>. '
+        + 'Quem cadastra é o Comitê Administrativo da rede.', { email: esc(sessao.email), rede: esc(redeAlvo) }),
         botaoSair());
       ligarBotaoSair();
       resolverPronta(null);
@@ -357,12 +361,12 @@
     }
 
     if (contratoVencido(sessao.contrato_fim)) {
-      aviso('Acesso suspenso',
-        'O contrato desta rede venceu e o acesso está suspenso. '
+      aviso(t('Acesso suspenso'),
+        t('O contrato desta rede venceu e o acesso está suspenso. '
         + '<strong>Nada foi apagado</strong>: os dados da rede continuam '
         + 'inteiros e voltam exatamente como estavam assim que o contrato '
         + 'for renovado.<br><br>Para renovar, fale com '
-        + '<a href="mailto:contato@qaleph.com">contato@qaleph.com</a>.',
+        + '<a href="mailto:contato@qaleph.com">contato@qaleph.com</a>.'),
         botaoSair());
       ligarBotaoSair();
       resolverPronta(null);
@@ -370,9 +374,9 @@
     }
 
     if (!sessao.ativo) {
-      aviso('Vínculo desativado',
-        'O seu vínculo com a rede <strong>' + esc(redeAlvo) + '</strong> está desativado. '
-        + 'Se isso não deveria ter acontecido, procure o Comitê Administrativo.',
+      aviso(t('Vínculo desativado'),
+        t('O seu vínculo com a rede <strong>%{rede}</strong> está desativado. '
+        + 'Se isso não deveria ter acontecido, procure o Comitê Administrativo.', { rede: esc(redeAlvo) }),
         botaoSair());
       ligarBotaoSair();
       resolverPronta(null);
@@ -422,35 +426,38 @@
       try {
         const r = await fetch('/api/redes/' + encodeURIComponent(REDE), { credentials: 'same-origin' });
         if (r.status === 404) {
-          aviso('Rede não encontrada',
-            'A rede <strong>' + esc(REDE) + '</strong> não existe nesta plataforma. '
-            + 'Confira o endereço ou peça à administração da plataforma para criá-la.',
-            '<a class="cgt-gate-btn" href="/">Voltar ao início</a>');
+          aviso(t('Rede não encontrada'),
+            t('A rede <strong>%{rede}</strong> não existe nesta plataforma. '
+            + 'Confira o endereço ou peça à administração da plataforma para criá-la.', { rede: esc(REDE) }),
+            '<a class="cgt-gate-btn" href="/">' + esc(t('Voltar ao início')) + '</a>');
           resolverPronta(null);
           return;
         }
       } catch (_) {}
     }
 
-    if (!MANUAL) carregando('Verificando sessão…');
-    try {
-      const redeAlvo = REDE || (window.CGT_ROTAS ? window.CGT_ROTAS.rede() : '');
-      const url = `/api/auth/me?rede=${encodeURIComponent(redeAlvo || '')}`;
-      const res = await fetch(url, { credentials: 'same-origin' });
+    if (!MANUAL) carregando(t('Verificando sessão…'));
+    const temIndicioSessao = !MANUAL || pedidoDeLogin || localStorage.getItem('cgt_sessao_ativa') === '1' || Boolean(localStorage.getItem('cgt_token'));
+    if (temIndicioSessao) {
+      try {
+        const redeAlvo = REDE || (window.CGT_ROTAS ? window.CGT_ROTAS.rede() : '');
+        const url = `/api/auth/me?rede=${encodeURIComponent(redeAlvo || '')}`;
+        const res = await fetch(url, { credentials: 'same-origin' });
 
-      if (res.ok) {
-        const data = await res.json();
-        localStorage.removeItem('cgt_token');
-        localStorage.setItem('cgt_sessao_ativa', '1');
-        processarSessao(data.sessao);
-        return;
-      } else {
-        localStorage.removeItem('cgt_token');
-        localStorage.removeItem('cgt_sessao_ativa');
-        localStorage.removeItem('cgt_usuario');
+        if (res.ok) {
+          const data = await res.json();
+          localStorage.removeItem('cgt_token');
+          localStorage.setItem('cgt_sessao_ativa', '1');
+          processarSessao(data.sessao);
+          return;
+        } else {
+          localStorage.removeItem('cgt_token');
+          localStorage.removeItem('cgt_sessao_ativa');
+          localStorage.removeItem('cgt_usuario');
+        }
+      } catch (e) {
+        console.warn('[CGT] Erro ao validar sessão com a API:', e);
       }
-    } catch (e) {
-      console.warn('[CGT] Erro ao validar sessão com a API:', e);
     }
 
     if (!MANUAL || pedidoDeLogin) {

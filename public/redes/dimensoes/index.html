@@ -11,7 +11,7 @@
     <script src="/assets/js/aviso-cookies.js?v=99059626" defer></script>
     <script src="/assets/js/acessibilidade.js?v=99059626"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css?v=99059626">
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/css/dimensoes.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/teste.css?v=99059626">
     <script src="/assets/js/rotas.js?v=99059626"></script>
@@ -27,32 +27,32 @@
 
 <main id="conteudo" class="dm-main">
     <header class="dm-header">
-        <p class="dm-subt" id="dm-subt">Anexo III · 7 dimensões</p>
+        <p class="dm-subt" id="dm-subt" data-t>Anexo III · 7 dimensões</p>
     </header>
 
     <div id="dm-cadastro"></div>
 
-    <section class="dm-area-topo" aria-label="Resumo das dimensões">
+    <section class="dm-area-topo" aria-label="Resumo das dimensões" data-t-attr="aria-label">
         <div class="dm-radar-wrap">
-            <h3>Maturidade por dimensão</h3>
+            <h3 data-t>Maturidade por dimensão</h3>
 
             <div class="dm-baseline-controls" id="dm-baseline-controls">
                 <label class="dm-baseline-toggle">
                     <input type="checkbox" id="dm-show-baseline" checked>
-                    <span>Mostrar diagnóstico</span>
+                    <span data-t>Mostrar diagnóstico</span>
                 </label>
                 <div class="dm-baseline-ies" id="dm-baseline-ies">
-                    <span class="dm-baseline-ies-label">Diagnóstico de:</span>
-                    <select id="dm-baseline-select" aria-label="Selecionar IES para diagnóstico">
-                        <option value="consolidado">Toda a Rede</option>
+                    <span class="dm-baseline-ies-label" data-t>Diagnóstico de:</span>
+                    <select id="dm-baseline-select" aria-label="Selecionar IES para diagnóstico" data-t-attr="aria-label">
+                        <option value="consolidado" data-t>Toda a Rede</option>
                     </select>
                 </div>
             </div>
 
             <svg id="dm-radar-svg" class="dm-radar-svg" viewBox="0 0 260 260" role="img"
-                 aria-label="Gráfico radar com o desempenho das dimensões 1 a 6"></svg>
+                 aria-label="Gráfico radar com o desempenho das dimensões 1 a 6" data-t-attr="aria-label"></svg>
             <div class="dm-radar-d7" id="dm-radar-d7"></div>
-            <div class="dm-radar-legenda" aria-label="Legenda de faixas">
+            <div class="dm-radar-legenda" aria-label="Legenda de faixas" data-t-attr="aria-label">
                 <span><i style="background:#2E7D32"></i>≥ 50%</span>
                 <span><i style="background:#d97706"></i>25–49%</span>
                 <span><i style="background:#c0392b"></i>&lt; 25%</span>
@@ -60,21 +60,21 @@
 
             <div class="dm-baseline-legenda" id="dm-baseline-legenda">
                 <div class="dm-baseline-leg-items">
-                    <span><span class="dm-leg-dash"></span> Diagnóstico</span>
-                    <span><span class="dm-leg-solid"></span> Atual</span>
+                    <span><span class="dm-leg-dash"></span> <span data-t>Diagnóstico</span></span>
+                    <span><span class="dm-leg-solid"></span> <span data-t>Atual</span></span>
                 </div>
                 <div class="dm-baseline-evol" id="dm-baseline-evol"></div>
             </div>
         </div>
 
-        <div class="dm-grid" id="dm-grid" aria-label="Cards das 7 dimensões"></div>
+        <div class="dm-grid" id="dm-grid" aria-label="Cards das 7 dimensões" data-t-attr="aria-label"></div>
     </section>
 
     <section class="dm-indicadores" id="dm-indicadores" aria-live="polite"></section>
 
-    <details class="dm-pend-wrap" aria-label="Fila de pendências">
+    <details class="dm-pend-wrap" aria-label="Fila de pendências" data-t-attr="aria-label">
         <summary class="dm-pend-summary">
-            <h2 class="dm-pend-head">Indicadores com atualização pendente (<span id="dm-pend-count">0</span>)</h2>
+            <h2 class="dm-pend-head" data-t-html>Indicadores com atualização pendente (<span id="dm-pend-count">0</span>)</h2>
         </summary>
         <div class="dm-pendencias" id="dm-pendencias"></div>
     </details>

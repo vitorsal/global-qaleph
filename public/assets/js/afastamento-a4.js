@@ -13,14 +13,16 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const REGIOES = {
-    AFRICA: 'África',
-    AMERICA_NORTE: 'América do Norte',
-    AMERICA_LATINA_CARIBE: 'América Latina e Caribe',
-    AMERICA_SUL: 'América Latina e Caribe',
-    ASIA: 'Ásia',
-    EUROPA: 'Europa',
-    OCEANIA: 'Oceania',
+    AFRICA: tr('África'),
+    AMERICA_NORTE: tr('América do Norte'),
+    AMERICA_LATINA_CARIBE: tr('América Latina e Caribe'),
+    AMERICA_SUL: tr('América Latina e Caribe'),
+    ASIA: tr('Ásia'),
+    EUROPA: tr('Europa'),
+    OCEANIA: tr('Oceania'),
   };
 
   const MODALIDADES_POR_FLUXO = {
@@ -45,20 +47,20 @@
   };
 
   const REGRAS_DURACAO = {
-    DOUTORADO_SANDUICHE_EXTERIOR: { unidade: 'meses', min: 4, max: 9, dica: 'Entre 4 e 9 meses.' },
-    DOUTORADO_SANDUICHE: { unidade: 'meses', min: 4, max: 9, dica: 'Entre 4 e 9 meses.' },
-    PROFESSOR_VISITANTE_SENIOR: { unidade: 'meses', min: 2, max: 10, dica: 'Entre 2 e 10 meses.' },
-    PROFESSOR_VISITANTE_JUNIOR: { unidade: 'meses', min: 2, max: 10, dica: 'Entre 2 e 10 meses.' },
-    PROFESSOR_VISITANTE_OUT: { unidade: 'meses', min: 2, max: 10, dica: 'Entre 2 e 10 meses.' },
-    CAPACITACAO_CURTA_DURACAO: { unidade: 'dias', min: 15, max: 90, dica: 'Entre 15 e 90 dias.' },
-    CAPACITACAO_CURTA: { unidade: 'dias', min: 15, max: 90, dica: 'Entre 15 e 90 dias.' },
-    PROFESSOR_VISITANTE_BRASIL: { unidade: 'meses', min: 0.5, max: 12, dica: 'De 0,5 a 12 meses.' },
-    PROFESSOR_VISITANTE_IN: { unidade: 'meses', min: 0.5, max: 12, dica: 'De 0,5 a 12 meses.' },
-    JOVEM_TALENTO_BRASIL: { unidade: 'meses', min: 6, max: 12, dica: 'Entre 6 e 12 meses.' },
-    JOVEM_TALENTO: { unidade: 'meses', min: 6, max: 12, dica: 'Entre 6 e 12 meses.' },
-    POS_DOUTORADO_BRASIL: { unidade: 'meses', min: 6, max: 12, dica: 'Entre 6 e 12 meses.' },
-    POS_DOC_IN: { unidade: 'meses', min: 6, max: 12, dica: 'Entre 6 e 12 meses.' },
-    DOUTORADO_SANDUICHE_BRASIL: { unidade: 'meses', min: 6, max: 10, dica: 'Entre 6 e 10 meses.' },
+    DOUTORADO_SANDUICHE_EXTERIOR: { unidade: 'meses', min: 4, max: 9, dica: tr('Entre 4 e 9 meses.') },
+    DOUTORADO_SANDUICHE: { unidade: 'meses', min: 4, max: 9, dica: tr('Entre 4 e 9 meses.') },
+    PROFESSOR_VISITANTE_SENIOR: { unidade: 'meses', min: 2, max: 10, dica: tr('Entre 2 e 10 meses.') },
+    PROFESSOR_VISITANTE_JUNIOR: { unidade: 'meses', min: 2, max: 10, dica: tr('Entre 2 e 10 meses.') },
+    PROFESSOR_VISITANTE_OUT: { unidade: 'meses', min: 2, max: 10, dica: tr('Entre 2 e 10 meses.') },
+    CAPACITACAO_CURTA_DURACAO: { unidade: 'dias', min: 15, max: 90, dica: tr('Entre 15 e 90 dias.') },
+    CAPACITACAO_CURTA: { unidade: 'dias', min: 15, max: 90, dica: tr('Entre 15 e 90 dias.') },
+    PROFESSOR_VISITANTE_BRASIL: { unidade: 'meses', min: 0.5, max: 12, dica: tr('De 0,5 a 12 meses.') },
+    PROFESSOR_VISITANTE_IN: { unidade: 'meses', min: 0.5, max: 12, dica: tr('De 0,5 a 12 meses.') },
+    JOVEM_TALENTO_BRASIL: { unidade: 'meses', min: 6, max: 12, dica: tr('Entre 6 e 12 meses.') },
+    JOVEM_TALENTO: { unidade: 'meses', min: 6, max: 12, dica: tr('Entre 6 e 12 meses.') },
+    POS_DOUTORADO_BRASIL: { unidade: 'meses', min: 6, max: 12, dica: tr('Entre 6 e 12 meses.') },
+    POS_DOC_IN: { unidade: 'meses', min: 6, max: 12, dica: tr('Entre 6 e 12 meses.') },
+    DOUTORADO_SANDUICHE_BRASIL: { unidade: 'meses', min: 6, max: 10, dica: tr('Entre 6 e 10 meses.') },
   };
 
   const OPCIONAIS = ['ppg_id', 'data_fim', 'tema_id', 'arquivo_id'];
@@ -142,7 +144,7 @@
 
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Afastamento / Concessão';
+    h1.textContent = tr('Afastamento / Concessão');
     form.insertBefore(h1, form.firstChild);
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
@@ -248,7 +250,8 @@
     if (selTema && selTema.tagName === 'SELECT') {
       const aplicar = () => {
         const o = selTema.options[0];
-        if (o && !o.value && o.textContent !== 'Todos os temas') o.textContent = 'Todos os temas';
+        const todos = tr('Todos os temas');
+        if (o && !o.value && o.textContent !== todos) o.textContent = todos;
       };
       aplicar();
       new MutationObserver(aplicar).observe(selTema, { childList: true });
@@ -268,7 +271,7 @@
       const p = paises.filter((x) => semAcento(x.nome) === k || semAcento(x.nome_en) === k)[0];
       if (!p) return '';
       const reg = REGIOES[String(p.regiao || '').toUpperCase()] || '';
-      return [reg, p.brics ? 'BRICS' : 'fora do BRICS'].filter(Boolean).join(' · ');
+      return [reg, p.brics ? 'BRICS' : tr('fora do BRICS')].filter(Boolean).join(' · ');
     }
 
     function filtrarModalidades(fluxo) {
@@ -300,7 +303,7 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Registrar afastamento';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Registrar afastamento');
 
     estado = { form: form, fluxo: 'OUT', usaDias: false };
 
@@ -358,7 +361,7 @@
           const val = Number(raw);
           if (!Number.isFinite(val) || val < regra.min || val > regra.max) {
             durInv = true;
-            msgDur = 'Para esta modalidade, a duração deve estar entre ' + regra.min + ' e ' + regra.max + ' dias.';
+            msgDur = tr('Para esta modalidade, a duração deve estar entre %{min} e %{max} dias.', { min: regra.min, max: regra.max });
           }
         }
         if (lDurDias) lDurDias.classList.toggle('a4f-invalido', durInv);
@@ -369,7 +372,7 @@
           const val = Number(raw.replace(',', '.'));
           if (!Number.isFinite(val) || val < regra.min || val > regra.max) {
             durInv = true;
-            msgDur = 'Para esta modalidade, a duração deve estar entre ' + regra.min + ' e ' + regra.max + ' meses.';
+            msgDur = tr('Para esta modalidade, a duração deve estar entre %{min} e %{max} meses.', { min: regra.min, max: regra.max });
           }
         }
         if (lDurMeses) lDurMeses.classList.toggle('a4f-invalido', durInv);
@@ -383,11 +386,11 @@
       const datasInv = !!(isoIni && isoFim && isoFim < isoIni);
       if (lFim) lFim.classList.toggle('a4f-invalido', datasInv);
       erroDatas.hidden = !datasInv;
-      erroDatas.textContent = datasInv ? 'A data de fim não pode ser anterior à data de início.' : '';
+      erroDatas.textContent = datasInv ? tr('A data de fim não pode ser anterior à data de início.') : '';
 
       if (dicaAno) {
         const ano = anoDe(inpIni && inpIni.value);
-        dicaAno.textContent = ano && ano >= 2026 && ano <= 2030 ? 'Entra em ' + ano + '.' : '';
+        dicaAno.textContent = ano && ano >= 2026 && ano <= 2030 ? tr('Entra em %{ano}.', { ano: ano }) : '';
         dicaAno.hidden = !dicaAno.textContent;
       }
 
@@ -395,23 +398,23 @@
       const checar = (el, rotulo) => {
         if (!el || !String(el.value || '').trim()) faltam.push(rotulo);
       };
-      checar(inpBen, 'beneficiário');
-      checar(selCat, 'categoria');
-      checar(selIes, 'IES');
-      checar(selFluxo, 'sentido do fluxo');
-      checar(selFormato, 'formato');
-      checar(selMod, 'modalidade');
-      if (isIn) checar(selOrig, 'país de origem');
-      else checar(selDest, 'país de destino');
-      if (usaDias) checar(inpDias, 'duração (dias)');
-      else checar(inpMeses, 'duração (meses)');
-      if (durInv) faltam.push('duração válida');
-      checar(inpIni, 'data de início');
-      if (datasInv) faltam.push('datas válidas');
-      checar(selStatus, 'situação');
-      checar(selFonte, 'fonte de recurso');
+      checar(inpBen, tr('beneficiário'));
+      checar(selCat, tr('categoria'));
+      checar(selIes, tr('IES'));
+      checar(selFluxo, tr('sentido do fluxo'));
+      checar(selFormato, tr('formato'));
+      checar(selMod, tr('modalidade'));
+      if (isIn) checar(selOrig, tr('país de origem'));
+      else checar(selDest, tr('país de destino'));
+      if (usaDias) checar(inpDias, tr('duração (dias)'));
+      else checar(inpMeses, tr('duração (meses)'));
+      if (durInv) faltam.push(tr('duração válida'));
+      checar(inpIni, tr('data de início'));
+      if (datasInv) faltam.push(tr('datas válidas'));
+      checar(selStatus, tr('situação'));
+      checar(selFonte, tr('fonte de recurso'));
 
-      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
     }
 

@@ -10,7 +10,7 @@
     <script src="/assets/js/aviso-cookies.js?v=99059626" defer></script>
     <script src="/assets/js/acessibilidade.js?v=99059626"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css?v=99059626">
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/css/teste.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/relatorios.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/telas.css?v=99059626">
@@ -38,20 +38,20 @@
     <section class="tl-secao" id="dm-indicadores" style="display:none;"></section>
     <section class="tl-secao tl-card" id="dm-diagnostico" style="display:none;"></section>
 
-    <div class="cv-filtros-bar ioc-filtros-bar casa-filtros-bar cg-filtros-retravel" id="casa-filtros-bar" role="search" aria-label="Filtros de Internacionalização em casa" aria-hidden="true">
+    <div class="cv-filtros-bar ioc-filtros-bar casa-filtros-bar cg-filtros-retravel" id="casa-filtros-bar" role="search" aria-label="Filtros de Internacionalização em casa" data-t-attr="aria-label" aria-hidden="true">
         <div class="cv-filtros-row">
             <div class="cv-filtro-grupo">
-                <label for="casa-filtro-ies">IES da Rede</label>
-                <select id="casa-filtro-ies" class="cv-select"><option value="">Todas as IES</option></select>
+                <label for="casa-filtro-ies" data-t>IES da Rede</label>
+                <select id="casa-filtro-ies" class="cv-select"><option value="" data-t>Todas as IES</option></select>
             </div>
             <div class="cv-filtro-grupo">
-                <label for="casa-filtro-ano">Ano</label>
-                <select id="casa-filtro-ano" class="cv-select"><option value="">Ano mais recente / presentes hoje</option></select>
+                <label for="casa-filtro-ano" data-t>Ano</label>
+                <select id="casa-filtro-ano" class="cv-select"><option value="" data-t>Ano mais recente / presentes hoje</option></select>
             </div>
             <div class="cv-filtros-acoes">
                 <div class="cv-chips-ativos" id="casa-chips-ativos"></div>
                 <button type="button" class="tb-btn cv-btn-limpar" id="casa-btn-limpar" style="display:none;">
-                    <i class="fi fi-rr-refresh" aria-hidden="true"></i> Limpar filtros
+                    <i class="fi fi-rr-refresh" aria-hidden="true"></i> <span data-t>Limpar filtros</span>
                 </button>
             </div>
         </div>
@@ -67,16 +67,16 @@
 
     <!-- Acolhimento: estrutura (governanca_ies) × ações por eixo -->
     <section class="tl-secao tl-card coop-card gv-card" id="cs-acolhimento" aria-labelledby="cs-ac-tit">
-        <div class="gv-loading"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando acolhimento…</div>
+        <div class="gv-loading"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando acolhimento…</span></div>
     </section>
 
     <!-- Registros: uma aba por bloco da dimensão -->
     <section class="tl-secao tl-card ioc-tabs-card" id="casa-secao-tabelas" aria-labelledby="cs-reg-tit">
         <header class="ioc-tabs-header">
             <div class="ioc-tabs-info">
-                <h3 class="ioc-tabs-tit" id="cs-reg-tit">Registros</h3>
+                <h3 class="ioc-tabs-tit" id="cs-reg-tit" data-t>Registros</h3>
             </div>
-            <nav class="ioc-tabs-nav" id="casa-tabs-nav" role="tablist" aria-label="Tipos de registro de Internacionalização em casa"></nav>
+            <nav class="ioc-tabs-nav" id="casa-tabs-nav" role="tablist" aria-label="Tipos de registro de Internacionalização em casa" data-t-attr="aria-label"></nav>
         </header>
         <div class="ioc-tabs-content-wrap ioc-blocos-tabbed">
             <div id="dm-blocos"></div>
@@ -88,9 +88,9 @@
             <header class="cv-modal-header">
                 <div class="cv-modal-header-tit">
                     <i id="casa-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>
-                    <h3 id="casa-modal-titulo">Cadastrar</h3>
+                    <h3 id="casa-modal-titulo" data-t>Cadastrar</h3>
                 </div>
-                <button type="button" class="cv-modal-fechar" id="casa-modal-btn-fechar" aria-label="Fechar modal">
+                <button type="button" class="cv-modal-fechar" id="casa-modal-btn-fechar" aria-label="Fechar modal" data-t-attr="aria-label">
                     <i class="fi fi-rr-cross" aria-hidden="true"></i>
                 </button>
             </header>

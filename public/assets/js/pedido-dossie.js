@@ -2,6 +2,7 @@
 (() => {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
     const esc = (s) => window.CGT.esc(s);
     const fmtMoeda = (v) => window.CGT.fmtMoeda(v);
 
@@ -47,24 +48,27 @@
 
     function codigo(p) {
         const id = (p && p.id) || '';
-        return /^RASC-/.test(id) ? '(sem número — rascunho)' : id;
+        return /^RASC-/.test(id) ? tr('(sem número — rascunho)') : id;
     }
 
-    const SITUACAO = {
-        rascunho:         'Rascunho — não enviado',
-        enviado:          'Enviado — aguardando análise',
-        em_analise:       'Em análise pelo Comitê Administrativo',
-        aprovado:         'Aprovado',
-        devolvido:        'Devolvido para correção',
-        rejeitado:        'Rejeitado',
-        prest_pendente:   'Aprovado — prestação de contas pendente',
-        prest_em_analise: 'Prestação de contas em análise',
-        prest_pendencia:  'Prestação de contas com pendência',
-        prest_aprovada:   'Prestação de contas aprovada',
-    };
+    function mapaSituacao() {
+        return {
+            rascunho:         tr('Rascunho — não enviado'),
+            enviado:          tr('Enviado — aguardando análise'),
+            em_analise:       tr('Em análise pelo Comitê Administrativo'),
+            aprovado:         tr('Aprovado'),
+            devolvido:        tr('Devolvido para correção'),
+            rejeitado:        tr('Rejeitado'),
+            prest_pendente:   tr('Aprovado — prestação de contas pendente'),
+            prest_em_analise: tr('Prestação de contas em análise'),
+            prest_pendencia:  tr('Prestação de contas com pendência'),
+            prest_aprovada:   tr('Prestação de contas aprovada'),
+        };
+    }
 
     function situacao(p) {
-        return SITUACAO[txt(p && p.status)] || txt(p && p.status) || '—';
+        const k = txt(p && p.status);
+        return mapaSituacao()[k] || k || '—';
     }
 
     function rotuloRubrica(r) {
@@ -75,17 +79,21 @@
         return txt(n).replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
     }
 
-    const NIVEL = {
-        comite_gestor: 'Comitê Gestor (institucional)',
-        tema: 'Tema estratégico',
-        projeto: 'Projeto',
-    };
+    function mapaNivel() {
+        return {
+            comite_gestor: tr('Comitê Gestor (institucional)'),
+            tema: tr('Tema estratégico'),
+            projeto: tr('Projeto'),
+        };
+    }
 
-    const SIT_DOC = {
-        pendente:  'aguardando decisão',
-        aprovado:  'aprovado',
-        rejeitado: 'recusado',
-    };
+    function mapaSitDoc() {
+        return {
+            pendente:  tr('aguardando decisão'),
+            aprovado:  tr('aprovado'),
+            rejeitado: tr('recusado'),
+        };
+    }
 
     function isCampoMonetario(nome) {
         return /valor|diaria|passag|seguro|mensal|adicional|auxilio|instalac|total|bolsa/.test(norm(nome));
@@ -142,52 +150,53 @@
               + '<span class="pd-codigo">' + esc(codigo(p)) + '</span>'
               + '<span class="pd-situacao">' + esc(situacao(p)) + '</span>'
             + '</div>'
-            + '<h1>' + esc(txt(p.item) || rotuloRubrica(p.rubrica) || 'Pedido de gasto') + '</h1>'
+            + '<h1>' + esc(txt(p.item) || rotuloRubrica(p.rubrica) || tr('Pedido de gasto')) + '</h1>'
             + '<p class="pd-cab-sub">' + esc(onde) + ' · ' + esc(fmtMoeda(totalDoPedido(p))) + '</p>'
-            + '<p class="pd-cab-meta">Aberto em ' + esc(dataHora(p.criadoEm))
-              + (p.ano ? ' · exercício ' + esc(txt(p.ano)) : '')
-              + ' · rubrica ' + esc(rotuloRubrica(p.rubrica)) + '</p>'
+            + '<p class="pd-cab-meta">' + esc(tr('Aberto em %{data}', { data: dataHora(p.criadoEm) }))
+              + (p.ano ? ' · ' + esc(tr('exercício %{ano}', { ano: txt(p.ano) })) : '')
+              + ' · ' + esc(tr('rubrica %{rubrica}', { rubrica: rotuloRubrica(p.rubrica) })) + '</p>'
             + '</header>';
     }
 
     function identificacao(p, ctx) {
-        return secao('Identificação', pares([
-            ['Solicitante', txt(p.clientName)],
-            ['E-mail do solicitante', txt(p.clientContact)],
-            ['Beneficiário', txt(p.beneficiario)],
-            ['E-mail do beneficiário', txt(p.beneficiario_email)],
-            ['Vínculo do beneficiário', rotuloCampo(p.beneficiario_vinculo)],
-            ['Instituição', txt(p.ies)],
-            ['Tema estratégico', txt(p.tema)],
-            ['Projeto', nomeProjeto(p, ctx)],
-            ['Envelope orçamentário', NIVEL[txt(p.nivel)] || rotuloCampo(p.nivel)],
+        const niveis = mapaNivel();
+        return secao(tr('Identificação'), pares([
+            [tr('Solicitante'), txt(p.clientName)],
+            [tr('E-mail do solicitante'), txt(p.clientContact)],
+            [tr('Beneficiário'), txt(p.beneficiario)],
+            [tr('E-mail do beneficiário'), txt(p.beneficiario_email)],
+            [tr('Vínculo do beneficiário'), rotuloCampo(p.beneficiario_vinculo)],
+            [tr('Instituição'), txt(p.ies)],
+            [tr('Tema estratégico'), txt(p.tema)],
+            [tr('Projeto'), nomeProjeto(p, ctx)],
+            [tr('Envelope orçamentário'), niveis[txt(p.nivel)] || rotuloCampo(p.nivel)],
         ]));
     }
 
     function oQueFoiPedido(p) {
         const corpo = pares([
-            ['Rubrica', rotuloRubrica(p.rubrica)],
-            ['Item do edital', txt(p.item)],
-            ['Exercício', txt(p.ano)],
-            ['Natureza da despesa', rotuloCampo(p.natureza_despesa)],
-            ['Valor total', fmtMoeda(totalDoPedido(p))],
+            [tr('Rubrica'), rotuloRubrica(p.rubrica)],
+            [tr('Item do edital'), txt(p.item)],
+            [tr('Exercício'), txt(p.ano)],
+            [tr('Natureza da despesa'), rotuloCampo(p.natureza_despesa)],
+            [tr('Valor total'), fmtMoeda(totalDoPedido(p))],
         ]) + (p.descricao
-            ? '<div class="pd-prosa"><h3>Descrição</h3><p>' + esc(txt(p.descricao)) + '</p></div>' : '')
+            ? '<div class="pd-prosa"><h3>' + esc(tr('Descrição')) + '</h3><p>' + esc(txt(p.descricao)) + '</p></div>' : '')
           + (p.observacoes
-            ? '<div class="pd-prosa"><h3>Observações</h3><p>' + esc(txt(p.observacoes)) + '</p></div>' : '');
-        return secao('O que foi pedido', corpo);
+            ? '<div class="pd-prosa"><h3>' + esc(tr('Observações')) + '</h3><p>' + esc(txt(p.observacoes)) + '</p></div>' : '');
+        return secao(tr('O que foi pedido'), corpo);
     }
 
     function destino(p) {
-        return secao('Destino e período', pares([
-            ['País', txt(p.destino_pais)],
-            ['Cidade', txt(p.destino_cidade)],
-            ['UF', txt(p.destino_uf)],
-            ['Ida', dataBR(p.data_ida)],
-            ['Volta', dataBR(p.data_volta)],
-            ['Início', dataBR(p.data_inicio)],
-            ['Duração (meses)', p.meses ? txt(p.meses) : ''],
-            ['Participantes', p.participantes ? txt(p.participantes) : ''],
+        return secao(tr('Destino e período'), pares([
+            [tr('País'), txt(p.destino_pais)],
+            [tr('Cidade'), txt(p.destino_cidade)],
+            [tr('UF'), txt(p.destino_uf)],
+            [tr('Ida'), dataBR(p.data_ida)],
+            [tr('Volta'), dataBR(p.data_volta)],
+            [tr('Início'), dataBR(p.data_inicio)],
+            [tr('Duração (meses)'), p.meses ? txt(p.meses) : ''],
+            [tr('Participantes'), p.participantes ? txt(p.participantes) : ''],
         ]));
     }
 
@@ -202,14 +211,14 @@
                         ? fmtMoeda(v)
                         : v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 !== 0 ? 2 : 0 });
                 } else if (typeof v === 'boolean') {
-                    saida = v ? 'sim' : 'não';
+                    saida = v ? tr('sim') : tr('não');
                 } else {
                     saida = dataBR(v);
                 }
                 return [rotuloCampo(c.nome), saida];
             })
             .filter(l => l[1] !== '');
-        return secao('Formulário preenchido', tabela(['Campo', 'Valor'], linhas, 'pd-tabela-campos'));
+        return secao(tr('Formulário preenchido'), tabela([tr('Campo'), tr('Valor')], linhas, 'pd-tabela-campos'));
     }
 
     function memoria(p) {
@@ -221,13 +230,13 @@
         const corpo = linhas.map(l => [txt(l.rotulo), txt(l.detalhe), fmtMoeda(l.valor)]);
         const pessoas = Number(p.participantes) || 1;
         if (pessoas > 1 && m.por_pessoa) {
-            corpo.push(['Por pessoa', '', fmtMoeda(m.por_pessoa)]);
-            corpo.push([pessoas + ' pessoas', '', fmtMoeda(m.total)]);
+            corpo.push([tr('Por pessoa'), '', fmtMoeda(m.por_pessoa)]);
+            corpo.push([tr('%{n} pessoas', { n: pessoas }), '', fmtMoeda(m.total)]);
         } else if (m.total) {
-            corpo.push(['Total da conta', '', fmtMoeda(m.total)]);
+            corpo.push([tr('Total da conta'), '', fmtMoeda(m.total)]);
         }
 
-        let html = tabela(['Parcela', 'Detalhe', 'Valor'], corpo, 'pd-tabela-num');
+        let html = tabela([tr('Parcela'), tr('Detalhe'), tr('Valor')], corpo, 'pd-tabela-num');
 
         const cambio = Number(m.cambio) || Number(p.cambio) || 0;
         if (cambio) {
@@ -235,16 +244,16 @@
                 { minimumFractionDigits: 4, maximumFractionDigits: 4 });
             const fonte = txt(m.cambio_fonte || p.cambio_fonte);
             const dia = txt(m.cambio_data || p.cambio_data);
-            html += '<p class="pd-nota">Convertido a <strong>R$ ' + esc(taxa) + '</strong> por dólar — '
-                + (fonte === 'ptax'
-                    ? 'cotação de fechamento do Banco Central'
-                      + (dia ? ' em ' + esc(dataBR(dia)) : '') + '.'
-                    : fonte === 'edital'
-                      ? 'premissa do edital, e não a taxa do dia.'
-                      : 'origem não registrada — pedido montado antes de o sistema gravar a procedência.')
-                + '</p>';
+            const origemTxt = fonte === 'ptax'
+                ? (dia
+                    ? tr('cotação de fechamento do Banco Central em %{data}.', { data: esc(dataBR(dia)) })
+                    : tr('cotação de fechamento do Banco Central.'))
+                : (fonte === 'edital'
+                    ? tr('premissa do edital, e não a taxa do dia.')
+                    : tr('origem não registrada — pedido montado antes de o sistema gravar a procedência.'));
+            html += '<p class="pd-nota">' + tr('Convertido a <strong>R$ %{taxa}</strong> por dólar — %{origem}', { taxa: esc(taxa), origem: origemTxt }) + '</p>';
         }
-        return secao('Memória de cálculo', html);
+        return secao(tr('Memória de cálculo'), html);
     }
 
     function norma(p) {
@@ -255,57 +264,54 @@
 
         const linha = (rot, v) => v
             ? '<div class="pd-prosa"><h3>' + esc(rot) + '</h3><p>' + esc(v) + '</p></div>' : '';
-        let html = linha('Quem pode receber', it.quem)
-                 + linha('O que paga', it.paga)
-                 + linha('Valor', it.valor)
-                 + linha('Prazo', it.prazo)
-                 + linha('Atenção', it.alerta);
+        let html = linha(tr('Quem pode receber'), it.quem)
+                 + linha(tr('O que paga'), it.paga)
+                 + linha(tr('Valor'), it.valor)
+                 + linha(tr('Prazo'), it.prazo)
+                 + linha(tr('Atenção'), it.alerta);
 
         const exigidos = arr(it.docs);
         if (exigidos.length) {
             const anexados = arr(p.attachments).map(a => norm((a && (a.label || a.name)) || ''));
-            html += '<h3 class="pd-h3">Documentos que o edital exige</h3><ul class="pd-lista">'
+            html += '<h3 class="pd-h3">' + esc(tr('Documentos que o edital exige')) + '</h3><ul class="pd-lista">'
                 + exigidos.map(d => {
                     const veio = anexados.some(a => a.includes(norm(d).slice(0, 24)));
-                    return '<li>' + (veio ? '[anexado] ' : '[não localizado] ') + esc(d) + '</li>';
+                    return '<li>' + esc(veio ? tr('[anexado]') : tr('[não localizado]')) + ' ' + esc(d) + '</li>';
                 }).join('')
-                + '</ul><p class="pd-nota">A conferência é pelo rótulo do anexo, não pelo conteúdo '
-                + 'do arquivo.</p>';
+                + '</ul><p class="pd-nota">' + esc(tr('A conferência é pelo rótulo do anexo, não pelo conteúdo do arquivo.')) + '</p>';
         }
         if (!html) return '';
-        return secao('A norma deste item', html
-            + '<p class="pd-nota">Texto do catálogo do edital na data desta emissão. '
-            + 'Uma retificação posterior ao pedido muda o que se lê aqui, e não o que valia '
-            + 'quando ele foi feito.</p>');
+        return secao(tr('A norma deste item'), html
+            + '<p class="pd-nota">' + esc(tr('Texto do catálogo do edital na data desta emissão. Uma retificação posterior ao pedido muda o que se lê aqui, e não o que valia quando ele foi feito.')) + '</p>');
     }
 
     function obrigacoes(p) {
         const lista = arr(p.obrigacoes).map(txt).filter(Boolean);
         if (!lista.length) return '';
-        return secao('Obrigações do beneficiário',
+        return secao(tr('Obrigações do beneficiário'),
             '<ul class="pd-lista">' + lista.map(o => '<li>' + esc(o) + '</li>').join('') + '</ul>'
-            + '<p class="pd-nota">Copiadas do item do edital no momento do envio: é esta redação, '
-            + 'e não a de hoje, que vale para este pedido.</p>');
+            + '<p class="pd-nota">' + esc(tr('Copiadas do item do edital no momento do envio: é esta redação, e não a de hoje, que vale para este pedido.')) + '</p>');
     }
 
     function docs(titulo, lista, campoNome) {
         const itens = arr(lista).filter(Boolean);
         if (!itens.length) return '';
+        const sitDocs = mapaSitDoc();
         return secao(titulo, '<table class="pd-tabela"><thead><tr>'
-            + '<th>Documento</th><th>Arquivo enviado</th><th>Situação</th><th>Motivo da recusa</th>'
+            + '<th>' + esc(tr('Documento')) + '</th><th>' + esc(tr('Arquivo enviado')) + '</th><th>' + esc(tr('Situação')) + '</th><th>' + esc(tr('Motivo da recusa')) + '</th>'
             + '</tr></thead><tbody>'
             + itens.map(d => {
                 const isStr = typeof d === 'string';
                 const idArq = isStr ? d : (d.id || d.arquivo_id || d.arquivo);
                 const urlArq = (!isStr && d.url) || (idArq ? '/api/files/' + idArq : '');
                 const nome = isStr ? idArq : txt(d[campoNome] || d.label || d.name || idArq);
-                const sit = (!isStr && (SIT_DOC[txt(d.status)] || txt(d.status))) || 'sem decisão registrada';
+                const sit = (!isStr && (sitDocs[txt(d.status)] || txt(d.status))) || tr('sem decisão registrada');
                 const quem = isStr ? '' : txt(d.avaliado_nome);
                 const rot = urlArq
                     ? '<a href="' + esc(urlArq) + '">' + esc(nome) + '</a>'
                     : esc(nome);
                 return '<tr><td>' + rot + '</td><td>' + esc(isStr ? idArq : txt(d.nome_original || idArq)) + '</td>'
-                     + '<td>' + esc(sit + (quem ? ' (por ' + quem + ')' : '')) + '</td>'
+                     + '<td>' + esc(sit + (quem ? ' ' + tr('(por %{nome})', { nome: quem }) : '')) + '</td>'
                      + '<td>' + esc(isStr ? '' : txt(d.justificativaRejeicao)) + '</td></tr>';
             }).join('')
             + '</tbody></table>');
@@ -313,41 +319,44 @@
 
     function prestacao(p) {
         const pr = (p && p.prestacao) || {};
+        const sitDocs = mapaSitDoc();
         const resumo = pares([
-            ['Prazo de entrega', dataBR(p.prazo_prestacao)],
-            ['Entregue em', pr.enviado_em ? dataHora(pr.enviado_em) : ''],
-            ['Situação da entrega', SIT_DOC[txt(pr.status)] || rotuloCampo(pr.status)],
+            [tr('Prazo de entrega'), dataBR(p.prazo_prestacao)],
+            [tr('Entregue em'), pr.enviado_em ? dataHora(pr.enviado_em) : ''],
+            [tr('Situação da entrega'), sitDocs[txt(pr.status)] || rotuloCampo(pr.status)],
         ]);
-        return (resumo ? secao('Prestação de contas', resumo) : '')
-            + docs('Documentos da prestação de contas', pr.documentos, 'nome');
+        return (resumo ? secao(tr('Prestação de contas'), resumo) : '')
+            + docs(tr('Documentos da prestação de contas'), pr.documentos, 'nome');
     }
 
     function decisao(p) {
         const motivo = txt(p.motivoDevolucao || p.motivoRejeicao);
-        return secao('Decisão', pares([
-            ['Aprovado por', txt(p.aprovadoPor_nome)],
-            ['Última gravação', p.atualizadoEm ? dataHora(p.atualizadoEm) : ''],
-            [txt(p.status) === 'rejeitado' ? 'Motivo da rejeição' : 'Motivo da devolução', motivo],
+        return secao(tr('Decisão'), pares([
+            [tr('Aprovado por'), txt(p.aprovadoPor_nome)],
+            [tr('Última gravação'), p.atualizadoEm ? dataHora(p.atualizadoEm) : ''],
+            [txt(p.status) === 'rejeitado' ? tr('Motivo da rejeição') : tr('Motivo da devolução'), motivo],
         ]));
     }
 
-    const ACAO = {
-        pedido_enviado: 'Pedido enviado',
-        pedido_reenviado: 'Pedido corrigido e reenviado',
-        enviado: 'Pedido enviado',
-        rascunho_criado: 'Rascunho criado',
-        rascunho_salvo: 'Rascunho salvo',
-        formulario_preenchido: 'Formulário preenchido',
-        pedido_aprovado: 'Pedido aprovado',
-        pedido_devolvido: 'Pedido devolvido',
-        pedido_rejeitado: 'Pedido rejeitado',
-        prestacao_enviada: 'Prestação de contas enviada',
-        doc_pedido_aprovado: 'Documento do pedido aprovado',
-        doc_pedido_rejeitado: 'Documento do pedido rejeitado',
-        doc_pedido_avaliacao_desfeita: 'Avaliação de documento desfeita',
-        doc_aprovado: 'Documento de prestação aprovado',
-        doc_rejeitado: 'Documento de prestação recusado',
-    };
+    function mapaAcao() {
+        return {
+            pedido_enviado: tr('Pedido enviado'),
+            pedido_reenviado: tr('Pedido corrigido e reenviado'),
+            enviado: tr('Pedido enviado'),
+            rascunho_criado: tr('Rascunho criado'),
+            rascunho_salvo: tr('Rascunho salvo'),
+            formulario_preenchido: tr('Formulário preenchido'),
+            pedido_aprovado: tr('Pedido aprovado'),
+            pedido_devolvido: tr('Pedido devolvido'),
+            pedido_rejeitado: tr('Pedido rejeitado'),
+            prestacao_enviada: tr('Prestação de contas enviada'),
+            doc_pedido_aprovado: tr('Documento do pedido aprovado'),
+            doc_pedido_rejeitado: tr('Documento do pedido rejeitado'),
+            doc_pedido_avaliacao_desfeita: tr('Avaliação de documento desfeita'),
+            doc_aprovado: tr('Documento de prestação aprovado'),
+            doc_rejeitado: tr('Documento de prestação recusado'),
+        };
+    }
 
     function quemAgiu(h) {
         const nome = txt(h && (h.por_nome || h.por)).trim();
@@ -356,13 +365,14 @@
     }
 
     function historico(p) {
+        const acoes = mapaAcao();
         const linhas = arr(p.historico).filter(Boolean).map(h => [
             dataHora(h.em),
-            ACAO[txt(h.acao)] || rotuloCampo(h.acao),
+            acoes[txt(h.acao)] || rotuloCampo(h.acao),
             quemAgiu(h),
             txt(h.documento || h.motivo || h.observacao),
         ]);
-        return secao('Histórico', tabela(['Quando', 'O que aconteceu', 'Quem', 'Detalhe'], linhas));
+        return secao(tr('Histórico'), tabela([tr('Quando'), tr('O que aconteceu'), tr('Quem'), tr('Detalhe')], linhas));
     }
 
     function html(p, ctx) {
@@ -376,14 +386,13 @@
             + formulario(p)
             + norma(p)
             + obrigacoes(p)
-            + docs('Documentos do pedido', p.attachments, 'label')
+            + docs(tr('Documentos do pedido'), p.attachments, 'label')
             + decisao(p)
             + prestacao(p)
             + historico(p)
             + '<footer class="pd-rodape">' + esc(codigo(p))
-              + ' · emitido pelo sistema da rede em ' + esc(dataHora(new Date()))
-              + '. Reproduz o que está gravado no sistema; não substitui a submissão '
-              + 'pelo Sistema Global da CAPES.</footer>'
+              + ' · ' + esc(tr('emitido pelo sistema da rede em %{data}. Reproduz o que está gravado no sistema; não substitui a submissão pelo Sistema Global da CAPES.', { data: dataHora(new Date()) }))
+              + '</footer>'
             + '</article>';
     }
 
@@ -394,8 +403,10 @@
         const total = itens.reduce((s, p) => s + totalDoPedido(p), 0);
         const datas = itens.map(p => ms(p && p.criadoEm)).filter(Boolean).sort((a, b) => a - b);
         const periodo = datas.length
-            ? new Date(datas[0]).toLocaleDateString('pt-BR') + ' a '
-              + new Date(datas[datas.length - 1]).toLocaleDateString('pt-BR')
+            ? tr('%{inicio} a %{fim}', {
+                inicio: new Date(datas[0]).toLocaleDateString('pt-BR'),
+                fim: new Date(datas[datas.length - 1]).toLocaleDateString('pt-BR'),
+              })
             : '—';
 
         const porSituacao = new Map();
@@ -406,79 +417,83 @@
 
         return '<article class="pd-doc pd-capa">'
             + '<header class="pd-cab">'
-              + '<div class="pd-cab-linha"><span class="pd-codigo">Relatório de pedidos</span></div>'
-              + '<h1>' + esc(txt(pessoa.nome) || 'Meus pedidos') + '</h1>'
-              + '<p class="pd-cab-sub">' + esc(txt(rede.nome) || ('rede ' + (window.CGT.REDE || '—'))) + '</p>'
-              + '<p class="pd-cab-meta">Emitido em ' + esc(dataHora(new Date())) + '</p>'
+              + '<div class="pd-cab-linha"><span class="pd-codigo">' + esc(tr('Relatório de pedidos')) + '</span></div>'
+              + '<h1>' + esc(txt(pessoa.nome) || tr('Meus pedidos')) + '</h1>'
+              + '<p class="pd-cab-sub">' + esc(txt(rede.nome) || tr('rede %{nome}', { nome: window.CGT.REDE || '—' })) + '</p>'
+              + '<p class="pd-cab-meta">' + esc(tr('Emitido em %{data}', { data: dataHora(new Date()) })) + '</p>'
             + '</header>'
-            + secao('O que este documento reúne', pares([
-                ['Solicitante', txt(pessoa.nome)],
-                ['E-mail', txt(pessoa.email)],
-                ['Pedidos', String(itens.length)],
-                ['Período de abertura', periodo],
-                ['Soma dos valores pedidos', fmtMoeda(total)],
-            ]) + '<p class="pd-nota">Os pedidos vêm na ordem em que foram abertos, do mais antigo '
-               + 'para o mais recente. A soma é do que foi PEDIDO, e não do que foi pago: pedido '
-               + 'devolvido, rejeitado ou ainda em análise entra nela do mesmo jeito.</p>')
-            + secao('Por situação', tabela(['Situação', 'Pedidos'],
+            + secao(tr('O que este documento reúne'), pares([
+                [tr('Solicitante'), txt(pessoa.nome)],
+                [tr('E-mail'), txt(pessoa.email)],
+                [tr('Pedidos'), String(itens.length)],
+                [tr('Período de abertura'), periodo],
+                [tr('Soma dos valores pedidos'), fmtMoeda(total)],
+            ]) + '<p class="pd-nota">' + esc(tr('Os pedidos vêm na ordem em que foram abertos, do mais antigo para o mais recente. A soma é do que foi PEDIDO, e não do que foi pago: pedido devolvido, rejeitado ou ainda em análise entra nela do mesmo jeito.')) + '</p>')
+            + secao(tr('Por situação'), tabela([tr('Situação'), tr('Pedidos')],
                 [...porSituacao.entries()].map(par => [par[0], String(par[1])])))
-            + secao('Sumário', tabela(['#', 'Código', 'Aberto em', 'Item', 'Valor', 'Situação'],
+            + secao(tr('Sumário'), tabela(['#', tr('Código'), tr('Aberto em'), tr('Item'), tr('Valor'), tr('Situação')],
                 itens.map((p, i) => [String(i + 1), codigo(p), dataCurta(p.criadoEm),
                                      txt(p.item) || rotuloRubrica(p.rubrica),
                                      fmtMoeda(totalDoPedido(p)), situacao(p)])))
             + '</article>';
     }
 
-    const COLUNAS = [
-        ['Código',                  (p) => codigo(p)],
-        ['Aberto em',               (p) => dataIso(p.criadoEm)],
-        ['Situação',                (p) => situacao(p)],
-        ['Rubrica',                 (p) => rotuloRubrica(p.rubrica)],
-        ['Item',                    (p) => txt(p.item)],
-        ['Exercício',               (p) => txt(p.ano)],
-        ['Valor pedido',            (p) => totalDoPedido(p)],
-        ['Instituição',             (p) => txt(p.ies)],
-        ['Tema',                    (p) => txt(p.tema)],
-        ['Projeto',                 (p, ctx) => nomeProjeto(p, ctx)],
-        ['Envelope',                (p) => NIVEL[txt(p.nivel)] || txt(p.nivel)],
-        ['Natureza da despesa',     (p) => txt(p.natureza_despesa)],
-        ['Beneficiário',            (p) => txt(p.beneficiario)],
-        ['E-mail do beneficiário',  (p) => txt(p.beneficiario_email)],
-        ['Vínculo',                 (p) => txt(p.beneficiario_vinculo)],
-        ['País',                    (p) => txt(p.destino_pais)],
-        ['Cidade',                  (p) => txt(p.destino_cidade)],
-        ['UF',                      (p) => txt(p.destino_uf)],
-        ['Ida',                     (p) => txt(p.data_ida)],
-        ['Volta',                   (p) => txt(p.data_volta)],
-        ['Início da bolsa',         (p) => txt(p.data_inicio)],
-        ['Meses',                   (p) => (p.meses === undefined ? '' : p.meses)],
-        ['Participantes',           (p) => (p.participantes === undefined ? '' : p.participantes)],
-        ['Câmbio',                  (p) => (p.cambio === undefined ? '' : p.cambio)],
-        ['Fonte do câmbio',         (p) => txt(p.cambio_fonte)],
-        ['Descrição',               (p) => txt(p.descricao)],
-        ['Observações',             (p) => txt(p.observacoes)],
-        ['Motivo da devolução',     (p) => txt(p.motivoDevolucao || p.motivoRejeicao)],
-        ['Aprovado por',            (p) => txt(p.aprovadoPor_nome)],
-        ['Prazo da prestação',      (p) => txt(p.prazo_prestacao)],
-        ['Documentos anexados',     (p) => arr(p.attachments).length],
-        ['Documentos da prestação', (p) => arr(p.prestacao && p.prestacao.documentos).length],
-    ];
+    function colunasExport() {
+        const niveis = mapaNivel();
+        return [
+            [tr('Código'),                  (p) => codigo(p)],
+            [tr('Aberto em'),               (p) => dataIso(p.criadoEm)],
+            [tr('Situação'),                (p) => situacao(p)],
+            [tr('Rubrica'),                 (p) => rotuloRubrica(p.rubrica)],
+            [tr('Item'),                    (p) => txt(p.item)],
+            [tr('Exercício'),               (p) => txt(p.ano)],
+            [tr('Valor pedido'),            (p) => totalDoPedido(p)],
+            [tr('Instituição'),             (p) => txt(p.ies)],
+            [tr('Tema'),                    (p) => txt(p.tema)],
+            [tr('Projeto'),                 (p, ctx) => nomeProjeto(p, ctx)],
+            [tr('Envelope'),                (p) => niveis[txt(p.nivel)] || txt(p.nivel)],
+            [tr('Natureza da despesa'),     (p) => txt(p.natureza_despesa)],
+            [tr('Beneficiário'),            (p) => txt(p.beneficiario)],
+            [tr('E-mail do beneficiário'),  (p) => txt(p.beneficiario_email)],
+            [tr('Vínculo'),                 (p) => txt(p.beneficiario_vinculo)],
+            [tr('País'),                    (p) => txt(p.destino_pais)],
+            [tr('Cidade'),                  (p) => txt(p.destino_cidade)],
+            [tr('UF'),                      (p) => txt(p.destino_uf)],
+            [tr('Ida'),                     (p) => txt(p.data_ida)],
+            [tr('Volta'),                   (p) => txt(p.data_volta)],
+            [tr('Início da bolsa'),         (p) => txt(p.data_inicio)],
+            [tr('Meses'),                   (p) => (p.meses === undefined ? '' : p.meses)],
+            [tr('Participantes'),           (p) => (p.participantes === undefined ? '' : p.participantes)],
+            [tr('Câmbio'),                  (p) => (p.cambio === undefined ? '' : p.cambio)],
+            [tr('Fonte do câmbio'),         (p) => txt(p.cambio_fonte)],
+            [tr('Descrição'),               (p) => txt(p.descricao)],
+            [tr('Observações'),             (p) => txt(p.observacoes)],
+            [tr('Motivo da devolução'),     (p) => txt(p.motivoDevolucao || p.motivoRejeicao)],
+            [tr('Aprovado por'),            (p) => txt(p.aprovadoPor_nome)],
+            [tr('Prazo da prestação'),      (p) => txt(p.prazo_prestacao)],
+            [tr('Documentos anexados'),     (p) => arr(p.attachments).length],
+            [tr('Documentos da prestação'), (p) => arr(p.prestacao && p.prestacao.documentos).length],
+        ];
+    }
 
     function linhasCsv(lista, ctx) {
-        const linhas = [COLUNAS.map(c => c[0])];
-        arr(lista).forEach(p => linhas.push(COLUNAS.map(c => c[1](p, ctx))));
+        const cols = colunasExport();
+        const linhas = [cols.map(c => c[0])];
+        arr(lista).forEach(p => linhas.push(cols.map(c => c[1](p, ctx))));
         return linhas;
     }
 
     function abasXlsx(lista, ctx) {
         const itens = arr(lista);
-        const abas = [{ nome: 'Pedidos', linhas: linhasCsv(itens, ctx) }];
+        const abas = [{ nome: tr('Pedidos'), linhas: linhasCsv(itens, ctx) }];
+        const sitDocs = mapaSitDoc();
+        const acoes = mapaAcao();
 
-        const conta = [['Código', 'Parcela', 'Detalhe', 'Valor']];
-        const campos = [['Código', 'Campo', 'Valor']];
-        const anexos = [['Código', 'Documento', 'Arquivo enviado', 'Situação', 'Motivo da recusa', 'Endereço']];
-        const prest = [['Código', 'Documento', 'Arquivo enviado', 'Situação', 'Avaliado por', 'Endereço']];
-        const trilha = [['Código', 'Quando', 'O que aconteceu', 'Quem', 'Detalhe']];
+        const conta = [[tr('Código'), tr('Parcela'), tr('Detalhe'), tr('Valor')]];
+        const campos = [[tr('Código'), tr('Campo'), tr('Valor')]];
+        const anexos = [[tr('Código'), tr('Documento'), tr('Arquivo enviado'), tr('Situação'), tr('Motivo da recusa'), tr('Endereço')]];
+        const prest = [[tr('Código'), tr('Documento'), tr('Arquivo enviado'), tr('Situação'), tr('Avaliado por'), tr('Endereço')]];
+        const trilha = [[tr('Código'), tr('Quando'), tr('O que aconteceu'), tr('Quem'), tr('Detalhe')]];
 
         itens.forEach(p => {
             const cod = codigo(p);
@@ -486,29 +501,29 @@
             if (m && typeof m === 'object') {
                 arr(m.linhas).filter(l => l && (l.rotulo || l.valor))
                     .forEach(l => conta.push([cod, txt(l.rotulo), txt(l.detalhe), Number(l.valor) || 0]));
-                if (m.total) conta.push([cod, 'Total da conta', '', Number(m.total) || 0]);
+                if (m.total) conta.push([cod, tr('Total da conta'), '', Number(m.total) || 0]);
             }
             arr(p.campos_valores).filter(c => c && typeof c.valor !== 'object')
                 .forEach(c => campos.push([cod, rotuloCampo(c.nome),
                     typeof c.valor === 'number' ? c.valor : txt(c.valor)]));
             arr(p.attachments).filter(Boolean).forEach(a => anexos.push([
                 cod, txt(a.label || a.name), txt(a.nome_original),
-                SIT_DOC[txt(a.status)] || txt(a.status) || 'sem decisão registrada',
+                sitDocs[txt(a.status)] || txt(a.status) || tr('sem decisão registrada'),
                 txt(a.justificativaRejeicao), txt(a.url),
             ]));
             arr(p.prestacao && p.prestacao.documentos).filter(Boolean).forEach(d => prest.push([
                 cod, txt(d.nome || d.name), txt(d.nome_original),
-                SIT_DOC[txt(d.status)] || txt(d.status) || 'sem decisão registrada',
+                sitDocs[txt(d.status)] || txt(d.status) || tr('sem decisão registrada'),
                 txt(d.avaliado_nome), txt(d.url),
             ]));
             arr(p.historico).filter(Boolean).forEach(h => trilha.push([
-                cod, dataHora(h.em), ACAO[txt(h.acao)] || rotuloCampo(h.acao),
+                cod, dataHora(h.em), acoes[txt(h.acao)] || rotuloCampo(h.acao),
                 quemAgiu(h), txt(h.documento || h.motivo || h.observacao),
             ]));
         });
 
-        [['Memória de cálculo', conta], ['Formulário', campos], ['Documentos', anexos],
-         ['Prestação de contas', prest], ['Histórico', trilha]]
+        [[tr('Memória de cálculo'), conta], [tr('Formulário'), campos], [tr('Documentos'), anexos],
+         [tr('Prestação de contas'), prest], [tr('Histórico'), trilha]]
             .forEach(par => { if (par[1].length > 1) abas.push({ nome: par[0], linhas: par[1] }); });
         return abas;
     }

@@ -2,6 +2,7 @@
 (() => {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
     const { carregar, esc, carregando, fmtMoeda } = window.CGT;
 
     const COLECOES = ['orcamento', 'pedidos', 'projetos', 'diagnostico', 'repasses'];
@@ -51,8 +52,7 @@
         if (solicitado > 0 && aprovado > 0 && aprovado < solicitado) {
             const corte = Math.round(((solicitado - aprovado) / solicitado) * 100);
             aviso.innerHTML = '<i class="fi fi-rr-triangle-warning" aria-hidden="true"></i> '
-                + 'Aprovado ' + corte + '% abaixo do solicitado neste recorte. '
-                + 'Redução de orçamento obriga readequação do Plano de Ação.';
+                + esc(tr('Aprovado %{corte}% abaixo do solicitado neste recorte. Redução de orçamento obriga readequação do Plano de Ação.', { corte }));
             aviso.hidden = false;
         } else {
             aviso.hidden = true;
@@ -87,11 +87,11 @@
             return {
                 linhas: g,
                 exercicio: g[0].exercicio,
-                quem: k.tema || k.ies || 'Rede',
+                quem: k.tema || k.ies || tr('Rede'),
                 rubrica: rotuloRubrica(g[0].rubrica || g[0].natureza_despesa),
                 valor: num(g[0].aprovado),
                 excesso: num(g[0].aprovado) * (g.length - 1),
-                onde: g.map(l => chavesDaLinha(l).ies || 'sem IES'),
+                onde: g.map(l => chavesDaLinha(l).ies || tr('sem IES')),
             };
         });
     }
@@ -103,18 +103,29 @@
         if (!ds.length) { host.hidden = true; host.innerHTML = ''; return; }
         const excesso = ds.reduce((s2, d) => s2 + d.excesso, 0);
         const anos = [...new Set(ds.map(d => d.exercicio))].sort().join(', ');
-        const itens = ds.map(d => esc(d.quem) + ' · ' + esc(d.rubrica) + ' · ' + esc(String(d.exercicio))
-            + ' aparece ' + d.linhas.length + ' vezes (' + esc(d.onde.join(', ')) + '), ' + esc(fmtMoeda(d.valor)) + ' cada');
+        const itens = ds.map(d => tr('%{quem} · %{rubrica} · %{ex} aparece %{n} vezes (%{onde}), %{valor} cada', {
+            quem: d.quem,
+            rubrica: d.rubrica,
+            ex: String(d.exercicio),
+            n: d.linhas.length,
+            onde: d.onde.join(', '),
+            valor: fmtMoeda(d.valor),
+        }));
         const base = (window.CGT_ROTAS && window.CGT_ROTAS.base) ? window.CGT_ROTAS.base() : '../';
         host.hidden = false;
         host.innerHTML = '<span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>'
             + '<div class="orc2-faixa-txt">'
-              + '<h2 class="gv-tit">' + (ds.length === 1 ? 'Lançamento em duplicidade' : ds.length + ' lançamentos em duplicidade')
-              + ' no rateio de ' + esc(anos) + '</h2>'
-              + '<p class="gv-sub">' + itens.join('; ') + '. São ' + esc(fmtMoeda(excesso))
-              + ' a mais no total do projeto.</p>'
+              + '<h2 class="gv-tit">'
+              + esc(ds.length === 1
+                  ? tr('Lançamento em duplicidade no rateio de %{anos}', { anos })
+                  : tr('%{n} lançamentos em duplicidade no rateio de %{anos}', { n: ds.length, anos }))
+              + '</h2>'
+              + '<p class="gv-sub">' + esc(tr('%{itens}. São %{excesso} a mais no total do projeto.', {
+                  itens: itens.join('; '),
+                  excesso: fmtMoeda(excesso),
+              })) + '</p>'
             + '</div>'
-            + '<a class="gv-btn" href="' + esc(base) + 'estrutura/?aba=2">Revisar lançamentos</a>';
+            + '<a class="gv-btn" href="' + esc(base) + 'estrutura/?aba=2">' + esc(tr('Revisar lançamentos')) + '</a>';
     }
 
     // ── Do aprovado ao executado ──────────────────────────────────────────
@@ -134,41 +145,44 @@
         }, { reservado: 0, executado: 0 });
         const reps = (estado.dados.repasses || []).filter(r => !ex || anoDoRepasse(r) === ex);
         const repassado = reps.reduce((s2, r) => s2 + num(r.valor_repassado || r.valor_liquido || r.valor_bruto), 0);
-        const TIPO_INSTR = { ted: 'TED', auxpe: 'AUXPE', convenio: 'convênio' };
+        const TIPO_INSTR = { ted: 'TED', auxpe: 'AUXPE', convenio: tr('convênio') };
         const detRep = reps.length === 1
-            ? '1 ' + (TIPO_INSTR[reps[0].tipo_instrumento] || 'repasse') + (reps[0].ies ? ' à ' + reps[0].ies : '')
-              + (reps[0].numero_processo ? ' · ' + reps[0].numero_processo : '')
-            : (reps.length ? reps.length + ' repasses' : 'nenhum repasse registrado');
+            ? tr('1 %{tipo}%{ies}%{proc}', {
+                tipo: TIPO_INSTR[reps[0].tipo_instrumento] || tr('repasse'),
+                ies: reps[0].ies ? tr(' à %{ies}', { ies: reps[0].ies }) : '',
+                proc: reps[0].numero_processo ? ' · ' + reps[0].numero_processo : '',
+            })
+            : (reps.length ? tr('%{n} repasses', { n: reps.length }) : tr('nenhum repasse registrado'));
         const curta = v => v >= 1e6
-            ? 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi'
+            ? tr('R$ %{v} mi', { v: (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) })
             : fmtMoeda(v);
         const pct = (v, de) => de > 0 ? Math.round(v / de * 100) : 0;
         const passos = [
-            { rot: 'Orçado', val: curta(orcado),
-              det: ex && projeto ? pct(orcado, projeto) + '% dos ' + curta(projeto) + ' do projeto' : 'todos os exercícios' },
-            { rot: 'Repassado', val: curta(repassado), det: detRep },
-            { rot: 'Reservado', val: curta(tot.reservado), det: tot.reservado ? 'em pedidos aprovados' : 'nenhum pedido aprovado' },
-            { rot: 'Executado', val: curta(tot.executado), det: tot.executado ? pct(tot.executado, orcado) + '% do orçado' : 'nenhuma despesa lançada' },
+            { rot: tr('Orçado'), val: curta(orcado),
+              det: ex && projeto ? tr('%{pct}% dos %{total} do projeto', { pct: pct(orcado, projeto), total: curta(projeto) }) : tr('todos os exercícios') },
+            { rot: tr('Repassado'), val: curta(repassado), det: detRep },
+            { rot: tr('Reservado'), val: curta(tot.reservado), det: tot.reservado ? tr('em pedidos aprovados') : tr('nenhum pedido aprovado') },
+            { rot: tr('Executado'), val: curta(tot.executado), det: tot.executado ? tr('%{pct}% do orçado', { pct: pct(tot.executado, orcado) }) : tr('nenhuma despesa lançada') },
         ];
         const pExe = orcado ? Math.min(100, tot.executado / orcado * 100) : 0;
         const pRes = orcado ? Math.min(100 - pExe, tot.reservado / orcado * 100) : 0;
         host.innerHTML = '<div class="gv-head">'
-              + '<div><h2 class="gv-tit">Do aprovado ao executado</h2>'
-              + '<p class="gv-sub">' + esc(ex ? 'Exercício ' + ex : 'Todos os exercícios')
-              + (estado.fonte === 'capes' ? ' · só CAPES' : (estado.fonte === 'outras' ? ' · outras fontes' : '')) + '</p></div>'
-              + '<div class="orc2-seg" role="group" aria-label="Exercício">'
+              + '<div><h2 class="gv-tit">' + esc(tr('Do aprovado ao executado')) + '</h2>'
+              + '<p class="gv-sub">' + esc(ex ? tr('Exercício %{ex}', { ex }) : tr('Todos os exercícios'))
+              + esc(estado.fonte === 'capes' ? tr(' · só CAPES') : (estado.fonte === 'outras' ? tr(' · outras fontes') : '')) + '</p></div>'
+              + '<div class="orc2-seg" role="group" aria-label="' + esc(tr('Exercício')) + '">'
                 + anos.concat(['']).map(a => '<button type="button" data-orc-ex="' + esc(a) + '" aria-pressed="' + (a === ex) + '"'
-                  + (a === ex ? ' class="on"' : '') + '>' + esc(a || 'Todos') + '</button>').join('')
+                  + (a === ex ? ' class="on"' : '') + '>' + esc(a || tr('Todos')) + '</button>').join('')
               + '</div>'
             + '</div>'
             + '<ol class="orc2-fluxo">' + passos.map(p => '<li><span class="orc2-lbl">' + esc(p.rot) + '</span>'
               + '<span class="orc2-val">' + esc(p.val) + '</span><span class="orc2-det">' + esc(p.det) + '</span></li>').join('') + '</ol>'
-            + '<div class="orc2-uso" role="img" aria-label="Uso do orçado: ' + Math.round(pExe) + '% executado, ' + Math.round(pRes) + '% reservado">'
+            + '<div class="orc2-uso" role="img" aria-label="' + esc(tr('Uso do orçado: %{exe}% executado, %{res}% reservado', { exe: Math.round(pExe), res: Math.round(pRes) })) + '">'
               + '<span class="orc2-uso-exe" style="width:' + pExe.toFixed(2) + '%"></span>'
               + '<span class="orc2-uso-res" style="width:' + pRes.toFixed(2) + '%"></span>'
             + '</div>'
-            + '<div class="orc2-legenda" aria-hidden="true"><span><span class="orc2-uso-exe"></span>Executado</span>'
-            + '<span><span class="orc2-uso-res"></span>Reservado</span><span><span class="orc2-uso-livre"></span>Livre</span></div>';
+            + '<div class="orc2-legenda" aria-hidden="true"><span><span class="orc2-uso-exe"></span>' + esc(tr('Executado')) + '</span>'
+            + '<span><span class="orc2-uso-res"></span>' + esc(tr('Reservado')) + '</span><span><span class="orc2-uso-livre"></span>' + esc(tr('Livre')) + '</span></div>';
         if (!host.dataset.ok) {
             host.dataset.ok = '1';
             host.addEventListener('click', ev => {
@@ -194,7 +208,7 @@
             const mapaAnoRub = new Map();
             const rubsSet = new Set();
             linhas.forEach(l => {
-                const ano = String(l.exercicio || 'Sem ano');
+                const ano = String(l.exercicio || tr('Sem ano'));
                 const rub = rotuloRubrica(l.rubrica || l.natureza_despesa || 'outras');
                 rubsSet.add(rub);
                 if (!mapaAnoRub.has(ano)) mapaAnoRub.set(ano, new Map());
@@ -204,7 +218,7 @@
             const anos = [...mapaAnoRub.keys()].sort();
             const rubs = [...rubsSet].sort((a, b) => a.localeCompare(b, 'pt-BR'));
             if (!anos.length) {
-                hostRede.innerHTML = '<div class="ioc-loading-box">Nenhum lançamento orçamentário para exibir por ano × rubrica.</div>';
+                hostRede.innerHTML = '<div class="ioc-loading-box">' + esc(tr('Nenhum lançamento orçamentário para exibir por ano × rubrica.')) + '</div>';
             } else {
                 const totRub = {};
                 let totGeral = 0;
@@ -226,10 +240,10 @@
                         + '<td><span class="orc2-comp" role="img" aria-label="' + esc(a + ': ' + aria) + '">' + comp + '</span></td></tr>';
                 }).join('');
                 hostRede.innerHTML = '<div class="tb-wrap"><table class="tb-tabela">'
-                    + '<thead><tr><th>Ano</th>' + rubs.map(r => '<th class="tb-num">' + esc(r) + '</th>').join('')
-                    + '<th class="tb-num">Total</th><th class="orc2-comp-col">Composição</th></tr></thead>'
+                    + '<thead><tr><th>' + esc(tr('Ano')) + '</th>' + rubs.map(r => '<th class="tb-num">' + esc(r) + '</th>').join('')
+                    + '<th class="tb-num">' + esc(tr('Total')) + '</th><th class="orc2-comp-col">' + esc(tr('Composição')) + '</th></tr></thead>'
                     + '<tbody>' + linhasHTML + '</tbody>'
-                    + '<tfoot><tr><td>Total</td>' + rubs.map(r => '<td class="tb-num">' + esc(fmtMoeda(totRub[r] || 0)) + '</td>').join('')
+                    + '<tfoot><tr><td>' + esc(tr('Total')) + '</td>' + rubs.map(r => '<td class="tb-num">' + esc(fmtMoeda(totRub[r] || 0)) + '</td>').join('')
                     + '<td class="tb-num">' + esc(fmtMoeda(totGeral)) + '</td><td></td></tr></tfoot>'
                     + '</table></div>'
                     + '<div class="orc2-legenda" aria-hidden="true">' + rubs.map((r, ri) =>
@@ -243,7 +257,7 @@
             const mapaIes = new Map();
             const anosSet = new Set();
             linhas.forEach(l => {
-                const ies = String(l.ies || l.instituicao_id || 'Rede').trim();
+                const ies = String(l.ies || l.instituicao_id || tr('Rede')).trim();
                 const ano = String(l.exercicio || '—');
                 anosSet.add(ano);
                 if (!mapaIes.has(ies)) mapaIes.set(ies, { total: 0, porAno: {} });
@@ -255,10 +269,10 @@
             const anos = [...anosSet].sort();
             const listaIes = [...mapaIes.entries()].sort((a, b) => b[1].total - a[1].total);
             if (!listaIes.length) {
-                hostComite.innerHTML = '<div class="ioc-loading-box">Nenhum dado por IES × exercício disponível.</div>';
+                hostComite.innerHTML = '<div class="ioc-loading-box">' + esc(tr('Nenhum dado por IES × exercício disponível.')) + '</div>';
             } else {
                 hostComite.innerHTML = '<div class="tb-wrap"><table class="tb-tabela">'
-                    + '<thead><tr><th>IES</th>' + anos.map(a => '<th class="tb-num">' + esc(a) + '</th>').join('') + '<th class="tb-num">Total</th></tr></thead>'
+                    + '<thead><tr><th>' + esc(tr('IES')) + '</th>' + anos.map(a => '<th class="tb-num">' + esc(a) + '</th>').join('') + '<th class="tb-num">' + esc(tr('Total')) + '</th></tr></thead>'
                     + '<tbody>' + listaIes.map(([ies, d]) =>
                         '<tr><td><strong>' + esc(ies) + '</strong></td>'
                         + anos.map(a => '<td class="tb-num">' + esc(d.porAno[a] ? fmtMoeda(d.porAno[a]) : '—') + '</td>').join('')
@@ -273,7 +287,7 @@
             const mapaTema = new Map();
             const anosSet = new Set();
             linhas.filter(l => l.escopo === 'tema' || l.tema || l.tema_id).forEach(l => {
-                const tema = String(l.tema || l.nome || l.tema_id || 'Tema').trim();
+                const tema = String(l.tema || l.nome || l.tema_id || tr('Tema')).trim();
                 const ano = String(l.exercicio || '—');
                 anosSet.add(ano);
                 if (!mapaTema.has(tema)) mapaTema.set(tema, { total: 0, porAno: {} });
@@ -285,10 +299,10 @@
             const anos = [...anosSet].sort();
             const listaTemas = [...mapaTema.entries()].sort((a, b) => b[1].total - a[1].total);
             if (!listaTemas.length) {
-                hostTemas.innerHTML = '<div class="ioc-loading-box">Nenhum orçamento alocado por tema/projeto ainda.</div>';
+                hostTemas.innerHTML = '<div class="ioc-loading-box">' + esc(tr('Nenhum orçamento alocado por tema/projeto ainda.')) + '</div>';
             } else {
                 hostTemas.innerHTML = '<div class="tb-wrap"><table class="tb-tabela">'
-                    + '<thead><tr><th>Tema / Projeto</th>' + anos.map(a => '<th class="tb-num">' + esc(a) + '</th>').join('') + '<th class="tb-num">Total</th></tr></thead>'
+                    + '<thead><tr><th>' + esc(tr('Tema / Projeto')) + '</th>' + anos.map(a => '<th class="tb-num">' + esc(a) + '</th>').join('') + '<th class="tb-num">' + esc(tr('Total')) + '</th></tr></thead>'
                     + '<tbody>' + listaTemas.map(([tema, d]) =>
                         '<tr><td><strong>' + esc(tema) + '</strong></td>'
                         + anos.map(a => '<td class="tb-num">' + esc(d.porAno[a] ? fmtMoeda(d.porAno[a]) : '—') + '</td>').join('')
@@ -303,10 +317,10 @@
     ]);
 
     const FAIXAS = [
-        { k: 'aprovado',    rot: 'Pedido e aprovado' },
-        { k: 'executado',   rot: 'Executado' },
-        { k: 'prestado',    rot: 'Prestado contas' },
-        { k: 'sem_prestar', rot: 'Sem prestar contas' },
+        { k: 'aprovado',    rot: tr('Pedido e aprovado') },
+        { k: 'executado',   rot: tr('Executado') },
+        { k: 'prestado',    rot: tr('Prestado contas') },
+        { k: 'sem_prestar', rot: tr('Sem prestar contas') },
     ];
 
     function hojeISO() {
@@ -365,14 +379,14 @@
 
     const ehDaRede = (x) => !!x && x.nivel === 'comite_gestor';
     const RUBRICA_NOME = {
-        missoes_trabalho: 'Missões de Trabalho',
-        acoes_institucionais: 'Ações Institucionais',
-        manutencao_projetos: 'Manutenção de Projetos',
-        bolsas: 'Bolsas',
-        bolsas_mobilidade: 'Bolsas de Mobilidade',
+        missoes_trabalho: tr('Missões de Trabalho'),
+        acoes_institucionais: tr('Ações Institucionais'),
+        manutencao_projetos: tr('Manutenção de Projetos'),
+        bolsas: tr('Bolsas'),
+        bolsas_mobilidade: tr('Bolsas de Mobilidade'),
     };
     const nomeRubrica = (r) => RUBRICA_NOME[String(r || '')]
-        || String(r || '').replace(/_/g, ' ') || 'Sem rubrica';
+        || String(r || '').replace(/_/g, ' ') || tr('Sem rubrica');
 
     // ── "Onde está o dinheiro": uma tabela, por IES, por tema ou por rubrica ──
     // Cada vista reparte o MESMO total (o do cartão-resumo):
@@ -380,9 +394,9 @@
     //                 parte de tema que ela executa) + temas sem IES definida;
     //   • Por tema  — cada tema + "Sem tema" (Comitê Gestor e instituições);
     //   • Por rubrica.
-    const CG_ROTULO = 'Comitê Gestor';
-    const TEMA_SEM_IES = 'Temas sem IES definida';
-    const SEM_TEMA = 'Sem tema';
+    const CG_ROTULO = tr('Comitê Gestor');
+    const TEMA_SEM_IES = tr('Temas sem IES definida');
+    const SEM_TEMA = tr('Sem tema');
     const SEM_IES = new Set(['', 'comite_gestor', 'geral', 'rede']);
 
     function chavesDaLinha(l) {
@@ -390,7 +404,7 @@
         const ies = SEM_IES.has(iesCru.toLowerCase()) ? '' : iesCru;
         const nivel = String(l.nivel || '');
         let tema = String(l.tema || '').trim();
-        if (!tema && (nivel === 'tema' || nivel === 'projeto')) tema = String(l.tema_id || 'Tema sem nome');
+        if (!tema && (nivel === 'tema' || nivel === 'projeto')) tema = String(l.tema_id || tr('Tema sem nome'));
         return { ies, tema };
     }
 
@@ -470,14 +484,14 @@
     }
 
     const VISTAS_ONDE = [
-        { k: 'ies', rot: 'Por IES', col: 'Instituição' },
-        { k: 'tema', rot: 'Por tema', col: 'Tema' },
-        { k: 'rubrica', rot: 'Por rubrica', col: 'Rubrica' },
+        { k: 'ies', rot: tr('Por IES'), col: tr('Instituição') },
+        { k: 'tema', rot: tr('Por tema'), col: tr('Tema') },
+        { k: 'rubrica', rot: tr('Por rubrica'), col: tr('Rubrica') },
     ];
     const NOTA_GRUPO = {
-        [CG_ROTULO]: 'sem tema nem IES',
-        [TEMA_SEM_IES]: 'orçamento de tema ainda sem instituição executora',
-        [SEM_TEMA]: 'Comitê Gestor e instituições',
+        [CG_ROTULO]: tr('sem tema nem IES'),
+        [TEMA_SEM_IES]: tr('orçamento de tema ainda sem instituição executora'),
+        [SEM_TEMA]: tr('Comitê Gestor e instituições'),
     };
 
     function renderPorIes() {
@@ -488,12 +502,12 @@
         const ex = estado.exercicio;
 
         const cab = '<div class="tb-cab"><div class="tb-cab-tit">'
-            + '<h3>Onde está o dinheiro</h3>'
-            + '<span class="tb-contagem">' + esc(ex ? 'exercício ' + ex : 'todos os exercícios') + '</span>'
+            + '<h3>' + esc(tr('Onde está o dinheiro')) + '</h3>'
+            + '<span class="tb-contagem">' + esc(ex ? tr('exercício %{ex}', { ex }) : tr('todos os exercícios')) + '</span>'
             + '</div><div class="tb-cab-acoes">'
-              + '<div class="ioc-metrica-switch" role="tablist" aria-label="Agrupar por">'
+              + '<div class="ioc-metrica-switch" role="tablist" aria-label="' + esc(tr('Agrupar por')) + '">'
                 + VISTAS_ONDE.map(v => '<button type="button" class="ioc-switch-btn' + (vista === v.k ? ' active' : '') + '" role="tab"'
-                  + ' aria-selected="' + (vista === v.k) + '" data-orc-onde="' + v.k + '">' + v.rot + '</button>').join('')
+                  + ' aria-selected="' + (vista === v.k) + '" data-orc-onde="' + v.k + '">' + esc(v.rot) + '</button>').join('')
               + '</div>'
             + '</div></div>';
 
@@ -511,8 +525,8 @@
         const comValor = linhas.filter(a => a.orcado || a.reservado || a.executado);
         if (!comValor.length) {
             host.innerHTML = cab + '<p class="cgt-sem-registro"><i class="fi fi-rr-folder-open" aria-hidden="true"></i><span>'
-                + (ex ? 'Nenhuma linha orçamentária ou pedido aprovado em ' + esc(ex) + '.'
-                      : 'Nenhuma linha orçamentária ou pedido aprovado.')
+                + esc(ex ? tr('Nenhuma linha orçamentária ou pedido aprovado em %{ex}.', { ex })
+                         : tr('Nenhuma linha orçamentária ou pedido aprovado.'))
                 + '</span></p>';
             return;
         }
@@ -524,8 +538,8 @@
         const moeda = v => (v ? esc(fmtMoeda(v)) : '<span class="orc-oe-zero">—</span>');
         const uso = a => {
             const usado = a.executado + a.reservado;
-            if (!(a.orcado > 0)) return usado > 0 ? '<span class="orc-oe-sem">sem orçamento</span>' : '';
-            if (!usado) return '<span class="orc-oe-sem">sem execução</span>';
+            if (!(a.orcado > 0)) return usado > 0 ? '<span class="orc-oe-sem">' + esc(tr('sem orçamento')) + '</span>' : '';
+            if (!usado) return '<span class="orc-oe-sem">' + esc(tr('sem execução')) + '</span>';
             const p = (usado / a.orcado) * 100;
             const larg = Math.min(100, p);
             const cls = p > 100 ? ' orc-oe-uso-estouro' : '';
@@ -537,14 +551,14 @@
         const linhaOnde = a => {
             const vazio = !(a.orcado || a.reservado || a.executado);
             const selo = a.vencido > 0
-                ? ' <span class="tb-badge tb-danger">' + esc(fmtMoeda(a.vencido)) + ' vencidos</span>'
-                : (a.semPrestar > 0 ? ' <span class="tb-badge tb-alerta">' + esc(fmtMoeda(a.semPrestar)) + ' a prestar</span>' : '');
+                ? ' <span class="tb-badge tb-danger">' + esc(tr('%{v} vencidos', { v: fmtMoeda(a.vencido) })) + '</span>'
+                : (a.semPrestar > 0 ? ' <span class="tb-badge tb-alerta">' + esc(tr('%{v} a prestar', { v: fmtMoeda(a.semPrestar) })) + '</span>' : '');
             return '<tr class="' + (vazio ? 'orc-oe-vazia' : '') + '">'
                 + '<td><span class="orc-oe-nome">' + esc(a.nome) + '</span>'
                   + (NOTA_GRUPO[a.nome] && (a.tipo === 'cg' || a.tipo === 'resto')
                       ? '<span class="orc-oe-tipo">' + esc(NOTA_GRUPO[a.nome]) + '</span>' : '')
                   + selo
-                  + (vazio ? '<span class="orc-oe-sem"> · nenhum valor lançado</span>' : '')
+                  + (vazio ? '<span class="orc-oe-sem">' + esc(tr(' · nenhum valor lançado')) + '</span>' : '')
                 + '</td>'
                 + '<td class="tb-num">' + moeda(a.orcado) + '</td>'
                 + '<td class="tb-num">' + moeda(a.reservado) + '</td>'
@@ -561,10 +575,10 @@
             const ies = linhas.filter(a => a.tipo === 'ies');
             const temasRede = linhas.filter(a => a.tipo === 'tema_rede');
             const cgVazio = cg.every(a => !(a.orcado || a.reservado || a.executado));
-            if (cgVazio && cg.length) notaCg = 'Comitê Gestor: nenhum valor lançado' + (ex ? ' em ' + ex : '') + '.';
-            corpo = (cgVazio ? '' : grupoTr('Comitê Gestor · sem tema nem IES') + cg.map(linhaOnde).join(''))
-                + (ies.length ? grupoTr('Instituições') + ies.map(linhaOnde).join('') : '')
-                + (temasRede.length ? grupoTr('Temas · orçamento executado pela rede, sem IES atribuída') + temasRede.map(linhaOnde).join('') : '');
+            if (cgVazio && cg.length) notaCg = ex ? tr('Comitê Gestor: nenhum valor lançado em %{ex}.', { ex }) : tr('Comitê Gestor: nenhum valor lançado.');
+            corpo = (cgVazio ? '' : grupoTr(tr('Comitê Gestor · sem tema nem IES')) + cg.map(linhaOnde).join(''))
+                + (ies.length ? grupoTr(tr('Instituições')) + ies.map(linhaOnde).join('') : '')
+                + (temasRede.length ? grupoTr(tr('Temas · orçamento executado pela rede, sem IES atribuída')) + temasRede.map(linhaOnde).join('') : '');
         } else {
             corpo = linhas.map(linhaOnde).join('');
         }
@@ -573,15 +587,15 @@
             + '<div class="tb-wrap"><table class="tb-tabela orc-oe-tabela">'
               + '<thead><tr>'
                 + '<th>' + esc(vistaInfo.col) + '</th>'
-                + '<th class="tb-num">Orçado</th>'
-                + '<th class="tb-num">Reservado</th>'
-                + '<th class="tb-num">Executado</th>'
-                + '<th class="tb-num">Livre</th>'
-                + '<th class="orc-oe-col-uso">Uso</th>'
+                + '<th class="tb-num">' + esc(tr('Orçado')) + '</th>'
+                + '<th class="tb-num">' + esc(tr('Reservado')) + '</th>'
+                + '<th class="tb-num">' + esc(tr('Executado')) + '</th>'
+                + '<th class="tb-num">' + esc(tr('Livre')) + '</th>'
+                + '<th class="orc-oe-col-uso">' + esc(tr('Uso')) + '</th>'
               + '</tr></thead>'
               + '<tbody>' + corpo + '</tbody>'
               + '<tfoot><tr>'
-                + '<td>Total</td>'
+                + '<td>' + esc(tr('Total')) + '</td>'
                 + '<td class="tb-num">' + esc(fmtMoeda(tot.orcado)) + '</td>'
                 + '<td class="tb-num">' + esc(fmtMoeda(tot.reservado)) + '</td>'
                 + '<td class="tb-num">' + esc(fmtMoeda(tot.executado)) + '</td>'
@@ -606,7 +620,7 @@
                 if (count > 0) {
                     badge.textContent = count;
                     badge.removeAttribute('hidden');
-                    badge.setAttribute('aria-label', count + (count === 1 ? ' filtro ativo' : ' filtros ativos'));
+                    badge.setAttribute('aria-label', count === 1 ? tr('1 filtro ativo') : tr('%{n} filtros ativos', { n: count }));
                 } else {
                     badge.textContent = '';
                     badge.setAttribute('hidden', '');
@@ -632,14 +646,14 @@
         nav.setAttribute('role', 'tablist');
         nav.innerHTML =
             '<button type="button" class="orc-topbar-tab active" id="orc-tab-btn-0"'
-            + ' role="tab" aria-selected="true" data-tab="0">Rubricas</button>'
+            + ' role="tab" aria-selected="true" data-tab="0">' + esc(tr('Rubricas')) + '</button>'
             + '<button type="button" class="orc-topbar-tab" id="orc-tab-btn-1"'
             + ' role="tab" aria-selected="false" data-tab="1">'
-            + 'Pedidos <span class="orc-topbar-tab-badge" id="orc-tab-count-pedidos">0</span>'
+            + esc(tr('Pedidos')) + ' <span class="orc-topbar-tab-badge" id="orc-tab-count-pedidos">0</span>'
             + '</button>'
             + '<button type="button" class="orc-topbar-tab" id="orc-tab-btn-2"'
             + ' role="tab" aria-selected="false" data-tab="2">'
-            + 'Contrapartidas &amp; FAPs <span class="orc-topbar-tab-badge" id="orc-tab-count-contrapartidas">0</span>'
+            + esc(tr('Contrapartidas & FAPs')) + ' <span class="orc-topbar-tab-badge" id="orc-tab-count-contrapartidas">0</span>'
             + '</button>';
         navLeft.appendChild(nav);
     }
@@ -654,13 +668,13 @@
         btn.className = 'cg-filtros-toggle-btn';
         btn.setAttribute('aria-controls', 'orc-filtros-bar');
         btn.setAttribute('aria-expanded', 'false');
-        btn.setAttribute('title', 'Mostrar ou ocultar filtros');
+        btn.setAttribute('title', tr('Mostrar ou ocultar filtros'));
         btn.innerHTML =
             '<svg class="cg-filtros-toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor"'
             + ' stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
             + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/>'
             + '</svg>'
-            + '<span>Filtros</span>'
+            + '<span>' + esc(tr('Filtros')) + '</span>'
             + '<span class="cg-filtros-badge" hidden role="status" aria-atomic="true"></span>';
         btn.addEventListener('click', () => {
             estado.filtroAberto = !estado.filtroAberto;
@@ -678,7 +692,7 @@
             const atual = hojeISO().slice(0, 4);
             if (anos.indexOf(atual) >= 0) estado.exercicio = atual;
         }
-        sel.innerHTML = '<option value="">Todos os exercícios</option>'
+        sel.innerHTML = '<option value="">' + esc(tr('Todos os exercícios')) + '</option>'
             + anos.map(a => '<option value="' + esc(a) + '">' + esc(a) + '</option>').join('');
         sel.value = estado.exercicio;
         sel.disabled = !anos.length;
@@ -686,7 +700,7 @@
         const selR = document.getElementById('filtro-rubrica');
         if (selR) {
             const rubs = rubricasDoOrcamento();
-            selR.innerHTML = '<option value="">Todas as rubricas</option>'
+            selR.innerHTML = '<option value="">' + esc(tr('Todas as rubricas')) + '</option>'
                 + rubs.map(r => '<option value="' + esc(r) + '">'
                     + esc(nomeRubrica(r)) + '</option>').join('');
             selR.value = estado.rubrica;
@@ -706,22 +720,22 @@
     }
 
     const LABEL_RUBRICA_DISPLAY = {
-        missoes: 'Missões de Trabalho',
-        missoes_trabalho: 'Missões de Trabalho',
-        bolsas: 'Bolsas',
-        bolsa: 'Bolsas',
-        bolsas_mobilidade: 'Bolsas de Mobilidade',
-        custeio: 'Manutenção de Projetos',
-        manutencao_projetos: 'Manutenção de Projetos',
-        manutencao: 'Manutenção de Projetos',
-        acoes_institucionais: 'Ações Institucionais',
-        passagens: 'Passagens',
-        diarias: 'Diárias',
-        outras: 'Outras',
+        missoes: tr('Missões de Trabalho'),
+        missoes_trabalho: tr('Missões de Trabalho'),
+        bolsas: tr('Bolsas'),
+        bolsa: tr('Bolsas'),
+        bolsas_mobilidade: tr('Bolsas de Mobilidade'),
+        custeio: tr('Manutenção de Projetos'),
+        manutencao_projetos: tr('Manutenção de Projetos'),
+        manutencao: tr('Manutenção de Projetos'),
+        acoes_institucionais: tr('Ações Institucionais'),
+        passagens: tr('Passagens'),
+        diarias: tr('Diárias'),
+        outras: tr('Outras'),
     };
     function badgeRubrica(raw) {
         const key = String(raw || '').toLowerCase().replace(/[\s-]+/g, '_');
-        const label = LABEL_RUBRICA_DISPLAY[key] || nomeRubrica(raw) || (raw ? esc(raw) : 'Outras');
+        const label = LABEL_RUBRICA_DISPLAY[key] || nomeRubrica(raw) || (raw ? esc(raw) : tr('Outras'));
         return '<span class="tb-badge tb-neutro orc-badge-rubrica">' + esc(label) + '</span>';
     }
 
@@ -740,27 +754,27 @@
             return st === 'enviado' || st === 'em_analise' || st === 'aguardando_aprovacao';
         });
 
-        if (countAguardando) countAguardando.textContent = aguardando.length + (aguardando.length === 1 ? ' pendente' : ' pendentes');
+        if (countAguardando) countAguardando.textContent = aguardando.length === 1 ? tr('1 pendente') : tr('%{n} pendentes', { n: aguardando.length });
 
         if (!aguardando.length) {
-            hostAguardando.innerHTML = '<p class="cf-implant-vazio">Nenhum pedido aguardando aprovação.</p>';
+            hostAguardando.innerHTML = '<p class="cf-implant-vazio">' + esc(tr('Nenhum pedido aguardando aprovação.')) + '</p>';
         } else {
             const pode = podeAprovar();
             const linhasAg = aguardando.map(p => {
                 const valorFmt = fmtMoeda(num(p.valor || p.valor_total));
-                const itemTxt = p.item || p.objeto || 'Solicitação de Recurso';
+                const itemTxt = p.item || p.objeto || tr('Solicitação de Recurso');
                 const solicitante = p.solicitante_nome || p.solicitante || '—';
-                const ies = p.ies || 'Rede';
+                const ies = p.ies || tr('Rede');
                 const codigo = p.codigo || ('#' + p.id);
                 const acoes = pode
                     ? '<div class="orc-ped-acoes">'
-                      + '<button type="button" class="tb-btn tb-btn-secundario" data-detalhe="' + esc(p.id) + '" title="Ver detalhes">Detalhes</button>'
-                      + '<button type="button" class="tb-btn tb-btn-secundario" data-rejeitar="' + esc(p.id) + '" title="Rejeitar ou devolver">Rejeitar</button>'
-                      + '<button type="button" class="tb-btn tb-btn-cadastro" data-aprovar="' + esc(p.id) + '" title="Aprovar e liberar recursos">Aprovar</button>'
+                      + '<button type="button" class="tb-btn tb-btn-secundario" data-detalhe="' + esc(p.id) + '" title="' + esc(tr('Ver detalhes')) + '">' + esc(tr('Detalhes')) + '</button>'
+                      + '<button type="button" class="tb-btn tb-btn-secundario" data-rejeitar="' + esc(p.id) + '" title="' + esc(tr('Rejeitar ou devolver')) + '">' + esc(tr('Rejeitar')) + '</button>'
+                      + '<button type="button" class="tb-btn tb-btn-cadastro" data-aprovar="' + esc(p.id) + '" title="' + esc(tr('Aprovar e liberar recursos')) + '">' + esc(tr('Aprovar')) + '</button>'
                       + '</div>'
                     : '<div class="orc-ped-acoes">'
-                      + '<span class="tb-badge tb-alerta">Em análise</span>'
-                      + '<button type="button" class="tb-btn tb-btn-secundario" data-detalhe="' + esc(p.id) + '" title="Ver detalhes">Detalhes</button>'
+                      + '<span class="tb-badge tb-alerta">' + esc(tr('Em análise')) + '</span>'
+                      + '<button type="button" class="tb-btn tb-btn-secundario" data-detalhe="' + esc(p.id) + '" title="' + esc(tr('Ver detalhes')) + '">' + esc(tr('Detalhes')) + '</button>'
                       + '</div>';
 
                 return '<tr>'
@@ -774,7 +788,7 @@
             }).join('');
 
             hostAguardando.innerHTML = '<div class="tb-wrap"><table class="tb-tabela orc-ped-tabela">'
-                + '<thead><tr><th>Código</th><th>Solicitante</th><th>Item</th><th class="tb-num">Valor</th><th>Justificativa</th><th class="tb-col-acao" aria-label="Ações"></th></tr></thead>'
+                + '<thead><tr><th>' + esc(tr('Código')) + '</th><th>' + esc(tr('Solicitante')) + '</th><th>' + esc(tr('Item')) + '</th><th class="tb-num">' + esc(tr('Valor')) + '</th><th>' + esc(tr('Justificativa')) + '</th><th class="tb-col-acao" aria-label="' + esc(tr('Ações')) + '"></th></tr></thead>'
                 + '<tbody>' + linhasAg + '</tbody></table></div>';
         }
 
@@ -799,32 +813,32 @@
         }
 
         const countHist = document.getElementById('orc-ped-historico-count');
-        if (countHist) countHist.textContent = processados.length + (processados.length === 1 ? ' pedido' : ' pedidos');
+        if (countHist) countHist.textContent = processados.length === 1 ? tr('1 pedido') : tr('%{n} pedidos', { n: processados.length });
 
         if (!processados.length) {
             hostHistorico.innerHTML = '<p class="cf-implant-vazio">'
-                + ((estado.pedBusca || estado.pedStatus)
-                    ? 'Nenhum pedido encontrado para os filtros selecionados.'
-                    : 'Nenhum pedido processado ainda.')
+                + esc((estado.pedBusca || estado.pedStatus)
+                    ? tr('Nenhum pedido encontrado para os filtros selecionados.')
+                    : tr('Nenhum pedido processado ainda.'))
                 + '</p>';
         } else {
             const badgeDeStatus = (st) => {
                 const s = String(st || '').toLowerCase();
-                if (s === 'aprovado') return '<span class="tb-badge tb-ok">Aprovado</span>';
-                if (s === 'em_execucao') return '<span class="tb-badge tb-ok">Em execução</span>';
-                if (s === 'prestacao_pendente') return '<span class="tb-badge tb-alerta">Prestação pendente</span>';
-                if (s === 'concluido') return '<span class="tb-badge tb-neutro">Concluído</span>';
-                if (s === 'rejeitado' || s === 'recusado' || s === 'devolvido') return '<span class="tb-badge tb-danger">' + esc(s === 'devolvido' ? 'Devolvido' : 'Rejeitado') + '</span>';
-                return '<span class="tb-badge tb-neutro">' + esc(st || 'Processado') + '</span>';
+                if (s === 'aprovado') return '<span class="tb-badge tb-ok">' + esc(tr('Aprovado')) + '</span>';
+                if (s === 'em_execucao') return '<span class="tb-badge tb-ok">' + esc(tr('Em execução')) + '</span>';
+                if (s === 'prestacao_pendente') return '<span class="tb-badge tb-alerta">' + esc(tr('Prestação pendente')) + '</span>';
+                if (s === 'concluido') return '<span class="tb-badge tb-neutro">' + esc(tr('Concluído')) + '</span>';
+                if (s === 'rejeitado' || s === 'recusado' || s === 'devolvido') return '<span class="tb-badge tb-danger">' + esc(s === 'devolvido' ? tr('Devolvido') : tr('Rejeitado')) + '</span>';
+                return '<span class="tb-badge tb-neutro">' + esc(st || tr('Processado')) + '</span>';
             };
 
             const linhasHist = processados.map(p => {
                 const valorFmt = fmtMoeda(num(p.valor || p.valor_total));
                 const devolvidoVal = num(p.valor_devolvido || p.devolvido || (String(p.status || '').toLowerCase() === 'devolvido' ? (p.valor || p.valor_total) : 0));
                 const devolvidoFmt = devolvidoVal > 0 ? fmtMoeda(devolvidoVal) : '—';
-                const itemTxt = p.item || p.objeto || 'Solicitação de Recurso';
+                const itemTxt = p.item || p.objeto || tr('Solicitação de Recurso');
                 const solicitante = p.solicitante_nome || p.solicitante || '—';
-                const ies = p.ies || 'Rede';
+                const ies = p.ies || tr('Rede');
                 const codigo = p.codigo || ('#' + p.id);
                 const dataCriacao = p.criadoEm ? p.criadoEm.slice(0, 10).split('-').reverse().join('/') : (p.data_inicio || '—');
 
@@ -837,19 +851,19 @@
                     + '<td class="tb-num' + (devolvidoVal > 0 ? ' orc-oe-neg' : '') + '">' + (devolvidoVal > 0 ? esc(devolvidoFmt) : '<span class="orc-oe-zero">—</span>') + '</td>'
                     + '<td>' + badgeDeStatus(p.status) + '</td>'
                     + '<td class="tb-col-acao">'
-                      + '<button type="button" class="tb-btn tb-btn-secundario" data-detalhe="' + esc(p.id) + '" title="Ver dossiê do pedido">Detalhes</button>'
+                      + '<button type="button" class="tb-btn tb-btn-secundario" data-detalhe="' + esc(p.id) + '" title="' + esc(tr('Ver dossiê do pedido')) + '">' + esc(tr('Detalhes')) + '</button>'
                     + '</td>'
                     + '</tr>';
             }).join('');
 
             hostHistorico.innerHTML = '<div class="tb-wrap"><table class="tb-tabela orc-ped-tabela">'
-                + '<thead><tr><th>Código</th><th>Data</th><th>Solicitante</th><th>Item</th><th class="tb-num">Valor</th><th class="tb-num">Devolvido</th><th>Status</th><th class="tb-col-acao" aria-label="Ações"></th></tr></thead>'
+                + '<thead><tr><th>' + esc(tr('Código')) + '</th><th>' + esc(tr('Data')) + '</th><th>' + esc(tr('Solicitante')) + '</th><th>' + esc(tr('Item')) + '</th><th class="tb-num">' + esc(tr('Valor')) + '</th><th class="tb-num">' + esc(tr('Devolvido')) + '</th><th>' + esc(tr('Status')) + '</th><th class="tb-col-acao" aria-label="' + esc(tr('Ações')) + '"></th></tr></thead>'
                 + '<tbody>' + linhasHist + '</tbody></table></div>';
         }
     }
 
     async function aprovarPedido(id) {
-        if (!confirm('Deseja realmente aprovar este pedido de gasto/cota?')) return;
+        if (!confirm(tr('Deseja realmente aprovar este pedido de gasto/cota?'))) return;
         const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
         const token = localStorage.getItem('cgt_token');
         const p = (estado.dados.pedidos || []).find(x => x.id === id);
@@ -881,19 +895,19 @@
             });
             if (!res.ok) {
                 const errJson = await res.json().catch(() => ({}));
-                throw new Error(errJson.detail || 'Falha ao aprovar pedido.');
+                throw new Error(errJson.detail || tr('Falha ao aprovar pedido.'));
             }
             await recarregar();
         } catch (e) {
-            alert('Erro ao aprovar pedido: ' + (e.message || e));
+            alert(tr('Erro ao aprovar pedido: %{msg}', { msg: e.message || e }));
         }
     }
 
     async function rejeitarPedido(id) {
-        const motivo = prompt('Informe o motivo / justificativa da rejeição ou devolução:');
+        const motivo = prompt(tr('Informe o motivo / justificativa da rejeição ou devolução:'));
         if (motivo === null) return;
         if (!motivo.trim()) {
-            alert('É obrigatório informar uma justificativa para a rejeição.');
+            alert(tr('É obrigatório informar uma justificativa para a rejeição.'));
             return;
         }
         const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
@@ -929,11 +943,11 @@
             });
             if (!res.ok) {
                 const errJson = await res.json().catch(() => ({}));
-                throw new Error(errJson.detail || 'Falha ao rejeitar pedido.');
+                throw new Error(errJson.detail || tr('Falha ao rejeitar pedido.'));
             }
             await recarregar();
         } catch (e) {
-            alert('Erro ao rejeitar pedido: ' + (e.message || e));
+            alert(tr('Erro ao rejeitar pedido: %{msg}', { msg: e.message || e }));
         }
     }
 
@@ -955,11 +969,11 @@
             header.innerHTML =
                 '<div class="cp-painel-header-top">'
                 + '<div class="cp-painel-header-left">'
-                +   '<h2 class="cp-painel-titulo">Pedido ' + esc(codigo) + '</h2>'
-                +   '<p class="cp-painel-subtitulo">' + esc(p.ies || 'Rede')
+                +   '<h2 class="cp-painel-titulo">' + esc(tr('Pedido %{codigo}', { codigo })) + '</h2>'
+                +   '<p class="cp-painel-subtitulo">' + esc(p.ies || tr('Rede'))
                 +     (p.item ? ' · ' + esc(p.item) : '') + '</p>'
                 + '</div>'
-                + '<button type="button" id="btn-fechar-painel" class="cp-painel-close" aria-label="Fechar painel">'
+                + '<button type="button" id="btn-fechar-painel" class="cp-painel-close" aria-label="' + esc(tr('Fechar painel')) + '">'
                 +   '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
                 + '</button>'
                 + '</div>';
@@ -978,34 +992,34 @@
                 '<div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 16px;">'
 
                 + '<div style="border-bottom: 1px solid var(--color-border-light, #e2e8f0); padding: 0 0 12px; display: flex; align-items: baseline; gap: 10px;">'
-                +   '<span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--color-text-muted, #64748b); font-weight: 600;">Valor solicitado</span>'
+                +   '<span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--color-text-muted, #64748b); font-weight: 600;">' + esc(tr('Valor solicitado')) + '</span>'
                 +   '<b style="font-size: var(--fs-h1); font-weight: 700; color: var(--color-text, #0f172a); font-variant-numeric: tabular-nums; margin-left: auto;">' + esc(valorFmt) + '</b>'
                 + '</div>'
 
                 + '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px;">'
-                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Solicitante</span>'
+                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">' + esc(tr('Solicitante')) + '</span>'
                 +     '<p style="margin: 3px 0 0; font-size: var(--fs-body); font-weight: 600;">' + esc(p.solicitante_nome || p.solicitante || '—') + '</p></div>'
-                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">IFES / Rede</span>'
-                +     '<p style="margin: 3px 0 0; font-size: var(--fs-body);">' + esc(p.ies || 'Rede') + '</p></div>'
-                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Rubrica</span>'
+                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">' + esc(tr('IFES / Rede')) + '</span>'
+                +     '<p style="margin: 3px 0 0; font-size: var(--fs-body);">' + esc(p.ies || tr('Rede')) + '</p></div>'
+                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">' + esc(tr('Rubrica')) + '</span>'
                 +     '<p style="margin: 3px 0 0;">' + rubricaLabel + '</p></div>'
-                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Status</span>'
+                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">' + esc(tr('Status')) + '</span>'
                 +     '<p style="margin: 3px 0 0;">' + statusBadge + '</p></div>'
                 +   (p.projeto_nome || p.projeto_id
-                        ? '<div style="grid-column: 1 / -1;"><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Projeto / Tema</span>'
+                        ? '<div style="grid-column: 1 / -1;"><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">' + esc(tr('Projeto / Tema')) + '</span>'
                           + '<p style="margin: 3px 0 0; font-size: var(--fs-body);">' + esc(p.projeto_nome || p.projeto_id) + '</p></div>'
                         : '')
                 + '</div>'
 
                 + (p.justificativa
-                    ? '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Justificativa</span>'
+                    ? '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">' + esc(tr('Justificativa')) + '</span>'
                       + '<p style="margin: 6px 0 0; font-size: var(--fs-body); color: #334155; background: #f8fafc; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 7px; line-height: 1.6;">'
                       + esc(p.justificativa) + '</p></div>'
                     : '')
 
                 + (p.motivo_rejeicao
                     ? '<div style="background: #fee2e2; border: 1px solid #fca5a5; border-radius: 8px; padding: 12px 14px;">'
-                      + '<span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #b91c1c; font-weight: 700;">Motivo da Rejeição</span>'
+                      + '<span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #b91c1c; font-weight: 700;">' + esc(tr('Motivo da Rejeição')) + '</span>'
                       + '<p style="margin: 4px 0 0; font-size: var(--fs-body); color: #991b1b;">' + esc(p.motivo_rejeicao) + '</p></div>'
                     : '')
                 + '</div>';
@@ -1042,11 +1056,11 @@
         banner.id = 'orc-vazio';
         banner.className = 'cgt-vazio';
         banner.innerHTML = '<i class="fi fi-rr-wallet" aria-hidden="true"></i>'
-            + '<strong>Ainda não há orçamento nem solicitações lançadas.</strong>'
-            + '<span>Cadastre os envelopes orçamentários em <b>Estrutura da Rede</b> e registre a primeira solicitação de custeio.</span>'
+            + '<strong>' + esc(tr('Ainda não há orçamento nem solicitações lançadas.')) + '</strong>'
+            + '<span>' + tr('Cadastre os envelopes orçamentários em <b>Estrutura da Rede</b> e registre a primeira solicitação de custeio.') + '</span>'
             + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px;">'
-            + '<button type="button" class="tb-btn tb-btn-primario" id="orc-vazio-btn-pedido"><i class="fi fi-rr-plus" aria-hidden="true"></i> Solicitação de Custeio</button>'
-            + '<a class="tb-btn" href="' + baseRede + 'estrutura/">Abrir Estrutura da Rede</a>'
+            + '<button type="button" class="tb-btn tb-btn-primario" id="orc-vazio-btn-pedido"><i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Solicitação de Custeio')) + '</button>'
+            + '<a class="tb-btn" href="' + baseRede + 'estrutura/">' + esc(tr('Abrir Estrutura da Rede')) + '</a>'
             + '</div>';
         pane.insertBefore(banner, pane.firstChild);
         banner.querySelector('#orc-vazio-btn-pedido').addEventListener('click', () => {
@@ -1057,7 +1071,7 @@
 
     async function recarregar() {
         atualizarBotaoFiltros();
-        carregando(document.getElementById('orc-ifes'), 'Carregando…');
+        carregando(document.getElementById('orc-ifes'), tr('Carregando…'));
         estado.sessao = await window.CGT.sessao();
 
         const rede = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
@@ -1164,8 +1178,8 @@
             btnNovo.type      = 'button';
             btnNovo.className = 'tb-btn dm-btn-cadastrar-topbar orc-btn-primario';
             btnNovo.id        = 'btn-novo-pedido';
-            btnNovo.title     = 'Cadastrar nova solicitação de custeio (missões ou manutenção)';
-            btnNovo.innerHTML = '<i class="fi fi-rr-plus" aria-hidden="true"></i> Solicitação de Custeio';
+            btnNovo.title     = tr('Cadastrar nova solicitação de custeio (missões ou manutenção)');
+            btnNovo.innerHTML = '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Solicitação de Custeio'));
             acoesTopbar.insertBefore(btnNovo, acoesTopbar.firstChild);
         }
         if (btnNovo) {
@@ -1182,8 +1196,8 @@
             btnBolsa.type      = 'button';
             btnBolsa.className = 'tb-btn dm-btn-cadastrar-topbar';
             btnBolsa.id        = 'btn-nova-bolsa';
-            btnBolsa.title     = 'Indicar bolsista (Brasil ou Exterior)';
-            btnBolsa.innerHTML = '<i class="fi fi-rr-graduation-cap" aria-hidden="true"></i> Indicação de Bolsa';
+            btnBolsa.title     = tr('Indicar bolsista (Brasil ou Exterior)');
+            btnBolsa.innerHTML = '<i class="fi fi-rr-graduation-cap" aria-hidden="true"></i> ' + esc(tr('Indicação de Bolsa'));
             acoesTopbar.insertBefore(btnBolsa, acoesTopbar.firstChild);
         }
         if (btnBolsa) {
@@ -1278,14 +1292,14 @@
 
     // ── Contrapartidas & FAPs ───────────────────────────────────────────────
     const COMPROMISSOS = [
-        { cod: 'I_ATIVIDADES_LETIVAS_INT', num: 'I', rot: 'Atividades letivas internacionais' },
-        { cod: 'II_PAGINAS_PPG_IDIOMAS', num: 'II', rot: 'Páginas dos PPGs em outros idiomas' },
-        { cod: 'III_TREINAMENTO_CAPACITACAO', num: 'III', rot: 'Treinamento e capacitação' },
-        { cod: 'IV_ACOLHIMENTO_VISITANTES', num: 'IV', rot: 'Acolhimento a visitantes' },
-        { cod: 'V_COMPARTILHAMENTO_IDIOMAS', num: 'V', rot: 'Compartilhamento linguístico' },
-        { cod: 'VI_MANUTENCAO_INSTITUCIONAL', num: 'VI', rot: 'Manutenção institucional' },
-        { cod: 'VII_ASSINATURAS_ANUIDADES', num: 'VII', rot: 'Assinaturas e anuidades' },
-        { cod: 'VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS', num: 'VIII', rot: 'Locação de equipamentos' },
+        { cod: 'I_ATIVIDADES_LETIVAS_INT', num: 'I', rot: tr('Atividades letivas internacionais') },
+        { cod: 'II_PAGINAS_PPG_IDIOMAS', num: 'II', rot: tr('Páginas dos PPGs em outros idiomas') },
+        { cod: 'III_TREINAMENTO_CAPACITACAO', num: 'III', rot: tr('Treinamento e capacitação') },
+        { cod: 'IV_ACOLHIMENTO_VISITANTES', num: 'IV', rot: tr('Acolhimento a visitantes') },
+        { cod: 'V_COMPARTILHAMENTO_IDIOMAS', num: 'V', rot: tr('Compartilhamento linguístico') },
+        { cod: 'VI_MANUTENCAO_INSTITUCIONAL', num: 'VI', rot: tr('Manutenção institucional') },
+        { cod: 'VII_ASSINATURAS_ANUIDADES', num: 'VII', rot: tr('Assinaturas e anuidades') },
+        { cod: 'VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS', num: 'VIII', rot: tr('Locação de equipamentos') },
     ];
     const ALIAS_COMPROMISSO = {
         II_PAGINAS_PPG_LE: 'II_PAGINAS_PPG_IDIOMAS',
@@ -1298,15 +1312,15 @@
     };
     const compromissoDe = (cod) => COMPROMISSOS.find(x => x.cod === cod);
     const STATUS_CP = {
-        ofertada: { rot: 'Ofertada', cls: 'tb-neutro' },
-        em_execucao: { rot: 'Em execução', cls: 'tb-alerta' },
-        cumprida: { rot: 'Cumprida', cls: 'tb-ok' },
-        nao_cumprida: { rot: 'Não cumprida', cls: 'tb-danger' },
+        ofertada: { rot: tr('Ofertada'), cls: 'tb-neutro' },
+        em_execucao: { rot: tr('Em execução'), cls: 'tb-alerta' },
+        cumprida: { rot: tr('Cumprida'), cls: 'tb-ok' },
+        nao_cumprida: { rot: tr('Não cumprida'), cls: 'tb-danger' },
     };
     const STATUS_FAP = {
-        negociacao: { rot: 'Em negociação', cls: 'tb-alerta' },
-        vigente: { rot: 'Vigente', cls: 'tb-ok' },
-        encerrado: { rot: 'Encerrado', cls: 'tb-neutro' },
+        negociacao: { rot: tr('Em negociação'), cls: 'tb-alerta' },
+        vigente: { rot: tr('Vigente'), cls: 'tb-ok' },
+        encerrado: { rot: tr('Encerrado'), cls: 'tb-neutro' },
     };
     const badgeStatus = (mapa, st) => {
         const m = mapa[String(st || '')] || { rot: String(st || '—').replace(/_/g, ' '), cls: 'tb-neutro' };
@@ -1316,14 +1330,14 @@
 
     function menuAcoesHTML(attrEditar, attrRemover, rotulo) {
         return '<div class="tb-dropdown-wrap">'
-            + '<button type="button" class="tb-dropdown-btn" data-cp-menu aria-haspopup="true" aria-expanded="false" title="Opções" aria-label="' + esc(rotulo) + '">'
+            + '<button type="button" class="tb-dropdown-btn" data-cp-menu aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '" aria-label="' + esc(rotulo) + '">'
               + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
             + '</button>'
             + '<div class="tb-dropdown-menu" role="menu" hidden>'
               + '<button type="button" class="tb-dropdown-item" role="menuitem" ' + attrEditar + '>'
-                + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> Editar</button>'
+                + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar')) + '</button>'
               + '<button type="button" class="tb-dropdown-item tb-dropdown-item-danger" role="menuitem" ' + attrRemover + '>'
-                + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover</button>'
+                + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Remover')) + '</button>'
             + '</div>'
           + '</div>';
     }
@@ -1353,7 +1367,7 @@
 
         // ── Contrapartidas ──
         const cCount = document.getElementById('orc-contrapartidas-count');
-        if (cCount) cCount.textContent = cList.length + (cList.length === 1 ? ' registro' : ' registros');
+        if (cCount) cCount.textContent = cList.length === 1 ? tr('1 registro') : tr('%{n} registros', { n: cList.length });
 
         // Cobertura das obrigatórias (5 por IES) no exercício corrente da lista.
         const iesRede = obterIesRede();
@@ -1367,7 +1381,7 @@
         const btnPre = document.getElementById('btn-precarregar-contrapartidas');
         if (btnPre) {
             btnPre.hidden = !(faltando.length > 0);
-            btnPre.textContent = 'Pré-carregar ' + faltando.length + ' faltante' + (faltando.length === 1 ? '' : 's');
+            btnPre.textContent = faltando.length === 1 ? tr('Pré-carregar 1 faltante') : tr('Pré-carregar %{n} faltantes', { n: faltando.length });
         }
 
         const cResumo = document.getElementById('orc-contrapartidas-resumo');
@@ -1378,23 +1392,27 @@
             const partes = Object.keys(STATUS_CP).filter(k => porStatus[k])
                 .map(k => '<span>' + badgeStatus(STATUS_CP, k) + ' ' + porStatus[k] + '</span>');
             const faltaTxt = meta && faltando.length
-                ? '<span class="orc-cp-falta"><i class="fi fi-rr-exclamation" aria-hidden="true"></i> Faltam '
-                  + faltando.length + ' das ' + meta + ' obrigatórias de ' + exCob + ': '
-                  + esc(faltando.slice(0, 6).map(f => f.ies + ' ' + (compromissoDe(f.cod) || {}).num).join(', '))
-                  + (faltando.length > 6 ? '…' : '') + '</span>'
+                ? '<span class="orc-cp-falta"><i class="fi fi-rr-exclamation" aria-hidden="true"></i> '
+                  + esc(tr('Faltam %{n} das %{meta} obrigatórias de %{ex}: %{lista}', {
+                      n: faltando.length,
+                      meta,
+                      ex: exCob,
+                      lista: faltando.slice(0, 6).map(f => f.ies + ' ' + (compromissoDe(f.cod) || {}).num).join(', ')
+                          + (faltando.length > 6 ? '…' : ''),
+                  })) + '</span>'
                 : (meta ? '<span class="orc-cp-ok"><i class="fi fi-rr-check-circle" aria-hidden="true"></i> '
-                          + meta + ' de ' + meta + ' obrigatórias registradas em ' + exCob + '</span>' : '');
+                          + esc(tr('%{meta} de %{meta} obrigatórias registradas em %{ex}', { meta, ex: exCob })) + '</span>' : '');
             const sit = (ies, cod) => {
                 const c = cList.find(x => x.ies === ies && codCompromisso(x) === cod && Number(x.exercicio) === exCob);
-                if (!c) return { cls: 'aviso', rot: 'não registrada', id: '' };
-                if (c.status === 'cumprida' || c.arquivo_id) return { cls: 'ok', rot: 'comprovada', id: c.id };
-                if (c.status === 'nao_cumprida') return { cls: 'critico', rot: 'não cumprida', id: c.id };
-                return { cls: 'neutro', rot: (STATUS_CP[c.status] || { rot: 'ofertada' }).rot.toLowerCase() + ', sem comprovação', id: c.id };
+                if (!c) return { cls: 'aviso', rot: tr('não registrada'), id: '' };
+                if (c.status === 'cumprida' || c.arquivo_id) return { cls: 'ok', rot: tr('comprovada'), id: c.id };
+                if (c.status === 'nao_cumprida') return { cls: 'critico', rot: tr('não cumprida'), id: c.id };
+                return { cls: 'neutro', rot: tr('%{st}, sem comprovação', { st: (STATUS_CP[c.status] || { rot: tr('Ofertada') }).rot.toLowerCase() }), id: c.id };
             };
             const comprovadas = iesRede.reduce((n, ies) => n + OBRIGATORIAS.filter(cod => sit(ies, cod).cls === 'ok').length, 0);
             const matriz = iesRede.length ? '<div class="orc2-matriz-wrap"><table class="orc2-matriz">'
-                + '<caption class="gv-sr">Compromissos obrigatórios por IES em ' + exCob + '</caption>'
-                + '<thead><tr><th scope="col">IES</th>' + OBRIGATORIAS.map(cod => {
+                + '<caption class="gv-sr">' + esc(tr('Compromissos obrigatórios por IES em %{ex}', { ex: exCob })) + '</caption>'
+                + '<thead><tr><th scope="col">' + esc(tr('IES')) + '</th>' + OBRIGATORIAS.map(cod => {
                     const c = compromissoDe(cod);
                     return '<th scope="col" title="' + esc(c.rot) + '">' + esc(c.num) + '<span>' + esc(c.rot) + '</span></th>';
                 }).join('') + '</tr></thead><tbody>'
@@ -1407,15 +1425,19 @@
                 }).join('') + '</tr>').join('')
                 + '</tbody></table></div>'
                 + '<div class="orc2-legenda orc2-legenda--esq" aria-hidden="true">'
-                  + '<span><span class="gv-dot gv-dot--ok"></span>Comprovada</span>'
-                  + '<span><span class="gv-dot gv-dot--neutro"></span>Ofertada, sem comprovação</span>'
-                  + '<span><span class="gv-dot gv-dot--aviso"></span>Não registrada</span>'
+                  + '<span><span class="gv-dot gv-dot--ok"></span>' + esc(tr('Comprovada')) + '</span>'
+                  + '<span><span class="gv-dot gv-dot--neutro"></span>' + esc(tr('Ofertada, sem comprovação')) + '</span>'
+                  + '<span><span class="gv-dot gv-dot--aviso"></span>' + esc(tr('Não registrada')) + '</span>'
                 + '</div>' : '';
             const cSub = document.getElementById('orc-contrapartidas-count');
             if (cSub) {
                 const registradas = meta - faltando.length;
-                cSub.textContent = registradas + ' de ' + meta + ' compromissos ofertados em ' + exCob
-                    + ' · ' + (comprovadas ? comprovadas + ' comprovado' + (comprovadas === 1 ? '' : 's') : 'nenhum comprovado ainda');
+                const compTxt = comprovadas
+                    ? (comprovadas === 1 ? tr('1 comprovado') : tr('%{n} comprovados', { n: comprovadas }))
+                    : tr('nenhum comprovado ainda');
+                cSub.textContent = tr('%{reg} de %{meta} compromissos ofertados em %{ex} · %{comp}', {
+                    reg: registradas, meta, ex: exCob, comp: compTxt,
+                });
             }
             if (!cResumo.dataset.celOk) {
                 cResumo.dataset.celOk = '1';
@@ -1425,13 +1447,13 @@
                 });
             }
             cResumo.innerHTML = (matriz || ('<div class="orc-cp-resumo">' + partes.join('') + faltaTxt + '</div>'))
-                + (totalC > 0 ? '<p class="orc2-nota">Valor estimado das contrapartidas: <b>' + fmtMoedaLocal(totalC) + '</b></p>' : '');
+                + (totalC > 0 ? '<p class="orc2-nota">' + tr('Valor estimado das contrapartidas: <b>%{v}</b>', { v: esc(fmtMoedaLocal(totalC)) }) + '</p>' : '');
         }
 
         const cHost = document.getElementById('orc-contrapartidas-conteudo');
         if (cHost) {
             if (!cList.length) {
-                cHost.innerHTML = '<p class="cf-implant-vazio">Nenhuma contrapartida institucional registrada ainda.</p>';
+                cHost.innerHTML = '<p class="cf-implant-vazio">' + esc(tr('Nenhuma contrapartida institucional registrada ainda.')) + '</p>';
             } else {
                 const unicos = (fn) => Array.from(new Set(cList.map(fn).filter(Boolean)));
                 const iesOpts = unicos(c => c.ies).sort();
@@ -1451,7 +1473,7 @@
                     const comp = compromissoDe(cod);
                     const id = esc(String(c.id));
                     const compr = c.arquivo_id
-                        ? '<a class="tb-link" href="/api/files/' + encodeURIComponent(c.arquivo_id) + '" target="_blank" rel="noopener"><i class="fi fi-rr-clip" aria-hidden="true"></i> Anexo</a>'
+                        ? '<a class="tb-link" href="/api/files/' + encodeURIComponent(c.arquivo_id) + '" target="_blank" rel="noopener"><i class="fi fi-rr-clip" aria-hidden="true"></i> ' + esc(tr('Anexo')) + '</a>'
                         : (c.comprovacao ? '<span class="orc-cp-compr" title="' + esc(c.comprovacao) + '">' + esc(c.comprovacao) + '</span>' : '<span class="orc-oe-zero">—</span>');
                     return '<tr>'
                         + '<td class="orc-cp-col-comp">'
@@ -1464,7 +1486,7 @@
                         + (mostraValor ? '<td class="tb-num">' + fmtMoedaLocal(c.valor_estimado) + '</td>' : '')
                         + '<td>' + badgeStatus(STATUS_CP, c.status) + '</td>'
                         + '<td class="orc-cp-col-compr">' + compr + '</td>'
-                        + '<td class="tb-col-acao">' + menuAcoesHTML('data-edit-contrapartida="' + id + '"', 'data-del-contrapartida="' + id + '"', 'Ações da contrapartida') + '</td>'
+                        + '<td class="tb-col-acao">' + menuAcoesHTML('data-edit-contrapartida="' + id + '"', 'data-del-contrapartida="' + id + '"', tr('Ações da contrapartida')) + '</td>'
                       + '</tr>';
                 };
 
@@ -1483,32 +1505,32 @@
                 const pagina = filtrados.slice(ini, ini + CP_POR_PAGINA);
 
                 cHost.innerHTML = '<div class="tb-barra-linha">'
-                    + '<select class="tb-filtro-select" data-cp-filtro="ies" aria-label="Filtrar por IES">'
-                      + opt('', 'Todas as IES', filtro.ies) + iesOpts.map(v => opt(v, v, filtro.ies)).join('') + '</select>'
-                    + '<select class="tb-filtro-select" data-cp-filtro="cod" aria-label="Filtrar por compromisso">'
-                      + opt('', 'Todos os compromissos', filtro.cod)
+                    + '<select class="tb-filtro-select" data-cp-filtro="ies" aria-label="' + esc(tr('Filtrar por IES')) + '">'
+                      + opt('', tr('Todas as IES'), filtro.ies) + iesOpts.map(v => opt(v, v, filtro.ies)).join('') + '</select>'
+                    + '<select class="tb-filtro-select" data-cp-filtro="cod" aria-label="' + esc(tr('Filtrar por compromisso')) + '">'
+                      + opt('', tr('Todos os compromissos'), filtro.cod)
                       + codOpts.map(v => { const k = compromissoDe(v); return opt(v, k ? k.num + ' · ' + k.rot : v, filtro.cod); }).join('') + '</select>'
-                    + '<select class="tb-filtro-select" data-cp-filtro="status" aria-label="Filtrar por status">'
-                      + opt('', 'Todos os status', filtro.status)
+                    + '<select class="tb-filtro-select" data-cp-filtro="status" aria-label="' + esc(tr('Filtrar por status')) + '">'
+                      + opt('', tr('Todos os status'), filtro.status)
                       + stOpts.map(v => opt(v, (STATUS_CP[v] || { rot: v }).rot, filtro.status)).join('') + '</select>'
                   + '</div>'
                   + '<div class="tb-wrap" style="margin-top: 8px;"><table class="tb-tabela orc-cp-tabela">'
                     + '<thead><tr>'
-                      + '<th>Compromisso</th><th>IES</th><th>Descrição</th>'
-                      + (mostraEx ? '<th>Exercício</th>' : '')
-                      + (mostraValor ? '<th class="tb-num">Valor estimado</th>' : '')
-                      + '<th>Status</th><th>Comprovação</th><th class="tb-col-acao" aria-label="Ações"></th>'
+                      + '<th>' + esc(tr('Compromisso')) + '</th><th>' + esc(tr('IES')) + '</th><th>' + esc(tr('Descrição')) + '</th>'
+                      + (mostraEx ? '<th>' + esc(tr('Exercício')) + '</th>' : '')
+                      + (mostraValor ? '<th class="tb-num">' + esc(tr('Valor estimado')) + '</th>' : '')
+                      + '<th>' + esc(tr('Status')) + '</th><th>' + esc(tr('Comprovação')) + '</th><th class="tb-col-acao" aria-label="' + esc(tr('Ações')) + '"></th>'
                     + '</tr></thead>'
                     + '<tbody>' + (pagina.length ? pagina.map(linhaHTML).join('')
-                        : '<tr><td colspan="' + (ncol + 1) + '" class="tb-nada" style="text-align:center; padding:14px;">Nenhuma contrapartida para os filtros selecionados.</td></tr>')
+                        : '<tr><td colspan="' + (ncol + 1) + '" class="tb-nada" style="text-align:center; padding:14px;">' + esc(tr('Nenhuma contrapartida para os filtros selecionados.')) + '</td></tr>')
                     + '</tbody></table></div>'
                   + (total > CP_POR_PAGINA
-                      ? '<div class="tb-paginacao" role="navigation" aria-label="Paginação das contrapartidas">'
-                        + '<div class="tb-pag-resumo">Mostrando <strong>' + (ini + 1) + '–' + Math.min(ini + CP_POR_PAGINA, total) + '</strong> de <strong>' + total + '</strong></div>'
+                      ? '<div class="tb-paginacao" role="navigation" aria-label="' + esc(tr('Paginação das contrapartidas')) + '">'
+                        + '<div class="tb-pag-resumo">' + tr('Mostrando <strong>%{ini}–%{fim}</strong> de <strong>%{total}</strong>', { ini: ini + 1, fim: Math.min(ini + CP_POR_PAGINA, total), total }) + '</div>'
                         + '<div class="tb-pag-botoes">'
-                          + '<button type="button" class="tb-btn tb-btn-pag" data-cp-pag="-1"' + (filtro.pagina <= 1 ? ' disabled' : '') + ' aria-label="Página anterior"><i class="fi fi-rr-arrow-left" aria-hidden="true"></i> Anterior</button>'
-                          + '<span class="tb-pag-info">Página <strong>' + filtro.pagina + '</strong> de <strong>' + totalPag + '</strong></span>'
-                          + '<button type="button" class="tb-btn tb-btn-pag" data-cp-pag="1"' + (filtro.pagina >= totalPag ? ' disabled' : '') + ' aria-label="Próxima página">Próxima <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
+                          + '<button type="button" class="tb-btn tb-btn-pag" data-cp-pag="-1"' + (filtro.pagina <= 1 ? ' disabled' : '') + ' aria-label="' + esc(tr('Página anterior')) + '"><i class="fi fi-rr-arrow-left" aria-hidden="true"></i> ' + esc(tr('Anterior')) + '</button>'
+                          + '<span class="tb-pag-info">' + tr('Página <strong>%{pag}</strong> de <strong>%{total}</strong>', { pag: filtro.pagina, total: totalPag }) + '</span>'
+                          + '<button type="button" class="tb-btn tb-btn-pag" data-cp-pag="1"' + (filtro.pagina >= totalPag ? ' disabled' : '') + ' aria-label="' + esc(tr('Próxima página')) + '">' + esc(tr('Próxima')) + ' <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
                         + '</div></div>'
                       : '');
             }
@@ -1516,7 +1538,7 @@
 
         // ── FAPs ──
         const fCount = document.getElementById('orc-faps-count');
-        if (fCount) fCount.textContent = fList.length + (fList.length === 1 ? ' registro' : ' registros');
+        if (fCount) fCount.textContent = fList.length === 1 ? tr('1 registro') : tr('%{n} registros', { n: fList.length });
 
         const fResumo = document.getElementById('orc-faps-resumo');
         if (fResumo) {
@@ -1524,17 +1546,17 @@
             const rep = fList.reduce((a, x) => a + (Number(x.valor_repassado) || 0), 0);
             const exe = fList.reduce((a, x) => a + (Number(x.valor_executado) || 0), 0);
             fResumo.innerHTML = fList.length
-                ? '<div class="orc-cp-resumo"><span>Estimado <b>' + fmtMoedaLocal(est) + '</b></span><span>Repassado <b>' + fmtMoedaLocal(rep) + '</b></span><span>Executado <b>' + fmtMoedaLocal(exe) + '</b></span></div>'
+                ? '<div class="orc-cp-resumo"><span>' + esc(tr('Estimado')) + ' <b>' + fmtMoedaLocal(est) + '</b></span><span>' + esc(tr('Repassado')) + ' <b>' + fmtMoedaLocal(rep) + '</b></span><span>' + esc(tr('Executado')) + ' <b>' + fmtMoedaLocal(exe) + '</b></span></div>'
                 : '';
         }
 
         const fHost = document.getElementById('orc-faps-conteudo');
         if (fHost) {
             if (!fList.length) {
-                fHost.innerHTML = '<p class="cf-implant-vazio">Nenhum aporte de FAP registrado ainda.</p>';
+                fHost.innerHTML = '<p class="cf-implant-vazio">' + esc(tr('Nenhum aporte de FAP registrado ainda.')) + '</p>';
             } else {
                 fHost.innerHTML = '<div class="tb-wrap"><table class="tb-tabela">'
-                    + '<thead><tr><th>FAP</th><th>IES beneficiária</th><th>Itens fomentados</th><th>Exercício</th><th class="tb-num">Estimado</th><th class="tb-num">Repassado</th><th class="tb-num">Executado</th><th>Status</th><th class="tb-col-acao" aria-label="Ações"></th></tr></thead>'
+                    + '<thead><tr><th>' + esc(tr('FAP')) + '</th><th>' + esc(tr('IES beneficiária')) + '</th><th>' + esc(tr('Itens fomentados')) + '</th><th>' + esc(tr('Exercício')) + '</th><th class="tb-num">' + esc(tr('Estimado')) + '</th><th class="tb-num">' + esc(tr('Repassado')) + '</th><th class="tb-num">' + esc(tr('Executado')) + '</th><th>' + esc(tr('Status')) + '</th><th class="tb-col-acao" aria-label="' + esc(tr('Ações')) + '"></th></tr></thead>'
                     + '<tbody>'
                     + fList.map(f => '<tr>'
                         + '<td><strong>' + esc(f.fap) + '</strong></td>'
@@ -1545,7 +1567,7 @@
                         + '<td class="tb-num">' + fmtMoedaLocal(f.valor_repassado) + '</td>'
                         + '<td class="tb-num">' + fmtMoedaLocal(f.valor_executado) + '</td>'
                         + '<td>' + badgeStatus(STATUS_FAP, f.status) + '</td>'
-                        + '<td class="tb-col-acao">' + menuAcoesHTML('data-edit-fap="' + esc(String(f.id)) + '"', 'data-del-fap="' + esc(String(f.id)) + '"', 'Ações do aporte') + '</td>'
+                        + '<td class="tb-col-acao">' + menuAcoesHTML('data-edit-fap="' + esc(String(f.id)) + '"', 'data-del-fap="' + esc(String(f.id)) + '"', tr('Ações do aporte')) + '</td>'
                         + '</tr>').join('')
                     + '</tbody></table></div>';
             }
@@ -1554,7 +1576,7 @@
 
     function vincularModaisContrapartidaFap() {
         const TITULOS = {
-            'modal-fap': ['Registrar Aporte de FAP', 'Editar Aporte de FAP'],
+            'modal-fap': [tr('Registrar Aporte de FAP'), tr('Editar Aporte de FAP')],
         };
         // item = registro a editar (ou null para cadastro novo).
         const abrirModal = (id, item) => {
@@ -1565,7 +1587,7 @@
             const st = dlg.querySelector('[id$="-status"]');
             if (st) { st.style.display = 'none'; st.textContent = ''; }
             const iesList = obterIesRede();
-            const opts = ['<option value="">Selecione a IES…</option>']
+            const opts = ['<option value="">' + esc(tr('Selecione a IES…')) + '</option>']
                 .concat(iesList.map(s => `<option value="${esc(s)}">${esc(s)}</option>`))
                 .join('');
             dlg.querySelectorAll('select[name="ies"], select[name="ies_beneficiaria"]').forEach(sel => {
@@ -1621,10 +1643,10 @@
                         method: 'POST',
                         headers,
                     });
-                    if (!res.ok) throw new Error('Falha ao pré-carregar contrapartidas.');
+                    if (!res.ok) throw new Error(tr('Falha ao pré-carregar contrapartidas.'));
                     await recarregar();
                 } catch (err) {
-                    window.alert(err.message || 'Falha ao pré-carregar contrapartidas.');
+                    window.alert(err.message || tr('Falha ao pré-carregar contrapartidas.'));
                 } finally {
                     btnPre.disabled = false;
                 }
@@ -1665,7 +1687,7 @@
                 });
                 if (!res.ok) {
                     const err = await res.json().catch(() => ({}));
-                    if (st) { st.style.display = 'block'; st.textContent = err.detail || 'Erro ao salvar aporte FAP.'; }
+                    if (st) { st.style.display = 'block'; st.textContent = err.detail || tr('Erro ao salvar aporte FAP.'); }
                     return;
                 }
                 formF.reset();
@@ -1734,7 +1756,7 @@
                 const id = (btnDelC && btnDelC.dataset.delContrapartida) || (btnDelF && btnDelF.dataset.delFap);
                 if (!id) return;
                 fecharMenusCp();
-                if (!window.confirm('Remover este registro?')) return;
+                if (!window.confirm(tr('Remover este registro?'))) return;
                 const rede = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
                 const token = localStorage.getItem('cgt_token');
                 const headers = token ? { Authorization: 'Bearer ' + token } : {};

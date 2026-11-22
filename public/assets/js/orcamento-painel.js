@@ -6,6 +6,8 @@
 (function () {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
     const estado = { dados: { orcamento: [], temas: [], termos: [] }, rede: null, salvou: '' };
     let aoFecharCtx = function () {};
     let aoSalvarCtx = async function () {};
@@ -37,20 +39,24 @@
     function fecharModalCadastro() { aoFecharCtx(); }
     async function recarregar() { await aoSalvarCtx(); }
 
-    const FONTES_ORC = [
-        { valor: 'capes', label: 'CAPES' },
-        { valor: 'cnpq', label: 'CNPq' },
-        { valor: 'fapeg', label: 'FAPEG' },
-        { valor: 'fap', label: 'Outra FAP estadual' },
-        { valor: 'outra', label: 'Outro' },
-    ];
+    function fontesOrc() {
+        return [
+            { valor: 'capes', label: 'CAPES' },
+            { valor: 'cnpq', label: 'CNPq' },
+            { valor: 'fapeg', label: 'FAPEG' },
+            { valor: 'fap', label: tr('Outra FAP estadual') },
+            { valor: 'outra', label: tr('Outro') },
+        ];
+    }
 
-    const RUBRICAS_ORC = [
-        { valor: 'missoes_trabalho', label: 'Missões de trabalho' },
-        { valor: 'acoes_institucionais', label: 'Ações institucionais' },
-        { valor: 'manutencao_projetos', label: 'Manutenção de projetos' },
-        { valor: 'bolsas', label: 'Bolsas' },
-    ];
+    function rubricasOrc() {
+        return [
+            { valor: 'missoes_trabalho', label: tr('Missões de trabalho') },
+            { valor: 'acoes_institucionais', label: tr('Ações institucionais') },
+            { valor: 'manutencao_projetos', label: tr('Manutenção de projetos') },
+            { valor: 'bolsas', label: tr('Bolsas') },
+        ];
+    }
 
     function exerciciosDaRede() {
         const v = vigenciaEfetiva();
@@ -119,24 +125,23 @@
         return '<tr class="cf-orc-linha"'
             + (d.id ? ' data-id="' + esc(d.id) + '"' : '')
             + (travada ? ' data-travada="1"' : '') + '>'
-            + '<td><select class="cf-orc-tema" aria-label="Tema">'
-              + opcoesOrcHTML(temas, 'Selecione o tema…', d.tema) + '</select></td>'
-            + '<td><select class="cf-orc-ano" aria-label="Ano">'
-              + opcoesOrcHTML(anos, 'Selecione o ano…', d.ano) + '</select></td>'
+            + '<td><select class="cf-orc-tema" aria-label="' + esc(tr('Tema')) + '">'
+              + opcoesOrcHTML(temas, tr('Selecione o tema…'), d.tema) + '</select></td>'
+            + '<td><select class="cf-orc-ano" aria-label="' + esc(tr('Ano')) + '">'
+              + opcoesOrcHTML(anos, tr('Selecione o ano…'), d.ano) + '</select></td>'
             + '<td><span class="fc-moeda">'
               + '<span class="fc-moeda-simbolo">R$</span>'
               + '<input type="text" inputmode="decimal"'
                 + ' class="fc-moeda-campo cf-orc-valor" placeholder="0,00"'
                 + ' value="' + esc(valor) + '"'
-                + ' aria-label="Valor repassado"></span></td>'
-            + '<td><select class="cf-orc-rubrica" aria-label="Rubrica">'
-              + opcoesOrcHTML(RUBRICAS_ORC, 'Selecione a rubrica…', d.rubrica) + '</select></td>'
+                + ' aria-label="' + esc(tr('Valor repassado')) + '"></span></td>'
+            + '<td><select class="cf-orc-rubrica" aria-label="' + esc(tr('Rubrica')) + '">'
+              + opcoesOrcHTML(rubricasOrc(), tr('Selecione a rubrica…'), d.rubrica) + '</select></td>'
             + '<td>' + (travada
-                ? '<span class="cf-orc-travada" title="Já tem gasto lançado —'
-                  + ' altere na tela de Orçamento">'
+                ? '<span class="cf-orc-travada" title="' + esc(tr('Já tem gasto lançado — altere na tela de Orçamento')) + '">'
                   + '<i class="fi fi-rr-lock" aria-hidden="true"></i></span>'
                 : '<button type="button" class="cf-orc-x" data-orc-tirar'
-                  + ' aria-label="Tirar esta linha">'
+                  + ' aria-label="' + esc(tr('Tirar esta linha')) + '">'
                   + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i>'
                   + '</button>') + '</td>'
             + '</tr>';
@@ -182,14 +187,17 @@
     // um tr.cf-orc-linha com .cf-orc-tema/.cf-orc-ano/.cf-orc-valor/.cf-orc-rubrica,
     // então a gravação (dotacoesDoEnvelope/envelopePayloadDoForm) não muda.
     // Linhas de IES (escopo 'ies') aparecem fixas: entram na soma e não são apagadas.
-    const ROTULO_RUBRICA_ORC = {
-        missoes_trabalho: 'Missões de trabalho',
-        acoes_institucionais: 'Ações institucionais',
-        manutencao_projetos: 'Manutenção de projetos',
-        bolsas: 'Bolsas',
-        bolsas_mobilidade: 'Bolsas de mobilidade',
-        '': 'Sem rubrica',
-    };
+    function rotuloRubricaOrc(rub) {
+        const mapa = {
+            missoes_trabalho: tr('Missões de trabalho'),
+            acoes_institucionais: tr('Ações institucionais'),
+            manutencao_projetos: tr('Manutenção de projetos'),
+            bolsas: tr('Bolsas'),
+            bolsas_mobilidade: tr('Bolsas de mobilidade'),
+            '': tr('Sem rubrica'),
+        };
+        return Object.prototype.hasOwnProperty.call(mapa, rub) ? mapa[rub] : rub;
+    }
     const ORDEM_RUBRICA_ORC = ['acoes_institucionais', 'bolsas', 'bolsas_mobilidade', 'manutencao_projetos', 'missoes_trabalho', ''];
 
     function linhaOrcA4HTML(d, idx) {
@@ -203,16 +211,16 @@
             + (idx != null ? ' data-idx="' + idx + '"' : '')
             + (travada ? ' data-travada="1"' : '') + '>'
             + '<td class="cf-orc-c-dot"><span class="gv-dot gv-dot--aviso cf-orc-dup-dot" aria-hidden="true"></span></td>'
-            + '<td><select class="cf-orc-tema" aria-label="Destino">'
-              + opcoesOrcHTML(temas, 'Selecione o tema…', d.tema) + '</select>'
+            + '<td><select class="cf-orc-tema" aria-label="' + esc(tr('Destino')) + '">'
+              + opcoesOrcHTML(temas, tr('Selecione o tema…'), d.tema) + '</select>'
               + '<input type="hidden" class="cf-orc-ano" value="' + esc(d.ano || '') + '">'
               + '<input type="hidden" class="cf-orc-rubrica" value="' + esc(d.rubrica || '') + '"></td>'
             + '<td class="cf-orc-c-valor"><span class="fc-moeda"><span class="fc-moeda-simbolo">R$</span>'
               + '<input type="text" inputmode="decimal" class="fc-moeda-campo cf-orc-valor" placeholder="0,00"'
-              + ' value="' + esc(valor) + '" aria-label="Valor"></span></td>'
+              + ' value="' + esc(valor) + '" aria-label="' + esc(tr('Valor')) + '"></span></td>'
             + '<td class="cf-orc-c-x">' + (travada
-                ? '<span class="cf-orc-travada" title="Já tem gasto lançado — altere na tela de Orçamento"><i class="fi fi-rr-lock" aria-hidden="true"></i></span>'
-                : '<button type="button" class="cf-orc-x" data-orc-tirar aria-label="Tirar esta linha">✕</button>') + '</td>'
+                ? '<span class="cf-orc-travada" title="' + esc(tr('Já tem gasto lançado — altere na tela de Orçamento')) + '"><i class="fi fi-rr-lock" aria-hidden="true"></i></span>'
+                : '<button type="button" class="cf-orc-x" data-orc-tirar aria-label="' + esc(tr('Tirar esta linha')) + '">✕</button>') + '</td>'
             + '</tr>';
     }
 
@@ -222,7 +230,7 @@
             + '<td class="cf-orc-c-dot"><span class="gv-dot gv-dot--aviso cf-orc-dup-dot" aria-hidden="true"></span></td>'
             + '<td><span class="cf-orc-fixa-dest">' + esc(f.ies) + ' <span>(IES)</span></span></td>'
             + '<td class="cf-orc-c-valor"><span class="cf-orc-fixa-valor">' + esc(window.CGT.numeroParaMoeda(f.valor)) + '</span></td>'
-            + '<td class="cf-orc-c-x"><span class="cf-orc-travada" title="Linha de IES: altere na tela de Orçamento"><i class="fi fi-rr-lock" aria-hidden="true"></i></span></td>'
+            + '<td class="cf-orc-c-x"><span class="cf-orc-travada" title="' + esc(tr('Linha de IES: altere na tela de Orçamento')) + '"><i class="fi fi-rr-lock" aria-hidden="true"></i></span></td>'
             + '</tr>';
     }
 
@@ -230,12 +238,12 @@
         const n = linhas.length + fixas.length;
         return '<details class="cf-orc-rub" data-rubrica="' + esc(rub) + '"' + (n ? '' : '') + '>'
             + '<summary><span class="cf-orc-car" aria-hidden="true"></span>'
-              + '<span class="cf-orc-rub-nome">' + esc(ROTULO_RUBRICA_ORC[rub] || rub) + '</span>'
+              + '<span class="cf-orc-rub-nome">' + esc(rotuloRubricaOrc(rub)) + '</span>'
               + '<span class="cf-orc-n" data-orc-n></span><span class="cf-orc-sub" data-orc-sub></span></summary>'
             + '<div class="cf-orc-rub-corpo">'
-              + '<table class="cf-orc-tab"><thead><tr><th class="cf-orc-c-dot"></th><th>Destino · tema ou IES</th><th class="cf-orc-c-valor">Valor</th><th class="cf-orc-c-x"></th></tr></thead>'
+              + '<table class="cf-orc-tab"><thead><tr><th class="cf-orc-c-dot"></th><th>' + esc(tr('Destino · tema ou IES')) + '</th><th class="cf-orc-c-valor">' + esc(tr('Valor')) + '</th><th class="cf-orc-c-x"></th></tr></thead>'
               + '<tbody>' + fixas.map(linhaFixaA4HTML).join('') + linhas.map(function (l) { return linhaOrcA4HTML(l, l._idx); }).join('') + '</tbody></table>'
-              + (rub ? '<button type="button" class="cf-orc-mais" data-orc-linha data-ano="' + esc(ano) + '" data-rubrica="' + esc(rub) + '">+ Acrescentar linha</button>' : '')
+              + (rub ? '<button type="button" class="cf-orc-mais" data-orc-linha data-ano="' + esc(ano) + '" data-rubrica="' + esc(rub) + '">' + esc(tr('+ Acrescentar linha')) + '</button>' : '')
             + '</div></details>';
     }
 
@@ -252,7 +260,7 @@
         // rubricas fora da lista (ex.: valores antigos) entram também
         linhas.concat(fixas).forEach(function (l) { if (l.rubrica && rubs.indexOf(l.rubrica) < 0) rubs.push(l.rubrica); });
         return '<details class="cf-orc-ano-bloco" data-ano="' + esc(ano) + '"' + (aberto ? ' open' : '') + '>'
-            + '<summary><span class="cf-orc-car" aria-hidden="true"></span><b>' + esc(ano || 'Sem exercício') + '</b>'
+            + '<summary><span class="cf-orc-car" aria-hidden="true"></span><b>' + esc(ano || tr('Sem exercício')) + '</b>'
               + '<span class="cf-orc-n" data-orc-n></span><span class="cf-orc-sub" data-orc-sub></span></summary>'
             + rubs.map(function (r) {
                 return blocoRubricaA4HTML(ano, r,
@@ -260,7 +268,7 @@
                     fixas.filter(function (f) { return String(f.rubrica || '') === r; }));
             }).join('')
             + '<p class="cf-orc-dup-aviso" hidden><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>'
-              + '<span data-orc-dup-txt></span> <button type="button" class="cf-orc-link" data-orc-dedup>Manter uma e remover as outras</button></p>'
+              + '<span data-orc-dup-txt></span> <button type="button" class="cf-orc-link" data-orc-dedup>' + esc(tr('Manter uma e remover as outras')) + '</button></p>'
             + '</details>';
     }
 
@@ -282,7 +290,7 @@
             }).join('')
             + (semAno.length ? blocoAnoA4HTML('', semAno, [], true) : '')
             + '</div>'
-            + '<button type="button" class="cf-orc-link cf-orc-mais-ano" data-orc-ano>+ Acrescentar exercício</button>';
+            + '<button type="button" class="cf-orc-link cf-orc-mais-ano" data-orc-ano>' + esc(tr('+ Acrescentar exercício')) + '</button>';
     }
 
     // Subtotais, contagens, repetidas e o resumo do rodapé.
@@ -319,20 +327,20 @@
                 });
                 const nEl = rb.querySelector('[data-orc-n]');
                 const sEl = rb.querySelector('[data-orc-sub]');
-                if (nEl) nEl.textContent = n + (n === 1 ? ' linha' : ' linhas');
+                if (nEl) nEl.textContent = n === 1 ? tr('%{n} linha', { n: n }) : tr('%{n} linhas', { n: n });
                 if (sEl) sEl.textContent = n ? fmt(s) : '—';
                 somaAno += s; nAno += n;
             });
             const nEl = ab.querySelector(':scope > summary [data-orc-n]');
             const sEl = ab.querySelector(':scope > summary [data-orc-sub]');
-            if (nEl) nEl.innerHTML = (dups ? '<span class="gv-dot gv-dot--aviso" aria-hidden="true"></span> ' + dups + (dups === 1 ? ' linha repetida · ' : ' linhas repetidas · ') : '')
-                + nAno + (nAno === 1 ? ' linha' : ' linhas');
+            if (nEl) nEl.innerHTML = (dups ? '<span class="gv-dot gv-dot--aviso" aria-hidden="true"></span> ' + esc(dups === 1 ? tr('%{n} linha repetida', { n: dups }) : tr('%{n} linhas repetidas', { n: dups })) + ' · ' : '')
+                + esc(nAno === 1 ? tr('%{n} linha', { n: nAno }) : tr('%{n} linhas', { n: nAno }));
             if (sEl) sEl.textContent = fmt(somaAno);
             const av = ab.querySelector('.cf-orc-dup-aviso');
             if (av) {
                 av.hidden = !dups;
                 const t = av.querySelector('[data-orc-dup-txt]');
-                if (t) t.textContent = Object.keys(nomesDup).map(function (k) { return k + ' aparece ' + nomesDup[k] + ' vezes com o mesmo valor'; }).join('; ') + '.';
+                if (t) t.textContent = Object.keys(nomesDup).map(function (k) { return tr('%{nome} aparece %{n} vezes com o mesmo valor', { nome: k, n: nomesDup[k] }); }).join('; ') + '.';
             }
             distrib += somaAno;
             if (ab.dataset.ano) porAno.push({ ano: ab.dataset.ano, v: somaAno, dupValor: dupValor });
@@ -343,14 +351,14 @@
         const dupTot = porAno.reduce(function (a, b) { return a + b.dupValor; }, 0);
         const dif = total - distrib;
         const tons = ['#1a1a1a', '#3f3f3d', '#6b6b68', '#9a9a96', '#b8b8b3', '#d6d6d2'];
-        res.innerHTML = '<div class="cf-orc-res-l1"><span>Distribuído <strong>' + fmt(distrib) + '</strong> de ' + fmt(total)
-            + (Math.abs(dif) > 0.004 ? (dif > 0 ? ' · faltam ' + fmt(dif) : ' · passa em ' + fmt(-dif)) : '') + '</span>'
-            + (dupTot ? '<span class="cf-orc-res-dup"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>linhas repetidas somam ' + fmt(dupTot) + '</span>' : '')
+        res.innerHTML = '<div class="cf-orc-res-l1"><span>' + tr('Distribuído <strong>%{distrib}</strong> de %{total}', { distrib: esc(fmt(distrib)), total: esc(fmt(total)) })
+            + (Math.abs(dif) > 0.004 ? (dif > 0 ? ' · ' + esc(tr('faltam %{valor}', { valor: fmt(dif) })) : ' · ' + esc(tr('passa em %{valor}', { valor: fmt(-dif) }))) : '') + '</span>'
+            + (dupTot ? '<span class="cf-orc-res-dup"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>' + esc(tr('linhas repetidas somam %{valor}', { valor: fmt(dupTot) })) + '</span>' : '')
             + '</div>'
             + (porAno.length ? '<div class="cf-orc-res-barra">' + porAno.map(function (a, i) {
                 return '<span style="flex:' + Math.max(a.v, 0.0001) + ';background:' + tons[i % tons.length] + '" title="' + esc(a.ano + ' · ' + fmt(a.v)) + '"></span>';
             }).join('') + '</div><div class="cf-orc-res-anos">' + porAno.map(function (a) {
-                return '<span>' + esc(a.ano) + ' · ' + (a.v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi</span>';
+                return '<span>' + esc(a.ano) + ' · ' + esc(tr('%{valor} mi', { valor: (a.v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) })) + '</span>';
             }).join('') + '</div>' : '');
     }
 
@@ -372,9 +380,9 @@
         } else if (fonteSelect === 'outra') {
             valorNome = dados.fonte_nome || (dados.fonte && dados.fonte !== 'outra' ? dados.fonte : '');
         }
-        const placeholderNome = fonteSelect === 'fap' ? 'Ex.: FAPESP, FAPEMIG…' : 'Digite o nome da agência';
+        const placeholderNome = fonteSelect === 'fap' ? tr('Ex.: FAPESP, FAPEMIG…') : tr('Digite o nome da agência');
 
-        const opcoesFonte = FONTES_ORC.map(function (f) {
+        const opcoesFonte = fontesOrc().map(function (f) {
             return '<option value="' + esc(f.valor) + '"'
                 + (f.valor === fonteSelect ? ' selected' : '')
                 + '>' + esc(f.label) + '</option>';
@@ -382,19 +390,19 @@
 
         return '<fieldset class="cf-orc-env">'
             + '<div class="cf-orc-cab">'
-              + '<label class="cf-orc-label-total">Valor total aprovado<span class="mb-req">*</span>'
+              + '<label class="cf-orc-label-total">' + esc(tr('Valor total aprovado')) + '<span class="mb-req">*</span>'
                 + '<span class="fc-moeda">'
                 + '<span class="fc-moeda-simbolo">R$</span>'
                 + '<input type="text" inputmode="decimal"'
                   + ' class="fc-moeda-campo cf-orc-total" placeholder="0,00"'
                   + ' value="' + esc(total) + '" required>'
                 + '</span></label>'
-              + '<label class="cf-orc-label-fonte">Agência financiadora<span class="mb-req">*</span>'
+              + '<label class="cf-orc-label-fonte">' + esc(tr('Agência financiadora')) + '<span class="mb-req">*</span>'
                 + '<select class="cf-orc-fonte">'
                   + opcoesFonte
                 + '</select>'
               + '</label>'
-              + '<label class="cf-orc-label-fonte-nome"' + (exibirNome ? '' : ' style="display:none;"') + '>Nome da agência<span class="mb-req">*</span>'
+              + '<label class="cf-orc-label-fonte-nome"' + (exibirNome ? '' : ' style="display:none;"') + '>' + esc(tr('Nome da agência')) + '<span class="mb-req">*</span>'
                 + '<input type="text" class="cf-orc-fonte-nome"'
                   + ' placeholder="' + esc(placeholderNome) + '"'
                   + ' value="' + esc(valorNome) + '">'
@@ -402,7 +410,7 @@
               + '<input type="hidden" class="cf-orc-exercicio" value="' + esc(ex) + '">'
             + '</div>'
             + '<div class="cf-orc-rateio">'
-              + '<div class="cf-orc-rateio-cab"><h2>Rateio por exercício</h2><span class="cf-orc-n" data-orc-total-linhas></span></div>'
+              + '<div class="cf-orc-rateio-cab"><h2>' + esc(tr('Rateio por exercício')) + '</h2><span class="cf-orc-n" data-orc-total-linhas></span></div>'
               + rateioA4HTML(dados)
             + '</div>'
             + '</fieldset>';
@@ -510,7 +518,7 @@
         });
         env.querySelectorAll('.cf-orc-fixa').forEach(function (tr) { soma += Number(tr.dataset.valor || 0); linhasComValor++; });
         const tl = env.querySelector('[data-orc-total-linhas]');
-        if (tl) tl.textContent = linhasComValor + (linhasComValor === 1 ? ' linha' : ' linhas');
+        if (tl) tl.textContent = linhasComValor === 1 ? tr('%{n} linha', { n: linhasComValor }) : tr('%{n} linhas', { n: linhasComValor });
         atualizarRateioA4(env.closest('form'));
         const resto = total - soma;
         const faixa = env.querySelector('.cf-orc-confere');
@@ -518,7 +526,7 @@
         const fmt = window.CGT.fmtMoeda;
 
         if (badge) {
-            badge.textContent = linhasComValor ? (linhasComValor + ' linha' + (linhasComValor === 1 ? '' : 's')) : '';
+            badge.textContent = linhasComValor ? (linhasComValor === 1 ? tr('%{n} linha', { n: linhasComValor }) : tr('%{n} linhas', { n: linhasComValor })) : '';
             badge.style.display = linhasComValor ? '' : 'none';
         }
 
@@ -530,15 +538,13 @@
         }
         if (resto < -0.004) {
             faixa.className = 'cf-orc-confere cf-orc-passou';
-            faixa.textContent = 'A distribuição passa do total em ' + fmt(-resto)
-                + '. Dá para salvar assim — confira o total.';
+            faixa.textContent = tr('A distribuição passa do total em %{valor}. Dá para salvar assim — confira o total.', { valor: fmt(-resto) });
             return;
         }
         faixa.className = 'cf-orc-confere';
         faixa.textContent = resto > 0.004
-            ? 'Distribuído ' + fmt(soma) + ' · sem destino ' + fmt(resto)
-              + ', que fica como envelope da rede.'
-            : 'Distribuído ' + fmt(soma) + ' · tudo com destino.';
+            ? tr('Distribuído %{soma} · sem destino %{resto}, que fica como envelope da rede.', { soma: fmt(soma), resto: fmt(resto) })
+            : tr('Distribuído %{soma} · tudo com destino.', { soma: fmt(soma) });
     }
 
     function dotacoesDoEnvelope(env) {
@@ -627,7 +633,7 @@
         });
         if (!resp.ok) {
             const err = await resp.json().catch(function () { return {}; });
-            return { erro: (err.detail && (typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail))) || 'Erro ao salvar' };
+            return { erro: (err.detail && (typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail))) || tr('Erro ao salvar') };
         }
         const dados = await resp.json().catch(function () { return {}; });
         return { id: dados.id };
@@ -718,9 +724,9 @@
                 + '<div class="cf-orc-rodape-in">'
                   + '<div class="cf-orc-resumo" aria-live="polite"></div>'
                   + '<span class="mb-status" role="status" aria-live="polite"></span>'
-                  + '<button type="button" class="mb-btn mb-btn-secundario" data-orc-fechar>Cancelar</button>'
+                  + '<button type="button" class="mb-btn mb-btn-secundario" data-orc-fechar>' + esc(tr('Cancelar')) + '</button>'
                   + '<button type="submit" class="mb-btn mb-btn-primario">'
-                    + (modo === 'edicao' ? 'Salvar alterações' : 'Salvar orçamento')
+                    + esc(modo === 'edicao' ? tr('Salvar alterações') : tr('Salvar orçamento'))
                     + '</button>'
                 + '</div>'
               + '</div>'
@@ -821,11 +827,11 @@
                 const val = select.value;
                 if (val === 'outra') {
                     wrapNome.style.display = '';
-                    inputNome.placeholder = 'Digite o nome da agência';
+                    inputNome.placeholder = tr('Digite o nome da agência');
                     inputNome.focus();
                 } else if (val === 'fap') {
                     wrapNome.style.display = '';
-                    inputNome.placeholder = 'Ex.: FAPESP, FAPEMIG…';
+                    inputNome.placeholder = tr('Ex.: FAPESP, FAPEMIG…');
                     inputNome.focus();
                 } else {
                     wrapNome.style.display = 'none';
@@ -848,7 +854,7 @@
                     return (v === 'outra' || v === 'fap') && !nome && dotacoesDoEnvelope(env).length;
                 });
             if (semNomeAgencia) {
-                status.textContent = 'Informe o nome da agência financiadora.';
+                status.textContent = tr('Informe o nome da agência financiadora.');
                 status.className = 'mb-status mb-erro';
                 semNomeAgencia.querySelector('.cf-orc-fonte-nome').focus();
                 return;
@@ -860,7 +866,7 @@
                         && dotacoesDoEnvelope(env).length;
                 });
             if (semFonte) {
-                status.textContent = 'Escolha a origem do recurso.';
+                status.textContent = tr('Escolha a origem do recurso.');
                 status.className = 'mb-status mb-erro';
                 semFonte.querySelector('.cf-orc-fonte').focus();
                 return;
@@ -875,7 +881,7 @@
                 return moeda(env.querySelector('.cf-orc-total')) > 0;
             });
             if (!algumComValor) {
-                status.textContent = 'Informe ao menos um valor.';
+                status.textContent = tr('Informe ao menos um valor.');
                 status.className = 'mb-status mb-erro';
                 const campo = form.querySelector('.cf-orc-total');
                 if (campo) campo.focus();
@@ -886,7 +892,7 @@
             const botao = form.querySelector('button[type="submit"]');
             botao.disabled = true;
             status.className = 'mb-status';
-            status.textContent = 'Salvando…';
+            status.textContent = tr('Salvando…');
 
             let erro = null;
             let feitas = 0;
@@ -918,7 +924,7 @@
                     }
                 } catch (e) {
                     console.warn('[configuracoes] orçamento envelope:', (e && e.code) || e);
-                    erro = 'Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.';
+                    erro = tr('Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.');
                 }
             } else {
                 // Legacy path: flat dotações
@@ -936,7 +942,7 @@
                     }
                 } catch (e) {
                     console.warn('[configuracoes] orçamento:', (e && e.code) || e);
-                    erro = 'Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.';
+                    erro = tr('Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.');
                 }
                 if (!erro && modo === 'edicao' && idsAbertos.size) {
                     try {
@@ -957,7 +963,7 @@
                 return;
             }
 
-            status.textContent = 'Orçamento salvo com sucesso.';
+            status.textContent = tr('Orçamento salvo com sucesso.');
             status.className = 'mb-status mb-ok';
             estado.salvou = 'orcamento';
             fecharModalCadastro('orcamento');

@@ -8,22 +8,25 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
   const { esc } = window.CGT;
 
-  const MODALIDADES = {
-    OUT: [
-      { valor: 'DOUTORADO_SANDUICHE_EXTERIOR', label: 'Doutorado Sanduíche no Exterior' },
-      { valor: 'PROFESSOR_VISITANTE_JUNIOR', label: 'Professor Visitante Júnior' },
-      { valor: 'PROFESSOR_VISITANTE_SENIOR', label: 'Professor Visitante Sênior' },
-      { valor: 'CAPACITACAO_CURTA_DURACAO', label: 'Capacitação de Curta Duração' },
-    ],
-    IN: [
-      { valor: 'POS_DOUTORADO_BRASIL', label: 'Pós-Doutorado no Brasil' },
-      { valor: 'DOUTORADO_SANDUICHE_BRASIL', label: 'Doutorado Sanduíche no Brasil' },
-      { valor: 'PROFESSOR_VISITANTE_BRASIL', label: 'Professor Visitante no Brasil' },
-      { valor: 'JOVEM_TALENTO_BRASIL', label: 'Jovem Talento no Brasil' },
-    ],
-  };
+  function modalidadesPorFluxo() {
+    return {
+      OUT: [
+        { valor: 'DOUTORADO_SANDUICHE_EXTERIOR', label: tr('Doutorado Sanduíche no Exterior') },
+        { valor: 'PROFESSOR_VISITANTE_JUNIOR', label: tr('Professor Visitante Júnior') },
+        { valor: 'PROFESSOR_VISITANTE_SENIOR', label: tr('Professor Visitante Sênior') },
+        { valor: 'CAPACITACAO_CURTA_DURACAO', label: tr('Capacitação de Curta Duração') },
+      ],
+      IN: [
+        { valor: 'POS_DOUTORADO_BRASIL', label: tr('Pós-Doutorado no Brasil') },
+        { valor: 'DOUTORADO_SANDUICHE_BRASIL', label: tr('Doutorado Sanduíche no Brasil') },
+        { valor: 'PROFESSOR_VISITANTE_BRASIL', label: tr('Professor Visitante no Brasil') },
+        { valor: 'JOVEM_TALENTO_BRASIL', label: tr('Jovem Talento no Brasil') },
+      ],
+    };
+  }
 
   const VIGENCIAS_POR_MODALIDADE = {
     DOUTORADO_SANDUICHE_EXTERIOR: { unidade: 'meses', opcoes: ['4', '5', '6', '7', '8', '9'] },
@@ -36,26 +39,32 @@
     JOVEM_TALENTO_BRASIL: { unidade: 'meses', opcoes: ['6', '7', '8', '9', '10', '11', '12'] },
   };
 
-  const CATEGORIAS = [
-    { valor: 'pos_graduando', label: 'Pós-graduando' },
-    { valor: 'docente', label: 'Docente' },
-    { valor: 'pesquisador', label: 'Pesquisador' },
-    { valor: 'tecnico', label: 'Técnico' },
-  ];
+  function categoriasBolsista() {
+    return [
+      { valor: 'pos_graduando', label: tr('Pós-graduando') },
+      { valor: 'docente', label: tr('Docente') },
+      { valor: 'pesquisador', label: tr('Pesquisador') },
+      { valor: 'tecnico', label: tr('Técnico') },
+    ];
+  }
 
-  const DOCS_EXTERIOR = [
-    'Plano de Trabalho no Exterior (PDF)',
-    'Carta de Aceite da Instituição Parceira no Exterior (PDF)',
-    'Comprovante de Apólice de Seguro-Saúde com Repatriação (PDF)',
-    'Autorização de Afastamento Assinada pelo Dirigente (PDF)',
-    'Termo de Outorga e Aceite de Bolsa - Anexo XI (PDF)',
-  ];
+  function docsExterior() {
+    return [
+      { chave: 'Plano de Trabalho no Exterior (PDF)', rotulo: tr('Plano de Trabalho no Exterior (PDF)') },
+      { chave: 'Carta de Aceite da Instituição Parceira no Exterior (PDF)', rotulo: tr('Carta de Aceite da Instituição Parceira no Exterior (PDF)') },
+      { chave: 'Comprovante de Apólice de Seguro-Saúde com Repatriação (PDF)', rotulo: tr('Comprovante de Apólice de Seguro-Saúde com Repatriação (PDF)') },
+      { chave: 'Autorização de Afastamento Assinada pelo Dirigente (PDF)', rotulo: tr('Autorização de Afastamento Assinada pelo Dirigente (PDF)') },
+      { chave: 'Termo de Outorga e Aceite de Bolsa - Anexo XI (PDF)', rotulo: tr('Termo de Outorga e Aceite de Bolsa - Anexo XI (PDF)') },
+    ];
+  }
 
-  const DOCS_BRASIL = [
-    'Plano de Atividades no Brasil (PDF)',
-    'Termo de Outorga e Aceite para Estrangeiro/Visitante - Anexo XII (PDF)',
-    'Cópia do Passaporte e Visto de Entrada (PDF)',
-  ];
+  function docsBrasil() {
+    return [
+      { chave: 'Plano de Atividades no Brasil (PDF)', rotulo: tr('Plano de Atividades no Brasil (PDF)') },
+      { chave: 'Termo de Outorga e Aceite para Estrangeiro/Visitante - Anexo XII (PDF)', rotulo: tr('Termo de Outorga e Aceite para Estrangeiro/Visitante - Anexo XII (PDF)') },
+      { chave: 'Cópia do Passaporte e Visto de Entrada (PDF)', rotulo: tr('Cópia do Passaporte e Visto de Entrada (PDF)') },
+    ];
+  }
 
   const MAX_BYTES = 10 * 1024 * 1024;
   const TIPOS_OK = /^(application\/pdf|image\/)/;
@@ -87,7 +96,9 @@
     const lista = cfg ? cfg.opcoes : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
     const dias = cfg && cfg.unidade === 'dias';
     return lista.map((v) => {
-      const lbl = dias ? (v + ' dias') : (v === '0.5' ? '0,5 mês' : (v + (v === '1' ? ' mês' : ' meses')));
+      const lbl = dias
+        ? tr('%{v} dias', { v: v })
+        : (v === '0.5' ? tr('0,5 mês') : (v === '1' ? tr('%{v} mês', { v: v }) : tr('%{v} meses', { v: v })));
       return '<option value="' + esc(v) + '">' + esc(lbl) + '</option>';
     }).join('');
   }
@@ -104,25 +115,25 @@
     if (errJson && typeof errJson.detail === 'string' && errJson.detail.trim()) {
       return errJson.detail;
     }
-    return `Erro HTTP ${statusCode} ao processar indicação de bolsa.`;
+    return tr('Erro HTTP %{status} ao processar indicação de bolsa.', { status: statusCode });
   }
 
-  function renderUpload(idx, nome, anexos) {
-    const ja = (anexos || []).find((a) => a && (a.label || a.tipo_documento || '') === nome && a.status !== 'rejeitado');
+  function renderUpload(idx, doc, anexos) {
+    const ja = (anexos || []).find((a) => a && (a.label || a.tipo_documento || '') === doc.chave && a.status !== 'rejeitado');
     const idInput = 'bn-doc-' + idx;
     return '<label class="a4f-opcional" data-doc-wrap="' + idx + '">'
-      + '<span class="fc-rot">' + esc(nome) + '</span>'
+      + '<span class="fc-rot">' + esc(doc.rotulo) + '</span>'
       + (ja
-        ? '<small class="a4f-dica">Anexo já enviado: ' + esc(ja.nome_original || ja.name || 'arquivo') + '</small>'
+        ? '<small class="a4f-dica">' + esc(tr('Anexo já enviado: %{arquivo}', { arquivo: ja.nome_original || ja.name || tr('arquivo') })) + '</small>'
         : '')
       + '<div class="fc-arquivo-wrap">'
-        + '<input type="file" class="fc-arquivo-nativo bn-arquivo" id="' + idInput + '" data-nome="' + esc(nome) + '" accept="application/pdf,image/*" tabindex="-1" aria-hidden="true">'
-        + '<div class="fc-arquivo-box" onclick="event.preventDefault();document.getElementById(\'' + idInput + '\').click()" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();document.getElementById(\'' + idInput + '\').click();}" aria-label="Escolher arquivo">'
-          + '<button type="button" class="fc-arquivo-btn" tabindex="-1"><i class="fi fi-rr-upload" aria-hidden="true"></i> Escolher arquivo</button>'
-          + '<span class="fc-arquivo-nome" id="' + idInput + '-nome">Nenhum arquivo selecionado</span>'
-          + '<button type="button" class="fc-arquivo-limpar" id="' + idInput + '-limpar" style="display:none;" title="Remover arquivo" aria-label="Remover arquivo" onclick="event.stopPropagation();"><i class="fi fi-rr-cross" aria-hidden="true"></i></button>'
+        + '<input type="file" class="fc-arquivo-nativo bn-arquivo" id="' + idInput + '" data-nome="' + esc(doc.chave) + '" accept="application/pdf,image/*" tabindex="-1" aria-hidden="true">'
+        + '<div class="fc-arquivo-box" data-fc-trigger="' + idInput + '" role="button" tabindex="0" aria-label="' + esc(tr('Escolher arquivo')) + '">'
+          + '<button type="button" class="fc-arquivo-btn" tabindex="-1"><i class="fi fi-rr-upload" aria-hidden="true"></i> ' + esc(tr('Escolher arquivo')) + '</button>'
+          + '<span class="fc-arquivo-nome" id="' + idInput + '-nome">' + esc(tr('Nenhum arquivo selecionado')) + '</span>'
+          + '<button type="button" class="fc-arquivo-limpar" id="' + idInput + '-limpar" style="display:none;" title="' + esc(tr('Remover arquivo')) + '" aria-label="' + esc(tr('Remover arquivo')) + '"><i class="fi fi-rr-cross" aria-hidden="true"></i></button>'
         + '</div>'
-        + '<small class="a4f-dica">PDF ou imagem, até 10 MB.</small>'
+        + '<small class="a4f-dica">' + esc(tr('PDF ou imagem, até 10 MB.')) + '</small>'
       + '</div>'
       + '</label>';
   }
@@ -139,64 +150,66 @@
 
     const temasOpts = (ctx.temas || []).map((t) => {
       const v = String(t.nome || t.id || '');
-      const lbl = (t.numero != null && t.numero !== '' ? 'Tema ' + t.numero + ': ' : '') + (t.titulo || t.nome || v);
+      const lbl = (t.numero != null && t.numero !== '' ? tr('Tema %{num}: ', { num: t.numero }) : '') + (t.titulo || t.nome || v);
       return '<option value="' + esc(v) + '">' + esc(lbl) + '</option>';
     }).join('');
 
-    const docsExtHtml = DOCS_EXTERIOR.map((n, i) => renderUpload(i, n, ctx.anexos)).join('');
-    const docsBrHtml = DOCS_BRASIL.map((n, i) => renderUpload(DOCS_EXTERIOR.length + i, n, ctx.anexos)).join('');
+    const extLista = docsExterior();
+    const brLista = docsBrasil();
+    const docsExtHtml = extLista.map((d, i) => renderUpload(i, d, ctx.anexos)).join('');
+    const docsBrHtml = brLista.map((d, i) => renderUpload(extLista.length + i, d, ctx.anexos)).join('');
     const ehEdicao = Boolean(ctx.id);
     const edicaoComBeneficiario = Boolean(ehEdicao && ctx.bolsa && ctx.bolsa.beneficiario_id);
 
     return '<form id="bn-form" class="fc-form a4-familias" novalidate>'
-      + '<h1 class="a4f-titulo">' + (ehEdicao ? 'Editando indicação de bolsa' : 'Indicação de bolsa') + '</h1>'
+      + '<h1 class="a4f-titulo">' + esc(ehEdicao ? tr('Editando indicação de bolsa') : tr('Indicação de bolsa')) + '</h1>'
       + '<div class="fc-grade">'
         // Família 1 — Vínculo e seleção da indicação
         + '<div class="a4f-familia">'
           + '<div class="a4f-par a4f-par--bolsa-vinculo">'
             + '<label data-campo="instituicao_id">'
-              + '<span class="fc-rot">IES proponente</span>'
+              + '<span class="fc-rot">' + esc(tr('IES proponente')) + '</span>'
               + '<select name="instituicao_id" id="bn-ies" required>'
-                + '<option value="">Selecione a IES…</option>' + iesOpts
+                + '<option value="">' + esc(tr('Selecione a IES…')) + '</option>' + iesOpts
               + '</select>'
             + '</label>'
             + '<label data-campo="tema_id">'
-              + '<span class="fc-rot">Tema estratégico</span>'
+              + '<span class="fc-rot">' + esc(tr('Tema estratégico')) + '</span>'
               + '<select name="tema_id" id="bn-tema" required>'
-                + '<option value="">Selecione o tema…</option>' + temasOpts
+                + '<option value="">' + esc(tr('Selecione o tema…')) + '</option>' + temasOpts
               + '</select>'
             + '</label>'
           + '</div>'
           + '<div class="a4f-par a4f-par--bolsa-mods">'
             + '<label class="a4f-opcional" data-campo="projeto_id">'
-              + '<span class="fc-rot">Projeto vinculado</span>'
+              + '<span class="fc-rot">' + esc(tr('Projeto vinculado')) + '</span>'
               + '<select name="projeto_id" id="bn-projeto">'
-                + '<option value="">Nenhum projeto específico</option>'
+                + '<option value="">' + esc(tr('Nenhum projeto específico')) + '</option>'
               + '</select>'
-              + '<small class="a4f-dica">Projetos cadastrados no tema selecionado.</small>'
+              + '<small class="a4f-dica">' + esc(tr('Projetos cadastrados no tema selecionado.')) + '</small>'
             + '</label>'
             + '<label class="a4f-opcional" data-campo="ppg_id">'
-              + '<span class="fc-rot">PPG vinculado</span>'
+              + '<span class="fc-rot">' + esc(tr('PPG vinculado')) + '</span>'
               + '<select name="ppg_id" id="bn-ppg">'
-                + '<option value="">Selecione o PPG…</option>'
+                + '<option value="">' + esc(tr('Selecione o PPG…')) + '</option>'
               + '</select>'
             + '</label>'
           + '</div>'
           + '<div class="a4f-par a4f-par--bolsa-selecao">'
             + '<label data-campo="janela">'
-              + '<span class="fc-rot">Janela</span>'
+              + '<span class="fc-rot">' + esc(tr('Janela')) + '</span>'
               + '<select name="janela" id="bn-janela" data-seg="1" required>'
-                + '<option value="">Selecione…</option>'
-                + '<option value="1_janela">1ª janela</option>'
-                + '<option value="2_janela">2ª janela</option>'
+                + '<option value="">' + esc(tr('Selecione…')) + '</option>'
+                + '<option value="1_janela">' + esc(tr('1ª janela')) + '</option>'
+                + '<option value="2_janela">' + esc(tr('2ª janela')) + '</option>'
               + '</select>'
             + '</label>'
             + '<label data-campo="situacao_selecao">'
-              + '<span class="fc-rot">Situação</span>'
+              + '<span class="fc-rot">' + esc(tr('Situação')) + '</span>'
               + '<select name="situacao_selecao" id="bn-situacao_selecao" data-seg="1" required>'
-                + '<option value="">Selecione…</option>'
-                + '<option value="aprovado">Aprovado</option>'
-                + '<option value="cadastro_reserva">Cadastro reserva</option>'
+                + '<option value="">' + esc(tr('Selecione…')) + '</option>'
+                + '<option value="aprovado">' + esc(tr('Aprovado')) + '</option>'
+                + '<option value="cadastro_reserva">' + esc(tr('Cadastro reserva')) + '</option>'
               + '</select>'
             + '</label>'
           + '</div>'
@@ -205,34 +218,34 @@
         // Família 2 — Configuração da bolsa
         + '<div class="a4f-familia">'
           + '<label data-campo="tipo_fluxo">'
-            + '<span class="fc-rot">Localidade da bolsa</span>'
+            + '<span class="fc-rot">' + esc(tr('Localidade da bolsa')) + '</span>'
             + '<select name="tipo_fluxo" id="bn-fluxo" data-seg="1" required>'
-              + '<option value="OUT">Bolsa no Exterior (OUT)</option>'
-              + '<option value="IN">Bolsa no Brasil (IN)</option>'
+              + '<option value="OUT">' + esc(tr('Bolsa no Exterior (OUT)')) + '</option>'
+              + '<option value="IN">' + esc(tr('Bolsa no Brasil (IN)')) + '</option>'
             + '</select>'
           + '</label>'
           + '<div class="a4f-par a4f-par--bolsa-mods">'
             + '<label data-campo="modalidade">'
-              + '<span class="fc-rot">Modalidade da bolsa</span>'
+              + '<span class="fc-rot">' + esc(tr('Modalidade da bolsa')) + '</span>'
               + '<select name="modalidade" id="bn-modalidade" required>'
-                + '<option value="">Selecione a modalidade…</option>'
+                + '<option value="">' + esc(tr('Selecione a modalidade…')) + '</option>'
               + '</select>'
             + '</label>'
             + '<label data-campo="vigencia">'
-              + '<span class="fc-rot" id="bn-vigencia-rot">Vigência (meses)</span>'
+              + '<span class="fc-rot" id="bn-vigencia-rot">' + esc(tr('Vigência (meses)')) + '</span>'
               + '<select name="vigencia" id="bn-vigencia" required>'
-                + '<option value="">Selecione…</option>'
+                + '<option value="">' + esc(tr('Selecione…')) + '</option>'
               + '</select>'
             + '</label>'
           + '</div>'
           + '<div class="a4f-par a4f-par--bolsa-geo">'
             + '<label data-campo="pais">'
-              + '<span class="fc-rot" id="bn-pais-rot">País de destino</span>'
-              + '<input type="text" name="pais" id="bn-pais" list="bn-dl-paises" placeholder="Ex.: Portugal, Alemanha, Estados Unidos" required>'
+              + '<span class="fc-rot" id="bn-pais-rot">' + esc(tr('País de destino')) + '</span>'
+              + '<input type="text" name="pais" id="bn-pais" list="bn-dl-paises" placeholder="' + esc(tr('Ex.: Portugal, Alemanha, Estados Unidos')) + '" required>'
               + '<datalist id="bn-dl-paises"></datalist>'
             + '</label>'
             + '<label class="a4f-opcional" data-campo="ano">'
-              + '<span class="fc-rot">Ano de referência</span>'
+              + '<span class="fc-rot">' + esc(tr('Ano de referência')) + '</span>'
               + '<select name="ano" id="bn-ano">'
                 + anos.map((a) => '<option value="' + a + '"' + (a === anoPadrao ? ' selected' : '') + '>' + a + '</option>').join('')
               + '</select>'
@@ -240,11 +253,11 @@
           + '</div>'
           + '<div class="a4f-par a4f-par--bolsa-datas">'
             + '<label class="a4f-opcional" data-campo="data_inicio">'
-              + '<span class="fc-rot">Início previsto</span>'
+              + '<span class="fc-rot">' + esc(tr('Início previsto')) + '</span>'
               + '<input type="date" name="data_inicio" id="bn-data_inicio">'
             + '</label>'
             + '<label class="a4f-opcional" data-campo="data_fim">'
-              + '<span class="fc-rot">Término previsto</span>'
+              + '<span class="fc-rot">' + esc(tr('Término previsto')) + '</span>'
               + '<input type="date" name="data_fim" id="bn-data_fim">'
             + '</label>'
           + '</div>'
@@ -255,45 +268,45 @@
         + '<div class="a4f-familia">'
           + '<div class="a4f-par a4f-par--bolsa-pessoa">'
             + '<label data-campo="beneficiario_nome">'
-              + '<span class="fc-rot">Nome completo do bolsista</span>'
-              + '<input type="text" name="beneficiario_nome" id="bn-bolsista_nome" placeholder="Nome completo" required>'
+              + '<span class="fc-rot">' + esc(tr('Nome completo do bolsista')) + '</span>'
+              + '<input type="text" name="beneficiario_nome" id="bn-bolsista_nome" placeholder="' + esc(tr('Nome completo')) + '" required>'
             + '</label>'
             + '<label' + (edicaoComBeneficiario ? ' class="a4f-opcional"' : '') + ' data-campo="beneficiario_documento">'
-              + '<span class="fc-rot">CPF ou passaporte</span>'
-              + '<input type="text" name="beneficiario_documento" id="bn-bolsista_doc" placeholder="' + (edicaoComBeneficiario ? 'Preencha apenas para alterar' : '000.000.000-00 ou passaporte') + '"' + (edicaoComBeneficiario ? '' : ' required') + '>'
+              + '<span class="fc-rot">' + esc(tr('CPF ou passaporte')) + '</span>'
+              + '<input type="text" name="beneficiario_documento" id="bn-bolsista_doc" placeholder="' + esc(edicaoComBeneficiario ? tr('Preencha apenas para alterar') : tr('000.000.000-00 ou passaporte')) + '"' + (edicaoComBeneficiario ? '' : ' required') + '>'
             + '</label>'
           + '</div>'
           + '<div class="a4f-erro" id="bn-erro-doc" hidden></div>'
           + '<div class="a4f-par a4f-par--bolsa-contato">'
             + '<label' + (edicaoComBeneficiario ? ' class="a4f-opcional"' : '') + ' data-campo="beneficiario_email">'
-              + '<span class="fc-rot">E-mail institucional / Google do bolsista</span>'
-              + '<input type="text" name="beneficiario_email" id="bn-bolsista_email" placeholder="' + (edicaoComBeneficiario ? 'Opcional na edição' : 'bolsista@instituicao.br') + '"' + (edicaoComBeneficiario ? '' : ' required') + '>'
+              + '<span class="fc-rot">' + esc(tr('E-mail institucional / Google do bolsista')) + '</span>'
+              + '<input type="text" name="beneficiario_email" id="bn-bolsista_email" placeholder="' + esc(edicaoComBeneficiario ? tr('Opcional na edição') : tr('bolsista@instituicao.br')) + '"' + (edicaoComBeneficiario ? '' : ' required') + '>'
             + '</label>'
             + '<label class="a4f-opcional" data-campo="categoria_beneficiario">'
-              + '<span class="fc-rot">Categoria</span>'
+              + '<span class="fc-rot">' + esc(tr('Categoria')) + '</span>'
               + '<select name="categoria_beneficiario" id="bn-categoria">'
-                + '<option value="">Selecione…</option>'
-                + CATEGORIAS.map((c) => '<option value="' + esc(c.valor) + '">' + esc(c.label) + '</option>').join('')
+                + '<option value="">' + esc(tr('Selecione…')) + '</option>'
+                + categoriasBolsista().map((c) => '<option value="' + esc(c.valor) + '">' + esc(c.label) + '</option>').join('')
               + '</select>'
             + '</label>'
           + '</div>'
           + '<label class="a4f-opcional" data-campo="beneficiario_lattes">'
-            + '<span class="fc-rot">Currículo Lattes ou ORCID</span>'
-            + '<input type="text" name="beneficiario_lattes" id="bn-bolsista_lattes" placeholder="https://lattes.cnpq.br/... ou 0000-0000-0000-0000">'
+            + '<span class="fc-rot">' + esc(tr('Currículo Lattes ou ORCID')) + '</span>'
+            + '<input type="text" name="beneficiario_lattes" id="bn-bolsista_lattes" placeholder="' + esc(tr('https://lattes.cnpq.br/... ou 0000-0000-0000-0000')) + '">'
           + '</label>'
           + '<div class="a4f-aviso">'
-            + '<strong>Cadastro pelo próprio bolsista:</strong> ao enviar a indicação, o beneficiário recebe no e-mail acima um link para entrar com o Google na plataforma e completar os dados pessoais, de endereço, acadêmicos e de diversidade em <strong>Meus dados</strong>.'
+            + tr('<strong>Cadastro pelo próprio bolsista:</strong> ao enviar a indicação, o beneficiário recebe no e-mail acima um link para entrar com o Google na plataforma e completar os dados pessoais, de endereço, acadêmicos e de diversidade em <strong>Meus dados</strong>.')
           + '</div>'
         + '</div>'
 
         // Família 4 — Justificativa e documentos (opcionais)
         + '<div class="a4f-familia">'
           + '<label class="a4f-opcional" data-campo="justificativa">'
-            + '<span class="fc-rot">Justificativa acadêmica da indicação</span>'
-            + '<textarea name="justificativa" id="bn-justificativa" rows="3" placeholder="Descreva brevemente o vínculo com a ação/projeto e a finalidade da bolsa…"></textarea>'
+            + '<span class="fc-rot">' + esc(tr('Justificativa acadêmica da indicação')) + '</span>'
+            + '<textarea name="justificativa" id="bn-justificativa" rows="3" placeholder="' + esc(tr('Descreva brevemente o vínculo com a ação/projeto e a finalidade da bolsa…')) + '"></textarea>'
           + '</label>'
           + '<details class="a4f-expansivel" data-grupo="anexos-bolsa">'
-            + '<summary>Documentos comprobatórios (opcionais na indicação)</summary>'
+            + '<summary>' + esc(tr('Documentos comprobatórios (opcionais na indicação)')) + '</summary>'
             + '<div class="a4f-expansivel-corpo">'
               + '<div id="bn-docs-out" style="display:flex;flex-direction:column;gap:14px;">' + docsExtHtml + '</div>'
               + '<div id="bn-docs-in" style="display:flex;flex-direction:column;gap:14px;" hidden>' + docsBrHtml + '</div>'
@@ -304,9 +317,9 @@
       + '<div class="mb-acoes">'
         + '<span class="a4f-resumo" id="bn-resumo"></span>'
         + '<span class="mb-status" id="bn-status" role="status" aria-live="polite"></span>'
-        + '<button type="button" class="mb-btn mb-btn-secundario" id="bn-cancelar">Cancelar</button>'
-        + ((ehEdicao && ctx.bolsa && ctx.bolsa.status !== 'rascunho') ? '' : '<button type="button" class="mb-btn mb-btn-secundario" id="bn-rascunho">Salvar rascunho</button>')
-        + '<button type="button" class="mb-btn mb-btn-primario" id="bn-enviar">' + (ehEdicao ? 'Salvar alterações' : 'Enviar indicação') + '</button>'
+        + '<button type="button" class="mb-btn mb-btn-secundario" id="bn-cancelar">' + esc(tr('Cancelar')) + '</button>'
+        + ((ehEdicao && ctx.bolsa && ctx.bolsa.status !== 'rascunho') ? '' : '<button type="button" class="mb-btn mb-btn-secundario" id="bn-rascunho">' + esc(tr('Salvar rascunho')) + '</button>')
+        + '<button type="button" class="mb-btn mb-btn-primario" id="bn-enviar">' + esc(ehEdicao ? tr('Salvar alterações') : tr('Enviar indicação')) + '</button>'
       + '</div>'
     + '</form>';
   }
@@ -319,8 +332,8 @@
     for (const inp of inputs) {
       if (inp.closest('[hidden]') || !inp.files || !inp.files[0]) continue;
       const file = inp.files[0];
-      if (file.size >= MAX_BYTES) throw new Error('"' + file.name + '" passa de 10 MB.');
-      if (!TIPOS_OK.test(file.type)) throw new Error('"' + file.name + '" não é PDF nem imagem.');
+      if (file.size >= MAX_BYTES) throw new Error(tr('"%{arquivo}" passa de 10 MB.', { arquivo: file.name }));
+      if (!TIPOS_OK.test(file.type)) throw new Error(tr('"%{arquivo}" não é PDF nem imagem.', { arquivo: file.name }));
 
       const formData = new FormData();
       formData.append('file', file);
@@ -490,7 +503,7 @@
       const tema = selTema ? selTema.value : '';
       const lista = ctx.projetos.filter((p) => !tema || (p.tema_id || p.tema) === tema);
       const atual = selProjeto.value;
-      selProjeto.innerHTML = '<option value="">Nenhum projeto específico</option>'
+      selProjeto.innerHTML = '<option value="">' + esc(tr('Nenhum projeto específico')) + '</option>'
         + lista.map((p) => '<option value="' + esc(p.id) + '">' + esc(p.titulo || p.id) + '</option>').join('');
       if (atual && lista.some((p) => String(p.id) === String(atual))) selProjeto.value = atual;
     }
@@ -506,24 +519,25 @@
         const cod = String(p.codigo_ppg || '').trim();
         if (!cod || vistos.has(cod)) return;
         vistos.add(cod);
-        const rot = [p.nome_ppg || cod, cod !== p.nome_ppg ? '(' + cod + ')' : '', p.ies, p.nota ? 'Nota ' + p.nota : ''].filter(Boolean).join(' · ');
+        const rot = [p.nome_ppg || cod, cod !== p.nome_ppg ? '(' + cod + ')' : '', p.ies, p.nota ? tr('Nota %{nota}', { nota: p.nota }) : ''].filter(Boolean).join(' · ');
         ops.push('<option value="' + esc(cod) + '">' + esc(rot) + '</option>');
       });
       const atual = selPpg.value;
-      selPpg.innerHTML = '<option value="">Selecione o PPG…</option>' + ops.join('');
+      selPpg.innerHTML = '<option value="">' + esc(tr('Selecione o PPG…')) + '</option>' + ops.join('');
       if (atual && vistos.has(atual)) selPpg.value = atual;
     }
 
     function atualizarPorFluxo() {
       const fluxo = selFluxo ? selFluxo.value : 'OUT';
-      const listaMod = MODALIDADES[fluxo] || MODALIDADES.OUT;
+      const mods = modalidadesPorFluxo();
+      const listaMod = mods[fluxo] || mods.OUT;
       const modAtual = selMod ? selMod.value : '';
       if (selMod) {
-        selMod.innerHTML = '<option value="">Selecione a modalidade…</option>'
+        selMod.innerHTML = '<option value="">' + esc(tr('Selecione a modalidade…')) + '</option>'
           + listaMod.map((m) => '<option value="' + esc(m.valor) + '">' + esc(m.label) + '</option>').join('');
         if (modAtual && listaMod.some((m) => m.valor === modAtual)) selMod.value = modAtual;
       }
-      if (rotPais) rotPais.textContent = fluxo === 'IN' ? 'País de origem' : 'País de destino';
+      if (rotPais) rotPais.textContent = fluxo === 'IN' ? tr('País de origem') : tr('País de destino');
       if (docsOut) docsOut.hidden = fluxo === 'IN';
       if (docsIn) docsIn.hidden = fluxo !== 'IN';
       atualizarPorModalidade();
@@ -532,10 +546,10 @@
     function atualizarPorModalidade() {
       const mod = selMod ? selMod.value : '';
       const cfg = VIGENCIAS_POR_MODALIDADE[mod];
-      if (rotVig) rotVig.textContent = cfg && cfg.unidade === 'dias' ? 'Vigência (dias)' : 'Vigência (meses)';
+      if (rotVig) rotVig.textContent = cfg && cfg.unidade === 'dias' ? tr('Vigência (dias)') : tr('Vigência (meses)');
       const vigAtual = selVig ? selVig.value : '';
       if (selVig) {
-        selVig.innerHTML = '<option value="">Selecione…</option>' + opcoesVigenciaHTML(mod);
+        selVig.innerHTML = '<option value="">' + esc(tr('Selecione…')) + '</option>' + opcoesVigenciaHTML(mod);
         if (vigAtual && (!cfg || cfg.opcoes.includes(vigAtual))) selVig.value = vigAtual;
       }
     }
@@ -547,7 +561,7 @@
       const lFim = form.querySelector('[data-campo="data_fim"]');
       if (lFim) lFim.classList.toggle('a4f-invalido', datasInv);
       erroDatas.hidden = !datasInv;
-      erroDatas.textContent = datasInv ? 'O término previsto não pode ser anterior ao início.' : '';
+      erroDatas.textContent = datasInv ? tr('O término previsto não pode ser anterior ao início.') : '';
 
       const docRaw = String((inpDoc && inpDoc.value) || '').trim();
       const digDoc = docRaw.replace(/\D/g, '');
@@ -555,28 +569,28 @@
       const lDoc = form.querySelector('[data-campo="beneficiario_documento"]');
       if (lDoc) lDoc.classList.toggle('a4f-invalido', cpfInv);
       erroDoc.hidden = !cpfInv;
-      erroDoc.textContent = cpfInv ? 'CPF inválido — verifique os 11 dígitos ou informe o número do passaporte.' : '';
+      erroDoc.textContent = cpfInv ? tr('CPF inválido — verifique os 11 dígitos ou informe o número do passaporte.') : '';
 
       const emailTxt = String((inpEmail && inpEmail.value) || '').trim();
       const emailInv = Boolean(emailTxt && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailTxt));
 
       const edicaoComBeneficiario = Boolean(ctx.id && ctx.bolsa && ctx.bolsa.beneficiario_id);
       const faltam = [];
-      if (!selIes || !selIes.value) faltam.push('IES proponente');
-      if (!selTema || !selTema.value) faltam.push('tema estratégico');
-      if (!selJanela || !selJanela.value) faltam.push('janela');
-      if (!selSituacao || !selSituacao.value) faltam.push('situação');
-      if (!selMod || !selMod.value) faltam.push('modalidade');
-      if (!selVig || !selVig.value) faltam.push('vigência');
-      if (!inpPais || !String(inpPais.value || '').trim()) faltam.push('país');
-      if (!inpNome || !String(inpNome.value || '').trim()) faltam.push('nome do bolsista');
-      if (!edicaoComBeneficiario && !docRaw) faltam.push('CPF ou passaporte');
-      else if (cpfInv) faltam.push('CPF válido');
-      if (!edicaoComBeneficiario && !emailTxt) faltam.push('e-mail do bolsista');
-      else if (emailInv) faltam.push('e-mail válido');
-      if (datasInv) faltam.push('datas válidas');
+      if (!selIes || !selIes.value) faltam.push(tr('IES proponente'));
+      if (!selTema || !selTema.value) faltam.push(tr('tema estratégico'));
+      if (!selJanela || !selJanela.value) faltam.push(tr('janela'));
+      if (!selSituacao || !selSituacao.value) faltam.push(tr('situação'));
+      if (!selMod || !selMod.value) faltam.push(tr('modalidade'));
+      if (!selVig || !selVig.value) faltam.push(tr('vigência'));
+      if (!inpPais || !String(inpPais.value || '').trim()) faltam.push(tr('país'));
+      if (!inpNome || !String(inpNome.value || '').trim()) faltam.push(tr('nome do bolsista'));
+      if (!edicaoComBeneficiario && !docRaw) faltam.push(tr('CPF ou passaporte'));
+      else if (cpfInv) faltam.push(tr('CPF válido'));
+      if (!edicaoComBeneficiario && !emailTxt) faltam.push(tr('e-mail do bolsista'));
+      else if (emailInv) faltam.push(tr('e-mail válido'));
+      if (datasInv) faltam.push(tr('datas válidas'));
 
-      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
       return { datasInv, cpfInv, emailInv, faltam };
     }
@@ -592,19 +606,19 @@
 
       const chk = atualizarPendencias();
       if (statusTxt !== 'rascunho' && chk.faltam.length) {
-        statusEl.textContent = 'Confira: ' + chk.faltam.join(', ') + '.';
+        statusEl.textContent = tr('Confira: %{itens}.', { itens: chk.faltam.join(', ') });
         statusEl.className = 'mb-status mb-erro';
         return;
       }
       if (chk.cpfInv || chk.datasInv || chk.emailInv) {
-        statusEl.textContent = 'Corrija os campos inválidos antes de salvar.';
+        statusEl.textContent = tr('Corrija os campos inválidos antes de salvar.');
         statusEl.className = 'mb-status mb-erro';
         return;
       }
 
       const nomeBolsista = String((inpNome && inpNome.value) || '').trim();
       if (statusTxt === 'rascunho' && nomeBolsista.length < 2) {
-        statusEl.textContent = 'Informe ao menos o nome do bolsista para salvar o rascunho.';
+        statusEl.textContent = tr('Informe ao menos o nome do bolsista para salvar o rascunho.');
         statusEl.className = 'mb-status mb-erro';
         if (inpNome) inpNome.focus();
         return;
@@ -615,13 +629,13 @@
       if (btnEnv) btnEnv.disabled = true;
       if (btnRas) btnRas.disabled = true;
       statusEl.textContent = statusTxt === 'rascunho'
-        ? 'Salvando rascunho…'
-        : (ctx.id ? 'Salvando alterações…' : 'Enviando indicação e e-mail…');
+        ? tr('Salvando rascunho…')
+        : (ctx.id ? tr('Salvando alterações…') : tr('Enviando indicação e e-mail…'));
 
       try {
         const escopo = window.CGT.escopoDeEscrita('bolsas', sessao);
-        if (!escopo) throw new Error('Seu vínculo não possui permissão para indicar bolsas nesta rede.');
-        if (!rede) throw new Error('Rede não identificada.');
+        if (!escopo) throw new Error(tr('Seu vínculo não possui permissão para indicar bolsas nesta rede.'));
+        if (!rede) throw new Error(tr('Rede não identificada.'));
 
         const anexos = await subirAnexosBolsa(form, ctx, rede);
         ctx.anexos = anexos;
@@ -679,8 +693,8 @@
         const criada = await res.json();
         ctx.id = criada && criada.id ? criada.id : ctx.id;
         statusEl.textContent = statusTxt === 'rascunho'
-          ? 'Rascunho salvo com sucesso.'
-          : (o.bolsa ? 'Alterações salvas com sucesso!' : 'Indicação registrada e convite encaminhado ao bolsista!');
+          ? tr('Rascunho salvo com sucesso.')
+          : (o.bolsa ? tr('Alterações salvas com sucesso!') : tr('Indicação registrada e convite encaminhado ao bolsista!'));
         statusEl.className = 'mb-status mb-ok';
 
         if (statusTxt !== 'rascunho') {
@@ -701,7 +715,7 @@
           if (btnRas) btnRas.disabled = false;
         }
       } catch (err) {
-        statusEl.textContent = err && err.message ? err.message : 'Erro ao salvar indicação.';
+        statusEl.textContent = err && err.message ? err.message : tr('Erro ao salvar indicação.');
         statusEl.className = 'mb-status mb-erro';
         if (btnEnv) btnEnv.disabled = false;
         if (btnRas) btnRas.disabled = false;
@@ -714,16 +728,33 @@
     if (selMod) selMod.addEventListener('change', () => { atualizarPorModalidade(); atualizarPendencias(); });
     form.addEventListener('click', (ev) => {
       const btnLimpar = ev.target.closest('.fc-arquivo-limpar');
-      if (!btnLimpar) return;
-      ev.stopPropagation();
-      const wrap = btnLimpar.closest('.fc-arquivo-wrap');
-      const inp = wrap && wrap.querySelector('input[type="file"]');
-      const nomeEl = wrap && wrap.querySelector('.fc-arquivo-nome');
-      const box = wrap && wrap.querySelector('.fc-arquivo-box');
-      if (inp) inp.value = '';
-      if (nomeEl) nomeEl.textContent = 'Nenhum arquivo selecionado';
-      if (box) box.classList.remove('tem-arquivo');
-      btnLimpar.style.display = 'none';
+      if (btnLimpar) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const wrap = btnLimpar.closest('.fc-arquivo-wrap');
+        const inp = wrap && wrap.querySelector('input[type="file"]');
+        const nomeEl = wrap && wrap.querySelector('.fc-arquivo-nome');
+        const box = wrap && wrap.querySelector('.fc-arquivo-box');
+        if (inp) inp.value = '';
+        if (nomeEl) nomeEl.textContent = tr('Nenhum arquivo selecionado');
+        if (box) box.classList.remove('tem-arquivo');
+        btnLimpar.style.display = 'none';
+        return;
+      }
+      const boxArq = ev.target.closest('.fc-arquivo-box[data-fc-trigger]');
+      if (boxArq) {
+        ev.preventDefault();
+        const inp = document.getElementById(boxArq.dataset.fcTrigger);
+        if (inp) inp.click();
+      }
+    });
+    form.addEventListener('keydown', (ev) => {
+      const boxArq = ev.target.closest && ev.target.closest('.fc-arquivo-box[data-fc-trigger]');
+      if (boxArq && (ev.key === 'Enter' || ev.key === ' ')) {
+        ev.preventDefault();
+        const inp = document.getElementById(boxArq.dataset.fcTrigger);
+        if (inp) inp.click();
+      }
     });
     form.addEventListener('input', atualizarPendencias);
     form.addEventListener('change', (ev) => {
@@ -734,7 +765,7 @@
         const box = wrap && wrap.querySelector('.fc-arquivo-box');
         const limpar = wrap && wrap.querySelector('.fc-arquivo-limpar');
         const f = inp.files && inp.files[0];
-        if (nomeEl) nomeEl.textContent = f ? f.name : 'Nenhum arquivo selecionado';
+        if (nomeEl) nomeEl.textContent = f ? f.name : tr('Nenhum arquivo selecionado');
         if (box) box.classList.toggle('tem-arquivo', !!f);
         if (limpar) limpar.style.display = f ? '' : 'none';
       }

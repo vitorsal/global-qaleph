@@ -12,7 +12,7 @@
     <script src="/assets/js/acessibilidade.js?v=99059626"></script>
 
     <link rel="stylesheet" href="/assets/css/style-global.css?v=99059626">
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/css/teste.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/redes.css?v=99059626">
 
@@ -95,30 +95,30 @@
 
 <div id="login-admin-modal" class="lp-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="login-admin-tit">
     <div class="lp-modal-caixa">
-        <button type="button" class="lp-modal-x" id="login-admin-fechar" aria-label="Fechar">&times;</button>
-        <h2 id="login-admin-tit">Acesso Administrativo</h2>
-        <p>Informe o usuário e a senha administrativa para acessar o painel de gestão.</p>
+        <button type="button" class="lp-modal-x" id="login-admin-fechar" aria-label="Fechar" data-t-attr="aria-label">&times;</button>
+        <h2 id="login-admin-tit" data-t>Acesso Administrativo</h2>
+        <p data-t>Informe o usuário e a senha administrativa para acessar o painel de gestão.</p>
 
-        <form id="form-login-admin" autocomplete="on">
+        <form id="form-login-admin" method="post" action="/api/auth/login-admin" autocomplete="on">
             <div id="login-admin-erro" class="lp-detalhe" style="color: #ff8b8b; margin-bottom: 14px; display: none;"></div>
 
             <div style="margin-bottom: 14px;">
-                <label for="admin-usuario" style="display: block; font-size: var(--fs-body); font-weight: 600; margin-bottom: 6px; color: #c2d2ee;">Usuário / E-mail</label>
+                <label for="admin-usuario" style="display: block; font-size: var(--fs-body); font-weight: 600; margin-bottom: 6px; color: #c2d2ee;" data-t>Usuário / E-mail</label>
                 <input type="text" id="admin-usuario" name="usuario" required
                     style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 6px; background: #122341; border: 1px solid #34517f; color: #fff; font-size: var(--fs-h4);"
                     placeholder="admin@qaleph.io" value="admin@qaleph.io">
             </div>
 
             <div style="margin-bottom: 20px;">
-                <label for="admin-senha" style="display: block; font-size: var(--fs-body); font-weight: 600; margin-bottom: 6px; color: #c2d2ee;">Senha</label>
+                <label for="admin-senha" style="display: block; font-size: var(--fs-body); font-weight: 600; margin-bottom: 6px; color: #c2d2ee;" data-t>Senha</label>
                 <input type="password" id="admin-senha" name="senha" required
                     style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 6px; background: #122341; border: 1px solid #34517f; color: #fff; font-size: var(--fs-h4);"
                     placeholder="••••••••">
             </div>
 
             <div class="lp-modal-acoes">
-                <button type="submit" class="lp-modal-btn lp-modal-btn-principal" id="btn-submit-login">Entrar</button>
-                <button type="button" class="lp-modal-btn" id="btn-cancelar-login">Cancelar</button>
+                <button type="submit" class="lp-modal-btn lp-modal-btn-principal" id="btn-submit-login" data-t>Entrar</button>
+                <button type="button" class="lp-modal-btn" id="btn-cancelar-login" data-t>Cancelar</button>
             </div>
         </form>
     </div>
@@ -126,17 +126,17 @@
 
 <footer class="lp-rodape">
     <div class="lp-env">
-        <p class="lp-legal">
+        <p class="lp-legal" data-t-html>
             <a href="/privacidade">Política de Privacidade</a> ·
             <a href="/termos">Termos de Serviço</a> ·
             <a href="/acessibilidade">Acessibilidade</a>
         </p>
-        <p>
+        <p data-t-html>
             Global.Qaleph é desenvolvido e operado por Qaleph Tecnologia Inova
             Simples I.S. - ME, CNPJ 66.669.846/0001-27.<br>
             Dúvidas e suporte: <a href="mailto:global@qaleph.com">global@qaleph.com</a>.
         </p>
-        <p class="lp-isencao">
+        <p class="lp-isencao" data-t>
             CAPES-Global.edu é um programa da Coordenação de Aperfeiçoamento de
             Pessoal de Nível Superior.
         </p>

@@ -10,7 +10,7 @@
     <script src="/assets/js/aviso-cookies.js?v=99059626" defer></script>
     <script src="/assets/js/acessibilidade.js?v=99059626"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css?v=99059626">
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/css/teste.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/relatorios.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/telas.css?v=99059626">
@@ -37,43 +37,43 @@
 <body class="coop-body">
 <main id="conteudo" class="tl-main cg-main-amplo coop-dashboard-main gv-pagina coop2-pagina">
 
-    <section class="coop-barra-filtros cg-filtros-retravel" id="coop-barra-filtros" role="search" aria-label="Filtros Globais de Cooperação" aria-hidden="true">
+    <section class="coop-barra-filtros cg-filtros-retravel" id="coop-barra-filtros" role="search" aria-label="Filtros Globais de Cooperação" data-t-attr="aria-label" aria-hidden="true">
         <div class="coop-filtros-controles">
             <div class="coop-filtro-grupo coop-filtro-grupo-ies">
-                <label for="coop-filtro-ies">
+                <label for="coop-filtro-ies" data-t>
                     Instituição (IES)
                 </label>
-                <select id="coop-filtro-ies" class="coop-select" aria-label="Filtrar por Instituição (IES)">
-                    <option value="">Todas as IES</option>
+                <select id="coop-filtro-ies" class="coop-select" aria-label="Filtrar por Instituição (IES)" data-t-attr="aria-label">
+                    <option value="" data-t>Todas as IES</option>
                 </select>
             </div>
 
             <div class="coop-filtro-grupo coop-filtro-grupo-ano">
-                <label for="coop-filtro-ano">
+                <label for="coop-filtro-ano" data-t>
                     Período (Ano)
                 </label>
-                <select id="coop-filtro-ano" class="coop-select" aria-label="Filtrar por Período (Ano)">
-                    <option value="">Todos</option>
+                <select id="coop-filtro-ano" class="coop-select" aria-label="Filtrar por Período (Ano)" data-t-attr="aria-label">
+                    <option value="" data-t>Todos</option>
                 </select>
             </div>
 
             <div class="coop-filtro-grupo coop-filtro-grupo-status">
-                <label for="coop-filtro-status">
+                <label for="coop-filtro-status" data-t>
                     Status
                 </label>
-                <select id="coop-filtro-status" class="coop-select" aria-label="Filtrar por Status (Vigente ou Encerrado)">
-                    <option value="">Todos os status</option>
-                    <option value="vigente">Vigente</option>
-                    <option value="encerrado">Encerrado</option>
+                <select id="coop-filtro-status" class="coop-select" aria-label="Filtrar por Status (Vigente ou Encerrado)" data-t-attr="aria-label">
+                    <option value="" data-t>Todos os status</option>
+                    <option value="vigente" data-t>Vigente</option>
+                    <option value="encerrado" data-t>Encerrado</option>
                 </select>
             </div>
 
             <div class="coop-filtro-grupo coop-filtro-grupo-tema">
-                <label for="coop-filtro-tema">
+                <label for="coop-filtro-tema" data-t>
                     Tema Estratégico
                 </label>
-                <select id="coop-filtro-tema" class="coop-select" aria-label="Filtrar por Tema Estratégico da Proposta">
-                    <option value="">Todos os temas</option>
+                <select id="coop-filtro-tema" class="coop-select" aria-label="Filtrar por Tema Estratégico da Proposta" data-t-attr="aria-label">
+                    <option value="" data-t>Todos os temas</option>
                 </select>
             </div>
         </div>
@@ -81,7 +81,7 @@
         <div class="coop-filtros-ativos-wrap" id="coop-filtros-ativos-wrap" style="display: none;">
             <div class="coop-chips-ativos" id="coop-chips-ativos"></div>
             <button type="button" class="tb-btn tb-btn-discreto coop-btn-limpar" id="coop-btn-limpar" hidden>
-                <i class="fi fi-rr-refresh" aria-hidden="true"></i> Limpar filtros
+                <i class="fi fi-rr-refresh" aria-hidden="true"></i> <span data-t>Limpar filtros</span>
             </button>
         </div>
     </section>
@@ -89,8 +89,8 @@
     <div id="dm-indicadores" style="display:none;" hidden></div>
     <div id="dm-diagnostico" style="display:none;" hidden></div>
 
-    <section class="sna-sintese coop2-topo" id="coop-topo" aria-label="Resumo da cooperação e situação da rede">
-        <div class="coop2-resumo" id="coop-resumo"><div class="ioc-loading-box">Carregando…</div></div>
+    <section class="sna-sintese coop2-topo" id="coop-topo" aria-label="Resumo da cooperação e situação da rede" data-t-attr="aria-label">
+        <div class="coop2-resumo" id="coop-resumo"><div class="ioc-loading-box" data-t>Carregando…</div></div>
         <div class="sna-pendencias" id="coop-situacao"></div>
     </section>
     <div class="coop-grid-linha1">
@@ -98,37 +98,37 @@
         <section class="tl-secao tl-card coop-card coop-card-mapa" id="dm-mapa-secao">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3>Onde estão os parceiros</h3>
+                    <h3 data-t>Onde estão os parceiros</h3>
                 </div>
                 <div class="cv-mapa-acoes">
-                    <div class="coop-modo-toggle" role="group" aria-label="Modo de visualização do mapa: Países, Continentes ou Blocos Econômicos">
-                        <button type="button" class="coop-btn-modo ativo" data-modo-mapa="paises" title="Visualizar por Países">Países</button>
-                        <button type="button" class="coop-btn-modo" data-modo-mapa="continentes" title="Visualizar por Continentes">Continentes</button>
-                        <button type="button" class="coop-btn-modo" data-modo-mapa="blocos" title="Visualizar por Blocos Econômicos">Blocos</button>
+                    <div class="coop-modo-toggle" role="group" aria-label="Modo de visualização do mapa: Países, Continentes ou Blocos Econômicos" data-t-attr="aria-label">
+                        <button type="button" class="coop-btn-modo ativo" data-modo-mapa="paises" title="Visualizar por Países" data-t data-t-attr="title">Países</button>
+                        <button type="button" class="coop-btn-modo" data-modo-mapa="continentes" title="Visualizar por Continentes" data-t data-t-attr="title">Continentes</button>
+                        <button type="button" class="coop-btn-modo" data-modo-mapa="blocos" title="Visualizar por Blocos Econômicos" data-t data-t-attr="title">Blocos</button>
                     </div>
                     <span class="cv-mapa-pais-atual" id="cv-mapa-pais-atual" hidden style="display:none;"></span>
                     <button type="button" class="cv-btn-secundario" id="cv-mapa-voltar" hidden style="display:none;">
-                        <i class="fi fi-rr-arrow-left" style="font-size:var(--fs-xs);" aria-hidden="true"></i> Mapa-múndi
+                        <i class="fi fi-rr-arrow-left" style="font-size:var(--fs-xs);" aria-hidden="true"></i> <span data-t>Mapa-múndi</span>
                     </button>
                 </div>
             </div>
-            <div class="cv-mapa-host" id="cv-mapa-host" role="img" aria-label="Mapa-múndi com os convênios cadastrados">
-                <div class="cv-mapa-vazio" id="cv-mapa-vazio">Carregando mapa-múndi…</div>
+            <div class="cv-mapa-host" id="cv-mapa-host" role="img" aria-label="Mapa-múndi com os convênios cadastrados" data-t-attr="aria-label">
+                <div class="cv-mapa-vazio" id="cv-mapa-vazio" data-t>Carregando mapa-múndi…</div>
             </div>
 
             <div class="cv-mapa-legenda" id="cv-mapa-legenda">
-                <span class="ll">Parcerias por país</span>
+                <span class="ll" data-t>Parcerias por país</span>
                 <span class="li"><span class="sw" data-n="1"></span>1</span>
                 <span class="li"><span class="sw" data-n="2"></span>2</span>
                 <span class="li"><span class="sw" data-n="3"></span>3-4</span>
                 <span class="li"><span class="sw" data-n="5"></span>5+</span>
             </div>
-            <div class="coop-regioes-barra" id="cv-mapa-regioes-barra" role="group" aria-label="Filtro rápido por Continente ou Bloco Econômico" style="display:none;"></div>
+            <div class="coop-regioes-barra" id="cv-mapa-regioes-barra" role="group" aria-label="Filtro rápido por Continente ou Bloco Econômico" data-t-attr="aria-label" style="display:none;"></div>
         </section>
 
         <section class="tl-secao tl-card coop-card coop2-card-paises" id="coop-secao-paises" aria-labelledby="coop-paises-tit">
             <div class="coop-card-head">
-                <div class="coop-card-tit"><h3 id="coop-paises-tit">Principais países</h3></div>
+                <div class="coop-card-tit"><h3 id="coop-paises-tit" data-t>Principais países</h3></div>
                 <span class="coop2-sub" id="coop-paises-sub"></span>
             </div>
             <div class="coop-chart-body" id="coop-chart-paises"></div>
@@ -140,32 +140,32 @@
         <section class="tl-secao tl-card coop-card coop-card-instrumentos" id="coop-secao-instrumentos">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3>Parcerias por IES e grau de formalização</h3>
+                    <h3 data-t>Parcerias por IES e grau de formalização</h3>
                 </div>
             </div>
             <div class="coop-chart-body" id="coop-chart-instrumentos">
-                <div class="coop-chart-vazio">Carregando tipos de instrumento…</div>
+                <div class="coop-chart-vazio" data-t>Carregando tipos de instrumento…</div>
             </div>
         </section>
 
         <section class="tl-secao tl-card coop-card coop-card-evolucao" id="coop-secao-evolucao" hidden>
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3>Parcerias por ano de início</h3>
+                    <h3 data-t>Parcerias por ano de início</h3>
                 </div>
             </div>
             <div class="coop-chart-body" id="coop-chart-evolucao">
-                <div class="coop-chart-vazio">Carregando evolução temporal…</div>
+                <div class="coop-chart-vazio" data-t>Carregando evolução temporal…</div>
             </div>
         </section>
         <section class="tl-secao tl-card coop-card coop-card-cotutelas" id="coop-secao-cotutelas">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3>Programas conjuntos · cotutela e dupla titulação</h3>
+                    <h3 data-t>Programas conjuntos · cotutela e dupla titulação</h3>
                 </div>
             </div>
             <div class="coop-chart-body" id="coop-chart-cotutelas">
-                <div class="coop-chart-vazio">Carregando programas conjuntos…</div>
+                <div class="coop-chart-vazio" data-t>Carregando programas conjuntos…</div>
             </div>
         </section>
     </div>
@@ -176,30 +176,30 @@
         <section class="tl-secao tl-card coop-card coop-card-projetos-redes" id="coop-secao-projetos-redes">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3>Projetos Conjuntos &amp; Redes Internacionais</h3>
+                    <h3 data-t>Projetos Conjuntos &amp; Redes Internacionais</h3>
                 </div>
             </div>
             <div class="coop-chart-body" id="coop-chart-projetos-redes">
-                <div class="coop-chart-vazio">Carregando projetos e redes…</div>
+                <div class="coop-chart-vazio" data-t>Carregando projetos e redes…</div>
             </div>
         </section>
 
         <section class="tl-secao tl-card coop-card coop-card-bancas-visibilidade" id="coop-secao-bancas-visibilidade">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3>Bancas &amp; Visibilidade Internacional</h3>
+                    <h3 data-t>Bancas &amp; Visibilidade Internacional</h3>
                 </div>
             </div>
             <div class="coop-chart-body" id="coop-chart-bancas-visibilidade">
-                <div class="coop-chart-vazio">Carregando bancas e visibilidade…</div>
+                <div class="coop-chart-vazio" data-t>Carregando bancas e visibilidade…</div>
             </div>
         </section>
     </div>
 
     <section class="tl-secao tl-card ioc-tabs-card coop-card coop-tabs-card" id="coop-secao-tabelas" aria-labelledby="coop-tabs-tit">
         <header class="ioc-tabs-header">
-            <h3 class="ioc-tabs-tit" id="coop-tabs-tit">Registros</h3>
-            <nav class="ioc-tabs-nav" id="coop-tabs-nav" role="tablist" aria-label="Tipos de registro de cooperação"></nav>
+            <h3 class="ioc-tabs-tit" id="coop-tabs-tit" data-t>Registros</h3>
+            <nav class="ioc-tabs-nav" id="coop-tabs-nav" role="tablist" aria-label="Tipos de registro de cooperação" data-t-attr="aria-label"></nav>
         </header>
         <div id="dm-blocos" class="ioc-blocos-tabbed coop-secao-detalhamento"></div>
     </section>
@@ -209,9 +209,9 @@
             <header class="cv-modal-header">
                 <div class="cv-modal-header-tit">
                     <i class="fi fi-rr-document-signed" aria-hidden="true"></i>
-                    <h3 id="cv-modal-titulo">Cadastrar Acordo / Convênio</h3>
+                    <h3 id="cv-modal-titulo" data-t>Cadastrar Acordo / Convênio</h3>
                 </div>
-                <button type="button" class="cv-modal-fechar" id="cv-modal-btn-fechar" aria-label="Fechar modal">
+                <button type="button" class="cv-modal-fechar" id="cv-modal-btn-fechar" aria-label="Fechar modal" data-t-attr="aria-label">
                     <i class="fi fi-rr-cross" aria-hidden="true"></i>
                 </button>
             </header>
@@ -225,23 +225,23 @@
                 <div class="cv-modal-header-tit">
                     <i class="fi fi-rr-eye" aria-hidden="true"></i>
                     <div>
-                        <h3 id="cv-modal-det-titulo">Detalhes do Convênio</h3>
+                        <h3 id="cv-modal-det-titulo" data-t>Detalhes do Convênio</h3>
                         <span class="cv-modal-subt" id="cv-modal-det-subt"></span>
                     </div>
                 </div>
-                <button type="button" class="cv-modal-fechar" id="cv-modal-det-btn-fechar" aria-label="Fechar modal">
+                <button type="button" class="cv-modal-fechar" id="cv-modal-det-btn-fechar" aria-label="Fechar modal" data-t-attr="aria-label">
                     <i class="fi fi-rr-cross" aria-hidden="true"></i>
                 </button>
             </header>
             <div class="cv-modal-body cv-detalhes-body" id="cv-modal-det-corpo"></div>
             <div class="cv-modal-foot" id="cv-modal-det-foot">
                 <button type="button" class="mb-btn mb-btn-danger" id="cv-det-btn-excluir">
-                    <i class="fi fi-rr-trash" aria-hidden="true"></i> Excluir
+                    <i class="fi fi-rr-trash" aria-hidden="true"></i> <span data-t>Excluir</span>
                 </button>
                 <div style="display:flex; gap:8px;">
-                    <button type="button" class="mb-btn mb-btn-secundario" id="cv-det-btn-fechar">Fechar</button>
+                    <button type="button" class="mb-btn mb-btn-secundario" id="cv-det-btn-fechar" data-t>Fechar</button>
                     <button type="button" class="mb-btn mb-btn-primario" id="cv-det-btn-editar">
-                        <i class="fi fi-rr-pencil" aria-hidden="true"></i> Editar
+                        <i class="fi fi-rr-pencil" aria-hidden="true"></i> <span data-t>Editar</span>
                     </button>
                 </div>
             </div>

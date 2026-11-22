@@ -1,4 +1,6 @@
 
+const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
 const WORLD_TOPO_URL = '/assets/dados/world-110m.json';
 const SUBDIV_TOPO_URL = (iso3) => `https://cdn.jsdelivr.net/npm/datamaps@0.5.10/src/js/data/${iso3.toLowerCase()}.topo.json`;
 const SUBDIV_FETCH_TIMEOUT_MS = 5000;
@@ -50,17 +52,17 @@ const PALETA_LIGHT = ['#cbd5e1', '#94a3b8', '#64748b', '#334155', '#0f172a'];
 const PALETA_DARK  = ['#334155', '#475569', '#64748b', '#94a3b8', '#cbd5e1'];
 
 const CONTINENTES = {
-  america_latina_caribe: { nome: 'América Latina/Caribe', cor: '#475569', baseLight: '#f1f5f9', baseDark: '#1e293b' },
-  america_norte:         { nome: 'América do Norte',      cor: '#334155', baseLight: '#f8fafc', baseDark: '#1e293b' },
-  europa:                { nome: 'Europa',                cor: '#1e293b', baseLight: '#e2e8f0', baseDark: '#0f172a' },
-  africa:                { nome: 'África',                cor: '#64748b', baseLight: '#f1f5f9', baseDark: '#1e293b' },
-  asia:                  { nome: 'Ásia',                  cor: '#0f172a', baseLight: '#e2e8f0', baseDark: '#0f172a' },
-  oceania:               { nome: 'Oceania',               cor: '#94a3b8', baseLight: '#f8fafc', baseDark: '#334155' },
+  america_latina_caribe: { nome: tr('América Latina/Caribe'), cor: '#475569', baseLight: '#f1f5f9', baseDark: '#1e293b' },
+  america_norte:         { nome: tr('América do Norte'),      cor: '#334155', baseLight: '#f8fafc', baseDark: '#1e293b' },
+  europa:                { nome: tr('Europa'),                cor: '#1e293b', baseLight: '#e2e8f0', baseDark: '#0f172a' },
+  africa:                { nome: tr('África'),                cor: '#64748b', baseLight: '#f1f5f9', baseDark: '#1e293b' },
+  asia:                  { nome: tr('Ásia'),                  cor: '#0f172a', baseLight: '#e2e8f0', baseDark: '#0f172a' },
+  oceania:               { nome: tr('Oceania'),               cor: '#94a3b8', baseLight: '#f8fafc', baseDark: '#334155' },
 };
 
 const BLOCOS_ECONOMICOS = {
   uniao_europeia: {
-    nome: 'União Europeia',
+    nome: tr('União Europeia'),
     cor: '#1e293b',
     baseLight: '#e2e8f0',
     baseDark: '#0f172a',
@@ -74,7 +76,7 @@ const BLOCOS_ECONOMICOS = {
     paises: new Set(['BRA','RUS','IND','CHN','ZAF','SAU','EGY','ARE','ETH','IRN','IDN'])
   },
   mercosul: {
-    nome: 'Mercosul',
+    nome: tr('Mercosul'),
     cor: '#334155',
     baseLight: '#e2e8f0',
     baseDark: '#0f172a',
@@ -304,26 +306,27 @@ export function criarMapa(opts) {
   function tooltipHtml(iso, n, porPais) {
     const meta = paisesByIso[iso] || {};
     const nome = meta.nome || iso;
+    const convTxt = n === 1 ? tr('%{n} convênio', { n }) : tr('%{n} convênios', { n });
     if (modoVisao === 'continentes') {
       const reg = continenteDoPais(iso);
       const cfg = reg && CONTINENTES[reg];
-      const nomeCont = cfg ? cfg.nome : 'Continente não informado';
-      return `<strong>${nome}</strong><div class="cv-tip-sub">${nomeCont} · ${n} convênio${n === 1 ? '' : 's'}</div>`;
+      const nomeCont = cfg ? cfg.nome : tr('Continente não informado');
+      return `<strong>${nome}</strong><div class="cv-tip-sub">${nomeCont} · ${convTxt}</div>`;
     }
     if (modoVisao === 'blocos') {
       const blocos = Object.keys(BLOCOS_ECONOMICOS).filter(k => BLOCOS_ECONOMICOS[k].paises.has(iso)).map(k => BLOCOS_ECONOMICOS[k].nome);
-      const txtBlocos = blocos.length ? blocos.join(', ') : 'Sem bloco cadastrado';
-      return `<strong>${nome}</strong><div class="cv-tip-sub">${txtBlocos} · ${n} convênio${n === 1 ? '' : 's'}</div>`;
+      const txtBlocos = blocos.length ? blocos.join(', ') : tr('Sem bloco cadastrado');
+      return `<strong>${nome}</strong><div class="cv-tip-sub">${txtBlocos} · ${convTxt}</div>`;
     }
-    if (!n) return `<strong>${nome}</strong><div class="cv-tip-sub">Sem convênios</div>`;
+    if (!n) return `<strong>${nome}</strong><div class="cv-tip-sub">${tr('Sem convênios')}</div>`;
     const tipos = {};
     (porPais[iso] || []).forEach(c => {
-      const t = c._tipoLabel || c.tipo || 'outro';
+      const t = c._tipoLabel || c.tipo || tr('outro');
       tipos[t] = (tipos[t] || 0) + 1;
     });
     const top = Object.entries(tipos).sort((a, b) => b[1] - a[1]).slice(0, 2)
       .map(([t]) => t).join(', ');
-    return `<strong>${nome}</strong><div class="cv-tip-sub">${n} convênio${n === 1 ? '' : 's'}${top ? ' · ' + top : ''}</div>`;
+    return `<strong>${nome}</strong><div class="cv-tip-sub">${convTxt}${top ? ' · ' + top : ''}</div>`;
   }
 
   function bindHover(sel, cont, porPais) {
@@ -383,7 +386,7 @@ export function criarMapa(opts) {
         console.error('[convenios-mapa] topo mundial:', err);
         if (vazioEl) {
           vazioEl.style.display = 'flex';
-          vazioEl.textContent = 'Falha ao carregar topologia mundial.';
+          vazioEl.textContent = tr('Falha ao carregar topologia mundial.');
         }
         return;
       }

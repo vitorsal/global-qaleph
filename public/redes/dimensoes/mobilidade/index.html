@@ -10,7 +10,7 @@
     <script src="/assets/js/aviso-cookies.js?v=99059626" defer></script>
     <script src="/assets/js/acessibilidade.js?v=99059626"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css?v=99059626">
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/css/teste.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/relatorios.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/telas.css?v=99059626">
@@ -37,12 +37,12 @@
     <section class="tl-secao" id="dm-indicadores" style="display:none;"></section>
     <section class="tl-secao tl-card" id="dm-diagnostico" style="display:none;"></section>
 
-    <div class="cv-filtros-bar ioc-filtros-bar mob-filtros-bar cg-filtros-retravel" id="mob-filtros-bar" role="search" aria-label="Filtros de Gestão de Mobilidade" aria-hidden="true">
+    <div class="cv-filtros-bar ioc-filtros-bar mob-filtros-bar cg-filtros-retravel" id="mob-filtros-bar" role="search" aria-label="Filtros de Gestão de Mobilidade" data-t-attr="aria-label" aria-hidden="true">
         <div class="cv-filtros-row mob-filtros-row">
             <div class="cv-filtro-grupo">
-                <label for="mob-filtro-ies">IES da Rede</label>
+                <label for="mob-filtro-ies" data-t>IES da Rede</label>
                 <select id="mob-filtro-ies" class="cv-select">
-                    <option value="">Todas as IES (6)</option>
+                    <option value="" data-t>Todas as IES (6)</option>
                     <option value="UFG">UFG</option>
                     <option value="UNIFESP">UNIFESP</option>
                     <option value="UFRRJ">UFRRJ</option>
@@ -52,43 +52,43 @@
                 </select>
             </div>
             <div class="cv-filtro-grupo">
-                <label for="mob-filtro-fluxo">Sentido do Fluxo</label>
+                <label for="mob-filtro-fluxo" data-t>Sentido do Fluxo</label>
                 <select id="mob-filtro-fluxo" class="cv-select">
-                    <option value="">Todos os Fluxos (IN + OUT)</option>
-                    <option value="OUT">OUT — Saída (Brasileiro no Exterior)</option>
-                    <option value="IN">IN — Entrada (Estrangeiro no Brasil)</option>
+                    <option value="" data-t>Todos os Fluxos (IN + OUT)</option>
+                    <option value="OUT" data-t>OUT — Saída (Brasileiro no Exterior)</option>
+                    <option value="IN" data-t>IN — Entrada (Estrangeiro no Brasil)</option>
                 </select>
             </div>
             <div class="cv-filtro-grupo">
-                <label for="mob-filtro-continente">Continente / Bloco</label>
+                <label for="mob-filtro-continente" data-t>Continente / Bloco</label>
                 <select id="mob-filtro-continente" class="cv-select">
-                    <option value="">Todos os Continentes / Blocos</option>
-                    <option value="EUROPA">Europa</option>
-                    <option value="AMERICA_LATINA_CARIBE">América Latina e Caribe</option>
-                    <option value="AMERICA_NORTE">América do Norte</option>
-                    <option value="AFRICA">África</option>
-                    <option value="OCEANIA">Oceania</option>
-                    <option value="ASIA">Ásia</option>
+                    <option value="" data-t>Todos os Continentes / Blocos</option>
+                    <option value="EUROPA" data-t>Europa</option>
+                    <option value="AMERICA_LATINA_CARIBE" data-t>América Latina e Caribe</option>
+                    <option value="AMERICA_NORTE" data-t>América do Norte</option>
+                    <option value="AFRICA" data-t>África</option>
+                    <option value="OCEANIA" data-t>Oceania</option>
+                    <option value="ASIA" data-t>Ásia</option>
                 </select>
             </div>
             <div class="cv-filtro-grupo mob-filtro-mod-grupo">
-                <label for="mob-filtro-modalidade">Modalidade de Bolsa</label>
+                <label for="mob-filtro-modalidade" data-t>Modalidade de Bolsa</label>
                 <select id="mob-filtro-modalidade" class="cv-select">
-                    <option value="">Todas as Modalidades</option>
+                    <option value="" data-t>Todas as Modalidades</option>
                 </select>
             </div>
             <div class="cv-filtros-acoes mob-filtros-acoes">
                 <div class="cv-chips-ativos" id="mob-chips-ativos"></div>
                 <button type="button" class="tb-btn cv-btn-limpar" id="mob-btn-limpar" style="display:none;">
-                    <i class="fi fi-rr-refresh" aria-hidden="true"></i> Limpar filtros
+                    <i class="fi fi-rr-refresh" aria-hidden="true"></i> <span data-t>Limpar filtros</span>
                 </button>
             </div>
         </div>
     </div>
 
-    <section class="sna-sintese mob-topo" id="mob-topo" aria-label="Fluxo de mobilidade e situação da rede">
+    <section class="sna-sintese mob-topo" id="mob-topo" aria-label="Fluxo de mobilidade e situação da rede" data-t-attr="aria-label">
         <div class="mob-resumo" id="mob-resumo-fluxo">
-            <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando…</div>
+            <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando…</span></div>
         </div>
         <div class="sna-pendencias" id="mob-situacao"></div>
     </section>
@@ -96,15 +96,15 @@
     <section class="tl-secao tl-card cv-chart-card coop-card mob-exec-card" id="mob-secao-execucao">
         <div class="coop-card-head">
             <div class="coop-card-tit">
-                <h3>Execução do projeto · 2026 em diante</h3>
-                <p class="sna-card-sub">Do orçamento ao retorno do bolsista</p>
+                <h3 data-t>Execução do projeto · 2026 em diante</h3>
+                <p class="sna-card-sub" data-t>Do orçamento ao retorno do bolsista</p>
             </div>
-            <div class="mob2-exec-acoes"><span class="mob2-badge" id="mob-badge-execucao">—</span><button type="button" class="gv-btn" data-mob-cad-top="1">Cadastrar seleção interna</button><button type="button" class="gv-btn" data-mob-cad-top="2">Cadastrar afastamento</button></div>
+            <div class="mob2-exec-acoes"><span class="mob2-badge" id="mob-badge-execucao">—</span><button type="button" class="gv-btn" data-mob-cad-top="1" data-t>Cadastrar seleção interna</button><button type="button" class="gv-btn" data-mob-cad-top="2" data-t>Cadastrar afastamento</button></div>
         </div>
         <div class="cv-chart-body" id="mob-chart-execucao"></div>
         <div class="mob-retorno-wrap" id="mob-retorno-wrap" hidden>
             <div class="mob-retorno-head">
-                <h4>Retorno ao Brasil (60 dias) e interstício</h4>
+                <h4 data-t>Retorno ao Brasil (60 dias) e interstício</h4>
                 <span class="tb-badge tb-neutro" id="mob-badge-retorno">—</span>
             </div>
             <div id="mob-retorno-body"></div>
@@ -116,14 +116,14 @@
         <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-secao-fluxo-ies">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3>Bolsas por IES</h3>
+                    <h3 data-t>Bolsas por IES</h3>
                 </div>
                 <div class="ioc-head-controls">
-                    <span class="cv-badge-meta mob-circulacao-total" id="mob-badge-fluxo-ies">Total: <strong>0 bolsas</strong></span>
-                    <div class="ioc-metrica-switch" id="mob-fluxo-metrica-toggle" role="group" aria-label="Alternar métrica de fluxo">
-                        <button type="button" class="ioc-switch-btn active" data-metrica="bolsas">Todas</button>
+                    <span class="cv-badge-meta mob-circulacao-total" id="mob-badge-fluxo-ies" data-t-html>Total: <strong>0 bolsas</strong></span>
+                    <div class="ioc-metrica-switch" id="mob-fluxo-metrica-toggle" role="group" aria-label="Alternar métrica de fluxo" data-t-attr="aria-label">
+                        <button type="button" class="ioc-switch-btn active" data-metrica="bolsas" data-t>Todas</button>
                         <button type="button" class="ioc-switch-btn" data-metrica="capes">CAPES</button>
-                        <button type="button" class="ioc-switch-btn" data-metrica="outras">Outras</button>
+                        <button type="button" class="ioc-switch-btn" data-metrica="outras" data-t>Outras</button>
                     </div>
                 </div>
             </div>
@@ -134,15 +134,15 @@
         <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-secao-regioes">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3>Para onde e de onde</h3>
+                    <h3 data-t>Para onde e de onde</h3>
                 </div>
                 <div class="ioc-head-controls">
-                    <span class="cv-badge-meta mob-circulacao-total" id="mob-badge-regioes">Circulação Global: <strong>0 bolsas</strong></span>
+                    <span class="cv-badge-meta mob-circulacao-total" id="mob-badge-regioes" data-t-html>Circulação Global: <strong>0 bolsas</strong></span>
                     </div>
             </div>
             <div class="cv-chart-body" id="mob-chart-regioes" role="tabpanel"></div>
             <div class="cv-chart-body" id="mob-chart-brics" hidden></div>
-<p class="mob2-rodape">BRICS: a linha de base não tem país. Passa a ser contado nas bolsas da execução, que registram o país de destino ou de origem.</p>
+<p class="mob2-rodape" data-t>BRICS: a linha de base não tem país. Passa a ser contado nas bolsas da execução, que registram o país de destino ou de origem.</p>
         </section>
 
     </div>
@@ -150,19 +150,19 @@
     <section class="tl-secao tl-card cv-chart-card coop-card mob-card-largo" id="mob-secao-modalidades">
         <div class="coop-card-head">
             <div class="coop-card-tit">
-                <h3>Modalidades de bolsa</h3>
-                <p class="sna-card-sub">Percentual dentro de cada fluxo · clique para filtrar</p>
+                <h3 data-t>Modalidades de bolsa</h3>
+                <p class="sna-card-sub" data-t>Percentual dentro de cada fluxo · clique para filtrar</p>
             </div>
             <span class="tb-badge tb-neutro" id="mob-badge-modalidades">—</span>
         </div>
         <div class="cv-chart-body" id="mob-chart-modalidades"></div>
     </section>
 
-    <section class="tl-secao tl-card cv-chart-card coop-card mob-card-largo" id="mob-secao-formato" aria-label="Formato da Mobilidade" hidden>
+    <section class="tl-secao tl-card cv-chart-card coop-card mob-card-largo" id="mob-secao-formato" aria-label="Formato da Mobilidade" data-t-attr="aria-label" hidden>
         <div class="coop-card-head">
             <div class="coop-card-tit">
-                <h3>Formato</h3>
-                <p class="sna-card-sub">Presencial, virtual ou híbrido</p>
+                <h3 data-t>Formato</h3>
+                <p class="sna-card-sub" data-t>Presencial, virtual ou híbrido</p>
             </div>
             <span class="tb-badge tb-neutro" id="mob-badge-formato">—</span>
         </div>
@@ -174,19 +174,19 @@
     <section class="tl-secao tl-card ioc-tabs-card coop-card" id="mob-secao-tabelas">
         <div class="ioc-tabs-header mob-tabs-header">
             <div class="mob-tabs-top-bar">
-                <div class="coop-card-tit ioc-tabs-title-wrap" id="mob-tabs-tit-wrap" role="button" tabindex="0" aria-expanded="false" aria-controls="dm-blocos" title="Clique para expandir ou recolher as tabelas de detalhamento">
-                    <h3>Registros</h3>
+                <div class="coop-card-tit ioc-tabs-title-wrap" id="mob-tabs-tit-wrap" role="button" tabindex="0" aria-expanded="false" aria-controls="dm-blocos" title="Clique para expandir ou recolher as tabelas de detalhamento" data-t-attr="title">
+                    <h3 data-t>Registros</h3>
                     <span class="mob-tabs-chevron" aria-hidden="true"><i class="fi fi-rr-angle-small-down"></i></span>
                 </div>
-                <div class="mob-tabs-acoes" id="mob-tabs-acoes" role="toolbar" aria-label="Ações das tabelas de mobilidade acadêmica">
+                <div class="mob-tabs-acoes" id="mob-tabs-acoes" role="toolbar" aria-label="Ações das tabelas de mobilidade acadêmica" data-t-attr="aria-label">
                     <div class="mob-busca-wrap">
                         <i class="fi fi-rr-search mob-busca-icon" aria-hidden="true"></i>
-                        <input type="search" id="mob-tb-busca" class="tb-busca mob-tb-busca" placeholder="Buscar registros…" aria-label="Buscar registros nas tabelas">
+                        <input type="search" id="mob-tb-busca" class="tb-busca mob-tb-busca" placeholder="Buscar registros…" aria-label="Buscar registros nas tabelas" data-t-attr="placeholder|aria-label">
                     </div>
                     <details class="tb-export-menu mob-export-menu" id="mob-export-menu">
-                        <summary class="tb-btn tb-export-btn mob-tb-btn-exportar" title="Exportar dados da tabela ativa">
+                        <summary class="tb-btn tb-export-btn mob-tb-btn-exportar" title="Exportar dados da tabela ativa" data-t-attr="title">
                             <i class="fi fi-rr-download" aria-hidden="true"></i>
-                            <span>Exportar</span>
+                            <span data-t>Exportar</span>
                             <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
                         </summary>
                         <div class="tb-export-lista" role="menu">
@@ -199,36 +199,36 @@
                         </div>
                     </details>
                     <details class="dm-cad-menu tb-export-menu mob-cad-menu" id="mob-cad-menu">
-                        <summary class="tb-btn tb-btn-cadastrar dm-btn-cadastrar-topbar dm-cad-menu-btn mob-tb-btn-cadastrar" title="Cadastrar novo registro">
+                        <summary class="tb-btn tb-btn-cadastrar dm-btn-cadastrar-topbar dm-cad-menu-btn mob-tb-btn-cadastrar" title="Cadastrar novo registro" data-t-attr="title">
                             <i class="fi fi-rr-plus" aria-hidden="true"></i>
-                            <span>Cadastrar</span>
+                            <span data-t>Cadastrar</span>
                             <i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>
                         </summary>
                         <div class="dm-cad-menu-lista" role="menu">
                             <button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">
-                                <i class="fi fi-rr-chart-histogram" aria-hidden="true"></i> Linha de Base (Agregada)
+                                <i class="fi fi-rr-chart-histogram" aria-hidden="true"></i> <span data-t>Linha de Base (Agregada)</span>
                             </button>
                             <button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">
-                                <i class="fi fi-rr-document-signed" aria-hidden="true"></i> Edital de Cotas / Seleção
+                                <i class="fi fi-rr-document-signed" aria-hidden="true"></i> <span data-t>Edital de Cotas / Seleção</span>
                             </button>
                             <button type="button" class="dm-cad-menu-item" data-cad-tab="2" role="menuitem">
-                                <i class="fi fi-rr-plane-departure" aria-hidden="true"></i> Afastamento / Concessão
+                                <i class="fi fi-rr-plane-departure" aria-hidden="true"></i> <span data-t>Afastamento / Concessão</span>
                             </button>
                         </div>
                     </details>
                 </div>
             </div>
-            <div class="ioc-tabs-nav" id="mob-tabs-nav" role="tablist" aria-label="Abas de Mobilidade Acadêmica">
+            <div class="ioc-tabs-nav" id="mob-tabs-nav" role="tablist" aria-label="Abas de Mobilidade Acadêmica" data-t-attr="aria-label">
                 <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="0" id="mob-tab-btn-0">
-                    <span>Linha de base</span>
+                    <span data-t>Linha de base</span>
                     <span class="ioc-tab-count" id="mob-tab-count-0">210</span>
                 </button>
                 <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="1" id="mob-tab-btn-1">
-                    <span>Seleções e cotas</span>
+                    <span data-t>Seleções e cotas</span>
                     <span class="ioc-tab-count" id="mob-tab-count-1">5</span>
                 </button>
                 <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="2" id="mob-tab-btn-2">
-                    <span>Afastamentos</span>
+                    <span data-t>Afastamentos</span>
                     <span class="ioc-tab-count" id="mob-tab-count-2">6</span>
                 </button>
             </div>

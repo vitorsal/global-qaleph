@@ -2,6 +2,8 @@
 (() => {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
     const estado = {
         sessao: null, redes: [], cas: {}, aberta: null, recado: null,
         ligada: false, nova: null, entrando: false,
@@ -37,7 +39,7 @@
                 const escuro = document.documentElement.classList.contains('darkmode');
                 const icone = tema.querySelector('i');
                 if (icone) icone.className = 'fi ' + (escuro ? 'fi-rr-sun' : 'fi-rr-moon');
-                tema.title = escuro ? 'Mudar para o tema claro' : 'Mudar para o tema escuro';
+                tema.title = escuro ? tr('Mudar para o tema claro') : tr('Mudar para o tema escuro');
                 tema.setAttribute('aria-label', tema.title);
             };
             marcarTema();
@@ -85,7 +87,7 @@
         const o = opcoes || {};
         const botoes = [];
         if (o.recarregar) {
-            botoes.push('<button type="button" class="mb-btn" id="pl-recarregar">Tentar de novo</button>');
+            botoes.push('<button type="button" class="mb-btn" id="pl-recarregar">' + tr('Tentar de novo') + '</button>');
         }
 
         document.getElementById('pl-conteudo').innerHTML =
@@ -137,16 +139,15 @@
 
         if (estado.redesIlegivel) {
             return '<div class="cgt-vazio"><i class="fi fi-rr-info" aria-hidden="true"></i>'
-                + '<strong>Não foi possível listar as redes.</strong>'
-                + '<span>A leitura falhou — pode ser a conexão. <strong>Não quer dizer '
-                  + 'que não haja rede provisionada.</strong> Recarregue a página.</span>'
+                + '<strong>' + tr('Não foi possível listar as redes.') + '</strong>'
+                + '<span>' + tr('A leitura falhou — pode ser a conexão. <strong>Não quer dizer que não haja rede provisionada.</strong> Recarregue a página.') + '</span>'
                 + '</div>';
         }
         if (!estado.redes.length) {
             return '<div class="cgt-vazio"><i class="fi fi-rr-site-alt" aria-hidden="true"></i>'
-                + '<strong>Nenhuma rede provisionada.</strong>'
+                + '<strong>' + tr('Nenhuma rede provisionada.') + '</strong>'
                 + '<button type="button" class="mb-btn mb-btn-primario pl-vazio-acao" id="pl-primeira">'
-                  + 'Criar a primeira rede</button>'
+                  + tr('Criar a primeira rede') + '</button>'
                 + '</div>';
         }
 
@@ -155,12 +156,12 @@
             const semCA = parada(r);
 
             const quemAdministra = cas === null
-                ? '<span class="tb-badge tb-neutro">sem leitura</span>'
+                ? '<span class="tb-badge tb-neutro">' + tr('sem leitura') + '</span>'
                 : cas.length
                     ? '<div class="pl-ca-lista">'
                         + cas.map(e => '<span>' + esc(e) + '</span>').join('')
                       + '</div>'
-                    : '<span class="tb-badge tb-danger">sem comitê</span>';
+                    : '<span class="tb-badge tb-danger">' + tr('sem comitê') + '</span>';
 
             const classes = [];
             if (r.ativa === false) classes.push('mb-inativo');
@@ -169,7 +170,7 @@
             const linha = '<tr' + (classes.length ? ' class="' + classes.join(' ') + '"' : '') + '>'
                 + '<td><div class="pl-id">'
                     + '<span class="pl-id-sigla">' + esc(r.sigla || r.id)
-                      + (r.ativa === false ? '<span class="mb-tag">inativa</span>' : '')
+                      + (r.ativa === false ? '<span class="mb-tag">' + tr('inativa') + '</span>' : '')
                     + '</span>'
                     + '<span class="pl-id-slug">/' + esc(r.id) + '</span>'
                   + '</div></td>'
@@ -180,9 +181,9 @@
                   + '<button type="button" class="tb-btn' + (semCA ? ' pl-btn-primario' : '') + '"'
                     + ' data-ca="' + esc(r.id) + '"'
                     + ' aria-expanded="' + (estado.aberta === r.id ? 'true' : 'false') + '">'
-                    + (semCA ? 'Cadastrar comitê' : 'Adicionar')
+                    + (semCA ? tr('Cadastrar comitê') : tr('Adicionar'))
                   + '</button>'
-                  + '<a class="tb-btn" href="/' + esc(r.id) + '/painel">Abrir'
+                  + '<a class="tb-btn" href="/' + esc(r.id) + '/painel">' + tr('Abrir')
                     + '<i class="fi fi-rr-angle-small-right" aria-hidden="true"></i></a>'
                 + '</td>'
                 + '</tr>';
@@ -193,13 +194,13 @@
 
                 + '<tr class="pl-form-linha"><td colspan="5">'
                   + '<form class="mb-form pl-form-ca" data-rede="' + esc(r.id) + '">'
-                    + '<label>E-mail de quem vai administrar a rede<span class="mb-req">*</span>'
+                    + '<label>' + tr('E-mail de quem vai administrar a rede') + '<span class="mb-req">*</span>'
                       + '<input type="email" name="email" required autocomplete="off"'
-                        + ' placeholder="pessoa@instituicao.br">'
+                        + ' placeholder="' + esc(tr('pessoa@instituicao.br')) + '">'
                     + '</label>'
                     + '<div class="mb-acoes">'
-                      + '<button type="submit" class="mb-btn mb-btn-primario">Cadastrar e avisar</button>'
-                      + '<button type="button" class="mb-btn" data-cancelar="1">Cancelar</button>'
+                      + '<button type="submit" class="mb-btn mb-btn-primario">' + tr('Cadastrar e avisar') + '</button>'
+                      + '<button type="button" class="mb-btn" data-cancelar="1">' + tr('Cancelar') + '</button>'
                       + '<span class="mb-status" aria-live="polite"></span>'
                     + '</div>'
                   + '</form>'
@@ -207,9 +208,9 @@
         }).join('');
 
         return '<div class="tb-wrap"><table class="tb-tabela">'
-            + '<thead><tr><th>Rede</th><th>Coordenadora</th><th>Contrato</th>'
-            + '<th>Comitê Administrativo</th>'
-            + '<th><span class="cgt-so-leitor">Ações</span></th></tr></thead>'
+            + '<thead><tr><th>' + tr('Rede') + '</th><th>' + tr('Coordenadora') + '</th><th>' + tr('Contrato') + '</th>'
+            + '<th>' + tr('Comitê Administrativo') + '</th>'
+            + '<th><span class="cgt-so-leitor">' + tr('Ações') + '</span></th></tr></thead>'
             + '<tbody>' + linhas + '</tbody></table></div>';
     }
 
@@ -218,11 +219,11 @@
         + '<form class="mb-form pl-form-rede" id="pl-form" novalidate>'
 
           + '<div class="pl-campo">'
-            + '<label for="pl-rede">Endereço da rede<span class="mb-req">*</span></label>'
+            + '<label for="pl-rede">' + tr('Endereço da rede') + '<span class="mb-req">*</span></label>'
             + '<div class="pl-url">'
               + '<span class="pl-url-fixo">' + SITE + '/</span>'
               + '<input type="text" id="pl-rede" name="rede" required maxlength="39"'
-                + ' placeholder="nome-curto" autocomplete="off" autocapitalize="off"'
+                + ' placeholder="' + esc(tr('nome-curto')) + '" autocomplete="off" autocapitalize="off"'
                 + ' spellcheck="false" aria-describedby="pl-previa">'
               + '<span class="pl-url-fixo">/painel</span>'
             + '</div>'
@@ -230,43 +231,43 @@
           + '</div>'
 
           + '<div class="pl-grupo" role="group" aria-labelledby="pl-identificacao">'
-            + '<span class="pl-grupo-rot" id="pl-identificacao">Identificação</span>'
+            + '<span class="pl-grupo-rot" id="pl-identificacao">' + tr('Identificação') + '</span>'
             + '<div class="mb-linha">'
-              + '<label>Sigla<span class="mb-req">*</span>'
-                + '<input type="text" name="sigla" required placeholder="SIGLA" autocomplete="off">'
+              + '<label>' + tr('Sigla') + '<span class="mb-req">*</span>'
+                + '<input type="text" name="sigla" required placeholder="' + esc(tr('SIGLA')) + '" autocomplete="off">'
               + '</label>'
-              + '<label>IES coordenadora<span class="mb-req">*</span>'
+              + '<label>' + tr('IES coordenadora') + '<span class="mb-req">*</span>'
                 + '<input type="text" name="ies_coordenadora" required placeholder="UFX" autocomplete="off">'
               + '</label>'
             + '</div>'
           + '</div>'
 
           + '<div class="pl-grupo" role="group" aria-labelledby="pl-vigencia">'
-            + '<span class="pl-grupo-rot" id="pl-vigencia">Vigência do contrato</span>'
+            + '<span class="pl-grupo-rot" id="pl-vigencia">' + tr('Vigência do contrato') + '</span>'
             + '<div class="mb-linha">'
-              + '<label>Início'
+              + '<label>' + tr('Início')
                 + '<div class="fc-data-wrap">'
-                  + '<input type="text" inputmode="numeric" class="fc-data-campo" name="contrato_inicio" placeholder="DD/MM/AAAA" maxlength="10">'
-                  + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1"><i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
+                  + '<input type="text" inputmode="numeric" class="fc-data-campo" name="contrato_inicio" placeholder="' + esc(tr('DD/MM/AAAA')) + '" maxlength="10">'
+                  + '<button type="button" class="fc-data-btn" title="' + esc(tr('Abrir calendário')) + '" tabindex="-1"><i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
                   + '<input type="date" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
                 + '</div>'
               + '</label>'
-              + '<label>Fim<span class="mb-req">*</span>'
+              + '<label>' + tr('Fim') + '<span class="mb-req">*</span>'
                 + '<div class="fc-data-wrap">'
-                  + '<input type="text" inputmode="numeric" class="fc-data-campo" name="contrato_fim" placeholder="DD/MM/AAAA" maxlength="10" required>'
-                  + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1"><i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
+                  + '<input type="text" inputmode="numeric" class="fc-data-campo" name="contrato_fim" placeholder="' + esc(tr('DD/MM/AAAA')) + '" maxlength="10" required>'
+                  + '<button type="button" class="fc-data-btn" title="' + esc(tr('Abrir calendário')) + '" tabindex="-1"><i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
                   + '<input type="date" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
                 + '</div>'
               + '</label>'
             + '</div>'
           + '</div>'
 
-          + '<label>Quem administra<span class="mb-req">*</span>'
+          + '<label>' + tr('Quem administra') + '<span class="mb-req">*</span>'
             + '<input type="email" name="admin_email" required'
-              + ' placeholder="pessoa@instituicao.br" autocomplete="off">'
+              + ' placeholder="' + esc(tr('pessoa@instituicao.br')) + '" autocomplete="off">'
           + '</label>'
           + '<div class="mb-acoes pl-rodape">'
-            + '<button type="submit" class="mb-btn mb-btn-primario">Criar rede</button>'
+            + '<button type="submit" class="mb-btn mb-btn-primario">' + tr('Criar rede') + '</button>'
             + '<span class="mb-status" id="pl-status" aria-live="polite"></span>'
           + '</div>'
         + '</form>';
@@ -274,20 +275,20 @@
 
     function situacaoDoContrato(r) {
         const fim = r.contrato_fim;
-        if (!fim) return '<span class="tb-badge tb-neutro">sem prazo</span>';
+        if (!fim) return '<span class="tb-badge tb-neutro">' + tr('sem prazo') + '</span>';
         const data = fim.toDate ? fim.toDate() : new Date(fim);
         if (isNaN(data)) return '<span class="tb-badge tb-neutro">—</span>';
         const dias = Math.floor((data - new Date()) / 86400000);
-        const rotulo = data.toLocaleDateString('pt-br');
+        const rotulo = data.toLocaleDateString((window.CGT_I18N && window.CGT_I18N.idioma()) || 'pt-br');
         if (dias < 0) {
-            return '<span class="tb-badge tb-danger">suspenso desde ' + esc(rotulo)
+            return '<span class="tb-badge tb-danger">' + tr('suspenso desde %{data}', { data: esc(rotulo) })
                  + '</span>';
         }
         if (dias <= 30) {
-            return '<span class="tb-badge tb-alerta">vence em ' + dias
-                 + ' dia(s)</span>';
+            return '<span class="tb-badge tb-alerta">' + tr('vence em %{n} dia(s)', { n: dias })
+                 + '</span>';
         }
-        return '<span class="tb-badge tb-ok">até ' + esc(rotulo) + '</span>';
+        return '<span class="tb-badge tb-ok">' + tr('até %{data}', { data: esc(rotulo) }) + '</span>';
     }
 
     function conferirEndereco(form, previa) {
@@ -300,19 +301,19 @@
         if (!RE_ENDERECO.test(endereco)) {
             previa.className = 'pl-dica pl-dica-erro';
             previa.innerHTML = '<i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
-                + 'Minúsculas, números e hífen, de 2 a 39 caracteres.';
+                + tr('Minúsculas, números e hífen, de 2 a 39 caracteres.');
             return;
         }
 
         if (window.CGT_ROTAS && window.CGT_ROTAS.reservada(endereco)) {
             previa.className = 'pl-dica pl-dica-erro';
             previa.innerHTML = '<i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
-                + 'Este nome é uma rota do sistema. Escolha outro.';
+                + tr('Este nome é uma rota do sistema. Escolha outro.');
             return;
         }
         if (estado.redes.some(r => r.id === endereco)) {
             previa.className = 'pl-dica pl-dica-erro';
-            previa.innerHTML = '<i class="fi fi-rr-exclamation" aria-hidden="true"></i>Já existe uma rede neste endereço.';
+            previa.innerHTML = '<i class="fi fi-rr-exclamation" aria-hidden="true"></i>' + tr('Já existe uma rede neste endereço.');
             return;
         }
         previa.className = 'pl-dica';
@@ -320,20 +321,20 @@
     }
 
     const PAPEL_CHAMADO = {
-        comite_administrativo: 'Comitê Administrativo',
-        comite_gestor: 'Comitê Gestor',
-        coord_tema: 'Coordenação de Tema',
-        representante_programa: 'Representante de Programa',
-        responsavel_plano_acao: 'Responsável pelo Plano de Ação',
-        beneficiario: 'Beneficiário',
-        plataforma: 'Administrador do Sistema',
+        comite_administrativo: tr('Comitê Administrativo'),
+        comite_gestor: tr('Comitê Gestor'),
+        coord_tema: tr('Coordenação de Tema'),
+        representante_programa: tr('Representante de Programa'),
+        responsavel_plano_acao: tr('Responsável pelo Plano de Ação'),
+        beneficiario: tr('Beneficiário'),
+        plataforma: tr('Administrador do Sistema'),
     };
 
     const TIPO_CHAMADO = {
-        suporte: { label: 'Suporte', classe: 'tb-neutro' },
-        erro: { label: 'Erro', classe: 'tb-danger' },
-        sugestao: { label: 'Sugestão', classe: 'tb-ok' },
-        duvida: { label: 'Dúvida', classe: 'tb-neutro' },
+        suporte: { label: tr('Suporte'), classe: 'tb-neutro' },
+        erro: { label: tr('Erro'), classe: 'tb-danger' },
+        sugestao: { label: tr('Sugestão'), classe: 'tb-ok' },
+        duvida: { label: tr('Dúvida'), classe: 'tb-neutro' },
     };
 
     async function carregarChamados() {
@@ -379,7 +380,7 @@
             : /Firefox\//.test(s) ? 'Firefox'
             : /Chrome\//.test(s) ? 'Chrome'
             : /Safari\//.test(s) ? 'Safari'
-            : 'navegador';
+            : tr('navegador');
         const so = /Android/.test(s) ? 'Android'
             : /iPhone|iPad/.test(s) ? 'iOS'
             : /Windows/.test(s) ? 'Windows'
@@ -391,32 +392,27 @@
 
     function respostaHTML(c) {
         const email = String(c.email || '').trim();
-        const quem = esc(c.nome || email || 'quem abriu');
+        const quem = esc(c.nome || email || tr('quem abriu'));
         return ''
             + '<div class="pl-ch-resolver">'
               + '<label class="pl-ch-rot" for="pl-resp-' + esc(c.id) + '">'
-                + 'Mensagem para quem abriu <span>(opcional)</span></label>'
+                + tr('Mensagem para quem abriu <span>(opcional)</span>') + '</label>'
               + '<textarea id="pl-resp-' + esc(c.id) + '" class="pl-ch-campo"'
                 + ' rows="3" maxlength="2000" data-resposta="' + esc(c.id) + '"'
-                + ' placeholder="Ex.: o botão já abre o formulário preenchido. '
-                + 'Obrigado por avisar.">' + esc(estado.chamadoRespostaTexto)
+                + ' placeholder="' + esc(tr('Ex.: o botão já abre o formulário preenchido. Obrigado por avisar.')) + '">' + esc(estado.chamadoRespostaTexto)
                 + '</textarea>'
               + '<p class="pl-ch-dica">'
                 + (email
-                    ? 'Ao resolver, <strong>' + quem + '</strong> (' + esc(email)
-                      + ') recebe um e-mail dizendo que o chamado foi atendido. '
-                      + 'O que estiver escrito aqui vai junto.'
+                    ? tr('Ao resolver, <strong>%{quem}</strong> (%{email}) recebe um e-mail dizendo que o chamado foi atendido. O que estiver escrito aqui vai junto.', { quem: quem, email: esc(email) })
 
-                    : 'Este chamado não traz o e-mail de quem o abriu, '
-                      + 'então <strong>o aviso não vai sair</strong>. A resposta '
-                      + 'fica guardada no chamado.')
+                    : tr('Este chamado não traz o e-mail de quem o abriu, então <strong>o aviso não vai sair</strong>. A resposta fica guardada no chamado.'))
               + '</p>'
               + '<div class="pl-ch-acoes">'
                 + '<button type="button" class="tb-btn pl-btn-primario"'
                   + ' data-chamado="' + esc(c.id) + '" data-para="resolvido">'
-                  + (email ? 'Resolver e avisar' : 'Resolver') + '</button>'
+                  + (email ? tr('Resolver e avisar') : tr('Resolver')) + '</button>'
                 + '<button type="button" class="tb-btn" data-cancelar-resposta>'
-                  + 'Cancelar</button>'
+                  + tr('Cancelar') + '</button>'
               + '</div>'
             + '</div>';
     }
@@ -439,34 +435,32 @@
               + '<p class="pl-ch-texto">' + esc(c.texto || '') + '</p>'
 
               + (c.resposta
-                  ? '<p class="pl-ch-resposta"><span class="pl-ch-rot">Resposta '
-                    + 'enviada</span>' + esc(c.resposta) + '</p>'
+                  ? '<p class="pl-ch-resposta"><span class="pl-ch-rot">' + tr('Resposta enviada') + '</span>' + esc(c.resposta) + '</p>'
                   : '')
               + (respondendo ? respostaHTML(c) : '')
               + '<div class="pl-ch-pe">'
                 + '<span class="pl-ch-quem" title="' + esc(c.email || '') + '">'
-                  + esc(c.nome || c.email || 'sem nome') + '</span>'
+                  + esc(c.nome || c.email || tr('sem nome')) + '</span>'
                 + (c.url ? '<code class="pl-ch-url">' + esc(c.url) + '</code>' : '')
                 + (nav ? '<span class="pl-ch-nav" title="' + esc(c.user_agent || '')
                        + '">' + esc(nav) + '</span>' : '')
                 + (c.viewport ? '<span class="pl-ch-nav">' + esc(c.viewport) + '</span>' : '')
 
                 + (estado.chamadoAvisado === c.id
-                    ? '<span class="pl-ch-avisado">aviso a caminho</span>'
+                    ? '<span class="pl-ch-avisado">' + tr('aviso a caminho') + '</span>'
                     : c.avisado_em
-                      ? '<span class="pl-ch-avisado">avisado em '
-                        + esc(quando(c.avisado_em)) + '</span>'
+                      ? '<span class="pl-ch-avisado">' + tr('avisado em %{data}', { data: esc(quando(c.avisado_em)) }) + '</span>'
                       : '')
 
                 + (resolvido
                     ? '<button type="button" class="tb-btn pl-ch-btn"'
                       + ' data-chamado="' + esc(c.id) + '" data-para="aberto">'
-                      + 'Reabrir</button>'
+                      + tr('Reabrir') + '</button>'
                     : respondendo
                       ? ''
                       : '<button type="button" class="tb-btn pl-ch-btn"'
                         + ' data-resolver="' + esc(c.id) + '">'
-                        + 'Marcar resolvido</button>')
+                        + tr('Marcar resolvido') + '</button>')
               + '</div>'
             + '</article>';
     }
@@ -478,24 +472,21 @@
         const mostrados = filtro === 'aberto' ? abertos : estado.chamados;
 
         const cab = '<div class="tb-cab"><div class="tb-cab-tit">'
-            + '<h3>Chamados de suporte</h3>'
+            + '<h3>' + tr('Chamados de suporte') + '</h3>'
             + (abertos.length
-                ? '<span class="tb-badge tb-danger">' + abertos.length + ' aberto'
-                  + (abertos.length === 1 ? '' : 's') + '</span>'
-                : '<span class="tb-contagem">nenhum aberto</span>')
+                ? '<span class="tb-badge tb-danger">' + (abertos.length === 1 ? tr('%{n} aberto', { n: abertos.length }) : tr('%{n} abertos', { n: abertos.length })) + '</span>'
+                : '<span class="tb-contagem">' + tr('nenhum aberto') + '</span>')
             + '</div><div class="tb-cab-acoes">'
               + '<button type="button" class="tb-btn' + (filtro === 'aberto'
-                  ? ' pl-ch-ativo' : '') + '" data-filtro="aberto">Abertos</button>'
+                  ? ' pl-ch-ativo' : '') + '" data-filtro="aberto">' + tr('Abertos') + '</button>'
               + '<button type="button" class="tb-btn' + (filtro === 'todos'
-                  ? ' pl-ch-ativo' : '') + '" data-filtro="todos">Todos ('
-                  + estado.chamados.length + ')</button>'
+                  ? ' pl-ch-ativo' : '') + '" data-filtro="todos">' + tr('Todos (%{n})', { n: estado.chamados.length }) + '</button>'
             + '</div></div>';
 
         if (estado.chamadosIlegivel) {
             return '<section class="tl-secao tl-card">' + cab
                 + '<p class="cgt-sem-registro"><i class="fi fi-rr-info"'
-                + ' aria-hidden="true"></i><span>Não foi possível ler os chamados '
-                + 'agora. Recarregue a página.</span></p></section>';
+                + ' aria-hidden="true"></i><span>' + tr('Não foi possível ler os chamados agora. Recarregue a página.') + '</span></p></section>';
         }
 
         if (!mostrados.length) {
@@ -503,16 +494,15 @@
                 + '<p class="cgt-sem-registro"><i class="fi fi-rr-inbox"'
                 + ' aria-hidden="true"></i><span>'
                 + (filtro === 'aberto' && estado.chamados.length
-                    ? 'Nenhum chamado aberto. Os resolvidos estão em "Todos".'
-                    : 'Nada por aqui ainda. Aqui entra o que as pessoas relatam '
-                      + 'pelo botão de suporte, em qualquer tela.')
+                    ? tr('Nenhum chamado aberto. Os resolvidos estão em "Todos".')
+                    : tr('Nada por aqui ainda. Aqui entra o que as pessoas relatam pelo botão de suporte, em qualquer tela.'))
                 + '</span></p></section>';
         }
 
         return '<section class="tl-secao tl-card">' + cab
             + '<div class="pl-chamados">' + mostrados.map(chamadoHTML).join('') + '</div>'
             + (estado.chamados.length >= 200
-                ? '<p class="pl-ch-teto">A lista mostra os 200 mais recentes.</p>'
+                ? '<p class="pl-ch-teto">' + tr('A lista mostra os 200 mais recentes.') + '</p>'
                 : '')
             + '</section>';
     }
@@ -592,7 +582,7 @@
                 bt.disabled = false;
                 estado.recado = {
                     tipo: 'erro',
-                    html: 'Não foi possível mudar a situação do chamado.',
+                    html: tr('Não foi possível mudar a situação do chamado.'),
                 };
 
                 render();
@@ -623,14 +613,14 @@
         document.getElementById('pl-conteudo').innerHTML =
             recadoHTML()
             + '<details class="fc-bloco pl-nova" id="pl-nova"' + (abrirNova ? ' open' : '') + '>'
-              + '<summary>Nova rede</summary>'
+              + '<summary>' + tr('Nova rede') + '</summary>'
               + '<div class="pl-nova-corpo">' + formularioHTML() + '</div>'
             + '</details>'
             + '<section class="tl-secao tl-card">'
               + '<div class="tb-cab"><div class="tb-cab-tit">'
-                + '<h3>Redes provisionadas</h3>'
+                + '<h3>' + tr('Redes provisionadas') + '</h3>'
                 + '<span class="tb-contagem">' + estado.redes.length + '</span>'
-                + (paradas ? '<span class="tb-badge tb-danger">' + paradas + ' sem comitê</span>' : '')
+                + (paradas ? '<span class="tb-badge tb-danger">' + tr('%{n} sem comitê', { n: paradas }) + '</span>' : '')
               + '</div></div>'
               + listaHTML()
             + '</section>'
@@ -688,7 +678,7 @@
                 return;
             }
 
-            status.textContent = 'Criando…';
+            status.textContent = tr('Criando…');
             status.className = 'mb-status';
 
             const r = await window.CGT_CALL.criarRede(p);
@@ -698,16 +688,11 @@
                 estado.recado = enviou
                     ? {
                         tipo: 'ok',
-                        html: '<strong>Rede criada.</strong> '
-                            + '<code>' + SITE + '/' + esc(p.rede_id) + '/painel</code>'
-                            + ' — convite enviado para <strong>'
-                            + esc(p.admin.email) + '</strong>.',
+                        html: tr('<strong>Rede criada.</strong> <code>%{url}</code> — convite enviado para <strong>%{email}</strong>.', { url: SITE + '/' + esc(p.rede_id) + '/painel', email: esc(p.admin.email) }),
                     }
                     : {
                         tipo: 'erro',
-                        html: '<strong>Rede criada — mas o convite não saiu.</strong> '
-                            + 'Avise ' + esc(p.admin.email) + ' e passe o endereço: '
-                            + '<code>' + SITE + '/' + esc(p.rede_id) + '/painel</code>',
+                        html: tr('<strong>Rede criada — mas o convite não saiu.</strong> Avise %{email} e passe o endereço: <code>%{url}</code>', { email: esc(p.admin.email), url: SITE + '/' + esc(p.rede_id) + '/painel' }),
                     };
 
                 estado.nova = false;
@@ -722,22 +707,21 @@
 
     function validar(p) {
         if (!RE_ENDERECO.test(p.rede_id)) {
-            return 'Endereço inválido: minúsculas, números e hífen, de 2 a 39 caracteres.';
+            return tr('Endereço inválido: minúsculas, números e hífen, de 2 a 39 caracteres.');
         }
         if (estado.redes.some(r => r.id === p.rede_id)) {
-            return 'Já existe uma rede neste endereço.';
+            return tr('Já existe uma rede neste endereço.');
         }
-        if (!p.sigla) return 'A sigla é obrigatória.';
-        if (!p.ies_coordenadora) return 'A IES coordenadora é obrigatória.';
+        if (!p.sigla) return tr('A sigla é obrigatória.');
+        if (!p.ies_coordenadora) return tr('A IES coordenadora é obrigatória.');
 
-        if (!p.admin.email) return 'O e-mail de quem administra a rede é obrigatório.';
+        if (!p.admin.email) return tr('O e-mail de quem administra a rede é obrigatório.');
 
         if (!p.contrato || !p.contrato.fim) {
-            return 'A data de fim do contrato é obrigatória: é ela que decide '
-                 + 'até quando a rede tem acesso.';
+            return tr('A data de fim do contrato é obrigatória: é ela que decide até quando a rede tem acesso.');
         }
         if (p.contrato.inicio && p.contrato.inicio >= p.contrato.fim) {
-            return 'O fim do contrato tem de ser depois do início.';
+            return tr('O fim do contrato tem de ser depois do início.');
         }
         return null;
     }
@@ -768,7 +752,7 @@
             const rede = form.dataset.rede;
             const email = form.email.value.trim();
 
-            status.textContent = 'Cadastrando…';
+            status.textContent = tr('Cadastrando…');
             status.className = 'mb-status';
 
             const redeDoc = estado.redes.find(x => x.id === rede);
@@ -781,10 +765,8 @@
 
                 const enviou = r.dados && r.dados.convite_enviado;
                 estado.recado = enviou
-                    ? { tipo: 'ok', html: '<strong>Cadastrado.</strong> Convite enviado para ' + esc(email) + '.' }
-                    : { tipo: 'erro', html: '<strong>Cadastrado — mas o convite não saiu.</strong> '
-                        + 'Avise a pessoa e passe o endereço: '
-                        + '<code>' + SITE + '/' + esc(rede) + '/painel</code>' };
+                    ? { tipo: 'ok', html: tr('<strong>Cadastrado.</strong> Convite enviado para %{email}.', { email: esc(email) }) }
+                    : { tipo: 'erro', html: tr('<strong>Cadastrado — mas o convite não saiu.</strong> Avise a pessoa e passe o endereço: <code>%{url}</code>', { url: SITE + '/' + esc(rede) + '/painel' }) };
                 estado.aberta = null;
                 await carregarRedes();
                 render();
@@ -853,7 +835,7 @@
             if (erroBox) erroBox.style.display = 'none';
             if (btn) {
                 btn.disabled = true;
-                btn.textContent = 'Autenticando…';
+                btn.textContent = tr('Autenticando…');
             }
 
             try {
@@ -866,7 +848,7 @@
 
                 const data = await res.json();
                 if (!res.ok || !data.ok) {
-                    throw new Error(data.detail || data.erro || 'Credenciais inválidas.');
+                    throw new Error(data.detail || data.erro || tr('Credenciais inválidas.'));
                 }
 
                 localStorage.removeItem('cgt_token');
@@ -881,13 +863,13 @@
                 await carregarDadosEIniciar();
             } catch (err) {
                 if (erroBox) {
-                    erroBox.textContent = err.message || 'Falha ao autenticar administrador.';
+                    erroBox.textContent = err.message || tr('Falha ao autenticar administrador.');
                     erroBox.style.display = 'block';
                 }
             } finally {
                 if (btn) {
                     btn.disabled = false;
-                    btn.textContent = 'Entrar na Plataforma';
+                    btn.textContent = tr('Entrar na Plataforma');
                 }
             }
         });
@@ -895,7 +877,7 @@
 
     async function carregarDadosEIniciar() {
         const host = document.getElementById('pl-conteudo');
-        if (host) host.innerHTML = '<p class="cgt-carregando">Carregando redes e chamados…</p>';
+        if (host) host.innerHTML = '<p class="cgt-carregando">' + tr('Carregando redes e chamados…') + '</p>';
         await Promise.all([carregarRedes(), carregarChamados()]);
         render();
         if (!estado.ligada) {
@@ -928,7 +910,7 @@
         if (erroGoogle) erroGoogle.style.display = 'none';
         if (!response || !response.credential) {
             if (erroGoogle) {
-                erroGoogle.textContent = 'Credencial do Google não recebida.';
+                erroGoogle.textContent = tr('Credencial do Google não recebida.');
                 erroGoogle.style.display = 'block';
             }
             return;
@@ -942,13 +924,12 @@
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data.ok) {
-                throw new Error(data.detail || 'Falha ao autenticar pelo Google.');
+                throw new Error(data.detail || tr('Falha ao autenticar pelo Google.'));
             }
             if (!data.usuario || data.usuario.plataforma !== true) {
                 await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
                 throw new Error(
-                    'A conta ' + ((data.usuario && data.usuario.email) || '')
-                    + ' não possui perfil de Administrador do Sistema (plataforma).'
+                    tr('A conta %{email} não possui perfil de Administrador do Sistema (plataforma).', { email: (data.usuario && data.usuario.email) || '' })
                 );
             }
             localStorage.removeItem('cgt_token');
@@ -960,7 +941,7 @@
             await carregarDadosEIniciar();
         } catch (err) {
             if (erroGoogle) {
-                erroGoogle.textContent = err.message || 'Erro no login com Google.';
+                erroGoogle.textContent = err.message || tr('Erro no login com Google.');
                 erroGoogle.style.display = 'block';
             }
         }
@@ -1003,7 +984,7 @@
                 shape: 'rectangular',
                 logo_alignment: 'left',
                 width: 300,
-                locale: 'pt-BR',
+                locale: (window.CGT_I18N && window.CGT_I18N.idioma()) || 'pt-BR',
             });
             if (aviso) aviso.style.display = 'none';
             if (details) details.open = false;

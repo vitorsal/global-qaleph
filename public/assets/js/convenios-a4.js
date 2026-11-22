@@ -14,14 +14,16 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const REGIOES = {
-    AFRICA: 'África',
-    AMERICA_NORTE: 'América do Norte',
-    AMERICA_LATINA_CARIBE: 'América Latina e Caribe',
-    AMERICA_SUL: 'América Latina e Caribe',
-    ASIA: 'Ásia',
-    EUROPA: 'Europa',
-    OCEANIA: 'Oceania',
+    AFRICA: tr('África'),
+    AMERICA_NORTE: tr('América do Norte'),
+    AMERICA_LATINA_CARIBE: tr('América Latina e Caribe'),
+    AMERICA_SUL: tr('América Latina e Caribe'),
+    ASIA: tr('Ásia'),
+    EUROPA: tr('Europa'),
+    OCEANIA: tr('Oceania'),
   };
 
   const OPCIONAIS = ['data_fim', 'descricao', 'tema_id', 'arquivo_id'];
@@ -88,7 +90,7 @@
 
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Acordo de cooperação';
+    h1.textContent = tr('Acordo de cooperação');
     form.insertBefore(h1, form.firstChild);
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
@@ -149,7 +151,7 @@
     caixaInicio.appendChild(trocar);
     p3.appendChild(caixaInicio);
     const lFim = mover(p3, 'data_fim');
-    if (lFim) dica(lFim, 'Em branco: sem prazo.');
+    if (lFim) dica(lFim, tr('Em branco: sem prazo.'));
     f3.appendChild(p3);
     const inpData = controle(lData);
     const inpAno = controle(lAno);
@@ -171,7 +173,11 @@
     // "Todos os temas" no lugar do placeholder (a lista é recarregada depois).
     const selTema = form.elements.tema_id;
     if (selTema && selTema.tagName === 'SELECT') {
-      const aplicar = () => { const o = selTema.options[0]; if (o && !o.value && o.textContent !== 'Todos os temas') o.textContent = 'Todos os temas'; };
+      const aplicar = () => {
+        const o = selTema.options[0];
+        const todos = tr('Todos os temas');
+        if (o && !o.value && o.textContent !== todos) o.textContent = todos;
+      };
       aplicar();
       new MutationObserver(aplicar).observe(selTema, { childList: true });
     }
@@ -189,7 +195,7 @@
     });
 
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar acordo';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar acordo');
 
     // Região e BRICS a partir do país (mesma lista da derivação no envio).
     let paises = null;
@@ -202,7 +208,7 @@
       const p = paises.filter((x) => semAcento(x.nome) === k || semAcento(x.nome_en) === k)[0];
       if (!p) return '';
       const reg = REGIOES[String(p.regiao || '').toUpperCase()] || '';
-      return [reg, p.brics ? 'BRICS' : 'fora do BRICS'].filter(Boolean).join(' · ');
+      return [reg, p.brics ? 'BRICS' : tr('fora do BRICS')].filter(Boolean).join(' · ');
     }
 
     function atualizar() {
@@ -220,7 +226,7 @@
       if (lAno) lAno.hidden = !porAno;
       if (inpData) inpData.required = !porAno;
       if (inpAno) inpAno.required = porAno;
-      trocar.textContent = porAno ? 'Informar a data' : 'Só sei o ano';
+      trocar.textContent = porAno ? tr('Informar a data') : tr('Só sei o ano');
 
       if (dicaPais) {
         dicaPais.textContent = leituraPais(selPais && selPais.value);

@@ -2,31 +2,32 @@
 (() => {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
     const { carregar, esc, cor, vazio, carregando, fmtMoeda, fmtData } = window.CGT;
 
     let ODS = [];
     let POLITICAS = [];
 
     const TIPO_LABEL = {
-        pesquisa:          'Pesquisa',
-        projeto_pesquisa:  'Projeto de pesquisa',
-        ensino:            'Ensino',
-        extensao:          'Extensão',
-        missao_tecnica:    'Missão técnica',
-        workshop:          'Workshop',
-        processo_seletivo: 'Processo seletivo',
-        publicacao:        'Publicação',
-        edital_interno:    'Edital interno',
-        outro:             'Outro',
+        pesquisa:          tr('Pesquisa'),
+        projeto_pesquisa:  tr('Projeto de pesquisa'),
+        ensino:            tr('Ensino'),
+        extensao:          tr('Extensão'),
+        missao_tecnica:    tr('Missão técnica'),
+        workshop:          tr('Workshop'),
+        processo_seletivo: tr('Processo seletivo'),
+        publicacao:        tr('Publicação'),
+        edital_interno:    tr('Edital interno'),
+        outro:             tr('Outro'),
     };
 
     const STATUS_LABEL = {
-        planejado:       'Planejado',
-        em_planejamento: 'Planejado',
-        em_andamento:    'Em andamento',
-        em_execucao:     'Em andamento',
-        concluido:       'Concluído',
-        cancelado:       'Cancelado',
+        planejado:       tr('Planejado'),
+        em_planejamento: tr('Planejado'),
+        em_andamento:    tr('Em andamento'),
+        em_execucao:     tr('Em andamento'),
+        concluido:       tr('Concluído'),
+        cancelado:       tr('Cancelado'),
     };
 
     const estado = {
@@ -166,14 +167,14 @@
 
     function curtaMoeda(v) {
         if (!v) return '—';
-        return v >= 1e6 ? 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi' : fmtMoeda(v);
+        return v >= 1e6 ? tr('R$ %{v} mi', { v: (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) }) : fmtMoeda(v);
     }
 
     function barraMetas(at, q) {
         const pct = q ? Math.min(100, at / q * 100) : 0;
-        return '<span class="pa2-metas"><span class="pa2-barra" role="img" aria-label="' + at + ' de ' + q + ' metas do 2º ano atingidas">'
+        return '<span class="pa2-metas"><span class="pa2-barra" role="img" aria-label="' + esc(tr('%{at} de %{q} metas do 2º ano atingidas', { at, q })) + '">'
             + '<span style="width:' + pct.toFixed(1) + '%"></span></span>'
-            + '<span class="pa2-metas-n">' + (q ? at + ' de ' + q : '—') + '</span></span>';
+            + '<span class="pa2-metas-n">' + (q ? esc(tr('%{at} de %{q}', { at, q })) : '—') + '</span></span>';
     }
 
     function ordemPlano(a, b) {
@@ -231,8 +232,8 @@
         if (!sem.length) return;
 
         const frase = sem.length === 1
-            ? '1 dos ' + temas.length + ' temas ainda não tem plano de ação'
-            : sem.length + ' dos ' + temas.length + ' temas ainda não têm plano de ação';
+            ? tr('1 dos %{total} temas ainda não tem plano de ação', { total: temas.length })
+            : tr('%{n} dos %{total} temas ainda não têm plano de ação', { n: sem.length, total: temas.length });
 
         host.innerHTML = '<p class="pa-falta">'
             + '<i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
@@ -268,20 +269,21 @@
 
     function linhaMeta(m) {
         const pct = Math.max(0, Math.min(100, Math.round(m.razao * 100)));
-        const un = m.unidade ? ' ' + esc(m.unidade) : '';
+        const un = m.unidade ? ' ' + m.unidade : '';
         const tema = m.temaNum === null ? '—' : m.temaNum;
-        const falta = m.falta === 1 ? 'falta 1' : 'faltam ' + m.falta;
+        const falta = m.falta === 1 ? tr('falta 1') : tr('faltam %{n}', { n: m.falta });
+        const acaoParte = m.acao ? tr('. Ação: %{acao}', { acao: m.acao }) : '';
+        const ariaTxt = tr('%{nome}: %{falta}%{un} para a meta de %{meta}%{un}%{acao}. Abrir o tema %{tema}, %{temaNome}', {
+            nome: m.nome, falta, un, meta: m.meta, acao: acaoParte, tema, temaNome: m.temaNome,
+        });
         return '<button type="button" class="pa-meta-linha" data-ir="' + esc(m.temaId) + '"'
             + ' title="' + esc(m.nome) + '"'
-            + ' aria-label="' + esc(m.nome) + ': ' + falta + un
-            + ' para a meta de ' + m.meta + un
-            + (m.acao ? '. Ação: ' + esc(m.acao) : '')
-            + '. Abrir o tema ' + tema + ', ' + esc(m.temaNome) + '">'
-            + '<span class="pa-meta-tema">Tema ' + esc(tema) + '</span>'
+            + ' aria-label="' + esc(ariaTxt) + '">'
+            + '<span class="pa-meta-tema">' + esc(tr('Tema %{n}', { n: tema })) + '</span>'
             + '<span class="pa-meta-nome">' + esc(m.nome)
             + (m.acao ? ' <span class="pa-meta-acao">' + esc(m.acao) + '</span>' : '')
             + '</span>'
-            + '<span class="pa-meta-num">' + m.valor + ' / ' + m.meta + un + '</span>'
+            + '<span class="pa-meta-num">' + m.valor + ' / ' + m.meta + esc(un) + '</span>'
             + '<span class="pa-meta-bar" aria-hidden="true">'
             +   '<span class="pa-meta-fill" style="width:' + pct + '%"></span></span>'
             + '<span class="pa-meta-falta">' + esc(falta) + '</span>'
@@ -314,29 +316,27 @@
         const quantTot = inds.length - quali;
         host.hidden = false;
         host.innerHTML = '<div class="gv-head">'
-              + '<div><h2 class="gv-tit">Metas do Plano de Ação</h2>'
-              + '<p class="gv-sub">' + estado.temas.length + ' temas · ' + acoes.length + ' ações · '
-              + inds.length + ' indicadores (' + quantTot + ' quantitativos, ' + quali + ' qualitativos)</p></div>'
+              + '<div><h2 class="gv-tit">' + esc(tr('Metas do Plano de Ação')) + '</h2>'
+              + '<p class="gv-sub">' + esc(tr('%{temas} temas · %{acoes} ações · %{inds} indicadores (%{quant} quantitativos, %{quali} qualitativos)', {
+                  temas: estado.temas.length, acoes: acoes.length, inds: inds.length, quant: quantTot, quali,
+              })) + '</p></div>'
             + '</div>'
             + '<div class="pa2-metas-rede">'
-              + '<div><span class="pa2-lbl">Metas do 2º ano atingidas</span>'
-              + '<div class="pa2-grande">' + m.at + ' <span>de ' + m.q + '</span></div></div>'
+              + '<div><span class="pa2-lbl">' + esc(tr('Metas do 2º ano atingidas')) + '</span>'
+              + '<div class="pa2-grande">' + tr('%{at} <span>de %{q}</span>', { at: m.at, q: m.q }) + '</div></div>'
               + '<div>'
-                + '<div class="pa2-regua" role="img" aria-label="' + Math.round(pct) + '% das metas do 2º ano atingidas; a Avaliação Intermediária exige 80%">'
+                + '<div class="pa2-regua" role="img" aria-label="' + esc(tr('%{pct}% das metas do 2º ano atingidas; a Avaliação Intermediária exige 80%', { pct: Math.round(pct) })) + '">'
                   + '<span class="pa2-regua-fill" style="width:' + pct.toFixed(1) + '%"></span>'
                   + '<span class="pa2-regua-80"></span>'
                 + '</div>'
-                + '<div class="pa2-regua-rot"><span>0%</span><span class="pa2-regua-80-rot">80% · exigência da Avaliação Intermediária (Edital 13/2025, 27.6)</span></div>'
+                + '<div class="pa2-regua-rot"><span>0%</span><span class="pa2-regua-80-rot">' + esc(tr('80% · exigência da Avaliação Intermediária (Edital 13/2025, 27.6)')) + '</span></div>'
                 + (naBase > quantTot / 2
                     ? '<p class="pa2-aviso"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>'
-                      + naBase + ' dos ' + quantTot + ' indicadores quantitativos ainda estão em 0, a situação da linha de base. '
-                      + 'Sem atualizar a situação atual, a Avaliação Intermediária não tem como medir o avanço.</p>'
+                      + esc(tr('%{naBase} dos %{quantTot} indicadores quantitativos ainda estão em 0, a situação da linha de base. Sem atualizar a situação atual, a Avaliação Intermediária não tem como medir o avanço.', { naBase, quantTot })) + '</p>'
                     : '')
               + '</div>'
             + '</div>'
-            + '<p class="pa2-nota">Entram os indicadores quantitativos com meta do 2º ano maior que zero e os qualitativos com meta escrita. '
-            + 'O quantitativo conta como cumprido quando a situação atual alcança a meta; o qualitativo, quando for marcado como cumprido. '
-            + 'Para atualizar, abra a ação.</p>';
+            + '<p class="pa2-nota">' + esc(tr('Entram os indicadores quantitativos com meta do 2º ano maior que zero e os qualitativos com meta escrita. O quantitativo conta como cumprido quando a situação atual alcança a meta; o qualitativo, quando for marcado como cumprido. Para atualizar, abra a ação.')) + '</p>';
     }
 
     function renderMetas() {
@@ -358,7 +358,7 @@
                 if (count > 0) {
                     badge.textContent = count;
                     badge.removeAttribute('hidden');
-                    badge.setAttribute('aria-label', count + (count === 1 ? ' filtro ativo' : ' filtros ativos'));
+                    badge.setAttribute('aria-label', count === 1 ? tr('1 filtro ativo') : tr('%{n} filtros ativos', { n: count }));
                 } else {
                     badge.textContent = '';
                     badge.setAttribute('hidden', '');
@@ -383,13 +383,13 @@
         btn.className = 'cg-filtros-toggle-btn';
         btn.setAttribute('aria-controls', 'pa-filtros-bar');
         btn.setAttribute('aria-expanded', 'false');
-        btn.setAttribute('title', 'Mostrar ou ocultar filtros');
+        btn.setAttribute('title', tr('Mostrar ou ocultar filtros'));
         btn.innerHTML =
             '<svg class="cg-filtros-toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor"'
             + ' stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
             + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/>'
             + '</svg>'
-            + '<span>Filtros</span>'
+            + '<span>' + esc(tr('Filtros')) + '</span>'
             + '<span class="cg-filtros-badge" hidden role="status" aria-atomic="true"></span>';
         btn.addEventListener('click', () => {
             estado.filtroAberto = !estado.filtroAberto;
@@ -407,7 +407,7 @@
             ODS.forEach(o => {
                 const opt = document.createElement('option');
                 opt.value = String(o.num);
-                opt.textContent = `ODS ${o.num} · ${o.nome}`;
+                opt.textContent = tr('ODS %{num} · %{nome}', { num: o.num, nome: o.nome });
                 selOds.appendChild(opt);
             });
         }
@@ -427,8 +427,8 @@
         if (selTema && estado.temas.length && !selTema.dataset.temasCarregados) {
             selTema.dataset.temasCarregados = '1';
             const valAnt = selTema.value;
-            selTema.innerHTML = '<option value="">Todos os ' + estado.temas.length + ' Temas</option>' +
-                estado.temas.map(t => `<option value="${esc(t.id)}" ${valAnt === String(t.id) ? 'selected' : ''}>Tema ${t.numero === null ? '—' : t.numero}: ${esc(t.nome)}</option>`).join('');
+            selTema.innerHTML = `<option value="">${esc(tr('Todos os %{n} Temas', { n: estado.temas.length }))}</option>` +
+                estado.temas.map(t => `<option value="${esc(t.id)}" ${valAnt === String(t.id) ? 'selected' : ''}>${esc(tr('Tema %{num}: %{nome}', { num: t.numero === null ? '—' : t.numero, nome: t.nome }))}</option>`).join('');
         }
 
         if (filtrosProntos) return;
@@ -473,13 +473,13 @@
 
     function chipOds(n) {
         const o = ODS.find(x => x.num === n);
-        return `<span class="pa-chip pa-chip--ods">ODS ${n}${o ? ' · ' + esc(o.nome) : ''}</span>`;
+        return `<span class="pa-chip pa-chip--ods">${esc(o ? tr('ODS %{n} · %{nome}', { n, nome: o.nome }) : tr('ODS %{n}', { n }))}</span>`;
     }
     function chipPolitica(sigla) {
         return `<span class="pa-chip pa-chip--politica">${esc(sigla)}</span>`;
     }
     function chipOdsMini(n) {
-        return `<span class="pa-chip pa-chip--ods">ODS ${n}</span>`;
+        return `<span class="pa-chip pa-chip--ods">${esc(tr('ODS %{n}', { n }))}</span>`;
     }
 
     function renderIndicador(i) {
@@ -487,27 +487,27 @@
 
         if (i.natureza === 'qualitativo') {
             const meio = i.meta_intermediaria
-                ? `<span class="pa-indic-meio">Meta 2º ano: <strong>${esc(i.meta_intermediaria)}</strong></span>`
+                ? `<span class="pa-indic-meio">${tr('Meta 2º ano: <strong>%{v}</strong>', { v: esc(i.meta_intermediaria) })}</span>`
                 : '';
             return `
                 <div class="pa-indic-row">
                     <i class="fi fi-rr-check-circle pa-indic-status-icon pa-indic-status-icon--qual" aria-hidden="true"></i>
                     <span class="pa-indic-nome">${esc(i.nome)}</span>
-                    <span class="pa-indic-natureza pa-indic-natureza--qual">Qualitativo</span>
-                    <span class="pa-indic-valores">${esc(i.situacao_atual || '—')} <span class="pa-indic-seta" aria-hidden="true">→</span> Meta: <strong>${esc(i.meta_final || '—')}</strong></span>
+                    <span class="pa-indic-natureza pa-indic-natureza--qual">${esc(tr('Qualitativo'))}</span>
+                    <span class="pa-indic-valores">${esc(i.situacao_atual || '—')} <span class="pa-indic-seta" aria-hidden="true">→</span> ${esc(tr('Meta:'))} <strong>${esc(i.meta_final || '—')}</strong></span>
                     ${meio}
                 </div>`;
         }
 
         const meio = i.meta_intermediaria
-            ? `<span class="pa-indic-meio">Meta 2º ano: <strong>${esc(i.meta_intermediaria)}</strong></span>`
+            ? `<span class="pa-indic-meio">${tr('Meta 2º ano: <strong>%{v}</strong>', { v: esc(i.meta_intermediaria) })}</span>`
             : '';
         return `
             <div class="pa-indic-row">
                 <i class="fi fi-rr-bullseye-arrow pa-indic-status-icon" aria-hidden="true"></i>
                 <span class="pa-indic-nome">${esc(i.nome)}</span>
-                <span class="pa-indic-natureza">Quantitativo</span>
-                <span class="pa-indic-valores"><strong class="pa-indic-val-atual">${i.valor}${unid}</strong> <span class="pa-indic-seta" aria-hidden="true">→</span> Meta: <strong>${i.meta}${unid}</strong></span>
+                <span class="pa-indic-natureza">${esc(tr('Quantitativo'))}</span>
+                <span class="pa-indic-valores"><strong class="pa-indic-val-atual">${i.valor}${unid}</strong> <span class="pa-indic-seta" aria-hidden="true">→</span> ${esc(tr('Meta:'))} <strong>${i.meta}${unid}</strong></span>
                 ${meio}
             </div>`;
     }
@@ -528,7 +528,7 @@
             + '<td class="pa2-per">' + esc(per || '—') + '</td>'
             + '<td class="pa2-num">' + inds.length + '</td>'
             + '<td>' + barraMetas(m.at, m.q) + '</td>'
-            + '<td><button type="button" class="pa2-abrir" data-ficha-plano="' + esc(p.id) + '" aria-label="Abrir a ação ' + esc(p.titulo) + '">Abrir <span aria-hidden="true">↗</span></button></td>'
+            + '<td><button type="button" class="pa2-abrir" data-ficha-plano="' + esc(p.id) + '" aria-label="' + esc(tr('Abrir a ação %{titulo}', { titulo: p.titulo })) + '">' + esc(tr('Abrir')) + ' <span aria-hidden="true">↗</span></button></td>'
             + '</tr>';
     }
 
@@ -540,27 +540,27 @@
         const corpoId = 'pa-corpo-' + String(t.id).replace(/[^A-Za-z0-9_-]/g, '-');
         const progClass = progresso > 50 ? 'verde' : progresso >= 1 ? 'ambar' : '';
 
-        const coordTxt = t.coordenador ? `Coordenação: ${esc(t.coordenador)}` : 'Coordenação não designada';
+        const coordTxt = t.coordenador ? esc(tr('Coordenação: %{coord}', { coord: t.coordenador })) : esc(tr('Coordenação não designada'));
         const iesDoTema = [...new Set(todas.map(p => p.ies).filter(Boolean))];
         const metasTema = metasDe(todas);
-        const acoesTxt = todas.length === 1 ? '1 ação vinculada' : `${todas.length} ações vinculadas`;
+        const acoesTxt = todas.length === 1 ? tr('1 ação vinculada') : tr('%{n} ações vinculadas', { n: todas.length });
         const qProjetos = projetosDoTemaCount(t);
 
         const _odsMap = Object.fromEntries(ODS.map(o => [o.num, o.nome]));
         const odsColHtml = t.ods.length ? `
             <div class="pa-align-col">
-                <span class="pa-align-col-label">ODS Vinculados (${t.ods.length}):</span>
+                <span class="pa-align-col-label">${esc(tr('ODS Vinculados (%{n}):', { n: t.ods.length }))}</span>
                 <ul class="pa-align-list">
                     ${t.ods.map(n => {
-                        const nome = _odsMap[n] ? esc(_odsMap[n]) : '';
-                        return `<li class="pa-align-list-item">ODS ${esc(String(n))}${nome ? ` – ${nome}` : ''}</li>`;
+                        const nome = _odsMap[n] ? _odsMap[n] : '';
+                        return `<li class="pa-align-list-item">${esc(nome ? tr('ODS %{n} – %{nome}', { n: String(n), nome }) : tr('ODS %{n}', { n: String(n) }))}</li>`;
                     }).join('')}
                 </ul>
             </div>` : '';
 
         const polColHtml = t.politicas.length ? `
             <div class="pa-align-col">
-                <span class="pa-align-col-label">Políticas Nacionais (Anexo IV) (${t.politicas.length}):</span>
+                <span class="pa-align-col-label">${esc(tr('Políticas Nacionais (Anexo IV) (%{n}):', { n: t.politicas.length }))}</span>
                 <ul class="pa-align-list">
                     ${t.politicas.map(s => `<li class="pa-align-list-item">– ${esc(s)}</li>`).join('')}
                 </ul>
@@ -568,9 +568,9 @@
 
         const objHtml = t.objetivos ? `
             <div class="pa2-objetivo">
-                <span class="pa2-lbl">Objetivo</span>
+                <span class="pa2-lbl">${esc(tr('Objetivo'))}</span>
                 <p class="pa2-obj-txt">${esc(t.objetivos)}</p>
-                ${t.objetivos.length > 320 ? '<button type="button" class="pa2-ler" data-ler-tudo>ler tudo</button>' : ''}
+                ${t.objetivos.length > 320 ? `<button type="button" class="pa2-ler" data-ler-tudo>${esc(tr('ler tudo'))}</button>` : ''}
             </div>` : '';
 
         const metaPanelHtml = (t.ods.length || t.politicas.length || t.objetivos) ? `
@@ -583,15 +583,15 @@
         const doc = documentoDoTema(t);
         const planosHtml = (planos.length
             ? '<div class="pa2-tabela-wrap"><table class="pa2-tabela"><thead><tr>'
-              + '<th scope="col" class="pa2-c-n">Nº</th><th scope="col">Ação</th><th scope="col" class="pa2-c-ies">IES</th>'
-              + '<th scope="col" class="pa2-c-per">Período</th><th scope="col" class="pa2-c-ind">Indicadores</th>'
-              + '<th scope="col" class="pa2-c-metas">Metas do 2º ano</th><th scope="col" class="pa2-c-abrir"><span class="gv-sr">Abrir</span></th>'
+              + '<th scope="col" class="pa2-c-n">' + esc(tr('Nº')) + '</th><th scope="col">' + esc(tr('Ação')) + '</th><th scope="col" class="pa2-c-ies">' + esc(tr('IES')) + '</th>'
+              + '<th scope="col" class="pa2-c-per">' + esc(tr('Período')) + '</th><th scope="col" class="pa2-c-ind">' + esc(tr('Indicadores')) + '</th>'
+              + '<th scope="col" class="pa2-c-metas">' + esc(tr('Metas do 2º ano')) + '</th><th scope="col" class="pa2-c-abrir"><span class="gv-sr">' + esc(tr('Abrir')) + '</span></th>'
               + '</tr></thead><tbody>' + planos.map(renderPlano).join('') + '</tbody></table></div>'
-            : `<div class="pa-vazio" style="padding:14px">${todas.length ? 'Nenhuma ação corresponde aos filtros selecionados.' : 'Nenhuma ação cadastrada neste tema.'}</div>`)
-            + (doc ? '<p class="pa2-doc"><button type="button" class="gv-btn" data-detalhe-plano="' + esc(doc.id) + '">Documento do plano do tema</button></p>' : '');
+            : `<div class="pa-vazio" style="padding:14px">${esc(todas.length ? tr('Nenhuma ação corresponde aos filtros selecionados.') : tr('Nenhuma ação cadastrada neste tema.'))}</div>`)
+            + (doc ? '<p class="pa2-doc"><button type="button" class="gv-btn" data-detalhe-plano="' + esc(doc.id) + '">' + esc(tr('Documento do plano do tema')) + '</button></p>' : '');
 
         const iesBadgesHtml = (t.ies_participantes || []).map(sigla =>
-            `<span class="pa-ies-badge ${sigla === 'UFG' ? 'pa-ies-badge--coord' : ''}">${esc(sigla)}${sigla === 'UFG' ? ' (Coord.)' : ''}</span>`
+            `<span class="pa-ies-badge ${sigla === 'UFG' ? 'pa-ies-badge--coord' : ''}">${esc(sigla)}${sigla === 'UFG' ? ' ' + esc(tr('(Coord.)')) : ''}</span>`
         ).join('');
 
         return `
@@ -601,7 +601,7 @@
                             aria-expanded="${expandido ? 'true' : 'false'}"
                             aria-controls="${corpoId}">
                         <div class="pa-tema-titulo-row">
-                            <span class="pa-tema-tag">Tema ${t.numero === null ? '—' : t.numero}</span>
+                            <span class="pa-tema-tag">${esc(tr('Tema %{n}', { n: t.numero === null ? '—' : t.numero }))}</span>
                             <span class="pa-tema-titulo">${esc(t.nome)}</span>
                         </div>
                         <div class="pa-tema-coord-row">
@@ -609,17 +609,17 @@
                         </div>
                     </button>
 
-                    <span class="pa2-col pa2-col-acoes"><span class="pa2-col-k">Ações</span>${todas.length}</span>
-                    <span class="pa2-col pa2-col-ies"><span class="pa2-col-k">IES</span>${esc(iesDoTema.join(', ') || '—')}</span>
-                    <span class="pa2-col pa2-col-orc"><span class="pa2-col-k">Orçamento</span>${esc(curtaMoeda(orcamentoDoTema(t)))}</span>
-                    <span class="pa2-col pa2-col-metas"><span class="pa2-col-k">Metas do 2º ano</span>${barraMetas(metasTema.at, metasTema.q)}</span>
+                    <span class="pa2-col pa2-col-acoes"><span class="pa2-col-k">${esc(tr('Ações'))}</span>${todas.length}</span>
+                    <span class="pa2-col pa2-col-ies"><span class="pa2-col-k">${esc(tr('IES'))}</span>${esc(iesDoTema.join(', ') || '—')}</span>
+                    <span class="pa2-col pa2-col-orc"><span class="pa2-col-k">${esc(tr('Orçamento'))}</span>${esc(curtaMoeda(orcamentoDoTema(t)))}</span>
+                    <span class="pa2-col pa2-col-metas"><span class="pa2-col-k">${esc(tr('Metas do 2º ano'))}</span>${barraMetas(metasTema.at, metasTema.q)}</span>
 
                     ${acoesDoTemaHTML(t)}
 
                     <button type="button" class="pa-tema-caret" data-role="toggle"
                             aria-expanded="${expandido ? 'true' : 'false'}"
                             aria-controls="${corpoId}"
-                            aria-label="${expandido ? 'Recolher' : 'Abrir'} o tema ${esc(t.nome)}">
+                            aria-label="${esc(expandido ? tr('Recolher o tema %{nome}', { nome: t.nome }) : tr('Abrir o tema %{nome}', { nome: t.nome }))}">
                         <i class="fi fi-rr-angle-down" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -634,12 +634,12 @@
                             <button type="button" class="pa-tema-tab pa-tema-tab--active"
                                     role="tab" aria-selected="true"
                                     data-tema-id="${esc(t.id)}" data-target="tab-acoes-${esc(t.id)}">
-                                Ações <span class="pa-tab-count">· ${planos.length}</span>
+                                ${esc(tr('Ações'))} <span class="pa-tab-count">· ${planos.length}</span>
                             </button>
                             <button type="button" class="pa-tema-tab"
                                     role="tab" aria-selected="false"
                                     data-tema-id="${esc(t.id)}" data-target="tab-projetos-${esc(t.id)}">
-                                Projetos de pesquisa <span class="pa-tab-count">· ${qProjetos}</span>
+                                ${esc(tr('Projetos de pesquisa'))} <span class="pa-tab-count">· ${qProjetos}</span>
                             </button>
                         </div>
                     </div>
@@ -663,7 +663,7 @@
         if (!podeEditarTema(t)) return '';
         return '<div class="pa-tema-acoes">'
             + '<button type="button" class="pa-tema-acao-menu" data-acao="editar"'
-            + ' title="Editar tema" aria-label="Editar o tema ' + esc(t.nome) + '">'
+            + ' title="' + esc(tr('Editar tema')) + '" aria-label="' + esc(tr('Editar o tema %{nome}', { nome: t.nome })) + '">'
             + '<i class="fi fi-rr-pencil" aria-hidden="true"></i>'
             + '</button>'
             + '</div>';
@@ -672,13 +672,13 @@
     function abrirModalFormGlobal(tipo) {
         const campoTema = {
             nome: 'tema',
-            label: 'Tema Estratégico',
+            label: tr('Tema Estratégico'),
             tipo: 'select',
             obrigatorio: true,
-            placeholder: 'Selecione o tema…',
+            placeholder: tr('Selecione o tema…'),
             opcoes: estado.temas.map(t => ({
                 valor: t.nome,
-                label: 'Tema ' + (t.numero === null ? '—' : t.numero) + ': ' + t.nome,
+                label: tr('Tema %{num}: %{nome}', { num: t.numero === null ? '—' : t.numero, nome: t.nome }),
             })),
         };
         if (tipo === 'plano') {
@@ -718,20 +718,20 @@
         wrap.className = 'dm-cad-menu';
         wrap.id = 'pa-topbar-cad-menu';
         wrap.innerHTML =
-            '<summary class="dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
+            '<summary class="dm-btn-cadastrar-topbar dm-cad-menu-btn" title="' + esc(tr('Cadastrar')) + '">'
             + '<i class="fi fi-rr-plus" aria-hidden="true"></i>'
-            + '<span>Cadastrar</span>'
+            + '<span>' + esc(tr('Cadastrar')) + '</span>'
             + '<i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>'
             + '</summary>'
             + '<div class="dm-cad-menu-lista" role="menu">'
             + (podePlano
                 ? '<button type="button" class="dm-cad-menu-item" id="pa-topbar-nova-acao" role="menuitem">'
-                  + '<i class="fi fi-rr-bookmark" aria-hidden="true"></i> Nova Ação'
+                  + '<i class="fi fi-rr-bookmark" aria-hidden="true"></i> ' + esc(tr('Nova Ação'))
                   + '</button>'
                 : '')
             + (podeProjeto
                 ? '<button type="button" class="dm-cad-menu-item" id="pa-topbar-novo-projeto" role="menuitem">'
-                  + '<i class="fi fi-rr-flask" aria-hidden="true"></i> Novo Projeto de Pesquisa'
+                  + '<i class="fi fi-rr-flask" aria-hidden="true"></i> ' + esc(tr('Novo Projeto de Pesquisa'))
                   + '</button>'
                 : '')
             + '</div>';
@@ -797,7 +797,7 @@
         const listaHtml = todosProjetos.map((proj, idx) => {
             const key = 'proj-' + (t.numero || 0) + '-' + idx;
             _projCache[key] = proj;
-            const nome = esc(proj.nome || proj.titulo || 'Projeto de Pesquisa');
+            const nome = esc(proj.nome || proj.titulo || tr('Projeto de Pesquisa'));
             return `
                 <button type="button" class="pa-lista-row" data-detalhe-projeto="${key}">
                     <span class="pa-lista-titulo">${nome}</span>
@@ -805,7 +805,7 @@
                 </button>`;
         }).join('');
 
-        return `<div class="pa-projetos-lista pa-lista-grupo">${todosProjetos.length ? listaHtml : '<div class="pa-vazio" style="padding:14px">Nenhum projeto cadastrado neste tema.</div>'}</div>`;
+        return `<div class="pa-projetos-lista pa-lista-grupo">${todosProjetos.length ? listaHtml : `<div class="pa-vazio" style="padding:14px">${esc(tr('Nenhum projeto cadastrado neste tema.'))}</div>`}</div>`;
     }
 
     function montarFormsDeTema() {
@@ -816,7 +816,7 @@
             window.CGT_FORM.render(host, {
                 colecao: 'temas',
                 id: t.id,
-                titulo: 'Editar este tema',
+                titulo: tr('Editar este tema'),
                 valores: {
                     coordenador: t.coordenador, objetivos: t.objetivos,
                     justificativa: t.justificativa,
@@ -824,13 +824,13 @@
                     ods: t.ods, politicas: t.politicas,
                 },
                 campos: [
-                    { nome: 'coordenador', label: 'Coordenador', colSpan: 4 },
-                    { nome: 'ies_participantes', label: 'IES participantes', tipo: 'checklist', listaVertical: true, filtroPlaceholder: 'Filtrar IES...', itens: [], colSpan: 12, largo: true },
-                    { nome: 'objetivos', label: 'Objetivo do tema', tipo: 'area', rows: 3, largo: true, colSpan: 12 },
-                    { nome: 'justificativa', label: 'Justificativa', tipo: 'area', rows: 3, largo: true, colSpan: 12 },
-                    { nome: 'ods', label: 'ODS Vinculados', tipo: 'checklist', numerico: true, listaVertical: true, filtroPlaceholder: 'Filtrar ODS...', largo: true, colSpan: 12,
-                      itens: ODS.map(o => ({ valor: String(o.num), label: 'ODS ' + o.num + ' — ' + o.nome })) },
-                    { nome: 'politicas', label: 'Políticas Nacionais (Anexo IV)', tipo: 'checklist', listaVertical: true, filtroPlaceholder: 'Filtrar política nacional...',
+                    { nome: 'coordenador', label: tr('Coordenador'), colSpan: 4 },
+                    { nome: 'ies_participantes', label: tr('IES participantes'), tipo: 'checklist', listaVertical: true, filtroPlaceholder: tr('Filtrar IES...'), itens: [], colSpan: 12, largo: true },
+                    { nome: 'objetivos', label: tr('Objetivo do tema'), tipo: 'area', rows: 3, largo: true, colSpan: 12 },
+                    { nome: 'justificativa', label: tr('Justificativa'), tipo: 'area', rows: 3, largo: true, colSpan: 12 },
+                    { nome: 'ods', label: tr('ODS Vinculados'), tipo: 'checklist', numerico: true, listaVertical: true, filtroPlaceholder: tr('Filtrar ODS...'), largo: true, colSpan: 12,
+                      itens: ODS.map(o => ({ valor: String(o.num), label: tr('ODS %{n} — %{nome}', { n: o.num, nome: o.nome }) })) },
+                    { nome: 'politicas', label: tr('Políticas Nacionais (Anexo IV)'), tipo: 'checklist', listaVertical: true, filtroPlaceholder: tr('Filtrar política nacional...'),
                       largo: true, colSpan: 12,
                       itens: POLITICAS.map(pp => ({ valor: pp.sigla, label: pp.nome ? pp.nome + ' (' + pp.sigla + ')' : pp.sigla })) },
                 ],
@@ -841,91 +841,91 @@
 
     function camposDeTema() {
         return [
-            { nome: 'nome', label: 'Nome do tema', obrigatorio: true, colSpan: 8, secao: 'Seção 1 — Dados do Tema' },
-            { nome: 'coordenador', label: 'Coordenador', colSpan: 4 },
-            { nome: 'ies_participantes', label: 'IES participantes', tipo: 'checklist', listaVertical: true, filtroPlaceholder: 'Filtrar IES...', itens: [], colSpan: 12, largo: true },
-            { nome: 'objetivos', label: 'Objetivo do tema', tipo: 'area', rows: 3, largo: true, colSpan: 12 },
-            { nome: 'justificativa', label: 'Justificativa', tipo: 'area', rows: 3, largo: true, colSpan: 12 },
-            { nome: 'ods', label: 'ODS Vinculados', tipo: 'checklist', numerico: true, listaVertical: true, filtroPlaceholder: 'Filtrar ODS...', largo: true, colSpan: 12,
-              secao: 'Seção 2 — Alinhamento Estratégico', secaoHr: true,
-              itens: ODS.map(o => ({ valor: String(o.num), label: 'ODS ' + o.num + ' — ' + o.nome })) },
-            { nome: 'politicas', label: 'Políticas Nacionais (Anexo IV)', tipo: 'checklist', listaVertical: true, filtroPlaceholder: 'Filtrar política nacional...',
+            { nome: 'nome', label: tr('Nome do tema'), obrigatorio: true, colSpan: 8, secao: tr('Seção 1 — Dados do Tema') },
+            { nome: 'coordenador', label: tr('Coordenador'), colSpan: 4 },
+            { nome: 'ies_participantes', label: tr('IES participantes'), tipo: 'checklist', listaVertical: true, filtroPlaceholder: tr('Filtrar IES...'), itens: [], colSpan: 12, largo: true },
+            { nome: 'objetivos', label: tr('Objetivo do tema'), tipo: 'area', rows: 3, largo: true, colSpan: 12 },
+            { nome: 'justificativa', label: tr('Justificativa'), tipo: 'area', rows: 3, largo: true, colSpan: 12 },
+            { nome: 'ods', label: tr('ODS Vinculados'), tipo: 'checklist', numerico: true, listaVertical: true, filtroPlaceholder: tr('Filtrar ODS...'), largo: true, colSpan: 12,
+              secao: tr('Seção 2 — Alinhamento Estratégico'), secaoHr: true,
+              itens: ODS.map(o => ({ valor: String(o.num), label: tr('ODS %{n} — %{nome}', { n: o.num, nome: o.nome }) })) },
+            { nome: 'politicas', label: tr('Políticas Nacionais (Anexo IV)'), tipo: 'checklist', listaVertical: true, filtroPlaceholder: tr('Filtrar política nacional...'),
               largo: true, colSpan: 12,
               itens: POLITICAS.map(pp => ({ valor: pp.sigla, label: pp.nome ? pp.nome + ' (' + pp.sigla + ')' : pp.sigla })) },
         ];
     }
 
     const INDICADOR_COLUNAS_BASE = [
-        { nome: 'nome',               label: 'Indicador',      peso: 1,    identifica: true, linha1: true, placeholder: 'Descreva o indicador institucional...' },
-        { nome: 'natureza',           label: 'Natureza',       tipo: 'select', peso: 1.5, pesoEdicao: 1.4, minWidth: '138px',
+        { nome: 'nome',               label: tr('Indicador'),      peso: 1,    identifica: true, linha1: true, placeholder: tr('Descreva o indicador institucional...') },
+        { nome: 'natureza',           label: tr('Natureza'),       tipo: 'select', peso: 1.5, pesoEdicao: 1.4, minWidth: '138px',
           padrao: 'quantitativo',
           opcoes: [
-            { valor: 'quantitativo', label: 'Quantitativo' },
-            { valor: 'qualitativo',  label: 'Qualitativo'  },
+            { valor: 'quantitativo', label: tr('Quantitativo') },
+            { valor: 'qualitativo',  label: tr('Qualitativo')  },
           ] },
-        { nome: 'unidade',            label: 'Unidade',        peso: 0.9,  pesoEdicao: 0.8,  minWidth: '72px' },
-        { nome: 'situacao_atual',     label: 'Situação Atual', peso: 1,    pesoEdicao: 0.95, minWidth: '88px' },
-        { nome: 'meta_intermediaria', label: 'Meta 2º Ano',    peso: 1,    pesoEdicao: 0.95, minWidth: '88px' },
-        { nome: 'meta_final',         label: 'Meta 5º Ano',    peso: 1,    pesoEdicao: 0.95, minWidth: '88px' },
+        { nome: 'unidade',            label: tr('Unidade'),        peso: 0.9,  pesoEdicao: 0.8,  minWidth: '72px' },
+        { nome: 'situacao_atual',     label: tr('Situação Atual'), peso: 1,    pesoEdicao: 0.95, minWidth: '88px' },
+        { nome: 'meta_intermediaria', label: tr('Meta 2º Ano'),    peso: 1,    pesoEdicao: 0.95, minWidth: '88px' },
+        { nome: 'meta_final',         label: tr('Meta 5º Ano'),    peso: 1,    pesoEdicao: 0.95, minWidth: '88px' },
     ];
 
     function camposDePlano() {
         return [
-            { nome: 'titulo', label: 'Título da Ação', obrigatorio: true, largo: true, colSpan: 12 },
-            { nome: 'ies', label: 'IES Responsável', tipo: 'select', colSpan: 5, placeholder: 'Selecione a IES…',
-              dica: 'Quem executa a ação — coordenadora e associadas cadastram no mesmo tema' },
-            { nome: 'tipo', label: 'Tipo de Ação', tipo: 'select', colSpan: 4,
+            { nome: 'titulo', label: tr('Título da Ação'), obrigatorio: true, largo: true, colSpan: 12 },
+            { nome: 'ies', label: tr('IES Responsável'), tipo: 'select', colSpan: 5, placeholder: tr('Selecione a IES…'),
+              dica: tr('Quem executa a ação — coordenadora e associadas cadastram no mesmo tema') },
+            { nome: 'tipo', label: tr('Tipo de Ação'), tipo: 'select', colSpan: 4,
               opcoes: Object.keys(TIPO_LABEL).map(k => ({ valor: k, label: TIPO_LABEL[k] })) },
-            { nome: 'reduz_assimetrias', label: 'Redução de Assimetrias Regionais',
+            { nome: 'reduz_assimetrias', label: tr('Redução de Assimetrias Regionais'),
               tipo: 'booleano', semVazio: true, colSpan: 3 },
-            { nome: 'data_inicio', label: 'Início', tipo: 'data', colSpan: 4 },
-            { nome: 'data_fim', label: 'Término Previsto', tipo: 'data', colSpan: 4 },
-            { nome: 'prazo', label: 'Prazo', tipo: 'data', colSpan: 4,
-              dica: 'Data-limite — é dela que sai o atraso' },
-            { nome: 'status', label: 'Situação', tipo: 'select', colSpan: 4,
+            { nome: 'data_inicio', label: tr('Início'), tipo: 'data', colSpan: 4 },
+            { nome: 'data_fim', label: tr('Término Previsto'), tipo: 'data', colSpan: 4 },
+            { nome: 'prazo', label: tr('Prazo'), tipo: 'data', colSpan: 4,
+              dica: tr('Data-limite — é dela que sai o atraso') },
+            { nome: 'status', label: tr('Situação'), tipo: 'select', colSpan: 4,
               opcoes: Object.keys(STATUS_LABEL).map(k => ({ valor: k, label: STATUS_LABEL[k] })) },
-            { nome: 'responsavel', label: 'Responsável', colSpan: 4 },
-            { nome: 'orcamento', label: 'Orçamento Previsto', tipo: 'moeda', colSpan: 2 },
-            { nome: 'progresso', label: 'Progresso (%)', tipo: 'numero', min: 0, max: 100, colSpan: 2 },
-            { nome: 'descricao', label: 'Descrição da Ação', tipo: 'area', rows: 3, largo: true, colSpan: 12 },
-            { nome: 'justificativa_nao_execucao', label: 'Justificativa de Não Execução',
+            { nome: 'responsavel', label: tr('Responsável'), colSpan: 4 },
+            { nome: 'orcamento', label: tr('Orçamento Previsto'), tipo: 'moeda', colSpan: 2 },
+            { nome: 'progresso', label: tr('Progresso (%)'), tipo: 'numero', min: 0, max: 100, colSpan: 2 },
+            { nome: 'descricao', label: tr('Descrição da Ação'), tipo: 'area', rows: 3, largo: true, colSpan: 12 },
+            { nome: 'justificativa_nao_execucao', label: tr('Justificativa de Não Execução'),
               tipo: 'area', rows: 3, largo: true, colSpan: 12,
-              dica: 'Obrigatória quando a ação for cancelada ou estiver com progresso inferior a 100% em execução' },
-            { nome: 'ods', label: 'ODS Vinculados', tipo: 'checklist', numerico: true, largo: true, colSpan: 12,
-              listaVertical: true, filtroPlaceholder: 'Filtrar ODS...',
-              itens: ODS.map(o => ({ valor: String(o.num), label: 'ODS ' + o.num + ' — ' + o.nome })) },
-            { nome: 'politicas', label: 'Políticas Nacionais (Anexo IV)', tipo: 'checklist',
-              largo: true, colSpan: 12, listaVertical: true, filtroPlaceholder: 'Filtrar política nacional...',
+              dica: tr('Obrigatória quando a ação for cancelada ou estiver com progresso inferior a 100% em execução') },
+            { nome: 'ods', label: tr('ODS Vinculados'), tipo: 'checklist', numerico: true, largo: true, colSpan: 12,
+              listaVertical: true, filtroPlaceholder: tr('Filtrar ODS...'),
+              itens: ODS.map(o => ({ valor: String(o.num), label: tr('ODS %{n} — %{nome}', { n: o.num, nome: o.nome }) })) },
+            { nome: 'politicas', label: tr('Políticas Nacionais (Anexo IV)'), tipo: 'checklist',
+              largo: true, colSpan: 12, listaVertical: true, filtroPlaceholder: tr('Filtrar política nacional...'),
               itens: POLITICAS.map(pp => ({ valor: pp.sigla, label: pp.nome ? pp.nome + ' (' + pp.sigla + ')' : pp.sigla })) },
-            { nome: 'indicadores', label: 'Indicadores & Metas', tipo: 'linhas', layoutCartao: true, largo: true, colSpan: 12,
-              rotuloMais: 'Adicionar Indicador',
-              dica: 'É aqui que a regra dos 80% se mede — no quantitativo use números, no qualitativo escreva a meta',
+            { nome: 'indicadores', label: tr('Indicadores & Metas'), tipo: 'linhas', layoutCartao: true, largo: true, colSpan: 12,
+              rotuloMais: tr('Adicionar Indicador'),
+              dica: tr('É aqui que a regra dos 80% se mede — no quantitativo use números, no qualitativo escreva a meta'),
               colunas: INDICADOR_COLUNAS_BASE.concat([
-                { nome: 'valor', label: 'Valor Apurado', tipo: 'numero', peso: 0.95, pesoEdicao: 0.95, minWidth: '88px' },
+                { nome: 'valor', label: tr('Valor Apurado'), tipo: 'numero', peso: 0.95, pesoEdicao: 0.95, minWidth: '88px' },
               ]) },
         ];
     }
 
     function camposDePlanoNovo() {
         return [
-            { nome: 'titulo', label: 'Título da Ação', obrigatorio: true, largo: true, colSpan: 12 },
-            { nome: 'ies', label: 'IES Responsável', tipo: 'select', colSpan: 5, placeholder: 'Selecione a IES…',
-              dica: 'Quem executa — coordenadora e associadas cadastram no mesmo tema' },
-            { nome: 'tipo', label: 'Tipo de Ação', tipo: 'select', colSpan: 4,
+            { nome: 'titulo', label: tr('Título da Ação'), obrigatorio: true, largo: true, colSpan: 12 },
+            { nome: 'ies', label: tr('IES Responsável'), tipo: 'select', colSpan: 5, placeholder: tr('Selecione a IES…'),
+              dica: tr('Quem executa — coordenadora e associadas cadastram no mesmo tema') },
+            { nome: 'tipo', label: tr('Tipo de Ação'), tipo: 'select', colSpan: 4,
               opcoes: Object.keys(TIPO_LABEL).map(k => ({ valor: k, label: TIPO_LABEL[k] })) },
-            { nome: 'reduz_assimetrias', label: 'Redução de Assimetrias Regionais', tipo: 'booleano', semVazio: true, colSpan: 3 },
-            { nome: 'data_inicio', label: 'Início', tipo: 'data', colSpan: 6 },
-            { nome: 'data_fim', label: 'Término Previsto', tipo: 'data', colSpan: 6 },
-            { nome: 'descricao', label: 'Descrição da Ação', tipo: 'area', rows: 3, largo: true, colSpan: 12 },
-            { nome: 'ods', label: 'ODS Vinculados', tipo: 'checklist', numerico: true, largo: true, colSpan: 12,
-              listaVertical: true, filtroPlaceholder: 'Filtrar ODS...',
-              itens: ODS.map(o => ({ valor: String(o.num), label: 'ODS ' + o.num + ' — ' + o.nome })) },
-            { nome: 'politicas', label: 'Políticas Nacionais (Anexo IV)', tipo: 'checklist',
-              largo: true, colSpan: 12, listaVertical: true, filtroPlaceholder: 'Filtrar política nacional...',
+            { nome: 'reduz_assimetrias', label: tr('Redução de Assimetrias Regionais'), tipo: 'booleano', semVazio: true, colSpan: 3 },
+            { nome: 'data_inicio', label: tr('Início'), tipo: 'data', colSpan: 6 },
+            { nome: 'data_fim', label: tr('Término Previsto'), tipo: 'data', colSpan: 6 },
+            { nome: 'descricao', label: tr('Descrição da Ação'), tipo: 'area', rows: 3, largo: true, colSpan: 12 },
+            { nome: 'ods', label: tr('ODS Vinculados'), tipo: 'checklist', numerico: true, largo: true, colSpan: 12,
+              listaVertical: true, filtroPlaceholder: tr('Filtrar ODS...'),
+              itens: ODS.map(o => ({ valor: String(o.num), label: tr('ODS %{n} — %{nome}', { n: o.num, nome: o.nome }) })) },
+            { nome: 'politicas', label: tr('Políticas Nacionais (Anexo IV)'), tipo: 'checklist',
+              largo: true, colSpan: 12, listaVertical: true, filtroPlaceholder: tr('Filtrar política nacional...'),
               itens: POLITICAS.map(pp => ({ valor: pp.sigla, label: pp.nome ? pp.nome + ' (' + pp.sigla + ')' : pp.sigla })) },
-            { nome: 'indicadores', label: 'Indicadores & Metas', tipo: 'linhas', layoutCartao: true, largo: true, colSpan: 12,
-              rotuloMais: 'Adicionar Indicador',
-              dica: 'É aqui que a regra dos 80% se mede — no quantitativo use números, no qualitativo escreva a meta',
+            { nome: 'indicadores', label: tr('Indicadores & Metas'), tipo: 'linhas', layoutCartao: true, largo: true, colSpan: 12,
+              rotuloMais: tr('Adicionar Indicador'),
+              dica: tr('É aqui que a regra dos 80% se mede — no quantitativo use números, no qualitativo escreva a meta'),
               colunas: INDICADOR_COLUNAS_BASE },
         ];
     }
@@ -939,7 +939,7 @@
             if (id && !pl) return;
             window.CGT_FORM.render(host, Object.assign({
                 colecao: 'planos',
-                titulo: pl ? 'Editar esta ação' : 'Nova ação neste tema',
+                titulo: pl ? tr('Editar esta ação') : tr('Nova ação neste tema'),
 
                 fixos: { tema },
                 campos: camposDePlano(),
@@ -959,28 +959,28 @@
                               label: (pl.numero === null ? '' : pl.numero + '. ') + pl.titulo }));
             window.CGT_FORM.render(host, {
                 colecao: 'projetos',
-                titulo: 'Novo projeto neste tema',
+                titulo: tr('Novo projeto neste tema'),
 
                 fixos: { tema },
                 campos: [
-                    { nome: 'nome', label: 'Nome do projeto', obrigatorio: true, largo: true },
+                    { nome: 'nome', label: tr('Nome do projeto'), obrigatorio: true, largo: true },
                 ].concat(acoes.length ? [
-                    { nome: 'plano_id', label: 'Ação do plano de ação', tipo: 'select',
+                    { nome: 'plano_id', label: tr('Ação do plano de ação'), tipo: 'select',
                       opcoes: acoes, largo: true,
-                      dica: 'qual ação deste tema o projeto executa' },
+                      dica: tr('qual ação deste tema o projeto executa') },
                 ] : []).concat([
-                    { nome: 'ies', label: 'IES executora', tipo: 'select', placeholder: 'Selecione a IES…' },
-                    { nome: 'status', label: 'Situação', tipo: 'select',
+                    { nome: 'ies', label: tr('IES executora'), tipo: 'select', placeholder: tr('Selecione a IES…') },
+                    { nome: 'status', label: tr('Situação'), tipo: 'select',
                       opcoes: [
-                        { valor: 'planejado', label: 'Planejado' },
-                        { valor: 'em_andamento', label: 'Em andamento' },
-                        { valor: 'concluido', label: 'Concluído' },
+                        { valor: 'planejado', label: tr('Planejado') },
+                        { valor: 'em_andamento', label: tr('Em andamento') },
+                        { valor: 'concluido', label: tr('Concluído') },
                       ] },
-                    { nome: 'data_inicio', label: 'Início', tipo: 'data' },
-                    { nome: 'data_fim', label: 'Término previsto', tipo: 'data' },
-                    { nome: 'ppgs', label: 'PPGs vinculados', tipo: 'lista',
-                      dica: 'separe por vírgula' },
-                    { nome: 'descricao', label: 'Descrição', tipo: 'area', largo: true },
+                    { nome: 'data_inicio', label: tr('Início'), tipo: 'data' },
+                    { nome: 'data_fim', label: tr('Término previsto'), tipo: 'data' },
+                    { nome: 'ppgs', label: tr('PPGs vinculados'), tipo: 'lista',
+                      dica: tr('separe por vírgula') },
+                    { nome: 'descricao', label: tr('Descrição'), tipo: 'area', largo: true },
                 ]),
                 aoSalvar: init,
             });
@@ -1031,10 +1031,10 @@
                 if (det) det.hidden = true;
                 document.body.style.overflow = '';
                 renderAll();
-                window.CGT_FORM.toast('Ação excluída.');
+                window.CGT_FORM.toast(tr('Ação excluída.'));
                 init();
             } catch (e) {
-                window.CGT_FORM.toast(e.usuario || 'Não foi possível excluir a ação. Tente novamente.', 'erro');
+                window.CGT_FORM.toast(e.usuario || tr('Não foi possível excluir a ação. Tente novamente.'), 'erro');
             } finally {
                 btn.disabled = false;
             }
@@ -1049,10 +1049,13 @@
         if (!ov) return;
         ov.dataset.planoId = planoId;
         const nInd = (p.indicadores || []).length;
+        const tituloPlano = esc((p.numero === null ? '' : p.numero + '. ') + p.titulo);
         document.getElementById('pa-excluir-msg').innerHTML =
-            `<p>Você está prestes a excluir a ação <strong>${esc((p.numero === null ? '' : p.numero + '. ') + p.titulo)}</strong>`
-            + (nInd ? ` e seus <strong>${nInd}</strong> indicador(es) &amp; meta(s) associados` : ' e seus indicadores &amp; metas associados')
-            + '.</p><p class="pa-excluir-aviso">Esta operação não pode ser desfeita.</p>';
+            '<p>'
+            + (nInd
+                ? tr('Você está prestes a excluir a ação <strong>%{titulo}</strong> e seus <strong>%{n}</strong> indicador(es) &amp; meta(s) associados.', { titulo: tituloPlano, n: nInd })
+                : tr('Você está prestes a excluir a ação <strong>%{titulo}</strong> e seus indicadores &amp; metas associados.', { titulo: tituloPlano }))
+            + '</p><p class="pa-excluir-aviso">' + esc(tr('Esta operação não pode ser desfeita.')) + '</p>';
         ov.hidden = false;
         document.getElementById('pa-excluir-cancelar')?.focus();
     }
@@ -1065,7 +1068,7 @@
         const btnExc = document.getElementById('pa-modal-form-excluir');
         if (btnExc) btnExc.hidden = true;
         const btnSalvar = document.getElementById('pa-modal-form-salvar');
-        if (btnSalvar) btnSalvar.innerHTML = '<i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar';
+        if (btnSalvar) btnSalvar.innerHTML = '<i class="fi fi-rr-disk" aria-hidden="true"></i> ' + esc(tr('Salvar'));
     }
 
     let modalFormIniciado = false;
@@ -1117,7 +1120,7 @@
             if (btns.length < 8) return;
             const wrap = document.createElement('div');
             wrap.className = 'pa-chips-search-wrap';
-            wrap.innerHTML = '<input type="text" class="pa-chips-search" placeholder="Buscar…" aria-label="Filtrar opções">';
+            wrap.innerHTML = '<input type="text" class="pa-chips-search" placeholder="' + esc(tr('Buscar…')) + '" aria-label="' + esc(tr('Filtrar opções')) + '">';
             chips.parentNode.insertBefore(wrap, chips);
             wrap.querySelector('input').addEventListener('input', e => {
                 const q = e.target.value.toLowerCase().trim();
@@ -1143,9 +1146,9 @@
     };
 
     const PA_ABAS_PLANO = [
-        { label: 'Dados da Ação',           icon: 'fi-rr-document'      },
-        { label: 'Alinhamento Estratégico',  icon: 'fi-rr-globe'         },
-        { label: 'Indicadores & Metas',      icon: 'fi-rr-bullseye-arrow'},
+        { label: tr('Dados da Ação'),           icon: 'fi-rr-document'      },
+        { label: tr('Alinhamento Estratégico'),  icon: 'fi-rr-globe'         },
+        { label: tr('Indicadores & Metas'),      icon: 'fi-rr-bullseye-arrow'},
     ];
 
     function abrirModalFormPlano(titulo, config) {
@@ -1174,7 +1177,7 @@
             if (btns.length < 8) return;
             const wrap = document.createElement('div');
             wrap.className = 'pa-chips-search-wrap';
-            wrap.innerHTML = '<input type="text" class="pa-chips-search" placeholder="Buscar…" aria-label="Filtrar opções">';
+            wrap.innerHTML = '<input type="text" class="pa-chips-search" placeholder="' + esc(tr('Buscar…')) + '" aria-label="' + esc(tr('Filtrar opções')) + '">';
             chips.parentNode.insertBefore(wrap, chips);
             wrap.querySelector('input').addEventListener('input', e => {
                 const q = e.target.value.toLowerCase().trim();
@@ -1263,10 +1266,10 @@
             if (el.querySelector('.fc-chips')) {
                 const lbl = el.querySelector('label, .fc-label');
                 const txt = (lbl ? lbl.textContent : '').toLowerCase();
-                if (/\bods\b/.test(txt) || /objetivo.*desenv/i.test(txt)) {
+                if (/\bods\b|\bsdg\b/i.test(txt) || /objetivo.*desenv|sustainable.*dev/i.test(txt)) {
                     pGrades[1].appendChild(el); movidos++; return;
                 }
-                if (/polít|politic|anexo/i.test(txt)) {
+                if (/polít|politic|polic|anexo|annex/i.test(txt)) {
                     pGrades[1].appendChild(el); movidos++; return;
                 }
             }
@@ -1301,7 +1304,7 @@
         paineis[0].querySelectorAll('textarea[name="justificativa_nao_execucao"]').forEach(ta => {
             if (!ta.value) {
                 ta.disabled = true;
-                ta.placeholder = 'Preencher apenas ao monitorar (quando a meta não for cumprida)';
+                ta.placeholder = tr('Preencher apenas ao monitorar (quando a meta não for cumprida)');
                 ta.closest('label, div')?.classList.add('pa-mf-campo-desabilitado');
             }
         });
@@ -1328,38 +1331,38 @@
     };
 
     const PA_ABAS_PROJETO = [
-        { label: 'Dados do Projeto',           icon: 'fi-rr-flask'          },
-        { label: 'PPGs & Metas Quantitativas',  icon: 'fi-rr-graduation-cap' },
+        { label: tr('Dados do Projeto'),           icon: 'fi-rr-flask'          },
+        { label: tr('PPGs & Metas Quantitativas'),  icon: 'fi-rr-graduation-cap' },
     ];
 
     const METAS_QUANT_PADRAO = [
-        { nome: 'Bolsas SWE / Doutorado Sanduíche', unidade: 'bolsas',   meta_2ano: 0, meta_5ano: 0 },
-        { nome: 'Publicações Internacionais',        unidade: 'artigos',  meta_2ano: 0, meta_5ano: 0 },
-        { nome: 'Missões Técnicas',                  unidade: 'missões',  meta_2ano: 0, meta_5ano: 0 },
-        { nome: 'Patentes',                          unidade: 'patentes', meta_2ano: 0, meta_5ano: 0 },
+        { nome: tr('Bolsas SWE / Doutorado Sanduíche'), unidade: tr('bolsas'),   meta_2ano: 0, meta_5ano: 0 },
+        { nome: tr('Publicações Internacionais'),        unidade: tr('artigos'),  meta_2ano: 0, meta_5ano: 0 },
+        { nome: tr('Missões Técnicas'),                  unidade: tr('missões'),  meta_2ano: 0, meta_5ano: 0 },
+        { nome: tr('Patentes'),                          unidade: tr('patentes'), meta_2ano: 0, meta_5ano: 0 },
     ];
 
     function camposDeProjetoNovo(acoes) {
         return [
-            { nome: 'nome', label: 'Nome do projeto', obrigatorio: true, largo: true },
+            { nome: 'nome', label: tr('Nome do projeto'), obrigatorio: true, largo: true },
         ].concat(acoes.length ? [{
-            nome: 'plano_id', label: 'Ação Vinculada', tipo: 'select',
+            nome: 'plano_id', label: tr('Ação Vinculada'), tipo: 'select',
             opcoes: acoes, largo: true,
-            dica: 'qual ação este projeto executa',
+            dica: tr('qual ação este projeto executa'),
         }] : []).concat([
-            { nome: 'ies', label: 'IES Executora', tipo: 'select', placeholder: 'Selecione a IES…' },
-            { nome: 'data_inicio', label: 'Início', tipo: 'data' },
-            { nome: 'data_fim', label: 'Término Previsto', tipo: 'data' },
-            { nome: 'descricao', label: 'Descrição', tipo: 'area', largo: true },
-            { nome: 'ppgs', label: 'PPGs Vinculados', tipo: 'lista',
-              dica: 'programas de pós-graduação participantes' },
-            { nome: 'metas', label: 'Metas Quantitativas', tipo: 'linhas', largo: true,
-              rotuloMais: 'Adicionar Meta',
+            { nome: 'ies', label: tr('IES Executora'), tipo: 'select', placeholder: tr('Selecione a IES…') },
+            { nome: 'data_inicio', label: tr('Início'), tipo: 'data' },
+            { nome: 'data_fim', label: tr('Término Previsto'), tipo: 'data' },
+            { nome: 'descricao', label: tr('Descrição'), tipo: 'area', largo: true },
+            { nome: 'ppgs', label: tr('PPGs Vinculados'), tipo: 'lista',
+              dica: tr('programas de pós-graduação participantes') },
+            { nome: 'metas', label: tr('Metas Quantitativas'), tipo: 'linhas', largo: true,
+              rotuloMais: tr('Adicionar Meta'),
               colunas: [
-                { nome: 'nome',      label: 'Indicador',   peso: 2,   identifica: true },
-                { nome: 'unidade',   label: 'Unidade',     peso: 0.8 },
-                { nome: 'meta_2ano', label: 'Meta 2º Ano', tipo: 'numero', peso: 1 },
-                { nome: 'meta_5ano', label: 'Meta 5º Ano', tipo: 'numero', peso: 1 },
+                { nome: 'nome',      label: tr('Indicador'),   peso: 2,   identifica: true },
+                { nome: 'unidade',   label: tr('Unidade'),     peso: 0.8 },
+                { nome: 'meta_2ano', label: tr('Meta 2º Ano'), tipo: 'numero', peso: 1 },
+                { nome: 'meta_5ano', label: tr('Meta 5º Ano'), tipo: 'numero', peso: 1 },
               ] },
         ]);
     }
@@ -1380,7 +1383,7 @@
         body.appendChild(host);
 
         if (btnSalvar) {
-            btnSalvar.innerHTML = '<i class="fi fi-rr-disk" aria-hidden="true"></i> Salvar Projeto';
+            btnSalvar.innerHTML = '<i class="fi fi-rr-disk" aria-hidden="true"></i> ' + esc(tr('Salvar Projeto'));
         }
 
         const temaAtual = config.fixos && config.fixos.tema;
@@ -1422,7 +1425,7 @@
                 });
             }
         });
-        _injetarTagCombobox(ctrl, sugestoes, 'PPGs vinculados', 'Buscar ou digitar PPG…');
+        _injetarTagCombobox(ctrl, sugestoes, tr('PPGs vinculados'), tr('Buscar ou digitar PPG…'));
     }
 
     function _injetarTagCombobox(ctrl, sugestoes, ariaLabel, placeholder) {
@@ -1443,7 +1446,7 @@
             + existentes.map(v =>
                 '<span class="pa-ppg-tag" role="listitem">'
                 + esc(v)
-                + '<button type="button" class="pa-ppg-tag-rm" aria-label="Remover ' + esc(v) + '">×</button>'
+                + '<button type="button" class="pa-ppg-tag-rm" aria-label="' + esc(tr('Remover %{v}', { v })) + '">×</button>'
                 + '</span>'
             ).join('')
             + '<input type="text" class="pa-ppg-input" placeholder="' + esc(placeholder) + '" autocomplete="off" list="' + dlId + '">'
@@ -1473,7 +1476,7 @@
             const rm = document.createElement('button');
             rm.type = 'button';
             rm.className = 'pa-ppg-tag-rm';
-            rm.setAttribute('aria-label', 'Remover ' + val);
+            rm.setAttribute('aria-label', tr('Remover %{v}', { v: val }));
             rm.textContent = '×';
             tag.appendChild(rm);
             const inp = tagBox.querySelector('.pa-ppg-input');
@@ -1512,8 +1515,8 @@
     };
 
     const PA_ABAS_TEMA = [
-        { label: 'Dados do Tema' },
-        { label: 'Alinhamento Estratégico' },
+        { label: tr('Dados do Tema') },
+        { label: tr('Alinhamento Estratégico') },
     ];
 
     /* Lista de checkboxes que espelha um campo do CGT_FORM (o controle original
@@ -1522,7 +1525,7 @@
         const wrap = document.createElement('div');
         wrap.className = 'pa-ck-col';
         const filtro = opts.filtro
-            ? '<input type="search" class="pa-ck-filtro" placeholder="Filtrar…" aria-label="Filtrar ' + esc(opts.titulo) + '">'
+            ? '<input type="search" class="pa-ck-filtro" placeholder="' + esc(tr('Filtrar…')) + '" aria-label="' + esc(tr('Filtrar %{titulo}', { titulo: opts.titulo })) + '">'
             : '';
         wrap.innerHTML =
             '<div class="pa-ck-titulo">' + esc(opts.titulo) + ' (<span data-ck-qtd>0</span>)</div>'
@@ -1561,7 +1564,7 @@
         const nome = host.querySelector('input[name="nome"]');
         if (nome) {
             nome.readOnly = true;
-            nome.title = 'Para renomear, use Configurações › Estrutura da Rede';
+            nome.title = tr('Para renomear, use Configurações › Estrutura da Rede');
         }
 
         // IES: apenas as já cadastradas na rede
@@ -1575,14 +1578,14 @@
             if (!rede.length) {
                 bloco = document.createElement('div');
                 bloco.className = 'pa-ck-col pa-ck-col--ies';
-                bloco.innerHTML = '<div class="pa-ck-titulo">IES participantes</div>'
-                    + '<p class="pa-ck-aviso">Cadastre primeiro as IES da rede</p>';
+                bloco.innerHTML = '<div class="pa-ck-titulo">' + esc(tr('IES participantes')) + '</div>'
+                    + '<p class="pa-ck-aviso">' + esc(tr('Cadastre primeiro as IES da rede')) + '</p>';
             } else {
                 // preserva IES já gravadas que saíram do cadastro, para não perdê-las em silêncio
                 const itens = rede.slice();
                 marcados.forEach(m => { if (!itens.some(i => i.valor === m)) itens.push({ valor: m, label: m }); });
                 bloco = _listaCheckbox({
-                    titulo: 'IES participantes', itens, marcados,
+                    titulo: tr('IES participantes'), itens, marcados,
                     aoMudar: v => { iesCtrl.value = v.join(', '); },
                 });
                 bloco.classList.add('pa-ck-col--ies');
@@ -1595,11 +1598,11 @@
         const grid = document.createElement('div');
         grid.className = 'pa-ck-grid';
         [
-            { campo: 'ods', titulo: 'ODS vinculados', filtro: false,
+            { campo: 'ods', titulo: tr('ODS vinculados'), filtro: false,
               itens: ODS.map(o => ({ valor: String(o.num),
-                  label: 'ODS ' + o.num + ' – ' + String(o.nome).replace(/^ODS\s*\d+\s*[–—-]\s*/i, ''),
-                  titulo: 'ODS ' + o.num + ' – ' + o.nome })) },
-            { campo: 'politicas', titulo: 'Políticas nacionais (Anexo IV)', filtro: true,
+                  label: tr('ODS %{n} – %{nome}', { n: o.num, nome: String(o.nome).replace(/^ODS\s*\d+\s*[–—-]\s*/i, '') }),
+                  titulo: tr('ODS %{n} – %{nome}', { n: o.num, nome: o.nome }) })) },
+            { campo: 'politicas', titulo: tr('Políticas nacionais (Anexo IV)'), filtro: true,
               itens: POLITICAS.map(pp => ({ valor: pp.sigla,
                   label: pp.nome && pp.nome !== pp.sigla ? pp.sigla + ' – ' + pp.nome : pp.sigla,
                   titulo: pp.nome || pp.sigla })) },
@@ -1639,7 +1642,7 @@
 
         _limparAbasHeader();
         host.classList.add('pa-mf-host--tema');
-        if (btnSalvar) btnSalvar.textContent = 'Salvar Tema';
+        if (btnSalvar) btnSalvar.textContent = tr('Salvar Tema');
 
         window.CGT_FORM.render(host, Object.assign({}, config, {
             aoSalvar: () => { fecharModalForm(); init(); },
@@ -1659,7 +1662,7 @@
     }
 
     function chipPoliticasComOverflow(arr, max) {
-        if (!arr.length) return '<span style="font-size:var(--fs-xs);color:var(--color-text-secondary,#64748b)">Nenhuma política vinculada</span>';
+        if (!arr.length) return '<span style="font-size:var(--fs-xs);color:var(--color-text-secondary,#64748b)">' + esc(tr('Nenhuma política vinculada')) + '</span>';
         if (arr.length <= max) return arr.map(chipPolitica).join('');
         const resto = arr.length - max;
         const textoResto = arr.slice(max).join(', ');
@@ -1668,10 +1671,10 @@
     }
 
     function chipOdsComOverflow(arr, max) {
-        if (!arr.length) return '<span style="font-size:var(--fs-xs);color:var(--color-text-secondary,#64748b)">Nenhuma ODS vinculada</span>';
+        if (!arr.length) return '<span style="font-size:var(--fs-xs);color:var(--color-text-secondary,#64748b)">' + esc(tr('Nenhuma ODS vinculada')) + '</span>';
         if (arr.length <= max) return arr.map(chipOds).join('');
         const resto = arr.length - max;
-        const textoResto = arr.slice(max).map(n => 'ODS ' + n).join(', ');
+        const textoResto = arr.slice(max).map(n => tr('ODS %{n}', { n })).join(', ');
         return arr.slice(0, max).map(chipOds).join('')
             + `<span class="pa-chip pa-chip--overflow" title="${esc(textoResto)}">+${resto}</span>`;
     }
@@ -1695,42 +1698,42 @@
         const metaRow = `
             <div class="pa-det-meta">
                 ${proj.ies ? `<span class="pa-det-chip"><strong>${esc(proj.ies)}</strong></span>` : ''}
-                ${proj.coordenador ? `<span class="pa-det-chip">Coord.: ${esc(proj.coordenador)}</span>` : ''}
+                ${proj.coordenador ? `<span class="pa-det-chip">${esc(tr('Coord.: %{c}', { c: proj.coordenador }))}</span>` : ''}
                 ${proj.vigencia ? `<span class="pa-det-chip">${esc(proj.vigencia)}</span>` : ''}
                 ${proj.status ? `<span class="pa-det-chip">${esc(proj.status)}</span>` : ''}
             </div>`;
 
         const descHtml = `
             <div class="pa-det-section">
-                <h4 class="pa-det-section-title">Descrição</h4>
-                ${proj.descricao ? `<p class="pa-det-desc">${esc(proj.descricao)}</p>` : '<p class="pa-det-vazio">Nenhuma descrição cadastrada.</p>'}
+                <h4 class="pa-det-section-title">${esc(tr('Descrição'))}</h4>
+                ${proj.descricao ? `<p class="pa-det-desc">${esc(proj.descricao)}</p>` : `<p class="pa-det-vazio">${esc(tr('Nenhuma descrição cadastrada.'))}</p>`}
             </div>`;
 
         const ppgHtml = proj.ppg ? `
             <div class="pa-det-section">
-                <h4 class="pa-det-section-title">PPGs Vinculados</h4>
+                <h4 class="pa-det-section-title">${esc(tr('PPGs Vinculados'))}</h4>
                 <p class="pa-det-desc">${esc(proj.ppg)}</p>
             </div>` : '';
 
         const metasHtml = (proj.metas || []).length ? `
             <div class="pa-det-section">
-                <h4 class="pa-det-section-title">Metas Quantitativas (${(proj.metas || []).length})</h4>
+                <h4 class="pa-det-section-title">${esc(tr('Metas Quantitativas (%{n})', { n: (proj.metas || []).length }))}</h4>
                 <div class="pa-indic-table">
                     ${(proj.metas || []).map(m => `
                         <div class="pa-indic-row">
                             <span class="pa-indic-nome">${esc(m.nome)}</span>
-                            <span class="pa-indic-natureza">Quantitativo</span>
+                            <span class="pa-indic-natureza">${esc(tr('Quantitativo'))}</span>
                             <span class="pa-indic-valores">
                                 <strong class="pa-indic-val-atual">${m.valor || 0}${m.unidade ? ' ' + esc(m.unidade) : ''}</strong>
                                 <span class="pa-indic-seta">→</span>
-                                Meta: <strong>${m.meta || 0}${m.unidade ? ' ' + esc(m.unidade) : ''}</strong>
+                                ${esc(tr('Meta:'))} <strong>${m.meta || 0}${m.unidade ? ' ' + esc(m.unidade) : ''}</strong>
                             </span>
                         </div>`).join('')}
                 </div>
             </div>` : `
             <div class="pa-det-section">
-                <h4 class="pa-det-section-title">Metas Quantitativas</h4>
-                <p class="pa-det-vazio">Nenhuma meta cadastrada.</p>
+                <h4 class="pa-det-section-title">${esc(tr('Metas Quantitativas'))}</h4>
+                <p class="pa-det-vazio">${esc(tr('Nenhuma meta cadastrada.'))}</p>
             </div>`;
 
         return `
@@ -1788,10 +1791,14 @@
         document.querySelectorAll('[data-acao-modal="justificativa"]').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                if (elTipo) elTipo.textContent = btn.dataset.tipo || 'PESQUISA';
-                if (elTitulo) elTitulo.textContent = btn.dataset.titulo || 'Justificativa da Ação';
+                if (elTipo) elTipo.textContent = btn.dataset.tipo || tr('PESQUISA');
+                if (elTitulo) elTitulo.textContent = btn.dataset.titulo || tr('Justificativa da Ação');
                 if (elMeta) {
-                    elMeta.innerHTML = `IES Responsável: <strong>${esc(btn.dataset.ies || 'UFG')}</strong> · Responsável: <strong>${esc(btn.dataset.responsavel || '—')}</strong> · Parceiro: <strong>${esc(btn.dataset.parceiro || '—')}</strong>`;
+                    elMeta.innerHTML = tr('IES Responsável: <strong>%{ies}</strong> · Responsável: <strong>%{resp}</strong> · Parceiro: <strong>%{parc}</strong>', {
+                        ies: esc(btn.dataset.ies || 'UFG'),
+                        resp: esc(btn.dataset.responsavel || '—'),
+                        parc: esc(btn.dataset.parceiro || '—'),
+                    });
                 }
                 if (elTexto) elTexto.textContent = btn.dataset.justificativa || '';
                 if (wrapNaoExec && elNaoExec) {
@@ -1816,7 +1823,7 @@
         if (!host) return;
 
         if (!estado.carregado) {
-            carregando(host, 'Carregando temas…');
+            carregando(host, tr('Carregando temas…'));
             return;
         }
 
@@ -1824,10 +1831,10 @@
             const baseRede = (window.CGT_ROTAS && window.CGT_ROTAS.base) ? window.CGT_ROTAS.base() : '/';
             host.innerHTML = '<div class="cgt-vazio">'
                 + '<i class="fi fi-rr-flag" aria-hidden="true"></i>'
-                + '<strong>Nenhum tema estratégico cadastrado.</strong>'
-                + '<span>O Plano de Ação é organizado por Temas Estratégicos. Cadastre os temas da rede em <b>Estrutura da Rede</b> para começar a lançar ações.</span>'
+                + '<strong>' + esc(tr('Nenhum tema estratégico cadastrado.')) + '</strong>'
+                + '<span>' + tr('O Plano de Ação é organizado por Temas Estratégicos. Cadastre os temas da rede em <b>Estrutura da Rede</b> para começar a lançar ações.') + '</span>'
                 + '<a class="tb-btn tb-btn-primario" href="' + baseRede + 'estrutura/" style="margin-top:10px;">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar Temas na Estrutura da Rede</a>'
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Cadastrar Temas na Estrutura da Rede')) + '</a>'
                 + '</div>';
             return;
         }
@@ -1842,7 +1849,7 @@
         }
 
         if (!temasParaRender.length) {
-            host.innerHTML = '<div class="pa-vazio" style="padding:28px 16px;text-align:center;">Nenhum tema estratégico corresponde aos filtros selecionados.</div>';
+            host.innerHTML = '<div class="pa-vazio" style="padding:28px 16px;text-align:center;">' + esc(tr('Nenhum tema estratégico corresponde aos filtros selecionados.')) + '</div>';
             return;
         }
 
@@ -1897,7 +1904,7 @@
             btn.addEventListener('click', () => {
                 const box = btn.closest('.pa2-objetivo');
                 const aberto = box.classList.toggle('pa2-objetivo--aberto');
-                btn.textContent = aberto ? 'mostrar menos' : 'ler tudo';
+                btn.textContent = aberto ? tr('mostrar menos') : tr('ler tudo');
             });
         });
 
@@ -1934,9 +1941,9 @@
         });
         const caret = card.querySelector('.pa-tema-caret');
         if (caret) {
-            const nome = (card.querySelector('.pa-tema-titulo') || {}).textContent || 'tema';
+            const nome = (card.querySelector('.pa-tema-titulo') || {}).textContent || tr('tema');
             caret.setAttribute('aria-label',
-                (aberto ? 'Recolher' : 'Abrir') + ' o tema ' + nome);
+                aberto ? tr('Recolher o tema %{nome}', { nome }) : tr('Abrir o tema %{nome}', { nome }));
         }
         return aberto;
     }
@@ -2002,15 +2009,15 @@
             el.setAttribute('aria-modal', 'true');
             el.setAttribute('aria-labelledby', 'pa-ficha-tit');
             el.innerHTML = '<div class="pa2-ficha-barra">'
-                + '<button type="button" class="gv-btn" data-f="fechar">✕ Fechar</button>'
+                + '<button type="button" class="gv-btn" data-f="fechar">✕ ' + esc(tr('Fechar')) + '</button>'
                 + '<span class="pa2-ficha-onde" id="pa-ficha-onde"></span>'
                 + '<span class="pa2-ficha-esp"></span>'
-                + '<button type="button" class="gv-btn" data-f="ant" aria-label="Ação anterior">‹ Anterior</button>'
-                + '<button type="button" class="gv-btn" data-f="prox" aria-label="Próxima ação">Próxima ›</button>'
+                + '<button type="button" class="gv-btn" data-f="ant" aria-label="' + esc(tr('Ação anterior')) + '">‹ ' + esc(tr('Anterior')) + '</button>'
+                + '<button type="button" class="gv-btn" data-f="prox" aria-label="' + esc(tr('Próxima ação')) + '">' + esc(tr('Próxima')) + ' ›</button>'
                 + '<span class="pa2-ficha-sep" aria-hidden="true"></span>'
-                + '<button type="button" class="gv-btn" data-f="imprimir">Imprimir / PDF</button>'
-                + '<button type="button" class="gv-btn" data-f="editar">Editar ação</button>'
-                + '<button type="button" class="gv-btn gv-btn--primario" data-f="salvar" disabled>Salvar situação atual</button>'
+                + '<button type="button" class="gv-btn" data-f="imprimir">' + esc(tr('Imprimir / PDF')) + '</button>'
+                + '<button type="button" class="gv-btn" data-f="editar">' + esc(tr('Editar ação')) + '</button>'
+                + '<button type="button" class="gv-btn gv-btn--primario" data-f="salvar" disabled>' + esc(tr('Salvar situação atual')) + '</button>'
                 + '</div>'
                 + '<div class="pa2-ficha-palco"><article class="pa2-folha" id="pa-ficha-folha"></article></div>';
             document.body.appendChild(el);
@@ -2044,7 +2051,7 @@
         }
 
         function confirmaDescartar() {
-            return !sujo || window.confirm('Há alterações na situação atual que não foram salvas. Descartar?');
+            return !sujo || window.confirm(tr('Há alterações na situação atual que não foram salvas. Descartar?'));
         }
 
         function render() {
@@ -2059,8 +2066,8 @@
             const per = [mesAno(pl.data_inicio), mesAno(pl.data_fim)].filter(Boolean).join(' – ');
             const sit = STATUS_LABEL[pl.status] || (pl.status ? pl.status.replace(/_/g, ' ') : '—');
             const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede && window.CGT_ROTAS.rede()) || '';
-            document.getElementById('pa-ficha-onde').innerHTML = 'Tema ' + esc(tema.numero === null ? '—' : tema.numero) + ' · ' + esc(tema.nome)
-                + ' <span aria-hidden="true">/</span> <strong>Ação ' + (pos + 1) + ' de ' + lista.length + '</strong>';
+            document.getElementById('pa-ficha-onde').innerHTML = esc(tr('Tema %{n} · %{nome}', { n: tema.numero === null ? '—' : tema.numero, nome: tema.nome }))
+                + ' <span aria-hidden="true">/</span> <strong>' + esc(tr('Ação %{pos} de %{total}', { pos: pos + 1, total: lista.length })) + '</strong>';
             el.querySelector('[data-f="ant"]').disabled = pos <= 0;
             el.querySelector('[data-f="prox"]').disabled = pos < 0 || pos >= lista.length - 1;
             el.querySelector('[data-f="editar"]').hidden = !podeEditarPlano(pl);
@@ -2072,44 +2079,47 @@
                 const at = metaAtingida(i, false);
                 return '<tr>'
                     + '<th scope="row">' + esc(i.nome || '—') + '</th>'
-                    + '<td class="pa2-mut">' + (i.qualitativo ? 'Qualitativo' : 'Quantitativo') + '</td>'
+                    + '<td class="pa2-mut">' + esc(i.qualitativo ? tr('Qualitativo') : tr('Quantitativo')) + '</td>'
                     + '<td class="pa2-num"><input class="pa2-campo" data-ind="' + k + '" value="' + esc(i.atual == null ? '' : String(i.atual)) + '"'
                     + (i.qualitativo ? '' : ' inputmode="decimal"')
-                    + ' aria-label="Situação atual: ' + esc(i.nome || '') + '"' + (podeEditarPlano(pl) ? '' : ' readonly') + '></td>'
-                    + '<td class="pa2-num">' + (at === true ? '<span class="gv-dot gv-dot--ok" title="meta atingida"></span> ' : '') + esc(i.meta2 == null ? '—' : String(i.meta2)) + '</td>'
+                    + ' aria-label="' + esc(tr('Situação atual: %{nome}', { nome: i.nome || '' })) + '"' + (podeEditarPlano(pl) ? '' : ' readonly') + '></td>'
+                    + '<td class="pa2-num">' + (at === true ? '<span class="gv-dot gv-dot--ok" title="' + esc(tr('meta atingida')) + '"></span> ' : '') + esc(i.meta2 == null ? '—' : String(i.meta2)) + '</td>'
                     + '<td class="pa2-num">' + esc(i.metaFinal == null ? '—' : String(i.metaFinal)) + '</td>'
                     + '</tr>';
             }).join('');
 
             document.getElementById('pa-ficha-folha').innerHTML = ''
                 + '<header class="pa2-folha-cab">'
-                  + '<div class="pa2-folha-topo"><span class="pa2-lbl">Plano de Ação · Tema ' + esc(tema.numero === null ? '—' : tema.numero)
-                  + (pl.numero !== null ? ' · Ação ' + esc(pl.numero) : '') + '</span>'
-                  + '<span class="pa2-mut">Rede ' + esc(rede.toUpperCase()) + ' · Edital CAPES 13/2025</span></div>'
+                  + '<div class="pa2-folha-topo"><span class="pa2-lbl">'
+                  + esc(pl.numero !== null
+                      ? tr('Plano de Ação · Tema %{t} · Ação %{a}', { t: tema.numero === null ? '—' : tema.numero, a: pl.numero })
+                      : tr('Plano de Ação · Tema %{t}', { t: tema.numero === null ? '—' : tema.numero }))
+                  + '</span>'
+                  + '<span class="pa2-mut">' + esc(tr('Rede %{rede} · Edital CAPES 13/2025', { rede: rede.toUpperCase() })) + '</span></div>'
                   + '<h1 id="pa-ficha-tit">' + esc(pl.titulo) + '</h1>'
-                  + '<p class="pa2-mut">' + esc(tema.nome) + (tema.coordenador ? ' · Coordenação do tema: ' + esc(tema.coordenador) : '') + '</p>'
+                  + '<p class="pa2-mut">' + esc(tema.nome) + (tema.coordenador ? ' · ' + esc(tr('Coordenação do tema: %{c}', { c: tema.coordenador })) : '') + '</p>'
                 + '</header>'
                 + '<dl class="pa2-folha-dados">'
-                  + '<div><dt class="pa2-lbl">IES</dt><dd><strong>' + esc(pl.ies || '—') + '</strong></dd></div>'
-                  + '<div><dt class="pa2-lbl">Período</dt><dd>' + esc(per || '—') + '</dd></div>'
-                  + '<div><dt class="pa2-lbl">Situação</dt><dd>' + esc(sit) + '</dd></div>'
-                  + '<div><dt class="pa2-lbl">Reduz assimetrias</dt><dd>' + (pl.reduz_assimetrias ? 'Sim' : 'Não') + '</dd></div>'
+                  + '<div><dt class="pa2-lbl">' + esc(tr('IES')) + '</dt><dd><strong>' + esc(pl.ies || '—') + '</strong></dd></div>'
+                  + '<div><dt class="pa2-lbl">' + esc(tr('Período')) + '</dt><dd>' + esc(per || '—') + '</dd></div>'
+                  + '<div><dt class="pa2-lbl">' + esc(tr('Situação')) + '</dt><dd>' + esc(sit) + '</dd></div>'
+                  + '<div><dt class="pa2-lbl">' + esc(tr('Reduz assimetrias')) + '</dt><dd>' + esc(pl.reduz_assimetrias ? tr('Sim') : tr('Não')) + '</dd></div>'
                 + '</dl>'
-                + '<section><h2 class="pa2-lbl">Descrição</h2>'
-                  + (pl.descricao ? '<p class="pa2-folha-desc">' + esc(pl.descricao) + '</p>' : '<p class="pa2-mut">Sem descrição cadastrada.</p>')
+                + '<section><h2 class="pa2-lbl">' + esc(tr('Descrição')) + '</h2>'
+                  + (pl.descricao ? '<p class="pa2-folha-desc">' + esc(pl.descricao) + '</p>' : '<p class="pa2-mut">' + esc(tr('Sem descrição cadastrada.')) + '</p>')
                 + '</section>'
                 + (pl.justificativa_nao_execucao
-                    ? '<section><h2 class="pa2-lbl">Justificativa de não execução</h2><p class="pa2-folha-desc">' + esc(pl.justificativa_nao_execucao) + '</p></section>'
+                    ? '<section><h2 class="pa2-lbl">' + esc(tr('Justificativa de não execução')) + '</h2><p class="pa2-folha-desc">' + esc(pl.justificativa_nao_execucao) + '</p></section>'
                     : '')
                 + '<section>'
-                  + '<div class="pa2-folha-ind-cab"><h2 class="pa2-lbl">Indicadores e metas · ' + inds.length + '</h2>'
-                  + (m.q ? '<span class="pa2-mut">Metas do 2º ano atingidas: <strong>' + m.at + ' de ' + m.q + '</strong></span>' : '') + '</div>'
+                  + '<div class="pa2-folha-ind-cab"><h2 class="pa2-lbl">' + esc(tr('Indicadores e metas · %{n}', { n: inds.length })) + '</h2>'
+                  + (m.q ? '<span class="pa2-mut">' + tr('Metas do 2º ano atingidas: <strong>%{at} de %{q}</strong>', { at: m.at, q: m.q }) + '</span>' : '') + '</div>'
                   + (inds.length
-                      ? '<table class="pa2-folha-tab"><thead><tr><th scope="col">Indicador</th><th scope="col">Tipo</th>'
-                        + '<th scope="col" class="pa2-num">Situação atual</th><th scope="col" class="pa2-num">Meta 2º ano</th>'
-                        + '<th scope="col" class="pa2-num">Meta final</th></tr></thead><tbody>' + linhas + '</tbody></table>'
-                        + '<p class="pa2-mut pa2-folha-nota">Só a situação atual se edita nesta ficha. Indicador e metas mudam em "Editar ação".</p>'
-                      : '<p class="pa2-mut">Nenhum indicador cadastrado.</p>')
+                      ? '<table class="pa2-folha-tab"><thead><tr><th scope="col">' + esc(tr('Indicador')) + '</th><th scope="col">' + esc(tr('Tipo')) + '</th>'
+                        + '<th scope="col" class="pa2-num">' + esc(tr('Situação atual')) + '</th><th scope="col" class="pa2-num">' + esc(tr('Meta 2º ano')) + '</th>'
+                        + '<th scope="col" class="pa2-num">' + esc(tr('Meta final')) + '</th></tr></thead><tbody>' + linhas + '</tbody></table>'
+                        + '<p class="pa2-mut pa2-folha-nota">' + esc(tr('Só a situação atual se edita nesta ficha. Indicador e metas mudam em "Editar ação".')) + '</p>'
+                      : '<p class="pa2-mut">' + esc(tr('Nenhum indicador cadastrado.')) + '</p>')
                 + '</section>'
                 + '<p class="pa2-erro" id="pa-ficha-erro" role="alert" hidden></p>';
             el.querySelector('.pa2-ficha-palco').scrollTop = 0;
@@ -2183,16 +2193,16 @@
                 });
                 if (!res.ok) {
                     const j = await res.json().catch(() => ({}));
-                    throw new Error(typeof j.detail === 'string' ? j.detail : 'Não foi possível salvar.');
+                    throw new Error(typeof j.detail === 'string' ? j.detail : tr('Não foi possível salvar.'));
                 }
                 Object.assign(pl.bruto, corpo);
                 sujo = false;
-                if (window.CGT_FORM && window.CGT_FORM.toast) window.CGT_FORM.toast('Situação atual salva.');
+                if (window.CGT_FORM && window.CGT_FORM.toast) window.CGT_FORM.toast(tr('Situação atual salva.'));
                 render();
                 renderMetas();
                 renderTemas();
             } catch (e) {
-                erro.textContent = e.message || 'Não foi possível salvar.';
+                erro.textContent = e.message || tr('Não foi possível salvar.');
                 erro.hidden = false;
                 btn.disabled = false;
             }

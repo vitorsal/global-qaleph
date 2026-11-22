@@ -58,6 +58,8 @@
         return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
     }
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
     function mostrarAviso(faltam) {
         let el = document.getElementById('cgt-ocioso');
         if (el) {
@@ -74,16 +76,16 @@
         el.innerHTML = ''
             + '<div class="cgt-ocioso-caixa">'
               + '<i class="fi fi-rr-clock cgt-gate-icone" aria-hidden="true"></i>'
-              + '<h2 id="cgt-ocioso-tit">Ainda está aí?</h2>'
+              + '<h2 id="cgt-ocioso-tit">' + tr('Ainda está aí?') + '</h2>'
 
               + '<div class="cgt-ocioso-conta" id="cgt-ocioso-conta" aria-hidden="true">'
                 + mm_ss(faltam) + '</div>'
-              + '<p id="cgt-ocioso-txt">Sua sessão vai ser encerrada em instantes por falta de '
+              + '<p id="cgt-ocioso-txt">' + tr('Sua sessão vai ser encerrada em instantes por falta de '
                 + 'uso, e <strong>o que estiver preenchido e não salvo se perde</strong>. '
-                + 'Continue para seguir de onde parou.</p>'
+                + 'Continue para seguir de onde parou.') + '</p>'
               + '<button type="button" class="cgt-gate-btn cgt-gate-btn-primario" '
-                + 'id="cgt-ocioso-fico">Continuar conectado</button>'
-              + '<button type="button" class="cgt-gate-btn" id="cgt-ocioso-saio">Sair agora</button>'
+                + 'id="cgt-ocioso-fico">' + tr('Continuar conectado') + '</button>'
+              + '<button type="button" class="cgt-gate-btn" id="cgt-ocioso-saio">' + tr('Sair agora') + '</button>'
             + '</div>';
         document.body.appendChild(el);
 
@@ -201,8 +203,8 @@
     function recado() {
         const t = Number(ler(CHAVE_FIM)) || 0;
         if (!t || Date.now() - t > RECADO_MS) return '';
-        return 'Sua sessão foi encerrada automaticamente depois de 1 hora sem uso. '
-             + 'Entre de novo para continuar.';
+        return tr('Sua sessão foi encerrada automaticamente depois de 1 hora sem uso. '
+             + 'Entre de novo para continuar.');
     }
 
     window.CGT_INATIVIDADE = {

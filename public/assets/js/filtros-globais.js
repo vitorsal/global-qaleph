@@ -11,6 +11,8 @@
 (function () {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
     const ESTADO = {
         ies: '',
         tema_id: '',
@@ -273,14 +275,14 @@
 
         if (selIes) {
             const atual = ESTADO.ies;
-            selIes.innerHTML = '<option value="">Todas as IES</option>' + ESTADO.iesLista.map(function (s) {
+            selIes.innerHTML = '<option value="">' + esc(tr('Todas as IES')) + '</option>' + ESTADO.iesLista.map(function (s) {
                 return '<option value="' + esc(s) + '">' + esc(s) + '</option>';
             }).join('');
             selIes.value = atual;
         }
         if (selTema) {
             const atual = ESTADO.tema_id;
-            selTema.innerHTML = '<option value="">Todos os Temas</option>' + ESTADO.temasLista.map(function (t) {
+            selTema.innerHTML = '<option value="">' + esc(tr('Todos os Temas')) + '</option>' + ESTADO.temasLista.map(function (t) {
                 return '<option value="' + esc(t) + '">' + esc(t) + '</option>';
             }).join('');
             selTema.value = atual;
@@ -362,7 +364,7 @@
         // 1. IES
         let selIes = encontrarPrimeiroPorIds(IDS_IES, barra);
         if (!selIes) {
-            selIes = criarSelectCompacto('cg-filtro-ies', 'Filtrar por IES da Rede', '<option value="">Todas as IES</option>');
+            selIes = criarSelectCompacto('cg-filtro-ies', tr('Filtrar por IES da Rede'), '<option value="">' + esc(tr('Todas as IES')) + '</option>');
             if (acoes) linha.insertBefore(selIes, acoes);
             else linha.appendChild(selIes);
         }
@@ -371,7 +373,7 @@
         // 2. Tema Estratégico
         let selTema = encontrarPrimeiroPorIds(IDS_TEMA, barra);
         if (!selTema) {
-            selTema = criarSelectCompacto('cg-filtro-tema', 'Filtrar por Tema Estratégico', '<option value="">Todos os Temas</option>');
+            selTema = criarSelectCompacto('cg-filtro-tema', tr('Filtrar por Tema Estratégico'), '<option value="">' + esc(tr('Todos os Temas')) + '</option>');
             if (acoes) linha.insertBefore(selTema, acoes);
             else linha.appendChild(selTema);
         }
@@ -380,10 +382,10 @@
         // 3. Ano / Período
         let selAno = encontrarPrimeiroPorIds(IDS_ANO, barra);
         if (!selAno) {
-            const optsAno = '<option value="">Todos os anos</option>' + anos.map(function (a) {
+            const optsAno = '<option value="">' + esc(tr('Todos os anos')) + '</option>' + anos.map(function (a) {
                 return '<option value="' + a + '">' + a + '</option>';
             }).join('');
-            selAno = criarSelectCompacto('cg-filtro-ano', 'Filtrar por Ano / Período', optsAno);
+            selAno = criarSelectCompacto('cg-filtro-ano', tr('Filtrar por Ano / Período'), optsAno);
             if (acoes) linha.insertBefore(selAno, acoes);
             else linha.appendChild(selAno);
         }
@@ -418,13 +420,13 @@
         btn.className = 'cg-filtros-toggle-btn';
         btn.setAttribute('aria-controls', 'cg-filtros-globais-bar');
         btn.setAttribute('aria-expanded', 'false');
-        btn.setAttribute('title', 'Mostrar ou ocultar filtros');
+        btn.setAttribute('title', tr('Mostrar ou ocultar filtros'));
         btn.innerHTML =
             '<svg class="cg-filtros-toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor"'
             + ' stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
             + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/>'
             + '</svg>'
-            + '<span>Filtros</span>'
+            + '<span>' + esc(tr('Filtros')) + '</span>'
             + '<span class="cg-filtros-badge" hidden role="status" aria-atomic="true"></span>';
 
         btn.addEventListener('click', function () {
@@ -443,19 +445,19 @@
         bar.id = 'cg-filtros-globais-bar';
         bar.className = 'cg-filtros-retravel cg-fg-slim';
         bar.setAttribute('role', 'search');
-        bar.setAttribute('aria-label', 'Filtros Cruzados Globais da Rede');
+        bar.setAttribute('aria-label', tr('Filtros Cruzados Globais da Rede'));
         bar.setAttribute('aria-hidden', 'true');
         bar.innerHTML = [
             '<div class="cv-filtros-row">',
-            '  <select id="cg-filtro-ies" class="cg-fg-select" aria-label="Filtrar por IES da Rede"><option value="">Todas as IES</option></select>',
-            '  <select id="cg-filtro-tema" class="cg-fg-select" aria-label="Filtrar por Tema Estratégico"><option value="">Todos os Temas</option></select>',
-            '  <select id="cg-filtro-ano" class="cg-fg-select" aria-label="Filtrar por Ano ou Período">',
-            '    <option value="">Todos os anos</option>',
+            '  <select id="cg-filtro-ies" class="cg-fg-select" aria-label="' + esc(tr('Filtrar por IES da Rede')) + '"><option value="">' + esc(tr('Todas as IES')) + '</option></select>',
+            '  <select id="cg-filtro-tema" class="cg-fg-select" aria-label="' + esc(tr('Filtrar por Tema Estratégico')) + '"><option value="">' + esc(tr('Todos os Temas')) + '</option></select>',
+            '  <select id="cg-filtro-ano" class="cg-fg-select" aria-label="' + esc(tr('Filtrar por Ano ou Período')) + '">',
+            '    <option value="">' + esc(tr('Todos os anos')) + '</option>',
             anos.map(function (a) { return '<option value="' + a + '">' + a + '</option>'; }).join(''),
             '  </select>',
             '  <div class="cv-filtros-acoes">',
             '    <button type="button" id="cg-filtro-limpar" class="cg-fg-btn" disabled>',
-            '      <i class="fi fi-rr-refresh" aria-hidden="true"></i> Limpar',
+            '      <i class="fi fi-rr-refresh" aria-hidden="true"></i> ' + esc(tr('Limpar')),
             '    </button>',
             '  </div>',
             '</div>',
@@ -509,7 +511,11 @@
                 || document.getElementById('pn-body');
             if (alvo) montarBarraPropria(alvo);
         }
-        carregarOpcoes();
+        if (window.CGT_GATE && window.CGT_GATE.pronta) {
+            window.CGT_GATE.pronta.then(function (s) { if (s) carregarOpcoes(); });
+        } else if (localStorage.getItem('cgt_sessao_ativa') === '1' || localStorage.getItem('cgt_token')) {
+            carregarOpcoes();
+        }
     }
 
     function autoIniciar() {

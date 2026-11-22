@@ -4,6 +4,7 @@
 
   const BASE = '/assets/dados/';
   const cache = {};
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
 
   async function buscar(arquivo) {
     if (cache[arquivo]) return cache[arquivo];
@@ -66,7 +67,7 @@
   async function ods() {
     const j = await buscar('ods.json');
     const lista = (j && j.ods) || [];
-    return lista.slice().sort((a, b) => a.num - b.num);
+    return lista.slice().sort((a, b) => a.num - b.num).map((o) => Object.assign({}, o, { nome: tr(o.nome) }));
   }
 
   async function odsPorNumero() {
@@ -79,7 +80,7 @@
     const j = await buscar('politicas.json');
     const lista = (j && j.politicas) || [];
     return lista.slice().sort((a, b) =>
-      String(a.sigla).localeCompare(String(b.sigla), 'pt-BR'));
+      String(a.sigla).localeCompare(String(b.sigla), 'pt-BR')).map((p) => Object.assign({}, p, { nome: tr(p.nome) }));
   }
 
   async function politicaPorSigla() {
@@ -954,11 +955,15 @@
     ENUMS, carregarEnums, enumValores, enumOpcoes, hidratarCamposComEnums,
   };
 
-  // Hidrata CGT_CAMPOS (quando carregado antes de listas.js) e sincroniza em segundo plano.
+  // Hidrata CGT_CAMPOS (quando carregado antes de listas.js) e sincroniza em segundo plano após autenticação.
   if (window.CGT_CAMPOS) {
     hidratarCamposComEnums(window.CGT_CAMPOS);
   }
-  carregarEnums().catch(() => {});
+  if (window.CGT_GATE && window.CGT_GATE.pronta) {
+    window.CGT_GATE.pronta.then((s) => { if (s) carregarEnums().catch(() => {}); });
+  } else if (localStorage.getItem('cgt_sessao_ativa') === '1' || localStorage.getItem('cgt_token')) {
+    carregarEnums().catch(() => {});
+  }
   // Pré-carrega os índices para que as funções puras acima respondam de forma síncrona.
   carregarRegioes().catch(() => {});
 })();

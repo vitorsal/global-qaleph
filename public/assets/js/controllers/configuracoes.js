@@ -2,6 +2,7 @@
 (() => {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
     const { carregar, esc, carregando } = window.CGT;
 
     const PAPEIS_ADMIN = ['comite_administrativo', 'comite_gestor', 'plataforma'];
@@ -76,15 +77,12 @@
                 + '<div class="cf-restrito">'
                   + '<i class="fi fi-rr-lock" aria-hidden="true"></i>'
                   + '<div>'
-                    + '<strong>Dados nominais restritos ao Comitê Administrativo.</strong>'
-                    + '<p>Nome, CPF, passaporte, e-mail, situação de adimplência e os campos '
-                      + 'de diversidade são pessoais — parte deles sensíveis pela LGPD. '
-                      + 'Quem precisa completar o próprio cadastro recebe link por e-mail; '
-                      + 'quem precisa do conjunto pede ao Comitê Administrativo.</p>'
+                    + '<strong>' + esc(tr('Dados nominais restritos ao Comitê Administrativo.')) + '</strong>'
+                    + '<p>' + esc(tr('Nome, CPF, passaporte, e-mail, situação de adimplência e os campos de diversidade são pessoais — parte deles sensíveis pela LGPD. Quem precisa completar o próprio cadastro recebe link por e-mail; quem precisa do conjunto pede ao Comitê Administrativo.')) + '</p>'
                     + '<p class="cf-restrito-tec">'
-                      + (estado.uid
-                         ? 'Sessão ativa como ' + esc(window.CGT.papelLabel(estado.papel) || 'sem papel na rede') + '.'
-                         : 'Sem sessão nesta página.')
+                      + esc(estado.uid
+                         ? tr('Sessão ativa como %{papel}.', { papel: window.CGT.papelLabel(estado.papel) || tr('sem papel na rede') })
+                         : tr('Sem sessão nesta página.'))
                     + '</p>'
                   + '</div>'
                 + '</div>';
@@ -119,23 +117,21 @@
         if (!host) return;
         host.innerHTML = ''
             + '<div class="cf-restrito"><i class="fi fi-rr-lock" aria-hidden="true"></i><div>'
-              + '<strong>Configurações são do Comitê Administrativo.</strong>'
-              + '<p>Aqui ficam o cadastro de membros e os dados nominais dos '
-                + 'beneficiários — nome, CPF, passaporte e os campos de diversidade, '
-                + 'parte deles sensíveis pela LGPD.</p>'
+              + '<strong>' + esc(tr('Configurações são do Comitê Administrativo.')) + '</strong>'
+              + '<p>' + esc(tr('Aqui ficam o cadastro de membros e os dados nominais dos beneficiários — nome, CPF, passaporte e os campos de diversidade, parte deles sensíveis pela LGPD.')) + '</p>'
               + '<p class="cf-restrito-tec">'
-                + (estado.uid
-                   ? 'Sessão ativa como ' + esc(window.CGT.papelLabel(estado.papel) || 'sem papel na rede') + '.'
-                   : 'Sem sessão nesta página.')
+                + esc(estado.uid
+                   ? tr('Sessão ativa como %{papel}.', { papel: window.CGT.papelLabel(estado.papel) || tr('sem papel na rede') })
+                   : tr('Sem sessão nesta página.'))
               + '</p>'
             + '</div></div>';
     }
 
     const IMPLANTACAO = [
         {
-            colecao: 'diagnostico', titulo: 'IES da Rede',
+            colecao: 'diagnostico', titulo: tr('IES da Rede'),
 
-            singular: 'instituição', acao: 'IES', rotulo: 'sigla',
+            singular: tr('instituição'), plural: tr('instituições'), acao: tr('IES'), rotulo: 'sigla',
 
             campos: ['sigla', 'papel'],
 
@@ -144,98 +140,96 @@
             obrigatorios: ['sigla', 'papel'],
             lista: 'instituicoes',
             labels: {
-                sigla: 'Instituição',
-                papel: 'Papel na rede',
+                sigla: tr('Instituição'),
+                papel: tr('Papel na rede'),
             },
             tipos: {
                 papel: [
-                    { valor: 'associada', label: 'Associada' },
-                    { valor: 'coordenadora', label: 'Coordenadora' },
+                    { valor: 'associada', label: tr('Associada') },
+                    { valor: 'coordenadora', label: tr('Coordenadora') },
                 ],
             },
         },
         {
-            colecao: 'temas', titulo: 'Temas estratégicos',
-            singular: 'tema', rotulo: 'nome',
+            colecao: 'temas', titulo: tr('Temas estratégicos'),
+            singular: tr('tema'), plural: tr('temas'), rotulo: 'nome',
             campos: ['nome', 'coordenador'],
             obrigatorios: ['nome'],
-            labels: { nome: 'Nome do tema', coordenador: 'Coordenador do tema' },
+            labels: { nome: tr('Nome do tema'), coordenador: tr('Coordenador do tema') },
             dicas: {
-                nome: 'Use o nome do tema como está na proposta.',
-                coordenador: 'Pode ser definido depois.',
+                nome: tr('Use o nome do tema como está na proposta.'),
+                coordenador: tr('Pode ser definido depois.'),
             },
-            placeholders: { nome: 'Ex.: Saúde Única', coordenador: 'Nome ou e-mail' },
+            placeholders: { nome: tr('Ex.: Saúde Única'), coordenador: tr('Nome ou e-mail') },
             chave: 'nome',
-            completa: { onde: 'Plano de Ação', href: '../plano-acao/' },
-            porque: 'O tema precisa existir antes de alguém coordená-lo.',
+            completa: { onde: tr('Plano de Ação'), href: '../plano-acao/' },
+            porque: tr('O tema precisa existir antes de alguém coordená-lo.'),
         },
         {
-            colecao: 'orcamento', titulo: 'Orçamento da Rede',
-            singular: 'linha', rotulo: 'aprovado', acao: 'orçamento',
+            colecao: 'orcamento', titulo: tr('Orçamento da Rede'),
+            singular: tr('linha'), plural: tr('linhas'), rotulo: 'aprovado', acao: tr('orçamento'),
             painel: 'orcamento',
-            completa: { onde: 'Orçamento', href: '../orcamento/' },
+            completa: { onde: tr('Orçamento'), href: '../orcamento/' },
         },
         {
-            colecao: 'planos', titulo: 'Plano de Ação',
-            singular: 'ação', acao: 'Ação', rotulo: 'titulo', depende: 'temas',
+            colecao: 'planos', titulo: tr('Plano de Ação'),
+            singular: tr('ação'), plural: tr('ações'), acao: tr('Ação'), rotulo: 'titulo', depende: 'temas',
             campos: ['titulo', 'tema', 'responsavel'],
             obrigatorios: ['titulo', 'tema'],
             labels: {
-                titulo: 'Título da Ação / Projeto',
-                tema: 'Tema Estratégico',
-                responsavel: 'Responsável',
+                titulo: tr('Título da Ação / Projeto'),
+                tema: tr('Tema Estratégico'),
+                responsavel: tr('Responsável'),
             },
             dicas: {
-                titulo: 'Ação estratégica ou projeto da rede vinculado ao tema',
-                tema: 'Tema ao qual esta ação pertence',
-                responsavel: 'Coordenador ou pesquisador responsável',
+                titulo: tr('Ação estratégica ou projeto da rede vinculado ao tema'),
+                tema: tr('Tema ao qual esta ação pertence'),
+                responsavel: tr('Coordenador ou pesquisador responsável'),
             },
             lista: 'temas',
-            completa: { onde: 'Plano de Ação', href: '../plano-acao/' },
-            porque: 'As ações do plano de ação pertencem a um tema — cadastre os temas primeiro.',
+            completa: { onde: tr('Plano de Ação'), href: '../plano-acao/' },
+            porque: tr('As ações do plano de ação pertencem a um tema — cadastre os temas primeiro.'),
         },
         {
-            colecao: 'termos', titulo: 'Termo de outorga',
-            singular: 'termo', rotulo: 'tipo',
+            colecao: 'termos', titulo: tr('Termo de outorga'),
+            singular: tr('termo'), plural: tr('termos'), rotulo: 'tipo',
 
             // arquivo_id: é a coluna do termo (a API descarta "arquivo" em silêncio).
             campos: ['tipo', 'parte_id', 'data_assinatura', 'arquivo_id'],
             obrigatorios: ['tipo', 'data_assinatura', 'arquivo_id'],
             labels: {
-                tipo: 'Termo', parte_id: 'Instituição associada',
-                data_assinatura: 'Data de assinatura', arquivo_id: 'PDF assinado',
+                tipo: tr('Termo'), parte_id: tr('Instituição associada'),
+                data_assinatura: tr('Data de assinatura'), arquivo_id: tr('PDF assinado'),
             },
 
             // "Rótulo — Anexo": o segmentado mostra o anexo como sub-rótulo.
             tipos: {
                 tipo: [
                     { valor: 'adesao_coordenadora',
-                      label: 'Da coordenadora — Anexo VIII' },
+                      label: tr('Da coordenadora — Anexo VIII') },
                     { valor: 'adesao_associada',
-                      label: 'De associada — Anexo IX' },
+                      label: tr('De associada — Anexo IX') },
                 ],
             },
 
             dicas: { data_assinatura: '' },
-            porque: 'A data de assinatura é o que faz o sistema calcular TODOS os '
-                  + 'prazos da Rede.',
+            porque: tr('A data de assinatura é o que faz o sistema calcular TODOS os prazos da Rede.'),
         },
         {
-            colecao: 'reunioes', titulo: 'Ata de reunião do Comitê Gestor',
-            singular: 'ata', acao: 'ata', rotulo: 'data',
+            colecao: 'reunioes', titulo: tr('Ata de reunião do Comitê Gestor'),
+            singular: tr('ata'), plural: tr('atas'), acao: tr('ata'), rotulo: 'data',
             campos: ['data', 'data_envio_capes', 'pauta', 'arquivo_id'],
             obrigatorios: ['data', 'arquivo_id'],
             labels: {
-                data: 'Data da reunião',
-                data_envio_capes: 'Envio à CAPES',
-                pauta: 'Pauta e deliberações',
-                arquivo_id: 'PDF da ata assinada',
+                data: tr('Data da reunião'),
+                data_envio_capes: tr('Envio à CAPES'),
+                pauta: tr('Pauta e deliberações'),
+                arquivo_id: tr('PDF da ata assinada'),
             },
             // A dica do envio vai abaixo do par de datas (ajustarModalAta).
             dicas: { data: '', data_envio_capes: '', pauta: '' },
-            placeholders: { pauta: 'Principais assuntos e decisões da reunião' },
-            porque: 'A ata da primeira reunião do Comitê Gestor comprova o início das '
-                  + 'atividades da Rede (Edital 13/2025, item 25.3).',
+            placeholders: { pauta: tr('Principais assuntos e decisões da reunião') },
+            porque: tr('A ata da primeira reunião do Comitê Gestor comprova o início das atividades da Rede (Edital 13/2025, item 25.3).'),
         },
     ];
 
@@ -262,15 +256,15 @@
         return campos.map(c => ((c.nome === 'arquivo_id' || c.nome === 'arquivo' || c.nome === 'arquivo_ata')
             ? Object.assign({}, c, {
                 tipo: 'arquivo',
-                label: (b.labels && b.labels[c.nome]) || 'PDF assinado',
+                label: (b.labels && b.labels[c.nome]) || tr('PDF assinado'),
                 accept: 'application/pdf',
                 // A dica do catálogo ("PDF da ata"...) repetiria a do campo.
                 dica: '',
                 // Termos: 5 MB, o mesmo limite da API (storage_service, Edital 20.2).
                 maxBytes: ehTermos ? 5 * 1024 * 1024 : undefined,
                 dicaArquivo: ehTermos
-                    ? 'PDF com as assinaturas do dirigente máximo e do pró-reitor, até 5 MB.'
-                    : 'PDF, até 10 MB.',
+                    ? tr('PDF com as assinaturas do dirigente máximo e do pró-reitor, até 5 MB.')
+                    : tr('PDF, até 10 MB.'),
                 obrigatorio: (b.obrigatorios || []).indexOf(c.nome) >= 0,
                 largo: true,
             })
@@ -325,20 +319,18 @@
         return ''
             + '<div class="cf-sugestao">'
               + '<div class="cf-sugestao-cab">'
-                + '<strong>O edital diz que esta rede tem '
-                  + doEdital.instituicoes.length + ' instituições.</strong> '
-                + '<span>Confira e cadastre as que faltam.</span>'
+                + '<strong>' + esc(tr('O edital diz que esta rede tem %{n} instituições.', { n: doEdital.instituicoes.length })) + '</strong> '
+                + '<span>' + esc(tr('Confira e cadastre as que faltam.')) + '</span>'
               + '</div>'
 
-              + '<p class="cf-sugestao-fonte">Rede ' + esc(String(doEdital.numero))
-                + ' — ' + esc(doEdital.nome) + '</p>'
+              + '<p class="cf-sugestao-fonte">' + esc(tr('Rede %{num} — %{nome}', { num: doEdital.numero, nome: doEdital.nome })) + '</p>'
               + '<div class="cf-sugestao-itens">'
                 + doEdital.instituicoes.map(sigla => {
                     const info = porSigla[sigla];
                     const nome = info ? info.nome : '';
                     if (jaTem.has(sigla)) {
                         return '<span class="cf-sug-item cf-sug-ok" title="' + esc(nome) + '">'
-                            + esc(sigla) + ' · cadastrada</span>';
+                            + esc(tr('%{sigla} · cadastrada', { sigla })) + '</span>';
                     }
                     return '<button type="button" class="cf-sug-item cf-sug-add"'
                         + ' data-sigla="' + esc(sigla) + '" title="' + esc(nome) + '">'
@@ -499,12 +491,12 @@
         }
         const iso = mesISO(val);
         if (!iso) {
-            input.setCustomValidity('Mês e ano inválidos (use MM/AAAA)');
+            input.setCustomValidity(tr('Mês e ano inválidos (use MM/AAAA)'));
             return false;
         }
         const ano = Number(iso.slice(0, 4));
         if (ano < 1900 || ano > 2100) {
-            input.setCustomValidity('Ano inválido');
+            input.setCustomValidity(tr('Ano inválido'));
             return false;
         }
         input.setCustomValidity('');
@@ -666,14 +658,14 @@
         const v = vigenciaEfetiva();
         const temAmbas = !!(v.inicio && v.fim);
         const sufixoTermo = (v.origem === 'termo' && v.assinatura)
-            ? ' <span class="cf-vigencia-origem" style="font-weight: 400; opacity: .75;">(Termo de Outorga assinado em '
-              + esc(window.CGT.fmtData ? window.CGT.fmtData(v.assinatura) : v.assinatura) + ')</span>'
+            ? ' <span class="cf-vigencia-origem" style="font-weight: 400; opacity: .75;">'
+              + esc(tr('(Termo de Outorga assinado em %{data})', { data: window.CGT.fmtData ? window.CGT.fmtData(v.assinatura) : v.assinatura })) + '</span>'
             : '';
         const vigTexto = temAmbas
-            ? (esc(mesBR(v.inicio)) + ' a ' + esc(mesBR(v.fim))) + sufixoTermo
+            ? esc(tr('%{ini} a %{fim}', { ini: mesBR(v.inicio), fim: mesBR(v.fim) })) + sufixoTermo
             : (v.inicio
-                ? 'A partir de ' + esc(mesBR(v.inicio)) + ' — término não informado' + sufixoTermo
-                : 'Não informada (aguardando Termo de Outorga)');
+                ? esc(tr('A partir de %{ini} — término não informado', { ini: mesBR(v.inicio) })) + sufixoTermo
+                : esc(tr('Não informada (aguardando Termo de Outorga)')));
         const podeEditar = informaVigencia();
         const idForm = 'cf-vigencia-form';
         const idModal = 'cf-modal-vigencia';
@@ -681,10 +673,10 @@
         const wrap = document.createElement('div');
         wrap.className = 'cf-vigencia-wrap';
         wrap.innerHTML = '<header class="cf-vigencia-linha" id="cf-vigencia-linha">'
-            + '<span class="cf-vigencia-texto">Vigência: <strong>' + vigTexto + '</strong></span>'
+            + '<span class="cf-vigencia-texto">' + tr('Vigência: <strong>%{vig}</strong>', { vig: vigTexto }) + '</span>'
             + (podeEditar
-                ? '<button type="button" class="cf-vigencia-btn-editar" id="cf-btn-toggle-vigencia" data-vigencia aria-haspopup="dialog" title="Editar vigência do edital">'
-                  + (temAmbas ? 'Editar' : 'Definir vigência') + '</button>'
+                ? '<button type="button" class="cf-vigencia-btn-editar" id="cf-btn-toggle-vigencia" data-vigencia aria-haspopup="dialog" title="' + esc(tr('Editar vigência do edital')) + '">'
+                  + esc(temAmbas ? tr('Editar') : tr('Definir vigência')) + '</button>'
                 : '')
             + '</header>'
             + (podeEditar
@@ -692,40 +684,40 @@
                     + '<div class="cf-modal-caixa mb-modal-caixa">'
                       + '<div class="cf-modal-header mb-modal-header">'
                         + '<div>'
-                          + '<h3 id="cf-modal-tit-vigencia">Editar Vigência do Edital</h3>'
-                          + '<span class="cf-modal-subt mb-modal-subt">Informe o mês e ano de início e fim da vigência da Rede</span>'
+                          + '<h3 id="cf-modal-tit-vigencia">' + esc(tr('Editar Vigência do Edital')) + '</h3>'
+                          + '<span class="cf-modal-subt mb-modal-subt">' + esc(tr('Informe o mês e ano de início e fim da vigência da Rede')) + '</span>'
                         + '</div>'
-                        + '<button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar aria-label="Fechar modal">'
+                        + '<button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar aria-label="' + esc(tr('Fechar modal')) + '">'
                           + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
                         + '</button>'
                       + '</div>'
                       + '<div class="cf-modal-body mb-modal-body">'
                         + '<form class="mb-form cf-vigencia-form" id="' + idForm + '">'
                           + '<div class="mb-linha">'
-                            + '<label>Início<span class="mb-req">*</span>'
+                            + '<label>' + esc(tr('Início')) + '<span class="mb-req">*</span>'
                               + '<div class="fc-data-wrap">'
                                 + '<input type="text" inputmode="numeric" class="fc-data-campo" name="inicio" required'
-                                  + ' placeholder="MM/AAAA" maxlength="7" autocomplete="off"'
+                                  + ' placeholder="' + esc(tr('MM/AAAA')) + '" maxlength="7" autocomplete="off"'
                                   + ' value="' + esc(mesBR(v.inicio || '')) + '">'
-                                + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1" aria-label="Abrir calendário">'
+                                + '<button type="button" class="fc-data-btn" title="' + esc(tr('Abrir calendário')) + '" tabindex="-1" aria-label="' + esc(tr('Abrir calendário')) + '">'
                                   + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
                                 + '<input type="month" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
                               + '</div>'
                             + '</label>'
-                            + '<label>Fim<span class="mb-req">*</span>'
+                            + '<label>' + esc(tr('Fim')) + '<span class="mb-req">*</span>'
                               + '<div class="fc-data-wrap">'
                                 + '<input type="text" inputmode="numeric" class="fc-data-campo" name="fim" required'
-                                  + ' placeholder="MM/AAAA" maxlength="7" autocomplete="off"'
+                                  + ' placeholder="' + esc(tr('MM/AAAA')) + '" maxlength="7" autocomplete="off"'
                                   + ' value="' + esc(mesBR(v.fim || '')) + '">'
-                                + '<button type="button" class="fc-data-btn" title="Abrir calendário" tabindex="-1" aria-label="Abrir calendário">'
+                                + '<button type="button" class="fc-data-btn" title="' + esc(tr('Abrir calendário')) + '" tabindex="-1" aria-label="' + esc(tr('Abrir calendário')) + '">'
                                   + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
                                 + '<input type="month" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
                               + '</div>'
                             + '</label>'
                           + '</div>'
                           + '<div class="mb-acoes">'
-                            + '<button type="button" class="mb-btn mb-btn-secundario" data-modal-cancelar>Cancelar</button>'
-                            + '<button type="submit" class="mb-btn mb-btn-primario">Salvar</button>'
+                            + '<button type="button" class="mb-btn mb-btn-secundario" data-modal-cancelar>' + esc(tr('Cancelar')) + '</button>'
+                            + '<button type="submit" class="mb-btn mb-btn-primario">' + esc(tr('Salvar')) + '</button>'
                             + '<span class="mb-status" aria-live="polite"></span>'
                           + '</div>'
                         + '</form>'
@@ -810,16 +802,16 @@
                 const fim = mesISO(fimRaw);
 
                 if (!inicio || !fim) {
-                    status.textContent = 'Informe o mês e ano no formato MM/AAAA (ex.: 06/2026).';
+                    status.textContent = tr('Informe o mês e ano no formato MM/AAAA (ex.: 06/2026).');
                     status.className = 'mb-status mb-erro';
                     return;
                 }
                 if (fim < inicio) {
-                    status.textContent = 'O fim da vigência deve ser posterior ao início.';
+                    status.textContent = tr('O fim da vigência deve ser posterior ao início.');
                     status.className = 'mb-status mb-erro';
                     return;
                 }
-                status.textContent = 'Salvando…';
+                status.textContent = tr('Salvando…');
                 status.className = 'mb-status';
                 const r = await window.CGT_CALL.definirVigencia({
                     rede: window.CGT.REDE, vigencia: { inicio: inicio, fim: fim },
@@ -840,15 +832,15 @@
         { valor: 'capes', label: 'CAPES' },
         { valor: 'cnpq', label: 'CNPq' },
         { valor: 'fapeg', label: 'FAPEG' },
-        { valor: 'fap', label: 'Outra FAP estadual' },
-        { valor: 'outra', label: 'Outro' },
+        { valor: 'fap', label: tr('Outra FAP estadual') },
+        { valor: 'outra', label: tr('Outro') },
     ];
 
     const RUBRICAS_ORC = [
-        { valor: 'missoes_trabalho', label: 'Missões de trabalho' },
-        { valor: 'acoes_institucionais', label: 'Ações institucionais' },
-        { valor: 'manutencao_projetos', label: 'Manutenção de projetos' },
-        { valor: 'bolsas', label: 'Bolsas' },
+        { valor: 'missoes_trabalho', label: tr('Missões de trabalho') },
+        { valor: 'acoes_institucionais', label: tr('Ações institucionais') },
+        { valor: 'manutencao_projetos', label: tr('Manutenção de projetos') },
+        { valor: 'bolsas', label: tr('Bolsas') },
     ];
 
     function exerciciosDaRede() {
@@ -918,24 +910,23 @@
         return '<tr class="cf-orc-linha"'
             + (d.id ? ' data-id="' + esc(d.id) + '"' : '')
             + (travada ? ' data-travada="1"' : '') + '>'
-            + '<td><select class="cf-orc-tema" aria-label="Tema">'
-              + opcoesOrcHTML(temas, 'Selecione o tema…', d.tema) + '</select></td>'
-            + '<td><select class="cf-orc-ano" aria-label="Ano">'
-              + opcoesOrcHTML(anos, 'Selecione o ano…', d.ano) + '</select></td>'
+            + '<td><select class="cf-orc-tema" aria-label="' + esc(tr('Tema')) + '">'
+              + opcoesOrcHTML(temas, tr('Selecione o tema…'), d.tema) + '</select></td>'
+            + '<td><select class="cf-orc-ano" aria-label="' + esc(tr('Ano')) + '">'
+              + opcoesOrcHTML(anos, tr('Selecione o ano…'), d.ano) + '</select></td>'
             + '<td><span class="fc-moeda">'
               + '<span class="fc-moeda-simbolo">R$</span>'
               + '<input type="text" inputmode="decimal"'
                 + ' class="fc-moeda-campo cf-orc-valor" placeholder="0,00"'
                 + ' value="' + esc(valor) + '"'
-                + ' aria-label="Valor repassado"></span></td>'
-            + '<td><select class="cf-orc-rubrica" aria-label="Rubrica">'
-              + opcoesOrcHTML(RUBRICAS_ORC, 'Selecione a rubrica…', d.rubrica) + '</select></td>'
+                + ' aria-label="' + esc(tr('Valor repassado')) + '"></span></td>'
+            + '<td><select class="cf-orc-rubrica" aria-label="' + esc(tr('Rubrica')) + '">'
+              + opcoesOrcHTML(RUBRICAS_ORC, tr('Selecione a rubrica…'), d.rubrica) + '</select></td>'
             + '<td>' + (travada
-                ? '<span class="cf-orc-travada" title="Já tem gasto lançado —'
-                  + ' altere na tela de Orçamento">'
+                ? '<span class="cf-orc-travada" title="' + esc(tr('Já tem gasto lançado — altere na tela de Orçamento')) + '">'
                   + '<i class="fi fi-rr-lock" aria-hidden="true"></i></span>'
                 : '<button type="button" class="cf-orc-x" data-orc-tirar'
-                  + ' aria-label="Tirar esta linha">'
+                  + ' aria-label="' + esc(tr('Tirar esta linha')) + '">'
                   + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i>'
                   + '</button>') + '</td>'
             + '</tr>';
@@ -982,12 +973,12 @@
     // então a gravação (dotacoesDoEnvelope/envelopePayloadDoForm) não muda.
     // Linhas de IES (escopo 'ies') aparecem fixas: entram na soma e não são apagadas.
     const ROTULO_RUBRICA_ORC = {
-        missoes_trabalho: 'Missões de trabalho',
-        acoes_institucionais: 'Ações institucionais',
-        manutencao_projetos: 'Manutenção de projetos',
-        bolsas: 'Bolsas',
-        bolsas_mobilidade: 'Bolsas de mobilidade',
-        '': 'Sem rubrica',
+        missoes_trabalho: tr('Missões de trabalho'),
+        acoes_institucionais: tr('Ações institucionais'),
+        manutencao_projetos: tr('Manutenção de projetos'),
+        bolsas: tr('Bolsas'),
+        bolsas_mobilidade: tr('Bolsas de mobilidade'),
+        '': tr('Sem rubrica'),
     };
     const ORDEM_RUBRICA_ORC = ['acoes_institucionais', 'bolsas', 'bolsas_mobilidade', 'manutencao_projetos', 'missoes_trabalho', ''];
 
@@ -1002,16 +993,16 @@
             + (idx != null ? ' data-idx="' + idx + '"' : '')
             + (travada ? ' data-travada="1"' : '') + '>'
             + '<td class="cf-orc-c-dot"><span class="gv-dot gv-dot--aviso cf-orc-dup-dot" aria-hidden="true"></span></td>'
-            + '<td><select class="cf-orc-tema" aria-label="Destino">'
-              + opcoesOrcHTML(temas, 'Selecione o tema…', d.tema) + '</select>'
+            + '<td><select class="cf-orc-tema" aria-label="' + esc(tr('Destino')) + '">'
+              + opcoesOrcHTML(temas, tr('Selecione o tema…'), d.tema) + '</select>'
               + '<input type="hidden" class="cf-orc-ano" value="' + esc(d.ano || '') + '">'
               + '<input type="hidden" class="cf-orc-rubrica" value="' + esc(d.rubrica || '') + '"></td>'
             + '<td class="cf-orc-c-valor"><span class="fc-moeda"><span class="fc-moeda-simbolo">R$</span>'
               + '<input type="text" inputmode="decimal" class="fc-moeda-campo cf-orc-valor" placeholder="0,00"'
-              + ' value="' + esc(valor) + '" aria-label="Valor"></span></td>'
+              + ' value="' + esc(valor) + '" aria-label="' + esc(tr('Valor')) + '"></span></td>'
             + '<td class="cf-orc-c-x">' + (travada
-                ? '<span class="cf-orc-travada" title="Já tem gasto lançado — altere na tela de Orçamento"><i class="fi fi-rr-lock" aria-hidden="true"></i></span>'
-                : '<button type="button" class="cf-orc-x" data-orc-tirar aria-label="Tirar esta linha">✕</button>') + '</td>'
+                ? '<span class="cf-orc-travada" title="' + esc(tr('Já tem gasto lançado — altere na tela de Orçamento')) + '"><i class="fi fi-rr-lock" aria-hidden="true"></i></span>'
+                : '<button type="button" class="cf-orc-x" data-orc-tirar aria-label="' + esc(tr('Tirar esta linha')) + '">✕</button>') + '</td>'
             + '</tr>';
     }
 
@@ -1019,9 +1010,9 @@
         return '<tr class="cf-orc-fixa" data-id="' + esc(f.id) + '" data-valor="' + Number(f.valor || 0) + '"'
             + ' data-ano="' + esc(f.ano || '') + '" data-rubrica="' + esc(f.rubrica || '') + '" data-destino="ies:' + esc(f.ies) + '">'
             + '<td class="cf-orc-c-dot"><span class="gv-dot gv-dot--aviso cf-orc-dup-dot" aria-hidden="true"></span></td>'
-            + '<td><span class="cf-orc-fixa-dest">' + esc(f.ies) + ' <span>(IES)</span></span></td>'
+            + '<td><span class="cf-orc-fixa-dest">' + esc(f.ies) + ' <span>' + esc(tr('(IES)')) + '</span></span></td>'
             + '<td class="cf-orc-c-valor"><span class="cf-orc-fixa-valor">' + esc(window.CGT.numeroParaMoeda(f.valor)) + '</span></td>'
-            + '<td class="cf-orc-c-x"><span class="cf-orc-travada" title="Linha de IES: altere na tela de Orçamento"><i class="fi fi-rr-lock" aria-hidden="true"></i></span></td>'
+            + '<td class="cf-orc-c-x"><span class="cf-orc-travada" title="' + esc(tr('Linha de IES: altere na tela de Orçamento')) + '"><i class="fi fi-rr-lock" aria-hidden="true"></i></span></td>'
             + '</tr>';
     }
 
@@ -1032,9 +1023,9 @@
               + '<span class="cf-orc-rub-nome">' + esc(ROTULO_RUBRICA_ORC[rub] || rub) + '</span>'
               + '<span class="cf-orc-n" data-orc-n></span><span class="cf-orc-sub" data-orc-sub></span></summary>'
             + '<div class="cf-orc-rub-corpo">'
-              + '<table class="cf-orc-tab"><thead><tr><th class="cf-orc-c-dot"></th><th>Destino · tema ou IES</th><th class="cf-orc-c-valor">Valor</th><th class="cf-orc-c-x"></th></tr></thead>'
+              + '<table class="cf-orc-tab"><thead><tr><th class="cf-orc-c-dot"></th><th>' + esc(tr('Destino · tema ou IES')) + '</th><th class="cf-orc-c-valor">' + esc(tr('Valor')) + '</th><th class="cf-orc-c-x"></th></tr></thead>'
               + '<tbody>' + fixas.map(linhaFixaA4HTML).join('') + linhas.map(function (l) { return linhaOrcA4HTML(l, l._idx); }).join('') + '</tbody></table>'
-              + (rub ? '<button type="button" class="cf-orc-mais" data-orc-linha data-ano="' + esc(ano) + '" data-rubrica="' + esc(rub) + '">+ Acrescentar linha</button>' : '')
+              + (rub ? '<button type="button" class="cf-orc-mais" data-orc-linha data-ano="' + esc(ano) + '" data-rubrica="' + esc(rub) + '">' + esc(tr('+ Acrescentar linha')) + '</button>' : '')
             + '</div></details>';
     }
 
@@ -1051,7 +1042,7 @@
         // rubricas fora da lista (ex.: valores antigos) entram também
         linhas.concat(fixas).forEach(function (l) { if (l.rubrica && rubs.indexOf(l.rubrica) < 0) rubs.push(l.rubrica); });
         return '<details class="cf-orc-ano-bloco" data-ano="' + esc(ano) + '"' + (aberto ? ' open' : '') + '>'
-            + '<summary><span class="cf-orc-car" aria-hidden="true"></span><b>' + esc(ano || 'Sem exercício') + '</b>'
+            + '<summary><span class="cf-orc-car" aria-hidden="true"></span><b>' + esc(ano || tr('Sem exercício')) + '</b>'
               + '<span class="cf-orc-n" data-orc-n></span><span class="cf-orc-sub" data-orc-sub></span></summary>'
             + rubs.map(function (r) {
                 return blocoRubricaA4HTML(ano, r,
@@ -1059,7 +1050,7 @@
                     fixas.filter(function (f) { return String(f.rubrica || '') === r; }));
             }).join('')
             + '<p class="cf-orc-dup-aviso" hidden><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>'
-              + '<span data-orc-dup-txt></span> <button type="button" class="cf-orc-link" data-orc-dedup>Manter uma e remover as outras</button></p>'
+              + '<span data-orc-dup-txt></span> <button type="button" class="cf-orc-link" data-orc-dedup>' + esc(tr('Manter uma e remover as outras')) + '</button></p>'
             + '</details>';
     }
 
@@ -1081,7 +1072,7 @@
             }).join('')
             + (semAno.length ? blocoAnoA4HTML('', semAno, [], true) : '')
             + '</div>'
-            + '<button type="button" class="cf-orc-link cf-orc-mais-ano" data-orc-ano>+ Acrescentar exercício</button>';
+            + '<button type="button" class="cf-orc-link cf-orc-mais-ano" data-orc-ano>' + esc(tr('+ Acrescentar exercício')) + '</button>';
     }
 
     // Subtotais, contagens, repetidas e o resumo do rodapé.
@@ -1118,20 +1109,20 @@
                 });
                 const nEl = rb.querySelector('[data-orc-n]');
                 const sEl = rb.querySelector('[data-orc-sub]');
-                if (nEl) nEl.textContent = n + (n === 1 ? ' linha' : ' linhas');
+                if (nEl) nEl.textContent = n === 1 ? tr('1 linha') : tr('%{n} linhas', { n });
                 if (sEl) sEl.textContent = n ? fmt(s) : '—';
                 somaAno += s; nAno += n;
             });
             const nEl = ab.querySelector(':scope > summary [data-orc-n]');
             const sEl = ab.querySelector(':scope > summary [data-orc-sub]');
-            if (nEl) nEl.innerHTML = (dups ? '<span class="gv-dot gv-dot--aviso" aria-hidden="true"></span> ' + dups + (dups === 1 ? ' linha repetida · ' : ' linhas repetidas · ') : '')
-                + nAno + (nAno === 1 ? ' linha' : ' linhas');
+            if (nEl) nEl.innerHTML = (dups ? '<span class="gv-dot gv-dot--aviso" aria-hidden="true"></span> ' + esc(dups === 1 ? tr('1 linha repetida · ') : tr('%{n} linhas repetidas · ', { n: dups })) : '')
+                + esc(nAno === 1 ? tr('1 linha') : tr('%{n} linhas', { n: nAno }));
             if (sEl) sEl.textContent = fmt(somaAno);
             const av = ab.querySelector('.cf-orc-dup-aviso');
             if (av) {
                 av.hidden = !dups;
                 const t = av.querySelector('[data-orc-dup-txt]');
-                if (t) t.textContent = Object.keys(nomesDup).map(function (k) { return k + ' aparece ' + nomesDup[k] + ' vezes com o mesmo valor'; }).join('; ') + '.';
+                if (t) t.textContent = Object.keys(nomesDup).map(function (k) { return tr('%{k} aparece %{n} vezes com o mesmo valor', { k, n: nomesDup[k] }); }).join('; ') + '.';
             }
             distrib += somaAno;
             if (ab.dataset.ano) porAno.push({ ano: ab.dataset.ano, v: somaAno, dupValor: dupValor });
@@ -1142,14 +1133,15 @@
         const dupTot = porAno.reduce(function (a, b) { return a + b.dupValor; }, 0);
         const dif = total - distrib;
         const tons = ['#1a1a1a', '#3f3f3d', '#6b6b68', '#9a9a96', '#b8b8b3', '#d6d6d2'];
-        res.innerHTML = '<div class="cf-orc-res-l1"><span>Distribuído <strong>' + fmt(distrib) + '</strong> de ' + fmt(total)
-            + (Math.abs(dif) > 0.004 ? (dif > 0 ? ' · faltam ' + fmt(dif) : ' · passa em ' + fmt(-dif)) : '') + '</span>'
-            + (dupTot ? '<span class="cf-orc-res-dup"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>linhas repetidas somam ' + fmt(dupTot) + '</span>' : '')
+        res.innerHTML = '<div class="cf-orc-res-l1"><span>'
+            + tr('Distribuído <strong>%{dist}</strong> de %{tot}', { dist: esc(fmt(distrib)), tot: esc(fmt(total)) })
+            + (Math.abs(dif) > 0.004 ? esc(dif > 0 ? tr(' · faltam %{v}', { v: fmt(dif) }) : tr(' · passa em %{v}', { v: fmt(-dif) })) : '') + '</span>'
+            + (dupTot ? '<span class="cf-orc-res-dup"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>' + esc(tr('linhas repetidas somam %{v}', { v: fmt(dupTot) })) + '</span>' : '')
             + '</div>'
             + (porAno.length ? '<div class="cf-orc-res-barra">' + porAno.map(function (a, i) {
                 return '<span style="flex:' + Math.max(a.v, 0.0001) + ';background:' + tons[i % tons.length] + '" title="' + esc(a.ano + ' · ' + fmt(a.v)) + '"></span>';
             }).join('') + '</div><div class="cf-orc-res-anos">' + porAno.map(function (a) {
-                return '<span>' + esc(a.ano) + ' · ' + (a.v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi</span>';
+                return '<span>' + esc(a.ano) + ' · ' + esc(tr('%{v} mi', { v: (a.v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) })) + '</span>';
             }).join('') + '</div>' : '');
     }
 
@@ -1171,7 +1163,7 @@
         } else if (fonteSelect === 'outra') {
             valorNome = dados.fonte_nome || (dados.fonte && dados.fonte !== 'outra' ? dados.fonte : '');
         }
-        const placeholderNome = fonteSelect === 'fap' ? 'Ex.: FAPESP, FAPEMIG…' : 'Digite o nome da agência';
+        const placeholderNome = fonteSelect === 'fap' ? tr('Ex.: FAPESP, FAPEMIG…') : tr('Digite o nome da agência');
 
         const opcoesFonte = FONTES_ORC.map(function (f) {
             return '<option value="' + esc(f.valor) + '"'
@@ -1181,19 +1173,19 @@
 
         return '<fieldset class="cf-orc-env">'
             + '<div class="cf-orc-cab">'
-              + '<label class="cf-orc-label-total">Valor total aprovado<span class="mb-req">*</span>'
+              + '<label class="cf-orc-label-total">' + esc(tr('Valor total aprovado')) + '<span class="mb-req">*</span>'
                 + '<span class="fc-moeda">'
                 + '<span class="fc-moeda-simbolo">R$</span>'
                 + '<input type="text" inputmode="decimal"'
                   + ' class="fc-moeda-campo cf-orc-total" placeholder="0,00"'
                   + ' value="' + esc(total) + '" required>'
                 + '</span></label>'
-              + '<label class="cf-orc-label-fonte">Agência financiadora<span class="mb-req">*</span>'
+              + '<label class="cf-orc-label-fonte">' + esc(tr('Agência financiadora')) + '<span class="mb-req">*</span>'
                 + '<select class="cf-orc-fonte">'
                   + opcoesFonte
                 + '</select>'
               + '</label>'
-              + '<label class="cf-orc-label-fonte-nome"' + (exibirNome ? '' : ' style="display:none;"') + '>Nome da agência<span class="mb-req">*</span>'
+              + '<label class="cf-orc-label-fonte-nome"' + (exibirNome ? '' : ' style="display:none;"') + '>' + esc(tr('Nome da agência')) + '<span class="mb-req">*</span>'
                 + '<input type="text" class="cf-orc-fonte-nome"'
                   + ' placeholder="' + esc(placeholderNome) + '"'
                   + ' value="' + esc(valorNome) + '">'
@@ -1201,7 +1193,7 @@
               + '<input type="hidden" class="cf-orc-exercicio" value="' + esc(ex) + '">'
             + '</div>'
             + '<div class="cf-orc-rateio">'
-              + '<div class="cf-orc-rateio-cab"><h2>Rateio por exercício</h2><span class="cf-orc-n" data-orc-total-linhas></span></div>'
+              + '<div class="cf-orc-rateio-cab"><h2>' + esc(tr('Rateio por exercício')) + '</h2><span class="cf-orc-n" data-orc-total-linhas></span></div>'
               + rateioA4HTML(dados)
             + '</div>'
             + '</fieldset>';
@@ -1309,7 +1301,7 @@
         });
         env.querySelectorAll('.cf-orc-fixa').forEach(function (tr) { soma += Number(tr.dataset.valor || 0); linhasComValor++; });
         const tl = env.querySelector('[data-orc-total-linhas]');
-        if (tl) tl.textContent = linhasComValor + (linhasComValor === 1 ? ' linha' : ' linhas');
+        if (tl) tl.textContent = linhasComValor === 1 ? tr('1 linha') : tr('%{n} linhas', { n: linhasComValor });
         atualizarRateioA4(env.closest('form'));
         const resto = total - soma;
         const faixa = env.querySelector('.cf-orc-confere');
@@ -1317,7 +1309,7 @@
         const fmt = window.CGT.fmtMoeda;
 
         if (badge) {
-            badge.textContent = linhasComValor ? (linhasComValor + ' linha' + (linhasComValor === 1 ? '' : 's')) : '';
+            badge.textContent = linhasComValor ? (linhasComValor === 1 ? tr('1 linha') : tr('%{n} linhas', { n: linhasComValor })) : '';
             badge.style.display = linhasComValor ? '' : 'none';
         }
 
@@ -1329,15 +1321,13 @@
         }
         if (resto < -0.004) {
             faixa.className = 'cf-orc-confere cf-orc-passou';
-            faixa.textContent = 'A distribuição passa do total em ' + fmt(-resto)
-                + '. Dá para salvar assim — confira o total.';
+            faixa.textContent = tr('A distribuição passa do total em %{v}. Dá para salvar assim — confira o total.', { v: fmt(-resto) });
             return;
         }
         faixa.className = 'cf-orc-confere';
         faixa.textContent = resto > 0.004
-            ? 'Distribuído ' + fmt(soma) + ' · sem destino ' + fmt(resto)
-              + ', que fica como envelope da rede.'
-            : 'Distribuído ' + fmt(soma) + ' · tudo com destino.';
+            ? tr('Distribuído %{soma} · sem destino %{resto}, que fica como envelope da rede.', { soma: fmt(soma), resto: fmt(resto) })
+            : tr('Distribuído %{soma} · tudo com destino.', { soma: fmt(soma) });
     }
 
     function dotacoesDoEnvelope(env) {
@@ -1426,7 +1416,7 @@
         });
         if (!resp.ok) {
             const err = await resp.json().catch(function () { return {}; });
-            return { erro: (err.detail && (typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail))) || 'Erro ao salvar' };
+            return { erro: (err.detail && (typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail))) || tr('Erro ao salvar') };
         }
         const dados = await resp.json().catch(function () { return {}; });
         return { id: dados.id };
@@ -1517,9 +1507,9 @@
                 + '<div class="cf-orc-rodape-in">'
                   + '<div class="cf-orc-resumo" aria-live="polite"></div>'
                   + '<span class="mb-status" role="status" aria-live="polite"></span>'
-                  + '<button type="button" class="mb-btn mb-btn-secundario" data-orc-fechar>Cancelar</button>'
+                  + '<button type="button" class="mb-btn mb-btn-secundario" data-orc-fechar>' + esc(tr('Cancelar')) + '</button>'
                   + '<button type="submit" class="mb-btn mb-btn-primario">'
-                    + (modo === 'edicao' ? 'Salvar alterações' : 'Salvar orçamento')
+                    + esc(modo === 'edicao' ? tr('Salvar alterações') : tr('Salvar orçamento'))
                     + '</button>'
                 + '</div>'
               + '</div>'
@@ -1620,11 +1610,11 @@
                 const val = select.value;
                 if (val === 'outra') {
                     wrapNome.style.display = '';
-                    inputNome.placeholder = 'Digite o nome da agência';
+                    inputNome.placeholder = tr('Digite o nome da agência');
                     inputNome.focus();
                 } else if (val === 'fap') {
                     wrapNome.style.display = '';
-                    inputNome.placeholder = 'Ex.: FAPESP, FAPEMIG…';
+                    inputNome.placeholder = tr('Ex.: FAPESP, FAPEMIG…');
                     inputNome.focus();
                 } else {
                     wrapNome.style.display = 'none';
@@ -1647,7 +1637,7 @@
                     return (v === 'outra' || v === 'fap') && !nome && dotacoesDoEnvelope(env).length;
                 });
             if (semNomeAgencia) {
-                status.textContent = 'Informe o nome da agência financiadora.';
+                status.textContent = tr('Informe o nome da agência financiadora.');
                 status.className = 'mb-status mb-erro';
                 semNomeAgencia.querySelector('.cf-orc-fonte-nome').focus();
                 return;
@@ -1659,7 +1649,7 @@
                         && dotacoesDoEnvelope(env).length;
                 });
             if (semFonte) {
-                status.textContent = 'Escolha a origem do recurso.';
+                status.textContent = tr('Escolha a origem do recurso.');
                 status.className = 'mb-status mb-erro';
                 semFonte.querySelector('.cf-orc-fonte').focus();
                 return;
@@ -1674,7 +1664,7 @@
                 return moeda(env.querySelector('.cf-orc-total')) > 0;
             });
             if (!algumComValor) {
-                status.textContent = 'Informe ao menos um valor.';
+                status.textContent = tr('Informe ao menos um valor.');
                 status.className = 'mb-status mb-erro';
                 const campo = form.querySelector('.cf-orc-total');
                 if (campo) campo.focus();
@@ -1685,7 +1675,7 @@
             const botao = form.querySelector('button[type="submit"]');
             botao.disabled = true;
             status.className = 'mb-status';
-            status.textContent = 'Salvando…';
+            status.textContent = tr('Salvando…');
 
             let erro = null;
             let feitas = 0;
@@ -1717,7 +1707,7 @@
                     }
                 } catch (e) {
                     console.warn('[configuracoes] orçamento envelope:', (e && e.code) || e);
-                    erro = 'Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.';
+                    erro = tr('Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.');
                 }
             } else {
                 // Legacy path: flat dotações
@@ -1735,7 +1725,7 @@
                     }
                 } catch (e) {
                     console.warn('[configuracoes] orçamento:', (e && e.code) || e);
-                    erro = 'Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.';
+                    erro = tr('Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.');
                 }
                 if (!erro && modo === 'edicao' && idsAbertos.size) {
                     try {
@@ -1756,7 +1746,7 @@
                 return;
             }
 
-            status.textContent = 'Orçamento salvo com sucesso.';
+            status.textContent = tr('Orçamento salvo com sucesso.');
             status.className = 'mb-status mb-ok';
             estado.salvou = 'orcamento';
             fecharModalCadastro('orcamento');
@@ -1773,37 +1763,37 @@
     function metaModalCadastro(b) {
         if (b.colecao === 'diagnostico') {
             return {
-                titulo: 'Cadastrar IES da Rede',
-                subt: 'Inclua uma instituição associada ou a coordenadora da rede.',
+                titulo: tr('Cadastrar IES da Rede'),
+                subt: tr('Inclua uma instituição associada ou a coordenadora da rede.'),
             };
         }
         if (b.colecao === 'temas') {
             return {
-                titulo: 'Cadastrar tema estratégico',
-                subt: 'Tema de pesquisa e desenvolvimento da rede.',
+                titulo: tr('Cadastrar tema estratégico'),
+                subt: tr('Tema de pesquisa e desenvolvimento da rede.'),
             };
         }
         if (b.colecao === 'orcamento') {
             return {
-                titulo: 'Cadastrar orçamento',
-                subt: 'Estrutura da Rede · Rateio orçamentário',
+                titulo: tr('Cadastrar orçamento'),
+                subt: tr('Estrutura da Rede · Rateio orçamentário'),
             };
         }
         if (b.colecao === 'termos') {
             return {
-                titulo: 'Cadastrar termo de outorga',
-                subt: 'A data de assinatura define todos os prazos da rede.',
+                titulo: tr('Cadastrar termo de outorga'),
+                subt: tr('A data de assinatura define todos os prazos da rede.'),
             };
         }
         if (b.colecao === 'reunioes') {
             return {
-                titulo: 'Cadastrar ata de reunião',
-                subt: 'Comitê Gestor · PDF da ata assinada.',
+                titulo: tr('Cadastrar ata de reunião'),
+                subt: tr('Comitê Gestor · PDF da ata assinada.'),
             };
         }
         return {
-            titulo: 'Cadastrar ' + (b.titulo || b.acao || b.singular),
-            subt: b.porque || 'Preencha os dados para salvar na Rede',
+            titulo: tr('Cadastrar %{item}', { item: b.titulo || b.acao || b.singular }),
+            subt: b.porque || tr('Preencha os dados para salvar na Rede'),
         };
     }
 
@@ -1827,7 +1817,7 @@
         if (titModal) {
             if (!titModal.dataset.tituloOriginal) titModal.dataset.tituloOriginal = titModal.textContent;
             titModal.textContent = docEdicao
-                ? 'Editar ' + (b.acao || b.singular)
+                ? tr('Editar %{item}', { item: b.acao || b.singular })
                 : titModal.dataset.tituloOriginal;
         }
         // Edição sempre remonta (valores do registro); e o próximo "Cadastrar"
@@ -1840,16 +1830,16 @@
                 const dataFmt = docEdicao.data
                     ? (window.CGT.fmtData ? window.CGT.fmtData(docEdicao.data) : docEdicao.data) : '';
                 if (titModal) {
-                    titModal.textContent = (dataFmt ? 'Ata de ' + dataFmt : 'Ata de reunião')
-                        + (docEdicao.primeira_reuniao ? ' · 1ª reunião' : '');
+                    titModal.textContent = (dataFmt ? tr('Ata de %{data}', { data: dataFmt }) : tr('Ata de reunião'))
+                        + (docEdicao.primeira_reuniao ? tr(' · 1ª reunião') : '');
                 }
-                if (subt) subt.textContent = MAPA_INSTANCIAS_REUNIAO[docEdicao.instancia] || 'Comitê Gestor';
+                if (subt) subt.textContent = MAPA_INSTANCIAS_REUNIAO[docEdicao.instancia] || tr('Comitê Gestor');
             } else if (docEdicao) {
                 const sigla = docEdicao.parte_id || docEdicao.ies_parte || docEdicao.ies || '';
-                if (titModal) titModal.textContent = 'Termo de outorga' + (sigla ? ' · ' + sigla : '');
+                if (titModal) titModal.textContent = tr('Termo de outorga') + (sigla ? ' · ' + sigla : '');
                 if (subt) subt.textContent = docEdicao.tipo === 'adesao_coordenadora'
-                    ? 'Adesão da coordenadora · Anexo VIII'
-                    : (docEdicao.tipo === 'adesao_associada' ? 'Adesão de associada · Anexo IX' : '');
+                    ? tr('Adesão da coordenadora · Anexo VIII')
+                    : (docEdicao.tipo === 'adesao_associada' ? tr('Adesão de associada · Anexo IX') : '');
             } else if (subt) {
                 subt.textContent = subt.dataset.subtOriginal;
             }
@@ -1894,7 +1884,7 @@
             opcoes = opcoes.map(o => {
                 const ja = naRede.get(k(o.valor));
                 return (ja && k(o.valor) !== propria)
-                    ? Object.assign({}, o, { desabilitado: true, motivo: 'já na rede · ' + (ja.papel || 'associada') })
+                    ? Object.assign({}, o, { desabilitado: true, motivo: tr('já na rede · %{papel}', { papel: ja.papel === 'coordenadora' ? tr('coordenadora') : tr('associada') }) })
                     : o;
             });
         }
@@ -1910,9 +1900,9 @@
                 const propria = docEdicao && String(docEdicao.sigla || docEdicao.id) === (coord && coord.sigla);
                 if (coord && !propria) {
                     ops = ops.map(o => (o.valor === 'coordenadora'
-                        ? Object.assign({}, o, { desabilitado: true, motivo: coord.sigla + ' já é a coordenadora' })
+                        ? Object.assign({}, o, { desabilitado: true, motivo: tr('%{sigla} já é a coordenadora', { sigla: coord.sigla }) })
                         : o));
-                    extras = Object.assign(extras, { ajuda: 'A ' + coord.sigla + ' já é a coordenadora. Para trocar, edite a ' + coord.sigla + ' primeiro.' });
+                    extras = Object.assign(extras, { ajuda: tr('A %{sigla} já é a coordenadora. Para trocar, edite a %{sigla} primeiro.', { sigla: coord.sigla }) });
                 }
             }
             if (b.colecao === 'termos' && nome === 'tipo' && !docEdicao) {
@@ -1921,19 +1911,19 @@
                 const semAssociadaLivre = sit.associadas > 0 && sit.associadasLivres === 0;
                 ops = ops.map(o => {
                     if (o.valor === 'adesao_coordenadora' && sit.coordComTermo) {
-                        return Object.assign({}, o, { desabilitado: true, motivo: 'a coordenadora já tem termo' });
+                        return Object.assign({}, o, { desabilitado: true, motivo: tr('a coordenadora já tem termo') });
                     }
                     if (o.valor === 'adesao_associada' && semAssociadaLivre) {
-                        return Object.assign({}, o, { desabilitado: true, motivo: 'todas as associadas já têm termo' });
+                        return Object.assign({}, o, { desabilitado: true, motivo: tr('todas as associadas já têm termo') });
                     }
                     return o;
                 });
                 if (sit.coordComTermo) {
                     extras = Object.assign(extras, {
-                        ajuda: 'A ' + (sit.coord || 'coordenadora') + ' (coordenadora) já tem termo cadastrado.',
+                        ajuda: tr('A %{coord} (coordenadora) já tem termo cadastrado.', { coord: sit.coord || tr('coordenadora') }),
                     });
                 } else if (semAssociadaLivre) {
-                    extras = Object.assign(extras, { ajuda: 'Todas as associadas já têm termo cadastrado.' });
+                    extras = Object.assign(extras, { ajuda: tr('Todas as associadas já têm termo cadastrado.') });
                 }
             }
             campos = comOpcoes(campos, nome, ops, extras);
@@ -1947,12 +1937,12 @@
                 const comTermo = situacaoTermos().siglasComTermo;
                 const ops = opcoesIesDoTermo().map(o => (comTermo.has(o.valor)
                     ? Object.assign({}, o, {
-                        label: o.label + ' · já tem termo', desabilitado: true, motivo: 'já tem termo',
+                        label: o.label + tr(' · já tem termo'), desabilitado: true, motivo: tr('já tem termo'),
                     })
                     : o));
                 campos = comOpcoes(campos, 'parte_id', ops, {
                     obrigatorio: true,
-                    placeholder: 'Selecione a instituição...',
+                    placeholder: tr('Selecione a instituição...'),
                     visivelQuando: { campo: 'tipo', valor: 'adesao_associada' },
                 });
             }
@@ -1961,7 +1951,7 @@
 
         window.CGT_FORM.render(painel, {
             colecao: b.colecao,
-            titulo: (docEdicao ? 'Editar ' : 'Cadastrar ') + (b.acao || b.singular),
+            titulo: docEdicao ? tr('Editar %{item}', { item: b.acao || b.singular }) : tr('Cadastrar %{item}', { item: b.acao || b.singular }),
             id: docEdicao ? docEdicao.id : undefined,
             valores: docEdicao || undefined,
             campos: campos,
@@ -1969,7 +1959,7 @@
             fixos: escopo,
             derivar: derivarDoBloco(b, docEdicao),
             aberto: true,
-            textoSalvar: docEdicao ? 'Salvar alterações' : 'Cadastrar ' + (b.acao || b.singular),
+            textoSalvar: docEdicao ? tr('Salvar alterações') : tr('Cadastrar %{item}', { item: b.acao || b.singular }),
             aoCancelar: function () {
                 fecharModalCadastro(b.colecao);
             },
@@ -2003,7 +1993,7 @@
                 await excluirDocumento(colecao, id);
                 await recarregar();
             } catch (err) {
-                alert(err.message || 'Erro ao remover.');
+                alert(err.message || tr('Erro ao remover.'));
             }
         });
         acoes.insertBefore(rem, acoes.firstChild);
@@ -2021,7 +2011,7 @@
             const bloco = document.createElement('div');
             bloco.className = 'fc-par-bloco';
             bloco.innerHTML = '<div class="fc-duas-col"></div>'
-                + '<small class="fc-ajuda">Sem envio informado, vale a data da reunião.</small>'
+                + '<small class="fc-ajuda">' + esc(tr('Sem envio informado, vale a data da reunião.')) + '</small>'
                 + '<span class="fc-erro-inline" role="alert" hidden></span>';
             lData.insertAdjacentElement('beforebegin', bloco);
             bloco.firstChild.appendChild(lData);
@@ -2043,7 +2033,7 @@
                 if (d && e && e < d) {
                     ev.preventDefault();
                     ev.stopImmediatePropagation();
-                    erro.textContent = 'O envio não pode ser antes da reunião.';
+                    erro.textContent = tr('O envio não pode ser antes da reunião.');
                     erro.hidden = false;
                     if (wrapEnvio) wrapEnvio.classList.add('fc-invalido');
                     if (inEnvio) inEnvio.focus();
@@ -2053,14 +2043,13 @@
         if (!doc && !temPrimeiraReuniao() && !grade.querySelector('.fc-aviso')) {
             const av = document.createElement('div');
             av.className = 'fc-aviso';
-            av.innerHTML = '<p><strong>Primeira reunião do Comitê Gestor.</strong> A ata comprova o início '
-                + 'das atividades da rede (Edital 13/2025, item 25.3) e registra a entrega do marco dos 60 dias.</p>';
+            av.innerHTML = '<p>' + tr('<strong>Primeira reunião do Comitê Gestor.</strong> A ata comprova o início das atividades da rede (Edital 13/2025, item 25.3) e registra a entrega do marco dos 60 dias.') + '</p>';
             grade.insertBefore(av, grade.firstChild);
         }
         if (doc) {
             const dataFmt = doc.data ? (window.CGT.fmtData ? window.CGT.fmtData(doc.data) : doc.data) : '';
-            adicionarRemover(form, 'Remover ata',
-                'Deseja realmente remover a ata da reunião de "' + dataFmt + '"?', 'reunioes', doc.id);
+            adicionarRemover(form, tr('Remover ata'),
+                tr('Deseja realmente remover a ata da reunião de "%{data}"?', { data: dataFmt }), 'reunioes', doc.id);
         }
     }
 
@@ -2075,7 +2064,7 @@
         const linha = document.createElement('div');
         linha.className = 'fc-fixo';
         const pintar = (sigla, compl) => {
-            linha.innerHTML = '<span class="fc-rot">Instituição</span>'
+            linha.innerHTML = '<span class="fc-rot">' + esc(tr('Instituição')) + '</span>'
                 + '<span class="fc-fixo-valor"><strong>' + esc(sigla || '—') + '</strong>'
                 + (compl ? ' <span>— ' + esc(compl) + '</span>' : '') + '</span>';
         };
@@ -2083,16 +2072,16 @@
             const sigla = doc.parte_id || doc.ies_parte || doc.ies || '';
             pintar(sigla, nomes[sigla] || '');
             grade.insertBefore(linha, grade.firstChild);
-            const nome = (MAPA_TERMOS[doc.tipo] || 'Termo') + (sigla ? ' (' + sigla + ')' : '');
-            adicionarRemover(form, 'Remover termo',
-                'Deseja realmente remover o termo "' + nome + '"?', 'termos', doc.id);
+            const nome = (MAPA_TERMOS[doc.tipo] || tr('Termo')) + (sigla ? ' (' + sigla + ')' : '');
+            adicionarRemover(form, tr('Remover termo'),
+                tr('Deseja realmente remover o termo "%{nome}"?', { nome }), 'termos', doc.id);
             return;
         }
         const coord = siglaCoordenadora();
         const tipo = form.elements.tipo;
         const labelTipo = form.querySelector('label[data-campo="tipo"]');
         if (!coord || !tipo || !labelTipo) return;
-        pintar(coord, nomes[coord] || 'coordenadora da rede');
+        pintar(coord, nomes[coord] || tr('coordenadora da rede'));
         labelTipo.insertAdjacentElement('afterend', linha);
         const sincronizar = () => { linha.style.display = tipo.value === 'adesao_coordenadora' ? '' : 'none'; };
         tipo.addEventListener('change', sincronizar);
@@ -2170,8 +2159,8 @@
 
             const modalTit = modal.querySelector('#cf-modal-tit-orcamento');
             const modalSubt = modal.querySelector('.cf-modal-subt');
-            if (modalTit) modalTit.textContent = 'Cadastrar orçamento';
-            if (modalSubt) modalSubt.textContent = 'Estrutura da Rede · Rateio orçamentário';
+            if (modalTit) modalTit.textContent = tr('Cadastrar orçamento');
+            if (modalSubt) modalSubt.textContent = tr('Estrutura da Rede · Rateio orçamentário');
 
             montarPainelOrcamento(painel, { modo: 'novo' });
 
@@ -2215,7 +2204,7 @@
         });
         if (!res.ok) {
             const err = await res.json().catch(() => ({}));
-            throw new Error(err.detail || 'Falha ao remover registro.');
+            throw new Error(err.detail || tr('Falha ao remover registro.'));
         }
         return await res.json();
     }
@@ -2229,13 +2218,13 @@
     }
 
     async function removerIesDireto(iesId, iesSigla) {
-        const conf = window.confirm(`Deseja realmente remover a instituição "${iesSigla}" da rede?`);
+        const conf = window.confirm(tr('Deseja realmente remover a instituição "%{sigla}" da rede?', { sigla: iesSigla }));
         if (!conf) return;
         try {
             await excluirDocumento('diagnostico', iesId);
             await recarregar();
         } catch (err) {
-            alert(err.message || 'Erro ao remover instituição.');
+            alert(err.message || tr('Erro ao remover instituição.'));
         }
     }
 
@@ -2247,7 +2236,7 @@
               + '<div class="cf-modal-header mb-modal-header">'
                 + '<div><h3>' + esc(o.titulo) + '</h3>'
                 + (o.subt ? '<span class="cf-modal-subt mb-modal-subt">' + esc(o.subt) + '</span>' : '') + '</div>'
-                + '<button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar aria-label="Fechar">'
+                + '<button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar aria-label="' + esc(tr('Fechar')) + '">'
                   + '<i class="fi fi-rr-cross" aria-hidden="true"></i></button>'
               + '</div>'
               + '<div class="cf-modal-body mb-modal-body">'
@@ -2256,8 +2245,8 @@
                   + '<div class="mb-acoes fc-rodape">'
                     + (o.remover ? '<button type="button" class="fc-remover" data-modal-remover>' + esc(o.remover) + '</button>' : '')
                     + '<span class="mb-status" role="status" aria-live="polite"></span>'
-                    + '<button type="button" class="mb-btn mb-btn-secundario" data-modal-fechar>Cancelar</button>'
-                    + '<button type="submit" class="mb-btn mb-btn-primario">Salvar alterações</button>'
+                    + '<button type="button" class="mb-btn mb-btn-secundario" data-modal-fechar>' + esc(tr('Cancelar')) + '</button>'
+                    + '<button type="submit" class="mb-btn mb-btn-primario">' + esc(tr('Salvar alterações')) + '</button>'
                   + '</div>'
                 + '</form>'
               + '</div>'
@@ -2286,17 +2275,17 @@
             && String(i.sigla) !== String(sigla));
         modal.className = 'cf-modal mb-modal';
         modal.innerHTML = cascaModalPadrao({
-            titulo: 'Editar instituição',
+            titulo: tr('Editar instituição'),
             subt: sigla + (nomeCompleto ? ' — ' + nomeCompleto : ''),
-            remover: 'Remover da rede',
+            remover: tr('Remover da rede'),
             corpo: ''
-                + '<label data-campo="papel"><span class="fc-rot">Papel na rede</span>'
+                + '<label data-campo="papel"><span class="fc-rot">' + esc(tr('Papel na rede')) + '</span>'
                   + '<select name="papel" required>'
-                    + '<option value="associada"' + (papelAtual !== 'coordenadora' ? ' selected' : '') + '>Associada</option>'
+                    + '<option value="associada"' + (papelAtual !== 'coordenadora' ? ' selected' : '') + '>' + esc(tr('Associada')) + '</option>'
                     + '<option value="coordenadora"' + (papelAtual === 'coordenadora' ? ' selected' : '')
-                      + (coordOutra ? ' disabled data-motivo="' + esc(coordOutra.sigla) + ' já é a coordenadora"' : '') + '>Coordenadora</option>'
+                      + (coordOutra ? ' disabled data-motivo="' + esc(tr('%{sigla} já é a coordenadora', { sigla: coordOutra.sigla })) + '"' : '') + '>' + esc(tr('Coordenadora')) + '</option>'
                   + '</select>'
-                  + (coordOutra ? '<small class="fc-ajuda">A ' + esc(coordOutra.sigla) + ' já é a coordenadora. Para trocar, edite a ' + esc(coordOutra.sigla) + ' primeiro.</small>' : '')
+                  + (coordOutra ? '<small class="fc-ajuda">' + esc(tr('A %{sigla} já é a coordenadora. Para trocar, edite a %{sigla} primeiro.', { sigla: coordOutra.sigla })) + '</small>' : '')
                 + '</label>',
         });
 
@@ -2312,16 +2301,16 @@
         const btnRemover = modal.querySelector('[data-modal-remover]');
         if (btnRemover) {
             btnRemover.addEventListener('click', async () => {
-                const conf = window.confirm(`Deseja realmente remover a instituição "${sigla}" da rede?`);
+                const conf = window.confirm(tr('Deseja realmente remover a instituição "%{sigla}" da rede?', { sigla }));
                 if (!conf) return;
                 try {
-                    st.textContent = 'Removendo…';
+                    st.textContent = tr('Removendo…');
                     st.className = 'mb-status';
                     await excluirDocumento('diagnostico', doc.id || doc.sigla);
                     modal.close();
                     await recarregar();
                 } catch (err) {
-                    st.textContent = err.message || 'Erro ao remover instituição.';
+                    st.textContent = err.message || tr('Erro ao remover instituição.');
                     st.className = 'mb-status mb-erro';
                 }
             });
@@ -2330,7 +2319,7 @@
         form.addEventListener('submit', async (ev) => {
             ev.preventDefault();
             const novoPapel = form.papel.value;
-            st.textContent = 'Salvando…';
+            st.textContent = tr('Salvando…');
             st.className = 'mb-status';
             try {
                 const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
@@ -2346,12 +2335,12 @@
                 });
                 if (!res.ok) {
                     const err = await res.json().catch(() => ({}));
-                    throw new Error(err.detail || 'Falha ao atualizar instituição.');
+                    throw new Error(err.detail || tr('Falha ao atualizar instituição.'));
                 }
                 modal.close();
                 await recarregar();
             } catch (err) {
-                st.textContent = err.message || 'Erro ao salvar alterações.';
+                st.textContent = err.message || tr('Erro ao salvar alterações.');
                 st.className = 'mb-status mb-erro';
             }
         });
@@ -2376,7 +2365,7 @@
         if (!n) return '<span class="cf-ppg-cont cf-ppg-cont--zero">0</span>';
         return '<button type="button" class="cf-ppg-cont" data-cf-ppg-filtro="' + esc(campo) + '"'
             + ' data-cf-ppg-valor="' + esc(valor) + '"'
-            + ' title="Ver os PPGs de ' + esc(rotulo) + '">' + n + '</button>';
+            + ' title="' + esc(tr('Ver os PPGs de %{rotulo}', { rotulo })) + '">' + n + '</button>';
     }
 
     function filtrarPpgsPor(campo, valor) {
@@ -2405,10 +2394,10 @@
             + '<div class="tb-wrap cf-ies-tabela-wrap">'
               + '<table class="tb-tabela cf-ies-tabela">'
                 + '<thead><tr>'
-                  + '<th>Nome da Instituição</th>'
-                  + '<th style="width: 110px;">Papel</th>'
-                  + '<th style="width: 64px; text-align: right;">PPGs</th>'
-                  + '<th style="width: 44px; text-align: right;" aria-label="Ações"></th>'
+                  + '<th>' + esc(tr('Nome da Instituição')) + '</th>'
+                  + '<th style="width: 110px;">' + esc(tr('Papel')) + '</th>'
+                  + '<th style="width: 64px; text-align: right;">' + esc(tr('PPGs')) + '</th>'
+                  + '<th style="width: 44px; text-align: right;" aria-label="' + esc(tr('Ações')) + '"></th>'
                 + '</tr></thead>'
                 + '<tbody>'
                   + itens.slice().sort((a, b) => {
@@ -2421,8 +2410,8 @@
                       const nomeCompleto = esc(i.nome_completo || porSigla[i.sigla] || '');
                       const ehCoord = String(i.papel).toLowerCase() === 'coordenadora';
                       const badgePapel = ehCoord
-                          ? '<span class="cf-papel cf-papel--coord">Coordenadora</span>'
-                          : '<span class="cf-papel">Associada</span>';
+                          ? '<span class="cf-papel cf-papel--coord">' + esc(tr('Coordenadora')) + '</span>'
+                          : '<span class="cf-papel">' + esc(tr('Associada')) + '</span>';
                       const nPpg = contagemPpgs('ies')[String(i.sigla || i.id)] || 0;
 
                       return '<tr data-ies-linha="' + docId + '">'
@@ -2434,15 +2423,15 @@
                           + '<td style="text-align: right;">' + botaoContagemPpg(nPpg, 'ies', String(i.sigla || i.id), i.sigla || i.id) + '</td>'
                           + '<td style="text-align: right;">'
                             + '<div class="cf-dropdown-wrap">'
-                              + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
+                              + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
                                 + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
                               + '</button>'
                               + '<div class="cf-dropdown-menu" role="menu" hidden>'
                                 + '<button type="button" class="cf-dropdown-item cf-btn-editar-ies" role="menuitem" data-ies-id="' + docId + '" data-ies-sigla="' + sigla + '">'
-                                  + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar'
+                                  + '<i class="fi fi-rr-edit" aria-hidden="true"></i> ' + esc(tr('Editar'))
                                 + '</button>'
                                 + '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger cf-btn-remover-ies" role="menuitem" data-ies-id="' + docId + '" data-ies-sigla="' + sigla + '">'
-                                  + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover'
+                                  + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Remover'))
                                 + '</button>'
                               + '</div>'
                             + '</div>'
@@ -2456,9 +2445,9 @@
 
     async function removerTemaDireto(temaId, temaNome) {
         const projetosVinculados = (estado.dados.projetos || []).filter(p => p.tema === temaNome);
-        let msg = `Deseja realmente remover o tema "${temaNome}" da rede?`;
+        let msg = tr('Deseja realmente remover o tema "%{nome}" da rede?', { nome: temaNome });
         if (projetosVinculados.length > 0) {
-            msg = `Atenção: existem ${projetosVinculados.length} projeto(s) vinculados a este tema. Ao removê-lo, esses projetos ficarão sem tema.\n\nDeseja realmente continuar e remover o tema "${temaNome}"?`;
+            msg = tr('Atenção: existem %{n} projeto(s) vinculados a este tema. Ao removê-lo, esses projetos ficarão sem tema.\n\nDeseja realmente continuar e remover o tema "%{nome}"?', { n: projetosVinculados.length, nome: temaNome });
         }
         const conf = window.confirm(msg);
         if (!conf) return;
@@ -2466,7 +2455,7 @@
             await excluirDocumento('temas', temaId);
             await recarregar();
         } catch (err) {
-            alert(err.message || 'Erro ao remover tema.');
+            alert(err.message || tr('Erro ao remover tema.'));
         }
     }
 
@@ -2488,16 +2477,16 @@
 
         modal.className = 'cf-modal mb-modal';
         modal.innerHTML = cascaModalPadrao({
-            titulo: 'Editar tema estratégico',
+            titulo: tr('Editar tema estratégico'),
             subt: temaNome,
-            remover: 'Remover tema',
+            remover: tr('Remover tema'),
             corpo: ''
-                + '<label data-campo="nome"><span class="fc-rot">Nome do tema</span>'
+                + '<label data-campo="nome"><span class="fc-rot">' + esc(tr('Nome do tema')) + '</span>'
                   + '<input type="text" name="nome" value="' + esc(temaNome) + '" required autocomplete="off">'
-                  + '<small class="fc-ajuda">Ao renomear, as ações do plano passam para o novo nome.</small>'
+                  + '<small class="fc-ajuda">' + esc(tr('Ao renomear, as ações do plano passam para o novo nome.')) + '</small>'
                 + '</label>'
-                + '<label data-campo="coordenador"><span class="fc-rot">Coordenador do tema</span>'
-                  + '<input type="text" name="coordenador" value="' + esc(temaCoord) + '" placeholder="Nome ou e-mail" autocomplete="off">'
+                + '<label data-campo="coordenador"><span class="fc-rot">' + esc(tr('Coordenador do tema')) + '</span>'
+                  + '<input type="text" name="coordenador" value="' + esc(temaCoord) + '" placeholder="' + esc(tr('Nome ou e-mail')) + '" autocomplete="off">'
                 + '</label>',
         });
 
@@ -2514,20 +2503,20 @@
         if (btnRemover) {
             btnRemover.addEventListener('click', async () => {
                 const projetosVinculados = (estado.dados.projetos || []).filter(p => p.tema === doc.nome);
-                let msg = `Deseja realmente remover o tema "${doc.nome}" da rede?`;
+                let msg = tr('Deseja realmente remover o tema "%{nome}" da rede?', { nome: doc.nome });
                 if (projetosVinculados.length > 0) {
-                    msg = `Atenção: existem ${projetosVinculados.length} projeto(s) vinculados a este tema. Ao removê-lo, esses projetos ficarão sem tema.\n\nDeseja realmente continuar e remover o tema "${doc.nome}"?`;
+                    msg = tr('Atenção: existem %{n} projeto(s) vinculados a este tema. Ao removê-lo, esses projetos ficarão sem tema.\n\nDeseja realmente continuar e remover o tema "%{nome}"?', { n: projetosVinculados.length, nome: doc.nome });
                 }
                 const conf = window.confirm(msg);
                 if (!conf) return;
                 try {
-                    st.textContent = 'Removendo…';
+                    st.textContent = tr('Removendo…');
                     st.className = 'mb-status';
                     await excluirDocumento('temas', oldId);
                     modal.close();
                     await recarregar();
                 } catch (err) {
-                    st.textContent = err.message || 'Erro ao remover tema.';
+                    st.textContent = err.message || tr('Erro ao remover tema.');
                     st.className = 'mb-status mb-erro';
                 }
             });
@@ -2537,7 +2526,7 @@
             ev.preventDefault();
             const novoNome = String(form.nome.value || '').trim();
             if (!novoNome) {
-                st.textContent = 'Informe o nome do tema.';
+                st.textContent = tr('Informe o nome do tema.');
                 st.className = 'mb-status mb-erro';
                 return;
             }
@@ -2547,12 +2536,12 @@
                 return outroId === novoId && outroId !== oldId;
             });
             if (existente) {
-                st.textContent = 'Já existe um tema cadastrado com este nome.';
+                st.textContent = tr('Já existe um tema cadastrado com este nome.');
                 st.className = 'mb-status mb-erro';
                 return;
             }
 
-            st.textContent = 'Salvando…';
+            st.textContent = tr('Salvando…');
             st.className = 'mb-status';
             try {
                 const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
@@ -2575,7 +2564,7 @@
                 });
                 if (!res.ok) {
                     const err = await res.json().catch(() => ({}));
-                    throw new Error(err.detail || 'Falha ao salvar tema.');
+                    throw new Error(err.detail || tr('Falha ao salvar tema.'));
                 }
 
                 if (oldId && oldId !== novoId) {
@@ -2602,7 +2591,7 @@
                 modal.close();
                 await recarregar();
             } catch (err) {
-                st.textContent = err.message || 'Erro ao salvar alterações.';
+                st.textContent = err.message || tr('Erro ao salvar alterações.');
                 st.className = 'mb-status mb-erro';
             }
         });
@@ -2627,34 +2616,34 @@
             + '<div class="tb-wrap cf-temas-tabela-wrap">'
               + '<table class="tb-tabela cf-temas-tabela">'
                 + '<thead><tr>'
-                  + '<th>Tema Estratégico</th>'
-                  + '<th style="width: 64px; text-align: right;">PPGs</th>'
-                  + '<th style="width: 44px; text-align: right;" aria-label="Ações"></th>'
+                  + '<th>' + esc(tr('Tema Estratégico')) + '</th>'
+                  + '<th style="width: 64px; text-align: right;">' + esc(tr('PPGs')) + '</th>'
+                  + '<th style="width: 44px; text-align: right;" aria-label="' + esc(tr('Ações')) + '"></th>'
                 + '</tr></thead>'
                 + '<tbody>'
                   + itens.map(t => {
                       const nome = esc(t.nome || t.id || '');
-                      const coord = esc(t.coordenador || t.coordenador_id || '');
+                      const coord = t.coordenador || t.coordenador_id || '';
                       const docId = esc(t.id || idDaChave(t.nome) || t.nome);
                       return '<tr data-tema-linha="' + docId + '">'
                           + '<td>'
                             + '<strong class="cf-tema-nome">' + nome + '</strong>'
-                            + '<span class="cf-tema-coord">' + (coord ? 'Coordenação: ' + coord : 'Coordenação não informada') + '</span>'
+                            + '<span class="cf-tema-coord">' + esc(coord ? tr('Coordenação: %{coord}', { coord }) : tr('Coordenação não informada')) + '</span>'
                           + '</td>'
                           + '<td style="text-align: right;">'
                             + botaoContagemPpg(contagemPpgs('tema_nome')[String(t.nome || '').trim()] || 0, 'tema', String(t.nome || '').trim(), t.nome || '')
                           + '</td>'
                           + '<td style="text-align: right;">'
                             + '<div class="cf-dropdown-wrap">'
-                              + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
+                              + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
                                 + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
                               + '</button>'
                               + '<div class="cf-dropdown-menu" role="menu" hidden>'
                                 + '<button type="button" class="cf-dropdown-item cf-btn-editar-tema" role="menuitem" data-tema-id="' + docId + '" data-tema-nome="' + nome + '">'
-                                  + '<i class="fi fi-rr-edit" aria-hidden="true"></i> Editar'
+                                  + '<i class="fi fi-rr-edit" aria-hidden="true"></i> ' + esc(tr('Editar'))
                                 + '</button>'
                                 + '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger cf-btn-remover-tema" role="menuitem" data-tema-id="' + docId + '" data-tema-nome="' + nome + '">'
-                                  + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover'
+                                  + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Remover'))
                                 + '</button>'
                               + '</div>'
                             + '</div>'
@@ -2687,23 +2676,23 @@
         const numFim = fimIdx;
 
         const paginacaoHTML = total > ORC_POR_PAGINA
-            ? '<div class="tb-paginacao" role="navigation" aria-label="Paginação do plano de ação">'
-                + '<div class="tb-pag-resumo">Mostrando <strong>' + numInicio + '–' + numFim + '</strong> de <strong>' + total + '</strong> ações</div>'
+            ? '<div class="tb-paginacao" role="navigation" aria-label="' + esc(tr('Paginação do plano de ação')) + '">'
+                + '<div class="tb-pag-resumo">' + tr('Mostrando <strong>%{ini}–%{fim}</strong> de <strong>%{total}</strong> ações', { ini: numInicio, fim: numFim, total }) + '</div>'
                 + '<div class="tb-pag-botoes">'
                   + '<button type="button" class="tb-btn tb-btn-pag" data-planos-pag="ant"'
-                    + (pag.pagina <= 1 ? ' disabled' : '') + ' aria-label="Página anterior">'
-                    + '<i class="fi fi-rr-arrow-left" aria-hidden="true"></i> Anterior</button>'
-                  + '<span class="tb-pag-info">Página <strong>' + pag.pagina + '</strong> de <strong>' + totalPaginas + '</strong></span>'
+                    + (pag.pagina <= 1 ? ' disabled' : '') + ' aria-label="' + esc(tr('Página anterior')) + '">'
+                    + '<i class="fi fi-rr-arrow-left" aria-hidden="true"></i> ' + esc(tr('Anterior')) + '</button>'
+                  + '<span class="tb-pag-info">' + tr('Página <strong>%{pag}</strong> de <strong>%{total}</strong>', { pag: pag.pagina, total: totalPaginas }) + '</span>'
                   + '<button type="button" class="tb-btn tb-btn-pag" data-planos-pag="prox"'
-                    + (pag.pagina >= totalPaginas ? ' disabled' : '') + ' aria-label="Próxima página">'
-                    + 'Próxima <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
+                    + (pag.pagina >= totalPaginas ? ' disabled' : '') + ' aria-label="' + esc(tr('Próxima página')) + '">'
+                    + esc(tr('Próxima')) + ' <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
                   + '<button type="button" class="tb-btn tb-btn-pag tb-pag-mais" data-planos-pag="mais10"'
-                    + (fimIdx >= total ? ' disabled' : '') + ' title="Expandir lista e mostrar mais 10 ações">'
-                    + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Expandir +10</button>'
+                    + (fimIdx >= total ? ' disabled' : '') + ' title="' + esc(tr('Expandir lista e mostrar mais 10 ações')) + '">'
+                    + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Expandir +10')) + '</button>'
                   + (pag.acumulado && fimIdx > ORC_POR_PAGINA
                       ? '<button type="button" class="tb-btn tb-btn-pag" data-planos-pag="recolher"'
-                        + ' title="Recolher para as 10 primeiras ações">'
-                        + '<i class="fi fi-rr-minus" aria-hidden="true"></i> Recolher</button>'
+                        + ' title="' + esc(tr('Recolher para as 10 primeiras ações')) + '">'
+                        + '<i class="fi fi-rr-minus" aria-hidden="true"></i> ' + esc(tr('Recolher')) + '</button>'
                       : '')
                 + '</div>'
               + '</div>'
@@ -2713,15 +2702,15 @@
             + '<div class="tb-wrap cf-planos-tabela-wrap">'
               + '<table class="tb-tabela cf-planos-tabela">'
                 + '<thead><tr>'
-                  + '<th>Ação / Iniciativa</th>'
-                  + '<th>Tema Estratégico</th>'
-                  + '<th>Responsável</th>'
-                  + '<th style="width: 140px; text-align: right;">Status</th>'
+                  + '<th>' + esc(tr('Ação / Iniciativa')) + '</th>'
+                  + '<th>' + esc(tr('Tema Estratégico')) + '</th>'
+                  + '<th>' + esc(tr('Responsável')) + '</th>'
+                  + '<th style="width: 140px; text-align: right;">' + esc(tr('Status')) + '</th>'
                 + '</tr></thead>'
                 + '<tbody>'
                   + mostrados.map(p => {
-                      const tit = esc(p.titulo || p.nome || 'Ação da Rede');
-                      const tema = esc(p.tema_nome || p.tema || 'Geral');
+                      const tit = esc(p.titulo || p.nome || tr('Ação da Rede'));
+                      const tema = esc(p.tema_nome || p.tema || tr('Geral'));
                       const resp = esc(p.responsavel || p.ies || '—');
                       const st = esc(p.status || 'em_planejamento');
                       return '<tr>'
@@ -2738,8 +2727,8 @@
     }
 
     const MAPA_TERMOS = {
-        adesao_coordenadora: 'Adesão da coordenadora — Anexo VIII',
-        adesao_associada: 'Adesão da associada — Anexo IX',
+        adesao_coordenadora: tr('Adesão da coordenadora — Anexo VIII'),
+        adesao_associada: tr('Adesão da associada — Anexo IX'),
     };
 
     function urlArquivoTermo(arq) {
@@ -2754,14 +2743,14 @@
     // tipo: 'termo' (padrão) ou 'reuniao' — usa o mesmo gatilho do "Editar" do menu.
     function arquivoHTML(url, id, tipo) {
         if (url) {
-            return '<a class="cf-arq cf-arq--ok" href="' + esc(url) + '" target="_blank" rel="noopener"><span class="cf-dot" aria-hidden="true"></span>PDF</a>';
+            return '<a class="cf-arq cf-arq--ok" href="' + esc(url) + '" target="_blank" rel="noopener"><span class="cf-dot" aria-hidden="true"></span>' + esc(tr('PDF')) + '</a>';
         }
-        const falta = '<span class="cf-dot cf-dot--alerta" aria-hidden="true"></span>Falta o PDF';
+        const falta = '<span class="cf-dot cf-dot--alerta" aria-hidden="true"></span>' + esc(tr('Falta o PDF'));
         if (!id) return '<span class="cf-arq cf-arq--falta">' + falta + '</span>';
         const ehAta = tipo === 'reuniao';
         return '<button type="button" class="cf-arq cf-arq--falta '
             + (ehAta ? 'cf-btn-editar-reuniao" data-reuniao-id="' : 'cf-btn-editar-termo" data-termo-id="')
-            + esc(id) + '" title="Anexar o PDF assinado">' + falta + '</button>';
+            + esc(id) + '" title="' + esc(tr('Anexar o PDF assinado')) + '">' + falta + '</button>';
     }
 
     function renderListaTermosHTML(itens, porque) {
@@ -2780,16 +2769,16 @@
         return '<div class="tb-wrap cf-termos-tabela-wrap">'
             + '<table class="tb-tabela cf-termos-tabela">'
               + '<thead><tr>'
-                + '<th>Instituição</th>'
-                + '<th style="width: 260px;">Termo</th>'
-                + '<th style="width: 130px;">Assinatura</th>'
-                + '<th style="width: 130px;">Arquivo</th>'
-                + '<th style="width: 44px; text-align: right;" aria-label="Ações"></th>'
+                + '<th>' + esc(tr('Instituição')) + '</th>'
+                + '<th style="width: 260px;">' + esc(tr('Termo')) + '</th>'
+                + '<th style="width: 130px;">' + esc(tr('Assinatura')) + '</th>'
+                + '<th style="width: 130px;">' + esc(tr('Arquivo')) + '</th>'
+                + '<th style="width: 44px; text-align: right;" aria-label="' + esc(tr('Ações')) + '"></th>'
               + '</tr></thead>'
               + '<tbody>'
                 + ordenados.map(function (t) {
                     const id = String(t.id || '');
-                    const rotuloTipo = MAPA_TERMOS[t.tipo] || t.tipo || 'Termo';
+                    const rotuloTipo = MAPA_TERMOS[t.tipo] || t.tipo || tr('Termo');
                     const partes = rotuloTipo.split(' — ');
                     const dataFmt = t.data_assinatura
                         ? (window.CGT.fmtData ? window.CGT.fmtData(t.data_assinatura) : t.data_assinatura)
@@ -2807,23 +2796,23 @@
                         + '<td>' + arquivoHTML(url, id) + '</td>'
                         + '<td style="text-align: right;">'
                           + '<div class="cf-dropdown-wrap">'
-                            + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
+                            + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
                               + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
                             + '</button>'
                             + '<div class="cf-dropdown-menu" role="menu" hidden>'
                               + (url
                                   ? '<a class="cf-dropdown-item" href="' + esc(url) + '" target="_blank" rel="noopener" role="menuitem">'
-                                    + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> Visualizar anexo'
+                                    + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> ' + esc(tr('Visualizar anexo'))
                                   + '</a>'
                                   : '')
                               + '<button type="button" class="cf-dropdown-item cf-btn-editar-termo" role="menuitem"'
                                 + ' data-termo-id="' + esc(id) + '">'
-                                + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + (url ? 'Editar' : 'Editar / anexar PDF')
+                                + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(url ? tr('Editar') : tr('Editar / anexar PDF'))
                               + '</button>'
                               + '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger cf-btn-remover-termo" role="menuitem"'
                                 + ' data-termo-id="' + esc(id) + '"'
                                 + ' data-termo-nome="' + esc(rotuloTipo + (sigla ? ' (' + sigla + ')' : '')) + '">'
-                                + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover'
+                                + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Remover'))
                               + '</button>'
                             + '</div>'
                           + '</div>'
@@ -2836,20 +2825,20 @@
     }
 
     async function removerTermoDireto(termoId, termoNome) {
-        const conf = window.confirm('Deseja realmente remover o termo "' + termoNome + '"?');
+        const conf = window.confirm(tr('Deseja realmente remover o termo "%{nome}"?', { nome: termoNome }));
         if (!conf) return;
         try {
             await excluirDocumento('termos', termoId);
             await recarregar();
         } catch (err) {
-            alert(err.message || 'Erro ao remover termo.');
+            alert(err.message || tr('Erro ao remover termo.'));
         }
     }
 
     const MAPA_INSTANCIAS_REUNIAO = {
-        comite_gestor: 'Comitê Gestor',
-        comite_administrativo: 'Comitê Administrativo',
-        coordenacao_tema: 'Coordenação de Tema',
+        comite_gestor: tr('Comitê Gestor'),
+        comite_administrativo: tr('Comitê Administrativo'),
+        coordenacao_tema: tr('Coordenação de Tema'),
     };
 
     function renderListaReunioesHTML(itens, porque) {
@@ -2859,12 +2848,12 @@
         return '<div class="tb-wrap cf-reunioes-tabela-wrap">'
             + '<table class="tb-tabela cf-reunioes-tabela">'
               + '<thead><tr>'
-                + '<th style="width: 170px;">Data da reunião</th>'
-                + '<th style="width: 180px;">Instância</th>'
-                + '<th>Pauta / Deliberações</th>'
-                + '<th style="width: 130px;">Envio à CAPES</th>'
-                + '<th style="width: 130px;">Arquivo</th>'
-                + '<th style="width: 44px; text-align: right;" aria-label="Ações"></th>'
+                + '<th style="width: 170px;">' + esc(tr('Data da reunião')) + '</th>'
+                + '<th style="width: 180px;">' + esc(tr('Instância')) + '</th>'
+                + '<th>' + esc(tr('Pauta / Deliberações')) + '</th>'
+                + '<th style="width: 130px;">' + esc(tr('Envio à CAPES')) + '</th>'
+                + '<th style="width: 130px;">' + esc(tr('Arquivo')) + '</th>'
+                + '<th style="width: 44px; text-align: right;" aria-label="' + esc(tr('Ações')) + '"></th>'
               + '</tr></thead>'
               + '<tbody>'
                 + itens.map(function (r) {
@@ -2874,9 +2863,9 @@
                         ? (window.CGT.fmtData ? window.CGT.fmtData(r.data_envio_capes) : r.data_envio_capes)
                         : '—';
                     const pautaTxt = String(r.pauta || r.deliberacoes || '').trim();
-                    const instTxt = MAPA_INSTANCIAS_REUNIAO[r.instancia] || r.instancia || 'Comitê Gestor';
+                    const instTxt = MAPA_INSTANCIAS_REUNIAO[r.instancia] || r.instancia || tr('Comitê Gestor');
                     const badgePrimeira = r.primeira_reuniao
-                        ? '<span class="cf-sec cf-reuniao-badge">1ª reunião</span>'
+                        ? '<span class="cf-sec cf-reuniao-badge">' + esc(tr('1ª reunião')) + '</span>'
                         : '';
                     const url = urlArquivoTermo(r.arquivo_id || r.arquivo_ata || r.arquivo);
                     return '<tr>'
@@ -2887,28 +2876,28 @@
                           + '</div>'
                         + '</td>'
                         + '<td>' + esc(instTxt) + '</td>'
-                        + '<td>' + (pautaTxt ? esc(pautaTxt) : '<span class="cf-sec">Pauta não registrada</span>') + '</td>'
-                        + '<td>' + (r.data_envio_capes ? esc(envioFmt) : '<span class="cf-sec">Não enviada</span>') + '</td>'
+                        + '<td>' + (pautaTxt ? esc(pautaTxt) : '<span class="cf-sec">' + esc(tr('Pauta não registrada')) + '</span>') + '</td>'
+                        + '<td>' + (r.data_envio_capes ? esc(envioFmt) : '<span class="cf-sec">' + esc(tr('Não enviada')) + '</span>') + '</td>'
                         + '<td>' + arquivoHTML(url, id, 'reuniao') + '</td>'
                         + '<td style="text-align: right;">'
                           + '<div class="cf-dropdown-wrap">'
-                            + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções">'
+                            + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
                               + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
                             + '</button>'
                             + '<div class="cf-dropdown-menu" role="menu" hidden>'
                               + (url
                                   ? '<a class="cf-dropdown-item" href="' + esc(url) + '" target="_blank" rel="noopener" role="menuitem">'
-                                    + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> Visualizar anexo'
+                                    + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> ' + esc(tr('Visualizar anexo'))
                                   + '</a>'
                                   : '')
                               + '<button type="button" class="cf-dropdown-item cf-btn-editar-reuniao" role="menuitem"'
                                 + ' data-reuniao-id="' + esc(id) + '">'
-                                + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> Editar'
+                                + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar'))
                               + '</button>'
                               + '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger cf-btn-remover-reuniao" role="menuitem"'
                                 + ' data-reuniao-id="' + esc(id) + '"'
                                 + ' data-reuniao-data="' + esc(dataFmt) + '">'
-                                + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover'
+                                + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Remover'))
                               + '</button>'
                             + '</div>'
                           + '</div>'
@@ -2921,21 +2910,21 @@
     }
 
     async function removerReuniaoDireto(reuniaoId, reuniaoData) {
-        const conf = window.confirm('Deseja realmente remover a ata da reunião de "' + reuniaoData + '"?');
+        const conf = window.confirm(tr('Deseja realmente remover a ata da reunião de "%{data}"?', { data: reuniaoData }));
         if (!conf) return;
         try {
             await excluirDocumento('reunioes', reuniaoId);
             await recarregar();
         } catch (err) {
-            alert(err.message || 'Erro ao remover ata de reunião.');
+            alert(err.message || tr('Erro ao remover ata de reunião.'));
         }
     }
 
     const MAPA_RUBRICAS = {
-        missoes_trabalho: 'Missões de trabalho',
-        acoes_institucionais: 'Ações institucionais',
-        manutencao_projetos: 'Manutenção de projetos',
-        bolsas: 'Bolsas',
+        missoes_trabalho: tr('Missões de trabalho'),
+        acoes_institucionais: tr('Ações institucionais'),
+        manutencao_projetos: tr('Manutenção de projetos'),
+        bolsas: tr('Bolsas'),
     };
 
     function labelDaAgencia(fonte, fonteNome) {
@@ -2945,7 +2934,7 @@
         if (f === 'cnpq') return 'CNPq';
         if (f === 'fapeg' || (f === 'fap' && fn.toUpperCase() === 'FAPEG')) return 'FAPEG';
         if (f === 'fap') return fn ? ('FAP (' + fn + ')') : 'FAP';
-        if (f === 'outra') return fn || 'Outro';
+        if (f === 'outra') return fn || tr('Outro');
         return fn || f.toUpperCase() || 'CAPES';
     }
 
@@ -2982,7 +2971,7 @@
         };
         const menuHTML = function (attrs, rotulo, titulo) {
             return '<div class="cf-dropdown-wrap">'
-                + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções" aria-label="' + esc(titulo) + '">'
+                + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '" aria-label="' + esc(titulo) + '">'
                   + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
                 + '</button>'
                 + '<div class="cf-dropdown-menu" role="menu" hidden>'
@@ -3001,23 +2990,23 @@
             const topo = '<div class="cf-orc-env-topo">'
                 + '<div class="cf-orc-env-tit">'
                   + '<strong class="cf-orc-env-valor">' + window.CGT.fmtMoeda(total) + '</strong>'
-                  + '<span class="cf-orc-env-meta">aprovado · ' + esc(agNome) + '</span>'
+                  + '<span class="cf-orc-env-meta">' + esc(tr('aprovado · %{ag}', { ag: agNome })) + '</span>'
                 + '</div>'
-                + menuHTML('data-orc-env="' + idx + '"', 'Editar orçamento', 'Ações do orçamento ' + agNome)
+                + menuHTML('data-orc-env="' + idx + '"', tr('Editar orçamento'), tr('Ações do orçamento %{ag}', { ag: agNome }))
               + '</div>';
 
             if (!linhas.length) {
                 return '<div class="cf-orc-env" data-orc-env-idx="' + idx + '">'
                     + topo
                     + '<p class="cf-orc-env-vazio"><i class="fi fi-rr-info" aria-hidden="true"></i> '
-                      + 'Rateio ainda não detalhado por tema, ano e rubrica. Use <strong>⋮ → Editar orçamento</strong> para distribuir o valor.</p>'
+                      + tr('Rateio ainda não detalhado por tema, ano e rubrica. Use <strong>⋮ → Editar orçamento</strong> para distribuir o valor.') + '</p>'
                   + '</div>';
             }
 
             // Agrupa por tema e ordena do maior para o menor valor.
             const grupos = {};
             linhas.forEach(function (l, originalIdx) {
-                const tema = String(l.tema || '').trim() || 'Sem tema';
+                const tema = String(l.tema || '').trim() || tr('Sem tema');
                 if (!grupos[tema]) grupos[tema] = { tema: tema, total: 0, itens: [] };
                 grupos[tema].total += Number(l.valor) || 0;
                 grupos[tema].itens.push({ linha: l, originalIdx: originalIdx });
@@ -3032,7 +3021,7 @@
             listaGrupos.forEach(function (g, gIdx) {
                 const slug = 'orc-grupo-' + idx + '-' + gIdx;
                 const pct = base > 0 ? (g.total / base) * 100 : 0;
-                corpo += '<tr class="cf-orc-grupo-subcab recolhido" data-cf-toggle-grupo="' + slug + '" tabindex="0" role="button" aria-expanded="false" title="Clique para ver o detalhamento por ano e rubrica">'
+                corpo += '<tr class="cf-orc-grupo-subcab recolhido" data-cf-toggle-grupo="' + slug + '" tabindex="0" role="button" aria-expanded="false" title="' + esc(tr('Clique para ver o detalhamento por ano e rubrica')) + '">'
                     + '<td>'
                       + '<span class="cf-orc-grupo-esquerda">'
                         + '<span class="cf-orc-grupo-seta" aria-hidden="true">'
@@ -3053,13 +3042,13 @@
                         .localeCompare(String(MAPA_RUBRICAS[b.linha.rubrica] || b.linha.rubrica || ''));
                 }).forEach(function (it) {
                     const l = it.linha;
-                    const rubrica = MAPA_RUBRICAS[l.rubrica] || l.rubrica || 'Sem rubrica';
+                    const rubrica = MAPA_RUBRICAS[l.rubrica] || l.rubrica || tr('Sem rubrica');
                     corpo += '<tr class="cf-orc-linha-item" data-cf-grupo-item="' + slug + '" style="display: none;">'
                         + '<td class="cf-orc-celula-ano">' + esc(l.ano || '—') + ' · ' + esc(rubrica) + '</td>'
                         + '<td class="cf-orc-col-valor">' + window.CGT.fmtMoeda(l.valor) + '</td>'
                         + '<td class="cf-orc-col-pct"></td>'
                         + '<td class="cf-orc-col-acao">'
-                          + menuHTML('data-orc-linha-idx="' + it.originalIdx + '" data-orc-env="' + idx + '"', 'Editar', 'Ações desta linha do rateio')
+                          + menuHTML('data-orc-linha-idx="' + it.originalIdx + '" data-orc-env="' + idx + '"', tr('Editar'), tr('Ações desta linha do rateio'))
                         + '</td>'
                       + '</tr>';
                 });
@@ -3071,7 +3060,7 @@
                 corpo += '<tr class="cf-orc-rateio-sobra' + (excedente ? ' cf-orc-rateio-excedente' : '') + '">'
                     + '<td><span class="cf-orc-sobra-rot">'
                       + '<i class="fi ' + (excedente ? 'fi-rr-triangle-warning' : 'fi-rr-info') + '" aria-hidden="true"></i> '
-                      + (excedente ? 'Distribuído acima do aprovado' : 'Não distribuído')
+                      + esc(excedente ? tr('Distribuído acima do aprovado') : tr('Não distribuído'))
                     + '</span></td>'
                     + '<td class="cf-orc-col-valor">' + (excedente ? '+ ' : '') + window.CGT.fmtMoeda(Math.abs(sobra)) + '</td>'
                     + '<td class="cf-orc-col-pct">' + barraHTML(pctSobra, 'cf-orc-pct-alerta') + '</td>'
@@ -3084,14 +3073,14 @@
                 + '<div class="tb-wrap cf-orc-resumo-tabela-wrap">'
                   + '<table class="tb-tabela cf-orc-resumo-tabela cf-orc-rateio">'
                     + '<thead><tr>'
-                      + '<th>Tema</th>'
-                      + '<th class="cf-orc-col-valor">Valor</th>'
-                      + '<th class="cf-orc-col-pct">% do total</th>'
-                      + '<th class="cf-orc-col-acao" aria-label="Ações"></th>'
+                      + '<th>' + esc(tr('Tema')) + '</th>'
+                      + '<th class="cf-orc-col-valor">' + esc(tr('Valor')) + '</th>'
+                      + '<th class="cf-orc-col-pct">' + esc(tr('% do total')) + '</th>'
+                      + '<th class="cf-orc-col-acao" aria-label="' + esc(tr('Ações')) + '"></th>'
                     + '</tr></thead>'
                     + '<tbody>' + corpo + '</tbody>'
                     + '<tfoot><tr class="cf-orc-rateio-total">'
-                      + '<td>Total</td>'
+                      + '<td>' + esc(tr('Total')) + '</td>'
                       + '<td class="cf-orc-col-valor">' + window.CGT.fmtMoeda(total) + '</td>'
                       + '<td class="cf-orc-col-pct"><span class="cf-orc-pct-num">100%</span></td>'
                       + '<td class="cf-orc-col-acao"></td>'
@@ -3103,7 +3092,7 @@
 
         const totalCard = envelopes.length > 1
             ? '<div class="cf-orc-total-rede">'
-                + '<span class="cf-orc-total-rede-rotulo">Total da Rede (' + envelopes.length + ' fontes)</span>'
+                + '<span class="cf-orc-total-rede-rotulo">' + esc(tr('Total da Rede (%{n} fontes)', { n: envelopes.length })) + '</span>'
                 + '<strong class="cf-orc-total-rede-valor">' + window.CGT.fmtMoeda(totalGeral) + '</strong>'
               + '</div>'
             : '';
@@ -3123,8 +3112,8 @@
 
         const modalTit = modal.querySelector('#cf-modal-tit-orcamento');
         const modalSubt = modal.querySelector('.cf-modal-subt');
-        if (modalTit) modalTit.textContent = 'Editar orçamento';
-        if (modalSubt) modalSubt.textContent = 'Estrutura da Rede · Rateio orçamentário';
+        if (modalTit) modalTit.textContent = tr('Editar orçamento');
+        if (modalSubt) modalSubt.textContent = tr('Estrutura da Rede · Rateio orçamentário');
 
         const doBanco = envelopesDoBanco();
         const eIdx = parseInt(envIdx || '0', 10);
@@ -3396,11 +3385,11 @@
         const v = vigenciaEfetiva();
         if (kpiVig) {
             if (v.inicio && v.fim) {
-                kpiVig.textContent = mesBR(v.inicio) + ' a ' + mesBR(v.fim);
+                kpiVig.textContent = tr('%{ini} a %{fim}', { ini: mesBR(v.inicio), fim: mesBR(v.fim) });
             } else if (v.inicio) {
-                kpiVig.textContent = 'A partir de ' + mesBR(v.inicio);
+                kpiVig.textContent = tr('A partir de %{ini}', { ini: mesBR(v.inicio) });
             } else {
-                kpiVig.textContent = 'Não informada';
+                kpiVig.textContent = tr('Não informada');
             }
         }
 
@@ -3414,20 +3403,20 @@
 
         const iesItens = estado.dados.diagnostico || [];
         if (kpiIes) {
-            kpiIes.textContent = iesItens.length + ' instituições';
+            kpiIes.textContent = iesItens.length === 1 ? tr('1 instituição') : tr('%{n} instituições', { n: iesItens.length });
         }
 
         const temasItens = estado.dados.temas || [];
         if (kpiTem) {
-            kpiTem.textContent = temasItens.length + ' temas';
+            kpiTem.textContent = temasItens.length === 1 ? tr('1 tema') : tr('%{n} temas', { n: temasItens.length });
         }
 
         const count0 = document.getElementById('cf-tab-count-0');
         const count1 = document.getElementById('cf-tab-count-1');
         const count2 = document.getElementById('cf-tab-count-2');
-        if (count0) count0.textContent = iesItens.length + ' IES · ' + temasItens.length + ' Temas';
-        if (count1) count1.textContent = orcItens.length + ' Linhas';
-        if (count2) count2.textContent = 'Governança e Comitês';
+        if (count0) count0.textContent = tr('%{ies} IES · %{temas} Temas', { ies: iesItens.length, temas: temasItens.length });
+        if (count1) count1.textContent = orcItens.length === 1 ? tr('1 Linha') : tr('%{n} Linhas', { n: orcItens.length });
+        if (count2) count2.textContent = tr('Governança e Comitês');
 
         const nav = document.getElementById('cf-tabs-nav');
         if (nav) {
@@ -3436,7 +3425,7 @@
                 const ativo = idx === estado.abaAtiva;
                 b.classList.toggle('active', ativo);
                 b.setAttribute('aria-selected', ativo ? 'true' : 'false');
-                if (ativo) document.title = b.textContent.trim() + ' · Estrutura da Rede · CAPES Global';
+                if (ativo) document.title = tr('%{aba} · Estrutura da Rede · CAPES Global', { aba: b.textContent.trim() });
             });
 
             if (!nav._ligado) {
@@ -3519,29 +3508,29 @@
                 ? envelopesDoBanco().length
                 : itens.length;
             const contagemLabel = b.colecao === 'orcamento'
-                ? (contagem + ' ' + (contagem === 1 ? 'fonte' : 'fontes'))
-                : (contagem + ' ' + esc(b.singular) + (contagem === 1 ? '' : 's'));
+                ? (contagem === 1 ? tr('1 fonte') : tr('%{n} fontes', { n: contagem }))
+                : (contagem === 1 ? tr('1 %{item}', { item: b.singular }) : tr('%{n} %{itens}', { n: contagem, itens: b.plural || b.singular }));
             sec.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
                 + '<h3>' + esc(b.titulo) + '</h3>'
-                + '<span class="tb-contagem">' + contagemLabel + '</span>'
+                + '<span class="tb-contagem">' + esc(contagemLabel) + '</span>'
                 + '</div><div class="tb-cab-acoes">'
 
                   + ((antes || (b.colecao === 'termos' && situacaoTermos().completo)) ? ''
                      : '<button type="button" class="tb-btn tb-btn-cadastro"'
                        + ' data-cadastro aria-haspopup="dialog">'
-                       + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> Cadastrar ' + esc(b.acao || b.singular)
+                       + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> ' + esc(tr('Cadastrar %{item}', { item: b.acao || b.singular }))
                        + '</button>')
                   + (b.completa
                      ? (b.colecao === 'orcamento'
                         ? '<a class="cf-link-discreto" href="' + esc(b.completa.href)
-                          + '">Abrir em ' + esc(b.completa.onde) + ' <span aria-hidden="true">→</span></a>'
+                          + '">' + esc(tr('Abrir em %{onde}', { onde: b.completa.onde })) + ' <span aria-hidden="true">→</span></a>'
                         : '<a class="cf-link-discreto" href="' + esc(b.completa.href)
-                          + '" title="Completar em ' + esc(b.completa.onde) + '">' + esc(b.completa.onde) + ' <span aria-hidden="true">→</span></a>')
+                          + '" title="' + esc(tr('Completar em %{onde}', { onde: b.completa.onde })) + '">' + esc(b.completa.onde) + ' <span aria-hidden="true">→</span></a>')
                      : '')
                 + '</div></div>'
                 + (estado.salvou === b.colecao
                     ? '<div class="mb-status mb-ok" style="margin: 8px 0 12px; padding: 8px 12px; border-radius: 7px; background: var(--cgt-ok-bg, #E8F5E9); border: 1px solid var(--cgt-ok-borda, #C8E6C9); color: var(--cgt-ok-fg, #2E7D32); font-weight: 600;">'
-                      + '<i class="fi fi-rr-check-circle" aria-hidden="true"></i> Salvo com sucesso.'
+                      + '<i class="fi fi-rr-check-circle" aria-hidden="true"></i> ' + esc(tr('Salvo com sucesso.'))
                       + '</div>'
                     : '')
                 + (b.colecao === 'diagnostico'
@@ -3564,8 +3553,8 @@
                                                      + esc(texto) + '</span>';
                                               }).join(' ')
                                               + (itens.length > 12
-                                                  ? ' <span class="cf-implant-mais">e mais '
-                                                    + (itens.length - 12) + '</span>'
+                                                  ? ' <span class="cf-implant-mais">'
+                                                    + esc(tr('e mais %{n}', { n: itens.length - 12 })) + '</span>'
                                                   : '')
                                               + '</p>'
                                             : (b.porque ? '<p class="cf-implant-vazio">' + esc(b.porque) + '</p>' : '')
@@ -3583,8 +3572,8 @@
                     : '')
 
                 + (antes
-                    ? '<p class="cf-implant-vazio">Cadastre antes: '
-                      + esc(antes.titulo) + '.</p>'
+                    ? '<p class="cf-implant-vazio">'
+                      + esc(tr('Cadastre antes: %{titulo}.', { titulo: antes.titulo })) + '</p>'
                     : '<dialog class="cf-modal mb-modal' + (b.colecao === 'orcamento' ? ' cf-modal-a4' : '') + '" id="cf-modal-' + b.colecao + '" aria-labelledby="cf-modal-tit-' + b.colecao + '">'
                         + '<div class="cf-modal-caixa mb-modal-caixa">'
                           + '<div class="cf-modal-header mb-modal-header">'
@@ -3592,7 +3581,7 @@
                               + '<h3 id="cf-modal-tit-' + b.colecao + '">' + esc(meta.titulo) + '</h3>'
                               + '<span class="cf-modal-subt mb-modal-subt">' + esc(meta.subt) + '</span>'
                             + '</div>'
-                            + '<button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar aria-label="Fechar modal">'
+                            + '<button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar aria-label="' + esc(tr('Fechar modal')) + '">'
                               + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
                             + '</button>'
                           + '</div>'
@@ -3700,7 +3689,7 @@
             if (filtro[k] && !unicos(campo).includes(filtro[k])) filtro[k] = '';
         });
         const optsFiltro = (valores, atual, rotuloTodos, prefixo) => '<option value="">' + esc(rotuloTodos) + '</option>'
-            + valores.map(v => '<option value="' + esc(v) + '"' + (atual === v ? ' selected' : '') + '>' + esc((prefixo || '') + v) + '</option>').join('');
+            + valores.map(v => '<option value="' + esc(v) + '"' + (atual === v ? ' selected' : '') + '>' + esc(prefixo === 'Nota ' ? tr('Nota %{v}', { v }) : ((prefixo || '') + v)) + '</option>').join('');
 
         const colunasTotal = editavel ? 5 : 4;
         const linhaHtml = (p) => {
@@ -3710,19 +3699,19 @@
                 + '<td>' + esc(p.nome_ppg || '—') + '</td>'
                 + '<td><span class="tb-badge tb-neutro">' + esc(p.ies || '—') + '</span></td>'
                 + '<td>' + esc(p.tema_nome || '—') + '</td>'
-                + '<td style="text-align: center;"><span class="tb-badge ' + badgeNota + '">Nota ' + esc(String(p.nota || '—')) + '</span></td>'
+                + '<td style="text-align: center;"><span class="tb-badge ' + badgeNota + '">' + esc(tr('Nota %{v}', { v: p.nota || '—' })) + '</span></td>'
                 + (editavel
                     ? '<td class="tb-col-acao">'
                       + '<div class="tb-dropdown-wrap">'
-                        + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Opções" aria-label="Ações para este vínculo">'
+                        + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '" aria-label="' + esc(tr('Ações para este vínculo')) + '">'
                           + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
                         + '</button>'
                         + '<div class="tb-dropdown-menu" role="menu" hidden>'
                           + '<button type="button" class="tb-dropdown-item" role="menuitem" data-editar-tema-ppg="' + id + '">'
-                            + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> Editar'
+                            + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar'))
                           + '</button>'
                           + '<button type="button" class="tb-dropdown-item tb-dropdown-item-danger" role="menuitem" data-remover-tema-ppg="' + id + '">'
-                            + '<i class="fi fi-rr-trash" aria-hidden="true"></i> Remover'
+                            + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Remover'))
                           + '</button>'
                         + '</div>'
                       + '</div>'
@@ -3747,57 +3736,57 @@
             const ini = (pagina - 1) * PPG_POR_PAGINA;
             return itens.length
                 ? itens.slice(ini, ini + PPG_POR_PAGINA).map(linhaHtml).join('')
-                : '<tr><td colspan="' + colunasTotal + '" class="tb-nada" style="text-align: center; padding: 14px;">Nenhum vínculo encontrado para os filtros selecionados.</td></tr>';
+                : '<tr><td colspan="' + colunasTotal + '" class="tb-nada" style="text-align: center; padding: 14px;">' + esc(tr('Nenhum vínculo encontrado para os filtros selecionados.')) + '</td></tr>';
         };
         const paginacaoHtml = () => {
             const { total, totalPaginas, pagina } = paginaAtual();
             if (total <= PPG_POR_PAGINA) return '';
             const ini = (pagina - 1) * PPG_POR_PAGINA + 1;
             const fim = Math.min(pagina * PPG_POR_PAGINA, total);
-            return '<div class="tb-paginacao" role="navigation" aria-label="Paginação dos PPGs vinculados">'
-                + '<div class="tb-pag-resumo">Mostrando <strong>' + ini + '–' + fim + '</strong> de <strong>' + total + '</strong> vínculos</div>'
+            return '<div class="tb-paginacao" role="navigation" aria-label="' + esc(tr('Paginação dos PPGs vinculados')) + '">'
+                + '<div class="tb-pag-resumo">' + tr('Mostrando <strong>%{ini}–%{fim}</strong> de <strong>%{total}</strong> vínculos', { ini, fim, total }) + '</div>'
                 + '<div class="tb-pag-botoes">'
                   + '<button type="button" class="tb-btn tb-btn-pag" data-ppg-pag="ant"'
-                    + (pagina <= 1 ? ' disabled' : '') + ' aria-label="Página anterior">'
-                    + '<i class="fi fi-rr-arrow-left" aria-hidden="true"></i> Anterior</button>'
-                  + '<span class="tb-pag-info">Página <strong>' + pagina + '</strong> de <strong>' + totalPaginas + '</strong></span>'
+                    + (pagina <= 1 ? ' disabled' : '') + ' aria-label="' + esc(tr('Página anterior')) + '">'
+                    + '<i class="fi fi-rr-arrow-left" aria-hidden="true"></i> ' + esc(tr('Anterior')) + '</button>'
+                  + '<span class="tb-pag-info">' + tr('Página <strong>%{pag}</strong> de <strong>%{total}</strong>', { pag: pagina, total: totalPaginas }) + '</span>'
                   + '<button type="button" class="tb-btn tb-btn-pag" data-ppg-pag="prox"'
-                    + (pagina >= totalPaginas ? ' disabled' : '') + ' aria-label="Próxima página">'
-                    + 'Próxima <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
+                    + (pagina >= totalPaginas ? ' disabled' : '') + ' aria-label="' + esc(tr('Próxima página')) + '">'
+                    + esc(tr('Próxima')) + ' <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
                 + '</div>'
               + '</div>';
         };
 
         let tabelaHtml = '';
         if (!ordenados.length) {
-            tabelaHtml = '<p class="cf-implant-vazio">Nenhum Programa de Pós-Graduação (PPG) vinculado a Temas e IES ainda. Use <strong>+ Vincular PPG</strong> para cadastrar os programas participantes da Rede.</p>';
+            tabelaHtml = '<p class="cf-implant-vazio">' + tr('Nenhum Programa de Pós-Graduação (PPG) vinculado a Temas e IES ainda. Use <strong>+ Vincular PPG</strong> para cadastrar os programas participantes da Rede.') + '</p>';
         } else {
             tabelaHtml = '<div class="tb-barra-linha" style="margin-top: 8px;">'
-                + '<select class="tb-filtro-select" data-filtro-tema-ppg="ies" aria-label="Filtrar por IES">'
-                  + optsFiltro(unicos('ies'), filtro.ies, 'Todas as IES') + '</select>'
-                + '<select class="tb-filtro-select" data-filtro-tema-ppg="tema" aria-label="Filtrar por Tema">'
-                  + optsFiltro(unicos('tema_nome'), filtro.tema, 'Todos os temas') + '</select>'
-                + '<select class="tb-filtro-select" data-filtro-tema-ppg="nota" aria-label="Filtrar por nota CAPES">'
-                  + optsFiltro(unicos('nota'), filtro.nota, 'Todas as notas', 'Nota ') + '</select>'
+                + '<select class="tb-filtro-select" data-filtro-tema-ppg="ies" aria-label="' + esc(tr('Filtrar por IES')) + '">'
+                  + optsFiltro(unicos('ies'), filtro.ies, tr('Todas as IES')) + '</select>'
+                + '<select class="tb-filtro-select" data-filtro-tema-ppg="tema" aria-label="' + esc(tr('Filtrar por Tema')) + '">'
+                  + optsFiltro(unicos('tema_nome'), filtro.tema, tr('Todos os temas')) + '</select>'
+                + '<select class="tb-filtro-select" data-filtro-tema-ppg="nota" aria-label="' + esc(tr('Filtrar por nota CAPES')) + '">'
+                  + optsFiltro(unicos('nota'), filtro.nota, tr('Todas as notas'), 'Nota ') + '</select>'
                 + '</div>'
                 + '<div class="tb-wrap" style="margin-top: 8px;">'
                 + '<table class="tb-tabela">'
                 + '<thead><tr>'
-                + '<th>Nome do PPG</th>'
-                + '<th>IES</th>'
-                + '<th>Tema</th>'
-                + '<th style="text-align: center;">Nota CAPES</th>'
-                + (editavel ? '<th class="tb-col-acao" aria-label="Ações"></th>' : '')
+                + '<th>' + esc(tr('Nome do PPG')) + '</th>'
+                + '<th>' + esc(tr('IES')) + '</th>'
+                + '<th>' + esc(tr('Tema')) + '</th>'
+                + '<th style="text-align: center;">' + esc(tr('Nota CAPES')) + '</th>'
+                + (editavel ? '<th class="tb-col-acao" aria-label="' + esc(tr('Ações')) + '"></th>' : '')
                 + '</tr></thead>'
                 + '<tbody id="cf-tema-ppgs-tbody">' + corpoTabelaHtml() + '</tbody>'
                 + '</table></div>'
                 + '<div id="cf-tema-ppgs-paginacao">' + paginacaoHtml() + '</div>';
         }
 
-        const optTemas = ['<option value="">Selecione o tema…</option>']
+        const optTemas = ['<option value="">' + esc(tr('Selecione o tema…')) + '</option>']
             .concat(temas.map(t => '<option value="' + esc(t) + '">' + esc(t) + '</option>'))
             .join('');
-        const optIes = ['<option value="">Selecione a IES…</option>']
+        const optIes = ['<option value="">' + esc(tr('Selecione a IES…')) + '</option>']
             .concat(iesLista.map(i => '<option value="' + esc(i.sigla) + '">' + esc(i.sigla + (i.nome ? ' — ' + i.nome : '')) + '</option>'))
             .join('');
         const optNotas = ['<option value=""></option>']
@@ -3808,10 +3797,10 @@
             + '<div class="cf-modal-caixa mb-modal-caixa">'
               + '<div class="cf-modal-header mb-modal-header">'
                 + '<div>'
-                  + '<h3 id="modal-tema-ppg-tit">Vincular PPG</h3>'
-                  + '<span class="cf-modal-subt mb-modal-subt">Programa da Plataforma Sucupira ligado a um tema e a uma IES da rede.</span>'
+                  + '<h3 id="modal-tema-ppg-tit">' + esc(tr('Vincular PPG')) + '</h3>'
+                  + '<span class="cf-modal-subt mb-modal-subt">' + esc(tr('Programa da Plataforma Sucupira ligado a um tema e a uma IES da rede.')) + '</span>'
                 + '</div>'
-                + '<button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar aria-label="Fechar">'
+                + '<button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar aria-label="' + esc(tr('Fechar')) + '">'
                   + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
                 + '</button>'
               + '</div>'
@@ -3819,26 +3808,26 @@
                 + '<form id="form-tema-ppg" class="mb-form fc-form fc-modal-padrao">'
                   + '<input type="hidden" name="vinculo_id" value="">'
                   + '<div class="fc-grade">'
-                    + '<label data-campo="ies"><span class="fc-rot">IES</span>'
+                    + '<label data-campo="ies"><span class="fc-rot">' + esc(tr('IES')) + '</span>'
                       + '<select name="ies" required>' + optIes + '</select>'
                     + '</label>'
-                    + '<label data-campo="tema_nome"><span class="fc-rot">Tema</span>'
+                    + '<label data-campo="tema_nome"><span class="fc-rot">' + esc(tr('Tema')) + '</span>'
                       + '<select name="tema_nome" required data-sem-enriquecer>' + optTemas + '</select>'
                     + '</label>'
-                    + '<label data-campo="codigo_ppg"><span class="fc-rot">Código Sucupira</span>'
-                      + '<input type="text" name="codigo_ppg" required placeholder="Ex.: 52001016001P0" autocomplete="off" spellcheck="false">'
+                    + '<label data-campo="codigo_ppg"><span class="fc-rot">' + esc(tr('Código Sucupira')) + '</span>'
+                      + '<input type="text" name="codigo_ppg" required placeholder="' + esc(tr('Ex.: 52001016001P0')) + '" autocomplete="off" spellcheck="false">'
                     + '</label>'
-                    + '<label data-campo="nome_ppg"><span class="fc-rot">Nome do programa</span>'
-                      + '<input type="text" name="nome_ppg" required placeholder="Ex.: Engenharia Elétrica" autocomplete="off">'
+                    + '<label data-campo="nome_ppg"><span class="fc-rot">' + esc(tr('Nome do programa')) + '</span>'
+                      + '<input type="text" name="nome_ppg" required placeholder="' + esc(tr('Ex.: Engenharia Elétrica')) + '" autocomplete="off">'
                     + '</label>'
-                    + '<label data-campo="nota"><span class="fc-rot">Nota CAPES</span>'
+                    + '<label data-campo="nota"><span class="fc-rot">' + esc(tr('Nota CAPES')) + '</span>'
                       + '<select name="nota" required data-seg>' + optNotas + '</select>'
                     + '</label>'
                   + '</div>'
                   + '<div class="mb-acoes fc-rodape">'
                     + '<span class="mb-status" id="tema-ppg-status" role="status" aria-live="polite"></span>'
-                    + '<button type="button" class="mb-btn mb-btn-secundario" data-modal-cancelar>Cancelar</button>'
-                    + '<button type="submit" class="mb-btn mb-btn-primario" id="tema-ppg-salvar">Vincular PPG</button>'
+                    + '<button type="button" class="mb-btn mb-btn-secundario" data-modal-cancelar>' + esc(tr('Cancelar')) + '</button>'
+                    + '<button type="submit" class="mb-btn mb-btn-primario" id="tema-ppg-salvar">' + esc(tr('Vincular PPG')) + '</button>'
                   + '</div>'
                 + '</form>'
               + '</div>'
@@ -3850,11 +3839,11 @@
         sec.id = 'cf-tema-ppgs-secao';
         sec.style.gridColumn = '1 / -1';
         sec.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
-            + '<h3>Programas de Pós-Graduação (PPGs) Vinculados</h3>'
+            + '<h3>' + esc(tr('Programas de Pós-Graduação (PPGs) Vinculados')) + '</h3>'
             + '<span class="tb-contagem" id="cf-tema-ppgs-contagem"></span>'
             + '</div><div class="tb-cab-acoes">'
             + (editavel
-                ? '<button type="button" class="tb-btn tb-btn-cadastro" id="btn-novo-tema-ppg" aria-haspopup="dialog">+ Vincular PPG</button>'
+                ? '<button type="button" class="tb-btn tb-btn-cadastro" id="btn-novo-tema-ppg" aria-haspopup="dialog">' + esc(tr('+ Vincular PPG')) + '</button>'
                 : '')
             + '</div></div>'
             + tabelaHtml
@@ -3877,9 +3866,9 @@
             const st = modal.querySelector('#tema-ppg-status');
             if (st) { st.textContent = ''; st.className = 'mb-status'; }
             const tit = modal.querySelector('#modal-tema-ppg-tit');
-            if (tit) tit.textContent = item ? 'Editar vínculo de PPG' : 'Vincular PPG';
+            if (tit) tit.textContent = item ? tr('Editar vínculo de PPG') : tr('Vincular PPG');
             const btnSalvar = modal.querySelector('#tema-ppg-salvar');
-            if (btnSalvar) btnSalvar.textContent = item ? 'Salvar alterações' : 'Vincular PPG';
+            if (btnSalvar) btnSalvar.textContent = item ? tr('Salvar alterações') : tr('Vincular PPG');
             if (formModal) {
                 formModal.reset();
                 const el = formModal.elements;
@@ -3919,8 +3908,8 @@
             if (!contagem) return;
             const n = filtrados().length;
             const total = ordenados.length;
-            const rot = (x) => x + ' ' + (x === 1 ? 'vínculo' : 'vínculos');
-            contagem.textContent = n === total ? rot(total) : n + ' de ' + rot(total);
+            const rot = (x) => x === 1 ? tr('1 vínculo') : tr('%{n} vínculos', { n: x });
+            contagem.textContent = n === total ? rot(total) : tr('%{n} de %{rot}', { n, rot: rot(total) });
         };
         atualizarContagem();
 
@@ -3973,7 +3962,7 @@
         }
 
         const removerVinculo = async (vinculoId) => {
-            if (!vinculoId || !window.confirm('Remover este vínculo de PPG?')) return;
+            if (!vinculoId || !window.confirm(tr('Remover este vínculo de PPG?'))) return;
             const { rede, headers } = obterContextoRedeApi();
             try {
                 const res = await fetch(`/api/rede/${encodeURIComponent(rede)}/tema_ppgs/${encodeURIComponent(vinculoId)}`, {
@@ -3982,12 +3971,12 @@
                 });
                 if (!res.ok) {
                     const err = await res.json().catch(() => ({}));
-                    throw new Error(err.detail || 'Erro ao remover vínculo.');
+                    throw new Error(err.detail || tr('Erro ao remover vínculo.'));
                 }
                 estado.temaPpgs = await carregarTemaPpgs();
                 renderImplantacao();
             } catch (err) {
-                window.alert(err.message || 'Não foi possível remover o vínculo.');
+                window.alert(err.message || tr('Não foi possível remover o vínculo.'));
             }
         };
 
@@ -4068,7 +4057,7 @@
                 if (!payload.tema_nome || !payload.ies || !payload.codigo_ppg || !payload.nome_ppg || !(payload.nota >= 3 && payload.nota <= 7)) {
                     if (st) {
                         st.className = 'mb-status mb-erro';
-                        st.textContent = 'Preencha IES, tema, código, nome e nota.';
+                        st.textContent = tr('Preencha IES, tema, código, nome e nota.');
                     }
                     return;
                 }
@@ -4085,7 +4074,7 @@
                     });
                     if (!res.ok) {
                         const err = await res.json().catch(() => ({}));
-                        throw new Error(err.detail || 'Erro ao salvar vínculo de PPG.');
+                        throw new Error(err.detail || tr('Erro ao salvar vínculo de PPG.'));
                     }
                     const salvo = await res.json().catch(() => ({}));
                     if (original && salvo && salvo.id && String(salvo.id) !== String(original.id)) {
@@ -4095,7 +4084,7 @@
                         });
                         if (!del.ok) {
                             const err = await del.json().catch(() => ({}));
-                            throw new Error(err.detail || 'Vínculo atualizado, mas não foi possível remover o registro anterior.');
+                            throw new Error(err.detail || tr('Vínculo atualizado, mas não foi possível remover o registro anterior.'));
                         }
                     }
                     fecharModal();
@@ -4104,7 +4093,7 @@
                 } catch (err) {
                     if (st) {
                         st.className = 'mb-status mb-erro';
-                        st.textContent = err.message || 'Não foi possível salvar o vínculo.';
+                        st.textContent = err.message || tr('Não foi possível salvar o vínculo.');
                     }
                 }
             });

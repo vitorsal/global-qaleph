@@ -7,6 +7,7 @@
   'use strict';
 
   const CGT = () => window.CGT;
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const REDE = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || '';
@@ -90,28 +91,28 @@
     const comPlano = (d.temas || []).filter(t => t && (t.planos || []).length).length;
     const dimComRegistro = Object.keys(d.dimDocs).filter(c => (d.dimDocs[c] || []).length).length;
     return [
-      { rot: 'Registrar o Termo de Outorga da Rede assinado',
-        dica: 'é dele que corre o prazo de 60 dias para iniciar as atividades',
+      { rot: tr('Registrar o Termo de Outorga da Rede assinado'),
+        dica: tr('é dele que corre o prazo de 60 dias para iniciar as atividades'),
         feito: temTermo, href: BASE + 'estrutura/' },
-      { rot: 'Enviar a ata da primeira reunião do Comitê Gestor',
-        dica: 'é a única comprovação de que a Rede iniciou (Edital 13/2025, 25.3)',
+      { rot: tr('Enviar a ata da primeira reunião do Comitê Gestor'),
+        dica: tr('é a única comprovação de que a Rede iniciou (Edital 13/2025, 25.3)'),
         feito: !!(ata && (ata.data_envio_capes || ata.arquivo_ata || ata.data)), href: BASE + 'estrutura/' },
-      { rot: 'Cadastrar as IES participantes',
-        dica: 'coordenadora e associadas, com o papel de cada uma',
+      { rot: tr('Cadastrar as IES participantes'),
+        dica: tr('coordenadora e associadas, com o papel de cada uma'),
         feito: (d.ies || []).length > 0, href: BASE + 'estrutura/' },
-      { rot: 'Cadastrar os temas estratégicos',
-        dica: 'os aprovados pela CAPES, na ordem da proposta',
+      { rot: tr('Cadastrar os temas estratégicos'),
+        dica: tr('os aprovados pela CAPES, na ordem da proposta'),
         feito: (d.temas || []).length > 0, href: BASE + 'estrutura/' },
-      { rot: 'Lançar as linhas orçamentárias',
-        dica: 'o teto aprovado, por exercício e rubrica',
+      { rot: tr('Lançar as linhas orçamentárias'),
+        dica: tr('o teto aprovado, por exercício e rubrica'),
         feito: (d.orcamento || []).length > 0, href: BASE + 'orcamento/' },
-      { rot: 'Escrever os planos de ação dos temas',
-        dica: comPlano ? comPlano + ' de ' + (d.temas || []).length + ' temas já têm plano'
-                       : 'um plano por tema, com indicadores e metas',
+      { rot: tr('Escrever os planos de ação dos temas'),
+        dica: comPlano ? tr('%{feitos} de %{total} temas já têm plano', { feitos: comPlano, total: (d.temas || []).length })
+                       : tr('um plano por tema, com indicadores e metas'),
         feito: (d.temas || []).length > 0 && comPlano === (d.temas || []).length,
         href: BASE + 'plano-acao/' },
-      { rot: 'Lançar o diagnóstico de 2017 a 2025',
-        dica: 'o histórico entra pelas telas de dimensão, com a data real de cada registro',
+      { rot: tr('Lançar o diagnóstico de 2017 a 2025'),
+        dica: tr('o histórico entra pelas telas de dimensão, com a data real de cada registro'),
         feito: dimComRegistro > 0, href: BASE + 'dimensoes/governanca/' },
     ];
   }
@@ -122,7 +123,7 @@
         const todos = d.dimDocs[b.colecao] || [];
         const docs = b.filtro && window.CGT_BLOCO_CASA
           ? todos.filter(x => window.CGT_BLOCO_CASA(x, b.filtro)) : todos;
-        return { titulo: b.titulo || b.colecao, vazio: docs.length === 0,
+        return { titulo: tr(b.titulo || b.colecao), vazio: docs.length === 0,
                  incerto: !!(CGT().motivoDe && CGT().motivoDe(b.colecao)) };
       });
       const faltando = blocos.filter(b => b.vazio && !b.incerto);
@@ -139,21 +140,21 @@
     document.body.insertAdjacentHTML('beforeend',
       '<dialog class="pn-roteiro" id="pn-roteiro" aria-labelledby="pn-rot-tit">' +
         '<div class="pn-rot-head"><div>' +
-          '<h2 class="pn-rot-tit" id="pn-rot-tit">Implantação da Rede</h2>' +
+          '<h2 class="pn-rot-tit" id="pn-rot-tit">' + esc(tr('Implantação da Rede')) + '</h2>' +
           '<p class="pn-rot-sub" id="pn-rot-sub"></p></div>' +
-          '<button type="button" class="pn-pend-modal-close" data-rot-fechar aria-label="Fechar">&times;</button></div>' +
+          '<button type="button" class="pn-pend-modal-close" data-rot-fechar aria-label="' + esc(tr('Fechar')) + '">&times;</button></div>' +
         '<ol class="pn-rot-passos" id="pn-rot-passos"></ol>' +
         '<div class="pn-rot-foot">' +
-          '<button type="button" class="pn-rot-sair" id="pn-rot-sair">Não mostrar novamente</button>' +
-          '<button type="button" class="pn-pend-modal-btn" data-rot-fechar>Fechar</button></div>' +
+          '<button type="button" class="pn-rot-sair" id="pn-rot-sair">' + esc(tr('Não mostrar novamente')) + '</button>' +
+          '<button type="button" class="pn-pend-modal-btn" data-rot-fechar>' + esc(tr('Fechar')) + '</button></div>' +
       '</dialog>' +
       '<dialog class="pn-pend-modal" id="pn-pend-modal" aria-labelledby="pn-pend-modal-tit">' +
         '<div class="pn-pend-modal-head"><div class="pn-pend-modal-tit-wrap">' +
-          '<h2 id="pn-pend-modal-tit">Pendências de cadastro</h2>' +
+          '<h2 id="pn-pend-modal-tit">' + esc(tr('Pendências de cadastro')) + '</h2>' +
           '<span class="pn-pend-modal-sub" id="pn-pend-resumo"></span></div>' +
-          '<button type="button" class="pn-pend-modal-close" data-pend-fechar aria-label="Fechar modal">&times;</button></div>' +
+          '<button type="button" class="pn-pend-modal-close" data-pend-fechar aria-label="' + esc(tr('Fechar modal')) + '">&times;</button></div>' +
         '<div class="pn-pend-modal-body" id="pn-pendencias"></div>' +
-        '<div class="pn-pend-modal-foot"><button type="button" class="pn-pend-modal-btn" data-pend-fechar>Fechar</button></div>' +
+        '<div class="pn-pend-modal-foot"><button type="button" class="pn-pend-modal-btn" data-pend-fechar>' + esc(tr('Fechar')) + '</button></div>' +
       '</dialog>');
 
     const rot = document.getElementById('pn-roteiro');
@@ -188,7 +189,7 @@
     if (!lista || !sub) return;
     const passos = estado.passos;
     const feitos = passos.filter(p => p.feito).length;
-    sub.textContent = feitos + ' de ' + passos.length + ' passos concluídos';
+    sub.textContent = tr('%{feitos} de %{total} passos concluídos', { feitos: feitos, total: passos.length });
     let jaMarcou = false;
     lista.innerHTML = passos.map((p, i) => {
       let classe = 'pn-rot-passo';
@@ -196,9 +197,9 @@
       if (p.feito) { classe += ' pn-rot-feito'; marca = '<i class="fi fi-rr-check" aria-hidden="true"></i>'; }
       else if (!jaMarcou) { classe += ' pn-rot-agora'; jaMarcou = true; }
       return '<li class="' + classe + '"><span class="pn-rot-marca" aria-hidden="true">' + marca + '</span>' +
-        '<span class="pn-rot-rot">' + (p.feito ? '<span class="sr-only">Concluído: </span>' : '') + esc(p.rot) +
+        '<span class="pn-rot-rot">' + (p.feito ? '<span class="sr-only">' + esc(tr('Concluído:')) + ' </span>' : '') + esc(p.rot) +
         (p.feito ? '' : '<span class="pn-rot-dica">' + esc(p.dica) + '</span>') + '</span>' +
-        (p.feito ? '<span></span>' : '<a class="pn-rot-ir" href="' + esc(p.href) + '">Ir</a>') + '</li>';
+        (p.feito ? '<span></span>' : '<a class="pn-rot-ir" href="' + esc(p.href) + '">' + esc(tr('Ir')) + '</a>') + '</li>';
     }).join('');
   }
 
@@ -207,29 +208,30 @@
     const resumo = document.getElementById('pn-pend-resumo');
     if (!host) return;
     const pend = estado.pend, inc = estado.incertas, total = estado.totalDims;
-    const uma = inc.length === 1;
+    const dimsStr = inc.map(p => 'D' + esc(String(p.dim.num))).join(', ');
     const aviso = inc.length
       ? '<p class="pn-pend-ok pn-pend-erro"><i class="fi fi-rr-info" aria-hidden="true"></i>' +
-        (uma ? 'A dimensão ' : 'As dimensões ') + inc.map(p => 'D' + esc(String(p.dim.num))).join(', ') +
-        (uma ? ' tem bloco que não pôde' : ' têm blocos que não puderam') + ' ser lido' + (uma ? '' : 's') +
-        ' — pode ser o alcance do seu papel ou a conexão. Pode haver mais cadastro faltando do que o que está acima.</p>'
+        (inc.length === 1
+          ? tr('A dimensão %{dims} tem bloco que não pôde ser lido — pode ser o alcance do seu papel ou a conexão. Pode haver mais cadastro faltando do que o que está acima.', { dims: dimsStr })
+          : tr('As dimensões %{dims} têm blocos que não puderam ser lidos — pode ser o alcance do seu papel ou a conexão. Pode haver mais cadastro faltando do que o que está acima.', { dims: dimsStr })) +
+        '</p>'
       : '';
     if (resumo) resumo.textContent = pend.length
-      ? pend.length + ' de ' + total + ' dimensões com cadastro pendente'
-      : 'as ' + total + ' dimensões têm registro';
+      ? tr('%{n} de %{total} dimensões com cadastro pendente', { n: pend.length, total: total })
+      : tr('as %{total} dimensões têm registro', { total: total });
     if (!pend.length) {
       host.innerHTML = '<p class="pn-pend-ok"><i class="fi fi-rr-check-circle" aria-hidden="true"></i>' +
-        'Nenhuma pendência de cadastro entre as dimensões.</p>' + aviso;
+        esc(tr('Nenhuma pendência de cadastro entre as dimensões.')) + '</p>' + aviso;
       return;
     }
     host.innerHTML = '<div class="pn-pend-grid">' + pend.map(p =>
       '<a class="pn-pend-card' + (p.inteira ? ' pn-pend-inteira' : '') + '" href="' + esc(BASE) +
         'dimensoes/' + esc(p.dim.slug) + '/"><div class="pn-pend-card-head">' +
         '<span class="pn-pend-num">D' + esc(String(p.dim.num)) + '</span>' +
-        '<span class="pn-pend-nome">' + esc(p.dim.nome) + '</span>' +
+        '<span class="pn-pend-nome">' + esc(tr(p.dim.nome)) + '</span>' +
         '<span class="pn-pend-frac">' + p.faltando.length + '/' + p.total + '</span></div>' +
         '<ul class="pn-pend-itens">' + p.faltando.map(b => '<li>' + esc(b.titulo) + '</li>').join('') + '</ul>' +
-        '<span class="pn-pend-ir">' + (p.inteira ? 'Sem registros nesta dimensão' : 'Cadastrar itens pendentes') +
+        '<span class="pn-pend-ir">' + esc(p.inteira ? tr('Sem registros nesta dimensão') : tr('Cadastrar itens pendentes')) +
         ' →</span></a>').join('') + '</div>' + aviso;
   }
 
@@ -272,8 +274,12 @@
     if (cont) { cont.textContent = String(n); cont.hidden = n === 0; }
     if (btn) {
       const label = e === 1
-        ? 'Implantação da Rede (' + n + ' passo' + (n === 1 ? '' : 's') + ' pendente' + (n === 1 ? '' : 's') + ')'
-        : 'Pendências de cadastro (' + n + ' dimensão' + (n === 1 ? '' : 'ões') + ' pendente' + (n === 1 ? '' : 's') + ')';
+        ? (n === 1
+            ? tr('Implantação da Rede (%{n} passo pendente)', { n: n })
+            : tr('Implantação da Rede (%{n} passos pendentes)', { n: n }))
+        : (n === 1
+            ? tr('Pendências de cadastro (%{n} dimensão pendente)', { n: n })
+            : tr('Pendências de cadastro (%{n} dimensões pendentes)', { n: n }));
       btn.title = label; btn.setAttribute('aria-label', label);
     }
   }

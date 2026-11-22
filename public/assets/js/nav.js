@@ -130,17 +130,17 @@
       '<div class="cgt-avatar-dev-perfil" id="cgt-dev-perfil" hidden>' +
         '<label class="cgt-avatar-dev-perfil-label" for="cgt-dev-perfil-sel">' +
           '<i class="fi fi-rr-user-gear" aria-hidden="true"></i>' +
-          '<span>Simular perfil</span>' +
+          '<span>' + t('Simular perfil') + '</span>' +
         '</label>' +
         '<select class="cgt-avatar-dev-perfil-sel" id="cgt-dev-perfil-sel"' +
-          ' aria-label="Simular perfil de acesso (desenvolvimento)">' +
-          '<option value="plataforma">Admin do Sistema (Plataforma)</option>' +
-          '<option value="comite_administrativo">Comitê Administrativo</option>' +
-          '<option value="comite_gestor">Comitê Gestor</option>' +
-          '<option value="coord_tema">Coordenação de Tema</option>' +
-          '<option value="representante_programa">Representante de Programa</option>' +
-          '<option value="responsavel_plano_acao">Responsável pelo Plano de Ação</option>' +
-          '<option value="beneficiario">Beneficiário</option>' +
+          ' aria-label="' + t('Simular perfil de acesso (desenvolvimento)') + '">' +
+          '<option value="plataforma">' + t('Admin do Sistema (Plataforma)') + '</option>' +
+          '<option value="comite_administrativo">' + t('Comitê Administrativo') + '</option>' +
+          '<option value="comite_gestor">' + t('Comitê Gestor') + '</option>' +
+          '<option value="coord_tema">' + t('Coordenação de Tema') + '</option>' +
+          '<option value="representante_programa">' + t('Representante de Programa') + '</option>' +
+          '<option value="responsavel_plano_acao">' + t('Responsável pelo Plano de Ação') + '</option>' +
+          '<option value="beneficiario">' + t('Beneficiário') + '</option>' +
         '</select>' +
       '</div>';
   }
@@ -159,13 +159,13 @@
     return '' +
       '<div class="cgt-sino-wrap" id="cgt-sino-wrap" hidden>' +
         '<button type="button" class="cgt-sino" id="cgt-sino"' +
-          ' aria-haspopup="true" aria-expanded="false" aria-label="Avisos">' +
+          ' aria-haspopup="true" aria-expanded="false" aria-label="' + t('Avisos') + '">' +
           '<i class="fi fi-rr-bell" aria-hidden="true"></i>' +
           '<span class="cgt-sino-contador" id="cgt-sino-contador" hidden></span>' +
         '</button>' +
         '<div class="cgt-sino-painel" id="cgt-sino-painel" hidden role="dialog"' +
-          ' aria-label="Avisos">' +
-          '<div class="cgt-sino-topo">Avisos</div>' +
+          ' aria-label="' + t('Avisos') + '">' +
+          '<div class="cgt-sino-topo">' + t('Avisos') + '</div>' +
           '<div class="cgt-sino-lista" id="cgt-sino-lista"></div>' +
         '</div>' +
       '</div>';
@@ -175,7 +175,7 @@
     return '' +
       '<div class="navbar-avatar-wrap cgt-avatar-wrap" id="cgt-avatar-wrap" hidden>' +
         '<button type="button" class="navbar-avatar" id="cgt-avatar"' +
-          ' aria-haspopup="true" aria-expanded="false" aria-label="Menu da conta">' +
+          ' aria-haspopup="true" aria-expanded="false" aria-label="' + t('Menu da conta') + '">' +
           '<span class="cgt-avatar-iniciais" id="cgt-avatar-iniciais"></span>' +
         '</button>' +
         '<div class="navbar-avatar-menu" id="cgt-avatar-menu">' +
@@ -190,7 +190,7 @@
             : '') +
           devPerfilHTML() +
           '<button type="button" class="navbar-avatar-menu-item" id="cgt-avatar-sair">' +
-            '<i class="fi fi-rr-sign-out-alt" aria-hidden="true"></i> Sair' +
+            '<i class="fi fi-rr-sign-out-alt" aria-hidden="true"></i> ' + t('Sair') +
           '</button>' +
         '</div>' +
       '</div>';
@@ -264,11 +264,11 @@
         '<button type="button" class="cg-nav-link cg-nav-tema" id="cgt-suporte" hidden' +
           ' aria-expanded="false" aria-controls="sp-painel">' +
           '<i class="fi fi-rr-comment" aria-hidden="true"></i>' +
-          '<span>Suporte</span>' +
+          '<span>' + t('Suporte') + '</span>' +
         '</button>' +
         '<button type="button" class="cg-nav-link cg-nav-tema" id="cgt-tema">' +
           '<i class="fi fi-rr-moon" aria-hidden="true"></i>' +
-          '<span>Modo escuro</span>' +
+          '<span>' + t('Modo escuro') + '</span>' +
         '</button>' +
 
         '<div class="cg-nav-assinatura">' +
@@ -348,8 +348,8 @@
     sel.value = atual;
     host.classList.toggle('simulando', Boolean(sessao.simulacao_ativa));
     host.title = sessao.simulacao_ativa
-      ? 'Simulando o perfil "' + atual + '" em modo de desenvolvimento'
-      : 'Alternar perfil de acesso para testes em desenvolvimento';
+      ? t('Simulando o perfil "%{perfil}" em modo de desenvolvimento', { perfil: atual })
+      : t('Alternar perfil de acesso para testes em desenvolvimento');
     host.hidden = false;
 
     if (sel.dataset.ligado === '1') return;
@@ -366,7 +366,7 @@
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          throw new Error(err.detail || 'Falha ao alternar perfil.');
+          throw new Error(err.detail || t('Falha ao alternar perfil.'));
         }
         const data = await res.json();
         localStorage.removeItem('cgt_token');
@@ -374,7 +374,7 @@
         localStorage.setItem('cgt_usuario', JSON.stringify(data.usuario));
         window.location.reload();
       } catch (e) {
-        alert(e.message || 'Não foi possível alternar o perfil.');
+        alert(e.message || t('Não foi possível alternar o perfil.'));
         sel.value = atual;
         sel.disabled = false;
       }
@@ -413,10 +413,10 @@
     const brand = document.querySelector('.cg-nav-brand');
     if (brand) {
       brand.setAttribute('href', BASE + 'meus-dados/');
-      brand.setAttribute('aria-label', 'Ir para Meus dados');
+      brand.setAttribute('aria-label', t('Ir para Meus dados'));
       const rotulo = brand.querySelector('span');
       const icone = brand.querySelector('i');
-      if (rotulo) rotulo.textContent = 'Meus dados';
+      if (rotulo) rotulo.textContent = t('Meus dados');
       if (icone) icone.className = 'fi fi-rr-user';
     }
     if (currentKey === 'painel') window.location.replace(BASE + 'meus-dados/');
@@ -426,10 +426,10 @@
     const brand = document.querySelector('.cg-nav-brand');
     if (brand) {
       brand.setAttribute('href', BASE + 'plano-acao/');
-      brand.setAttribute('aria-label', 'Ir para Plano de Ação');
+      brand.setAttribute('aria-label', t('Ir para Plano de Ação'));
       const rotulo = brand.querySelector('span');
       const icone = brand.querySelector('i');
-      if (rotulo) rotulo.textContent = 'Plano de Ação';
+      if (rotulo) rotulo.textContent = t('Plano de Ação');
       if (icone) icone.className = 'fi fi-rr-checkbox';
       brand.classList.toggle('active', currentKey === 'plano-acao');
     }
@@ -463,9 +463,9 @@
     const icone = btn.querySelector('i');
     const rotulo = btn.querySelector('span');
     if (icone) icone.className = 'fi ' + (escuro ? 'fi-rr-sun' : 'fi-rr-moon');
-    if (rotulo) rotulo.textContent = escuro ? 'Modo claro' : 'Modo escuro';
-    btn.title = escuro ? 'Mudar para o tema claro' : 'Mudar para o tema escuro';
-    btn.setAttribute('aria-label', btn.title);
+    if (rotulo) rotulo.textContent = escuro ? t('Modo claro') : t('Modo escuro');
+    btn.title = escuro ? t('Mudar para o tema claro') : t('Mudar para o tema escuro');
+    btn.removeAttribute('aria-label');
   }
 
   function wireTema() {
@@ -590,11 +590,12 @@
     const d = ts.toDate ? ts.toDate() : new Date(ts);
     if (isNaN(d)) return '';
     const min = Math.floor((Date.now() - d.getTime()) / 60000);
-    if (min < 1) return 'agora';
-    if (min < 60) return 'há ' + min + ' min';
-    if (min < 1440) return 'há ' + Math.floor(min / 60) + ' h';
-    if (min < 10080) return 'há ' + Math.floor(min / 1440) + ' d';
-    return d.toLocaleDateString('pt-br');
+    if (min < 1) return t('agora');
+    if (min < 60) return t('há %{n} min', { n: min });
+    if (min < 1440) return t('há %{n} h', { n: Math.floor(min / 60) });
+    if (min < 10080) return t('há %{n} d', { n: Math.floor(min / 1440) });
+    const idiomaAtivo = (window.CGT_I18N && window.CGT_I18N.idioma()) || 'pt-BR';
+    return d.toLocaleDateString(idiomaAtivo);
   }
 
   function pintarSino() {
@@ -612,14 +613,14 @@
 
     if (!sinoAvisos.length) {
 
-      lista.innerHTML = '<p class="cgt-sino-vazio">Nenhum aviso por aqui.</p>';
+      lista.innerHTML = '<p class="cgt-sino-vazio">' + esc(t('Nenhum aviso por aqui.')) + '</p>';
       return;
     }
 
     lista.innerHTML = sinoAvisos.map(a =>
       '<a class="cgt-sino-item' + (a.lida ? '' : ' nao-lido') + '"' +
         ' href="' + esc(a.link || '#') + '" data-id="' + esc(a.id) + '">' +
-        '<span class="cgt-sino-titulo">' + esc(a.titulo || 'Aviso') + '</span>' +
+        '<span class="cgt-sino-titulo">' + esc(a.titulo || t('Aviso')) + '</span>' +
         '<span class="cgt-sino-msg">' + esc(a.mensagem || '') + '</span>' +
         '<span class="cgt-sino-quando">' + esc(quandoTexto(a.created_at)) + '</span>' +
       '</a>').join('');
@@ -660,8 +661,8 @@
         console.warn('[sino] nao foi possivel carregar os avisos', e);
         const lista = document.getElementById('cgt-sino-lista');
         if (lista) {
-          lista.innerHTML = '<p class="cgt-sino-vazio">Não foi possível carregar '
-            + 'os avisos agora.</p>';
+          lista.innerHTML = '<p class="cgt-sino-vazio">' + esc(t('Não foi possível carregar '
+            + 'os avisos agora.')) + '</p>';
         }
         return;
       }

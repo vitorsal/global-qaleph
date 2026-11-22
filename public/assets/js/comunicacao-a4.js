@@ -10,19 +10,21 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const ROTULOS = {
-    titulo_acao: 'Título',
-    tipo_midia: 'Tipo',
-    canal: 'Canal',
-    instituicao_id: 'Instituição',
-    data_publicacao: 'Data de publicação',
-    tema_id: 'Tema',
-    idioma: 'Idioma',
-    cita_capes: 'Cita a CAPES',
-    url_comprovacao: 'Link da publicação',
-    arquivo_id: 'PDF da publicação',
-    autor: 'Autor ou setor',
-    resumo: 'Resumo',
+    titulo_acao: tr('Título'),
+    tipo_midia: tr('Tipo'),
+    canal: tr('Canal'),
+    instituicao_id: tr('Instituição'),
+    data_publicacao: tr('Data de publicação'),
+    tema_id: tr('Tema'),
+    idioma: tr('Idioma'),
+    cita_capes: tr('Cita a CAPES'),
+    url_comprovacao: tr('Link da publicação'),
+    arquivo_id: tr('PDF da publicação'),
+    autor: tr('Autor ou setor'),
+    resumo: tr('Resumo'),
   };
 
   // Marcados como "opcional" (os demais são exigidos, ou link/PDF: basta um).
@@ -66,14 +68,14 @@
 
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Ação de comunicação';
+    h1.textContent = tr('Ação de comunicação');
     form.insertBefore(h1, form.firstChild);
 
     Object.keys(ROTULOS).forEach((n) => trocarRotulo(campoDe(form, n), ROTULOS[n]));
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
     // Placeholders "Toda a rede" / "Todos os temas" (as listas recarregam depois).
-    [['instituicao_id', 'Toda a rede'], ['tema_id', 'Todos os temas']].forEach(([nome, texto]) => {
+    [['instituicao_id', tr('Toda a rede')], ['tema_id', tr('Todos os temas')]].forEach(([nome, texto]) => {
       const sel = form.elements[nome];
       if (!sel || sel.tagName !== 'SELECT') return;
       const aplicar = () => {
@@ -123,17 +125,17 @@
     f3.appendChild(p3);
     segmentar(lIdioma);
     segmentar(lCapes);
-    if (lCapes) dica(lCapes, 'O edital exige o crédito à CAPES.');
+    if (lCapes) dica(lCapes, tr('O edital exige o crédito à CAPES.'));
 
     // 4. Comprovação: link ou PDF, basta um
     const f4 = fam();
     const lLink = mover(f4, 'url_comprovacao');
     const ou = document.createElement('div');
     ou.className = 'a4f-ou';
-    ou.textContent = 'ou';
+    ou.textContent = tr('ou');
     f4.appendChild(ou);
     const lArq = mover(f4, 'arquivo_id');
-    if (lLink) { lLink.classList.add('a4f-sem-opcional'); dica(lLink, 'Basta o link ou o PDF.'); }
+    if (lLink) { lLink.classList.add('a4f-sem-opcional'); dica(lLink, tr('Basta o link ou o PDF.')); }
     if (lArq) lArq.classList.add('a4f-sem-opcional');
     const inpLink = lLink && lLink.querySelector('input');
     const inpArq = lArq && lArq.querySelector('input[type="file"]');
@@ -156,17 +158,17 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Registrar ação';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Registrar ação');
 
     function atualizar() {
       const ano = anoDaData(inpData && inpData.value);
-      dicaAno.textContent = !ano ? '' : (ano <= 2025 ? 'Entra em ' + ano + ', no diagnóstico.' : 'Entra em ' + ano + ', no acompanhamento.');
+      dicaAno.textContent = !ano ? '' : (ano <= 2025 ? tr('Entra em %{ano}, no diagnóstico.', { ano: ano }) : tr('Entra em %{ano}, no acompanhamento.', { ano: ano }));
       dicaAno.hidden = !dicaAno.textContent;
 
       const temLink = !!(inpLink && inpLink.value.trim());
       const temArq = !!(inpArq && inpArq.files && inpArq.files.length) || !!opts.temArquivo;
       const falta = !temLink && !temArq;
-      resumo.textContent = falta ? 'Falta o link ou o PDF da publicação.' : '';
+      resumo.textContent = falta ? tr('Falta o link ou o PDF da publicação.') : '';
       resumo.classList.toggle('a4f-resumo--falta', falta);
     }
 

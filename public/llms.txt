@@ -1,0 +1,10 @@
+# Global.Qaleph
+
+> Sistema de gestão para as redes de internacionalização da pós-graduação do programa CAPES-Global.edu (Edital CAPES nº 13/2025): plano de ação, orçamento, bolsas, indicadores das 7 dimensões de internacionalização e prazos de prestação de contas.
+
+## Páginas Públicas
+
+- [Portal de Redes CAPES-Global.edu](/redes/): Página inicial do sistema e acesso às redes participantes.
+- [Política de Privacidade](/privacidade): Tratamento de dados pessoais em conformidade com a LGPD.
+- [Termos de Uso](/termos): Regras e responsabilidades de uso da plataforma.
+- [Declaração de Acessibilidade](/acessibilidade): Conformidade com WCAG 2.1 AA e recursos assistivos.

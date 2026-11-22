@@ -9,15 +9,7 @@
 (function () {
   'use strict';
 
-  const REGIOES = {
-    AFRICA: 'África',
-    AMERICA_NORTE: 'América do Norte',
-    AMERICA_LATINA_CARIBE: 'América Latina e Caribe',
-    AMERICA_SUL: 'América Latina e Caribe',
-    ASIA: 'Ásia',
-    EUROPA: 'Europa',
-    OCEANIA: 'Oceania',
-  };
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
 
   const SIMBOLOS_MOEDA = {
     BRL: 'R$',
@@ -39,16 +31,6 @@
     'descricao',
     'tema_id',
     'arquivo_id',
-  ];
-
-  const OBRIGATORIOS = [
-    ['nome_projeto', 'nome do projeto'],
-    ['instituicao_id', 'instituição'],
-    ['ies_estrangeira_parceira', 'instituição parceira'],
-    ['pais_parceiro', 'país'],
-    ['fomento', 'fomento'],
-    ['status', 'situação'],
-    ['data_inicio', 'data de início'],
   ];
 
   function campoDe(form, nome) {
@@ -105,9 +87,29 @@
     opts = opts || {};
     form.classList.add('projetos-a4', 'a4-familias');
 
+    const REGIOES = {
+      AFRICA: tr('África'),
+      AMERICA_NORTE: tr('América do Norte'),
+      AMERICA_LATINA_CARIBE: tr('América Latina e Caribe'),
+      AMERICA_SUL: tr('América Latina e Caribe'),
+      ASIA: tr('Ásia'),
+      EUROPA: tr('Europa'),
+      OCEANIA: tr('Oceania'),
+    };
+
+    const OBRIGATORIOS = [
+      ['nome_projeto', tr('nome do projeto')],
+      ['instituicao_id', tr('instituição')],
+      ['ies_estrangeira_parceira', tr('instituição parceira')],
+      ['pais_parceiro', tr('país')],
+      ['fomento', tr('fomento')],
+      ['status', tr('situação')],
+      ['data_inicio', tr('data de início')],
+    ];
+
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Projeto de cooperação internacional';
+    h1.textContent = tr('Projeto de cooperação internacional');
     form.insertBefore(h1, form.firstChild);
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
@@ -170,7 +172,7 @@
     const inpAss = controle(lAss);
     const inpFim = controle(lFim);
     const dicaAno = lIni ? dica(lIni, '') : null;
-    if (lFim) dica(lFim, 'Em branco: sem prazo.');
+    if (lFim) dica(lFim, tr('Em branco: sem prazo.'));
     const erroFim = document.createElement('span');
     erroFim.className = 'a4f-erro';
     erroFim.setAttribute('role', 'alert');
@@ -192,8 +194,9 @@
     OPCIONAIS.forEach((n) => { const l = campoDe(form, n); if (l) l.classList.add('a4f-opcional'); });
 
     const selTema = form.elements.tema_id;
+    const txtTodosTemas = tr('Todos os temas');
     if (selTema && selTema.tagName === 'SELECT') {
-      const aplicar = () => { const o = selTema.options[0]; if (o && !o.value && o.textContent !== 'Todos os temas') o.textContent = 'Todos os temas'; };
+      const aplicar = () => { const o = selTema.options[0]; if (o && !o.value && o.textContent !== txtTodosTemas) o.textContent = txtTodosTemas; };
       aplicar();
       new MutationObserver(aplicar).observe(selTema, { childList: true });
     }
@@ -203,7 +206,7 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar projeto';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar projeto');
 
     let paises = null;
     if (window.CGT_LISTAS && typeof window.CGT_LISTAS.paises === 'function') {
@@ -215,7 +218,7 @@
       const p = paises.filter((x) => semAcento(x.nome) === k || semAcento(x.nome_en) === k)[0];
       if (!p) return '';
       const reg = REGIOES[String(p.regiao || '').toUpperCase()] || '';
-      return [reg, p.brics ? 'BRICS' : 'fora do BRICS'].filter(Boolean).join(' · ');
+      return [reg, p.brics ? 'BRICS' : tr('fora do BRICS')].filter(Boolean).join(' · ');
     }
 
     const refs = {
@@ -231,7 +234,7 @@
     function atualizar() {
       if (dicaPpg) {
         const p = lerPpg(selPpg);
-        dicaPpg.textContent = p ? [p.ies, p.nota ? 'nota ' + p.nota : ''].filter(Boolean).join(' · ') : '';
+        dicaPpg.textContent = p ? [p.ies, p.nota ? tr('nota %{nota}', { nota: p.nota }) : ''].filter(Boolean).join(' · ') : '';
         dicaPpg.hidden = !dicaPpg.textContent;
       }
       if (dicaPais) {
@@ -246,22 +249,22 @@
       const isoFim = isoDe(inpFim && inpFim.value);
       if (dicaAno) {
         const ano = anoDe(inpIni && inpIni.value) || anoDe(inpAss && inpAss.value);
-        dicaAno.textContent = ano ? 'Entra em ' + ano + '.' : '';
+        dicaAno.textContent = ano ? tr('Entra em %{ano}.', { ano }) : '';
         dicaAno.hidden = !dicaAno.textContent;
       }
       const invertido = !!(isoIni && isoFim && isoFim < isoIni);
       erroFim.hidden = !invertido;
-      erroFim.textContent = invertido ? 'A data de término não pode ser anterior ao início.' : '';
+      erroFim.textContent = invertido ? tr('A data de término não pode ser anterior ao início.') : '';
       if (lFim) lFim.classList.toggle('a4f-invalido', invertido);
 
       const faltam = OBRIGATORIOS
         .filter(([campo]) => !String((refs[campo] && refs[campo].value) || '').trim())
         .map(([, rotulo]) => rotulo);
       if (invertido) {
-        resumo.textContent = 'Corrija as datas antes de salvar.';
+        resumo.textContent = tr('Corrija as datas antes de salvar.');
         resumo.classList.add('a4f-resumo--falta');
       } else if (faltam.length) {
-        resumo.textContent = 'Faltam: ' + faltam.join(', ') + '.';
+        resumo.textContent = tr('Faltam: %{itens}.', { itens: faltam.join(', ') });
         resumo.classList.add('a4f-resumo--falta');
       } else {
         resumo.textContent = '';

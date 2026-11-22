@@ -8,6 +8,8 @@
 
   const REDE = window.CGT_ROTAS.rede();
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const PAPEL_LABEL = {
     comite_administrativo: 'Comitê Administrativo',
     comite_gestor: 'Comitê Gestor',
@@ -22,7 +24,7 @@
 
   function papelLabel(id) {
     const k = String(id == null ? '' : id).trim();
-    return PAPEL_LABEL[k] || k;
+    return tr(PAPEL_LABEL[k] || k);
   }
 
   function curto(colecao) {
@@ -560,13 +562,13 @@
 
   function vazio(el, colecao, oQue) {
     if (!el) return;
-    const t = VAZIO_TEXTO[motivoDe(colecao)];
-    if (t) {
+    const item = VAZIO_TEXTO[motivoDe(colecao)];
+    if (item) {
       el.innerHTML =
         '<div class="cgt-vazio">' +
-          '<i class="fi ' + t.icone + '" aria-hidden="true"></i>' +
-          '<strong>' + esc(t.titulo) + '</strong>' +
-          '<span>' + esc(t.corpo) + '</span>' +
+          '<i class="fi ' + item.icone + '" aria-hidden="true"></i>' +
+          '<strong>' + esc(tr(item.titulo)) + '</strong>' +
+          '<span>' + esc(tr(item.corpo)) + '</span>' +
         '</div>';
       return;
     }
@@ -574,13 +576,13 @@
     el.innerHTML =
       '<p class="cgt-sem-registro">' +
         '<i class="fi fi-rr-folder-open" aria-hidden="true"></i>' +
-        '<span>Nenhum registro cadastrado</span>' +
+        '<span>' + esc(tr('Nenhum registro cadastrado')) + '</span>' +
       '</p>';
   }
 
   function carregando(el, texto) {
     if (!el) return;
-    el.innerHTML = '<div class="cgt-carregando">' + esc(texto || 'Carregando…') + '</div>';
+    el.innerHTML = '<div class="cgt-carregando">' + esc(texto ? tr(texto) : tr('Carregando…')) + '</div>';
   }
 
   function moedaParaNumero(txt) {

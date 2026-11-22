@@ -2,38 +2,39 @@
 (() => {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
     const { carregar, carregarDoc, esc, vazio, carregando, fmtData } = window.CGT;
 
     const SWOT_DOC = 'rede';
 
     const DIMS = [
-        { n: 1, slug: 'governanca',          short: 'Governança',      full: 'Governança e compromisso institucional' },
-        { n: 2, slug: 'cooperacao',          short: 'Cooperação',      full: 'Cooperação e visibilidade internacional' },
-        { n: 3, slug: 'curriculo',           short: 'Currículo',       full: 'Internacionalização do currículo (IoC)' },
-        { n: 4, slug: 'casa',                short: 'Em casa',         full: 'Internacionalização em casa' },
-        { n: 5, slug: 'mobilidade',          short: 'Mobilidade',      full: 'Mobilidade acadêmica internacional' },
-        { n: 6, slug: 'producao',            short: 'Produção',        full: 'Produção intelectual internacionalizada' },
-        { n: 7, slug: 'setor-nao-academico', short: 'Setor não acad.', full: 'Ações com setor não acadêmico' },
+        { n: 1, slug: 'governanca',          short: tr('Governança'),      full: tr('Governança e compromisso institucional') },
+        { n: 2, slug: 'cooperacao',          short: tr('Cooperação'),      full: tr('Cooperação e visibilidade internacional') },
+        { n: 3, slug: 'curriculo',           short: tr('Currículo'),       full: tr('Internacionalização do currículo (IoC)') },
+        { n: 4, slug: 'casa',                short: tr('Em casa'),         full: tr('Internacionalização em casa') },
+        { n: 5, slug: 'mobilidade',          short: tr('Mobilidade'),      full: tr('Mobilidade acadêmica internacional') },
+        { n: 6, slug: 'producao',            short: tr('Produção'),        full: tr('Produção intelectual internacionalizada') },
+        { n: 7, slug: 'setor-nao-academico', short: tr('Setor não acad.'), full: tr('Ações com setor não acadêmico') },
     ];
 
     const IDH_LIMITE = 0.699;
 
-    const PAPEL_LABEL = { coordenadora: 'Coordenadora', associada: 'Associada' };
+    const PAPEL_LABEL = { coordenadora: tr('Coordenadora'), associada: tr('Associada') };
 
     const IDIOMA_LABEL = {
-        ingles: 'Inglês',
-        espanhol: 'Espanhol',
-        frances: 'Francês',
-        alemao: 'Alemão',
-        italiano: 'Italiano',
-        mandarim: 'Mandarim',
-        portugues_estrangeiros: 'Português p/ estrangeiros',
-        libras: 'Libras',
+        ingles: tr('Inglês'),
+        espanhol: tr('Espanhol'),
+        frances: tr('Francês'),
+        alemao: tr('Alemão'),
+        italiano: tr('Italiano'),
+        mandarim: tr('Mandarim'),
+        portugues_estrangeiros: tr('Português p/ estrangeiros'),
+        libras: tr('Libras'),
     };
     const PUBLICO_LABEL = {
-        discentes: 'Discentes',
-        docentes: 'Docentes',
-        tecnicos: 'Técnicos',
+        discentes: tr('Discentes'),
+        docentes: tr('Docentes'),
+        tecnicos: tr('Técnicos'),
     };
 
     const estado = {
@@ -255,7 +256,7 @@
         ].filter(Boolean).join(' · ');
 
         const badgeIdh = idhCount
-            ? `<span class="dg-badge-idh" title="${idhCount} PPG${idhCount > 1 ? 's' : ''} em municípios com IDH-M ≤ 0,699">${idhCount} IDH ≤ 0,699</span>`
+            ? `<span class="dg-badge-idh" title="${esc(idhCount === 1 ? tr('%{n} PPG em município com IDH-M ≤ 0,699', { n: idhCount }) : tr('%{n} PPGs em municípios com IDH-M ≤ 0,699', { n: idhCount }))}">${esc(tr('%{n} IDH ≤ 0,699', { n: idhCount }))}</span>`
             : '';
 
         return `
@@ -264,11 +265,11 @@
                 <div class="dg-ies-card-head">
                     <span class="dg-ies-nome">${esc(siglaDe(r))}</span>
                     ${foiEnviado
-                        ? '<span class="dg-badge-enviado">Enviado</span>'
-                        : '<span class="dg-badge-pendente">Pendente</span>'}
+                        ? `<span class="dg-badge-enviado">${esc(tr('Enviado'))}</span>`
+                        : `<span class="dg-badge-pendente">${esc(tr('Pendente'))}</span>`}
                 </div>
                 ${metaLinha ? `<div class="dg-ies-municipio-linha">${metaLinha}</div>` : ''}
-                <div class="dg-ies-meta">${baseMed === null ? 'Sem diagnóstico' : `Diagnóstico: ${baseMed}%`}</div>
+                <div class="dg-ies-meta">${esc(baseMed === null ? tr('Sem diagnóstico') : tr('Diagnóstico: %{pct}%', { pct: baseMed }))}</div>
                 <div class="dg-ies-delta ${deltaClass(delta)}">${fmtDelta(delta)}</div>
                 ${badgeIdh ? `<div class="dg-ies-badge-linha">${badgeIdh}</div>` : ''}
             </div>
@@ -278,20 +279,19 @@
     function renderCards() {
         const host = el('dg-ies-grid');
         if (!host) return;
-        if (!estado.carregado) { carregando(host, 'Carregando IES…'); return; }
+        if (!estado.carregado) { carregando(host, tr('Carregando IES…')); return; }
 
         if (!estado.ies.length) {
 
             if (window.CGT.motivoDe('diagnostico')) {
-                window.CGT.vazio(host, 'diagnostico', 'uma instituição da Rede');
+                window.CGT.vazio(host, 'diagnostico', tr('uma instituição da Rede'));
                 return;
             }
 
             host.innerHTML = '<div class="cgt-vazio">'
                 + '<i class="fi fi-rr-building" aria-hidden="true"></i>'
-                + '<strong>Nenhuma IES na Rede.</strong>'
-                + '<span>As instituições se cadastram em '
-                + '<a href="../estrutura/">Estrutura da Rede</a> — uma por vez, com a sigla.</span>'
+                + '<strong>' + esc(tr('Nenhuma IES na Rede.')) + '</strong>'
+                + '<span>' + tr('As instituições se cadastram em <a href="../estrutura/">Estrutura da Rede</a> — uma por vez, com a sigla.') + '</span>'
                 + '</div>';
             return;
         }
@@ -301,7 +301,7 @@
     function renderSelect() {
         const sel = el('dg-ies-select');
         if (!sel) return;
-        const opts = ['<option value="consolidado">Toda a Rede</option>'];
+        const opts = [`<option value="consolidado">${esc(tr('Toda a Rede'))}</option>`];
         estado.ies.forEach(r => {
             const papel = papelDe(r);
             opts.push(`<option value="${esc(r.id)}">${esc(siglaDe(r))}${papel ? ' · ' + esc(papel) : ''}</option>`);
@@ -324,20 +324,20 @@
             const c = consolidado();
             if (!c) {
                 host.classList.add('dg-status-pendente');
-                host.textContent = 'Nenhum diagnóstico enviado';
+                host.textContent = tr('Nenhum diagnóstico enviado');
                 return;
             }
             host.classList.add('dg-status-consolidado');
-            host.textContent = `Média de ${c.count} de ${estado.ies.length} IES`;
+            host.textContent = tr('Média de %{count} de %{total} IES', { count: c.count, total: estado.ies.length });
             return;
         }
         if (enviada(r)) {
             host.classList.add('dg-status-enviado');
-            host.textContent = r.data_envio ? `Enviado em ${fmtData(r.data_envio)}` : 'Enviado';
+            host.textContent = r.data_envio ? tr('Enviado em %{data}', { data: fmtData(r.data_envio) }) : tr('Enviado');
             return;
         }
         host.classList.add('dg-status-pendente');
-        host.textContent = 'Diagnóstico pendente';
+        host.textContent = tr('Diagnóstico pendente');
     }
 
     function renderRadar() {
@@ -350,11 +350,11 @@
             svg.innerHTML = `<text x="130" y="130" text-anchor="middle" class="dg-radar-lbl" fill="${mutedColor}">${esc(txt)}</text>`;
         };
 
-        if (!estado.carregado) { recado('Carregando…'); return; }
+        if (!estado.carregado) { recado(tr('Carregando…')); return; }
 
         const data = dadosSelecionados();
         if (!data) {
-            recado(estado.ies.length ? 'Sem diagnóstico' : 'Sem IES cadastrada');
+            recado(estado.ies.length ? tr('Sem diagnóstico') : tr('Sem IES cadastrada'));
             return;
         }
 
@@ -446,15 +446,15 @@
             body.innerHTML = `<tr><td colspan="4" class="dg-vazio">${esc(txt)}</td></tr>`;
         };
 
-        if (!estado.carregado) { linhaUnica('Carregando…'); return; }
+        if (!estado.carregado) { linhaUnica(tr('Carregando…')); return; }
 
         const data = dadosSelecionados();
         if (!data) {
             linhaUnica(!estado.ies.length
-                ? 'Sem IES cadastrada: o diagnóstico é preenchido por instituição.'
+                ? tr('Sem IES cadastrada: o diagnóstico é preenchido por instituição.')
                 : iesSelecionada()
-                    ? 'Diagnóstico ainda não enviado por esta IES.'
-                    : 'Nenhuma IES enviou o diagnóstico.');
+                    ? tr('Diagnóstico ainda não enviado por esta IES.')
+                    : tr('Nenhuma IES enviou o diagnóstico.'));
             return;
         }
 
@@ -482,7 +482,7 @@
 
         body.innerHTML = linhas + `
             <tr class="dg-media-row">
-                <td>Média</td>
+                <td>${esc(tr('Média'))}</td>
                 <td>${fmtPct(baseMed)}</td>
                 <td>${fmtPct(atualMed)}</td>
                 <td class="dg-delta ${deltaClass(deltaMed)}">${fmtDelta(deltaMed)}</td>
@@ -506,8 +506,8 @@
         };
 
         if (!estado.carregado) {
-            if (contador) contador.textContent = '— PPGs';
-            linhaUnica('Carregando…');
+            if (contador) contador.textContent = tr('— PPGs');
+            linhaUnica(tr('Carregando…'));
             return;
         }
 
@@ -523,14 +523,14 @@
 
         if (contador) {
             contador.textContent = lista.length
-                ? `${lista.length} PPGs (${destaques} em IDH ≤ 0,699)`
-                : '— PPGs';
+                ? tr('%{n} PPGs (%{d} em IDH ≤ 0,699)', { n: lista.length, d: destaques })
+                : tr('— PPGs');
         }
 
         if (!lista.length) {
             linhaUnica(!estado.ies.length
-                ? 'Sem IES cadastrada: os PPGs são declarados no diagnóstico de cada instituição.'
-                : 'Nenhum PPG declarado para a seleção atual.');
+                ? tr('Sem IES cadastrada: os PPGs são declarados no diagnóstico de cada instituição.')
+                : tr('Nenhum PPG declarado para a seleção atual.'));
             return;
         }
 
@@ -543,7 +543,7 @@
             return `
                 <tr${destaque ? ' class="dg-ppg-row-destaque"' : ''}>
                     <td>
-                        <div class="dg-ppg-nome">${esc(ppg.nome || 'PPG sem nome')}</div>
+                        <div class="dg-ppg-nome">${esc(ppg.nome || tr('PPG sem nome'))}</div>
                         <div class="dg-ppg-area">${esc(ppg.area || '')}</div>
                     </td>
                     <td class="dg-ppg-nota-cell">${ppg.nota == null || ppg.nota === '' ? '—' : esc(ppg.nota)}</td>
@@ -551,7 +551,7 @@
                     <td>${local}</td>
                     <td>
                         <span class="${destaque ? 'dg-idh-valor dg-idh-destaque' : 'dg-idh-valor'}">${fmtIdh(idh)}</span>
-                        ${destaque ? '<span class="dg-badge-idh-inline">prioridade</span>' : ''}
+                        ${destaque ? `<span class="dg-badge-idh-inline">${esc(tr('prioridade'))}</span>` : ''}
                     </td>
                 </tr>
             `;
@@ -559,10 +559,10 @@
     }
 
     const SWOT_CARDS = [
-        { campo: 'forcas', cls: 'dg-swot-forca', icone: 'S', titulo: 'Pontos fortes' },
-        { campo: 'fraquezas', cls: 'dg-swot-fraqueza', icone: 'W', titulo: 'Pontos fracos' },
-        { campo: 'oportunidades', cls: 'dg-swot-oportunidade', icone: 'O', titulo: 'Oportunidades' },
-        { campo: 'ameacas', cls: 'dg-swot-ameaca', icone: 'T', titulo: 'Ameaças' },
+        { campo: 'forcas', cls: 'dg-swot-forca', icone: 'S', titulo: tr('Pontos fortes') },
+        { campo: 'fraquezas', cls: 'dg-swot-fraqueza', icone: 'W', titulo: tr('Pontos fracos') },
+        { campo: 'oportunidades', cls: 'dg-swot-oportunidade', icone: 'O', titulo: tr('Oportunidades') },
+        { campo: 'ameacas', cls: 'dg-swot-ameaca', icone: 'T', titulo: tr('Ameaças') },
     ];
 
     function renderSwot() {
@@ -571,7 +571,7 @@
         if (!host) return;
 
         if (!estado.carregado) {
-            carregando(host, 'Carregando análise…');
+            carregando(host, tr('Carregando análise…'));
             if (badge) badge.textContent = '—';
             return;
         }
@@ -582,14 +582,15 @@
         if (badge) {
             badge.classList.toggle('dg-swot-summary-badge-pendente',
                 preenchidos.length < SWOT_CARDS.length);
-            badge.textContent = !preenchidos.length ? 'Pendente'
-                : preenchidos.length === SWOT_CARDS.length ? 'Preenchido'
-                : `${preenchidos.length} de ${SWOT_CARDS.length}`;
+            badge.textContent = !preenchidos.length ? tr('Pendente')
+                : preenchidos.length === SWOT_CARDS.length ? tr('Preenchido')
+                : tr('%{n} de %{total}', { n: preenchidos.length, total: SWOT_CARDS.length });
         }
 
         if (!preenchidos.length) {
-            host.innerHTML = '<p class="dg-swot-vazio">Análise SWOT ainda não preenchida. '
-                + 'É um texto único de toda a Rede — forças, fraquezas, oportunidades e ameaças.</p>';
+            host.innerHTML = '<p class="dg-swot-vazio">'
+                + esc(tr('Análise SWOT ainda não preenchida. É um texto único de toda a Rede — forças, fraquezas, oportunidades e ameaças.'))
+                + '</p>';
             return;
         }
 
@@ -625,72 +626,72 @@
         const ri = itemInfraDe(infra.unidade_ri);
         if (ri.existe && ri.no_organograma) {
             score += 1;
-            itens.push({ tipo: 'ok', txt: 'Unidade de RI no organograma' });
+            itens.push({ tipo: 'ok', txt: tr('Unidade de RI no organograma') });
         } else if (ri.existe && ri.simples) {
 
             score += 0.5;
-            itens.push({ tipo: 'parcial', txt: 'Unidade de RI declarada' });
+            itens.push({ tipo: 'parcial', txt: tr('Unidade de RI declarada') });
         } else if (ri.existe) {
             score += 0.5;
-            itens.push({ tipo: 'parcial', txt: 'Unidade de RI sem registro no organograma' });
+            itens.push({ tipo: 'parcial', txt: tr('Unidade de RI sem registro no organograma') });
         } else {
-            itens.push({ tipo: 'falta', txt: 'Sem unidade de RI' });
+            itens.push({ tipo: 'falta', txt: tr('Sem unidade de RI') });
         }
 
         const pei = itemInfraDe(infra.pei);
         if (pei.existe && pei.integrado_pdi) {
             score += 1;
-            itens.push({ tipo: 'ok', txt: 'PEI integrado ao PDI' });
+            itens.push({ tipo: 'ok', txt: tr('PEI integrado ao PDI') });
         } else if (pei.existe && pei.simples) {
             score += 0.5;
-            itens.push({ tipo: 'parcial', txt: 'PEI declarado' });
+            itens.push({ tipo: 'parcial', txt: tr('PEI declarado') });
         } else if (pei.existe) {
             score += 0.5;
-            itens.push({ tipo: 'parcial', txt: 'PEI em elaboração' });
+            itens.push({ tipo: 'parcial', txt: tr('PEI em elaboração') });
         } else {
-            itens.push({ tipo: 'falta', txt: 'PEI não elaborado' });
+            itens.push({ tipo: 'falta', txt: tr('PEI não elaborado') });
         }
 
         const cap = itemInfraDe(infra.capacitacao_linguistica);
         const idiomas = Array.isArray(cap.idiomas_ofertados) ? cap.idiomas_ofertados : [];
         if (cap.existe && idiomas.length >= 2) {
             score += 1;
-            itens.push({ tipo: 'ok', txt: `Centro de capacitação (${idiomas.length} idiomas)` });
+            itens.push({ tipo: 'ok', txt: tr('Centro de capacitação (%{n} idiomas)', { n: idiomas.length }) });
         } else if (cap.existe && idiomas.length === 1) {
             score += 0.5;
             const nome = rotulo(IDIOMA_LABEL, idiomas[0]) || String(idiomas[0]);
-            itens.push({ tipo: 'parcial', txt: `Capacitação limitada (apenas ${nome.toLowerCase()})` });
+            itens.push({ tipo: 'parcial', txt: tr('Capacitação limitada (apenas %{idioma})', { idioma: nome.toLowerCase() }) });
         } else if (cap.existe) {
             score += 0.5;
             itens.push({ tipo: 'parcial', txt: cap.simples
-                ? 'Capacitação linguística declarada'
-                : 'Capacitação sem idiomas definidos' });
+                ? tr('Capacitação linguística declarada')
+                : tr('Capacitação sem idiomas definidos') });
         } else {
-            itens.push({ tipo: 'falta', txt: 'Sem centro de capacitação linguística' });
+            itens.push({ tipo: 'falta', txt: tr('Sem centro de capacitação linguística') });
         }
 
         if (cap.compartilhavel_rede) {
             score += 1;
-            itens.push({ tipo: 'ok', txt: 'Compartilhável com a rede' });
+            itens.push({ tipo: 'ok', txt: tr('Compartilhável com a rede') });
         } else if (cap.simples) {
 
-            itens.push({ tipo: 'falta', txt: 'Compartilhamento com a rede não declarado' });
+            itens.push({ tipo: 'falta', txt: tr('Compartilhamento com a rede não declarado') });
         } else {
-            itens.push({ tipo: 'falta', txt: 'Não compartilhável com a rede' });
+            itens.push({ tipo: 'falta', txt: tr('Não compartilhável com a rede') });
         }
 
         const parc = itemInfraDe(infra.parcerias_consolidadas);
         const qtd = num(parc.quantidade);
         if (qtd !== null && qtd >= 5) {
             score += 1;
-            itens.push({ tipo: 'ok', txt: `Parcerias consolidadas (${qtd})` });
+            itens.push({ tipo: 'ok', txt: tr('Parcerias consolidadas (%{n})', { n: qtd }) });
         } else if (qtd !== null && qtd > 0) {
-            itens.push({ tipo: 'falta', txt: `Poucas parcerias (${qtd})` });
+            itens.push({ tipo: 'falta', txt: qtd === 1 ? tr('Poucas parcerias (1)') : tr('Poucas parcerias (%{n})', { n: qtd }) });
         } else if (parc.existe) {
             score += 0.5;
-            itens.push({ tipo: 'parcial', txt: 'Parcerias consolidadas declaradas, sem quantidade' });
+            itens.push({ tipo: 'parcial', txt: tr('Parcerias consolidadas declaradas, sem quantidade') });
         } else {
-            itens.push({ tipo: 'falta', txt: 'Sem parcerias consolidadas' });
+            itens.push({ tipo: 'falta', txt: tr('Sem parcerias consolidadas') });
         }
 
         return { score, itens };
@@ -733,7 +734,7 @@
         const papel = papelDe(r);
         const corpo = calc
             ? calc.itens.map(itemInfra).join('')
-            : itemInfra({ tipo: 'falta', txt: 'Infraestrutura não registrada' });
+            : itemInfra({ tipo: 'falta', txt: tr('Infraestrutura não registrada') });
 
         return `
             <div class="dg-infra-card" data-ies="${esc(r.id)}" role="button" tabindex="0">
@@ -778,51 +779,51 @@
         const parc = infra.parcerias_consolidadas || {};
 
         const riStatus = ri.existe && ri.no_organograma
-            ? { cls: 'ok', txt: 'Presente no organograma' }
+            ? { cls: 'ok', txt: tr('Presente no organograma') }
             : ri.existe
-                ? { cls: 'parcial', txt: 'Sem registro no organograma' }
-                : { cls: 'falta', txt: 'Ausente' };
+                ? { cls: 'parcial', txt: tr('Sem registro no organograma') }
+                : { cls: 'falta', txt: tr('Ausente') };
         const riServidores = num(ri.equipe_servidores);
         const riEstagiarios = num(ri.equipe_estagiarios);
         const riEquipe = [
-            riServidores === null ? '' : `${riServidores} servidor${riServidores === 1 ? '' : 'es'}`,
-            riEstagiarios ? `${riEstagiarios} estagiário${riEstagiarios === 1 ? '' : 's'}` : '',
+            riServidores === null ? '' : (riServidores === 1 ? tr('1 servidor') : tr('%{n} servidores', { n: riServidores })),
+            riEstagiarios ? (riEstagiarios === 1 ? tr('1 estagiário') : tr('%{n} estagiários', { n: riEstagiarios })) : '',
         ].filter(Boolean).join(' · ');
         const riLink = urlSegura(ri.link_organograma);
-        const bloco1 = blocoInfra('Unidade de Relações Internacionais', riStatus, ri.existe
-            ? (ri.nome ? campoInfra('Nome da unidade', ri.nome) : '')
-              + (ri.subordinacao ? campoInfra('Subordinação', ri.subordinacao) : '')
-              + (riEquipe ? campoInfra('Equipe', riEquipe) : '')
+        const bloco1 = blocoInfra(tr('Unidade de Relações Internacionais'), riStatus, ri.existe
+            ? (ri.nome ? campoInfra(tr('Nome da unidade'), ri.nome) : '')
+              + (ri.subordinacao ? campoInfra(tr('Subordinação'), ri.subordinacao) : '')
+              + (riEquipe ? campoInfra(tr('Equipe'), riEquipe) : '')
               + (riLink
-                  ? `<div class="dg-infra-campo"><span class="dg-infra-label">Organograma</span>`
+                  ? `<div class="dg-infra-campo"><span class="dg-infra-label">${esc(tr('Organograma'))}</span>`
                     + `<a href="${esc(riLink)}" target="_blank" rel="noopener" class="dg-infra-link">`
-                    + '<i class="fi fi-rr-link-alt" aria-hidden="true"></i> Ver organograma</a></div>'
+                    + '<i class="fi fi-rr-link-alt" aria-hidden="true"></i> ' + esc(tr('Ver organograma')) + '</a></div>'
                   : '')
-            : campoInfra('', 'IES sem unidade de relações internacionais registrada.', 'dg-infra-desc'));
+            : campoInfra('', tr('IES sem unidade de relações internacionais registrada.'), 'dg-infra-desc'));
 
         const peiStatus = pei.existe && pei.integrado_pdi
-            ? { cls: 'ok', txt: 'Integrado ao PDI' }
+            ? { cls: 'ok', txt: tr('Integrado ao PDI') }
             : pei.existe
-                ? { cls: 'parcial', txt: 'Em elaboração' }
-                : { cls: 'falta', txt: 'Não elaborado' };
+                ? { cls: 'parcial', txt: tr('Em elaboração') }
+                : { cls: 'falta', txt: tr('Não elaborado') };
         const peiLink = urlSegura(pei.link);
-        const bloco2 = blocoInfra('Plano Estratégico de Internacionalização', peiStatus, pei.existe
-            ? (pei.ano_aprovacao ? campoInfra('Ano de aprovação', pei.ano_aprovacao) : '')
+        const bloco2 = blocoInfra(tr('Plano Estratégico de Internacionalização'), peiStatus, pei.existe
+            ? (pei.ano_aprovacao ? campoInfra(tr('Ano de aprovação'), pei.ano_aprovacao) : '')
               + (pei.em_elaboracao
-                  ? campoInfra('', 'PEI em processo de elaboração pela unidade de RI, ainda não integrado formalmente ao PDI.', 'dg-infra-desc')
+                  ? campoInfra('', tr('PEI em processo de elaboração pela unidade de RI, ainda não integrado formalmente ao PDI.'), 'dg-infra-desc')
                   : '')
               + (peiLink
-                  ? `<div class="dg-infra-campo"><span class="dg-infra-label">Documento</span>`
+                  ? `<div class="dg-infra-campo"><span class="dg-infra-label">${esc(tr('Documento'))}</span>`
                     + `<a href="${esc(peiLink)}" target="_blank" rel="noopener" class="dg-infra-link">`
-                    + '<i class="fi fi-rr-document" aria-hidden="true"></i> Ver PEI</a></div>'
+                    + '<i class="fi fi-rr-document" aria-hidden="true"></i> ' + esc(tr('Ver PEI')) + '</a></div>'
                   : '')
-            : campoInfra('', 'IES ainda não elaborou um Plano Estratégico de Internacionalização.', 'dg-infra-desc'));
+            : campoInfra('', tr('IES ainda não elaborou um Plano Estratégico de Internacionalização.'), 'dg-infra-desc'));
 
         const capStatus = cap.existe && cap.compartilhavel_rede
-            ? { cls: 'ok', txt: 'Disponível · Compartilhável' }
+            ? { cls: 'ok', txt: tr('Disponível · Compartilhável') }
             : cap.existe
-                ? { cls: 'parcial', txt: 'Disponível · Não compartilhável' }
-                : { cls: 'falta', txt: 'Indisponível' };
+                ? { cls: 'parcial', txt: tr('Disponível · Não compartilhável') }
+                : { cls: 'falta', txt: tr('Indisponível') };
         const idiomas = Array.isArray(cap.idiomas_ofertados) ? cap.idiomas_ofertados : [];
         const idiomasHtml = idiomas.map(i => {
             const extra = i === 'portugues_estrangeiros' ? ' dg-infra-idioma-ple' : '';
@@ -830,28 +831,28 @@
         }).join('');
         const publico = (Array.isArray(cap.publico) ? cap.publico : [])
             .map(p => rotulo(PUBLICO_LABEL, p) || p).join(', ');
-        const bloco3 = blocoInfra('Capacitação Linguística', capStatus, cap.existe
-            ? (cap.nome_centro ? campoInfra('Centro / unidade', cap.nome_centro) : '')
+        const bloco3 = blocoInfra(tr('Capacitação Linguística'), capStatus, cap.existe
+            ? (cap.nome_centro ? campoInfra(tr('Centro / unidade'), cap.nome_centro) : '')
               + (idiomasHtml
-                  ? `<div class="dg-infra-campo"><span class="dg-infra-label">Idiomas ofertados</span>`
+                  ? `<div class="dg-infra-campo"><span class="dg-infra-label">${esc(tr('Idiomas ofertados'))}</span>`
                     + `<div class="dg-infra-idiomas">${idiomasHtml}</div></div>`
                   : '')
-              + (publico ? campoInfra('Público-alvo', publico) : '')
-              + (cap.descricao ? campoInfra('Descrição', cap.descricao, 'dg-infra-desc') : '')
-            : campoInfra('', 'IES sem centro próprio de capacitação linguística.', 'dg-infra-desc'));
+              + (publico ? campoInfra(tr('Público-alvo'), publico) : '')
+              + (cap.descricao ? campoInfra(tr('Descrição'), cap.descricao, 'dg-infra-desc') : '')
+            : campoInfra('', tr('IES sem centro próprio de capacitação linguística.'), 'dg-infra-desc'));
 
         const qtd = num(parc.quantidade) || 0;
         const continentes = num(parc.continentes);
         const resumo = [
-            qtd ? `${qtd} parcerias` : '',
-            continentes ? `${continentes} continentes` : '',
+            qtd ? (qtd === 1 ? tr('1 parceria') : tr('%{n} parcerias', { n: qtd })) : '',
+            continentes ? (continentes === 1 ? tr('1 continente') : tr('%{n} continentes', { n: continentes })) : '',
         ].filter(Boolean).join(' · ');
         const parcStatus = qtd >= 10 ? { cls: 'ok', txt: resumo }
             : qtd >= 5 ? { cls: 'parcial', txt: resumo }
-            : { cls: 'falta', txt: resumo || 'Sem parcerias' };
-        const bloco4 = blocoInfra('Parcerias Internacionais Consolidadas', parcStatus,
+            : { cls: 'falta', txt: resumo || tr('Sem parcerias') };
+        const bloco4 = blocoInfra(tr('Parcerias Internacionais Consolidadas'), parcStatus,
             campoInfra('', texto(parc.destaque)
-                || 'Sem parcerias internacionais consolidadas registradas.', 'dg-infra-desc'));
+                || tr('Sem parcerias internacionais consolidadas registradas.'), 'dg-infra-desc'));
 
         return `<div class="dg-infra-detalhe">${bloco1}${bloco2}${bloco3}${bloco4}</div>`;
     }
@@ -868,15 +869,15 @@
 
         if (!estado.carregado) {
             if (contador) contador.textContent = '—';
-            carregando(body, 'Carregando infraestrutura…');
+            carregando(body, tr('Carregando infraestrutura…'));
             return;
         }
 
         if (!estado.ies.length) {
             if (contador) contador.textContent = '—';
-            body.innerHTML = '<p class="dg-infra-vazio">Sem IES cadastrada: '
-                + 'a unidade de RI, o PEI e a capacitação linguística são declarados '
-                + 'no diagnóstico de cada instituição.</p>';
+            body.innerHTML = '<p class="dg-infra-vazio">'
+                + esc(tr('Sem IES cadastrada: a unidade de RI, o PEI e a capacitação linguística são declarados no diagnóstico de cada instituição.'))
+                + '</p>';
             return;
         }
 
@@ -886,8 +887,8 @@
             const media = mediaScore(registradas);
             if (contador) {
                 contador.textContent = media === null
-                    ? `Nenhuma das ${estado.ies.length} IES registrou`
-                    : `Média: ${fmtScore(media)} / 5 · ${registradas.length} de ${estado.ies.length} IES`;
+                    ? tr('Nenhuma das %{n} IES registrou', { n: estado.ies.length })
+                    : tr('Média: %{media} / 5 · %{reg} de %{tot} IES', { media: fmtScore(media), reg: registradas.length, tot: estado.ies.length });
             }
             body.innerHTML = `<div class="dg-infra-grid">${estado.ies.map(cardInfra).join('')}</div>`;
             return;
@@ -896,8 +897,7 @@
         const infra = infraDe(r);
         if (!infra) {
             if (contador) contador.textContent = '— / 5';
-            body.innerHTML = `<p class="dg-infra-vazio">${esc(siglaDe(r))} ainda não registrou `
-                + 'a infraestrutura de internacionalização (itens 9.1.VI e 9.1.VII).</p>';
+            body.innerHTML = `<p class="dg-infra-vazio">${esc(tr('%{ies} ainda não registrou a infraestrutura de internacionalização (itens 9.1.VI e 9.1.VII).', { ies: siglaDe(r) }))}</p>`;
             return;
         }
         if (contador) contador.textContent = `${fmtScore(calcInfra(infra).score)} / 5`;
@@ -916,7 +916,7 @@
             return `<td class="dg-mat-td-ies dg-mat-vazio${selCls}">—</td>`;
         }
         if (b !== null && a !== null) {
-            const title = `Base: ${b}% → Atual: ${a}% (${fmtDelta(a - b)})`;
+            const title = tr('Base: %{b}% → Atual: %{a}% (%{d})', { b, a, d: fmtDelta(a - b) });
             if (b !== a) {
                 return `<td class="dg-mat-td-ies${selCls}" title="${esc(title)}">`
                     + `<span class="dg-mat-base-mini">${b}% →</span> `
@@ -942,29 +942,29 @@
 
         thead.innerHTML = `
             <tr>
-                <th>Dimensão</th>
+                <th>${esc(tr('Dimensão'))}</th>
                 ${ies.map(r => {
                     const papel = papelDe(r);
                     const sel = estado.iesSel === r.id ? ' dg-mat-ies-sel' : '';
-                    return `<th class="dg-mat-th-ies${sel}" data-ies="${esc(r.id)}" role="button" tabindex="0" title="Filtrar radar por ${esc(siglaDe(r))}">`
+                    return `<th class="dg-mat-th-ies${sel}" data-ies="${esc(r.id)}" role="button" tabindex="0" title="${esc(tr('Filtrar radar por %{ies}', { ies: siglaDe(r) }))}">`
                         + `<span class="dg-mat-ies-sigla">${esc(siglaDe(r))}</span>`
-                        + (papel ? `<span class="dg-mat-ies-papel">${esc(papel === 'Coordenadora' ? 'Coord.' : 'Assoc.')}</span>` : '')
+                        + (papel ? `<span class="dg-mat-ies-papel">${esc(String((r && r.papel) || '').toLowerCase() === 'coordenadora' ? tr('Coord.') : tr('Assoc.'))}</span>` : '')
                         + `</th>`;
                 }).join('')}
-                <th class="dg-mat-th-rede dg-mat-th-rede-ini">Base</th>
-                <th class="dg-mat-th-rede">Atual</th>
-                <th class="dg-mat-th-rede">Evolução Δ</th>
+                <th class="dg-mat-th-rede dg-mat-th-rede-ini">${esc(tr('Base'))}</th>
+                <th class="dg-mat-th-rede">${esc(tr('Atual'))}</th>
+                <th class="dg-mat-th-rede">${esc(tr('Evolução Δ'))}</th>
             </tr>
         `;
 
         if (!estado.carregado) {
-            tbody.innerHTML = `<tr><td colspan="${colSpanTotal}" class="dg-vazio">Carregando…</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="${colSpanTotal}" class="dg-vazio">${esc(tr('Carregando…'))}</td></tr>`;
             tfoot.innerHTML = '';
             return;
         }
 
         if (!ies.length) {
-            tbody.innerHTML = `<tr><td colspan="${colSpanTotal}" class="dg-vazio">Sem instituições cadastradas no diagnóstico da Rede.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="${colSpanTotal}" class="dg-vazio">${esc(tr('Sem instituições cadastradas no diagnóstico da Rede.'))}</td></tr>`;
             tfoot.innerHTML = '';
             return;
         }
@@ -1015,8 +1015,8 @@
         tfoot.innerHTML = `
             <tr class="dg-matriz-media-row">
                 <td class="dg-mat-td-dim">
-                    <div class="dg-dim-nome">Média Geral</div>
-                    <div class="dg-dim-full">Consolidado das 7 dimensões</div>
+                    <div class="dg-dim-nome">${esc(tr('Média Geral'))}</div>
+                    <div class="dg-dim-full">${esc(tr('Consolidado das 7 dimensões'))}</div>
                 </td>
                 ${celulasMediaIes}
                 <td class="dg-mat-td-rede dg-mat-td-rede-ini">${fmtPct(baseGeral)}</td>
@@ -1033,17 +1033,17 @@
             const c = estado.composicao;
             if (compBadge) {
                 compBadge.className = 'tb-badge ' + (c.atende_regra ? 'tb-ok' : 'tb-alerta');
-                compBadge.textContent = c.atende_regra ? 'Conforme' : 'Pendências';
+                compBadge.textContent = c.atende_regra ? tr('Conforme') : tr('Pendências');
             }
             const regioesTxt = (c.regioes_distintas || []).length ? c.regioes_distintas.join(', ') : '—';
             const pends = (c.pendencias || []).length
                 ? '<ul style="margin:6px 0 0 16px;font-size:var(--fs-sm);color:#b45309;">' + c.pendencias.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>'
-                : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#15803d;">Todos os requisitos de composição (4–6 IES, N/NE/CO e regiões mínimas) atendidos.</p>';
+                : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#15803d;">' + esc(tr('Todos os requisitos de composição (4–6 IES, N/NE/CO e regiões mínimas) atendidos.')) + '</p>';
             compBody.innerHTML = ''
                 + '<div style="font-size:var(--fs-body);display:flex;gap:14px;flex-wrap:wrap;">'
-                  + '<span><strong>' + (c.qtd_ies || 0) + '</strong> IES (4–6)</span>'
-                  + '<span><strong>' + (c.regioes_distintas || []).length + '</strong> regiões (' + esc(regioesTxt) + ')</span>'
-                  + '<span>N/NE/CO: <strong>' + (c.possui_n_ne_co ? 'Sim' : 'Não') + '</strong></span>'
+                  + '<span>' + tr('<strong>%{n}</strong> IES (4–6)', { n: c.qtd_ies || 0 }) + '</span>'
+                  + '<span>' + tr('<strong>%{n}</strong> regiões (%{regioes})', { n: (c.regioes_distintas || []).length, regioes: esc(regioesTxt) }) + '</span>'
+                  + '<span>' + tr('N/NE/CO: <strong>%{resp}</strong>', { resp: esc(c.possui_n_ne_co ? tr('Sim') : tr('Não')) }) + '</span>'
                 + '</div>'
                 + pends;
         }
@@ -1054,15 +1054,15 @@
             const n = estado.notasPpg;
             if (ppgBadge) {
                 ppgBadge.className = 'tb-badge ' + (n.atende_regra ? 'tb-ok' : 'tb-alerta');
-                ppgBadge.textContent = n.atende_regra ? 'Conforme' : 'Atenção';
+                ppgBadge.textContent = n.atende_regra ? tr('Conforme') : tr('Atenção');
             }
             const pends = (n.pendencias || []).length
                 ? '<ul style="margin:6px 0 0 16px;font-size:var(--fs-sm);color:#b45309;">' + n.pendencias.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>'
-                : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#15803d;">Limites de associadas com PPG 6/7 e diversidade regional atendidos.</p>';
+                : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#15803d;">' + esc(tr('Limites de associadas com PPG 6/7 e diversidade regional atendidos.')) + '</p>';
             ppgBody.innerHTML = ''
                 + '<div style="font-size:var(--fs-body);display:flex;gap:14px;flex-wrap:wrap;">'
-                  + '<span>Associadas 6/7: <strong>' + (n.associadas_com_6_ou_7 || 0) + ' / ' + (n.limite_permitido || 2) + '</strong></span>'
-                  + '<span>Coord. PPG 3–5: <strong>' + (n.coordenadora_possui_ppg_3_4_5 ? 'Sim' : 'Não') + '</strong></span>'
+                  + '<span>' + tr('Associadas 6/7: <strong>%{a} / %{b}</strong>', { a: n.associadas_com_6_ou_7 || 0, b: n.limite_permitido || 2 }) + '</span>'
+                  + '<span>' + tr('Coord. PPG 3–5: <strong>%{resp}</strong>', { resp: esc(n.coordenadora_possui_ppg_3_4_5 ? tr('Sim') : tr('Não')) }) + '</span>'
                 + '</div>'
                 + pends;
         }
@@ -1079,7 +1079,7 @@
             const porIes = pr.por_ies || {};
             const iesKeys = Object.keys(porIes).sort();
             if (!iesKeys.length) {
-                progBody.innerHTML = '<div class="ioc-loading-box">Nenhum bloco de diagnóstico registrado por IES ainda.</div>';
+                progBody.innerHTML = '<div class="ioc-loading-box">' + esc(tr('Nenhum bloco de diagnóstico registrado por IES ainda.')) + '</div>';
             } else {
                 progBody.innerHTML = '<div class="ioc-bars-list">' + iesKeys.map(sigla => {
                     const itens = porIes[sigla] || [];

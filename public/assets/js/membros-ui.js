@@ -1,6 +1,8 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const FUNCOES_REDE = [
     {
       id: 'comite_gestor_prpg',
@@ -118,14 +120,14 @@
   function badgeFuncaoInfo(m) {
     const fId = resolverFuncaoId(m);
     const f = funcaoDe(fId);
-    if (f) return { texto: f.badge, cls: f.badgeClass };
-    if (fId === 'comite_gestor') return { texto: 'Comitê Gestor', cls: 'mb-funcao-badge--cg' };
-    return { texto: window.CGT.papelLabel(fId) || fId || 'Membro', cls: 'mb-funcao-badge--cg' };
+    if (f) return { texto: tr(f.badge), cls: f.badgeClass };
+    if (fId === 'comite_gestor') return { texto: tr('Comitê Gestor'), cls: 'mb-funcao-badge--cg' };
+    return { texto: window.CGT.papelLabel(fId) || fId || tr('Membro'), cls: 'mb-funcao-badge--cg' };
   }
 
   function rotulo(id) {
     const f = funcaoDe(id);
-    if (f) return f.label;
+    if (f) return tr(f.label);
     return window.CGT.papelLabel(id) || id;
   }
 
@@ -156,10 +158,10 @@
 
   async function subirDocumento(tipo, arquivo, rede) {
     if (arquivo.size >= MAX_BYTES) {
-      throw new Error('"' + arquivo.name + '" passa de 10 MB.');
+      throw new Error(tr('"%{nome}" passa de 10 MB.', { nome: arquivo.name }));
     }
     if (!TIPOS_OK.test(arquivo.type)) {
-      throw new Error('"' + arquivo.name + '" não é PDF nem imagem.');
+      throw new Error(tr('"%{nome}" não é PDF nem imagem.', { nome: arquivo.name }));
     }
     const token = localStorage.getItem('cgt_token');
     const formData = new FormData();
@@ -173,7 +175,7 @@
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.detail || 'Falha ao subir comprovante.');
+      throw new Error(err.detail || tr('Falha ao subir comprovante.'));
     }
     const data = await res.json();
     return data.id;
@@ -181,20 +183,19 @@
 
   function campoIesHTML(iesFixa, ies) {
     if (iesFixa) {
-      return '<label><span class="fc-rot">Instituição</span>'
+      return '<label><span class="fc-rot">' + esc(tr('Instituição')) + '</span>'
         + '<input type="text" name="ies_origem" required value="' + esc(iesFixa) + '"'
-        + ' readonly title="Você cadastra na sua instituição">'
+        + ' readonly title="' + esc(tr('Você cadastra na sua instituição')) + '">'
         + '</label>';
     }
     if (!ies.length) {
       return '<div class="mb-vazio-dep">'
-        + '<strong>Nenhuma IES cadastrada ainda.</strong> '
-        + 'Cadastre as IES da Rede na Aba 1 antes de vincular membros.'
+        + tr('<strong>Nenhuma IES cadastrada ainda.</strong> Cadastre as IES da Rede na Aba 1 antes de vincular membros.')
         + '</div>';
     }
-    return '<label><span class="fc-rot">Instituição</span>'
+    return '<label><span class="fc-rot">' + esc(tr('Instituição')) + '</span>'
       + '<select name="ies_origem" required>'
-      + '<option value="">Selecione a instituição…</option>'
+      + '<option value="">' + esc(tr('Selecione a instituição…')) + '</option>'
       + ies.map(i => '<option value="' + esc(i.sigla) + '">' + esc(i.sigla)
         + (i.nome ? ' — ' + esc(i.nome) : '') + '</option>').join('')
       + '</select>'
@@ -210,41 +211,40 @@
       + '<input type="hidden" name="modo_edicao" value="">'
       + '<input type="hidden" name="uid_edicao" value="">'
       + '<div class="mb-linha">'
-        + '<label><span class="fc-rot">E-mail institucional</span>'
-          + '<input type="email" name="email" required placeholder="pessoa@instituicao.br" autocomplete="off">'
+        + '<label><span class="fc-rot">' + esc(tr('E-mail institucional')) + '</span>'
+          + '<input type="email" name="email" required placeholder="' + esc(tr('pessoa@instituicao.br')) + '" autocomplete="off">'
           + '<span class="mb-erro-campo" id="mb-email-erro" role="alert" hidden></span>'
         + '</label>'
         + campoIesHTML(iesFixa, ies)
       + '</div>'
       + '<div class="mb-linha">'
-        + '<label><span class="fc-rot">Função na rede</span>'
+        + '<label><span class="fc-rot">' + esc(tr('Função na rede')) + '</span>'
           + '<select name="funcao_rede" id="mb-funcao-rede" required>'
-            + '<option value="">Selecione a função…</option>'
-            + FUNCOES_REDE.map(f => '<option value="' + f.id + '">' + esc(f.curto || f.label) + '</option>').join('')
+            + '<option value="">' + esc(tr('Selecione a função…')) + '</option>'
+            + FUNCOES_REDE.map(f => '<option value="' + f.id + '">' + esc(tr(f.curto || f.label)) + '</option>').join('')
           + '</select>'
         + '</label>'
       + '</div>'
       + '<div class="mb-linha" id="mb-escopo-tema" hidden>'
         + (ts.length
           // Nomes longos: lista comum, não segmentado (data-sem-enriquecer).
-          ? '<label><span class="fc-rot">Tema</span>'
+          ? '<label><span class="fc-rot">' + esc(tr('Tema')) + '</span>'
               + '<select name="tema_id" data-sem-enriquecer>'
-                + '<option value="">Selecione o tema…</option>'
+                + '<option value="">' + esc(tr('Selecione o tema…')) + '</option>'
                 + ts.map(t => '<option value="' + esc(t.nome) + '" data-coord="' + esc(t.coordenador || '') + '">'
                   + esc(t.nome) + '</option>').join('')
               + '</select>'
               + '<small class="fc-ajuda" id="mb-tema-coord" hidden></small>'
             + '</label>'
           : '<div class="mb-vazio-dep">'
-              + '<strong>Nenhum tema cadastrado ainda.</strong> '
-              + 'Cadastre os temas na Aba 1 ou no <a href="../plano-acao/">Plano de Ação</a>.'
+              + tr('<strong>Nenhum tema cadastrado ainda.</strong> Cadastre os temas na Aba 1 ou no <a href="../plano-acao/">Plano de Ação</a>.')
             + '</div>')
       + '</div>'
       // PPG no cadastro e na edição: busca nos PPGs da instituição vinculados à rede.
       + '<div class="mb-linha" id="mb-escopo-ppg" hidden>'
         + '<label><span class="fc-rot">PPG</span>'
-          + '<select name="ppg" id="mb-ppg" data-busca data-busca-placeholder="Buscar PPG pelo nome…">'
-            + '<option value="">Selecione o PPG…</option>'
+          + '<select name="ppg" id="mb-ppg" data-busca data-busca-placeholder="' + esc(tr('Buscar PPG pelo nome…')) + '">'
+            + '<option value="">' + esc(tr('Selecione o PPG…')) + '</option>'
           + '</select>'
           + '<small class="fc-ajuda" id="mb-ppg-dica"></small>'
         + '</label>'
@@ -252,36 +252,35 @@
       // Edição: documento de designação (não existe em Meus dados). O arquivo
       // aparece quando se escolhe o tipo; "Enviar depois" mantém o prazo.
       + '<div class="mb-doc mb-somente-edicao" id="mb-doc" hidden>'
-        + '<label><span class="fc-rot">Documento de designação</span>'
+        + '<label><span class="fc-rot">' + esc(tr('Documento de designação')) + '</span>'
           + '<select name="documento_tipo" data-sem-enriquecer>'
-            + '<option value="">Enviar depois</option>'
-            + TIPOS_DOC.map(t => '<option value="' + t.id + '">' + esc(t.label) + '</option>').join('')
+            + '<option value="">' + esc(tr('Enviar depois')) + '</option>'
+            + TIPOS_DOC.map(t => '<option value="' + t.id + '">' + esc(tr(t.label)) + '</option>').join('')
           + '</select>'
           + '<small class="fc-ajuda" id="mb-doc-situacao" hidden></small>'
         + '</label>'
-        + '<label id="mb-doc-arquivo" hidden><span class="fc-rot">Arquivo</span>'
+        + '<label id="mb-doc-arquivo" hidden><span class="fc-rot">' + esc(tr('Arquivo')) + '</span>'
           + '<div class="fc-arquivo-wrap">'
             + '<input type="file" name="documento_arquivo" class="fc-arquivo fc-arquivo-nativo"'
               + ' accept="application/pdf,image/*" tabindex="-1" aria-hidden="true">'
-            + '<div class="fc-arquivo-box" role="button" tabindex="0" aria-label="Escolher arquivo do documento">'
+            + '<div class="fc-arquivo-box" role="button" tabindex="0" aria-label="' + esc(tr('Escolher arquivo do documento')) + '">'
               + '<button type="button" class="fc-arquivo-btn" tabindex="-1">'
-                + '<i class="fi fi-rr-upload" aria-hidden="true"></i> Escolher arquivo</button>'
-              + '<span class="fc-arquivo-nome">Nenhum arquivo selecionado</span>'
+                + '<i class="fi fi-rr-upload" aria-hidden="true"></i> ' + esc(tr('Escolher arquivo')) + '</button>'
+              + '<span class="fc-arquivo-nome">' + esc(tr('Nenhum arquivo selecionado')) + '</span>'
             + '</div>'
-            + '<small class="fc-dica-campo">PDF ou imagem, até 10 MB.</small>'
+            + '<small class="fc-dica-campo">' + esc(tr('PDF ou imagem, até 10 MB.')) + '</small>'
           + '</div>'
         + '</label>'
       + '</div>'
       // Mesma regra do backend (membros_service): Comitê Gestor, Administrativo e
       // coordenação de tema sem documento ganham prazo de 3 dias.
       + '<div class="mb-aviso" id="mb-aviso-doc" hidden>'
-        + '<p><strong>Documento de designação em até 3 dias.</strong> '
-        + 'Ata, portaria ou ofício: anexe depois, em “Editar vínculo”.</p>'
+        + '<p>' + tr('<strong>Documento de designação em até 3 dias.</strong> Ata, portaria ou ofício: anexe depois, em “Editar vínculo”.') + '</p>'
       + '</div>'
       + '<div class="mb-acoes fc-rodape">'
         + '<span class="mb-status" id="mb-status" role="status" aria-live="polite"></span>'
-        + '<button type="button" class="mb-btn mb-btn-secundario" id="mb-btn-cancelar-modal">Cancelar</button>'
-        + '<button type="submit" class="mb-btn mb-btn-primario" id="mb-btn-submit-modal">Cadastrar e enviar convite</button>'
+        + '<button type="button" class="mb-btn mb-btn-secundario" id="mb-btn-cancelar-modal">' + esc(tr('Cancelar')) + '</button>'
+        + '<button type="submit" class="mb-btn mb-btn-primario" id="mb-btn-submit-modal">' + esc(tr('Cadastrar e enviar convite')) + '</button>'
       + '</div>'
       + '</form>';
   }
@@ -292,10 +291,10 @@
         + '<div class="mb-modal-caixa">'
           + '<div class="mb-modal-header">'
             + '<div>'
-              + '<h3 id="mb-modal-encerrar-tit">Encerrar mandato</h3>'
-              + '<span class="mb-modal-subt" id="mb-encerrar-subt">Registrar término de vigência do membro na rede</span>'
+              + '<h3 id="mb-modal-encerrar-tit">' + esc(tr('Encerrar mandato')) + '</h3>'
+              + '<span class="mb-modal-subt" id="mb-encerrar-subt">' + esc(tr('Registrar término de vigência do membro na rede')) + '</span>'
             + '</div>'
-            + '<button type="button" class="mb-modal-fechar" id="mb-btn-fechar-encerrar" aria-label="Fechar modal">'
+            + '<button type="button" class="mb-modal-fechar" id="mb-btn-fechar-encerrar" aria-label="' + esc(tr('Fechar modal')) + '">'
               + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
             + '</button>'
           + '</div>'
@@ -304,16 +303,16 @@
               + '<input type="hidden" name="uid" value="">'
               + '<input type="hidden" name="email" value="">'
               + '<div class="mb-linha">'
-                + '<label>Data de término<span class="mb-req">*</span>'
+                + '<label>' + esc(tr('Data de término')) + '<span class="mb-req">*</span>'
                   + '<input type="date" name="data_fim" required value="' + dataHojeISO() + '">'
                 + '</label>'
-                + '<label>Motivo do encerramento<span class="mb-req">*</span>'
-                  + '<input type="text" name="motivo_saida" required placeholder="Ex.: Término de mandato, Substituição na IES">'
+                + '<label>' + esc(tr('Motivo do encerramento')) + '<span class="mb-req">*</span>'
+                  + '<input type="text" name="motivo_saida" required placeholder="' + esc(tr('Ex.: Término de mandato, Substituição na IES')) + '">'
                 + '</label>'
               + '</div>'
               + '<div class="mb-modal-foot">'
-                + '<button type="button" class="tb-btn tb-btn-sec" id="mb-btn-cancelar-encerrar">Cancelar</button>'
-                + '<button type="submit" class="tb-btn tb-btn-primario" id="mb-btn-confirmar-encerrar">Confirmar encerramento</button>'
+                + '<button type="button" class="tb-btn tb-btn-sec" id="mb-btn-cancelar-encerrar">' + esc(tr('Cancelar')) + '</button>'
+                + '<button type="submit" class="tb-btn tb-btn-primario" id="mb-btn-confirmar-encerrar">' + esc(tr('Confirmar encerramento')) + '</button>'
                 + '<span class="mb-status" id="mb-status-encerrar" role="status" aria-live="polite"></span>'
               + '</div>'
             + '</form>'
@@ -403,8 +402,8 @@
 
     const cargoTxt = achatar(m.cargo);
     const escopoTxt = m.tema_id
-      ? ('Tema: ' + m.tema_id)
-      : (m.ppg ? ('PPG: ' + m.ppg) : (m.projeto_id ? ('Projeto: ' + m.projeto_id) : ''));
+      ? tr('Tema: %{valor}', { valor: m.tema_id })
+      : (m.ppg ? tr('PPG: %{valor}', { valor: m.ppg }) : (m.projeto_id ? tr('Projeto: %{valor}', { valor: m.projeto_id }) : ''));
 
     const inicioFmt = formatarMesAno(m.data_inicio || m.cadastrado_em);
     const fimFmt = formatarMesAno(m.data_fim);
@@ -413,7 +412,7 @@
       + '<div class="mb-pessoa-topo">'
         + (nomeOk
           ? '<span class="mb-pessoa-nome">' + esc(m.nome) + '</span>'
-          : '<span class="mb-pessoa-nome mb-pessoa-nome--vazio">Nome não informado</span>')
+          : '<span class="mb-pessoa-nome mb-pessoa-nome--vazio">' + esc(tr('Nome não informado')) + '</span>')
       + '</div>'
       + '<div class="mb-pessoa-sub">'
         + '<span class="mb-pessoa-email">' + esc(m.email || '—') + '</span>'
@@ -438,37 +437,37 @@
 
     const vigenciaHTML = !ativo
       ? '<div class="mb-vigencia-wrap">'
-          + '<span class="mb-status-pill mb-status-pill--anterior">Anterior</span>'
+          + '<span class="mb-status-pill mb-status-pill--anterior">' + esc(tr('Anterior')) + '</span>'
           + ((inicioFmt || fimFmt)
             ? '<span class="mb-vigencia-datas">' + esc((inicioFmt || '?') + ' – ' + (fimFmt || '?')) + '</span>'
             : '')
         + '</div>'
       : (pendente
         ? '<div class="mb-vigencia-wrap">'
-            + '<span class="mb-badge-pendente">Convite pendente</span>'
+            + '<span class="mb-badge-pendente">' + esc(tr('Convite pendente')) + '</span>'
           + '</div>'
         : '<div class="mb-vigencia-wrap">'
-            + '<span class="mb-status-pill mb-status-pill--ativo">Ativo</span>'
-            + (inicioFmt ? '<span class="mb-vigencia-datas">Desde ' + esc(inicioFmt) + '</span>' : '')
+            + '<span class="mb-status-pill mb-status-pill--ativo">' + esc(tr('Ativo')) + '</span>'
+            + (inicioFmt ? '<span class="mb-vigencia-datas">' + esc(tr('Desde %{data}', { data: inicioFmt })) + '</span>' : '')
           + '</div>');
 
     const uidAttr = esc(m.id || m.email || '');
     const acoesHTML = '<div class="cf-dropdown-wrap">'
-      + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="Ações">'
+      + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Ações')) + '">'
         + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
       + '</button>'
       + '<div class="cf-dropdown-menu" role="menu" hidden>'
         + '<button type="button" class="cf-dropdown-item" role="menuitem" data-editar="' + uidAttr + '">'
-          + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> Editar vínculo'
+          + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar vínculo'))
         + '</button>'
         + (ativo && pendente
           ? '<button type="button" class="cf-dropdown-item" role="menuitem" data-reenviar="' + esc(m.email || m.id) + '">'
-              + '<i class="fi fi-rr-envelope" aria-hidden="true"></i> Reenviar convite'
+              + '<i class="fi fi-rr-envelope" aria-hidden="true"></i> ' + esc(tr('Reenviar convite'))
             + '</button>'
           : '')
         + (ativo
           ? '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger" role="menuitem" data-encerrar="' + uidAttr + '">'
-              + '<i class="fi fi-rr-user-xmark" aria-hidden="true"></i> Encerrar mandato'
+              + '<i class="fi fi-rr-user-xmark" aria-hidden="true"></i> ' + esc(tr('Encerrar mandato'))
             + '</button>'
           : '')
       + '</div>'
@@ -487,21 +486,21 @@
     if (!membros.length) {
       if (window.CGT.motivoDe && window.CGT.motivoDe('membros')) {
         const caixa = document.createElement('div');
-        window.CGT.vazio(caixa, 'membros', 'uma pessoa com papel nesta rede');
+        window.CGT.vazio(caixa, 'membros', tr('uma pessoa com papel nesta rede'));
         return caixa.innerHTML;
       }
       return '<div class="cgt-vazio"><i class="fi fi-rr-users" aria-hidden="true"></i>'
-        + '<strong>Nenhum membro registrado.</strong>'
-        + '<span>Utilize a opção <b>Cadastrar membro</b> para incluir integrantes do Comitê Gestor e coordenações.</span>'
+        + '<strong>' + esc(tr('Nenhum membro registrado.')) + '</strong>'
+        + '<span>' + tr('Utilize a opção <b>Cadastrar membro</b> para incluir integrantes do Comitê Gestor e coordenações.') + '</span>'
         + '<button type="button" class="tb-btn tb-btn-primario" id="mb-btn-vazio-cadastrar" style="margin-top: 10px;">'
-          + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar primeiro membro'
+          + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Cadastrar primeiro membro'))
         + '</button>'
         + '</div>';
     }
 
     const visiveis = filtrarMembros(membros);
     if (!visiveis.length) {
-      return '<p class="tb-nada">Nenhum membro encontrado com os filtros selecionados.</p>';
+      return '<p class="tb-nada">' + esc(tr('Nenhum membro encontrado com os filtros selecionados.')) + '</p>';
     }
 
     const grupos = ordenarEAgruparPorIes(visiveis, iesCatalogo);
@@ -510,18 +509,18 @@
       const badgePapel = g.sigla === 'Sem IES'
         ? ''
         : (papelNorm === 'coordenadora'
-          ? '<span class="tb-badge tb-ok">Coordenadora</span>'
-          : '<span class="tb-badge tb-neutro">Associada</span>');
+          ? '<span class="tb-badge tb-ok">' + esc(tr('Coordenadora')) + '</span>'
+          : '<span class="tb-badge tb-neutro">' + esc(tr('Associada')) + '</span>');
 
       const headerRow = '<tr class="mb-ies-grupo-row">'
         + '<td colspan="5">'
           + '<div class="mb-ies-grupo-cab">'
             + '<div class="mb-ies-grupo-esq">'
-              + '<span class="mb-ies-sigla">' + esc(g.sigla) + '</span>'
+              + '<span class="mb-ies-sigla">' + esc(g.sigla === 'Sem IES' ? tr('Sem IES') : g.sigla) + '</span>'
               + (g.nome ? '<span class="mb-ies-nome">— ' + esc(g.nome) + '</span>' : '')
               + badgePapel
             + '</div>'
-            + '<span class="mb-ies-qtd">' + g.itens.length + (g.itens.length === 1 ? ' membro' : ' membros') + '</span>'
+            + '<span class="mb-ies-qtd">' + esc(g.itens.length === 1 ? tr('%{n} membro', { n: g.itens.length }) : tr('%{n} membros', { n: g.itens.length })) + '</span>'
           + '</div>'
         + '</td>'
         + '</tr>';
@@ -531,19 +530,19 @@
 
     return '<div class="tb-wrap"><table class="tb-tabela mb-tabela">'
       + '<thead><tr>'
-        + '<th>Pessoa</th>'
-        + '<th>Função na rede</th>'
-        + '<th>Vínculo / cargo</th>'
-        + '<th>Vigência / status</th>'
-        + '<th style="width: 48px; text-align: right;" aria-label="Ações"></th>'
+        + '<th>' + esc(tr('Pessoa')) + '</th>'
+        + '<th>' + esc(tr('Função na rede')) + '</th>'
+        + '<th>' + esc(tr('Vínculo / cargo')) + '</th>'
+        + '<th>' + esc(tr('Vigência / status')) + '</th>'
+        + '<th style="width: 48px; text-align: right;" aria-label="' + esc(tr('Ações')) + '"></th>'
       + '</tr></thead>'
       + '<tbody>' + corpoHTML + '</tbody></table></div>';
   }
 
   function linhasExport(membros) {
     const cab = [
-      'Nome', 'E-mail', 'Lattes', 'Função na Rede', 'IES',
-      'Cargo na IES', 'Tema / PPG', 'Vigência', 'Início', 'Término',
+      tr('Nome'), tr('E-mail'), 'Lattes', tr('Função na Rede'), 'IES',
+      tr('Cargo na IES'), tr('Tema / PPG'), tr('Vigência'), tr('Início'), tr('Término'),
     ];
     const linhas = filtrarMembros(membros).map(m => [
       temNomePreenchido(m) ? m.nome : '',
@@ -553,7 +552,7 @@
       m.ies_origem || m.ies || '',
       achatar(m.cargo),
       m.tema_id || m.ppg || m.projeto_id || '',
-      m.ativo === false ? 'Anterior' : 'Ativo',
+      m.ativo === false ? tr('Anterior') : tr('Ativo'),
       formatarMesAno(m.data_inicio || m.cadastrado_em),
       formatarMesAno(m.data_fim),
     ]);
@@ -617,7 +616,7 @@
       if (!sel) return;
       const ies = form.elements.ies_origem ? form.elements.ies_origem.value.trim() : '';
       const vistos = new Set();
-      let html = '<option value="">Selecione o PPG…</option>';
+      let html = '<option value="">' + esc(tr('Selecione o PPG…')) + '</option>';
       (ctx.ppgs || []).filter(p => p.ies === ies && p.nome).forEach(p => {
         if (vistos.has(p.nome)) return;
         vistos.add(p.nome);
@@ -632,9 +631,9 @@
       sel.value = valorAtual || '';
       const dica = host.querySelector('#mb-ppg-dica');
       if (dica) {
-        dica.textContent = !ies ? 'Escolha a instituição primeiro.'
-          : (qtd ? 'PPGs da ' + ies + ' vinculados à rede.'
-            : 'Nenhum PPG da ' + ies + ' vinculado à rede. Vincule em Instituições e temas.');
+        dica.textContent = !ies ? tr('Escolha a instituição primeiro.')
+          : (qtd ? tr('PPGs da %{ies} vinculados à rede.', { ies })
+            : tr('Nenhum PPG da %{ies} vinculado à rede. Vincule em Instituições e temas.', { ies }));
       }
     }
 
@@ -644,7 +643,7 @@
       if (!dica || !sel) return;
       const o = sel.selectedOptions[0];
       const coord = o && o.value ? (o.dataset.coord || '') : '';
-      dica.textContent = coord ? 'No tema consta como coordenador: ' + coord + '.' : '';
+      dica.textContent = coord ? tr('No tema consta como coordenador: %{coord}.', { coord }) : '';
       dica.hidden = !coord;
     }
 
@@ -664,9 +663,10 @@
       form.elements.email.classList.toggle('mb-invalido', !!m);
       if (!m) { erro.hidden = true; erro.textContent = ''; return; }
       const f = funcaoDe(resolverFuncaoId(m));
-      erro.innerHTML = 'Já é membro ativo: ' + esc(f ? (f.curto || f.label) : (m.papel || ''))
-        + (m.ies_origem ? ' · ' + esc(m.ies_origem) : '') + '. '
-        + '<button type="button" class="mb-link" data-editar-dup>Editar vínculo</button>';
+      const funcaoTxt = f ? tr(f.curto || f.label) : (m.papel || '');
+      const iesTxt = m.ies_origem ? ' · ' + esc(m.ies_origem) : '';
+      erro.innerHTML = tr('Já é membro ativo: %{funcao}.', { funcao: esc(funcaoTxt) + iesTxt })
+        + ' <button type="button" class="mb-link" data-editar-dup>' + esc(tr('Editar vínculo')) + '</button>';
       erro.hidden = false;
       erro.querySelector('[data-editar-dup]').addEventListener('click', () => abrirEdicao(m));
     }
@@ -706,15 +706,16 @@
       if (lbl) lbl.hidden = true;
       if (arq) { arq.value = ''; arq.required = false; }
       const nome = lbl && lbl.querySelector('.fc-arquivo-nome');
-      if (nome) nome.textContent = 'Nenhum arquivo selecionado';
+      if (nome) nome.textContent = tr('Nenhum arquivo selecionado');
       const sit = host.querySelector('#mb-doc-situacao');
       if (!sit) return;
       let txt = '';
       if (m && temDocumento(m.documento)) {
-        txt = 'Documento já enviado. Escolha um tipo só para substituir.';
+        txt = tr('Documento já enviado. Escolha um tipo só para substituir.');
       } else if (m && m.documento_prazo) {
         const d = String(m.documento_prazo).slice(0, 10).split('-');
-        txt = 'Prazo para envio: até ' + (d.length === 3 ? d[2] + '/' + d[1] + '/' + d[0] : m.documento_prazo) + '.';
+        const dataPrazo = d.length === 3 ? d[2] + '/' + d[1] + '/' + d[0] : m.documento_prazo;
+        txt = tr('Prazo para envio: até %{data}.', { data: dataPrazo });
       }
       sit.textContent = txt;
       sit.hidden = !txt;
@@ -731,9 +732,9 @@
       const subt = host.querySelector('#mb-modal-subt');
       const btnSub = host.querySelector('#mb-btn-submit-modal');
       const st = host.querySelector('#mb-status');
-      if (tit) tit.textContent = 'Cadastrar membro';
-      if (subt) subt.textContent = 'A pessoa recebe um convite por e-mail e completa os próprios dados.';
-      if (btnSub) btnSub.textContent = 'Cadastrar e enviar convite';
+      if (tit) tit.textContent = tr('Cadastrar membro');
+      if (subt) subt.textContent = tr('A pessoa recebe um convite por e-mail e completa os próprios dados.');
+      if (btnSub) btnSub.textContent = tr('Cadastrar e enviar convite');
       if (st) { st.textContent = ''; st.className = 'mb-status'; }
       preencherPpgs('');
       mostrarCoordTema();
@@ -766,9 +767,9 @@
       const subt = host.querySelector('#mb-modal-subt');
       const btnSub = host.querySelector('#mb-btn-submit-modal');
       const st = host.querySelector('#mb-status');
-      if (tit) tit.textContent = 'Editar vínculo';
-      if (subt) subt.textContent = 'Nome, CPF, cargo e currículo a pessoa completa em Meus dados.';
-      if (btnSub) btnSub.textContent = 'Salvar alterações';
+      if (tit) tit.textContent = tr('Editar vínculo');
+      if (subt) subt.textContent = tr('Nome, CPF, cargo e currículo a pessoa completa em Meus dados.');
+      if (btnSub) btnSub.textContent = tr('Salvar alterações');
       if (st) { st.textContent = ''; st.className = 'mb-status'; }
       ajustarEscopos();
       abrirDialog(modal);
@@ -782,7 +783,7 @@
       formEncerrar.elements.data_fim.value = dataHojeISO();
       const subt = host.querySelector('#mb-encerrar-subt');
       const st = host.querySelector('#mb-status-encerrar');
-      if (subt) subt.textContent = 'Encerrar mandato de ' + (temNomePreenchido(m) ? m.nome : m.email);
+      if (subt) subt.textContent = tr('Encerrar mandato de %{nome}', { nome: temNomePreenchido(m) ? m.nome : m.email });
       if (st) { st.textContent = ''; st.className = 'mb-status'; }
       abrirDialog(modalEncerrar);
     }
@@ -836,7 +837,7 @@
           const a = docArq.files && docArq.files[0];
           nomeArq.textContent = a
             ? a.name + ' (' + (a.size / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB)'
-            : 'Nenhum arquivo selecionado';
+            : tr('Nenhum arquivo selecionado');
         });
       }
       preencherPpgs('');
@@ -848,12 +849,12 @@
         const funcaoId = form.elements.funcao_rede.value;
         const f = funcaoDe(funcaoId);
         if (!f) {
-          status.textContent = 'Selecione a Função na Rede.';
+          status.textContent = tr('Selecione a Função na Rede.');
           status.className = 'mb-status mb-erro';
           return;
         }
         if (!form.elements.ies_origem || !form.elements.ies_origem.value.trim()) {
-          status.textContent = 'Selecione a IES de origem.';
+          status.textContent = tr('Selecione a IES de origem.');
           status.className = 'mb-status mb-erro';
           return;
         }
@@ -871,7 +872,7 @@
         }
         if (f.exigeTema) {
           if (!form.elements.tema_id || !form.elements.tema_id.value) {
-            status.textContent = 'Selecione o tema estratégico.';
+            status.textContent = tr('Selecione o tema estratégico.');
             status.className = 'mb-status mb-erro';
             return;
           }
@@ -879,7 +880,7 @@
         }
         if (form.elements.ppg && (f.exigePpg || f.exibePpg)) {
           if (f.exigePpg && !form.elements.ppg.value) {
-            status.textContent = 'Selecione o PPG.';
+            status.textContent = tr('Selecione o PPG.');
             status.className = 'mb-status mb-erro';
             return;
           }
@@ -890,31 +891,31 @@
           const arquivo = campo && campo.files && campo.files[0];
           const tipo = form.elements.documento_tipo.value;
           if (!arquivo && tipo) {
-            status.textContent = 'Escolha o arquivo do documento, ou marque "Enviar depois".';
+            status.textContent = tr('Escolha o arquivo do documento, ou marque "Enviar depois".');
             status.className = 'mb-status mb-erro';
             return;
           }
           if (arquivo && !tipo) {
-            status.textContent = 'Informe o tipo do documento anexado.';
+            status.textContent = tr('Informe o tipo do documento anexado.');
             status.className = 'mb-status mb-erro';
             return;
           }
           if (arquivo && tipo) {
-            status.textContent = 'Enviando documento…';
+            status.textContent = tr('Enviando documento…');
             status.className = 'mb-status';
             try {
               const caminho = await subirDocumento(tipo, arquivo, window.CGT.REDE);
               dados.documento = caminho;
               dados.documento_id = caminho;
             } catch (e) {
-              status.textContent = 'Falha no upload: ' + (e && e.message ? e.message : e);
+              status.textContent = tr('Falha no upload: %{erro}', { erro: e && e.message ? e.message : e });
               status.className = 'mb-status mb-erro';
               return;
             }
           }
         }
 
-        status.textContent = modoEdicao ? 'Salvando…' : 'Cadastrando…';
+        status.textContent = modoEdicao ? tr('Salvando…') : tr('Cadastrando…');
         status.className = 'mb-status';
         const r = modoEdicao
           ? await window.CGT_CALL.alterarMembro(dados)
@@ -924,8 +925,8 @@
           recado = {
             tipo: 'ok',
             texto: modoEdicao
-              ? 'Vínculo atualizado com sucesso.'
-              : ('Cadastrado. Convite enviado para ' + dados.email + '.'),
+              ? tr('Vínculo atualizado com sucesso.')
+              : tr('Cadastrado. Convite enviado para %{email}.', { email: dados.email }),
           };
           fecharDialog(modal);
           if (ctx.aoMudar) ctx.aoMudar();
@@ -945,7 +946,7 @@
         const data_fim = formEncerrar.elements.data_fim.value;
         const motivo_saida = formEncerrar.elements.motivo_saida.value.trim();
 
-        status.textContent = 'Encerrando mandato…';
+        status.textContent = tr('Encerrando mandato…');
         status.className = 'mb-status';
         const r = await window.CGT_CALL.desativarMembro({
           rede: window.CGT.REDE,
@@ -955,7 +956,7 @@
           motivo_saida,
         });
         if (r.ok) {
-          recado = { tipo: 'ok', texto: 'Mandato encerrado. O membro foi movido para "Membros anteriores".' };
+          recado = { tipo: 'ok', texto: tr('Mandato encerrado. O membro foi movido para "Membros anteriores".') };
           fecharDialog(modalEncerrar);
           if (ctx.aoMudar) ctx.aoMudar();
         } else {
@@ -978,7 +979,7 @@
       const cnt = host.querySelector('#mb-contagem-visiveis');
       if (cnt) {
         const n = filtrarMembros(membros).length;
-        cnt.textContent = n + (n === 1 ? ' vínculo' : ' vínculos');
+        cnt.textContent = n === 1 ? tr('%{n} vínculo', { n }) : tr('%{n} vínculos', { n });
       }
     };
 
@@ -1026,13 +1027,13 @@
           const emailAlvo = btnReenviar.dataset.reenviar;
           const rotuloOrig = btnReenviar.textContent;
           btnReenviar.disabled = true;
-          btnReenviar.textContent = 'Enviando…';
+          btnReenviar.textContent = tr('Enviando…');
           const r = await window.CGT_CALL.reenviarConvite({
             rede: window.CGT.REDE,
             email: emailAlvo,
           });
           if (r.ok) {
-            btnReenviar.textContent = 'Convite reenviado';
+            btnReenviar.textContent = tr('Convite reenviado');
           } else {
             window.alert(r.erro);
             btnReenviar.disabled = false;
@@ -1076,12 +1077,10 @@
 
     if (!ctx.podeCadastrar) {
       host.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
-        + '<h3>Membros da rede</h3></div></div>'
+        + '<h3>' + esc(tr('Membros da rede')) + '</h3></div></div>'
         + '<div class="cf-restrito"><i class="fi fi-rr-lock" aria-hidden="true"></i><div>'
-        + '<strong>Cadastro restrito ao Comitê Administrativo.</strong>'
-        + '<p>Quem cadastra o Comitê Gestor e os coordenadores é o Comitê '
-        + 'Administrativo da rede. Se você deveria ter esse papel, procure quem '
-        + 'administra a rede.</p></div></div>';
+        + '<strong>' + esc(tr('Cadastro restrito ao Comitê Administrativo.')) + '</strong>'
+        + '<p>' + esc(tr('Quem cadastra o Comitê Gestor e os coordenadores é o Comitê Administrativo da rede. Se você deveria ter esse papel, procure quem administra a rede.')) + '</p></div></div>';
       return;
     }
 
@@ -1096,14 +1095,14 @@
 
     host.innerHTML = '<div class="tb-cab">'
         + '<div class="tb-cab-tit">'
-          + '<h3>Membros ' + (iesFixa ? 'da ' + esc(iesFixa) : 'da rede') + '</h3>'
-          + '<span class="tb-contagem" id="mb-contagem-visiveis">' + visiveisCount + (visiveisCount === 1 ? ' vínculo' : ' vínculos') + '</span>'
+          + '<h3>' + (iesFixa ? esc(tr('Membros da %{ies}', { ies: iesFixa })) : esc(tr('Membros da rede'))) + '</h3>'
+          + '<span class="tb-contagem" id="mb-contagem-visiveis">' + esc(visiveisCount === 1 ? tr('%{n} vínculo', { n: visiveisCount }) : tr('%{n} vínculos', { n: visiveisCount })) + '</span>'
         + '</div>'
         + '<div class="tb-cab-acoes">'
           + (membros.length
             ? '<details class="tb-export-menu">'
-                + '<summary class="tb-btn tb-export-btn" title="Exportar lista de membros">'
-                  + '<i class="fi fi-rr-download" aria-hidden="true"></i> Exportar '
+                + '<summary class="tb-btn tb-export-btn" title="' + esc(tr('Exportar lista de membros')) + '">'
+                  + '<i class="fi fi-rr-download" aria-hidden="true"></i> ' + esc(tr('Exportar')) + ' '
                   + '<i class="fi fi-rr-angle-small-down tb-export-seta" aria-hidden="true"></i>'
                 + '</summary>'
                 + '<div class="tb-export-lista" role="menu">'
@@ -1116,38 +1115,38 @@
                 + '</div>'
               + '</details>'
             : '')
-          + '<button type="button" class="tb-btn tb-btn-mini tb-btn-primario" id="mb-btn-novo-membro" title="Cadastrar novo membro na rede">'
-            + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar membro'
+          + '<button type="button" class="tb-btn tb-btn-mini tb-btn-primario" id="mb-btn-novo-membro" title="' + esc(tr('Cadastrar novo membro na rede')) + '">'
+            + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Cadastrar membro'))
           + '</button>'
         + '</div>'
       + '</div>'
       + recadoHTML()
-      + '<div class="mb-filtros" role="region" aria-label="Filtros de membros da rede">'
+      + '<div class="mb-filtros" role="region" aria-label="' + esc(tr('Filtros de membros da rede')) + '">'
         + '<div class="mb-filtro-item">'
           + '<label for="mb-filtro-ies">IES</label>'
           + '<select id="mb-filtro-ies">'
-            + '<option value="">Todas as IES</option>'
+            + '<option value="">' + esc(tr('Todas as IES')) + '</option>'
             + listaSiglas.map(sig => '<option value="' + esc(sig) + '"' + (filtroIes === sig ? ' selected' : '') + '>' + esc(sig) + '</option>').join('')
           + '</select>'
         + '</div>'
         + '<div class="mb-filtro-item">'
-          + '<label for="mb-filtro-funcao">Função na rede</label>'
+          + '<label for="mb-filtro-funcao">' + esc(tr('Função na rede')) + '</label>'
           + '<select id="mb-filtro-funcao">'
-            + '<option value="">Todas as funções</option>'
-            + FUNCOES_REDE.map(f => '<option value="' + f.id + '"' + (filtroFuncao === f.id ? ' selected' : '') + '>' + esc(f.label) + '</option>').join('')
+            + '<option value="">' + esc(tr('Todas as funções')) + '</option>'
+            + FUNCOES_REDE.map(f => '<option value="' + f.id + '"' + (filtroFuncao === f.id ? ' selected' : '') + '>' + esc(tr(f.label)) + '</option>').join('')
           + '</select>'
         + '</div>'
         + '<div class="mb-filtro-item">'
-          + '<label for="mb-filtro-vigencia">Vigência</label>'
+          + '<label for="mb-filtro-vigencia">' + esc(tr('Vigência')) + '</label>'
           + '<select id="mb-filtro-vigencia">'
-            + '<option value="ativos"' + (filtroVigencia === 'ativos' ? ' selected' : '') + '>Ativos</option>'
-            + '<option value="todos"' + (filtroVigencia === 'todos' ? ' selected' : '') + '>Todos (incluir anteriores)</option>'
-            + '<option value="anteriores"' + (filtroVigencia === 'anteriores' ? ' selected' : '') + '>Membros anteriores</option>'
+            + '<option value="ativos"' + (filtroVigencia === 'ativos' ? ' selected' : '') + '>' + esc(tr('Ativos')) + '</option>'
+            + '<option value="todos"' + (filtroVigencia === 'todos' ? ' selected' : '') + '>' + esc(tr('Todos (incluir anteriores)')) + '</option>'
+            + '<option value="anteriores"' + (filtroVigencia === 'anteriores' ? ' selected' : '') + '>' + esc(tr('Membros anteriores')) + '</option>'
           + '</select>'
         + '</div>'
         + '<div class="mb-filtro-item">'
-          + '<label for="mb-busca">Busca rápida</label>'
-          + '<input type="search" id="mb-busca" value="' + esc(termo) + '" placeholder="Nome ou e-mail…" aria-label="Buscar por nome ou e-mail">'
+          + '<label for="mb-busca">' + esc(tr('Busca rápida')) + '</label>'
+          + '<input type="search" id="mb-busca" value="' + esc(termo) + '" placeholder="' + esc(tr('Nome ou e-mail…')) + '" aria-label="' + esc(tr('Buscar por nome ou e-mail')) + '">'
         + '</div>'
       + '</div>'
       + '<div id="mb-lista">' + listaHTML(membros, iesCatalogo) + '</div>'
@@ -1155,10 +1154,10 @@
         + '<div class="mb-modal-caixa">'
           + '<div class="mb-modal-header">'
             + '<div>'
-              + '<h3 id="mb-modal-titulo">Cadastrar membro</h3>'
-              + '<span class="mb-modal-subt" id="mb-modal-subt">A pessoa recebe um convite por e-mail e completa os próprios dados.</span>'
+              + '<h3 id="mb-modal-titulo">' + esc(tr('Cadastrar membro')) + '</h3>'
+              + '<span class="mb-modal-subt" id="mb-modal-subt">' + esc(tr('A pessoa recebe um convite por e-mail e completa os próprios dados.')) + '</span>'
             + '</div>'
-            + '<button type="button" class="mb-modal-fechar" id="mb-btn-fechar-modal" aria-label="Fechar modal">'
+            + '<button type="button" class="mb-modal-fechar" id="mb-btn-fechar-modal" aria-label="' + esc(tr('Fechar modal')) + '">'
               + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
             + '</button>'
           + '</div>'

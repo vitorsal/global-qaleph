@@ -10,7 +10,7 @@
     <script src="/assets/js/aviso-cookies.js?v=99059626" defer></script>
     <script src="/assets/js/acessibilidade.js?v=99059626"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css?v=99059626">
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/css/teste.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/relatorios.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/telas.css?v=99059626">
@@ -42,30 +42,30 @@
         <section class="tl-secao tl-card cv-chart-card coop-card" id="prd-secao-coautoria-paises" aria-labelledby="tit-prd-paises">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 id="tit-prd-paises">Países da internacionalização</h3>
-                    <p class="sna-card-sub">Produções por país estrangeiro (sem o Brasil)</p>
+                    <h3 id="tit-prd-paises" data-t>Países da internacionalização</h3>
+                    <p class="sna-card-sub" data-t>Produções por país estrangeiro (sem o Brasil)</p>
                 </div>
-                <div class="d6-visao-tabs" role="tablist" aria-label="Critério dos países">
-                    <button type="button" class="d6-visao-tab-btn active" data-prd-paises="coaut" role="tab" aria-selected="true">Coautores</button>
-                    <button type="button" class="d6-visao-tab-btn" data-prd-paises="veic" role="tab" aria-selected="false">Veículos</button>
+                <div class="d6-visao-tabs" role="tablist" aria-label="Critério dos países" data-t-attr="aria-label">
+                    <button type="button" class="d6-visao-tab-btn active" data-prd-paises="coaut" role="tab" aria-selected="true" data-t>Coautores</button>
+                    <button type="button" class="d6-visao-tab-btn" data-prd-paises="veic" role="tab" aria-selected="false" data-t>Veículos</button>
                 </div>
             </div>
             <span class="tb-badge tb-neutro sna-badge-linha" id="prd-badge-paises">—</span>
             <div class="cv-chart-body" id="prd-chart-coautoria-paises">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando países…</div>
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando países…</span></div>
             </div>
         </section>
 
         <section class="tl-secao tl-card cv-chart-card coop-card" id="prd-secao-tipos" aria-labelledby="tit-prd-tipos">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 id="tit-prd-tipos">Tipos de produção</h3>
-                    <p class="sna-card-sub">Manual 6.2.5 · artigos, livros, capítulos, produção técnica</p>
+                    <h3 id="tit-prd-tipos" data-t>Tipos de produção</h3>
+                    <p class="sna-card-sub" data-t>Manual 6.2.5 · artigos, livros, capítulos, produção técnica</p>
                 </div>
                 <span class="tb-badge tb-neutro" id="prd-badge-tipos">—</span>
             </div>
             <div class="cv-chart-body" id="prd-chart-tipos">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> Carregando tipos…</div>
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando tipos…</span></div>
             </div>
         </section>
     </div>
@@ -77,9 +77,9 @@
             <header class="cv-modal-header">
                 <div class="cv-modal-header-tit">
                     <i id="prod-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>
-                    <h3 id="prod-modal-titulo">Cadastrar Produção Intelectual em Colaboração Internacional</h3>
+                    <h3 id="prod-modal-titulo" data-t>Cadastrar Produção Intelectual em Colaboração Internacional</h3>
                 </div>
-                <button type="button" class="cv-modal-fechar" id="prod-modal-btn-fechar" aria-label="Fechar modal">
+                <button type="button" class="cv-modal-fechar" id="prod-modal-btn-fechar" aria-label="Fechar modal" data-t-attr="aria-label">
                     <i class="fi fi-rr-cross" aria-hidden="true"></i>
                 </button>
             </header>

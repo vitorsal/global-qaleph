@@ -2,33 +2,36 @@
 (function () {
     'use strict';
 
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+    const langAtual = () => (window.CGT_I18N && window.CGT_I18N.idioma()) || 'pt-BR';
+
     // ── Domínios (espelham o banco: ck_parceiros_tipo e EixoAtuacaoD7Enum) ──
 
     const TIPOS_PARCEIRO = [
-        { cod: 'SOCIEDADE_CIVIL', label: 'Sociedade civil organizada' },
-        { cod: 'GOVERNO', label: 'Governo & órgãos públicos' },
-        { cod: 'EMPRESA', label: 'Empresas & setor produtivo' },
-        { cod: 'TERCEIRO_SETOR', label: 'Terceiro setor & fundações' },
-        { cod: 'POLO_INOVACAO', label: 'Polos de inovação & parques' },
-        { cod: 'INSTITUICAO_CULTURAL', label: 'Instituições culturais' },
+        { cod: 'SOCIEDADE_CIVIL', label: tr('Sociedade civil organizada') },
+        { cod: 'GOVERNO', label: tr('Governo & órgãos públicos') },
+        { cod: 'EMPRESA', label: tr('Empresas & setor produtivo') },
+        { cod: 'TERCEIRO_SETOR', label: tr('Terceiro setor & fundações') },
+        { cod: 'POLO_INOVACAO', label: tr('Polos de inovação & parques') },
+        { cod: 'INSTITUICAO_CULTURAL', label: tr('Instituições culturais') },
     ];
     const COD_TIPOS = new Set(TIPOS_PARCEIRO.map(t => t.cod));
 
     const EIXOS_D7 = [
-        { cod: 'ensino', label: 'Ensino' },
-        { cod: 'pesquisa', label: 'Pesquisa' },
-        { cod: 'extensao', label: 'Extensão' },
-        { cod: 'inovacao', label: 'Inovação' },
-        { cod: 'lideranca', label: 'Liderança' },
-        { cod: 'empreendedorismo', label: 'Empreendedorismo' },
-        { cod: 'economia_criativa', label: 'Economia criativa' },
-        { cod: 'sustentabilidade_economica', label: 'Sustentabilidade econômica' },
-        { cod: 'consciencia_social_ambiental', label: 'Consciência social e ambiental' },
+        { cod: 'ensino', label: tr('Ensino') },
+        { cod: 'pesquisa', label: tr('Pesquisa') },
+        { cod: 'extensao', label: tr('Extensão') },
+        { cod: 'inovacao', label: tr('Inovação') },
+        { cod: 'lideranca', label: tr('Liderança') },
+        { cod: 'empreendedorismo', label: tr('Empreendedorismo') },
+        { cod: 'economia_criativa', label: tr('Economia criativa') },
+        { cod: 'sustentabilidade_economica', label: tr('Sustentabilidade econômica') },
+        { cod: 'consciencia_social_ambiental', label: tr('Consciência social e ambiental') },
     ];
     const SEM_EIXO = '__sem__';
     const CURTO_EIXO = {
-        empreendedorismo: 'Empreend.', economia_criativa: 'Econ. criativa',
-        sustentabilidade_economica: 'Sust. econômica', consciencia_social_ambiental: 'Consc. socioamb.',
+        empreendedorismo: tr('Empreend.'), economia_criativa: tr('Econ. criativa'),
+        sustentabilidade_economica: tr('Sust. econômica'), consciencia_social_ambiental: tr('Consc. socioamb.'),
     };
 
     const MAX_PAISES = 8;
@@ -61,7 +64,7 @@
     }
 
     function fmtInt(n) {
-        return (Number(n) || 0).toLocaleString('pt-BR');
+        return (Number(n) || 0).toLocaleString(langAtual());
     }
 
     function fmtPct(parte, total) {
@@ -69,8 +72,8 @@
         return Math.round((parte / total) * 100) + '%';
     }
 
-    function plural(n, sing, plur) {
-        return fmtInt(n) + ' ' + (Number(n) === 1 ? sing : plur);
+    function parceriasTxt(n) {
+        return Number(n) === 1 ? tr('%{n} parceria', { n: fmtInt(n) }) : tr('%{n} parcerias', { n: fmtInt(n) });
     }
 
     function semAcento(s) {
@@ -83,7 +86,7 @@
     }
 
     function rotuloEixo(cod) {
-        if (cod === SEM_EIXO) return 'Sem eixos informados';
+        if (cod === SEM_EIXO) return tr('Sem eixos informados');
         const e = EIXOS_D7.find(x => x.cod === cod);
         return e ? e.label : cod;
     }
@@ -162,7 +165,7 @@
             return {
                 id: String(item.id || dados.id || ''),
                 instituicao_id: dados.instituicao_id || dados.ies || '',
-                nome_entidade: dados.nome_entidade || dados.nome_parceiro || 'Parceiro não informado',
+                nome_entidade: dados.nome_entidade || dados.nome_parceiro || tr('Parceiro não informado'),
                 tipo_entidade: normalizarTipoEntidade(dados.tipo_entidade || dados.tipo_parceiro),
                 tema_id: normalizarTema(dados.tema_id || dados.tema, temas),
                 pais: pais,
@@ -243,7 +246,7 @@
                 if (count > 0) {
                     badge.textContent = count;
                     badge.removeAttribute('hidden');
-                    badge.setAttribute('aria-label', count + (count === 1 ? ' filtro ativo' : ' filtros ativos'));
+                    badge.setAttribute('aria-label', count === 1 ? tr('%{n} filtro ativo', { n: count }) : tr('%{n} filtros ativos', { n: count }));
                 } else {
                     badge.textContent = '';
                     badge.setAttribute('hidden', '');
@@ -270,13 +273,13 @@
         btn.className = 'sna-filtros-toggle-btn';
         btn.setAttribute('aria-controls', 'sna-filtros-bar');
         btn.setAttribute('aria-expanded', 'false');
-        btn.setAttribute('title', 'Mostrar ou ocultar filtros');
+        btn.setAttribute('title', tr('Mostrar ou ocultar filtros'));
         btn.innerHTML =
             '<svg class="sna-toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor"'
             + ' stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
             + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/>'
             + '</svg>'
-            + '<span>Filtros</span>'
+            + '<span>' + tr('Filtros') + '</span>'
             + '<span class="sna-filtros-badge" hidden role="status" aria-atomic="true"></span>';
 
         btn.addEventListener('click', () => {
@@ -291,7 +294,7 @@
         const selIES = document.getElementById('sna-filtro-ies');
         if (selIES) {
             const lista = iesDaRede();
-            selIES.innerHTML = '<option value="">Todas as IES (' + lista.length + ')</option>'
+            selIES.innerHTML = '<option value="">' + esc(tr('Todas as IES (%{n})', { n: lista.length })) + '</option>'
                 + lista.map(sg => '<option value="' + esc(sg) + '">' + esc(sg) + '</option>').join('');
             if (estado.filtroIES && !lista.includes(estado.filtroIES)) estado.filtroIES = '';
             selIES.value = estado.filtroIES;
@@ -303,7 +306,7 @@
         const selTema = document.getElementById('sna-filtro-tema');
         if (selTema) {
             const temas = temasDaRede();
-            selTema.innerHTML = '<option value="">Todos os Temas Estratégicos (' + temas.length + ')</option>'
+            selTema.innerHTML = '<option value="">' + esc(tr('Todos os Temas Estratégicos (%{n})', { n: temas.length })) + '</option>'
                 + temas.map(t => '<option value="' + esc(t.id) + '">' + esc(t.rotulo) + '</option>').join('');
             if (estado.filtroTema && !temas.some(t => t.id === estado.filtroTema)) estado.filtroTema = '';
             selTema.value = estado.filtroTema;
@@ -356,7 +359,7 @@
             span.setAttribute('tabindex', '0');
             span.setAttribute('role', 'button');
             span.setAttribute('aria-expanded', 'false');
-            span.title = 'Clique para expandir';
+            span.title = tr('Clique para expandir');
             while (td.firstChild) span.appendChild(td.firstChild);
             td.appendChild(span);
         });
@@ -376,7 +379,7 @@
             ev.stopPropagation();
             const aberto = span.classList.toggle('is-aberto');
             span.setAttribute('aria-expanded', aberto ? 'true' : 'false');
-            span.title = aberto ? 'Clique para recolher' : 'Clique para expandir';
+            span.title = aberto ? tr('Clique para recolher') : tr('Clique para expandir');
         };
         host.addEventListener('click', alternar, true);
         host.addEventListener('keydown', alternar, true);
@@ -467,22 +470,22 @@
         const btnLimpar = document.getElementById('sna-btn-limpar');
 
         const chips = [];
-        if (estado.filtroIES) chips.push({ rotulo: 'IES: ' + estado.filtroIES, limpar: { filtroIES: '' } });
-        if (estado.filtroTipo) chips.push({ rotulo: 'Tipo: ' + rotuloTipo(estado.filtroTipo), limpar: { filtroTipo: '' } });
-        if (estado.filtroTema) chips.push({ rotulo: 'Tema: ' + estado.filtroTema, limpar: { filtroTema: '' } });
+        if (estado.filtroIES) chips.push({ rotulo: tr('IES: %{valor}', { valor: estado.filtroIES }), limpar: { filtroIES: '' } });
+        if (estado.filtroTipo) chips.push({ rotulo: tr('Tipo: %{valor}', { valor: rotuloTipo(estado.filtroTipo) }), limpar: { filtroTipo: '' } });
+        if (estado.filtroTema) chips.push({ rotulo: tr('Tema: %{valor}', { valor: estado.filtroTema }), limpar: { filtroTema: '' } });
         if (estado.filtroAlcance) {
             chips.push({
-                rotulo: estado.filtroAlcance === 'internacional' ? 'Internacionais' : 'Nacionais',
+                rotulo: estado.filtroAlcance === 'internacional' ? tr('Internacionais') : tr('Nacionais'),
                 limpar: { filtroAlcance: '' },
             });
         }
-        if (estado.filtroEixo) chips.push({ rotulo: 'Eixo: ' + rotuloEixo(estado.filtroEixo), limpar: { filtroEixo: '' } });
+        if (estado.filtroEixo) chips.push({ rotulo: tr('Eixo: %{valor}', { valor: rotuloEixo(estado.filtroEixo) }), limpar: { filtroEixo: '' } });
 
         if (chipsHost) {
             chipsHost.innerHTML = chips.map((c, i) =>
                 '<span class="cv-chip" data-chip-idx="' + i + '">'
                 + esc(c.rotulo)
-                + '<button type="button" class="cv-chip-x" aria-label="Remover filtro ' + esc(c.rotulo) + '">&times;</button>'
+                + '<button type="button" class="cv-chip-x" aria-label="' + esc(tr('Remover filtro %{rotulo}', { rotulo: c.rotulo })) + '">&times;</button>'
                 + '</span>'
             ).join('');
             chipsHost.querySelectorAll('.cv-chip').forEach(el => {
@@ -506,7 +509,7 @@
 
     function juntarE(lista) {
         if (lista.length <= 1) return lista.join('');
-        return lista.slice(0, -1).join(', ') + ' e ' + lista[lista.length - 1];
+        return tr('%{inicio} e %{fim}', { inicio: lista.slice(0, -1).join(', '), fim: lista[lista.length - 1] });
     }
 
     function numFiltro(texto, filtro, valor, dica) {
@@ -524,10 +527,10 @@
         if (!total) {
             const soIes = estado.filtroIES && contarFiltrosAtivos() === 1;
             host.innerHTML = soIes
-                ? '<p class="sna-sint-frase">A <strong>' + esc(estado.filtroIES) + '</strong> ainda não registrou parcerias com o setor não acadêmico.</p>'
-                    + '<p class="sna-sint-nota">Use “Cadastrar” para incluir a primeira.</p>'
-                : '<p class="sna-sint-frase">Nenhuma parceria no recorte selecionado.</p>'
-                    + '<p class="sna-sint-nota">Ajuste ou limpe os filtros para ver a síntese.</p>';
+                ? '<p class="sna-sint-frase">' + tr('A <strong>%{ies}</strong> ainda não registrou parcerias com o setor não acadêmico.', { ies: esc(estado.filtroIES) }) + '</p>'
+                    + '<p class="sna-sint-nota">' + tr('Use “Cadastrar” para incluir a primeira.') + '</p>'
+                : '<p class="sna-sint-frase">' + tr('Nenhuma parceria no recorte selecionado.') + '</p>'
+                    + '<p class="sna-sint-nota">' + tr('Ajuste ou limpe os filtros para ver a síntese.') + '</p>';
             return;
         }
 
@@ -536,26 +539,34 @@
         const nIntl = sna.filter(s => s.internacional).length;
         const paises = new Set(sna.filter(s => s.internacional).map(s => s.pais).filter(p => !ehBrasil(p)));
         const b = (t) => '<strong>' + t + '</strong>';
+        const nParc = parceriasTxt(total);
+        const nPaisesTxt = Number(paises.size) === 1
+            ? tr('%{n} país estrangeiro', { n: fmtInt(paises.size) })
+            : tr('%{n} países estrangeiros', { n: fmtInt(paises.size) });
 
         // Frase 1 — tamanho, cobertura e alcance
-        let f1 = b(plural(total, 'parceria', 'parcerias'));
+        let f1;
         if (estado.filtroIES) {
-            f1 += ' da ' + b(esc(estado.filtroIES)) + ' com o setor não acadêmico';
+            f1 = tr('<strong>%{qtd}</strong> da <strong>%{ies}</strong> com o setor não acadêmico', { qtd: nParc, ies: esc(estado.filtroIES) });
         } else if (iesRede.length) {
-            f1 += ' com o setor não acadêmico em ' + b(fmtInt(iesCom.size)) + ' das ' + fmtInt(iesRede.length) + ' IES da rede';
+            f1 = tr('<strong>%{qtd}</strong> com o setor não acadêmico em <strong>%{iesCom}</strong> das %{iesTotal} IES da rede', {
+                qtd: nParc, iesCom: fmtInt(iesCom.size), iesTotal: fmtInt(iesRede.length),
+            });
         } else {
-            f1 += ' com o setor não acadêmico';
+            f1 = tr('<strong>%{qtd}</strong> com o setor não acadêmico', { qtd: nParc });
         }
         if (estado.filtroAlcance === 'internacional') {
-            f1 += paises.size ? ', com entidades de ' + b(plural(paises.size, 'país estrangeiro', 'países estrangeiros')) : '';
+            f1 += paises.size ? tr(', com entidades de <strong>%{paises}</strong>', { paises: nPaisesTxt }) : '';
         } else if (estado.filtroAlcance === 'nacional') {
-            f1 += ', todas nacionais';
+            f1 += tr(', todas nacionais');
         } else if (nIntl) {
-            f1 += ', ' + numFiltro(fmtInt(nIntl) + (nIntl === 1 ? ' delas internacional' : ' delas internacionais'),
-                'filtroAlcance', 'internacional', 'Filtrar parcerias internacionais');
-            if (paises.size) f1 += ', com entidades de ' + b(plural(paises.size, 'país estrangeiro', 'países estrangeiros'));
+            const intlRot = nIntl === 1
+                ? tr('%{n} delas internacional', { n: fmtInt(nIntl) })
+                : tr('%{n} delas internacionais', { n: fmtInt(nIntl) });
+            f1 += ', ' + numFiltro(intlRot, 'filtroAlcance', 'internacional', tr('Filtrar parcerias internacionais'));
+            if (paises.size) f1 += tr(', com entidades de <strong>%{paises}</strong>', { paises: nPaisesTxt });
         } else {
-            f1 += ', todas nacionais';
+            f1 += tr(', todas nacionais');
         }
         f1 += '.';
 
@@ -566,10 +577,10 @@
                 cod: t.cod, label: t.label, qtd: sna.filter(s => s.tipo_entidade === t.cod).length,
             })));
             if (lt && lt.itens.length <= 2) {
-                const nomes = lt.itens.map(i => numFiltro(esc(i.label.toLowerCase()), 'filtroTipo', i.cod, 'Filtrar por ' + i.label));
+                const nomes = lt.itens.map(i => numFiltro(esc(i.label.toLowerCase()), 'filtroTipo', i.cod, tr('Filtrar por %{label}', { label: i.label })));
                 partes.push(lt.itens.length === 1
-                    ? 'o tipo de ator mais frequente é ' + nomes[0] + ' (' + fmtInt(lt.qtd) + ')'
-                    : 'os tipos de ator mais frequentes são ' + juntarE(nomes) + ' (' + fmtInt(lt.qtd) + ' cada)');
+                    ? tr('o tipo de ator mais frequente é %{nome} (%{qtd})', { nome: nomes[0], qtd: fmtInt(lt.qtd) })
+                    : tr('os tipos de ator mais frequentes são %{nomes} (%{qtd} cada)', { nomes: juntarE(nomes), qtd: fmtInt(lt.qtd) }));
             }
         }
         if (!estado.filtroTema) {
@@ -577,21 +588,23 @@
                 cod: t.id, label: t.rotulo, qtd: sna.filter(s => s.tema_id === t.id).length,
             })));
             if (lm && lm.itens.length <= 2) {
-                const nomes = lm.itens.map(i => numFiltro(esc(i.label), 'filtroTema', i.cod, 'Filtrar por ' + i.label));
+                const nomes = lm.itens.map(i => numFiltro(esc(i.label), 'filtroTema', i.cod, tr('Filtrar por %{label}', { label: i.label })));
                 partes.push(lm.itens.length === 1
-                    ? 'o tema mais mobilizado é ' + nomes[0] + ' (' + fmtInt(lm.qtd) + ')'
-                    : 'os temas mais mobilizados são ' + juntarE(nomes) + ' (' + fmtInt(lm.qtd) + ' cada)');
+                    ? tr('o tema mais mobilizado é %{nome} (%{qtd})', { nome: nomes[0], qtd: fmtInt(lm.qtd) })
+                    : tr('os temas mais mobilizados são %{nomes} (%{qtd} cada)', { nomes: juntarE(nomes), qtd: fmtInt(lm.qtd) }));
             }
         }
         let f2 = '';
         if (partes.length) {
-            f2 = partes.join(', e ');
+            f2 = partes.length === 2 ? tr('%{a}, e %{b}', { a: partes[0], b: partes[1] }) : partes[0];
             f2 = f2.charAt(0).toUpperCase() + f2.slice(1) + '.';
         }
 
         const nProd = recorte.prodFiltradas.length;
         const nota = nProd
-            ? 'Há ainda ' + plural(nProd, 'produção ou integração de impacto social registrada', 'produções e integrações de impacto social registradas') + '.'
+            ? (nProd === 1
+                ? tr('Há ainda %{n} produção ou integração de impacto social registrada.', { n: fmtInt(nProd) })
+                : tr('Há ainda %{n} produções e integrações de impacto social registradas.', { n: fmtInt(nProd) }))
             : '';
 
         host.innerHTML = '<p class="sna-sint-frase">' + f1 + (f2 ? ' ' + f2 : '') + '</p>'
@@ -632,44 +645,58 @@
 
         const itens = [];
         if (iesSem.length) {
-            itens.push({ ok: false, texto: b2(juntarE(iesSem)) + (iesSem.length === 1 ? ' sem parcerias registradas' : ' sem parcerias registradas'), acao: 'cadastrar', rotulo: 'Cadastrar' });
+            itens.push({ ok: false, texto: tr('%{ies} sem parcerias registradas', { ies: b2(juntarE(iesSem)) }), acao: 'cadastrar', rotulo: tr('Cadastrar') });
         }
         if (semEixo) {
             const ativo = estado.filtroEixo === SEM_EIXO;
-            itens.push({ ok: false, texto: b2(fmtInt(semEixo) + ' de ' + fmtInt(todas.length)) + ' parcerias sem eixos do Anexo III', acao: 'eixos', rotulo: 'Classificar' });
+            itens.push({
+                ok: false,
+                texto: tr('%{qtd} parcerias sem eixos do Anexo III', { qtd: b2(tr('%{n} de %{total}', { n: fmtInt(semEixo), total: fmtInt(todas.length) })) }),
+                acao: 'eixos',
+                rotulo: tr('Classificar'),
+            });
         }
         if (citadosFora.size) {
-            itens.push({ ok: false, texto: b2(fmtInt(citadosFora.size)) + (citadosFora.size === 1
-                ? ' parceiro citado nas produções não está entre as parcerias'
-                : ' parceiros citados nas produções não estão entre as parcerias'), acao: 'vinculo', rotulo: 'Revisar' });
+            itens.push({
+                ok: false,
+                texto: citadosFora.size === 1
+                    ? tr('%{qtd} parceiro citado nas produções não está entre as parcerias', { qtd: b2(fmtInt(citadosFora.size)) })
+                    : tr('%{qtd} parceiros citados nas produções não estão entre as parcerias', { qtd: b2(fmtInt(citadosFora.size)) }),
+                acao: 'vinculo',
+                rotulo: tr('Revisar'),
+            });
         }
         if (semFormalizacao) {
-            itens.push({ ok: false, texto: (semFormalizacao === todas.length
-                ? b2('Nenhuma') + ' parceria com instrumento de formalização ou período'
-                : b2(fmtInt(semFormalizacao) + ' de ' + fmtInt(todas.length)) + ' parcerias sem instrumento de formalização ou período'),
-                acao: 'formalizacao', rotulo: 'Listar' });
+            itens.push({
+                ok: false,
+                texto: semFormalizacao === todas.length
+                    ? tr('%{nenhuma} parceria com instrumento de formalização ou período', { nenhuma: b2(tr('Nenhuma')) })
+                    : tr('%{qtd} parcerias sem instrumento de formalização ou período', { qtd: b2(tr('%{n} de %{total}', { n: fmtInt(semFormalizacao), total: fmtInt(todas.length) })) }),
+                acao: 'formalizacao',
+                rotulo: tr('Listar'),
+            });
         }
-        itens.push({ ok: tiposCom.size === TIPOS_PARCEIRO.length, texto: b2(tiposCom.size + '/' + TIPOS_PARCEIRO.length) + ' tipos de ator do Anexo I' });
+        itens.push({ ok: tiposCom.size === TIPOS_PARCEIRO.length, texto: tr('%{qtd} tipos de ator do Anexo I', { qtd: b2(tiposCom.size + '/' + TIPOS_PARCEIRO.length) }) });
         if (recorte.temas.length) {
-            itens.push({ ok: temasCom === recorte.temas.length, texto: b2(temasCom + '/' + recorte.temas.length) + ' temas estratégicos com parcerias' });
+            itens.push({ ok: temasCom === recorte.temas.length, texto: tr('%{qtd} temas estratégicos com parcerias', { qtd: b2(temasCom + '/' + recorte.temas.length) }) });
         }
-        if (!iesSem.length && iesRede.length) itens.push({ ok: true, texto: 'Todas as ' + b2(fmtInt(iesRede.length)) + ' IES com parcerias' });
-        if (!semEixo && todas.length) itens.push({ ok: true, texto: 'Eixos do Anexo III informados em todas as parcerias' });
+        if (!iesSem.length && iesRede.length) itens.push({ ok: true, texto: tr('Todas as %{qtd} IES com parcerias', { qtd: b2(fmtInt(iesRede.length)) }) });
+        if (!semEixo && todas.length) itens.push({ ok: true, texto: tr('Eixos do Anexo III informados em todas as parcerias') });
 
         itens.sort((a, c) => Number(a.ok) - Number(c.ok));
         const nPend = itens.filter(i => !i.ok).length;
 
         host.innerHTML = ''
             + '<div class="sna-pend-head">'
-            + '  <h3 class="sna-pend-tit">Situação da rede</h3>'
+            + '  <h3 class="sna-pend-tit">' + tr('Situação da rede') + '</h3>'
             + '  <span class="sna-pend-cont' + (nPend ? ' is-pend' : ' is-ok') + '">'
-            +      (nPend ? plural(nPend, 'pendência', 'pendências') : 'Sem pendências') + '</span>'
+            +      (nPend ? (nPend === 1 ? tr('%{n} pendência', { n: fmtInt(nPend) }) : tr('%{n} pendências', { n: fmtInt(nPend) })) : tr('Sem pendências')) + '</span>'
             + '</div>'
             + '<ul class="sna-pend-lista">'
             + itens.map(i =>
                 '<li class="sna-pend-item' + (i.ok ? ' is-ok' : ' is-pend') + '">'
                 + '<span class="gv-dot ' + (i.ok ? 'gv-dot--ok' : 'gv-dot--aviso') + '" aria-hidden="true"></span>'
-                + '<span class="sr-only">' + (i.ok ? 'Concluído: ' : 'Pendente: ') + '</span>'
+                + '<span class="sr-only">' + (i.ok ? tr('Concluído: ') : tr('Pendente: ')) + '</span>'
                 + '<span class="sna-pend-txt">' + i.texto + '</span>'
                 + (i.acao ? '<button type="button" class="sna-pend-acao" data-pend="' + i.acao + '">' + esc(i.rotulo) + '</button>' : '')
                 + '</li>'
@@ -702,7 +729,7 @@
             const sel = opts.selecionado === l.cod;
             const dim = opts.selecionado && !sel;
             const largura = l.qtd > 0 ? Math.max(2, (l.qtd / max) * 100) : 0;
-            const dica = l.label + ': ' + plural(l.qtd, 'parceria', 'parcerias') + (total ? ' (' + fmtPct(l.qtd, total) + ')' : '');
+            const dica = l.label + ': ' + parceriasTxt(l.qtd) + (total ? ' (' + fmtPct(l.qtd, total) + ')' : '');
             return '<li class="sna-barra' + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : '') + (l.qtd === 0 ? ' is-zero' : '') + '"'
                 + ' data-' + opts.attr + '="' + esc(l.cod) + '" role="button" tabindex="0"'
                 + ' aria-pressed="' + (sel ? 'true' : 'false') + '" title="' + esc(dica) + '">'
@@ -738,10 +765,10 @@
         })).sort((a, b) => b.qtd - a.qtd);
 
         const ativos = linhas.filter(l => l.qtd > 0).length;
-        if (badge) badge.textContent = ativos + ' de ' + TIPOS_PARCEIRO.length + ' tipos';
+        if (badge) badge.textContent = tr('%{ativos} de %{total} tipos', { ativos, total: TIPOS_PARCEIRO.length });
 
         if (!sna.length) {
-            host.innerHTML = vazio('Nenhuma parceria no recorte', 'Ajuste ou limpe os filtros.');
+            host.innerHTML = vazio(tr('Nenhuma parceria no recorte'), tr('Ajuste ou limpe os filtros.'));
             return;
         }
         host.innerHTML = barrasHTML(linhas, sna.length, { attr: 'tipo', selecionado: estado.filtroTipo });
@@ -769,10 +796,10 @@
 
         const totTema = temas.map(t => base.filter(s => s.tema_id === t.id).length);
         const temasComParceria = totTema.filter(n => n > 0).length;
-        if (badge) badge.textContent = temasComParceria + ' de ' + temas.length + ' temas';
+        if (badge) badge.textContent = tr('%{ativos} de %{total} temas', { ativos: temasComParceria, total: temas.length });
 
         if (!ies.length || !temas.length) {
-            host.innerHTML = vazio('Sem IES ou temas cadastrados', 'Cadastre os temas estratégicos da rede.');
+            host.innerHTML = vazio(tr('Sem IES ou temas cadastrados'), tr('Cadastre os temas estratégicos da rede.'));
             return;
         }
 
@@ -782,7 +809,7 @@
                 return '<th scope="col" class="sna-mx-col sna2-mx-col' + (sel ? ' is-sel' : '') + '" title="' + esc(t.rotulo) + '">'
                     + '<abbr title="' + esc(t.rotulo) + '">T' + (i + 1) + '</abbr></th>';
             }).join('')
-            + '<th scope="col" class="sna-mx-tot">Total</th></tr>';
+            + '<th scope="col" class="sna-mx-tot">' + esc(tr('Total')) + '</th></tr>';
 
         const corpo = ies.map(sigla => {
             let totIes = 0;
@@ -793,7 +820,7 @@
                 const dim = (estado.filtroIES || estado.filtroTema) && !(
                     (!estado.filtroIES || estado.filtroIES === sigla) && (!estado.filtroTema || estado.filtroTema === t.id));
                 const intensidade = n ? (0.15 + 0.85 * (n / max)) : 0;
-                const dica = sigla + ' · ' + t.rotulo + ': ' + plural(n, 'parceria', 'parcerias');
+                const dica = sigla + ' · ' + t.rotulo + ': ' + parceriasTxt(n);
                 return '<td class="sna-mx-cel' + (n ? '' : ' is-zero') + (intensidade > 0.55 ? ' is-forte' : '')
                     + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : '') + '"'
                     + ' style="--sna-int:' + intensidade.toFixed(2) + '"'
@@ -806,11 +833,11 @@
                 + celulas + '<td class="sna-mx-tot' + (totIes ? '' : ' is-zero sna2-zero') + '">' + fmtInt(totIes) + '</td></tr>';
         }).join('');
 
-        const rodape = '<tr class="sna-mx-rodape"><th scope="row">Total</th>'
+        const rodape = '<tr class="sna-mx-rodape"><th scope="row">' + esc(tr('Total')) + '</th>'
             + totTema.map(n => '<td class="sna-mx-tot">' + fmtInt(n) + '</td>').join('')
             + '<td class="sna-mx-tot">' + fmtInt(base.length) + '</td></tr>';
 
-        host.innerHTML = '<div class="sna-mx-wrap"><table class="sna-mx" aria-label="Parcerias por IES e tema estratégico">'
+        host.innerHTML = '<div class="sna-mx-wrap"><table class="sna-mx" aria-label="' + esc(tr('Parcerias por IES e tema estratégico')) + '">'
             + '<thead>' + head + '</thead><tbody>' + corpo + '</tbody><tfoot>' + rodape + '</tfoot></table></div>'
             + '<ol class="sna2-legenda-temas">' + temas.map((t, i) => '<li><strong>T' + (i + 1) + '</strong> ' + esc(t.rotulo) + '</li>').join('') + '</ol>';
 
@@ -838,17 +865,21 @@
 
         const porPais = new Map();
         sna.forEach(s => {
-            const p = s.pais || 'Não informado';
+            const p = s.pais || tr('Não informado');
             porPais.set(p, (porPais.get(p) || 0) + 1);
         });
         const paises = Array.from(porPais.entries())
             .map(([p, n]) => ({ cod: p, label: p, qtd: n }))
-            .sort((a, b) => b.qtd - a.qtd || a.label.localeCompare(b.label, 'pt-BR'));
+            .sort((a, b) => b.qtd - a.qtd || a.label.localeCompare(b.label, langAtual()));
 
-        if (badge) badge.textContent = plural(paises.length, 'país', 'países');
+        if (badge) {
+            badge.textContent = paises.length === 1
+                ? tr('%{n} país', { n: fmtInt(paises.length) })
+                : tr('%{n} países', { n: fmtInt(paises.length) });
+        }
 
         if (!total) {
-            host.innerHTML = vazio('Nenhuma parceria no recorte', 'Ajuste ou limpe os filtros.');
+            host.innerHTML = vazio(tr('Nenhuma parceria no recorte'), tr('Ajuste ou limpe os filtros.'));
             return;
         }
 
@@ -858,29 +889,32 @@
             const dim = estado.filtroAlcance && !sel;
             return '<button type="button" class="sna-alc-seg ' + classe + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : '') + '"'
                 + ' style="flex-grow:' + n + '" data-alcance="' + cod + '" aria-pressed="' + (sel ? 'true' : 'false') + '"'
-                + ' title="' + esc(rotulo + ': ' + plural(n, 'parceria', 'parcerias') + ' (' + fmtPct(n, total) + ')') + '">'
+                + ' title="' + esc(rotulo + ': ' + parceriasTxt(n) + ' (' + fmtPct(n, total) + ')') + '">'
                 + '</button>';
         };
 
         const visiveis = paises.slice(0, MAX_PAISES);
         const resto = paises.slice(MAX_PAISES);
         const restoQtd = resto.reduce((a, p) => a + p.qtd, 0);
+        const restoPaisTxt = resto.length === 1
+            ? tr('%{n} outro país', { n: fmtInt(resto.length) })
+            : tr('%{n} outros países', { n: fmtInt(resto.length) });
 
         host.innerHTML = ''
             + '<div class="sna-alc">'
             + '  <div class="sna-alc-legenda">'
-            + '    <span><i class="sna-alc-dot is-nac" aria-hidden="true"></i>Nacionais <strong>' + fmtInt(nNac) + '</strong> <small>' + fmtPct(nNac, total) + '</small></span>'
-            + '    <span><i class="sna-alc-dot is-intl" aria-hidden="true"></i>Internacionais <strong>' + fmtInt(nIntl) + '</strong> <small>' + fmtPct(nIntl, total) + '</small></span>'
+            + '    <span><i class="sna-alc-dot is-nac" aria-hidden="true"></i>' + tr('Nacionais') + ' <strong>' + fmtInt(nNac) + '</strong> <small>' + fmtPct(nNac, total) + '</small></span>'
+            + '    <span><i class="sna-alc-dot is-intl" aria-hidden="true"></i>' + tr('Internacionais') + ' <strong>' + fmtInt(nIntl) + '</strong> <small>' + fmtPct(nIntl, total) + '</small></span>'
             + '  </div>'
             + '  <div class="sna-alc-barra">'
-            +      seg('nacional', 'Nacionais', nNac, 'is-nac')
-            +      seg('internacional', 'Internacionais', nIntl, 'is-intl')
+            +      seg('nacional', tr('Nacionais'), nNac, 'is-nac')
+            +      seg('internacional', tr('Internacionais'), nIntl, 'is-intl')
             + '  </div>'
-            + '  <p class="sna-alc-nota">Internacional = entidade sediada fora do Brasil ou organismo internacional atuando no país.</p>'
+            + '  <p class="sna-alc-nota">' + tr('Internacional = entidade sediada fora do Brasil ou organismo internacional atuando no país.') + '</p>'
             + '</div>'
-            + '<h4 class="sna-subtit">Países das entidades parceiras</h4>'
+            + '<h4 class="sna-subtit">' + tr('Países das entidades parceiras') + '</h4>'
             + barrasHTML(visiveis, 0, { attr: 'pais-info', selecionado: '' })
-            + (restoQtd ? '<p class="sna-mais">+ ' + plural(resto.length, 'outro país', 'outros países') + ' (' + plural(restoQtd, 'parceria', 'parcerias') + ')</p>' : '');
+            + (restoQtd ? '<p class="sna-mais">+ ' + restoPaisTxt + ' (' + parceriasTxt(restoQtd) + ')</p>' : '');
 
         // Países são informativos (sem filtro); só os segmentos filtram.
         host.querySelectorAll('[data-pais-info]').forEach(el => {
@@ -916,17 +950,18 @@
         const total = base.length;
         const comEixo = base.filter(s => s.eixos.length).length;
 
-        if (badge) badge.textContent = fmtInt(comEixo) + ' de ' + fmtInt(total) + ' informadas';
+        if (badge) badge.textContent = tr('%{n} de %{total} informadas', { n: fmtInt(comEixo), total: fmtInt(total) });
 
         if (!total) {
-            host.innerHTML = vazio('Nenhuma parceria no recorte', 'Ajuste ou limpe os filtros.');
+            host.innerHTML = vazio(tr('Nenhuma parceria no recorte'), tr('Ajuste ou limpe os filtros.'));
             return;
         }
 
         if (!comEixo) {
-            host.innerHTML = '<div class="sna2-eixos-vazio"><p>Nenhuma parceria tem eixo informado ainda. '
-                + 'O gráfico aparece assim que as parcerias forem classificadas.</p>'
-                + '<button type="button" class="gv-btn" data-ir-classif>Classificar eixos</button></div>';
+            host.innerHTML = '<div class="sna2-eixos-vazio"><p>'
+                + tr('Nenhuma parceria tem eixo informado ainda. O gráfico aparece assim que as parcerias forem classificadas.')
+                + '</p>'
+                + '<button type="button" class="gv-btn" data-ir-classif>' + tr('Classificar eixos') + '</button></div>';
             host.querySelector('[data-ir-classif]').addEventListener('click', irParaClassificacao);
             return;
         }
@@ -938,7 +973,7 @@
         }));
         const cobertos = linhas.filter(l => l.qtd > 0).length;
 
-        host.innerHTML = '<p class="sna-eixos-resumo">' + cobertos + ' de ' + EIXOS_D7.length + ' eixos com ao menos uma parceria</p>'
+        host.innerHTML = '<p class="sna-eixos-resumo">' + tr('%{cobertos} de %{total} eixos com ao menos uma parceria', { cobertos, total: EIXOS_D7.length }) + '</p>'
             + barrasHTML(linhas, comEixo, { attr: 'eixo', selecionado: estado.filtroEixo !== SEM_EIXO ? estado.filtroEixo : '' });
 
         ligarBarras(host, 'eixo', 'filtroEixo');
@@ -974,6 +1009,15 @@
         return out;
     }
 
+    function textoResumoClassif(cls, tot, mudLen) {
+        const base = tr('%{n} de %{total} classificadas', { n: fmtInt(cls), total: fmtInt(tot) });
+        if (!mudLen) return base;
+        const alt = mudLen === 1
+            ? tr('%{n} alteração não salva', { n: fmtInt(mudLen) })
+            : tr('%{n} alterações não salvas', { n: fmtInt(mudLen) });
+        return base + ' · ' + alt;
+    }
+
     function renderClassificacao(recorte) {
         const sec = document.getElementById('sna-classif');
         if (!sec) return;
@@ -985,26 +1029,28 @@
         const mud = mudancasEixos(recorte);
         const classificadas = todas.filter(s => (estado.eixosEdit && estado.eixosEdit.has(s.id) ? estado.eixosEdit.get(s.id).size : s.eixos.length) > 0).length;
 
+        const subClassif = semEixo
+            ? (semEixo === todas.length
+                ? tr('Nenhuma das %{total} parcerias tem eixo informado. Marque aqui mesmo, em lote: uma parceria pode ter vários eixos.', { total: fmtInt(todas.length) })
+                : tr('%{n} de %{total} parcerias sem eixo. Marque aqui mesmo, em lote: uma parceria pode ter vários eixos.', { n: fmtInt(semEixo), total: fmtInt(todas.length) }))
+            : tr('Todas as parcerias têm eixo informado.');
+
         const cab = '<div class="gv-head">'
-            + '<div><h2 class="gv-tit" id="sna-classif-tit">Eixos de atuação · Anexo III, Dim. 7</h2>'
-            + '<p class="gv-sub">' + (semEixo
-                ? (semEixo === todas.length ? 'Nenhuma das ' + fmtInt(todas.length) + ' parcerias tem eixo informado.' : fmtInt(semEixo) + ' de ' + fmtInt(todas.length) + ' parcerias sem eixo.')
-                  + ' Marque aqui mesmo, em lote: uma parceria pode ter vários eixos.'
-                : 'Todas as parcerias têm eixo informado.') + '</p></div>'
+            + '<div><h2 class="gv-tit" id="sna-classif-tit">' + tr('Eixos de atuação · Anexo III, Dim. 7') + '</h2>'
+            + '<p class="gv-sub">' + subClassif + '</p></div>'
             + '<div class="sna2-classif-acoes">'
-              + '<span class="sna2-mut">' + fmtInt(classificadas) + ' de ' + fmtInt(todas.length) + ' classificadas'
-              + (mud.length ? ' · ' + plural(mud.length, 'alteração', 'alterações') + ' não salva' + (mud.length === 1 ? '' : 's') : '') + '</span>'
+              + '<span class="sna2-mut">' + textoResumoClassif(classificadas, todas.length, mud.length) + '</span>'
               + (aberta
                   ? '<button type="button" class="gv-btn gv-btn--primario" data-classif="salvar"' + (mud.length && !estado.salvandoEixos ? '' : ' disabled') + '>'
-                    + (estado.salvandoEixos ? 'Salvando…' : 'Salvar eixos') + '</button>'
-                  : '<button type="button" class="gv-btn" data-classif="abrir">Editar eixos em lote</button>')
+                    + (estado.salvandoEixos ? tr('Salvando…') : tr('Salvar eixos')) + '</button>'
+                  : '<button type="button" class="gv-btn" data-classif="abrir">' + tr('Editar eixos em lote') + '</button>')
             + '</div></div>';
 
         if (!aberta) { sec.innerHTML = cab; ligarClassificacao(sec); return; }
 
         const ordenadas = recorte.snaFiltradas.slice().sort((a, b) =>
             (a.eixos.length ? 1 : 0) - (b.eixos.length ? 1 : 0)
-            || a.instituicao_id.localeCompare(b.instituicao_id) || a.nome_entidade.localeCompare(b.nome_entidade, 'pt-BR'));
+            || a.instituicao_id.localeCompare(b.instituicao_id) || a.nome_entidade.localeCompare(b.nome_entidade, langAtual()));
         const LIM = 10;
         const visiveis = estado.classifTodas ? ordenadas : ordenadas.slice(0, LIM);
         const linhas = visiveis.map(s => {
@@ -1018,13 +1064,13 @@
 
         sec.innerHTML = cab
             + '<div class="sna2-classif-wrap"><table class="sna2-classif">'
-            + '<thead><tr><th scope="col">Parceiro</th><th scope="col" class="sna2-c-ies">IES</th>'
+            + '<thead><tr><th scope="col">' + tr('Parceiro') + '</th><th scope="col" class="sna2-c-ies">IES</th>'
             + EIXOS_D7.map(e => '<th scope="col" class="sna2-c" title="' + esc(e.label) + '"><abbr title="' + esc(e.label) + '">' + esc(CURTO_EIXO[e.cod] || e.label) + '</abbr></th>').join('')
             + '</tr></thead><tbody>' + linhas + '</tbody></table></div>'
-            + (resto > 0 ? '<p class="sna2-mut sna2-mais">+ ' + plural(resto, 'parceria', 'parcerias')
-                + ' · <button type="button" class="sna2-link" data-classif="todas">mostrar todas</button></p>'
-              : (ordenadas.length > LIM ? '<p class="sna2-mut sna2-mais"><button type="button" class="sna2-link" data-classif="menos">mostrar menos</button></p>' : ''))
-            + (ordenadas.length < todas.length ? '<p class="sna2-mut sna2-mais">Mostrando só as parcerias do recorte filtrado.</p>' : '')
+            + (resto > 0 ? '<p class="sna2-mut sna2-mais">+ ' + parceriasTxt(resto)
+                + ' · <button type="button" class="sna2-link" data-classif="todas">' + tr('mostrar todas') + '</button></p>'
+              : (ordenadas.length > LIM ? '<p class="sna2-mut sna2-mais"><button type="button" class="sna2-link" data-classif="menos">' + tr('mostrar menos') + '</button></p>' : ''))
+            + (ordenadas.length < todas.length ? '<p class="sna2-mut sna2-mais">' + tr('Mostrando só as parcerias do recorte filtrado.') + '</p>' : '')
             + '<p class="sna2-erro" id="sna-classif-erro" role="alert" hidden></p>';
         ligarClassificacao(sec);
     }
@@ -1043,8 +1089,7 @@
                 if (info) {
                     const tot = recorte.todasSNA.length;
                     const cls = recorte.todasSNA.filter(s => (estado.eixosEdit.has(s.id) ? estado.eixosEdit.get(s.id).size : s.eixos.length) > 0).length;
-                    info.textContent = fmtInt(cls) + ' de ' + fmtInt(tot) + ' classificadas'
-                        + (mud.length ? ' · ' + plural(mud.length, 'alteração', 'alterações') + ' não salva' + (mud.length === 1 ? '' : 's') : '');
+                    info.textContent = textoResumoClassif(cls, tot, mud.length);
                 }
             });
         });
@@ -1089,12 +1134,12 @@
         atualizarDashboard();
         if (window.CGT_FORM && window.CGT_FORM.toast) {
             window.CGT_FORM.toast(falhas.length
-                ? 'Não foi possível salvar ' + plural(falhas.length, 'parceria', 'parcerias') + '.'
-                : 'Eixos salvos.', falhas.length ? 'erro' : undefined);
+                ? tr('Não foi possível salvar %{qtd}.', { qtd: parceriasTxt(falhas.length) })
+                : tr('Eixos salvos.'), falhas.length ? 'erro' : undefined);
         }
         if (falhas.length) {
             const erro = document.getElementById('sna-classif-erro');
-            if (erro) { erro.textContent = 'Não salvou: ' + falhas.join('; ') + '.'; erro.hidden = false; }
+            if (erro) { erro.textContent = tr('Não salvou: %{lista}.', { lista: falhas.join('; ') }); erro.hidden = false; }
         }
     }
 

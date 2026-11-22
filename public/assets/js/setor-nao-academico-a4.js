@@ -9,15 +9,7 @@
 (function () {
   'use strict';
 
-  const REGIOES = {
-    AFRICA: 'África',
-    AMERICA_NORTE: 'América do Norte',
-    AMERICA_LATINA_CARIBE: 'América Latina e Caribe',
-    AMERICA_SUL: 'América Latina e Caribe',
-    ASIA: 'Ásia',
-    EUROPA: 'Europa',
-    OCEANIA: 'Oceania',
-  };
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
 
   const OPCIONAIS = [
     'pais',
@@ -84,9 +76,19 @@
     opts = opts || {};
     form.classList.add('setor-nao-academico-a4', 'a4-familias');
 
+    const REGIOES = {
+      AFRICA: tr('África'),
+      AMERICA_NORTE: tr('América do Norte'),
+      AMERICA_LATINA_CARIBE: tr('América Latina e Caribe'),
+      AMERICA_SUL: tr('América Latina e Caribe'),
+      ASIA: tr('Ásia'),
+      EUROPA: tr('Europa'),
+      OCEANIA: tr('Oceania'),
+    };
+
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Parceria com o setor não acadêmico';
+    h1.textContent = tr('Parceria com o setor não acadêmico');
     form.insertBefore(h1, form.firstChild);
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
@@ -190,12 +192,12 @@
 
     function leituraPais(nome) {
       if (!nome || ehBrasil(nome)) return '';
-      if (!paises) return 'Sede fora do Brasil: marcada como internacional.';
+      if (!paises) return tr('Sede fora do Brasil: marcada como internacional.');
       const k = semAcento(nome);
       const p = paises.filter((x) => semAcento(x.nome) === k || semAcento(x.nome_en) === k)[0];
-      if (!p) return 'Sede fora do Brasil: marcada como internacional.';
+      if (!p) return tr('Sede fora do Brasil: marcada como internacional.');
       const reg = REGIOES[String(p.regiao || '').toUpperCase()] || '';
-      return [reg, p.brics ? 'BRICS' : 'fora do BRICS', 'marcada como internacional'].filter(Boolean).join(' · ');
+      return [reg, p.brics ? 'BRICS' : tr('fora do BRICS'), tr('marcada como internacional')].filter(Boolean).join(' · ');
     }
 
     // Quando país passa para fora do Brasil, marca internacional automaticamente.
@@ -218,7 +220,7 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar parceria';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar parceria');
 
     function atualizar() {
       sincronizarPaisIntl();
@@ -226,14 +228,14 @@
       if (dicaPais) {
         const lido = leituraPais(selPais && selPais.value);
         dicaPais.textContent = lido || (ehBrasil(selPais && selPais.value)
-          ? 'No Brasil: marque "Sim" ao lado apenas para organismos internacionais (ex.: UNESCO, ACNUR).'
+          ? tr('No Brasil: marque "Sim" ao lado apenas para organismos internacionais (ex.: UNESCO, ACNUR).')
           : '');
         dicaPais.hidden = !dicaPais.textContent;
       }
 
       if (dicaAno) {
         const ano = anoDe(inpIni && inpIni.value);
-        dicaAno.textContent = ano ? 'Entra em ' + ano + '.' : '';
+        dicaAno.textContent = ano ? tr('Entra em %{ano}.', { ano }) : '';
         dicaAno.hidden = !dicaAno.textContent;
       }
 
@@ -242,28 +244,28 @@
       const datasInv = !!(isoIni && isoFim && isoFim < isoIni);
       if (lFim) lFim.classList.toggle('a4f-invalido', datasInv);
       erroDatas.hidden = !datasInv;
-      erroDatas.textContent = datasInv ? 'A data de término não pode ser anterior ao início.' : '';
+      erroDatas.textContent = datasInv ? tr('A data de término não pode ser anterior ao início.') : '';
 
       const justTxt = String((txtJust && txtJust.value) || '').trim();
       const justCurta = justTxt.length > 0 && justTxt.length < 5;
       if (lJust) lJust.classList.toggle('a4f-invalido', justCurta);
       erroJust.hidden = !justCurta;
-      erroJust.textContent = justCurta ? 'Escreva ao menos 5 caracteres na justificativa.' : '';
+      erroJust.textContent = justCurta ? tr('Escreva ao menos 5 caracteres na justificativa.') : '';
 
       const faltam = [];
       const checar = (el, rotulo) => {
         if (!el || !String(el.value || '').trim()) faltam.push(rotulo);
       };
-      checar(inpNome, 'nome da entidade');
-      checar(selIes, 'IES');
-      checar(selTema, 'tema estratégico');
-      checar(selTipo, 'classificação');
+      checar(inpNome, tr('nome da entidade'));
+      checar(selIes, tr('IES'));
+      checar(selTema, tr('tema estratégico'));
+      checar(selTipo, tr('classificação'));
       const temEixo = Boolean(chkEixos && chkEixos.querySelector('input[type="checkbox"]:checked'));
-      if (!temEixo) faltam.push('ao menos um eixo de atuação');
-      if (datasInv) faltam.push('datas válidas');
-      if (justTxt.length < 5) faltam.push('justificativa');
+      if (!temEixo) faltam.push(tr('ao menos um eixo de atuação'));
+      if (datasInv) faltam.push(tr('datas válidas'));
+      if (justTxt.length < 5) faltam.push(tr('justificativa'));
 
-      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
     }
 

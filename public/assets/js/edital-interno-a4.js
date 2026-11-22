@@ -11,6 +11,8 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const OPCIONAIS = [
     'data_publicacao',
     'data_resultado',
@@ -26,15 +28,15 @@
   ];
 
   const OBRIGATORIOS = [
-    ['numero', 'número do edital'],
-    ['ies_emissora', 'IES emissora'],
-    ['titulo', 'título da chamada'],
-    ['tipo_fluxo', 'sentido do fluxo'],
-    ['publico_alvo', 'modalidade'],
-    ['vagas', 'cotas / vagas'],
-    ['criterios_merito', 'critérios de mérito'],
-    ['criterios_inelegibilidade', 'critérios de inelegibilidade'],
-    ['declaracao_lei_15124', 'declaração da Lei nº 15.124/2025'],
+    ['numero', tr('número do edital')],
+    ['ies_emissora', tr('IES emissora')],
+    ['titulo', tr('título da chamada')],
+    ['tipo_fluxo', tr('sentido do fluxo')],
+    ['publico_alvo', tr('modalidade')],
+    ['vagas', tr('cotas / vagas')],
+    ['criterios_merito', tr('critérios de mérito')],
+    ['criterios_inelegibilidade', tr('critérios de inelegibilidade')],
+    ['declaracao_lei_15124', tr('declaração da Lei nº 15.124/2025')],
   ];
 
   function campoDe(form, nome) {
@@ -89,7 +91,7 @@
 
     const h1 = document.createElement('h1');
     h1.className = 'a4f-titulo';
-    h1.textContent = 'Chamada interna de mobilidade';
+    h1.textContent = tr('Chamada interna de mobilidade');
     form.insertBefore(h1, form.firstChild);
     form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
 
@@ -142,7 +144,7 @@
     f2.appendChild(p2b);
 
     const lMeios = mover(f2, 'meios_divulgacao');
-    if (lMeios) dica(lMeios, 'Separe por vírgula (ex.: Portal da IES, Diário Oficial, redes sociais).');
+    if (lMeios) dica(lMeios, tr('Separe por vírgula (ex.: Portal da IES, Diário Oficial, redes sociais).'));
 
     // 3. Critérios e recursos (Edital 13/2025, item 16)
     const f3 = fam();
@@ -172,7 +174,7 @@
     const wLei = mover(f3, 'declaracao_lei_15124');
     const chkLei = wLei ? wLei.querySelector('input[type="checkbox"]') : null;
     if (wLei) {
-      dica(wLei, 'Exigência do item 16.2 do Edital 13/2025 e da Lei nº 15.124/2025.');
+      dica(wLei, tr('Exigência do item 16.2 do Edital 13/2025 e da Lei nº 15.124/2025.'));
     }
 
     // 4. Tema
@@ -192,7 +194,8 @@
     if (selTema && selTema.tagName === 'SELECT') {
       const aplicar = () => {
         const o = selTema.options[0];
-        if (o && !o.value && o.textContent !== 'Todos os temas') o.textContent = 'Todos os temas';
+        const todos = tr('Todos os temas');
+        if (o && !o.value && o.textContent !== todos) o.textContent = todos;
       };
       aplicar();
       new MutationObserver(aplicar).observe(selTema, { childList: true });
@@ -203,7 +206,7 @@
     resumo.className = 'a4f-resumo';
     if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
     const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? 'Salvar alterações' : 'Cadastrar chamada';
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar chamada');
 
     const refs = {
       numero: inpNum,
@@ -222,11 +225,11 @@
       const resInv = !!(isoPub && isoRes && isoRes < isoPub);
       if (lRes) lRes.classList.toggle('a4f-invalido', resInv);
       erroRes.hidden = !resInv;
-      erroRes.textContent = resInv ? 'O resultado não pode ser anterior à publicação.' : '';
+      erroRes.textContent = resInv ? tr('O resultado não pode ser anterior à publicação.') : '';
 
       if (dicaAno) {
         const ano = anoDe(inpPub && inpPub.value);
-        dicaAno.textContent = ano ? 'Entra em ' + ano + '.' : '';
+        dicaAno.textContent = ano ? tr('Entra em %{ano}.', { ano: ano }) : '';
         dicaAno.hidden = !dicaAno.textContent;
       }
 
@@ -238,8 +241,8 @@
       if (lRespRec) lRespRec.classList.toggle('a4f-invalido', respInv);
       erroRec.hidden = !(limInv || respInv);
       erroRec.textContent = limInv
-        ? 'O prazo limite para recurso não pode ser anterior à publicação.'
-        : (respInv ? 'A resposta aos recursos não pode ser anterior ao prazo limite.' : '');
+        ? tr('O prazo limite para recurso não pode ser anterior à publicação.')
+        : (respInv ? tr('A resposta aos recursos não pode ser anterior ao prazo limite.') : '');
 
       const faltam = OBRIGATORIOS
         .filter(([campo]) => {
@@ -252,9 +255,9 @@
           return !String(el.value || '').trim();
         })
         .map(([, rotulo]) => rotulo);
-      if (resInv || limInv || respInv) faltam.push('datas válidas');
+      if (resInv || limInv || respInv) faltam.push(tr('datas válidas'));
 
-      resumo.textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : '';
+      resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
     }
 

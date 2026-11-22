@@ -11,7 +11,7 @@
     <script src="/assets/js/aviso-cookies.js?v=99059626" defer></script>
     <script src="/assets/js/acessibilidade.js?v=99059626"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css?v=99059626">
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/css/telas.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=99059626">
     <link rel="stylesheet" href="/assets/css/plano-acao.css?v=99059626">
@@ -38,66 +38,66 @@
     <div class="pa-filtros-bar cg-filtros-retravel" id="pa-filtros-bar" aria-hidden="true">
         <div class="pa-filtros">
             <div class="pa-filtro-item">
-                <label for="filtro-tema" class="pa-filtro-label">Tema Estratégico</label>
-                <select id="filtro-tema" aria-label="Filtrar por Tema Estratégico">
-                    <option value="">Todos os Temas</option>
+                <label for="filtro-tema" class="pa-filtro-label" data-t>Tema Estratégico</label>
+                <select id="filtro-tema" aria-label="Filtrar por Tema Estratégico" data-t-attr="aria-label">
+                    <option value="" data-t>Todos os Temas</option>
                 </select>
             </div>
             <div class="pa-filtro-item">
-                <label for="filtro-ods" class="pa-filtro-label">ODS</label>
-                <select id="filtro-ods" aria-label="Filtrar por ODS">
-                    <option value="">Todas as ODS</option>
+                <label for="filtro-ods" class="pa-filtro-label" data-t>ODS</label>
+                <select id="filtro-ods" aria-label="Filtrar por ODS" data-t-attr="aria-label">
+                    <option value="" data-t>Todas as ODS</option>
                 </select>
             </div>
             <div class="pa-filtro-item">
-                <label for="filtro-politica" class="pa-filtro-label">Políticas Nacionais</label>
-                <select id="filtro-politica" aria-label="Filtrar por política pública">
-                    <option value="">Todas as políticas</option>
+                <label for="filtro-politica" class="pa-filtro-label" data-t>Políticas Nacionais</label>
+                <select id="filtro-politica" aria-label="Filtrar por política pública" data-t-attr="aria-label">
+                    <option value="" data-t>Todas as políticas</option>
                 </select>
             </div>
             <div class="pa-filtro-item">
-                <label for="filtro-tipo" class="pa-filtro-label">Tipo de Ação</label>
-                <select id="filtro-tipo" aria-label="Filtrar por tipo de ação">
-                    <option value="">Todos os tipos de ação</option>
-                    <option value="projeto_pesquisa">Projeto de pesquisa</option>
-                    <option value="missao_tecnica">Missão técnica</option>
-                    <option value="workshop">Workshop</option>
-                    <option value="processo_seletivo">Processo seletivo</option>
-                    <option value="publicacao">Publicação</option>
-                    <option value="edital_interno">Edital interno</option>
-                    <option value="outro">Outro</option>
+                <label for="filtro-tipo" class="pa-filtro-label" data-t>Tipo de Ação</label>
+                <select id="filtro-tipo" aria-label="Filtrar por tipo de ação" data-t-attr="aria-label">
+                    <option value="" data-t>Todos os tipos de ação</option>
+                    <option value="projeto_pesquisa" data-t>Projeto de pesquisa</option>
+                    <option value="missao_tecnica" data-t>Missão técnica</option>
+                    <option value="workshop" data-t>Workshop</option>
+                    <option value="processo_seletivo" data-t>Processo seletivo</option>
+                    <option value="publicacao" data-t>Publicação</option>
+                    <option value="edital_interno" data-t>Edital interno</option>
+                    <option value="outro" data-t>Outro</option>
                 </select>
             </div>
             <div class="pa-filtro-item">
-                <label for="filtro-status" class="pa-filtro-label">Status</label>
-                <select id="filtro-status" aria-label="Filtrar por status">
-                    <option value="">Todos os status</option>
-                    <option value="planejado">Planejado</option>
-                    <option value="em_andamento">Em andamento</option>
-                    <option value="concluido">Concluído</option>
-                    <option value="cancelado">Cancelado</option>
+                <label for="filtro-status" class="pa-filtro-label" data-t>Status</label>
+                <select id="filtro-status" aria-label="Filtrar por status" data-t-attr="aria-label">
+                    <option value="" data-t>Todos os status</option>
+                    <option value="planejado" data-t>Planejado</option>
+                    <option value="em_andamento" data-t>Em andamento</option>
+                    <option value="concluido" data-t>Concluído</option>
+                    <option value="cancelado" data-t>Cancelado</option>
                 </select>
             </div>
         </div>
     </div>
 
-    <section class="tl-secao tl-card gv-card pa2-card" id="pa-metas" aria-label="Metas do Plano de Ação" hidden></section>
+    <section class="tl-secao tl-card gv-card pa2-card" id="pa-metas" aria-label="Metas do Plano de Ação" data-t-attr="aria-label" hidden></section>
 
     <div class="pa-temas" id="pa-temas-host">
-        <div class="pa-vazio">Carregando temas…</div>
+        <div class="pa-vazio" data-t>Carregando temas…</div>
     </div>
 
 
     <div class="pa-modal-overlay pa-modal-overlay--confirm" id="pa-modal-excluir" hidden>
         <div class="pa-modal-dialog pa-modal-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="pa-excluir-titulo" aria-describedby="pa-excluir-msg">
             <div class="pa-modal-header">
-                <h3 class="pa-modal-title" id="pa-excluir-titulo">Excluir ação?</h3>
+                <h3 class="pa-modal-title" id="pa-excluir-titulo" data-t>Excluir ação?</h3>
             </div>
             <div class="pa-modal-body" id="pa-excluir-msg"></div>
             <div class="pa-modal-form-footer">
-                <button type="button" class="pa-btn-secundario" id="pa-excluir-cancelar">Cancelar</button>
+                <button type="button" class="pa-btn-secundario" id="pa-excluir-cancelar" data-t>Cancelar</button>
                 <button type="button" class="pa-btn-perigo pa-btn-perigo--cheio" id="pa-excluir-confirmar">
-                    <i class="fi fi-rr-trash" aria-hidden="true"></i> Excluir definitivamente
+                    <i class="fi fi-rr-trash" aria-hidden="true"></i> <span data-t>Excluir definitivamente</span>
                 </button>
             </div>
         </div>
@@ -107,24 +107,24 @@
         <div class="pa-modal-dialog" role="dialog" aria-labelledby="modal-just-titulo" aria-modal="true">
             <div class="pa-modal-header">
                 <div class="pa-modal-title-group">
-                    <span class="pa-modal-tag" id="modal-just-tipo">PESQUISA</span>
-                    <h3 class="pa-modal-title" id="modal-just-titulo">Justificativa da Ação</h3>
+                    <span class="pa-modal-tag" id="modal-just-tipo" data-t>PESQUISA</span>
+                    <h3 class="pa-modal-title" id="modal-just-titulo" data-t>Justificativa da Ação</h3>
                     <div class="pa-modal-meta" id="modal-just-meta"></div>
                 </div>
-                <button type="button" class="pa-modal-fechar" id="modal-just-fechar" aria-label="Fechar modal">
+                <button type="button" class="pa-modal-fechar" id="modal-just-fechar" aria-label="Fechar modal" data-t-attr="aria-label">
                     <i class="fi fi-rr-cross" aria-hidden="true"></i>
                 </button>
             </div>
             <div class="pa-modal-body">
-                <h4 class="pa-modal-secao-rot"><i class="fi fi-rr-document-signed"></i> Contexto & Justificativa Completa da Iniciativa</h4>
+                <h4 class="pa-modal-secao-rot"><i class="fi fi-rr-document-signed"></i> <span data-t>Contexto & Justificativa Completa da Iniciativa</span></h4>
                 <div class="pa-modal-texto" id="modal-just-texto"></div>
                 <div id="modal-just-nao-exec-wrap" style="display:none">
-                    <h4 class="pa-modal-secao-rot pa-rot-alerta"><i class="fi fi-rr-exclamation"></i> Justificativa de Não Execução</h4>
+                    <h4 class="pa-modal-secao-rot pa-rot-alerta"><i class="fi fi-rr-exclamation"></i> <span data-t>Justificativa de Não Execução</span></h4>
                     <div class="pa-modal-texto pa-modal-texto--alerta" id="modal-just-nao-exec"></div>
                 </div>
             </div>
             <div class="pa-modal-footer">
-                <button type="button" class="tb-btn tb-btn-sec" id="modal-just-btn-ok">Fechar Janela</button>
+                <button type="button" class="tb-btn tb-btn-sec" id="modal-just-btn-ok" data-t>Fechar Janela</button>
             </div>
         </div>
     </div>

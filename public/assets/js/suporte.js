@@ -2,6 +2,8 @@
 (function () {
     'use strict';
 
+    const t = window.CGT_T || function (s) { return s; };
+
     function esc(s) {
         return String(s == null ? '' : s)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -11,9 +13,9 @@
     const LIMITE = 2000;
 
     const TIPOS = [
-        { valor: 'erro', label: 'Erro', icone: 'fi-rr-triangle-warning' },
-        { valor: 'sugestao', label: 'Sugestão', icone: 'fi-rr-star' },
-        { valor: 'duvida', label: 'Dúvida', icone: 'fi-rr-interrogation' },
+        { valor: 'erro', label: t('Erro'), icone: 'fi-rr-triangle-warning' },
+        { valor: 'sugestao', label: t('Sugestão'), icone: 'fi-rr-star' },
+        { valor: 'duvida', label: t('Dúvida'), icone: 'fi-rr-interrogation' },
     ];
 
     const estado = { sessao: null, aberto: false, enviando: false };
@@ -64,22 +66,22 @@
     function painelHTML() {
         return ''
             + '<div class="sp-cab">'
-              + '<h2 id="sp-titulo">Encontrou algum problema ou tem uma dúvida?</h2>'
+              + '<h2 id="sp-titulo">' + esc(t('Encontrou algum problema ou tem uma dúvida?')) + '</h2>'
               + '<button type="button" class="sp-fechar" data-fechar'
-                + ' aria-label="Fechar o suporte">'
+                + ' aria-label="' + esc(t('Fechar o suporte')) + '">'
                 + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>'
             + '</div>'
             + '<form class="sp-form" novalidate>'
               + '<textarea id="sp-texto" name="texto" rows="5"'
                 + ' maxlength="' + LIMITE + '" required'
                 + ' aria-labelledby="sp-titulo"'
-                + ' placeholder="Descreva o que aconteceu ou sua dúvida (ex.: em '
-                + 'Estrutura da Rede, o botão Cadastrar IES abre vazio)..."></textarea>'
-              + '<p class="sp-contexto">A tela atual, seu nome e seu papel na rede '
-                + 'são enviados automaticamente.</p>'
+                + ' placeholder="' + esc(t('Descreva o que aconteceu ou sua dúvida (ex.: em '
+                + 'Estrutura da Rede, o botão Cadastrar IES abre vazio)...')) + '"></textarea>'
+              + '<p class="sp-contexto">' + esc(t('A tela atual, seu nome e seu papel na rede '
+                + 'são enviados automaticamente.')) + '</p>'
               + '<div class="sp-acoes">'
                 + '<span class="sp-status" role="status" aria-live="polite"></span>'
-                + '<button type="submit" class="sp-enviar">Enviar</button>'
+                + '<button type="submit" class="sp-enviar">' + esc(t('Enviar')) + '</button>'
               + '</div>'
             + '</form>';
     }
@@ -88,24 +90,23 @@
         const email = String((estado.sessao || {}).email || '').trim();
         return ''
             + '<div class="sp-cab">'
-              + '<h2 id="sp-titulo">Recebido</h2>'
+              + '<h2 id="sp-titulo">' + esc(t('Recebido')) + '</h2>'
               + '<button type="button" class="sp-fechar" data-fechar'
-                + ' aria-label="Fechar o suporte">'
+                + ' aria-label="' + esc(t('Fechar o suporte')) + '">'
                 + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>'
             + '</div>'
             + '<div class="sp-recibo">'
               + '<i class="fi fi-rr-check-circle" aria-hidden="true"></i>'
 
-              + '<p>O chamado está na fila da plataforma.</p>'
+              + '<p>' + esc(t('O chamado está na fila da plataforma.')) + '</p>'
 
               + '<p class="sp-volta">' + (email
-                  ? 'Quando ele for atendido, o aviso chega em <strong>'
-                    + esc(email) + '</strong>.'
+                  ? t('Quando ele for atendido, o aviso chega em <strong>%{email}</strong>.', { email: esc(email) })
 
-                  : 'Guarde o protocolo: é por ele que se pergunta em que pé '
-                    + 'está o chamado.') + '</p>'
-              + '<p class="sp-protocolo">Protocolo <code>' + esc(id) + '</code></p>'
-              + '<button type="button" class="sp-outro" data-outro>Abrir outro</button>'
+                  : esc(t('Guarde o protocolo: é por ele que se pergunta em que pé '
+                    + 'está o chamado.'))) + '</p>'
+              + '<p class="sp-protocolo">' + esc(t('Protocolo')) + ' <code>' + esc(id) + '</code></p>'
+              + '<button type="button" class="sp-outro" data-outro>' + esc(t('Abrir outro')) + '</button>'
             + '</div>';
     }
 
@@ -121,7 +122,7 @@
         });
         if (!res.ok) {
             const err = await res.json().catch(() => ({}));
-            throw new Error(err.detail || 'Falha ao registrar chamado.');
+            throw new Error(err.detail || t('Falha ao registrar chamado.'));
         }
         const data = await res.json();
         return data.id;
@@ -142,7 +143,7 @@
             + (noRodape ? '' : '<button type="button" class="sp-botao" id="sp-botao" hidden'
               + ' aria-expanded="false" aria-controls="sp-painel">'
               + '<i class="fi fi-rr-comment" aria-hidden="true"></i>'
-              + '<span>Suporte</span></button>');
+              + '<span>' + esc(t('Suporte')) + '</span></button>');
         document.body.appendChild(raiz);
 
         const botao = noRodape || raiz.querySelector('#sp-botao');
@@ -193,13 +194,13 @@
             const texto = String(form.texto.value || '').trim();
 
             if (!texto) {
-                status.textContent = 'Escreva o que houve antes de enviar.';
+                status.textContent = t('Escreva o que houve antes de enviar.');
                 status.className = 'sp-status sp-erro';
                 form.texto.focus();
                 return;
             }
             if (!estado.sessao) {
-                status.textContent = 'A sua sessão expirou. Recarregue a página.';
+                status.textContent = t('A sua sessão expirou. Recarregue a página.');
                 status.className = 'sp-status sp-erro';
                 return;
             }
@@ -207,7 +208,7 @@
             estado.enviando = true;
             const enviar = form.querySelector('button[type="submit"]');
             if (enviar) enviar.disabled = true;
-            status.textContent = 'Enviando…';
+            status.textContent = t('Enviando…');
             status.className = 'sp-status';
 
             try {
@@ -228,9 +229,9 @@
                 const codigo = (e && e.code) || '';
                 console.warn('[suporte] falha ao enviar:', codigo || e);
                 status.textContent = /permission-denied/.test(codigo)
-                    ? 'A sua sessão não permite abrir chamado. Recarregue a página.'
-                    : 'Não foi possível enviar. Tente de novo — se continuar, '
-                      + 'avise pelo canal de sempre.';
+                    ? t('A sua sessão não permite abrir chamado. Recarregue a página.')
+                    : t('Não foi possível enviar. Tente de novo — se continuar, '
+                      + 'avise pelo canal de sempre.');
                 status.className = 'sp-status sp-erro';
             } finally {
                 estado.enviando = false;
