@@ -2,12 +2,12 @@
  * setor-nao-academico-painel.css — Dimensão 7 (nov/2026).
  * Sóbrio (gv-*): preto e cinzas; cor só nos pontos de status.
  */
-.sna2-mut { color: var(--gv-mid); font-size: 13px; }
+.sna2-mut { color: var(--gv-mid); font-size: var(--fs-body); }
 
 /* Pendências com pontos no lugar dos ícones coloridos */
 .sna2-pagina .sna-pend-item { align-items: center; }
 .sna2-pagina .sna-pend-item > .gv-dot { margin: 0 2px; }
-.sna2-pagina .sna-pend-acao { background: none; border: 0; padding: 0; text-decoration: underline; color: var(--gv-mid); font-size: 13px; cursor: pointer; }
+.sna2-pagina .sna-pend-acao { background: none; border: 0; padding: 0; text-decoration: underline; color: var(--gv-mid); font-size: var(--fs-body); cursor: pointer; }
 .sna2-pagina .sna-pend-acao:hover { color: var(--gv-ink); }
 .sna2-pagina .sna-pend-cont { background: transparent !important; border: 0 !important; color: var(--gv-mid) !important; }
 
@@ -15,21 +15,21 @@
 .sna2-pagina .sna2-mx-col { vertical-align: middle; text-align: center; }
 .sna2-pagina .sna2-mx-col abbr { text-decoration: none; font-weight: 600; cursor: help; }
 .sna2-pagina .sna2-zero { color: var(--gv-aviso) !important; font-weight: 600; }
-.sna2-legenda-temas { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; font-size: 12.5px; color: var(--gv-mid); }
+.sna2-legenda-temas { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; font-size: var(--fs-sm); color: var(--gv-mid); }
 .sna2-legenda-temas strong { color: var(--gv-ink); }
 
 /* Eixos vazio */
 .sna2-eixos-vazio { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 8px 0; }
-.sna2-eixos-vazio p { margin: 0; font-size: 14px; color: var(--gv-mid); line-height: 1.5; }
+.sna2-eixos-vazio p { margin: 0; font-size: var(--fs-body); color: var(--gv-mid); line-height: 1.5; }
 
 /* Classificação em lote */
 .sna2-classif-card { margin: 20px 0 0 !important; }
 .sna2-classif-acoes { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .sna2-classif-wrap { overflow-x: auto; margin-top: 6px; }
-.sna2-classif { width: 100%; min-width: 1100px; border-collapse: collapse; font-size: 14px; }
+.sna2-classif { width: 100%; min-width: 1100px; border-collapse: collapse; font-size: var(--fs-body); }
 .sna2-classif thead th {
     padding: 8px 6px; border-bottom: 1px solid var(--gv-line); text-align: left; vertical-align: bottom;
-    font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--gv-mid); line-height: 1.25;
+    font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--gv-mid); line-height: 1.25;
 }
 .sna2-classif td, .sna2-classif tbody th { padding: 9px 6px; border-bottom: 1px solid var(--gv-line-soft); text-align: left; font-weight: 400; vertical-align: middle; }
 .sna2-classif tbody th { max-width: 320px; }
@@ -38,7 +38,7 @@
 .sna2-chk { width: 18px; height: 18px; accent-color: var(--gv-ink); cursor: pointer; }
 .sna2-mais { margin: 10px 0 0; }
 .sna2-link { padding: 0; border: 0; background: none; font: inherit; color: var(--gv-mid); text-decoration: underline; cursor: pointer; }
-.sna2-erro { margin: 8px 0 0; font-size: 13px; color: var(--gv-critico); }
+.sna2-erro { margin: 8px 0 0; font-size: var(--fs-body); color: var(--gv-critico); }
 
 /* Abas dos registros como controle segmentado */
 .sna2-pagina #sna-tabs-nav { display: inline-flex; gap: 2px; padding: 3px; background: #ececea; border: 1px solid var(--gv-line-soft); border-radius: 9px; border-bottom: 1px solid var(--gv-line-soft); }
@@ -48,14 +48,14 @@
 .sna2-pagina #sna-tabs-nav .ioc-tab-count::before { content: "· "; }
 html.darkmode .sna2-pagina #sna-tabs-nav { background: rgba(255,255,255,.05); }
 html.darkmode .sna2-pagina #sna-tabs-nav .ioc-tab-btn.active { background: rgba(255,255,255,.14); box-shadow: none; }
-.sna2-pagina .tb-vazio { color: var(--gv-mid); font-size: 13px; }
+.sna2-pagina .tb-vazio { color: var(--gv-mid); font-size: var(--fs-body); }
 .sna2-classif tbody th { min-width: 280px; }
 .sna2-classif .sna2-c { width: 76px; }
 .sna2-pagina #sna-tabs-nav .ioc-tab-count { background: transparent !important; border: 0 !important; color: inherit !important; padding: 0 !important; min-width: 0 !important; }
 .sna2-classif { min-width: 900px; table-layout: fixed; }
 .sna2-classif tbody th, .sna2-classif thead th:first-child { min-width: 0; width: auto; }
 .sna2-classif .sna2-c { width: 68px; padding-left: 2px !important; padding-right: 2px !important; }
-.sna2-classif thead .sna2-c { font-size: 10.5px; letter-spacing: .02em; hyphens: auto; }
+.sna2-classif thead .sna2-c { font-size: var(--fs-xs); letter-spacing: .02em; hyphens: auto; }
 .sna2-classif .sna2-c { width: 64px; } .sna2-classif .sna2-c-ies { width: 72px; }
 .sna2-classif thead th { white-space: normal !important; } .sna2-classif thead abbr { text-decoration: none; }
 .sna2-classif { min-width: 860px; }

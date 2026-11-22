@@ -117,7 +117,6 @@
             : '') +
         '</div>' +
         '<div class="cgt-topbar-acoes">' +
-          devPerfilHTML() +
           '<div class="cgt-idioma" data-qg-idioma="menu"></div>' +
           sinoHTML() +
           avatarHTML() +
@@ -128,9 +127,12 @@
   function devPerfilHTML() {
     if (!REDE) return '';
     return '' +
-      '<div class="cgt-escopo" id="cgt-dev-perfil" hidden>' +
-        '<i class="fi fi-rr-user-gear" aria-hidden="true"></i>' +
-        '<select class="cgt-escopo-sel" id="cgt-dev-perfil-sel"' +
+      '<div class="cgt-avatar-dev-perfil" id="cgt-dev-perfil" hidden>' +
+        '<label class="cgt-avatar-dev-perfil-label" for="cgt-dev-perfil-sel">' +
+          '<i class="fi fi-rr-user-gear" aria-hidden="true"></i>' +
+          '<span>Simular perfil</span>' +
+        '</label>' +
+        '<select class="cgt-avatar-dev-perfil-sel" id="cgt-dev-perfil-sel"' +
           ' aria-label="Simular perfil de acesso (desenvolvimento)">' +
           '<option value="plataforma">Admin do Sistema (Plataforma)</option>' +
           '<option value="comite_administrativo">Comitê Administrativo</option>' +
@@ -186,6 +188,7 @@
                 '<i class="fi fi-rr-user" aria-hidden="true"></i> ' + t('Meus dados') +
               '</a>'
             : '') +
+          devPerfilHTML() +
           '<button type="button" class="navbar-avatar-menu-item" id="cgt-avatar-sair">' +
             '<i class="fi fi-rr-sign-out-alt" aria-hidden="true"></i> Sair' +
           '</button>' +
@@ -343,6 +346,7 @@
 
     const atual = sessao.plataforma ? 'plataforma' : (sessao.papel || 'plataforma');
     sel.value = atual;
+    host.classList.toggle('simulando', Boolean(sessao.simulacao_ativa));
     host.title = sessao.simulacao_ativa
       ? 'Simulando o perfil "' + atual + '" em modo de desenvolvimento'
       : 'Alternar perfil de acesso para testes em desenvolvimento';

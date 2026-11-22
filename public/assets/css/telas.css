@@ -15,7 +15,7 @@
 }
 .tl-header .subt {
     margin: 0; color: var(--color-text-mid, #555);
-    font-size: 13.5px; max-width: 68ch; line-height: 1.55;
+    font-size: var(--fs-body); max-width: 68ch; line-height: 1.55;
 }
 /* Cabecalho vazio nao ocupa lugar. `teste.css` ja' fazia isto, mas so' sob
    `.cp-main`; as telas de `.tl-main` ficaram de fora, e na de orcamento o
@@ -41,7 +41,7 @@
     border-radius: 6px;
     background: #f8fafc;
     color: #334155;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     /* max-width evita que a opção mais longa expanda o select além do
        espaço disponível, causando quebra de linha nos três filtros. */
@@ -68,19 +68,19 @@
     border-radius: 10px; padding: 14px 16px;
 }
 .tl-kpi .label {
-    font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em;
+    font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em;
     color: var(--color-text-mid, #666); font-weight: 600;
 }
 .tl-kpi .val {
-    font-size: 20px; font-weight: 700; line-height: 1.3;
+    font-size: var(--fs-h2); font-weight: 700; line-height: 1.3;
     color: var(--uc-primary, #2E7D32); overflow-wrap: anywhere;
 }
-.tl-kpi .sub { font-size: 11.5px; color: var(--color-text-mid, #777); }
+.tl-kpi .sub { font-size: var(--fs-xs); color: var(--color-text-mid, #777); }
 
 .tl-aviso {
     background: var(--cgt-alerta-bg, #FFF4E5); color: var(--cgt-alerta-fg, #B26A00);
     border: 1px solid var(--cgt-alerta-borda, #FFE0B2);
-    border-radius: 9px; padding: 11px 14px; font-size: 13px; margin-bottom: 16px;
+    border-radius: 9px; padding: 11px 14px; font-size: var(--fs-body); margin-bottom: 16px;
     display: flex; align-items: baseline; gap: 8px;
 }
 
@@ -96,14 +96,14 @@
     gap: 14px; flex-wrap: wrap; margin-bottom: 12px;
 }
 .tb-cab-tit { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.tb-cab-tit h3 { margin: 0; font-size: 15px; font-weight: 600; }
-.tb-contagem { font-size: 12px; color: var(--color-text-mid, #888); }
+.tb-cab-tit h3 { margin: 0; font-size: var(--fs-h3); font-weight: 600; }
+.tb-contagem { font-size: var(--fs-sm); color: var(--color-text-mid, #888); }
 .tb-cab-acoes { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .tb-busca,
 .tb-cab-acoes input[type="search"].tb-busca {
     padding: 0 16px; border: 1px solid var(--color-border, #cbd5e1);
     border-radius: 9999px; background: var(--color-bg-card, #fff);
-    color: inherit; font-size: 13px; min-width: 180px;
+    color: inherit; font-size: var(--fs-body); min-width: 180px;
     width: 210px; height: 34px;
     outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -132,7 +132,7 @@
     max-width: 260px;
     height: 30px;
     padding: 4px 10px;
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     border-radius: 7px;
     border: 1px solid var(--color-border, #ddd);
     background: var(--color-bg-card, #fff);
@@ -144,7 +144,7 @@
     max-width: 165px;
     height: 30px;
     padding: 0 8px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     border-radius: 7px;
     border: 1px solid var(--color-border, #ddd);
     background: var(--color-bg-card, #fff);
@@ -158,7 +158,7 @@
     gap: 5px;
     height: 30px;
     padding: 0 9px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     color: var(--color-text-mid, #555);
     border: 1px solid var(--color-border, #ddd);
@@ -191,7 +191,7 @@
 .tb-btn.tb-btn-discreto {
     height: 28px;
     padding: 0 8px;
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     font-weight: 500;
     color: var(--color-text-mid, #666);
     background: transparent;
@@ -200,7 +200,7 @@
     gap: 4px;
 }
 .tb-btn.tb-btn-discreto i {
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     opacity: 0.8;
 }
 .tb-btn.tb-btn-discreto:hover {
@@ -234,7 +234,7 @@ html.darkmode .tb-btn.tb-btn-discreto:hover {
 .tb-btn {
     border: 1px solid var(--color-border, #ddd); background: var(--color-bg-card, #fff);
     color: inherit; border-radius: 7px; padding: 5px 10px;
-    font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none;
+    font-size: var(--fs-sm); font-weight: 600; cursor: pointer; text-decoration: none;
     /* Era `inline-block` com padding de 5px: 27px de altura, e cada botao
        assentava numa linha de base diferente da busca ao lado. Alinhar por
        flex e fixar a altura poe a barra de acoes toda no mesmo eixo. */
@@ -261,7 +261,7 @@ summary.tb-export-btn::-webkit-details-marker {
     display: none;
 }
 .tb-export-seta {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     opacity: 0.75;
     transition: transform 0.15s ease;
 }
@@ -297,7 +297,7 @@ details.tb-export-menu[open] .tb-export-seta {
     border: none;
     background: transparent;
     color: var(--color-text, #222);
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     text-align: left;
     border-radius: 6px;
@@ -306,7 +306,7 @@ details.tb-export-menu[open] .tb-export-seta {
     transition: background 0.12s, color 0.12s;
 }
 .tb-export-item i {
-    font-size: 13px;
+    font-size: var(--fs-body);
     opacity: 0.8;
 }
 .tb-export-item:hover {
@@ -323,9 +323,9 @@ html.darkmode .tb-export-item {
 }
 
 .tb-wrap { overflow-x: auto; }
-.tb-tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tb-tabela { width: 100%; border-collapse: collapse; font-size: var(--fs-body); }
 .tb-tabela th {
-    text-align: left; padding: 9px 11px; font-size: 11px; text-transform: uppercase;
+    text-align: left; padding: 9px 11px; font-size: var(--fs-xs); text-transform: uppercase;
     letter-spacing: .04em; color: var(--color-text-mid, #777);
     /* Faixa de cabecalho: numa tabela sem zebra, o unico separador entre
        rotulo e dado era uma linha de 1px da mesma cor das linhas de baixo. */
@@ -376,7 +376,7 @@ html.darkmode .tb-export-item {
     transition: opacity .15s ease, background .15s ease, color .15s ease, transform .1s ease;
 }
 .tb-btn-editar i {
-    font-size: 13px;
+    font-size: var(--fs-body);
     line-height: 1;
 }
 .tb-tabela tbody tr:hover .tb-btn-editar,
@@ -402,7 +402,7 @@ html.darkmode .tb-export-item {
 
 .tb-badge {
     display: inline-block; padding: 2px 8px; border-radius: 999px;
-    font-size: 11px; font-weight: 600;
+    font-size: var(--fs-xs); font-weight: 600;
     background: var(--cgt-neutro-bg, #EEF1F4); color: var(--cgt-neutro-fg, #555);
     white-space: nowrap;
 }
@@ -428,10 +428,10 @@ html.darkmode .tb-export-item {
 .tb-mais {
     margin-top: 10px; width: 100%; padding: 8px; border-radius: 7px;
     border: 1px dashed var(--color-border, #ddd); background: none;
-    color: var(--color-text-mid, #666); font-size: 12.5px; cursor: pointer;
+    color: var(--color-text-mid, #666); font-size: var(--fs-sm); cursor: pointer;
 }
 .tb-mais:hover { border-color: var(--uc-primary, #2E7D32); color: var(--uc-primary, #2E7D32); }
-.tb-nada { font-size: 12.5px; color: var(--color-text-mid, #888); text-align: center; padding: 12px; }
+.tb-nada { font-size: var(--fs-sm); color: var(--color-text-mid, #888); text-align: center; padding: 12px; }
 
 /* ── Paginação de tabela ───────────────────────────────────────────────────
    Nas seções com muitos dados, mostra por padrão 10 itens por página com
@@ -447,11 +447,11 @@ html.darkmode .tb-export-item {
     background: var(--color-bg-card, #fff);
     border: 1px solid var(--color-border, #e0e0e0);
     border-radius: 8px;
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
 }
 .tb-pag-resumo {
     color: var(--color-text-mid, #666);
-    font-size: 12px;
+    font-size: var(--fs-sm);
 }
 .tb-pag-resumo strong {
     color: var(--color-text, #222);
@@ -466,7 +466,7 @@ html.darkmode .tb-export-item {
 .tb-btn-pag {
     height: 30px;
     padding: 5px 12px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
 }
 .tb-btn-pag:disabled {
     opacity: 0.45;
@@ -475,7 +475,7 @@ html.darkmode .tb-export-item {
     color: var(--color-text-muted, #999);
 }
 .tb-pag-info {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--color-text-mid, #666);
     padding: 0 4px;
     white-space: nowrap;
@@ -515,9 +515,9 @@ html.darkmode .tb-pag-info strong {
 }
 
 .tb-texto { display: grid; gap: 14px; }
-.tb-texto-item h4 { margin: 0 0 3px; font-size: 12.5px; color: var(--color-text-mid, #555); }
-.tb-texto-item p { margin: 0; font-size: 13.5px; line-height: 1.6; }
-.tb-texto-vazio { color: var(--color-text-mid, #999); font-style: italic; font-size: 12.5px !important; }
+.tb-texto-item h4 { margin: 0 0 3px; font-size: var(--fs-sm); color: var(--color-text-mid, #555); }
+.tb-texto-item p { margin: 0; font-size: var(--fs-body); line-height: 1.6; }
+.tb-texto-vazio { color: var(--color-text-mid, #999); font-style: italic; font-size: var(--fs-sm) !important; }
 
 /* ---------- Dimensão ---------- */
 
@@ -526,20 +526,20 @@ html.darkmode .tb-pag-info strong {
     background: var(--color-bg-card, #fff); border: 1px solid var(--color-border, #e6e6e6);
     border-radius: 10px; padding: 14px 18px;
 }
-.dm-resumo-pct { font-size: 30px; font-weight: 700; color: var(--uc-primary, #2E7D32); }
-.dm-resumo-txt { font-size: 13px; color: var(--color-text-mid, #555); line-height: 1.4; }
-.dm-resumo-txt span { font-size: 11.5px; color: var(--color-text-mid, #888); }
+.dm-resumo-pct { font-size: var(--fs-kpi); font-weight: 700; color: var(--uc-primary, #2E7D32); }
+.dm-resumo-txt { font-size: var(--fs-body); color: var(--color-text-mid, #555); line-height: 1.4; }
+.dm-resumo-txt span { font-size: var(--fs-xs); color: var(--color-text-mid, #888); }
 
 .dm-inds { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .dm-ind {
     background: var(--color-bg-card, #fff); border: 1px solid var(--color-border, #e6e6e6);
     border-radius: 10px; padding: 13px 15px;
 }
-.dm-ind-nome { font-size: 12.5px; font-weight: 600; margin-bottom: 5px; }
-.dm-ind-val { font-size: 21px; font-weight: 700; color: var(--uc-primary, #2E7D32); }
-.dm-ind-meta { font-size: 13px; font-weight: 400; color: var(--color-text-mid, #888); }
-.dm-ind-semmeta { font-size: 11px; color: var(--color-text-mid, #999); margin: 6px 0; }
-.dm-ind-pe { font-size: 11px; color: var(--color-text-mid, #888); margin-top: 6px; }
+.dm-ind-nome { font-size: var(--fs-sm); font-weight: 600; margin-bottom: 5px; }
+.dm-ind-val { font-size: var(--fs-h1); font-weight: 700; color: var(--uc-primary, #2E7D32); }
+.dm-ind-meta { font-size: var(--fs-body); font-weight: 400; color: var(--color-text-mid, #888); }
+.dm-ind-semmeta { font-size: var(--fs-xs); color: var(--color-text-mid, #999); margin: 6px 0; }
+.dm-ind-pe { font-size: var(--fs-xs); color: var(--color-text-mid, #888); margin-top: 6px; }
 
 .dm-barra {
     display: block; height: 7px; border-radius: 999px; margin: 7px 0 0;
@@ -552,13 +552,13 @@ html.darkmode .tb-pag-info strong {
 .dm-barra-fill.dm-danger { background: var(--color-negative, #c0392b); }
 .dm-barra-fill.dm-neutro { background: #78909C; }
 
-.dm-papel { font-size: 11px; color: var(--color-text-mid, #888); margin-left: 7px; }
+.dm-papel { font-size: var(--fs-xs); color: var(--color-text-mid, #888); margin-left: 7px; }
 .dm-sobe { color: var(--cgt-ok-fg, #2E7D32); font-weight: 600; }
 .dm-desce { color: var(--cgt-erro-fg, #C62828); font-weight: 600; }
 .dm-igual { color: var(--color-text-mid, #888); }
 .dm-diag-campos { margin-top: 14px; border-top: 1px solid var(--color-border-light, #f0f0f0); padding-top: 12px; }
-.dm-diag-campos h4 { margin: 0 0 6px; font-size: 12.5px; color: var(--color-text-mid, #555); }
-.dm-diag-campos ul { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.8; }
+.dm-diag-campos h4 { margin: 0 0 6px; font-size: var(--fs-sm); color: var(--color-text-mid, #555); }
+.dm-diag-campos ul { margin: 0; padding-left: 18px; font-size: var(--fs-sm); line-height: 1.8; }
 .dm-falta { color: var(--cgt-erro-fg, #C62828); }
 
 /* Botões de diagnóstico e cadastro no cabeçalho (topbar) das páginas de dimensão */
@@ -584,7 +584,7 @@ html.darkmode .tb-pag-info strong {
     border-radius: 6px !important;
     height: 28px !important;
     padding: 0 12px !important;
-    font-size: 11px !important;
+    font-size: var(--fs-xs) !important;
     font-weight: 600 !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -633,7 +633,7 @@ summary.dm-cad-menu-btn::-webkit-details-marker {
     border: none;
     background: transparent;
     color: var(--color-text, #222);
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 500;
     text-align: left;
     border-radius: 6px;
@@ -642,7 +642,7 @@ summary.dm-cad-menu-btn::-webkit-details-marker {
     transition: background 0.12s, color 0.12s;
 }
 .dm-cad-menu-item i {
-    font-size: 14px;
+    font-size: var(--fs-body);
     color: var(--uc-primary, #2E7D32);
 }
 .dm-cad-menu-item:hover {
@@ -667,8 +667,8 @@ summary.dm-cad-menu-btn::-webkit-details-marker {
 /* ---------- Orçamento ---------- */
 .orc-rubricas { display: grid; gap: 10px; }
 .orc-rubrica { display: grid; grid-template-columns: 190px 1fr 190px; gap: 12px; align-items: center; }
-.orc-rubrica-nome { font-size: 13px; font-weight: 600; }
-.orc-rubrica-val { font-size: 12.5px; text-align: right; font-weight: 600; }
+.orc-rubrica-nome { font-size: var(--fs-body); font-weight: 600; }
+.orc-rubrica-val { font-size: var(--fs-sm); text-align: right; font-weight: 600; }
 .orc-rubrica-val span { font-weight: 400; color: var(--color-text-mid, #888); }
 
 /* ---------- Instrumentos ---------- */
@@ -681,7 +681,7 @@ summary.dm-cad-menu-btn::-webkit-details-marker {
 .in-alerta {
     background: var(--cgt-erro-bg, #FDECEA); color: var(--cgt-erro-fg, #C62828);
     border: 1px solid var(--cgt-erro-borda, #F5C6C2);
-    border-radius: 9px; padding: 11px 14px; font-size: 13px; margin-bottom: 14px;
+    border-radius: 9px; padding: 11px 14px; font-size: var(--fs-body); margin-bottom: 14px;
     line-height: 1.55;
 }
 .in-alerta--nota {
@@ -705,18 +705,18 @@ summary.dm-cad-menu-btn::-webkit-details-marker {
 .in-alerta--nota > i  { color: var(--color-text-mid, #6b6b6b); }
 
 /* ---------- Configurações ---------- */
-.cf-nota { font-size: 12.5px; color: var(--color-text-mid, #666); margin: 0 0 14px; line-height: 1.55; }
+.cf-nota { font-size: var(--fs-sm); color: var(--color-text-mid, #666); margin: 0 0 14px; line-height: 1.55; }
 .cf-agregados {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 340px));
     justify-content: start; gap: 18px 32px;
 }
 .cf-ag-bloco h4 {
-    margin: 0 0 8px; font-size: 12px; text-transform: uppercase;
+    margin: 0 0 8px; font-size: var(--fs-sm); text-transform: uppercase;
     letter-spacing: .04em; color: var(--color-text-mid, #777);
 }
 .cf-ag-item { display: grid; grid-template-columns: 110px 1fr 74px; gap: 9px; align-items: center; margin-bottom: 5px; }
-.cf-ag-rot { font-size: 12.5px; overflow-wrap: anywhere; }
-.cf-ag-num { font-size: 12.5px; text-align: right; font-weight: 600; }
+.cf-ag-rot { font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.cf-ag-num { font-size: var(--fs-sm); text-align: right; font-weight: 600; }
 .cf-ag-num span { font-weight: 400; color: var(--color-text-mid, #888); }
 
 .cf-restrito {
@@ -724,10 +724,10 @@ summary.dm-cad-menu-btn::-webkit-details-marker {
     background: var(--color-bg-card, #fff); border: 1px solid var(--color-border, #e6e6e6);
     border-left: 4px solid var(--cgt-alerta-fg, #B26A00); border-radius: 10px; padding: 18px 20px;
 }
-.cf-restrito > i { font-size: 22px; color: var(--cgt-alerta-fg, #B26A00); }
+.cf-restrito > i { font-size: var(--fs-h1); color: var(--cgt-alerta-fg, #B26A00); }
 .cf-restrito strong { display: block; margin-bottom: 5px; }
-.cf-restrito p { margin: 0 0 6px; font-size: 13px; line-height: 1.6; color: var(--color-text-mid, #555); max-width: 74ch; }
-.cf-restrito-tec { font-size: 11.5px !important; color: var(--color-text-mid, #999) !important; }
+.cf-restrito p { margin: 0 0 6px; font-size: var(--fs-body); line-height: 1.6; color: var(--color-text-mid, #555); max-width: 74ch; }
+.cf-restrito-tec { font-size: var(--fs-xs) !important; color: var(--color-text-mid, #999) !important; }
 
 /* ── Configurações / Estrutura da Rede: largura fluida e ritmo ────────── */
 body.has-cg-sidebar > main.cf-main {
@@ -746,12 +746,12 @@ body.has-cg-sidebar > main.cf-main {
     margin-bottom: 14px;
 }
 .cf-ident-sigla {
-    font-size: 19px; font-weight: var(--font-w-bold, 700); letter-spacing: .01em;
+    font-size: var(--fs-h2); font-weight: var(--font-w-bold, 700); letter-spacing: .01em;
     color: var(--color-primary, #2E7D32);
 }
-.cf-ident-nome { font-size: 14px; color: var(--color-text-mid, #6b6b6b); }
+.cf-ident-nome { font-size: var(--fs-h4); color: var(--color-text-mid, #6b6b6b); }
 .cf-ident-url {
-    margin-left: auto; font-size: 11.5px; color: var(--color-text-muted, #9e9e9e);
+    margin-left: auto; font-size: var(--fs-xs); color: var(--color-text-muted, #9e9e9e);
     background: var(--color-bg-alt, #f3f3f1); padding: 2px 8px;
     border-radius: var(--radius-sm, 4px);
 }
@@ -762,8 +762,8 @@ body.has-cg-sidebar > main.cf-main {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 230px));
     justify-content: start; gap: 14px 28px; margin: 0;
 }
-.cf-rede-item dt { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-mid, #777); font-weight: 600; }
-.cf-rede-item dd { margin: 2px 0 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.cf-rede-item dt { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-mid, #777); font-weight: 600; }
+.cf-rede-item dd { margin: 2px 0 0; font-size: var(--fs-body); overflow-wrap: anywhere; }
 .cf-vazio { color: var(--color-text-muted, #9e9e9e); }
 /* O branco que trava o sistema nao pode ter o peso de um campo opcional. */
 .cf-falta dt { color: var(--cgt-alerta-fg, #B26A00); }
@@ -786,20 +786,20 @@ body.has-cg-sidebar > main.cf-main {
    onde o formulário nasceu, e a tela de plataforma reusa em vez de clonar. */
 .mb-form { display: grid; gap: 40px; margin-bottom: 40px; }
 .mb-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 16px; }
-.mb-form label { display: grid; gap: 3px; font-size: 12px; color: var(--color-text-mid, #6b6b6b); font-weight: var(--font-w-semibold, 600); }
+.mb-form label { display: grid; gap: 3px; font-size: var(--fs-sm); color: var(--color-text-mid, #6b6b6b); font-weight: var(--font-w-semibold, 600); }
 .mb-form input, .mb-form select {
     padding: 8px 10px;
     border: 1px solid var(--color-border, #dcdcdc);
     border-radius: var(--radius-md, 8px);
     background: var(--color-bg-card, #fff);
-    color: inherit; font-family: inherit; font-size: 13px; font-weight: 400;
+    color: inherit; font-family: inherit; font-size: var(--fs-body); font-weight: 400;
 }
 .mb-form input:focus-visible, .mb-form select:focus-visible {
     outline: 2px solid var(--color-primary, #2E7D32); outline-offset: -1px;
 }
 .mb-req { color: var(--color-negative, #c0392b); margin-left: 2px; }
 .mb-ajuda, .fc-dica { display: none !important; }
-.mb-ajuda code { font-size: 11px; }
+.mb-ajuda code { font-size: var(--fs-xs); }
 
 /* A dica do seletor de arquivo vem DEPOIS do campo, e nao antes como
    `.mb-ajuda` — o limite de 10 MB so' interessa a quem ja' esta' escolhendo o
@@ -807,7 +807,7 @@ body.has-cg-sidebar > main.cf-main {
    nada. */
 .mb-dica {
     display: block; margin-top: 4px;
-    font-size: 11.5px; line-height: 1.5;
+    font-size: var(--fs-xs); line-height: 1.5;
     color: var(--color-text-muted, #9e9e9e);
 }
 
@@ -816,7 +816,7 @@ body.has-cg-sidebar > main.cf-main {
    dentro do campo fica alto demais e desalinha a linha Tipo/Arquivo. */
 .mb-form input[type="file"] {
     padding: 6px 8px;
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     cursor: pointer;
 }
 
@@ -826,14 +826,14 @@ body.has-cg-sidebar > main.cf-main {
     padding: var(--space-sm, 8px) var(--space-md, 16px) var(--space-md, 16px);
     margin: 0;
 }
-.mb-doc legend { font-size: 11.5px; color: var(--color-text-mid, #6b6b6b); font-weight: var(--font-w-semibold, 600); padding: 0 6px; }
+.mb-doc legend { font-size: var(--fs-xs); color: var(--color-text-mid, #6b6b6b); font-weight: var(--font-w-semibold, 600); padding: 0 6px; }
 
 .mb-acoes { display: flex; align-items: center; gap: var(--space-md, 16px); flex-wrap: wrap; }
 .mb-btn {
     border: 1px solid var(--color-border, #dcdcdc);
     background: var(--color-bg-card, #fff); color: inherit;
     border-radius: var(--radius-md, 8px); padding: 8px 14px;
-    font-family: inherit; font-size: 13px; font-weight: var(--font-w-semibold, 600); cursor: pointer;
+    font-family: inherit; font-size: var(--fs-body); font-weight: var(--font-w-semibold, 600); cursor: pointer;
 }
 .mb-btn:hover { border-color: var(--color-primary, #2E7D32); }
 .mb-btn-primario {
@@ -852,7 +852,7 @@ body.has-cg-sidebar > main.cf-main {
     color: var(--color-text, #1a1a1a);
     border-color: var(--color-text-muted, #999);
 }
-.mb-btn-mini { padding: 4px 9px; font-size: 11.5px; }
+.mb-btn-mini { padding: 4px 9px; font-size: var(--fs-xs); }
 .mb-btn-danger, .tb-btn-danger {
     background: transparent;
     color: var(--color-danger, #c0392b);
@@ -871,7 +871,7 @@ body.has-cg-sidebar > main.cf-main {
 .mb-btn:disabled:hover { border-color: var(--color-border, #dcdcdc); }
 .mb-btn-primario:disabled:hover { background: var(--color-btn-salvar); border-color: var(--color-btn-salvar); }
 
-.mb-status { font-size: 12.5px; color: var(--color-text-mid, #6b6b6b); }
+.mb-status { font-size: var(--fs-sm); color: var(--color-text-mid, #6b6b6b); }
 .mb-status.mb-ok { color: var(--color-positive, #2E7D32); font-weight: var(--font-w-semibold, 600); }
 .mb-status.mb-erro { color: var(--color-negative, #c0392b); }
 
@@ -882,12 +882,12 @@ body.has-cg-sidebar > main.cf-main {
 .mb-pessoa { display: grid; gap: 1px; }
 .mb-pessoa-nome { font-weight: var(--font-w-semibold, 600); }
 .mb-pessoa-email {
-    font-size: 11.5px; color: var(--color-text-muted, #9e9e9e); overflow-wrap: anywhere;
+    font-size: var(--fs-xs); color: var(--color-text-muted, #9e9e9e); overflow-wrap: anywhere;
 }
-.mb-escopo { display: block; font-size: 11.5px; color: var(--color-text-muted, #9e9e9e); }
-.mb-ficha { font-size: 12.5px; color: var(--color-text-mid, #6b6b6b); }
+.mb-escopo { display: block; font-size: var(--fs-xs); color: var(--color-text-muted, #9e9e9e); }
+.mb-ficha { font-size: var(--fs-sm); color: var(--color-text-mid, #6b6b6b); }
 .mb-ficha-vazia { color: var(--color-text-muted, #9e9e9e); }
-.mb-saida { font-size: 11.5px; color: var(--color-text-muted, #9e9e9e); }
+.mb-saida { font-size: var(--fs-xs); color: var(--color-text-muted, #9e9e9e); }
 /* `input[type="search"]` do reset global e' (0,1,1) e manda `width: 100%` — o
    campo enchia a linha e empurrava CSV/XLSX para baixo, dobrando a altura da
    barra. `.tb-busca` sozinha (0,1,0) tambem perde para ele; aqui a regra sobe
@@ -899,10 +899,10 @@ body.has-cg-sidebar > main.cf-main {
     display: inline-block; margin-left: 7px; padding: 1px 7px;
     border-radius: var(--radius-pill, 100px);
     background: var(--color-surface-alt, #eaeae8);
-    font-size: 10.5px; font-weight: var(--font-w-semibold, 600);
+    font-size: var(--fs-xs); font-weight: var(--font-w-semibold, 600);
     color: var(--color-text-mid, #6b6b6b);
 }
-.mb-nota { font-size: 11.5px; color: var(--color-text-muted, #9e9e9e); margin: var(--space-sm, 8px) 0 0; line-height: 1.5; }
+.mb-nota { font-size: var(--fs-xs); color: var(--color-text-muted, #9e9e9e); margin: var(--space-sm, 8px) 0 0; line-height: 1.5; }
 
 @media (max-width: 860px) { .mb-linha { grid-template-columns: 1fr; } }
 
@@ -951,11 +951,11 @@ body.has-cg-sidebar > main.cf-main {
 }
 .cf-ies-nome {
     color: var(--color-text-mid, #666);
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
 }
 .cf-tema-nome {
     font-weight: 500;
-    font-size: 13.5px;
+    font-size: var(--fs-body);
 }
 /* Ações de editar e remover na linha da tabela: visíveis apenas ao passar o mouse */
 .cf-ies-acoes,
@@ -1020,10 +1020,10 @@ dialog.cf-modal::backdrop { background: rgba(0,0,0,0.5); }
     align-items: flex-start;
     gap: 12px;
 }
-.cf-modal-head h3 { font-size: 16px; font-weight: 600; margin: 0; }
-.cf-modal-head .sub { font-size: 12.5px; color: var(--color-text-secondary, #666); margin-top: 4px; }
+.cf-modal-head h3 { font-size: var(--fs-h3); font-weight: 600; margin: 0; }
+.cf-modal-head .sub { font-size: var(--fs-sm); color: var(--color-text-secondary, #666); margin-top: 4px; }
 .cf-modal-head .close {
-    background: none; border: none; font-size: 20px; cursor: pointer;
+    background: none; border: none; font-size: var(--fs-h2); cursor: pointer;
     color: var(--color-text-secondary, #888);
     width: 32px; height: 32px; border-radius: 6px;
     display: flex; align-items: center; justify-content: center;
@@ -1084,7 +1084,7 @@ html.darkmode .cf-orc-detalhes-conteudo {
    envelhece sem ninguem notar. */
 .oi-num {
     display: flex; align-items: center; gap: 6px;
-    font-size: 11.5px; color: var(--color-text-mid, #6b6b6b);
+    font-size: var(--fs-xs); color: var(--color-text-mid, #6b6b6b);
 }
 .oi-pt { width: 8px; height: 8px; border-radius: 2px; flex: none; }
 .oi-pt-aprovado    { background: var(--oi-e1, #7FC8A9); }
@@ -1109,18 +1109,18 @@ html.darkmode .cf-orc-detalhes-conteudo {
 }
 .oi-cab { display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
 .oi-seta {
-    flex: none; font-size: 13px; color: var(--color-text-muted, #9e9e9e);
+    flex: none; font-size: var(--fs-body); color: var(--color-text-muted, #9e9e9e);
     transition: transform .15s;
 }
 .oi-ifes[open] > summary .oi-seta { transform: rotate(90deg); }
-.oi-nome { font-size: 14.5px; font-weight: var(--font-w-semibold, 600); }
+.oi-nome { font-size: var(--fs-h4); font-weight: var(--font-w-semibold, 600); }
 .oi-papel {
-    font-size: 10.5px; font-weight: var(--font-w-semibold, 600);
+    font-size: var(--fs-xs); font-weight: var(--font-w-semibold, 600);
     letter-spacing: .04em; text-transform: uppercase;
     color: var(--color-text-muted, #9e9e9e);
 }
 .oi-total {
-    margin-left: auto; font-size: 12.5px; color: var(--color-text-mid, #6b6b6b);
+    margin-left: auto; font-size: var(--fs-sm); color: var(--color-text-mid, #6b6b6b);
     font-variant-numeric: tabular-nums;
 }
 .oi-total b { color: var(--color-text, #1a1a1a); font-weight: var(--font-w-semibold, 600); }
@@ -1155,18 +1155,18 @@ html.darkmode .cf-orc-detalhes-conteudo {
 
 .oi-temas { padding: 2px 0 16px 22px; display: grid; gap: 11px; }
 .oi-tema-cab { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
-.oi-tema-nome { font-size: 12.5px; font-weight: var(--font-w-semibold, 600); }
+.oi-tema-nome { font-size: var(--fs-sm); font-weight: var(--font-w-semibold, 600); }
 .oi-tema-val {
-    margin-left: auto; font-size: 11.5px; color: var(--color-text-mid, #6b6b6b);
+    margin-left: auto; font-size: var(--fs-xs); color: var(--color-text-mid, #6b6b6b);
     font-variant-numeric: tabular-nums;
 }
 .oi-temas .oi-barra { height: 13px; }
 .oi-nota {
-    margin: 4px 0 0; font-size: 11.5px; line-height: 1.5;
+    margin: 4px 0 0; font-size: var(--fs-xs); line-height: 1.5;
     color: var(--color-text-mid, #6b6b6b);
     display: flex; gap: 6px; align-items: baseline;
 }
-.oi-nota i { flex: none; font-size: 11px; }
+.oi-nota i { flex: none; font-size: var(--fs-xs); }
 
 @media (max-width: 700px) {
     .oi-total { margin-left: 0; flex-basis: 100%; }
@@ -1185,14 +1185,14 @@ html.darkmode .cf-orc-detalhes-conteudo {
    Sem isto quem entrava com a conta errada nao tinha como sair dela. */
 .pl-conta { display: inline-flex; align-items: center; gap: var(--space-sm, 8px); min-width: 0; }
 .pl-conta-email {
-    font-size: 12px; color: var(--color-text-mid, #6b6b6b);
+    font-size: var(--fs-sm); color: var(--color-text-mid, #6b6b6b);
     max-width: 26ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .pl-sair {
     display: inline-flex; align-items: center; gap: 5px; height: 30px;
     border: 1px solid var(--color-border, #dcdcdc); background: none; color: inherit;
     border-radius: var(--radius-md, 8px); padding: 0 10px;
-    font-family: inherit; font-size: 12px; font-weight: var(--font-w-semibold, 600);
+    font-family: inherit; font-size: var(--fs-sm); font-weight: var(--font-w-semibold, 600);
     cursor: pointer; white-space: nowrap;
     transition: border-color .12s, color .12s;
 }
@@ -1232,7 +1232,7 @@ html.darkmode .cf-orc-detalhes-conteudo {
    mesmo raio, mesmo respiro, e o titulo no mesmo corpo do `.tb-cab-tit h3`,
    senao ficavam duas secoes empilhadas com dois tamanhos de titulo. */
 .pl-nova { border-radius: 10px; margin-bottom: 18px; }
-.pl-nova > summary { font-size: 15px; gap: 10px; }
+.pl-nova > summary { font-size: var(--fs-h3); gap: 10px; }
 /* Aberto, o cabecalho vira cabecalho: sem a divisoria, o primeiro rotulo do
    formulario encostava na barra e os dois liam como um bloco so'. */
 .pl-nova[open] > summary { border-bottom: 1px solid var(--color-border-light, #efefef); }
@@ -1267,7 +1267,7 @@ html.darkmode .cf-orc-detalhes-conteudo {
 .pl-grupo { margin-top: 4px; }
 .pl-grupo-rot {
     display: block; margin-bottom: 5px;
-    font-size: 12px; font-weight: var(--font-w-semibold, 600);
+    font-size: var(--fs-sm); font-weight: var(--font-w-semibold, 600);
     color: var(--color-text, #1a1a1a);
 }
 /* Com o mesmo respiro em cima e embaixo, o aviso boiava entre o grupo que ele
@@ -1298,7 +1298,7 @@ html.darkmode .cf-orc-detalhes-conteudo {
     display: flex; align-items: center; padding: 0 9px;
     background: var(--color-bg-alt, #f3f3f1);
     color: var(--color-text-muted, #9e9e9e);
-    font-size: 12.5px; white-space: nowrap; user-select: none;
+    font-size: var(--fs-sm); white-space: nowrap; user-select: none;
 }
 .pl-url-fixo:first-child { border-right: 1px solid var(--color-border-light, #efefef); }
 .pl-url-fixo:last-child  { border-left: 1px solid var(--color-border-light, #efefef); }
@@ -1320,22 +1320,22 @@ html.darkmode .pl-url-fixo { background: var(--color-surface-alt, #2D2D2D); }
 .pl-dica {
     display: flex; align-items: center; gap: 5px;
     min-height: 17px; margin: 5px 0 0;
-    font-size: 11.5px; line-height: 1.4;
+    font-size: var(--fs-xs); line-height: 1.4;
     color: var(--color-text-muted, #9e9e9e);
 }
-.pl-dica i { font-size: 10px; flex: none; }
+.pl-dica i { font-size: var(--fs-xs); flex: none; }
 .pl-dica-erro { color: var(--color-negative, #c0392b); }
 .pl-dica-ok { color: var(--color-text-mid, #6b6b6b); }
 
 /* Identidade da rede: a sigla e' como se fala dela, o slug e' onde ela mora.
    Eram duas colunas estreitas; viraram uma celula de duas linhas. */
 .pl-id { display: grid; gap: 1px; }
-.pl-id-sigla { font-size: 13.5px; font-weight: var(--font-w-semibold, 600); }
+.pl-id-sigla { font-size: var(--fs-body); font-weight: var(--font-w-semibold, 600); }
 .pl-id-slug {
-    font-size: 11.5px; color: var(--color-text-muted, #9e9e9e);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: var(--fs-xs); color: var(--color-text-muted, #9e9e9e);
+    font-family: var(--font-mono);
 }
-.pl-ca-lista { display: grid; gap: 2px; font-size: 12.5px; overflow-wrap: anywhere; }
+.pl-ca-lista { display: grid; gap: 2px; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 
 /* Rede sem Comite Administrativo nao anda. Antes isso era uma frase vermelha
    dentro da celula; agora e' estado: etiqueta na coluna, faixa na linha e o
@@ -1435,7 +1435,7 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 .pl-cmd {
     display: inline-block; margin-top: 4px; padding: 3px 7px;
     background: var(--color-surface-alt, #eaeae8);
-    border-radius: var(--radius-sm, 4px); font-size: 11.5px;
+    border-radius: var(--radius-sm, 4px); font-size: var(--fs-xs);
     color: var(--color-text, #1a1a1a);
 }
 
@@ -1443,7 +1443,7 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 .pl-ca { display: flex; align-items: baseline; gap: var(--space-sm, 8px); flex-wrap: wrap; }
 .pl-reenviar {
     background: none; border: none; padding: 0; cursor: pointer;
-    font-family: inherit; font-size: 11px; color: var(--cgt-link, #1565C0); text-decoration: underline;
+    font-family: inherit; font-size: var(--fs-xs); color: var(--cgt-link, #1565C0); text-decoration: underline;
 }
 .pl-reenviar:hover { color: var(--color-primary, #2E7D32); }
 .pl-reenviar:disabled { cursor: default; text-decoration: none; color: var(--color-text-muted, #9e9e9e); }
@@ -1462,7 +1462,7 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
     grid-column: 1 / -1;
     background: var(--cgt-alerta-bg, #FFF4E5); color: var(--cgt-alerta-fg, #B26A00);
     border: 1px solid var(--cgt-alerta-borda, #FFE0B2); border-radius: var(--radius-md, 8px);
-    padding: 10px 13px; font-size: 12.5px; line-height: 1.55;
+    padding: 10px 13px; font-size: var(--fs-sm); line-height: 1.55;
 }
 .mb-vazio-dep a { color: var(--cgt-alerta-fg, #B26A00); font-weight: var(--font-w-semibold, 600); }
 
@@ -1475,7 +1475,7 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
     background: var(--color-btn-salvar) !important;
     border: 1px solid var(--color-btn-salvar) !important;
     color: #ffffff !important;
-    font-size: 11px !important;
+    font-size: var(--fs-xs) !important;
     font-weight: 600 !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -1499,7 +1499,7 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 .tb-btn-cadastrar i,
 .tb-btn-cadastro i {
     color: #ffffff !important;
-    font-size: 13px !important;
+    font-size: var(--fs-body) !important;
 }
 
 .tb-btn-cadastrar span,
@@ -1512,7 +1512,7 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 summary.tb-export-btn {
     height: 28px !important;
     padding: 0 10px !important;
-    font-size: 11px !important;
+    font-size: var(--fs-xs) !important;
     font-weight: 500 !important;
     border-radius: 6px !important;
     border: 1px solid var(--color-border, #cbd5e1) !important;
@@ -1606,7 +1606,7 @@ summary.tb-export-btn:hover {
     margin-bottom: -16px;
     padding-bottom: 8px;
     border-bottom: 2px solid var(--color-primary-light, #e8eef8);
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .05em;
@@ -1698,7 +1698,7 @@ summary.tb-export-btn:hover {
     /* Mesma forma dos botões vizinhos, para a barra ficar num eixo só. */
     padding: 0 10px;
     height: 30px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     border: 1px solid var(--color-border, #ddd);
     border-radius: 7px;
     background: var(--color-bg-card, #fff);
@@ -1706,7 +1706,7 @@ summary.tb-export-btn:hover {
 .mb-novo > summary::before {
     width: 16px;
     height: 16px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
 }
 .mb-novo[open] {
     flex-basis: 100%;
@@ -1722,7 +1722,7 @@ summary.tb-export-btn:hover {
     height: auto;
     padding: 14px 18px 0;
     margin-bottom: 22px;
-    font-size: 14px;
+    font-size: var(--fs-h4);
 }
 
 /* ── Fila de suporte, na plataforma ──────────────────────────────────────
@@ -1751,11 +1751,11 @@ summary.tb-export-btn:hover {
     margin-bottom: 9px;
 }
 .pl-ch-rede {
-    font-size: 12px; font-weight: var(--font-w-semibold, 600);
+    font-size: var(--fs-sm); font-weight: var(--font-w-semibold, 600);
     color: var(--color-text, #1a1a1a);
 }
 .pl-ch-papel, .pl-ch-quando {
-    font-size: 11.5px; color: var(--color-text-muted, #8a8a8a);
+    font-size: var(--fs-xs); color: var(--color-text-muted, #8a8a8a);
 }
 /* A hora encosta na direita: é o campo que se lê em varredura vertical, e no
    meio da linha ela mudava de lugar a cada chamado. */
@@ -1766,7 +1766,7 @@ summary.tb-export-btn:hover {
    pessoa deu ao contar — o que fez, o que esperava, o que houve — se perde. */
 .pl-ch-texto {
     margin: 0;
-    font-size: 13px; line-height: 1.6;
+    font-size: var(--fs-body); line-height: 1.6;
     white-space: pre-wrap; overflow-wrap: anywhere;
 }
 
@@ -1774,13 +1774,13 @@ summary.tb-export-btn:hover {
     display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
     margin-top: 11px; padding-top: 10px;
     border-top: 1px solid var(--color-border-light, #efefef);
-    font-size: 11.5px; color: var(--color-text-muted, #8a8a8a);
+    font-size: var(--fs-xs); color: var(--color-text-muted, #8a8a8a);
 }
 .pl-ch-quem { font-weight: var(--font-w-semibold, 600); color: var(--color-text-mid, #666); }
 .pl-ch-url {
     padding: 2px 7px; border-radius: 5px;
     background: var(--color-bg-alt, #f4f4f4);
-    font-size: 11px; overflow-wrap: anywhere;
+    font-size: var(--fs-xs); overflow-wrap: anywhere;
 }
 html.darkmode .pl-ch-url { background: var(--color-surface-alt, #2D2D2D); }
 .pl-ch-btn { margin-left: auto; }
@@ -1797,7 +1797,7 @@ html.darkmode .pl-ch-url { background: var(--color-surface-alt, #2D2D2D); }
     margin: 11px 0 0;
     padding: 9px 0 9px 12px;
     border-left: 3px solid var(--color-primary, #2E7D32);
-    font-size: 13px; line-height: 1.6;
+    font-size: var(--fs-body); line-height: 1.6;
     white-space: pre-wrap; overflow-wrap: anywhere;
 }
 /* Rótulo de sistema: sans, corpo pequeno, caixa alta. Ele nomeia o trecho, não
@@ -1806,7 +1806,7 @@ html.darkmode .pl-ch-url { background: var(--color-surface-alt, #2D2D2D); }
 .pl-ch-rot {
     display: block;
     margin-bottom: 4px;
-    font-size: 10.5px; font-weight: var(--font-w-semibold, 600);
+    font-size: var(--fs-xs); font-weight: var(--font-w-semibold, 600);
     letter-spacing: .8px; text-transform: uppercase;
     color: var(--color-text-muted, #8a8a8a);
 }
@@ -1828,7 +1828,7 @@ html.darkmode .pl-ch-resolver { background: var(--color-surface-alt, #2D2D2D); }
     border-radius: 7px;
     background: var(--color-bg-card, #fff);
     color: inherit;
-    font: inherit; font-size: 13px; line-height: 1.55;
+    font: inherit; font-size: var(--fs-body); line-height: 1.55;
     /* Só na vertical: horizontal quebraria a largura do cartão, e a resposta
        cabe crescendo para baixo. */
     resize: vertical;
@@ -1843,7 +1843,7 @@ html.darkmode .pl-ch-resolver { background: var(--color-surface-alt, #2D2D2D); }
    clicar — não depois. */
 .pl-ch-dica {
     margin: 8px 0 0;
-    font-size: 11.5px; line-height: 1.55;
+    font-size: var(--fs-xs); line-height: 1.55;
     color: var(--color-text-muted, #8a8a8a);
 }
 .pl-ch-dica strong { color: var(--color-text-mid, #666); }
@@ -1875,7 +1875,7 @@ html.darkmode .pl-ch-resolver { background: var(--color-surface-alt, #2D2D2D); }
    lê como a lista inteira. */
 .pl-ch-teto {
     margin: 12px 0 0;
-    font-size: 11.5px; color: var(--color-text-muted, #8a8a8a);
+    font-size: var(--fs-xs); color: var(--color-text-muted, #8a8a8a);
 }
 
 @media (max-width: 560px) {
@@ -1902,7 +1902,7 @@ html.darkmode .pl-ch-resolver { background: var(--color-surface-alt, #2D2D2D); }
 .fc-moeda-simbolo {
     display: flex; align-items: center; padding: 0 10px;
     background: var(--color-surface-alt); color: var(--color-text-mid);
-    font-size: 12.5px; font-weight: var(--font-w-semibold, 600);
+    font-size: var(--fs-sm); font-weight: var(--font-w-semibold, 600);
     border-right: 1px solid var(--color-border-light);
 }
 .fc-moeda-campo {
@@ -1935,7 +1935,7 @@ html.darkmode .pl-ch-resolver { background: var(--color-surface-alt, #2D2D2D); }
     box-shadow: none !important;
     font-variant-numeric: tabular-nums;
     padding: 0 10px !important;
-    font-size: 13.5px;
+    font-size: var(--fs-body);
     letter-spacing: 0.04em;
     color: var(--color-text);
 }
@@ -1951,7 +1951,7 @@ html.darkmode .pl-ch-resolver { background: var(--color-surface-alt, #2D2D2D); }
     border: none;
     border-left: none;
     cursor: pointer;
-    font-size: 14px;
+    font-size: var(--fs-body);
     transition: background 0.15s, color 0.15s;
 }
 .fc-data-btn:hover {
@@ -2017,16 +2017,16 @@ html.darkmode .fc-data-btn:hover {
     border-bottom: 1px solid var(--color-border, #e3e3e3);
 }
 .orc-rz-tit {
-    margin: 0; font-size: 14px;
+    margin: 0; font-size: var(--fs-body);
     font-weight: var(--font-w-semibold, 600);
     color: var(--color-text, #1a1a1a);
 }
 /* O recorte fica ao lado do título, e não numa linha própria: como olho
    separado ele repetia, a 8px de distância, o que o seletor do canto superior
    direito já dizia. */
-.orc-rz-recorte { font-size: 12px; color: var(--color-text-mid, #6b6b6b); }
+.orc-rz-recorte { font-size: var(--fs-sm); color: var(--color-text-mid, #6b6b6b); }
 .orc-rz-teto {
-    margin-left: auto; font-size: 20px;
+    margin-left: auto; font-size: var(--fs-h2);
     font-weight: var(--font-w-semibold, 600);
     color: var(--color-text, #1a1a1a);
     font-variant-numeric: tabular-nums;
@@ -2043,13 +2043,13 @@ html.darkmode .fc-data-btn:hover {
     align-items: baseline;
     gap: 4px 14px;
     padding: 7px 0;
-    font-size: 13.5px;
+    font-size: var(--fs-body);
     color: var(--color-text-mid, #6b6b6b);
 }
 .orc-rz-linha + .orc-rz-linha { border-top: 1px solid var(--color-border-soft, #f0f0f0); }
 .orc-rz-rot { min-width: 0; }
 .orc-rz-pct {
-    font-size: 12px; font-variant-numeric: tabular-nums;
+    font-size: var(--fs-sm); font-variant-numeric: tabular-nums;
     color: var(--color-text-mid, #6b6b6b);
     white-space: nowrap;
 }
@@ -2066,7 +2066,7 @@ html.darkmode .fc-data-btn:hover {
     font-weight: var(--font-w-semibold, 600);
     color: var(--color-text, #1a1a1a);
 }
-.orc-rz-forte .orc-rz-val { font-size: 15px; }
+.orc-rz-forte .orc-rz-val { font-size: var(--fs-h3); }
 
 /* O RECUO É O ARGUMENTO. Um filho recuado sob o pai, com o fio ligando os
    dois, não se soma ao pai — e era exatamente essa soma (15.600 + 28.600 =
@@ -2092,8 +2092,8 @@ html.darkmode .fc-data-btn:hover {
 .orc-rz-alerta { text-decoration: none; }
 .orc-rz-alerta::before { border-left-color: var(--cgt-alerta-fg, #B26A00); border-left-width: 2px; }
 .orc-rz-alerta .orc-rz-rot { color: var(--color-text, #1a1a1a); }
-.orc-rz-alerta .orc-rz-ic { color: var(--cgt-alerta-fg, #B26A00); margin-right: 6px; font-size: 11px; }
-.orc-rz-alerta .orc-rz-ir { margin-left: 6px; color: var(--color-text-mid, #6b6b6b); font-size: 12px; }
+.orc-rz-alerta .orc-rz-ic { color: var(--cgt-alerta-fg, #B26A00); margin-right: 6px; font-size: var(--fs-xs); }
+.orc-rz-alerta .orc-rz-ir { margin-left: 6px; color: var(--color-text-mid, #6b6b6b); font-size: var(--fs-sm); }
 .orc-rz-alerta:hover .orc-rz-rot,
 .orc-rz-alerta:focus-visible .orc-rz-rot {
     text-decoration: underline; text-underline-offset: 3px;
@@ -2108,7 +2108,7 @@ html.darkmode .fc-data-btn:hover {
    sobra em 31/12 não migra. Em "todos os exercícios" não há data, e a linha
    some por :empty em vez de dizer meia verdade. */
 .orc-rz-prazo {
-    margin: 12px 0 0; font-size: 12px; line-height: 1.5;
+    margin: 12px 0 0; font-size: var(--fs-sm); line-height: 1.5;
     color: var(--color-text-mid, #6b6b6b);
 }
 .orc-rz-prazo:empty { display: none; }
@@ -2133,7 +2133,7 @@ html.darkmode .fc-data-btn:hover {
     align-items: baseline;
     gap: 4px 16px;
     padding: 11px 0;
-    font-size: 13.5px;
+    font-size: var(--fs-body);
 }
 .orc-rzl-row + .orc-rzl-row {
     border-top: 1px solid var(--color-border-soft, #f0f0f0);
@@ -2147,27 +2147,27 @@ html.darkmode .fc-data-btn:hover {
     flex-wrap: wrap;
 }
 .orc-rzl-mid {
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     color: var(--color-text-mid, #6b6b6b);
     display: flex;
     flex-direction: column;
     gap: 2px;
 }
 .orc-rzl-detalhe {
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted, #94a3b8);
 }
 .orc-rzl-val {
     text-align: right;
     font-weight: 700;
-    font-size: 14.5px;
+    font-size: var(--fs-body);
     font-variant-numeric: tabular-nums;
     color: var(--color-text, #1a1a1a);
     white-space: nowrap;
 }
 .orc-rzl-nota {
     text-align: right;
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted, #94a3b8);
     white-space: nowrap;
     font-style: italic;
@@ -2179,7 +2179,7 @@ html.darkmode .fc-data-btn:hover {
     border-radius: 999px;
     background: #dcfce7;
     color: #15803d;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     white-space: nowrap;
 }
@@ -2225,7 +2225,7 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
 
 /* ---------- Orçamento: Badge de rubrica (Pedidos) ---------- */
 .orc-badge-rubrica {
-    font-size: 11px !important;
+    font-size: var(--fs-xs) !important;
     font-weight: 600;
     padding: 2px 7px !important;
     border-radius: 5px;
@@ -2264,7 +2264,7 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
 }
 .cf-orc-legenda {
     padding: 0 6px; margin-left: -6px;
-    font-size: 11px; font-weight: var(--font-w-bold, 700);
+    font-size: var(--fs-xs); font-weight: var(--font-w-bold, 700);
     letter-spacing: .06em; text-transform: uppercase;
     color: var(--color-primary);
     display: flex;
@@ -2276,7 +2276,7 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
     background: transparent;
     border: 1px solid var(--color-border-light, #e0e0e0);
     color: var(--color-danger, #c53030);
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
@@ -2309,7 +2309,7 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
     display: flex;
     flex-direction: column;
     gap: 4px;
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 500;
 }
 .cf-orc-label-total {
@@ -2330,7 +2330,7 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
     border: 1px solid var(--color-border, #dcdcdc);
     border-radius: var(--radius-sm, 4px);
     background: var(--color-bg, #fff);
-    font-size: 13px;
+    font-size: var(--fs-body);
     color: var(--color-text, #222);
 }
 .cf-orc-cab .cf-orc-fonte-nome {
@@ -2339,18 +2339,18 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
     border: 1px solid var(--color-border, #dcdcdc);
     border-radius: var(--radius-sm, 4px);
     background: var(--color-bg, #fff);
-    font-size: 13px;
+    font-size: var(--fs-body);
 }
 .cf-orc-cab .fc-moeda {
     height: 38px;
 }
 .cf-orc-opt {
     font-weight: var(--font-w-regular, 400);
-    color: var(--color-text-muted, #9e9e9e); font-size: 11px;
+    color: var(--color-text-muted, #9e9e9e); font-size: var(--fs-xs);
 }
 
 /* O total é o número que ancora o resto, e tem corpo de número que ancora. */
-.cf-orc-cab .cf-orc-total { font-size: 16px; font-weight: var(--font-w-semibold, 600); }
+.cf-orc-cab .cf-orc-total { font-size: var(--fs-h3); font-weight: var(--font-w-semibold, 600); }
 
 /* Detalhamento recolhido */
 .cf-orc-detalhes {
@@ -2368,7 +2368,7 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
     align-items: center;
     gap: 8px;
     padding: 10px 14px;
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 500;
     color: var(--color-text, #333);
     cursor: pointer;
@@ -2383,7 +2383,7 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
 }
 .cf-orc-detalhes-sum .cf-orc-det-arrow {
     transition: transform 0.2s ease;
-    font-size: 16px;
+    font-size: var(--fs-h3);
     color: var(--color-text-mid, #666);
 }
 .cf-orc-detalhes[open] > .cf-orc-detalhes-sum .cf-orc-det-arrow {
@@ -2409,7 +2409,7 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
 .cf-orc-tabela { width: 100%; min-width: 780px; border-collapse: collapse; }
 .cf-orc-tabela th {
     text-align: left; padding: 0 6px 5px;
-    font-size: 10.5px; font-weight: var(--font-w-bold, 700);
+    font-size: var(--fs-xs); font-weight: var(--font-w-bold, 700);
     letter-spacing: .06em; text-transform: uppercase;
     color: var(--color-text-muted, #9e9e9e); white-space: nowrap;
 }
@@ -2452,7 +2452,7 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
     border: 1px dashed var(--color-border, #dcdcdc);
     border-radius: var(--radius-sm, 4px);
     background: none; color: var(--color-text-mid, #6b6b6b);
-    font-size: 12.5px; font-weight: var(--font-w-medium, 500);
+    font-size: var(--fs-sm); font-weight: var(--font-w-medium, 500);
     cursor: pointer;
 }
 .cf-orc-mais:hover {
@@ -2469,7 +2469,7 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
     border-radius: var(--radius-sm, 4px);
     background: var(--color-surface, #f3f3f1);
     border: 1px solid var(--color-border-light, #efefef);
-    font-size: 12.5px; color: var(--color-text-mid, #6b6b6b);
+    font-size: var(--fs-sm); color: var(--color-text-mid, #6b6b6b);
     font-variant-numeric: tabular-nums;
 }
 .cf-orc-confere:empty { display: none; }
@@ -2508,14 +2508,14 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
     gap: 3px;
 }
 .cf-orc-resumo-rotulo {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--color-text-muted, #757575);
 }
 .cf-orc-resumo-valor {
-    font-size: 17px;
+    font-size: var(--fs-h2);
     font-weight: 700;
     color: var(--color-text, #222);
     font-variant-numeric: tabular-nums;
@@ -2536,14 +2536,14 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
     border-radius: var(--radius-md, 8px);
 }
 .cf-orc-total-rede-rotulo {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--color-text-muted, #757575);
 }
 .cf-orc-total-rede-valor {
-    font-size: 20px;
+    font-size: var(--fs-h2);
     font-weight: 800;
     color: var(--color-text, #222);
     font-variant-numeric: tabular-nums;
@@ -2560,11 +2560,11 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
     margin-bottom: 0;
 }
 .cf-orc-resumo-tabela th {
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     padding: 8px 12px;
 }
 .cf-orc-resumo-tabela td {
-    font-size: 13px;
+    font-size: var(--fs-body);
     padding: 9px 12px;
 }
 .cf-orc-resumo-vazio {
@@ -2581,7 +2581,7 @@ html.darkmode .orc-rzl-val-verde { color: #86efac; }
 }
 .cf-orc-resumo-vazio p {
     margin: 0;
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     color: var(--color-text-mid, #6b6b6b);
     display: flex;
     align-items: center;
@@ -2611,7 +2611,7 @@ table thead th,
 .cf-orc-resumo-tabela th,
 .dg-mat-tabela th,
 .d6-subtabela th {
-    font-size: 11px !important;
+    font-size: var(--fs-xs) !important;
     font-weight: 600 !important;
     text-transform: uppercase !important;
     letter-spacing: 0.05em !important;
@@ -2641,7 +2641,7 @@ table tbody td,
 .cf-orc-tabela td,
 .cf-orc-resumo-tabela td {
     padding: 10px 12px;
-    font-size: 13px;
+    font-size: var(--fs-body);
     line-height: 1.45;
     border-bottom: 1px solid var(--color-border, #f1f5f9);
     vertical-align: middle;
@@ -2665,7 +2665,7 @@ html.darkmode .cf-orc-resumo-tabela td {
 .pa-btn-novo,
 .pa-plano-editar {
     font-family: inherit;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     letter-spacing: 0.01em;
     border-radius: 6px;
@@ -2696,7 +2696,7 @@ html.darkmode .cf-orc-resumo-tabela td {
 .ioc-empty-box {
     padding: 24px 16px;
     text-align: center;
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     color: var(--color-text-secondary, #64748b);
     display: flex;
@@ -2707,7 +2707,7 @@ html.darkmode .cf-orc-resumo-tabela td {
 }
 .cgt-sem-registro i,
 .ioc-empty-box i {
-    font-size: 14px;
+    font-size: var(--fs-body);
     color: var(--color-text-secondary, #94a3b8);
 }
 
@@ -2725,7 +2725,7 @@ html.darkmode .cf-orc-resumo-tabela td {
 
 /* ── Rateio orçamentário simplificado (Estrutura da Rede › Rateio) ── */
 .cf-link-discreto {
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 500;
     color: var(--color-primary, #0066cc);
     text-decoration: none;
@@ -2752,18 +2752,18 @@ html.darkmode .cf-orc-resumo-tabela td {
     gap: 8px;
 }
 .cf-orc-env-valor {
-    font-size: 20px;
+    font-size: var(--fs-h2);
     font-weight: 700;
     color: var(--color-text, #0f172a);
     font-variant-numeric: tabular-nums;
 }
 .cf-orc-env-meta {
-    font-size: 13px;
+    font-size: var(--fs-body);
     color: var(--color-text-muted, #64748b);
 }
 .cf-orc-env-vazio {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--fs-body);
     color: var(--color-text-muted, #64748b);
 }
 
@@ -2817,7 +2817,7 @@ html.darkmode .cf-orc-rateio tr.cf-orc-grupo-subcab:hover { background: rgba(255
 .cf-orc-pct-num {
     min-width: 48px;
     text-align: right;
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     color: var(--color-text-muted, #64748b);
     font-variant-numeric: tabular-nums;
 }
@@ -2848,8 +2848,8 @@ html.darkmode .cf-orc-rateio tr.cf-orc-grupo-subcab:hover { background: rgba(255
 /* ── Orçamento › "Onde está o dinheiro" ─────────────────────────────────── */
 .orc-oe-tabela td { vertical-align: middle; }
 .orc-oe-nome { font-weight: 600; color: var(--color-text, #0f172a); }
-.orc-oe-tipo { margin-left: 8px; font-size: 11.5px; color: var(--color-text-muted, #64748b); }
-.orc-oe-sem { font-size: 11.5px; color: var(--color-text-muted, #64748b); }
+.orc-oe-tipo { margin-left: 8px; font-size: var(--fs-xs); color: var(--color-text-muted, #64748b); }
+.orc-oe-sem { font-size: var(--fs-xs); color: var(--color-text-muted, #64748b); }
 .orc-oe-zero { color: var(--color-text-muted, #94a3b8); }
 .orc-oe-neg { color: var(--cgt-erro-fg, #C62828); font-weight: 600; }
 .orc-oe-vazia td { opacity: .75; }
@@ -2858,7 +2858,7 @@ html.darkmode .cf-orc-rateio tr.cf-orc-grupo-subcab:hover { background: rgba(255
 .orc-oe-uso-barra { flex: 1; height: 6px; border-radius: 3px; overflow: hidden; background: var(--color-border-light, #e2e8f0); }
 .orc-oe-uso-barra > span { display: block; height: 100%; background: #16a34a; }
 .orc-oe-uso-estouro .orc-oe-uso-barra > span { background: var(--cgt-erro-fg, #C62828); }
-.orc-oe-uso-num { min-width: 36px; text-align: right; font-size: 12px; color: var(--color-text-muted, #64748b); font-variant-numeric: tabular-nums; }
+.orc-oe-uso-num { min-width: 36px; text-align: right; font-size: var(--fs-sm); color: var(--color-text-muted, #64748b); font-variant-numeric: tabular-nums; }
 .orc-oe-tabela tfoot td,
 .orc-plurianual tfoot td {
     font-weight: 700; border-top: 1px solid var(--color-border, #cbd5e1); color: var(--color-text, #0f172a);
@@ -2880,7 +2880,7 @@ html.darkmode .orc-plurianual tr.orc-plu-atual td { background: rgba(255, 255, 2
 /* ── Orçamento › Contrapartidas & FAPs ──────────────────────────────────── */
 .orc-cp-resumo {
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
-    margin: 6px 0 12px; font-size: 13px; color: var(--color-text-muted, #64748b);
+    margin: 6px 0 12px; font-size: var(--fs-body); color: var(--color-text-muted, #64748b);
 }
 .orc-cp-resumo b { color: var(--color-text, #0f172a); }
 .orc-cp-falta { color: var(--cgt-alerta-fg, #B26A00); font-weight: 600; }
@@ -2890,13 +2890,13 @@ html.darkmode .orc-plurianual tr.orc-plu-atual td { background: rgba(255, 255, 2
 .orc-cp-col-comp { min-width: 210px; }
 .orc-cp-num {
     display: inline-block; min-width: 30px; margin-right: 8px; padding: 1px 6px; border-radius: 4px;
-    text-align: center; font-size: 11.5px; font-weight: 700;
+    text-align: center; font-size: var(--fs-xs); font-weight: 700;
     background: var(--cgt-neutro-bg, #EEF1F4); color: var(--color-text, #0f172a);
 }
 .orc-cp-comp-rot { font-weight: 500; color: var(--color-text, #0f172a); }
 .orc-cp-desc {
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-    max-width: 520px; color: var(--color-text-muted, #475569); font-size: 13px; line-height: 1.4;
+    max-width: 520px; color: var(--color-text-muted, #475569); font-size: var(--fs-body); line-height: 1.4;
 }
 .orc-cp-col-compr { max-width: 180px; }
 .orc-cp-compr { display: inline-block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
@@ -2967,7 +2967,7 @@ html.darkmode .orc-plurianual tr.orc-plu-atual td { background: rgba(255, 255, 2
     background: transparent;
     border-radius: 5px;
     font-family: inherit;
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     text-align: left;
     color: var(--color-text, #1e293b);
@@ -2983,7 +2983,7 @@ html.darkmode .orc-plurianual tr.orc-plu-atual td { background: rgba(255, 255, 2
 }
 
 .tb-dropdown-item i {
-    font-size: 13px;
+    font-size: var(--fs-body);
     width: 15px;
     text-align: center;
     color: var(--color-text-secondary, #64748b);
@@ -3008,7 +3008,7 @@ html.darkmode .orc-plurianual tr.orc-plu-atual td { background: rgba(255, 255, 2
 
 /* ── Orçamento › Pedidos ─────────────────────────────────────────────────── */
 .orc-ped-tabela td { vertical-align: middle; }
-.orc-ped-cod { font-family: monospace; font-size: 12.5px; color: var(--color-text-muted, #475569); white-space: nowrap; }
-.orc-ped-sub { display: block; font-size: 11.5px; color: var(--color-text-muted, #64748b); }
+.orc-ped-cod { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--color-text-muted, #475569); white-space: nowrap; }
+.orc-ped-sub { display: block; font-size: var(--fs-xs); color: var(--color-text-muted, #64748b); }
 .orc-ped-acoes { display: flex; gap: 6px; justify-content: flex-end; align-items: center; flex-wrap: nowrap; }
 .orc-ped-tabela .tb-col-acao { white-space: nowrap; text-align: right; }

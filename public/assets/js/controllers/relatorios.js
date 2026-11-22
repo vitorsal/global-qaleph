@@ -689,7 +689,7 @@
         } else {
             const docs = estado.dados.documentos || [];
             if (!docs.length) {
-                host.innerHTML = '<p class="cgt-sem-registro" style="padding: 14px 16px; margin: 0; color: var(--color-text-mid, #64748b); font-size: 13px;">'
+                host.innerHTML = '<p class="cgt-sem-registro" style="padding: 14px 16px; margin: 0; color: var(--color-text-mid, #64748b); font-size: var(--fs-body);">'
                     + '<i class="fi fi-rr-folder" aria-hidden="true"></i> Nenhum documento comprobatório anexado ainda.</p>';
                 return;
             }
@@ -1866,7 +1866,7 @@
                 wrapExport.innerHTML = ''
                     + '<details class="tb-export-menu dm-cad-menu">'
                         + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Exportações Gerais">'
-                            + '<i class="fi fi-rr-download" aria-hidden="true"></i> Exportações Gerais <i class="fi fi-rr-angle-small-down tb-export-seta" style="font-size:11px;margin-left:2px;" aria-hidden="true"></i>'
+                            + '<i class="fi fi-rr-download" aria-hidden="true"></i> Exportações Gerais <i class="fi fi-rr-angle-small-down tb-export-seta" style="font-size:var(--fs-xs);margin-left:2px;" aria-hidden="true"></i>'
                         + '</summary>'
                         + '<div class="tb-export-lista dm-cad-menu-lista" role="menu">'
                             + '<button class="tb-export-item dm-cad-menu-item" id="btn-base" type="button" role="menuitem">'

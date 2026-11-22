@@ -1002,7 +1002,7 @@
                       + ' style="grid-template-columns: 140px 1fr 90px;"'
                       + ' title="' + esc(l.label) + ': ' + fmtInt(l.outTotal) + ' OUT, ' + fmtInt(l.inTotal) + ' IN">'
                       + '<div class="ioc-bar-label">'
-                        + '<strong class="ioc-ies-sigla" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(l.label) + '</strong>'
+                        + '<strong class="ioc-ies-sigla" style="font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(l.label) + '</strong>'
                       + '</div>'
                       + '<div class="ioc-bar-track casa-bar-track-stacked mob-bar-track-fluxo">'
                         + (l.outTotal > 0
@@ -1301,20 +1301,20 @@
         host.innerHTML = ''
             + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">'
               + '<div style="padding:10px 12px;border:1px solid var(--color-border,#e2e8f0);border-radius:8px;">'
-                + '<strong style="font-size:12.5px;">Retorno em até 60 dias (' + retorno60.length + ')</strong>'
+                + '<strong style="font-size:var(--fs-sm);">Retorno em até 60 dias (' + retorno60.length + ')</strong>'
                 + (retorno60.length
-                    ? '<ul style="margin:6px 0 0 16px;font-size:12px;">'
+                    ? '<ul style="margin:6px 0 0 16px;font-size:var(--fs-sm);">'
                       + retorno60.slice(0, 5).map(r => '<li>' + esc(r.nome) + (r.ies ? ' (' + esc(r.ies) + ')' : '') + ' — ' + esc(r.data) + (r.vencido ? ' <span class="tb-badge tb-danger">retorno vencido</span>' : '') + '</li>').join('')
                       + '</ul>'
-                    : '<p style="margin:6px 0 0;font-size:12px;color:#64748b;">Sem retornos pendentes na janela.</p>')
+                    : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#64748b;">Sem retornos pendentes na janela.</p>')
               + '</div>'
               + '<div style="padding:10px 12px;border:1px solid var(--color-border,#e2e8f0);border-radius:8px;">'
-                + '<strong style="font-size:12.5px;">Interstício em curso (' + emIntersticio.length + ')</strong>'
+                + '<strong style="font-size:var(--fs-sm);">Interstício em curso (' + emIntersticio.length + ')</strong>'
                 + (emIntersticio.length
-                    ? '<ul style="margin:6px 0 0 16px;font-size:12px;">'
+                    ? '<ul style="margin:6px 0 0 16px;font-size:var(--fs-sm);">'
                       + emIntersticio.slice(0, 5).map(r => '<li>' + esc(r.nome) + (r.ies ? ' (' + esc(r.ies) + ')' : '') + ' — até ' + esc(r.fim) + '</li>').join('')
                       + '</ul>'
-                    : '<p style="margin:6px 0 0;font-size:12px;color:#64748b;">Nenhum interstício ativo.</p>')
+                    : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#64748b;">Nenhum interstício ativo.</p>')
               + '</div>'
             + '</div>';
     }

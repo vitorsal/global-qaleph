@@ -12,15 +12,15 @@ body { background: var(--color-surface); }
     display: flex; align-items: flex-start; justify-content: space-between;
     gap: 16px; flex-wrap: wrap; margin-bottom: 18px;
 }
-.cv-header h1 { font-size: 22px; font-weight: 500; color: var(--color-text); margin: 0; }
-.cv-header .subt { font-size: 13px; color: var(--color-text-secondary, #666); margin: 4px 0 0; max-width: 720px; }
+.cv-header h1 { font-size: var(--fs-h1); font-weight: 500; color: var(--color-text); margin: 0; }
+.cv-header .subt { font-size: var(--fs-body); color: var(--color-text-secondary, #666); margin: 4px 0 0; max-width: 720px; }
 
 .cv-header-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 .cv-btn-primario {
     display: inline-flex; align-items: center; gap: 6px;
     height: 34px; padding: 0 16px; border-radius: 8px;
-    font-size: 13px; font-weight: 600; font-family: inherit;
+    font-size: var(--fs-body); font-weight: 600; font-family: inherit;
     background: var(--color-btn-salvar); color: var(--color-btn-salvar-text);
     border: 1px solid var(--color-btn-salvar); cursor: pointer;
     transition: filter 0.15s, transform 0.05s;
@@ -32,7 +32,7 @@ body { background: var(--color-surface); }
 .cv-btn-secundario {
     display: inline-flex; align-items: center; gap: 6px;
     height: 30px; padding: 0 12px; border-radius: 999px;
-    font-size: 12px; font-weight: 500; font-family: inherit;
+    font-size: var(--fs-sm); font-weight: 500; font-family: inherit;
     background: var(--color-background, #fff); color: var(--color-text);
     border: 1px solid var(--color-border, #e0e0e0); cursor: pointer;
 }
@@ -62,11 +62,11 @@ body { background: var(--color-surface); }
     border-radius: 10px; padding: 12px 14px;
 }
 .cv-kpi .label {
-    font-size: 10px; color: var(--color-text-secondary, #888);
+    font-size: var(--fs-xs); color: var(--color-text-secondary, #888);
     text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;
 }
-.cv-kpi .val { font-size: 20px; font-weight: 600; color: var(--color-text); line-height: 1.1; }
-.cv-kpi .sub { font-size: 10px; color: var(--color-text-secondary, #888); margin-top: 3px; }
+.cv-kpi .val { font-size: var(--fs-h2); font-weight: 600; color: var(--color-text); line-height: 1.1; }
+.cv-kpi .sub { font-size: var(--fs-xs); color: var(--color-text-secondary, #888); margin-top: 3px; }
 
 /* Tabela bloco (sem collapsible no topo grid) */
 .cv-tabela-bloco { margin-bottom: 0; }
@@ -101,7 +101,7 @@ summary.cv-summary::marker { content: ''; }
 summary.cv-summary::after {
     content: '\25B8';
     position: absolute; right: 18px; top: 50%; transform: translateY(-50%);
-    font-size: 12px; color: var(--color-text-secondary, #888);
+    font-size: var(--fs-sm); color: var(--color-text-secondary, #888);
     transition: transform 0.2s;
 }
 details.cv-details[open] > summary.cv-summary::after {
@@ -115,18 +115,18 @@ summary.cv-summary:hover { background: var(--color-background-secondary, #fafafa
     padding: 16px 18px 8px;
 }
 .cv-bloco-head h2 {
-    font-size: 15px; font-weight: 600; color: var(--color-text);
+    font-size: var(--fs-h3); font-weight: 600; color: var(--color-text);
     margin: 0;
 }
 .cv-bloco-sub {
-    font-size: 12px; color: var(--color-text-secondary, #888);
+    font-size: var(--fs-sm); color: var(--color-text-secondary, #888);
     margin: 4px 0 0; flex-basis: 100%;
 }
 
 /* ---------- Mapa ---------- */
 .cv-mapa-acoes { display: flex; gap: 8px; align-items: center; }
 .cv-mapa-pais-atual {
-    font-size: 12px; font-weight: 600; color: var(--color-text);
+    font-size: var(--fs-sm); font-weight: 600; color: var(--color-text);
     padding: 4px 10px; border-radius: 999px;
     background: var(--color-background-info, #E3F2FD);
     color: var(--color-text-info, #1565C0);
@@ -148,7 +148,7 @@ summary.cv-summary:hover { background: var(--color-background-secondary, #fafafa
 .cv-mapa-vazio {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
-    font-size: 13px; color: var(--color-text-secondary, #888);
+    font-size: var(--fs-body); color: var(--color-text-secondary, #888);
 }
 
 .cv-mapa-pais {
@@ -161,7 +161,7 @@ summary.cv-summary:hover { background: var(--color-background-secondary, #fafafa
 
 .cv-mapa-legenda {
     display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
-    padding: 10px 18px 12px; font-size: 11px; color: var(--color-text-secondary, #666);
+    padding: 10px 18px 12px; font-size: var(--fs-xs); color: var(--color-text-secondary, #666);
     background: #F8FAFC;
     border-top: 1px solid #E2E8F0;
 }
@@ -180,7 +180,7 @@ summary.cv-summary:hover { background: var(--color-background-secondary, #fafafa
     background: #0f172a !important;
     background-color: #0f172a !important;
     color: #f8fafc !important;
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     line-height: 1.4;
     padding: 8px 12px;
     border-radius: 8px;
@@ -197,11 +197,11 @@ summary.cv-summary:hover { background: var(--color-background-secondary, #fafafa
     font-weight: 600;
     color: #ffffff !important;
     display: block;
-    font-size: 13px;
+    font-size: var(--fs-body);
     margin-bottom: 2px;
 }
 #cv-tip .cv-tip-sub {
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     color: #cbd5e1 !important;
     opacity: 1 !important;
     margin-top: 2px;
@@ -211,10 +211,10 @@ summary.cv-summary:hover { background: var(--color-background-secondary, #fafafa
 /* ---------- Tabela por região ---------- */
 .cv-tabela-wrap { padding: 4px 18px 8px; overflow-x: auto; }
 .cv-tabela {
-    width: 100%; border-collapse: collapse; font-size: 13px;
+    width: 100%; border-collapse: collapse; font-size: var(--fs-body);
 }
 .cv-tabela thead th {
-    text-align: left; font-weight: 600; font-size: 11px;
+    text-align: left; font-weight: 600; font-size: var(--fs-xs);
     color: var(--color-text-secondary, #888);
     text-transform: uppercase; letter-spacing: 0.04em;
     padding: 10px 8px; border-bottom: 1px solid var(--color-border, #e0e0e0);
@@ -244,10 +244,10 @@ summary.cv-summary:hover { background: var(--color-background-secondary, #fafafa
 .cv-tabela tbody tr.cv-ativa td { font-weight: 600; }
 .cv-tabela-vazio {
     text-align: center; color: var(--color-text-secondary, #888);
-    padding: 32px 0 !important; font-size: 12px;
+    padding: 32px 0 !important; font-size: var(--fs-sm);
 }
 .cv-tabela-nota {
-    font-size: 11px; color: var(--color-text-secondary, #888);
+    font-size: var(--fs-xs); color: var(--color-text-secondary, #888);
     padding: 4px 18px 16px; margin: 0;
     font-style: italic;
 }
@@ -255,7 +255,7 @@ summary.cv-summary:hover { background: var(--color-background-secondary, #fafafa
 /* Chips de tipo dentro da célula "Tipos predominantes" */
 .cv-tabela-tipos { display: flex; flex-wrap: wrap; gap: 4px; }
 .cv-chip-tipo {
-    font-size: 10.5px; padding: 2px 8px; border-radius: 999px;
+    font-size: var(--fs-xs); padding: 2px 8px; border-radius: 999px;
     background: var(--color-background-info, #E3F2FD);
     color: var(--color-text-info, #1565C0);
     font-weight: 500; white-space: nowrap;
@@ -267,7 +267,7 @@ summary.cv-summary:hover { background: var(--color-background-secondary, #fafafa
 }
 .cv-filtros select {
     height: 30px; border: 1px solid var(--color-border, #e0e0e0);
-    border-radius: 999px; padding: 0 28px 0 12px; font-size: 12px;
+    border-radius: 999px; padding: 0 28px 0 12px; font-size: var(--fs-sm);
     font-family: inherit; background: var(--color-background, #fff);
     color: var(--color-text); cursor: pointer;
 }
@@ -280,7 +280,7 @@ summary.cv-summary:hover { background: var(--color-background-secondary, #fafafa
 }
 .cv-vazio {
     text-align: center; color: var(--color-text-secondary, #888);
-    padding: 32px 16px; font-size: 13px;
+    padding: 32px 16px; font-size: var(--fs-body);
 }
 .cv-card {
     display: grid;
@@ -297,18 +297,18 @@ summary.cv-summary:hover { background: var(--color-background-secondary, #fafafa
     background: var(--color-background-secondary, #FAFAFA);
 }
 .cv-card-tipo {
-    font-size: 10.5px; padding: 3px 9px; border-radius: 999px;
+    font-size: var(--fs-xs); padding: 3px 9px; border-radius: 999px;
     background: var(--color-background-info, #E3F2FD);
     color: var(--color-text-info, #1565C0);
     font-weight: 600; white-space: nowrap;
 }
 .cv-card-meio { min-width: 0; }
 .cv-card-titulo {
-    font-size: 14px; font-weight: 600; color: var(--color-text);
+    font-size: var(--fs-h4); font-weight: 600; color: var(--color-text);
     margin: 0 0 4px;
 }
 .cv-card-meta {
-    font-size: 12px; color: var(--color-text-secondary, #666);
+    font-size: var(--fs-sm); color: var(--color-text-secondary, #666);
     line-height: 1.5;
 }
 .cv-card-meta .sep { margin: 0 6px; opacity: 0.45; }
@@ -318,7 +318,7 @@ summary.cv-summary:hover { background: var(--color-background-secondary, #fafafa
 }
 .cv-card-fim { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
 .cv-status {
-    font-size: 10.5px; padding: 3px 10px; border-radius: 999px;
+    font-size: var(--fs-xs); padding: 3px 10px; border-radius: 999px;
     font-weight: 600; white-space: nowrap;
 }
 .cv-status-ativo         { background: #E8F5E9; color: #2E7D32; }
@@ -327,23 +327,23 @@ summary.cv-summary:hover { background: var(--color-background-secondary, #fafafa
 .cv-status-suspenso      { background: #FFEBEE; color: #C62828; }
 
 .cv-chip-projeto {
-    font-size: 10.5px; padding: 2px 8px; border-radius: 4px;
+    font-size: var(--fs-xs); padding: 2px 8px; border-radius: 4px;
     background: var(--color-background-secondary, #F5F5F5);
     color: var(--color-text-secondary, #666);
     font-weight: 500;
 }
 .cv-chip-origem-auto {
-    font-size: 10.5px; padding: 2px 8px; border-radius: 999px;
+    font-size: var(--fs-xs); padding: 2px 8px; border-radius: 999px;
     background: #FFF3E0; color: #E65100; font-weight: 500;
 }
 .cv-chip-origem-manual {
-    font-size: 10.5px; color: var(--color-text-tertiary, #aaa);
+    font-size: var(--fs-xs); color: var(--color-text-tertiary, #aaa);
 }
 
 /* Badges de cotutela e presença permanente (Crit. 2.3.d / 2.3.g) */
 .cv-badge {
     display: inline-flex; align-items: center; gap: 4px;
-    font-size: 10px; font-weight: 500;
+    font-size: var(--fs-xs); font-weight: 500;
     padding: 2px 8px; border-radius: 999px;
     white-space: nowrap;
 }
@@ -369,12 +369,12 @@ html.darkmode .cv-badge-presenca { background: #042C53; color: #85B7EB; }
     padding: 16px 20px 12px;
     border-bottom: 1px solid var(--color-border-light, #f0f0f0);
 }
-.cv-modal-head h2 { font-size: 16px; font-weight: 600; margin: 0; }
-.cv-modal-head .sub { font-size: 12px; color: var(--color-text-secondary, #888); margin-top: 2px; }
+.cv-modal-head h2 { font-size: var(--fs-h3); font-weight: 600; margin: 0; }
+.cv-modal-head .sub { font-size: var(--fs-sm); color: var(--color-text-secondary, #888); margin-top: 2px; }
 .cv-modal-head .close {
     background: transparent; border: none; cursor: pointer;
     color: var(--color-text-secondary, #888); padding: 4px;
-    font-size: 18px; line-height: 1; border-radius: 4px;
+    font-size: var(--fs-h2); line-height: 1; border-radius: 4px;
 }
 .cv-modal-head .close:hover {
     background: var(--color-background-secondary, #f5f5f5);
@@ -394,12 +394,12 @@ html.darkmode .cv-badge-presenca { background: #042C53; color: #85B7EB; }
     border-top: 1px solid var(--color-border-light, #f0f0f0);
     background: var(--color-background-secondary, #FAFAFA);
 }
-.cv-modal-foot .obrig { font-size: 11px; color: var(--color-text-secondary, #888); }
+.cv-modal-foot .obrig { font-size: var(--fs-xs); color: var(--color-text-secondary, #888); }
 .cv-modal-foot-btns { display: flex; gap: 8px; }
 
 .cv-form-grupo { margin-bottom: 40px; }
 .cv-form-grupo label {
-    display: block; font-size: 12px; font-weight: 600;
+    display: block; font-size: var(--fs-sm); font-weight: 600;
     color: var(--color-text); margin-bottom: 5px;
 }
 .cv-form-grupo .req { color: #C62828; font-weight: 700; }
@@ -412,18 +412,18 @@ html.darkmode .cv-badge-presenca { background: #042C53; color: #85B7EB; }
     width: 100%; box-sizing: border-box;
     height: 34px; padding: 6px 10px;
     border: 1px solid var(--color-border, #e0e0e0); border-radius: 6px;
-    font-size: 13px; font-family: inherit;
+    font-size: var(--fs-body); font-family: inherit;
     background: var(--color-background, #fff); color: var(--color-text);
 }
 .cv-form-grupo textarea { height: auto; min-height: 70px; padding: 8px 10px; resize: vertical; }
 .cv-form-grupo .erro {
-    display: none; font-size: 11px; color: #C62828; margin-top: 4px;
+    display: none; font-size: var(--fs-xs); color: #C62828; margin-top: 4px;
 }
 .cv-form-grupo.invalido input,
 .cv-form-grupo.invalido select,
 .cv-form-grupo.invalido textarea { border-color: #C62828; }
 .cv-form-grupo.invalido .erro { display: block; }
-.cv-form-grupo .dica { font-size: 11px; color: var(--color-text-secondary, #888); margin-top: 4px; }
+.cv-form-grupo .dica { font-size: var(--fs-xs); color: var(--color-text-secondary, #888); margin-top: 4px; }
 
 .cv-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 16px; }
 @media (max-width: 540px) { .cv-form-row { grid-template-columns: 1fr; } }
@@ -439,19 +439,19 @@ html.darkmode .cv-badge-presenca { background: #042C53; color: #85B7EB; }
 }
 .cv-pais-suggest-item {
     display: flex; gap: 10px; align-items: center;
-    padding: 7px 10px; cursor: pointer; font-size: 13px;
+    padding: 7px 10px; cursor: pointer; font-size: var(--fs-body);
 }
 .cv-pais-suggest-item:hover,
 .cv-pais-suggest-item[aria-selected="true"] {
     background: var(--color-background-secondary, #F5F5F5);
 }
-.cv-pais-suggest-item .iso { font-size: 11px; color: var(--color-text-secondary, #888); font-weight: 600; }
+.cv-pais-suggest-item .iso { font-size: var(--fs-xs); color: var(--color-text-secondary, #888); font-weight: 600; }
 .cv-pais-suggest-vazio {
-    padding: 10px; font-size: 12px; color: var(--color-text-secondary, #888);
+    padding: 10px; font-size: var(--fs-sm); color: var(--color-text-secondary, #888);
     text-align: center;
 }
 
-.cv-checkbox-row { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--color-text); }
+.cv-checkbox-row { display: flex; gap: 8px; align-items: center; font-size: var(--fs-sm); color: var(--color-text); }
 .cv-checkbox-row input[type="checkbox"] { width: auto; height: auto; }
 
 /* ============================================================
@@ -631,7 +631,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     min-width: 100px;
 }
 .coop-filtro-grupo label {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     color: #64748b;
     display: inline;
@@ -645,7 +645,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
 .coop-select {
     height: 32px;
     padding: 0 10px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     border-radius: 6px;
     border: 1px solid #e2e8f0;
@@ -688,7 +688,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     gap: 6px;
     padding: 4px 10px;
     border-radius: 999px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     background: #eff6ff;
     color: #1d4ed8;
@@ -700,14 +700,14 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     background: #dbeafe;
 }
 .coop-chip-filtro .coop-chip-x {
-    font-size: 13px;
+    font-size: var(--fs-body);
     line-height: 1;
     opacity: 0.75;
 }
 .coop-btn-limpar {
     height: 32px !important;
     padding: 0 12px !important;
-    font-size: 12px !important;
+    font-size: var(--fs-sm) !important;
     font-weight: 600 !important;
 }
 
@@ -737,12 +737,12 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
 
 @media (max-width: 1100px) {
     .coop-grid-linha1 {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 @media (max-width: 920px) {
     .coop-grid-linha2 {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
     .coop-filtros-ativos-wrap {
         margin-left: 0;
@@ -771,6 +771,9 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     background: var(--color-bg-card, #ffffff);
     border: 1px solid var(--color-border, #e2e8f0);
 }
@@ -784,7 +787,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
 }
 .coop-card-tit h3 {
     margin: 0;
-    font-size: 15.5px;
+    font-size: var(--fs-h3);
     font-weight: 700;
     color: var(--color-text, #0f172a);
     display: flex;
@@ -793,11 +796,11 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
 }
 .coop-card-tit h3 i {
     color: var(--uc-primary, #2E7D32);
-    font-size: 15px;
+    font-size: var(--fs-h3);
 }
 .coop-card-sub {
     margin: 3px 0 0;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--color-text-mid, #64748b);
 }
 
@@ -814,7 +817,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     border: none;
     background: transparent;
     color: var(--color-text-mid, #64748b);
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     padding: 4px 10px;
     border-radius: 6px;
@@ -836,7 +839,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
 }
 .coop-evol-nota {
     margin: 8px 0 0;
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     line-height: 1.4;
     color: var(--color-text-mid, #64748b);
 }
@@ -846,7 +849,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     align-items: center;
     justify-content: center;
     text-align: center;
-    font-size: 13px;
+    font-size: var(--fs-body);
     color: var(--color-text-mid, #64748b);
     padding: 32px 16px;
 }
@@ -878,7 +881,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     gap: 6px;
     padding: 4px 9px;
     border-radius: 999px;
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     background: var(--color-bg-alt, #f8fafc);
     border: 1px solid var(--color-border-light, #e2e8f0);
@@ -915,7 +918,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     flex-shrink: 0;
 }
 .coop-ies-qtd {
-    font-size: 10.5px;
+    font-size: var(--fs-xs);
     font-weight: 700;
     color: var(--color-text-mid, #64748b);
     background: rgba(148, 163, 184, 0.16);
@@ -1006,14 +1009,14 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
 }
 
 .coop-donut-centro-num {
-    font-size: 24px;
+    font-size: var(--fs-kpi);
     font-weight: 800;
     color: var(--color-text, #0f172a);
     line-height: 1;
 }
 
 .coop-donut-centro-lbl {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--color-text-mid, #64748b);
     margin-top: 3px;
@@ -1072,7 +1075,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
 }
 
 .coop-donut-nome {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--color-text, #1e293b);
     white-space: nowrap;
@@ -1088,13 +1091,13 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
 }
 
 .coop-donut-val {
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--color-text, #0f172a);
 }
 
 .coop-donut-pct {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--color-text-mid, #64748b);
     min-width: 38px;
@@ -1129,7 +1132,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     border-color: #2563eb;
 }
 .coop-pais-nome {
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--color-text, #1e293b);
     white-space: nowrap;
@@ -1140,7 +1143,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     gap: 6px;
 }
 .coop-pais-rank {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 700;
     color: var(--color-text-mid, #94a3b8);
     min-width: 18px;
@@ -1166,12 +1169,12 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     justify-content: flex-end;
 }
 .coop-pais-qtd {
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 700;
     color: var(--color-text, #0f172a);
 }
 .coop-pais-ativos-tag {
-    font-size: 10.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     padding: 1px 6px;
     border-radius: 999px;
@@ -1196,7 +1199,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     align-items: center;
 }
 .coop-regioes-label {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.03em;
@@ -1209,7 +1212,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     gap: 5px;
     padding: 4px 9px;
     border-radius: 999px;
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     background: var(--color-bg-card, #ffffff);
     border: 1px solid var(--color-border, #cbd5e1);
@@ -1237,7 +1240,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     flex-shrink: 0;
 }
 .coop-regiao-qtd {
-    font-size: 10.5px;
+    font-size: var(--fs-xs);
     font-weight: 700;
     color: var(--color-text-mid, #64748b);
     background: rgba(148, 163, 184, 0.16);
@@ -1266,13 +1269,13 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     text-align: center;
 }
 .coop-cotutela-metrica-val {
-    font-size: 19px;
+    font-size: var(--fs-h2);
     font-weight: 800;
     color: var(--color-text, #0f172a);
     line-height: 1.15;
 }
 .coop-cotutela-metrica-lbl {
-    font-size: 10.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--color-text-mid, #64748b);
     margin-top: 2px;
@@ -1305,7 +1308,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     border-color: #2563eb;
 }
 .coop-cotutela-ies {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--color-text, #0f172a);
     white-space: nowrap;
@@ -1332,7 +1335,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     transition: width 0.3s ease;
 }
 .coop-cotutela-metrica-sintetica {
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--color-text-mid, #64748b);
     white-space: nowrap;
@@ -1351,7 +1354,7 @@ html.darkmode .cv-btn-primario:hover { background: var(--color-btn-salvar-hover)
     flex-wrap: wrap;
     padding-top: 6px;
     border-top: 1px solid var(--color-border-light, #e2e8f0);
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-mid, #64748b);
 }
 .coop-cotutelas-leg-itens {
@@ -1534,13 +1537,13 @@ dialog.cv-modal::backdrop {
 }
 
 .cv-modal-header-tit i {
-    font-size: 18px;
+    font-size: var(--fs-h2);
     color: var(--color-primary, #2563eb);
 }
 
 .cv-modal-header h3 {
     margin: 0;
-    font-size: 17px;
+    font-size: var(--fs-h2);
     font-weight: 600;
     color: var(--color-text, #0f172a);
 }
@@ -1555,7 +1558,7 @@ dialog.cv-modal::backdrop {
     border: none;
     background: transparent;
     border-radius: 6px;
-    font-size: 15px;
+    font-size: var(--fs-h3);
     color: var(--color-text-secondary, #64748b);
     cursor: pointer;
     transition: background 0.15s, color 0.15s;
@@ -1687,7 +1690,7 @@ html.darkmode .cv-modal-body .mb-acoes {
 }
 
 .cv-det-rotulo {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -1695,14 +1698,14 @@ html.darkmode .cv-modal-body .mb-acoes {
 }
 
 .cv-det-valor {
-    font-size: 13.5px;
+    font-size: var(--fs-body);
     color: var(--color-text, #0f172a);
     font-weight: 500;
     word-break: break-word;
 }
 
 .cv-det-destaque {
-    font-size: 14.5px;
+    font-size: var(--fs-body);
     font-weight: 600;
     color: var(--color-primary, #2563eb);
 }
@@ -1712,7 +1715,7 @@ html.darkmode .cv-modal-body .mb-acoes {
     background: var(--color-surface-alt, #f8fafc);
     border: 1px solid var(--color-border, #e2e8f0);
     border-radius: 8px;
-    font-size: 13px;
+    font-size: var(--fs-body);
     line-height: 1.55;
     color: var(--color-text, #334155);
     white-space: pre-wrap;
@@ -1732,7 +1735,7 @@ html.darkmode .cv-modal-body .mb-acoes {
 
 .cv-modal-subt {
     display: block;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--color-text-secondary, #64748b);
     margin-top: 2px;
 }
@@ -1830,7 +1833,7 @@ html.darkmode .cv-det-valor {
 
 .tb-chevron-colapso i {
     display: inline-block;
-    font-size: 18px;
+    font-size: var(--fs-h2);
     line-height: 1;
     transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s ease;
     transform: rotate(180deg); /* Aberto: aponta para cima (∧) */

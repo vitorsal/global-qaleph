@@ -70,7 +70,7 @@
 
         const blocoBeneficiarioHtml = ehBeneficiario ? (''
             + '<hr class="fc-secao-hr">'
-            + '<h2 style="font-size: 16px; font-weight: 600; margin: 16px 0 12px;">Dados complementares do bolsista / beneficiário</h2>'
+            + '<h2 style="font-size: var(--fs-h3); font-weight: 600; margin: 16px 0 12px;">Dados complementares do bolsista / beneficiário</h2>'
             + '<div class="mb-linha">'
               + '<label>CPF' + (ben.cpf_registrado ? '' : '')
                 + '<input type="text" name="cpf" value="" placeholder="' + esc(cpfPlaceholder) + '">'
@@ -139,7 +139,7 @@
               + '</label>'
             + '</div>'
             + '<details class="a4f-expansivel" style="margin-top: 12px; border: 1px solid #e4e4e0; border-radius: 8px; padding: 10px 14px;">'
-              + '<summary style="cursor: pointer; font-weight: 600; font-size: 13.5px;">Informações opcionais de inclusão e diversidade (CAPES)</summary>'
+              + '<summary style="cursor: pointer; font-weight: 600; font-size: var(--fs-body);">Informações opcionais de inclusão e diversidade (CAPES)</summary>'
               + '<div class="mb-linha" style="margin-top: 12px;">'
                 + '<label>Gênero'
                   + '<select name="genero">'

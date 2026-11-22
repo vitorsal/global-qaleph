@@ -874,7 +874,7 @@
             const val = Math.round((maxTotalAno / ticksY) * i);
             const y = padT + plotH - (val / maxTotalAno) * plotH;
             svgInterno += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${corGrade}" stroke-dasharray="${i === 0 ? 'none' : '3,3'}" stroke-width="1"/>`;
-            svgInterno += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="${corTexto}">${val}</text>`;
+            svgInterno += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="${corTexto}">${val}</text>`;
         }
 
         const stepX = plotW / anos.length;

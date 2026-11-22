@@ -979,7 +979,7 @@
                     if (info) {
                         html += `<div class="cp-dl-row"><div class="cp-dl-label">${esc(rotuloCampo(c.nome))}</div>` +
                                 `<div class="cp-dl-value cp-dl-value--money">${esc(fmtVal(c))}` +
-                                `<div style="font-size:11px;color:var(--color-text-mid);font-weight:400;margin-top:2px;">${info}</div>` +
+                                `<div style="font-size:var(--fs-xs);color:var(--color-text-mid);font-weight:400;margin-top:2px;">${info}</div>` +
                                 `</div></div>`;
                     } else {
                         html += linha(rotuloCampo(c.nome), fmtVal(c), true);
@@ -1031,7 +1031,7 @@
             html += '<div class="cp-dl-separator"></div>';
             html += `<div class="cp-dl-section">
                 <div class="cp-dl-section-label">Observações</div>
-                <div style="font-size:13px;color:var(--color-text);white-space:pre-wrap;padding:4px 0;">${esc(p.observacoes)}</div>
+                <div style="font-size:var(--fs-body);color:var(--color-text);white-space:pre-wrap;padding:4px 0;">${esc(p.observacoes)}</div>
             </div>`;
         }
 

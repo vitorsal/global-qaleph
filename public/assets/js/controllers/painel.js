@@ -391,11 +391,11 @@
                     + '</div>'
                     + '<button type="button" class="pn-btn-pdf pn-btn-rot" id="pn-btn-rot" hidden'
                       + ' aria-haspopup="dialog" aria-controls="pn-roteiro">'
-                      + '<i class="fi fi-rr-list-check" style="font-size:11px;" aria-hidden="true"></i>'
+                      + '<i class="fi fi-rr-list-check" style="font-size:var(--fs-xs);" aria-hidden="true"></i>'
                       + ' <span id="pn-btn-rot-txt">Implantação</span>'
                     + '</button>'
                     + '<button type="button" class="pn-btn-pdf" id="pn-btn-pdf">'
-                      + '<i class="fi fi-rr-download" style="font-size:11px;" aria-hidden="true"></i> Exportar PDF'
+                      + '<i class="fi fi-rr-download" style="font-size:var(--fs-xs);" aria-hidden="true"></i> Exportar PDF'
                     + '</button>'
                     + '<span class="nav-sep" style="height:22px;margin:0 4px;"></span>';
                 acoes.insertBefore(wrap, acoes.firstChild);
@@ -1375,7 +1375,7 @@
         btn.dataset.boundPdf = '1';
         btn.addEventListener('click', async () => {
             btn.disabled = true;
-            btn.innerHTML = '<i class="fi fi-rr-spinner" style="font-size:11px;animation:spin 1s linear infinite;" aria-hidden="true"></i> Gerando...';
+            btn.innerHTML = '<i class="fi fi-rr-spinner" style="font-size:var(--fs-xs);animation:spin 1s linear infinite;" aria-hidden="true"></i> Gerando...';
 
             const body = document.body;
             let expandidos = [];
@@ -1413,7 +1413,7 @@
                 body.classList.remove('pn-pdf-mode');
                 expandidos.forEach(d => d.removeAttribute('open'));
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fi fi-rr-download" style="font-size:11px;" aria-hidden="true"></i> Exportar PDF';
+                btn.innerHTML = '<i class="fi fi-rr-download" style="font-size:var(--fs-xs);" aria-hidden="true"></i> Exportar PDF';
             }
         });
     }

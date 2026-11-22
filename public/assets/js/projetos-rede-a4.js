@@ -214,7 +214,7 @@
     const btnTodas = document.createElement('button');
     btnTodas.type = 'button';
     btnTodas.className = 'a4f-link';
-    btnTodas.style.fontSize = '12.5px';
+    btnTodas.style.fontSize = 'var(--a4-fs-sm, 12.5px)';
     btnTodas.textContent = 'Marcar todas';
     topoDecl.appendChild(rotDecl);
     topoDecl.appendChild(btnTodas);

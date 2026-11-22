@@ -544,7 +544,7 @@
             const unidade = (c.unidade === 'sim/não' || c.unidade === '%') ? '' : c.unidade;
             return `
                 <div class="dm-op-card">
-                    <div class="dm-op-icon"><i class="fi ${esc(c.icone)}" style="font-size:16px;" aria-hidden="true"></i></div>
+                    <div class="dm-op-icon"><i class="fi ${esc(c.icone)}" style="font-size:var(--fs-h3);" aria-hidden="true"></i></div>
                     <div class="dm-op-body">
                         <div class="dm-op-valor">${esc(valor)}${unidade ? ` <span class="dm-op-unidade">${esc(unidade)}</span>` : ''}</div>
                         <div class="dm-op-titulo">${esc(c.nome)}</div>
@@ -557,7 +557,7 @@
             <div class="dm-op-head">
                 <h2>Dimensão ${n} — ${esc(dimDe(n).nome)}</h2>
                 <span class="dm-op-fonte" title="Dados calculados automaticamente a partir do módulo Currículo Internacional">
-                    <i class="fi fi-rr-refresh" style="font-size:10px;" aria-hidden="true"></i> auto · curriculo-internacional/
+                    <i class="fi fi-rr-refresh" style="font-size:var(--fs-xs);" aria-hidden="true"></i> auto · curriculo-internacional/
                 </span>
             </div>
             <div class="dm-op-nota">
@@ -567,7 +567,7 @@
             <div class="dm-op-grid">${cards}</div>
             <div class="dm-op-link">
                 <a href="${window.CGT_ROTAS.base()}curriculo-internacional/">
-                    Ver detalhes no módulo Currículo Internacional <i class="fi fi-rr-arrow-right" style="font-size:11px;" aria-hidden="true"></i>
+                    Ver detalhes no módulo Currículo Internacional <i class="fi fi-rr-arrow-right" style="font-size:var(--fs-xs);" aria-hidden="true"></i>
                 </a>
             </div>
         `;

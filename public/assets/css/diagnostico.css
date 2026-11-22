@@ -19,7 +19,7 @@ body { background: var(--color-surface); }
     gap: 16px;
     margin-bottom: 16px;
 }
-.dg-header .subt { font-size: 13px; color: var(--color-text-muted); margin: 0; }
+.dg-header .subt { font-size: var(--fs-body); color: var(--color-text-muted); margin: 0; }
 
 .dg-rede-host { margin: 12px 0 20px; display: flex; gap: 8px; flex-wrap: wrap; }
 
@@ -32,7 +32,7 @@ body { background: var(--color-surface); }
     background: var(--color-bg);
     color: var(--color-text-mid);
     font-family: var(--font-main);
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: var(--font-w-medium);
     letter-spacing: 0.03em;
     cursor: pointer;
@@ -65,19 +65,19 @@ body { background: var(--color-surface); }
     border-bottom: 1px solid var(--color-border-light);
 }
 .dg-matriz-titulo {
-    font-size: 16px;
+    font-size: var(--fs-h3);
     font-weight: 600;
     color: var(--color-text);
     margin: 0;
     letter-spacing: -0.2px;
 }
 .dg-matriz-sub {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--color-text-muted);
     margin: 3px 0 0;
 }
 .dg-matriz-leg-hint {
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     color: var(--color-text-mid);
     background: var(--color-bg);
     border: 1px solid var(--color-border-light);
@@ -91,11 +91,11 @@ body { background: var(--color-surface); }
 .dg-matriz-tabela {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: var(--fs-body);
 }
 .dg-matriz-tabela thead th {
     padding: 10px 12px;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -119,13 +119,13 @@ body { background: var(--color-surface); }
 }
 .dg-mat-ies-sigla {
     display: block;
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--color-text);
 }
 .dg-mat-ies-papel {
     display: block;
-    font-size: 9.5px;
+    font-size: var(--fs-xs);
     font-weight: 500;
     color: var(--color-text-muted);
     text-transform: none;
@@ -170,12 +170,12 @@ html.darkmode .dg-mat-td-rede {
     text-decoration: underline;
 }
 .dg-mat-base-mini {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted);
     font-weight: 400;
 }
 .dg-mat-atual-val {
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 600;
     color: var(--color-text);
 }
@@ -194,7 +194,7 @@ html.darkmode .dg-mat-td-rede {
     justify-content: center;
     padding: 2px 8px;
     border-radius: var(--radius-pill);
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
@@ -241,24 +241,24 @@ html.darkmode .dg-mat-badge-neg {
 .dg-kpi:last-child { border-right: none; }
 .dg-kpi.dg-kpi-destaque { background: var(--color-surface); }
 .dg-kpi .label {
-    font-size: 11px; color: var(--color-text-muted);
+    font-size: var(--fs-xs); color: var(--color-text-muted);
     text-transform: uppercase; letter-spacing: 0.03em;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     margin-bottom: 2px;
 }
-.dg-kpi .val { font-size: 20px; font-weight: 600; color: var(--color-text); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.dg-kpi .val { font-size: var(--fs-h2); font-weight: 600; color: var(--color-text); line-height: 1.2; font-variant-numeric: tabular-nums; }
 .dg-kpi.dg-kpi-destaque .val { color: var(--color-positive); }
-.dg-kpi .sub { font-size: 11px; color: var(--color-text-muted); }
+.dg-kpi .sub { font-size: var(--fs-xs); color: var(--color-text-muted); }
 .dg-kpi .dg-kpi-progresso {
     display: flex; align-items: center; gap: 6px; margin-top: 2px;
 }
 .dg-kpi .dg-kpi-from {
-    font-size: 14px; font-weight: 500; color: var(--color-text-muted);
+    font-size: var(--fs-body); font-weight: 500; color: var(--color-text-muted);
     text-decoration: line-through; font-variant-numeric: tabular-nums;
 }
-.dg-kpi .dg-kpi-arrow { font-size: 10px; color: var(--color-text-muted); }
+.dg-kpi .dg-kpi-arrow { font-size: var(--fs-xs); color: var(--color-text-muted); }
 .dg-kpi .dg-kpi-to {
-    font-size: 20px; font-weight: 600; color: var(--color-text);
+    font-size: var(--fs-h2); font-weight: 600; color: var(--color-text);
     font-variant-numeric: tabular-nums;
 }
 @media (max-width: 700px) {
@@ -294,13 +294,13 @@ html.darkmode .dg-mat-badge-neg {
     justify-content: space-between;
     align-items: center;
 }
-.dg-ies-nome { font-size: 13px; font-weight: 500; color: var(--color-text); }
-.dg-ies-meta { font-size: 11px; color: var(--color-text-muted); margin-top: 2px; }
-.dg-ies-delta { font-size: 16px; font-weight: 500; margin-top: 4px; }
+.dg-ies-nome { font-size: var(--fs-body); font-weight: 500; color: var(--color-text); }
+.dg-ies-meta { font-size: var(--fs-xs); color: var(--color-text-muted); margin-top: 2px; }
+.dg-ies-delta { font-size: var(--fs-h3); font-weight: 500; margin-top: 4px; }
 
 /* Badges de status */
 .dg-badge-enviado {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     padding: 1px 6px;
     border-radius: var(--radius-pill);
     background: #E8F5E9;
@@ -308,7 +308,7 @@ html.darkmode .dg-mat-badge-neg {
     font-weight: 500;
 }
 .dg-badge-pendente {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     padding: 1px 6px;
     border-radius: var(--radius-pill);
     background: #FFF8E1;
@@ -337,7 +337,7 @@ html.darkmode .dg-badge-pendente { background: rgba(245,127,23,0.15); color: #FF
 .dg-seletor select {
     height: 34px;
     padding: 0 12px;
-    font-size: 13px;
+    font-size: var(--fs-body);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-sm);
     background: var(--color-bg);
@@ -346,7 +346,7 @@ html.darkmode .dg-badge-pendente { background: rgba(245,127,23,0.15); color: #FF
     min-width: 200px;
 }
 .dg-status {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     padding: 3px 10px;
     border-radius: var(--radius-pill);
     font-weight: 500;
@@ -380,7 +380,7 @@ html.darkmode .dg-status-pendente { background: rgba(245,127,23,0.15); color: #F
     top: 80px;
 }
 .dg-radar-titulo {
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 500;
     color: var(--color-text);
     text-transform: none;
@@ -398,7 +398,7 @@ html.darkmode .dg-status-pendente { background: rgba(245,127,23,0.15); color: #F
     display: flex;
     gap: 16px;
     justify-content: center;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted);
     margin-top: 10px;
 }
@@ -409,7 +409,7 @@ html.darkmode .dg-status-pendente { background: rgba(245,127,23,0.15); color: #F
 /* Labels do radar SVG */
 .dg-radar-lbl {
     font-family: var(--font-main);
-    font-size: 10px;
+    font-size: var(--fs-xs);
     font-weight: 500;
     fill: var(--color-text);
 }
@@ -424,12 +424,12 @@ html.darkmode .dg-status-pendente { background: rgba(245,127,23,0.15); color: #F
 .dg-tabela {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: var(--fs-body);
 }
 .dg-tabela thead th {
     text-align: left;
     padding: 10px 12px;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -448,8 +448,8 @@ html.darkmode .dg-status-pendente { background: rgba(245,127,23,0.15); color: #F
     font-variant-numeric: tabular-nums;
 }
 .dg-tabela tbody tr:last-child td { border-bottom: none; }
-.dg-dim-nome { font-weight: 500; font-size: 12px; }
-.dg-dim-full { font-size: 11px; color: var(--color-text-muted); margin-top: 1px; }
+.dg-dim-nome { font-weight: 500; font-size: var(--fs-sm); }
+.dg-dim-full { font-size: var(--fs-xs); color: var(--color-text-muted); margin-top: 1px; }
 .dg-media-row {
     background: var(--color-surface);
     font-weight: 600;
@@ -461,7 +461,7 @@ html.darkmode .dg-status-pendente { background: rgba(245,127,23,0.15); color: #F
 
 .dg-vazio { text-align: center; padding: 32px 12px !important; color: var(--color-text-muted) !important; }
 .dg-rodape {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted);
     padding-top: 12px;
     border-top: 1px solid var(--color-border-light);
@@ -469,7 +469,7 @@ html.darkmode .dg-status-pendente { background: rgba(245,127,23,0.15); color: #F
 
 /* ── Linhas extras nos cards de IES ── */
 .dg-ies-municipio-linha {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-mid);
     margin-top: 2px;
 }
@@ -479,7 +479,7 @@ html.darkmode .dg-status-pendente { background: rgba(245,127,23,0.15); color: #F
 .dg-badge-idh {
     display: inline-flex;
     align-items: center;
-    font-size: 10px;
+    font-size: var(--fs-xs);
     font-weight: 500;
     padding: 2px 8px;
     border-radius: var(--radius-pill);
@@ -531,14 +531,14 @@ html.darkmode .dg-badge-idh { background: rgba(46,125,50,0.15); color: #5DCAA5; 
 .dg-ppg-summary-left i,
 .dg-swot-summary-left i,
 .dg-infra-summary-left i {
-    font-size: 14px;
+    font-size: var(--fs-body);
     color: var(--color-text-muted);
     line-height: 1;
 }
 .dg-ppg-summary-title,
 .dg-swot-summary-title,
 .dg-infra-summary-title {
-    font-size: 14px;
+    font-size: var(--fs-h4);
     font-weight: 500;
     color: var(--color-text);
     display: block;
@@ -546,14 +546,14 @@ html.darkmode .dg-badge-idh { background: rgba(46,125,50,0.15); color: #5DCAA5; 
 .dg-ppg-summary-sub,
 .dg-swot-summary-sub,
 .dg-infra-summary-sub {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted);
     display: block;
     margin-top: 1px;
 }
 .dg-ppg-summary-count,
 .dg-infra-summary-count {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     color: var(--color-text-mid);
     background: var(--color-surface);
@@ -574,12 +574,12 @@ html.darkmode .dg-badge-idh { background: rgba(46,125,50,0.15); color: #5DCAA5; 
 .dg-ppg-tabela {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: var(--fs-body);
 }
 .dg-ppg-tabela thead th {
     text-align: left;
     padding: 10px 14px;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -594,17 +594,17 @@ html.darkmode .dg-badge-idh { background: rgba(46,125,50,0.15); color: #5DCAA5; 
     vertical-align: middle;
 }
 .dg-ppg-tabela tbody tr:last-child td { border-bottom: none; }
-.dg-ppg-nome { font-weight: 500; font-size: 13px; }
-.dg-ppg-area { font-size: 11px; color: var(--color-text-muted); margin-top: 1px; }
+.dg-ppg-nome { font-weight: 500; font-size: var(--fs-body); }
+.dg-ppg-area { font-size: var(--fs-xs); color: var(--color-text-muted); margin-top: 1px; }
 .dg-ppg-tabela td.dg-ppg-nota-cell {
     font-variant-numeric: tabular-nums;
     font-weight: 500;
     text-align: center;
     width: 56px;
 }
-.dg-ppg-ies { font-size: 12px; color: var(--color-text-mid); }
+.dg-ppg-ies { font-size: var(--fs-sm); color: var(--color-text-mid); }
 .dg-ppg-nota {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted);
     padding: 10px 14px;
     margin: 0;
@@ -615,13 +615,13 @@ html.darkmode .dg-badge-idh { background: rgba(46,125,50,0.15); color: #5DCAA5; 
     text-align: center;
     padding: 24px 14px !important;
     color: var(--color-text-muted) !important;
-    font-size: 12px;
+    font-size: var(--fs-sm);
 }
 
 /* ── IDH-M valores e badges ── */
 .dg-idh-valor {
     font-variant-numeric: tabular-nums;
-    font-size: 13px;
+    font-size: var(--fs-body);
 }
 .dg-idh-destaque {
     font-weight: 600;
@@ -631,7 +631,7 @@ html.darkmode .dg-idh-destaque { color: #5DCAA5; }
 .dg-badge-idh-inline {
     display: inline-flex;
     align-items: center;
-    font-size: 9px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -669,7 +669,7 @@ html.darkmode .dg-ppg-tabela tr.dg-ppg-row-destaque { background: rgba(46,125,50
     align-items: center;
     gap: 8px;
     padding: 10px 14px;
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 600;
 }
 .dg-swot-icon {
@@ -679,13 +679,13 @@ html.darkmode .dg-ppg-tabela tr.dg-ppg-row-destaque { background: rgba(46,125,50
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 700;
     flex-shrink: 0;
 }
 .dg-swot-card-body {
     padding: 12px 14px 14px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     line-height: 1.55;
     color: var(--color-text-mid);
 }
@@ -706,7 +706,7 @@ html.darkmode .dg-swot-oportunidade .dg-swot-card-head { background: rgba(24,95,
 html.darkmode .dg-swot-ameaca       .dg-swot-card-head { background: rgba(133,79,11,0.22);  color: #FAC775; }
 
 .dg-swot-summary-badge {
-    font-size: 10px;
+    font-size: var(--fs-xs);
     font-weight: 500;
     padding: 3px 10px;
     border-radius: var(--radius-pill);
@@ -718,7 +718,7 @@ html.darkmode .dg-swot-summary-badge { background: rgba(46,125,50,0.15); color: 
 html.darkmode .dg-swot-summary-badge-pendente { background: rgba(245,127,23,0.15); color: #FFD54F; }
 
 .dg-swot-vazio {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--color-text-muted);
     padding: 16px;
     margin: 0;
@@ -728,7 +728,7 @@ html.darkmode .dg-swot-summary-badge-pendente { background: rgba(245,127,23,0.15
 /* ── Infraestrutura de internacionalização ── */
 .dg-infra-body:not(:empty) { padding: 16px; }
 .dg-infra-vazio {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--color-text-muted);
     padding: 16px;
     margin: 0;
@@ -769,12 +769,12 @@ html.darkmode .dg-swot-summary-badge-pendente { background: rgba(245,127,23,0.15
     background: var(--color-surface);
 }
 .dg-infra-card-sigla {
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 600;
     color: var(--color-text);
 }
 .dg-infra-card-papel {
-    font-size: 10px;
+    font-size: var(--fs-xs);
     padding: 2px 8px;
     border-radius: var(--radius-pill);
     background: var(--color-bg);
@@ -788,7 +788,7 @@ html.darkmode .dg-swot-summary-badge-pendente { background: rgba(245,127,23,0.15
     gap: 8px;
 }
 .dg-infra-score-val {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--color-text);
     font-variant-numeric: tabular-nums;
@@ -819,11 +819,11 @@ html.darkmode .dg-infra-score-fill[data-level="baixo"] { background: #F09595; }
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     padding: 3px 0;
     line-height: 1.35;
 }
-.dg-infra-item i { font-size: 12px; line-height: 1; flex-shrink: 0; }
+.dg-infra-item i { font-size: var(--fs-sm); line-height: 1; flex-shrink: 0; }
 .dg-infra-ok      i { color: #2E7D32; }
 .dg-infra-ok      span { color: var(--color-text); }
 .dg-infra-falta   i { color: #C0392B; }
@@ -857,13 +857,13 @@ html.darkmode .dg-infra-parcial i { color: #FAC775; }
     border-bottom: 1px solid var(--color-border-light);
 }
 .dg-infra-bloco-head h4 {
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 600;
     color: var(--color-text);
     margin: 0;
 }
 .dg-infra-status {
-    font-size: 10px;
+    font-size: var(--fs-xs);
     font-weight: 500;
     padding: 2px 10px;
     border-radius: var(--radius-pill);
@@ -885,23 +885,23 @@ html.darkmode .dg-infra-status-falta   { background: rgba(163,45,45,0.18);  colo
 }
 .dg-infra-campo:last-child { margin-bottom: 0; }
 .dg-infra-label {
-    font-size: 10px;
+    font-size: var(--fs-xs);
     font-weight: 500;
     color: var(--color-text-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
 .dg-infra-valor {
-    font-size: 13px;
+    font-size: var(--fs-body);
     color: var(--color-text);
 }
 .dg-infra-desc {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--color-text-mid);
     line-height: 1.5;
 }
 .dg-infra-link {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--color-primary);
     text-decoration: none;
     display: inline-flex;
@@ -910,7 +910,7 @@ html.darkmode .dg-infra-status-falta   { background: rgba(163,45,45,0.18);  colo
     width: fit-content;
 }
 .dg-infra-link:hover { text-decoration: underline; }
-.dg-infra-link i { font-size: 11px; line-height: 1; }
+.dg-infra-link i { font-size: var(--fs-xs); line-height: 1; }
 
 /* Badges de idiomas */
 .dg-infra-idiomas {
@@ -920,7 +920,7 @@ html.darkmode .dg-infra-status-falta   { background: rgba(163,45,45,0.18);  colo
     margin-top: 2px;
 }
 .dg-infra-idioma-badge {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     padding: 2px 8px;
     border-radius: var(--radius-pill);
     background: var(--color-surface);

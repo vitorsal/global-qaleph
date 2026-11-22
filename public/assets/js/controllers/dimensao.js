@@ -200,16 +200,16 @@
         modal.innerHTML = ''
             + '<div style="padding:18px 24px; border-bottom:1px solid var(--color-border,#e2e8f0); display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">'
               + '<div>'
-                + '<h3 style="margin:0; font-size:17px; font-weight:700; color:var(--color-text,#0f172a); display:flex; align-items:center; gap:8px;">'
+                + '<h3 style="margin:0; font-size:var(--fs-h2); font-weight:700; color:var(--color-text,#0f172a); display:flex; align-items:center; gap:8px;">'
                   + '<i class="fi fi-rr-chart-histogram" style="color:var(--uc-primary,#2E7D32);" aria-hidden="true"></i>'
                   + 'Diagnóstico — Dimensão ' + DIM.num + ' · ' + esc(DIM.nome)
                 + '</h3>'
-                + '<p style="margin:4px 0 0; font-size:12.5px; color:var(--color-text-mid,#64748b);">'
+                + '<p style="margin:4px 0 0; font-size:var(--fs-sm); color:var(--color-text-mid,#64748b);">'
                   + ies.length + ' IES da Rede'
                   + (podeDarNota() ? ' · Edite as notas (0 a 100) diretamente nos campos abaixo' : '')
                 + '</p>'
               + '</div>'
-              + '<button type="button" class="dm-diag-modal-fechar" style="background:transparent; border:none; font-size:18px; cursor:pointer; color:var(--color-text-mid,#64748b); padding:4px 8px; border-radius:6px;" aria-label="Fechar">'
+              + '<button type="button" class="dm-diag-modal-fechar" style="background:transparent; border:none; font-size:var(--fs-h2); cursor:pointer; color:var(--color-text-mid,#64748b); padding:4px 8px; border-radius:6px;" aria-label="Fechar">'
                 + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
               + '</button>'
             + '</div>'
@@ -263,7 +263,7 @@
         if (DIM.slug === 'cooperacao') {
             botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-coop">'
                 + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:11px;margin-left:2px;"></i>'
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:var(--fs-xs);margin-left:2px;"></i>'
                 + '</summary>'
                 + '<div class="dm-cad-menu-lista" role="menu">'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
@@ -286,7 +286,7 @@
         } else if (DIM.slug === 'curriculo') {
             botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-curriculo">'
                 + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:11px;margin-left:2px;"></i>'
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:var(--fs-xs);margin-left:2px;"></i>'
                 + '</summary>'
                 + '<div class="dm-cad-menu-lista" role="menu">'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
@@ -303,7 +303,7 @@
         } else if (DIM.slug === 'casa') {
             botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-casa">'
                 + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:11px;margin-left:2px;"></i>'
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:var(--fs-xs);margin-left:2px;"></i>'
                 + '</summary>'
                 + '<div class="dm-cad-menu-lista" role="menu">'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
@@ -320,7 +320,7 @@
         } else if (DIM.slug === 'mobilidade') {
             botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-mob">'
                 + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:11px;margin-left:2px;"></i>'
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:var(--fs-xs);margin-left:2px;"></i>'
                 + '</summary>'
                 + '<div class="dm-cad-menu-lista" role="menu">'
                 + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
@@ -337,7 +337,7 @@
         } else if (DIM.slug === 'setor-nao-academico') {
             botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-sna">'
                 + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:11px;margin-left:2px;"></i>'
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:var(--fs-xs);margin-left:2px;"></i>'
                 + '</summary>'
                 + '<div class="dm-cad-menu-lista" role="menu">'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
@@ -351,7 +351,7 @@
         } else if (DIM.slug === 'governanca') {
             botaoCadHTML = '<details class="dm-cad-menu" id="dm-menu-topbar-cad-gov">'
                 + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="Cadastrar">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:11px;margin-left:2px;"></i>'
+                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> Cadastrar <i class="fi fi-rr-angle-small-down" style="font-size:var(--fs-xs);margin-left:2px;"></i>'
                 + '</summary>'
                 + '<div class="dm-cad-menu-lista" role="menu">'
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">'
@@ -581,8 +581,8 @@
                     + '<tbody>'
                       + '<tr>'
                         + '<td><strong>URCA</strong></td>'
-                        + '<td class="num">39,6 pts <span style="font-size:11px;color:var(--color-text-muted);">(98,9%)</span></td>'
-                        + '<td class="num">63,9 pts <span style="font-size:11px;color:var(--color-text-muted);">(53,3%)</span></td>'
+                        + '<td class="num">39,6 pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(98,9%)</span></td>'
+                        + '<td class="num">63,9 pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(53,3%)</span></td>'
                         + '<td class="num">'
                           + '<span class="nota-badge">100</span>'
                           + '<span class="obs-teto">Teto (103,5 pts)</span>'
@@ -590,16 +590,16 @@
                       + '</tr>'
                       + '<tr>'
                         + '<td><strong>UNIFESP</strong></td>'
-                        + '<td class="num">38,2 pts <span style="font-size:11px;color:var(--color-text-muted);">(95,6%)</span></td>'
-                        + '<td class="num">56,6 pts <span style="font-size:11px;color:var(--color-text-muted);">(47,2%)</span></td>'
+                        + '<td class="num">38,2 pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(95,6%)</span></td>'
+                        + '<td class="num">56,6 pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(47,2%)</span></td>'
                         + '<td class="num">'
                           + '<span class="nota-badge">95</span>'
                         + '</td>'
                       + '</tr>'
                       + '<tr>'
                         + '<td><strong>IF Goiano</strong></td>'
-                        + '<td class="num">38,5 pts <span style="font-size:11px;color:var(--color-text-muted);">(96,3%)</span></td>'
-                        + '<td class="num">41,2 pts <span style="font-size:11px;color:var(--color-text-muted);">(34,3%)</span></td>'
+                        + '<td class="num">38,5 pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(96,3%)</span></td>'
+                        + '<td class="num">41,2 pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(34,3%)</span></td>'
                         + '<td class="num">'
                           + '<span class="nota-badge">80</span>'
                         + '</td>'
@@ -611,7 +611,7 @@
             + '</div>'
 
             + '<footer class="d6-calc-footer">'
-              + '<button type="button" class="tb-btn dm-modal-fechar" style="padding:7px 22px; font-size:13px; font-weight:600;">Entendido</button>'
+              + '<button type="button" class="tb-btn dm-modal-fechar" style="padding:7px 22px; font-size:var(--fs-body); font-weight:600;">Entendido</button>'
             + '</footer>';
 
         modal.querySelectorAll('.dm-modal-fechar').forEach(btn => {
@@ -3400,7 +3400,7 @@
 
         if (!artigos.length) {
             host.innerHTML = '<div style="padding:32px;text-align:center;color:var(--color-text-muted);">'
-                + '<i class="fi fi-rr-search-alt" style="font-size:24px;display:block;margin-bottom:8px;opacity:0.6;"></i>'
+                + '<i class="fi fi-rr-search-alt" style="font-size:var(--fs-kpi);display:block;margin-bottom:8px;opacity:0.6;"></i>'
                 + 'Nenhum artigo encontrado com os filtros aplicados.</div>';
             return;
         }
@@ -3452,9 +3452,9 @@
               + '<tbody>' + linhasHtml + '</tbody>'
             + '</table></div>'
             + '<div class="dm-paginacao" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--color-border,#e5e7eb);background:var(--color-bg-card,#fff);border-radius:0 0 8px 8px;">'
-              + '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-ant" ' + (pagina <= 1 ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : '') + ' style="font-size:12.5px;padding:6px 14px;">« Anterior</button>'
-              + '<span style="font-size:13px;color:var(--color-text-muted,#666);font-weight:500;">Página <strong>' + pagina + '</strong> de <strong>' + totalPaginas + '</strong> (' + total.toLocaleString('pt-BR') + ' artigos)</span>'
-              + '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-prox" ' + (pagina >= totalPaginas ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : '') + ' style="font-size:12.5px;padding:6px 14px;">Próxima »</button>'
+              + '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-ant" ' + (pagina <= 1 ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : '') + ' style="font-size:var(--fs-sm);padding:6px 14px;">« Anterior</button>'
+              + '<span style="font-size:var(--fs-body);color:var(--color-text-muted,#666);font-weight:500;">Página <strong>' + pagina + '</strong> de <strong>' + totalPaginas + '</strong> (' + total.toLocaleString('pt-BR') + ' artigos)</span>'
+              + '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-prox" ' + (pagina >= totalPaginas ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : '') + ' style="font-size:var(--fs-sm);padding:6px 14px;">Próxima »</button>'
             + '</div>';
 
         const btnAnt = host.querySelector('#dm-btn-ant');
@@ -3605,8 +3605,8 @@
         + '.dm-vazio-dimensao{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;'
         + 'padding:40px 24px;margin-bottom:16px;border:1px dashed var(--color-border,#cbd5e1);border-radius:12px;'
         + 'color:var(--color-text-muted,#64748b);}'
-        + '.dm-vazio-dimensao i{font-size:28px;opacity:.7;}'
-        + '.dm-vazio-dimensao strong{color:var(--color-text,#0f172a);font-size:16px;}';
+        + '.dm-vazio-dimensao i{font-size:var(--fs-kpi);opacity:.7;}'
+        + '.dm-vazio-dimensao strong{color:var(--color-text,#0f172a);font-size:var(--fs-h3);}';
 
     function aplicarEstadoVazio(semDados) {
         // Governança tem roteiro próprio de primeiros passos (governanca-dashboard.js).

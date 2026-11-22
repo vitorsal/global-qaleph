@@ -53,7 +53,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-main);
   color: var(--text-primary);
 }
 .hgo-root *, .hgo-root *::before, .hgo-root *::after { box-sizing: border-box; }
@@ -122,7 +122,7 @@
 .hgo-root .hgo-globe-hint {
   position: absolute; bottom: 8px; left: 50%;
   transform: translateX(-50%);
-  font-size: 11px; color: var(--text-subtle);
+  font-size: var(--fs-xs); color: var(--text-subtle);
   letter-spacing: 0.5px; pointer-events: none;
   white-space: nowrap; transition: opacity 1s ease;
 }
@@ -150,7 +150,7 @@
    e a fileira de fatos (fatos()): as regras de .hgo-com-rede, no fim deste
    CSS, depois de todas as media queries do widget. */
 .hgo-root .hgo-tagline {
-  font-size: clamp(14px, 1.2vw, 17px);
+  font-size: clamp(0.875rem, 1.2vw, 1.0625rem);
   font-weight: 400; line-height: 1.55;
   color: var(--text-secondary);
   margin: 0;
@@ -172,7 +172,7 @@
   background: rgba(66, 165, 245, 0.16);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   color: var(--text-primary);
-  font-family: inherit; font-size: 13px; font-weight: 600;
+  font-family: inherit; font-size: var(--fs-body); font-weight: 600;
   letter-spacing: 0.02em; cursor: pointer;
   transition: background 0.25s ease, border-color 0.25s ease, opacity 0.35s ease, transform 0.35s ease;
 }
@@ -273,7 +273,7 @@
   animation: hgo-credits-scroll 32s linear infinite;
 }
 .hgo-root .hgo-audio-credits-track span {
-  font-size: 10px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.04em;
   font-weight: 400;
   color: rgba(255, 255, 255, 0.95);
@@ -432,7 +432,7 @@
 }
 .hgo-root.hgo-video-mode .hgo-ge-icon { width: 72px; }
 .hgo-root.hgo-video-mode .hgo-project-title-img { max-width: 220px; }
-.hgo-root.hgo-video-mode .hgo-tagline { font-size: 12px; line-height: 1.5; }
+.hgo-root.hgo-video-mode .hgo-tagline { font-size: var(--fs-sm); line-height: 1.5; }
 .hgo-root.hgo-video-mode .hgo-scroll-hint { opacity: 0; pointer-events: none; }
 
 /* Modal ocupa ~70% da altura na metade direita (abaixo do texto) */
@@ -443,7 +443,7 @@
 
 .hgo-root .hgo-signature {
   position: absolute; bottom: 20px; right: 24px;
-  font-size: 11px; letter-spacing: 1.2px;
+  font-size: var(--fs-xs); letter-spacing: 1.2px;
   text-transform: uppercase;
   color: var(--text-secondary);
   font-weight: 500;
@@ -516,7 +516,7 @@
   .hgo-root .hgo-cta {
     top: 100px; right: var(--hgo-acao-right-mob, 16px);
     height: 32px; padding: 0 16px;
-    border-width: 1px; font-size: 12.5px;
+    border-width: 1px; font-size: var(--fs-sm);
   }
 
   /* Os 100px acima também contam com a barra de logos. Sem ela, os controles
@@ -615,10 +615,10 @@
   .hgo-root .hgo-project-logo { justify-content: center; }
   .hgo-root .hgo-ge-icon { width: 77.76px; }
   .hgo-root .hgo-project-title-img { max-width: 280px; }
-  .hgo-root .hgo-tagline { font-size: 13px; line-height: 1.5; }
+  .hgo-root .hgo-tagline { font-size: var(--fs-body); line-height: 1.5; }
   .hgo-root .hgo-scroll-hint { width: 38px; height: 38px; bottom: 20px; }
-  .hgo-root .hgo-globe-hint { font-size: 10px; }
-  .hgo-root .hgo-signature { font-size: 8.8px; bottom: 12px; right: 14px; letter-spacing: 0.8px; }
+  .hgo-root .hgo-globe-hint { font-size: var(--fs-xs); }
+  .hgo-root .hgo-signature { font-size: var(--fs-xs); bottom: 12px; right: 14px; letter-spacing: 0.8px; }
   /* Em 600px, clearance menor para o vídeo (logos-bar ~78-88px) */
   .hgo-video-modal.hgo-video-open {
     margin-top: 96px;
@@ -636,7 +636,7 @@
   .hgo-root .hgo-audio-credits {
     top: 120px; right: 12px; width: 180px;
   }
-  .hgo-root .hgo-audio-credits-track span { font-size: 9px; padding-right: 60px; }
+  .hgo-root .hgo-audio-credits-track span { font-size: var(--fs-xs); padding-right: 60px; }
   .hgo-root .hgo-video-toggle {
     right: 48px; top: 86px;
     width: 28px; height: 28px;
@@ -681,7 +681,7 @@
    vale a pilha do widget.
    ===================================================================== */
 .hgo-root.hgo-com-rede .hgo-text {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-main);
 }
 /* O lockup: folha, nome e nome por extenso. */
 .hgo-root.hgo-com-rede .hgo-rede {
@@ -704,7 +704,7 @@
   grid-row: 1;
   align-self: end;
   margin: 0;
-  font-size: clamp(56px, 5vw, 112px);
+  font-size: clamp(3.5rem, 5vw, 7rem);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -718,7 +718,7 @@
   align-self: start;
   margin: 0;
   max-width: 34ch;
-  font-size: clamp(20px, 1.2vw, 24px);
+  font-size: clamp(1.25rem, 1.2vw, 1.5rem);
   font-weight: 500;
   line-height: 1.3;
   color: var(--accent-cyan);
@@ -727,7 +727,7 @@
 /* A marca, assinatura do programa, e os parágrafos numa coluna. */
 .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 240px; }
 .hgo-root.hgo-com-rede .hgo-tagline {
-  font-size: clamp(17px, 0.92vw, 18px);
+  font-size: clamp(1.0625rem, 0.92vw, 1.125rem);
   line-height: 1.6;
   text-wrap: pretty;
 }
@@ -749,7 +749,7 @@
   .hgo-root.hgo-com-rede .hgo-fatos { margin: 8px 0 0; padding: 0; }
   .hgo-root.hgo-com-rede .hgo-fatos-cabeca {
     margin: 0 0 12px;
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 600;
     line-height: 1.4;
     letter-spacing: 0.02em;
@@ -772,7 +772,7 @@
     gap: 6px;
   }
   .hgo-root.hgo-com-rede .hgo-fato-num {
-    font-size: clamp(32px, 2vw, 40px);
+    font-size: clamp(2rem, 2vw, 2.5rem);
     font-weight: 800;
     line-height: 1;
     letter-spacing: -0.02em;
@@ -791,7 +791,7 @@
     border: 0;
   }
   .hgo-root.hgo-com-rede .hgo-fato-rotulo {
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 600;
     line-height: 1.3;
     letter-spacing: 0.08em;
@@ -814,9 +814,9 @@
   }
   .hgo-root.hgo-com-rede canvas.hgo-canvas { max-width: 760px; max-height: 760px; }
   .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 260px; }
-  .hgo-root.hgo-com-rede .hgo-tagline { font-size: 19px; }
-  .hgo-root.hgo-com-rede .hgo-fatos-cabeca { font-size: 14px; }
-  .hgo-root.hgo-com-rede .hgo-fato-rotulo { font-size: 14px; }
+  .hgo-root.hgo-com-rede .hgo-tagline { font-size: var(--fs-h2); }
+  .hgo-root.hgo-com-rede .hgo-fatos-cabeca { font-size: var(--fs-h4); }
+  .hgo-root.hgo-com-rede .hgo-fato-rotulo { font-size: var(--fs-h4); }
 }
 /* Telas baixas (notebooks de 1366x768): o conjunto compacto. */
 @media (min-width: 1281px) and (max-height: 820px) {
@@ -824,15 +824,15 @@
   .hgo-root.hgo-com-rede .hgo-text { gap: 14px; }
   .hgo-root.hgo-com-rede .hgo-ge-icon { width: 72px; }
   .hgo-root.hgo-com-rede .hgo-rede { column-gap: 16px; row-gap: 6px; }
-  .hgo-root.hgo-com-rede .hgo-rede-nome { font-size: 64px; }
-  .hgo-root.hgo-com-rede .hgo-rede-completo { font-size: 17px; }
+  .hgo-root.hgo-com-rede .hgo-rede-nome { font-size: 4rem; }
+  .hgo-root.hgo-com-rede .hgo-rede-completo { font-size: var(--fs-h2); }
   .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 220px; }
-  .hgo-root.hgo-com-rede .hgo-tagline { font-size: 15px; line-height: 1.5; }
+  .hgo-root.hgo-com-rede .hgo-tagline { font-size: var(--fs-h3); line-height: 1.5; }
   .hgo-root.hgo-com-rede .hgo-fatos { margin-top: 4px; }
-  .hgo-root.hgo-com-rede .hgo-fatos-cabeca { margin-bottom: 8px; font-size: 12px; }
+  .hgo-root.hgo-com-rede .hgo-fatos-cabeca { margin-bottom: 8px; font-size: var(--fs-sm); }
   .hgo-root.hgo-com-rede .hgo-fato { padding-top: 10px; gap: 4px; }
-  .hgo-root.hgo-com-rede .hgo-fato-num { font-size: 28px; }
-  .hgo-root.hgo-com-rede .hgo-fato-rotulo { font-size: 12px; letter-spacing: 0.06em; }
+  .hgo-root.hgo-com-rede .hgo-fato-num { font-size: var(--fs-kpi); }
+  .hgo-root.hgo-com-rede .hgo-fato-rotulo { font-size: var(--fs-sm); letter-spacing: 0.06em; }
 }
 /* De 901px a 1280px: a coluna estreita, os cartões numa linha. */
 @media (min-width: 901px) and (max-width: 1280px) {
@@ -840,18 +840,18 @@
   .hgo-root.hgo-com-rede .hgo-text { gap: 14px; }
   .hgo-root.hgo-com-rede .hgo-ge-icon { width: 72px; }
   .hgo-root.hgo-com-rede .hgo-rede { column-gap: 16px; row-gap: 6px; }
-  .hgo-root.hgo-com-rede .hgo-rede-nome { font-size: 56px; }
-  .hgo-root.hgo-com-rede .hgo-rede-completo { font-size: 17px; }
+  .hgo-root.hgo-com-rede .hgo-rede-nome { font-size: 3.5rem; }
+  .hgo-root.hgo-com-rede .hgo-rede-completo { font-size: var(--fs-h2); }
   .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 200px; }
-  .hgo-root.hgo-com-rede .hgo-tagline { font-size: 16px; line-height: 1.55; }
+  .hgo-root.hgo-com-rede .hgo-tagline { font-size: var(--fs-h3); line-height: 1.55; }
   .hgo-root.hgo-com-rede .hgo-fatos { margin-top: 2px; }
-  .hgo-root.hgo-com-rede .hgo-fatos-cabeca { margin-bottom: 8px; font-size: 12px; }
+  .hgo-root.hgo-com-rede .hgo-fatos-cabeca { margin-bottom: 8px; font-size: var(--fs-sm); }
   .hgo-root.hgo-com-rede .hgo-fatos-lista { gap: 10px 12px; }
   .hgo-root.hgo-com-rede .hgo-fato { padding-top: 8px; gap: 4px; }
-  .hgo-root.hgo-com-rede .hgo-fato-num { font-size: 24px; }
+  .hgo-root.hgo-com-rede .hgo-fato-num { font-size: var(--fs-kpi); }
   .hgo-root.hgo-com-rede .hgo-fato-num small,
-  .hgo-root.hgo-com-rede .hgo-fato-num abbr { font-size: 12px; }
-  .hgo-root.hgo-com-rede .hgo-fato-rotulo { font-size: 12px; letter-spacing: 0.05em; }
+  .hgo-root.hgo-com-rede .hgo-fato-num abbr { font-size: var(--fs-sm); }
+  .hgo-root.hgo-com-rede .hgo-fato-rotulo { font-size: var(--fs-sm); letter-spacing: 0.05em; }
 }
 /* Até 900px: uma coluna, centrado; a fileira some; o lockup centra. */
 @media (max-width: 900px) {
@@ -865,16 +865,16 @@
   }
   .hgo-root.hgo-com-rede .hgo-project-logo { grid-row: 1; }
   .hgo-root.hgo-com-rede .hgo-ge-icon { width: 56px; }
-  .hgo-root.hgo-com-rede .hgo-rede-nome { grid-row: 1; align-self: center; font-size: 48px; text-align: left; }
+  .hgo-root.hgo-com-rede .hgo-rede-nome { grid-row: 1; align-self: center; font-size: 3rem; text-align: left; }
   .hgo-root.hgo-com-rede .hgo-rede-completo {
     grid-column: 1 / -1;
     grid-row: 2;
     justify-self: center;
-    font-size: 17px;
+    font-size: var(--fs-h2);
     text-align: center;
   }
   .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 200px; }
-  .hgo-root.hgo-com-rede .hgo-tagline { font-size: 15px; }
+  .hgo-root.hgo-com-rede .hgo-tagline { font-size: var(--fs-h3); }
 }
 /* Até 600px (celular): cabe nos 844px sem corte. */
 @media (max-width: 600px) {
@@ -882,10 +882,10 @@
   .hgo-root.hgo-com-rede canvas.hgo-canvas { max-width: 300px; max-height: 300px; }
   .hgo-root.hgo-com-rede .hgo-text { gap: 12px; }
   .hgo-root.hgo-com-rede .hgo-ge-icon { width: 48px; }
-  .hgo-root.hgo-com-rede .hgo-rede-nome { font-size: 42px; }
-  .hgo-root.hgo-com-rede .hgo-rede-completo { font-size: 15px; line-height: 1.35; }
+  .hgo-root.hgo-com-rede .hgo-rede-nome { font-size: 2.625rem; }
+  .hgo-root.hgo-com-rede .hgo-rede-completo { font-size: var(--fs-h3); line-height: 1.35; }
   .hgo-root.hgo-com-rede .hgo-project-title-img { max-width: 170px; }
-  .hgo-root.hgo-com-rede .hgo-tagline { font-size: 13.5px; line-height: 1.5; }
+  .hgo-root.hgo-com-rede .hgo-tagline { font-size: var(--fs-body); line-height: 1.5; }
 }
 /* Com o vídeo aberto: de volta ao tamanho de título, como o widget espera. */
 .hgo-root.hgo-com-rede.hgo-video-mode .hgo-fatos { display: none; }
@@ -898,12 +898,12 @@
 }
 .hgo-root.hgo-com-rede.hgo-video-mode canvas.hgo-canvas { max-width: 480px; max-height: 480px; }
 .hgo-root.hgo-com-rede.hgo-video-mode .hgo-text { max-width: 100%; gap: 10px; }
-.hgo-root.hgo-com-rede.hgo-video-mode .hgo-tagline { font-size: 12px; line-height: 1.5; }
+.hgo-root.hgo-com-rede.hgo-video-mode .hgo-tagline { font-size: var(--fs-sm); line-height: 1.5; }
 @media (min-width: 901px) {
   .hgo-root.hgo-com-rede.hgo-video-mode .hgo-rede { row-gap: 6px; column-gap: 16px; }
   .hgo-root.hgo-com-rede.hgo-video-mode .hgo-ge-icon { width: 56px; }
-  .hgo-root.hgo-com-rede.hgo-video-mode .hgo-rede-nome { font-size: 40px; }
-  .hgo-root.hgo-com-rede.hgo-video-mode .hgo-rede-completo { font-size: 16px; }
+  .hgo-root.hgo-com-rede.hgo-video-mode .hgo-rede-nome { font-size: 2.5rem; }
+  .hgo-root.hgo-com-rede.hgo-video-mode .hgo-rede-completo { font-size: var(--fs-h3); }
   .hgo-root.hgo-com-rede.hgo-video-mode .hgo-project-title-img { max-width: 200px; }
 }
 `;

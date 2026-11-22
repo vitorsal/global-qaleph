@@ -60,9 +60,9 @@
       recadoDeInatividade() +
       (erro ? '<div class="cgt-gate-erro">' + esc(erro) + '</div>' : '') +
       '<div id="cgt-gate-google-wrapper" style="min-height: 48px; display: flex; justify-content: center; margin: 16px 0;">' +
-        '<div class="cgt-gate-carregando" style="font-size: 13px;">Carregando botão do Google…</div>' +
+        '<div class="cgt-gate-carregando" style="font-size: var(--fs-body);">Carregando botão do Google…</div>' +
       '</div>' +
-      '<p class="cgt-gate-nota" style="text-align: center; font-size: 13px; color: #64748b; margin-top: 14px;">' +
+      '<p class="cgt-gate-nota" style="text-align: center; font-size: var(--fs-body); color: #64748b; margin-top: 14px;">' +
         'Acesso restrito aos membros autorizados da rede ' + (REDE ? '<strong>' + esc(REDE) + '</strong>' : '') + '.' +
       '</p>'
     );
@@ -154,14 +154,14 @@
   function renderFallbackAdmin(wrapper, semClientId) {
     if (!wrapper) return;
     const docHtml = semClientId ? `
-      <div class="cgt-gate-aviso-config" style="background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(202, 138, 4, 0.35); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; text-align: left; font-size: 12.5px; color: var(--color-text, #1e293b); line-height: 1.45;">
+      <div class="cgt-gate-aviso-config" style="background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(202, 138, 4, 0.35); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; text-align: left; font-size: var(--fs-sm); color: var(--color-text, #1e293b); line-height: 1.45;">
         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-weight: 600; color: #b45309;">
           <i class="fi fi-rr-info" aria-hidden="true"></i> Autenticação Google OAuth não configurada
         </div>
         <p style="margin: 0 0 6px 0;">
           A variável de ambiente <code>GOOGLE_CLIENT_ID</code> não está definida no backend (<code>.env</code>). Para habilitar o login nativo do Google, crie uma credencial OAuth no Google Cloud Console e configure-a no arquivo <code>.env</code>.
         </p>
-        <p style="margin: 0; font-size: 12px; color: #64748b;">
+        <p style="margin: 0; font-size: var(--fs-sm); color: #64748b;">
           <strong>Ambiente de Avaliação / Demonstração:</strong> informe suas credenciais administrativas configuradas no servidor.
         </p>
       </div>
@@ -235,7 +235,7 @@
         if (adminHabilitado) {
           renderFallbackAdmin(wrapper, true);
         } else if (wrapper) {
-          wrapper.innerHTML = '<p style="font-size:13px;color:#b91c1c;">Login Google OAuth não configurado neste ambiente de produção.</p>';
+          wrapper.innerHTML = '<p style="font-size:var(--fs-body);color:#b91c1c;">Login Google OAuth não configurado neste ambiente de produção.</p>';
         }
         return;
       }
@@ -264,7 +264,7 @@
           const altDiv = document.createElement('div');
           altDiv.style.marginTop = '12px';
           altDiv.innerHTML = `
-            <details style="font-size: 12px; color: #64748b; text-align: left; margin-top: 10px;">
+            <details style="font-size: var(--fs-sm); color: #64748b; text-align: left; margin-top: 10px;">
               <summary style="cursor: pointer; text-align: center; color: #475569;">Acesso alternativo (administração / testes)</summary>
               <div id="cgt-gate-admin-alt-wrapper" style="margin-top: 10px;"></div>
             </details>

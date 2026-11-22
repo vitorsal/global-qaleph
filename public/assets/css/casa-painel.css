@@ -12,7 +12,7 @@
     padding: 12px 14px;
     border-radius: 12px;
     background: var(--gv-surface);
-    font-size: 13.5px;
+    font-size: var(--fs-body);
     color: var(--gv-ink);
 }
 
@@ -29,7 +29,7 @@
 
 .cs-tabela-es { min-width: 0; }
 .cs-tabela-es th, .cs-tabela-es td { padding: 10px 6px; }
-.cs-tabela-es thead th { font-size: 11px; }
+.cs-tabela-es thead th { font-size: var(--fs-xs); }
 .cs-tabela-es td.cs-zero { color: var(--gv-mid); }
 
 .cs-origem { margin-top: 20px; }
@@ -37,4 +37,4 @@
 .cs-acolh { min-width: 860px; }
 .cs-acolh thead th { width: auto; padding-left: 6px !important; padding-right: 6px !important; }
 .cs-acolh--estrutura { min-width: 0; max-width: 760px; }
-.cs-sigla { font-size: 11px; color: var(--gv-mid); }
+.cs-sigla { font-size: var(--fs-xs); color: var(--gv-mid); }

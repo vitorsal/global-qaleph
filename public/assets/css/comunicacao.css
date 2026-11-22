@@ -19,7 +19,7 @@ body { background: var(--color-surface); }
     gap: 16px;
     margin-bottom: 16px;
 }
-.cm-header .subt { font-size: 13px; color: var(--color-text-muted); margin: 0; }
+.cm-header .subt { font-size: var(--fs-body); color: var(--color-text-muted); margin: 0; }
 
 /* ---------- Pílulas de rede ---------- */
 .cm-rede-host {
@@ -36,7 +36,7 @@ body { background: var(--color-surface); }
     background: var(--color-bg);
     color: var(--color-text-mid);
     font-family: var(--font-main);
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: var(--font-w-medium);
     letter-spacing: 0.03em;
     cursor: pointer;
@@ -61,7 +61,7 @@ body { background: var(--color-surface); }
     flex-wrap: wrap;
 }
 .cm-secao-head h2 {
-    font-size: 15px;
+    font-size: var(--fs-h3);
     font-weight: 600;
     color: var(--color-text);
     margin: 0;
@@ -75,7 +75,7 @@ body { background: var(--color-surface); }
     border: none;
     border-radius: 8px;
     font-family: inherit;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     cursor: pointer;
     display: inline-flex;
@@ -99,7 +99,7 @@ body { background: var(--color-surface); }
     border: 1px solid var(--color-border);
     border-radius: var(--radius-pill);
     padding: 0 28px 0 14px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-family: inherit;
     background: var(--color-bg);
     color: var(--color-text);
@@ -127,7 +127,7 @@ body { background: var(--color-surface); }
 .cm-vazio {
     padding: 30px;
     text-align: center;
-    font-size: 13px;
+    font-size: var(--fs-body);
     color: var(--color-text-muted);
     background: var(--color-surface);
     border-radius: var(--radius-md);
@@ -162,7 +162,7 @@ body { background: var(--color-surface); }
     align-items: center;
 }
 .cm-pub-data {
-    font-size: 10px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -172,7 +172,7 @@ body { background: var(--color-surface); }
 
 /* Badges de tipo */
 .cm-pub-tipo {
-    font-size: 10px;
+    font-size: var(--fs-xs);
     padding: 2px 8px;
     border-radius: var(--radius-pill);
     font-weight: 500;
@@ -192,7 +192,7 @@ body { background: var(--color-surface); }
 
 /* Badges de idioma (compactos) */
 .cm-pub-idioma {
-    font-size: 9.5px;
+    font-size: var(--fs-xs);
     padding: 2px 7px;
     border-radius: var(--radius-pill);
     font-weight: 600;
@@ -209,7 +209,7 @@ body { background: var(--color-surface); }
 
 /* Badge destaque */
 .cm-badge-destaque {
-    font-size: 9.5px;
+    font-size: var(--fs-xs);
     padding: 2px 7px;
     border-radius: var(--radius-pill);
     font-weight: 600;
@@ -222,10 +222,10 @@ body { background: var(--color-surface); }
     gap: 3px;
     line-height: 1.5;
 }
-.cm-badge-destaque i { font-size: 9px; }
+.cm-badge-destaque i { font-size: var(--fs-xs); }
 
 .cm-pub-titulo {
-    font-size: 14px;
+    font-size: var(--fs-h4);
     font-weight: 500;
     color: var(--color-text);
     line-height: 1.35;
@@ -241,7 +241,7 @@ body { background: var(--color-surface); }
 }
 
 .cm-pub-resumo {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--color-text-mid);
     line-height: 1.5;
     margin: 0 0 10px;
@@ -251,7 +251,7 @@ body { background: var(--color-surface); }
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted);
     padding-top: 8px;
     border-top: 1px dashed var(--color-border-light);
@@ -294,19 +294,19 @@ body { background: var(--color-surface); }
     color: var(--color-text);
 }
 .cm-ppg-summary-title {
-    font-size: 14px;
+    font-size: var(--fs-h4);
     font-weight: 500;
     color: var(--color-text);
     display: block;
 }
 .cm-ppg-summary-sub {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted);
     display: block;
     margin-top: 1px;
 }
 .cm-ppg-summary-count {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     color: var(--color-text-mid);
     background: var(--color-surface);
@@ -326,7 +326,7 @@ body { background: var(--color-surface); }
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--color-text-mid);
     margin-bottom: 6px;
 }
@@ -335,7 +335,7 @@ body { background: var(--color-surface); }
     font-weight: 600;
 }
 .cm-ppg-pct {
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 600;
     color: #2E7D32;
     font-variant-numeric: tabular-nums;
@@ -361,13 +361,13 @@ body { background: var(--color-surface); }
 .cm-ppg-tabela {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: var(--fs-body);
     min-width: 720px;
 }
 .cm-ppg-tabela thead th {
     text-align: left;
     padding: 10px 14px;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -399,11 +399,11 @@ body { background: var(--color-surface); }
     gap: 5px;
     padding: 3px 10px;
     border-radius: 100px;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 500;
     white-space: nowrap;
 }
-.cm-status i { font-size: 10px; }
+.cm-status i { font-size: var(--fs-xs); }
 .cm-status-sim { background: #E8F5E9; color: #1B5E20; }
 .cm-status-nao { background: #FDECEA; color: #C0392B; }
 
@@ -414,12 +414,12 @@ body { background: var(--color-surface); }
 }
 .cm-ppg-idiomas-vazio {
     color: var(--color-text-muted);
-    font-size: 12px;
+    font-size: var(--fs-sm);
 }
 .cm-pub-idioma.cm-pub-idioma-alemao { background: #F1EFE8; color: #5F5E5A; }
 
 .cm-ppg-link {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--color-info, #1976D2);
     text-decoration: none;
     font-weight: 500;
@@ -428,14 +428,14 @@ body { background: var(--color-surface); }
     gap: 4px;
 }
 .cm-ppg-link:hover { text-decoration: underline; }
-.cm-ppg-link i { font-size: 11px; }
+.cm-ppg-link i { font-size: var(--fs-xs); }
 .cm-ppg-sem {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--color-text-muted);
 }
 
 .cm-ppg-nota {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted);
     padding: 10px 14px;
     margin: 0;
@@ -447,7 +447,7 @@ body { background: var(--color-surface); }
 .cm-rodape {
     margin-top: 32px;
     padding: 14px 16px;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-muted);
     text-align: center;
     border-top: 1px dashed var(--color-border-light);
@@ -475,12 +475,12 @@ dialog.cm-modal::backdrop { background: rgba(0,0,0,0.5); }
     align-items: flex-start;
     gap: 12px;
 }
-.cm-modal-head h2 { font-size: 17px; font-weight: 600; margin: 0; }
-.cm-modal-head .sub { font-size: 12px; color: var(--color-text-muted); margin-top: 4px; }
+.cm-modal-head h2 { font-size: var(--fs-h2); font-weight: 600; margin: 0; }
+.cm-modal-head .sub { font-size: var(--fs-sm); color: var(--color-text-muted); margin-top: 4px; }
 .cm-modal-head .close {
     background: none;
     border: none;
-    font-size: 18px;
+    font-size: var(--fs-h2);
     cursor: pointer;
     color: var(--color-text-muted);
     width: 32px;
@@ -505,13 +505,13 @@ dialog.cm-modal::backdrop { background: rgba(0,0,0,0.5); }
     align-items: center;
     gap: 12px;
 }
-.cm-modal-foot .obrig { font-size: 11px; color: var(--color-text-muted); }
+.cm-modal-foot .obrig { font-size: var(--fs-xs); color: var(--color-text-muted); }
 .cm-modal-foot-btns { display: flex; gap: 8px; }
 
 .cm-form-grupo { margin-bottom: 40px; }
 .cm-form-grupo label {
     display: block;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     color: var(--color-text);
     margin-bottom: 4px;
@@ -528,7 +528,7 @@ dialog.cm-modal::backdrop { background: rgba(0,0,0,0.5); }
     border: 1px solid var(--color-border);
     border-radius: 6px;
     padding: 0 10px;
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-family: inherit;
     background: var(--color-bg);
     color: var(--color-text);
@@ -545,7 +545,7 @@ dialog.cm-modal::backdrop { background: rgba(0,0,0,0.5); }
 .cm-form-grupo select:focus,
 .cm-form-grupo textarea:focus { border-color: var(--color-primary); }
 .cm-form-grupo .erro {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: #c0392b;
     margin-top: 4px;
     display: none;
@@ -580,7 +580,7 @@ dialog.cm-modal::backdrop { background: rgba(0,0,0,0.5); }
     padding: 0 18px;
     border: none;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 500;
     font-family: inherit;
     cursor: pointer;
@@ -672,7 +672,7 @@ html.darkmode .cm-btn-acao.primario:hover {
 }
 .cm-razao[hidden] { display: none; }
 .cm-razao-tit {
-    margin: 0 0 4px; font-size: 11px; font-weight: 600;
+    margin: 0 0 4px; font-size: var(--fs-xs); font-weight: 600;
     text-transform: uppercase; letter-spacing: 0.04em;
     color: var(--color-text-mid, #6b6b6b);
 }
@@ -680,22 +680,22 @@ html.darkmode .cm-btn-acao.primario:hover {
     display: grid;
     grid-template-columns: minmax(0, auto) minmax(0, 1fr) 6em;
     align-items: baseline; gap: 6px 16px;
-    padding: 8px 0; font-size: 13.5px;
+    padding: 8px 0; font-size: var(--fs-body);
     color: var(--color-text-mid, #6b6b6b);
 }
 .cm-rz-linha + .cm-rz-linha { border-top: 1px solid var(--color-border-light, #f0f0f0); }
 .cm-rz-rot { font-weight: 600; color: var(--color-text, #1a1a1a); white-space: nowrap; }
 /* O qualificador é onde os nomes das IES cabem: quebra, e não corta. */
-.cm-rz-qual { font-size: 12.5px; min-width: 0; overflow-wrap: anywhere; }
+.cm-rz-qual { font-size: var(--fs-sm); min-width: 0; overflow-wrap: anywhere; }
 .cm-rz-val {
-    text-align: right; font-weight: 600; font-size: 15px;
+    text-align: right; font-weight: 600; font-size: var(--fs-h3);
     color: var(--color-text, #1a1a1a);
     font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 /* A única cor, e só na linha que pede alguém. Nunca sozinha: o ícone e as
    palavras "sem publicação" dizem o mesmo sem depender dela. */
 .cm-rz-alerta .cm-rz-val { color: var(--cgt-alerta-fg, #B26A00); }
-.cm-rz-ic { font-size: 11px; margin-right: 6px; color: var(--cgt-alerta-fg, #B26A00); }
+.cm-rz-ic { font-size: var(--fs-xs); margin-right: 6px; color: var(--cgt-alerta-fg, #B26A00); }
 
 @media (max-width: 640px) {
     .cm-rz-linha { grid-template-columns: minmax(0, 1fr) 6em; }

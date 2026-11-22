@@ -27,7 +27,7 @@
 .rl-header .subt {
     margin: 0;
     color: var(--color-text-mid, #555);
-    font-size: 13.5px;
+    font-size: var(--fs-body);
     max-width: 62ch;
     line-height: 1.55;
 }
@@ -51,19 +51,19 @@
     padding: 14px 16px;
 }
 .rl-kpi .label {
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     text-transform: uppercase;
     letter-spacing: .04em;
     color: var(--color-text-mid, #666);
     font-weight: 600;
 }
 .rl-kpi .val {
-    font-size: 26px;
+    font-size: var(--fs-kpi);
     font-weight: 700;
     line-height: 1.25;
     color: var(--uc-primary, #2E7D32);
 }
-.rl-kpi .sub { font-size: 11.5px; color: var(--color-text-mid, #777); }
+.rl-kpi .sub { font-size: var(--fs-xs); color: var(--color-text-mid, #777); }
 .rl-kpi .val.rl-danger { color: var(--color-negative, #c0392b); }
 .rl-kpi .val.rl-alerta { color: var(--color-warning, #d97706); }
 
@@ -77,7 +77,7 @@
     border-radius: 6px;
     background: #f8fafc;
     color: #334155;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     transition: border-color 0.2s, background-color 0.2s;
     cursor: pointer;
@@ -107,11 +107,11 @@
    para borders aplicadas individualmente nas células, mas resolve o bug em que
    z-index não é respeitado em células sticky de tabelas border-collapse: collapse
    em alguns motores de renderização (Chrome/Edge). */
-.rl-tabela { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+.rl-tabela { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--fs-body); }
 .rl-tabela thead th {
     text-align: left;
     padding: 11px 14px;
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     text-transform: uppercase;
     letter-spacing: .04em;
     color: var(--color-text-mid, #666);
@@ -150,7 +150,7 @@
 
 .rl-td-peca { display: flex; align-items: center; gap: 8px; }
 .rl-td-peca strong { display: block; font-weight: 600; }
-.rl-periodo { font-size: 12px; color: var(--color-text-mid, #777); }
+.rl-periodo { font-size: var(--fs-sm); color: var(--color-text-mid, #777); }
 
 .rl-expandir {
     background: none;
@@ -164,7 +164,7 @@
     display: inline-flex; align-items: center; justify-content: center;
     border-radius: var(--radius-sm, 4px);
     line-height: 1;
-    font-size: 15px;
+    font-size: var(--fs-h3);
 }
 .rl-expandir:hover {
     color: var(--uc-primary, #2E7D32);
@@ -177,7 +177,7 @@
     display: inline-block;
     padding: 3px 9px;
     border-radius: 999px;
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     white-space: nowrap;
 }
@@ -187,11 +187,11 @@
 .rl-badge.rl-neutro  { background: #F1F5F9; color: #475569; }
 
 .rl-td-barra { min-width: 120px; white-space: nowrap; }
-.rl-pct-txt  { font-size: 13px; font-weight: 600; color: var(--color-text, #0f172a); }
+.rl-pct-txt  { font-size: var(--fs-body); font-weight: 600; color: var(--color-text, #0f172a); }
 .rl-pct-ok     { color: var(--color-positive, #2E7D32); }
 .rl-pct-alerta { color: var(--color-warning, #b45309); }
 .rl-pct-danger { color: var(--color-negative, #c0392b); }
-.rl-frac { font-size: 12px; color: var(--color-text-mid, #888); }
+.rl-frac { font-size: var(--fs-sm); color: var(--color-text-mid, #888); }
 
 .rl-td-acoes { white-space: nowrap; }
 .rl-btn {
@@ -200,7 +200,7 @@
     color: inherit;
     border-radius: 7px;
     padding: 0 10px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     cursor: pointer;
     margin-right: 4px;
@@ -212,16 +212,16 @@
     border-color: var(--uc-primary, #2E7D32); color: var(--uc-primary, #2E7D32);
     background: var(--color-primary-light, #2E7D3212);
 }
-.rl-btn-geral { padding: 0 13px; height: 34px; font-size: 12.5px; }
+.rl-btn-geral { padding: 0 13px; height: 34px; font-size: var(--fs-sm); }
 
 .rl-vazio, .rl-rodape {
     padding: 26px 14px;
     text-align: center;
     color: var(--color-text-mid, #777);
-    font-size: 13px;
+    font-size: var(--fs-body);
 }
-.rl-rodape { text-align: right; padding: 10px 2px 0; font-size: 12px; }
-.rl-rodape code { font-size: 11.5px; }
+.rl-rodape { text-align: right; padding: 10px 2px 0; font-size: var(--fs-sm); }
+.rl-rodape code { font-size: var(--fs-xs); }
 
 /* ---------- Detalhe expandido ---------- */
 .rl-detalhe > td {
@@ -247,7 +247,7 @@
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     line-height: 1.55;
     color: var(--color-text-mid, #555);
     margin-bottom: 12px;
@@ -255,17 +255,17 @@
 .rl-det-quando { color: var(--color-text-mid, #777); }
 .rl-nota {
     margin: 4px 0 12px;
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     line-height: 1.55;
     color: var(--color-text-mid, #666);
     display: flex;
     align-items: baseline;
     gap: 6px;
 }
-.rl-det-tabela { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.rl-det-tabela { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .rl-det-tabela th {
     text-align: left;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     text-transform: uppercase;
     letter-spacing: .04em;
     color: var(--color-text-mid, #888);
@@ -285,7 +285,7 @@
 }
 .rl-det-tabela tbody tr:last-child td { border-bottom: none; }
 .rl-det-num { font-weight: 600; white-space: nowrap; }
-.rl-docs { font-size: 11px; color: var(--color-text-mid, #888); margin-left: 8px; }
+.rl-docs { font-size: var(--fs-xs); color: var(--color-text-mid, #888); margin-left: 8px; }
 /* Chips agrupados com flex + gap para quebra de linha arejada */
 .rl-faltando {
     display: flex;
@@ -300,7 +300,7 @@
     border: 1px solid #e4e4e7;
     border-radius: 5px;
     padding: 2px 8px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     white-space: nowrap;
 }
@@ -309,7 +309,7 @@
     align-items: center;
     gap: 5px;
     color: #047857;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 500;
 }
 .rl-det-onde { white-space: nowrap; }
@@ -318,7 +318,7 @@
 .rl-link-onde {
     color: #64748b;
     text-decoration: none;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     display: inline-flex;
     align-items: center;
@@ -333,7 +333,7 @@
     background: #f0fdf4;
     border-color: #bbf7d0;
 }
-.rl-sem-tela { color: var(--color-text-mid, #999); font-size: 11.5px; }
+.rl-sem-tela { color: var(--color-text-mid, #999); font-size: var(--fs-xs); }
 
 /* ---------- Meus pedidos ---------- */
 /* A segunda metade da tela. Reusa `.rl-kpi`, `.rl-tabela` e `.rl-btn` — é a
@@ -350,13 +350,13 @@
 }
 .rp-titulo {
     margin: 0 0 6px;
-    font-size: 17px;
+    font-size: var(--fs-h2);
     font-weight: 700;
 }
-.rp-ordem { color: var(--color-text-mid, #999); font-size: 12px; width: 34px; }
+.rp-ordem { color: var(--color-text-mid, #999); font-size: var(--fs-sm); width: 34px; }
 .rp-valor { font-weight: 600; white-space: nowrap; }
 /* O período são duas datas, e 26px estoura a caixa do KPI em telefone. */
-.rp-kpi-periodo { font-size: 15px !important; line-height: 1.5; }
+.rp-kpi-periodo { font-size: var(--fs-h3) !important; line-height: 1.5; }
 
 .rl-btn-pri {
     background: #2e7d32;
@@ -410,7 +410,7 @@
         break-after: avoid;
     }
     .rl-imp-bloco { margin-bottom: 12px; break-inside: avoid; }
-    .rl-imp-bloco h3 { font-size: 10pt; margin: 0 0 2px; font-family: Consolas, monospace; }
+    .rl-imp-bloco h3 { font-size: 10pt; margin: 0 0 2px; font-family: var(--font-mono); }
     .rl-imp-porque, .rl-imp-vazio { font-size: 8.5pt; color: #666; margin: 0 0 5px; }
     .rl-imp-vazio { font-style: italic; }
 
@@ -446,7 +446,7 @@
         gap: 12px;
         font-size: 9pt;
     }
-    .pd-codigo { font-family: Consolas, monospace; font-weight: 700; letter-spacing: .04em; }
+    .pd-codigo { font-family: var(--font-mono); font-weight: 700; letter-spacing: .04em; }
     .pd-situacao { text-transform: uppercase; letter-spacing: .05em; color: #555; }
     .pd-cab h1 { font-size: 15pt; margin: 6px 0 4px; color: #2E7D32; }
     .pd-cab-sub { font-size: 10.5pt; margin: 0 0 3px; font-weight: 600; }
@@ -514,7 +514,7 @@
 /* ---------- Responsivo ---------- */
 @media (max-width: 860px) {
     .rl-main { padding: 16px 14px 30px; }
-    .rl-tabela { font-size: 12.5px; }
+    .rl-tabela { font-size: var(--fs-sm); }
     .rl-td-barra { min-width: 110px; }
     .rl-gerais { width: 100%; }
 }
@@ -535,7 +535,7 @@
 }
 .rl-razao[hidden] { display: none; }
 .rl-razao-tit {
-    margin: 0 0 4px; font-size: 11px; font-weight: 600;
+    margin: 0 0 4px; font-size: var(--fs-xs); font-weight: 600;
     text-transform: uppercase; letter-spacing: 0.04em;
     color: var(--color-text-mid, #6b6b6b);
 }
@@ -546,16 +546,16 @@
     display: grid;
     grid-template-columns: minmax(0, auto) minmax(0, 1fr) 5.5em;
     align-items: baseline; gap: 6px 16px;
-    padding: 8px 0; font-size: 13.5px;
+    padding: 8px 0; font-size: var(--fs-body);
     color: var(--color-text-mid, #6b6b6b);
 }
 .rl-rz-linha + .rl-rz-linha { border-top: 1px solid var(--color-border-light, #f0f0f0); }
 .rl-rz-rot {
     font-weight: 600; color: var(--color-text, #1a1a1a); white-space: nowrap;
 }
-.rl-rz-qual { font-size: 12.5px; min-width: 0; }
+.rl-rz-qual { font-size: var(--fs-sm); min-width: 0; }
 .rl-rz-val {
-    text-align: right; font-weight: 600; font-size: 15px;
+    text-align: right; font-weight: 600; font-size: var(--fs-h3);
     color: var(--color-text, #1a1a1a);
     font-variant-numeric: tabular-nums; white-space: nowrap;
 }
@@ -565,7 +565,7 @@
    o sentido sem depender dele. */
 .rl-rz-alerta .rl-rz-val { color: var(--color-danger, #C62828); }
 .rl-rz-ic {
-    font-size: 11px; margin-right: 6px;
+    font-size: var(--fs-xs); margin-right: 6px;
     color: var(--color-danger, #C62828);
 }
 
@@ -629,25 +629,25 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20px;
+    font-size: var(--fs-h2);
     flex-shrink: 0;
 }
 
 .rl-cp-titulo {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-h3);
     font-weight: 700;
     color: var(--color-text, #0f172a);
 }
 
 .rl-cp-sub {
     margin: 2px 0 0;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--color-text-mid, #64748b);
 }
 
 .rl-cp-pct-badge {
-    font-size: 24px;
+    font-size: var(--fs-kpi);
     font-weight: 800;
     color: var(--color-text, #0f172a);
     background: transparent;
@@ -679,14 +679,14 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     color: var(--color-text-mid, #64748b);
     flex-wrap: wrap;
     gap: 8px;
 }
 
 .rl-cp-meta-tag {
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     font-weight: 500;
     color: var(--color-text-mid, #64748b);
     background: transparent;
@@ -708,7 +708,7 @@
 }
 
 .rl-ma-tag {
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -717,7 +717,7 @@
 }
 
 .rl-ma-prazo-badge {
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     color: #475569;
     background: #f1f5f9;
@@ -731,14 +731,14 @@
 
 .rl-ma-titulo {
     margin: 0 0 4px;
-    font-size: 15px;
+    font-size: var(--fs-h3);
     font-weight: 700;
     color: #0f172a;
 }
 
 .rl-ma-desc {
     margin: 0;
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     color: #64748b;
     line-height: 1.45;
 }
@@ -754,7 +754,7 @@
 }
 
 .rl-ma-data {
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     color: #334155;
     display: inline-flex;
     align-items: center;
@@ -775,7 +775,7 @@
     background: #ffffff;
     color: #0f172a;
     text-decoration: none;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     padding: 5px 12px;
     border-radius: 6px;
@@ -824,7 +824,7 @@
     color: #64748b;
     padding: 10px 16px;
     margin-bottom: -1px;
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 500;
     cursor: pointer;
     display: inline-flex;
@@ -851,7 +851,7 @@
 .rl-tab-count {
     background: #f1f5f9;
     color: #64748b;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     padding: 1px 6px;
     border-radius: 999px;
@@ -878,7 +878,7 @@
     padding: 0 10px;
     border: 1px solid #e2e8f0;
     border-radius: 6px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 500;
     background: #f8fafc;
     color: #334155;
@@ -901,7 +901,7 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     padding: 2px 7px;
     border-radius: 5px;
@@ -931,7 +931,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 10.5px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     color: #475569;
     background: #f1f5f9;
@@ -956,7 +956,7 @@
     color: #0f172a;
     padding: 5px 10px;
     border-radius: 6px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
@@ -1037,26 +1037,26 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
+    font-size: var(--fs-h2);
 }
 
 .rl-modal-titulo {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--fs-h3);
     font-weight: 700;
     color: #0f172a;
 }
 
 .rl-modal-sub {
     margin: 2px 0 0;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: #64748b;
 }
 
 .rl-modal-btn-fechar {
     border: none;
     background: transparent;
-    font-size: 18px;
+    font-size: var(--fs-h2);
     color: #64748b;
     cursor: pointer;
     padding: 4px;
@@ -1117,18 +1117,18 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 16px;
+    font-size: var(--fs-h3);
 }
 .rl-docs-cab-titulo {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-h3);
     font-weight: 700;
     color: var(--color-text, #0f172a);
     line-height: 1.3;
 }
 .rl-docs-cab-sub {
     margin: 2px 0 0;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--color-text-mid, #64748b);
     line-height: 1.4;
 }
@@ -1150,7 +1150,7 @@
     color: #ffffff;
     border: 1px solid var(--uc-primary-dark, #1b5e20);
     border-radius: 8px;
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
@@ -1160,7 +1160,7 @@
     background: var(--uc-primary-dark, #1b5e20);
 }
 .rl-btn-cad-docs i {
-    font-size: 12px;
+    font-size: var(--fs-sm);
 }
 
 /* Modal de Documentos Comprobatórios */
@@ -1195,7 +1195,7 @@
 /* Rótulos legíveis com tamanho e cor definidos */
 .rl-modal-docs-corpo .fc-rot {
     display: block;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--color-text-mid, #475569);
     text-transform: uppercase;
@@ -1213,7 +1213,7 @@
     border-radius: 7px;
     background: var(--color-bg-card, #fff);
     color: var(--color-text, #1e293b);
-    font-size: 13.5px;
+    font-size: var(--fs-body);
     line-height: 1.4;
     transition: border-color .15s, box-shadow .15s;
     box-sizing: border-box;
@@ -1233,7 +1233,7 @@
     border: 1.5px dashed var(--color-border, #cbd5e1);
     border-radius: 7px;
     background: var(--color-bg-alt, #f8fafc);
-    font-size: 13px;
+    font-size: var(--fs-body);
     cursor: pointer;
     color: var(--color-text-mid, #64748b);
     box-sizing: border-box;
@@ -1262,7 +1262,7 @@
     border-radius: 8px !important;
     padding: 0 18px !important;
     height: 36px !important;
-    font-size: 13.5px !important;
+    font-size: var(--fs-body) !important;
     font-weight: 600 !important;
     cursor: pointer !important;
     display: inline-flex !important;
@@ -1283,7 +1283,7 @@
     border-radius: 8px !important;
     padding: 0 16px !important;
     height: 36px !important;
-    font-size: 13.5px !important;
+    font-size: var(--fs-body) !important;
     font-weight: 500 !important;
     cursor: pointer !important;
     display: inline-flex !important;
@@ -1297,7 +1297,7 @@
 
 .rl-imp-badge {
     display: inline-block;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -1343,7 +1343,7 @@
 
 .orc-topo-info .orc-titulo {
     margin: 0 0 4px;
-    font-size: 22px;
+    font-size: var(--fs-h1);
     font-weight: 700;
     color: var(--color-text, #0f172a);
     letter-spacing: -0.01em;
@@ -1351,7 +1351,7 @@
 
 .orc-topo-info .subt {
     margin: 0;
-    font-size: 13.5px;
+    font-size: var(--fs-body);
     color: var(--color-text-mid, #64748b);
 }
 
@@ -1365,7 +1365,7 @@
     background: #059669;
     color: #ffffff;
     border: 1px solid #047857;
-    font-size: 13.5px;
+    font-size: var(--fs-body);
     font-weight: 600;
     padding: 8px 16px;
     border-radius: 8px;
@@ -1424,7 +1424,7 @@
     background: #f0fdf4;
     border-radius: 8px;
     border: 1px solid #bbf7d0;
-    font-size: 13.5px;
+    font-size: var(--fs-body);
 }
 
 .btn-aprovar-ped {
@@ -1433,7 +1433,7 @@
     border: 1px solid #059669;
     padding: 4px 10px;
     border-radius: 6px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
@@ -1452,7 +1452,7 @@
     border: 1px solid #fca5a5;
     padding: 4px 10px;
     border-radius: 6px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
@@ -1471,7 +1471,7 @@
     border: 1px solid #cbd5e1;
     padding: 4px 10px;
     border-radius: 6px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;

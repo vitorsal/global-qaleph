@@ -399,7 +399,7 @@
         wrap.id = 'pi-topbar';
         wrap.className = 'pn-topbar-info';
         wrap.innerHTML = '<button type="button" class="pn-btn-pdf" id="pi-btn-pdf">'
-            + '<i class="fi fi-rr-download" style="font-size:11px;" aria-hidden="true"></i> Exportar PDF</button>'
+            + '<i class="fi fi-rr-download" style="font-size:var(--fs-xs);" aria-hidden="true"></i> Exportar PDF</button>'
             + '<span class="nav-sep" style="height:22px;margin:0 4px;"></span>';
         acoes.insertBefore(wrap, acoes.firstChild);
         el('pi-btn-pdf').addEventListener('click', exportarPdf);

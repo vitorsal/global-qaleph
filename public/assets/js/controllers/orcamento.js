@@ -978,35 +978,35 @@
                 '<div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 16px;">'
 
                 + '<div style="border-bottom: 1px solid var(--color-border-light, #e2e8f0); padding: 0 0 12px; display: flex; align-items: baseline; gap: 10px;">'
-                +   '<span style="font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--color-text-muted, #64748b); font-weight: 600;">Valor solicitado</span>'
-                +   '<b style="font-size: 22px; font-weight: 700; color: var(--color-text, #0f172a); font-variant-numeric: tabular-nums; margin-left: auto;">' + esc(valorFmt) + '</b>'
+                +   '<span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--color-text-muted, #64748b); font-weight: 600;">Valor solicitado</span>'
+                +   '<b style="font-size: var(--fs-h1); font-weight: 700; color: var(--color-text, #0f172a); font-variant-numeric: tabular-nums; margin-left: auto;">' + esc(valorFmt) + '</b>'
                 + '</div>'
 
                 + '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px;">'
-                +   '<div><span style="font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Solicitante</span>'
-                +     '<p style="margin: 3px 0 0; font-size: 13.5px; font-weight: 600;">' + esc(p.solicitante_nome || p.solicitante || '—') + '</p></div>'
-                +   '<div><span style="font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">IFES / Rede</span>'
-                +     '<p style="margin: 3px 0 0; font-size: 13.5px;">' + esc(p.ies || 'Rede') + '</p></div>'
-                +   '<div><span style="font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Rubrica</span>'
+                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Solicitante</span>'
+                +     '<p style="margin: 3px 0 0; font-size: var(--fs-body); font-weight: 600;">' + esc(p.solicitante_nome || p.solicitante || '—') + '</p></div>'
+                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">IFES / Rede</span>'
+                +     '<p style="margin: 3px 0 0; font-size: var(--fs-body);">' + esc(p.ies || 'Rede') + '</p></div>'
+                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Rubrica</span>'
                 +     '<p style="margin: 3px 0 0;">' + rubricaLabel + '</p></div>'
-                +   '<div><span style="font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Status</span>'
+                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Status</span>'
                 +     '<p style="margin: 3px 0 0;">' + statusBadge + '</p></div>'
                 +   (p.projeto_nome || p.projeto_id
-                        ? '<div style="grid-column: 1 / -1;"><span style="font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Projeto / Tema</span>'
-                          + '<p style="margin: 3px 0 0; font-size: 13.5px;">' + esc(p.projeto_nome || p.projeto_id) + '</p></div>'
+                        ? '<div style="grid-column: 1 / -1;"><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Projeto / Tema</span>'
+                          + '<p style="margin: 3px 0 0; font-size: var(--fs-body);">' + esc(p.projeto_nome || p.projeto_id) + '</p></div>'
                         : '')
                 + '</div>'
 
                 + (p.justificativa
-                    ? '<div><span style="font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Justificativa</span>'
-                      + '<p style="margin: 6px 0 0; font-size: 13px; color: #334155; background: #f8fafc; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 7px; line-height: 1.6;">'
+                    ? '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">Justificativa</span>'
+                      + '<p style="margin: 6px 0 0; font-size: var(--fs-body); color: #334155; background: #f8fafc; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 7px; line-height: 1.6;">'
                       + esc(p.justificativa) + '</p></div>'
                     : '')
 
                 + (p.motivo_rejeicao
                     ? '<div style="background: #fee2e2; border: 1px solid #fca5a5; border-radius: 8px; padding: 12px 14px;">'
-                      + '<span style="font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #b91c1c; font-weight: 700;">Motivo da Rejeição</span>'
-                      + '<p style="margin: 4px 0 0; font-size: 13px; color: #991b1b;">' + esc(p.motivo_rejeicao) + '</p></div>'
+                      + '<span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #b91c1c; font-weight: 700;">Motivo da Rejeição</span>'
+                      + '<p style="margin: 4px 0 0; font-size: var(--fs-body); color: #991b1b;">' + esc(p.motivo_rejeicao) + '</p></div>'
                     : '')
                 + '</div>';
         }

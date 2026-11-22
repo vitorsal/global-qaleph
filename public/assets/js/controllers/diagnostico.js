@@ -1037,10 +1037,10 @@
             }
             const regioesTxt = (c.regioes_distintas || []).length ? c.regioes_distintas.join(', ') : '—';
             const pends = (c.pendencias || []).length
-                ? '<ul style="margin:6px 0 0 16px;font-size:12px;color:#b45309;">' + c.pendencias.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>'
-                : '<p style="margin:6px 0 0;font-size:12px;color:#15803d;">Todos os requisitos de composição (4–6 IES, N/NE/CO e regiões mínimas) atendidos.</p>';
+                ? '<ul style="margin:6px 0 0 16px;font-size:var(--fs-sm);color:#b45309;">' + c.pendencias.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>'
+                : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#15803d;">Todos os requisitos de composição (4–6 IES, N/NE/CO e regiões mínimas) atendidos.</p>';
             compBody.innerHTML = ''
-                + '<div style="font-size:13px;display:flex;gap:14px;flex-wrap:wrap;">'
+                + '<div style="font-size:var(--fs-body);display:flex;gap:14px;flex-wrap:wrap;">'
                   + '<span><strong>' + (c.qtd_ies || 0) + '</strong> IES (4–6)</span>'
                   + '<span><strong>' + (c.regioes_distintas || []).length + '</strong> regiões (' + esc(regioesTxt) + ')</span>'
                   + '<span>N/NE/CO: <strong>' + (c.possui_n_ne_co ? 'Sim' : 'Não') + '</strong></span>'
@@ -1057,10 +1057,10 @@
                 ppgBadge.textContent = n.atende_regra ? 'Conforme' : 'Atenção';
             }
             const pends = (n.pendencias || []).length
-                ? '<ul style="margin:6px 0 0 16px;font-size:12px;color:#b45309;">' + n.pendencias.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>'
-                : '<p style="margin:6px 0 0;font-size:12px;color:#15803d;">Limites de associadas com PPG 6/7 e diversidade regional atendidos.</p>';
+                ? '<ul style="margin:6px 0 0 16px;font-size:var(--fs-sm);color:#b45309;">' + n.pendencias.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>'
+                : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#15803d;">Limites de associadas com PPG 6/7 e diversidade regional atendidos.</p>';
             ppgBody.innerHTML = ''
-                + '<div style="font-size:13px;display:flex;gap:14px;flex-wrap:wrap;">'
+                + '<div style="font-size:var(--fs-body);display:flex;gap:14px;flex-wrap:wrap;">'
                   + '<span>Associadas 6/7: <strong>' + (n.associadas_com_6_ou_7 || 0) + ' / ' + (n.limite_permitido || 2) + '</strong></span>'
                   + '<span>Coord. PPG 3–5: <strong>' + (n.coordenadora_possui_ppg_3_4_5 ? 'Sim' : 'Não') + '</strong></span>'
                 + '</div>'

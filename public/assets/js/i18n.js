@@ -232,7 +232,7 @@
 
       'gap:7px;',
       'min-width:34px;height:34px;padding:0 8px;cursor:pointer;',
-      'font:600 12px/1 var(--font-main,system-ui,-apple-system,sans-serif);',
+      'font-family:var(--font-main);font-weight:600;font-size:var(--fs-sm);line-height:1;',
       'letter-spacing:.04em;color:var(--color-primary-text,#fff);',
 
       'background:var(--color-primary,var(--doc-selo,#2E7D32));border:1px solid transparent;',
@@ -240,7 +240,7 @@
       '.qg-idioma-btn:focus-visible{outline:2px solid var(--color-accent,#CCB87A);outline-offset:2px}',
       '.qg-idioma-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:60;',
       'min-width:170px;padding:6px;display:none;',
-      'font-family:var(--font-main,system-ui,-apple-system,sans-serif);',
+      'font-family:var(--font-main);',
       'background:var(--color-surface,#fff);border:1px solid var(--color-border,#dcdcdc);',
       'border-radius:var(--radius-md,8px);box-shadow:var(--shadow-card,0 6px 20px rgba(0,0,0,.14))}',
       '.qg-idioma-menu.show{display:block}',
@@ -248,7 +248,7 @@
       '.qg-idioma-flag{width:18px;height:13px;flex:0 0 auto;border-radius:2px;',
       'box-shadow:0 0 0 1px rgba(0,0,0,.18);display:inline-block;vertical-align:middle}',
       '.qg-idioma-item{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;',
-      'cursor:pointer;font:400 14px/1.3 inherit;text-align:left;',
+      'cursor:pointer;font-family:inherit;font-weight:400;font-size:var(--fs-body);line-height:1.3;text-align:left;',
       'color:var(--color-text,#1a1a1a);',
       'background:none;border:0;border-radius:var(--radius-xs,4px)}',
       '.qg-idioma-item:hover{background:var(--color-surface-alt,#f2f2f2)}',

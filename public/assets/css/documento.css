@@ -27,9 +27,20 @@
     --doc-painel: #f5f8fc;
     --doc-linha: #dde5f0;
 
+    --font-main: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --fs-h1: 1.375rem;
+    --fs-h2: 1.125rem;
+    --fs-h3: 0.9375rem;
+    --fs-h4: 0.875rem;
+    --fs-body: 0.8125rem;
+    --fs-sm: 0.75rem;
+    --fs-xs: 0.6875rem;
     --doc-serifa: Georgia, 'Times New Roman', Times, serif;
-    --doc-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --doc-sans: var(--font-main);
 }
+
+html { font-size: 100%; }
 
 * { box-sizing: border-box; }
 
@@ -39,9 +50,13 @@ body {
     background: var(--doc-fundo);
     color: var(--doc-tinta);
     font-family: var(--doc-serifa);
-    font-size: 17px;
+    font-size: 1.0625rem;
     line-height: 1.75;
     -webkit-text-size-adjust: 100%;
+}
+
+button, input, select, textarea {
+    font-family: inherit;
 }
 
 /* ── Faixa da marca ─────────────────────────────────────────────────────── */
@@ -66,7 +81,7 @@ body {
 .doc-marca {
     display: inline-block;
     font-family: var(--doc-sans);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
     letter-spacing: 1.7px;
     text-transform: uppercase;
@@ -94,7 +109,7 @@ body {
 
 .doc-titulo {
     margin: 0 0 6px;
-    font-size: 34px;
+    font-size: 2.125rem;
     font-weight: 400;
     line-height: 1.2;
     color: var(--doc-marca);
@@ -103,7 +118,7 @@ body {
 .doc-data {
     margin: 0 0 40px;
     font-family: var(--doc-sans);
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--doc-tinta-suave);
 }
 
@@ -114,7 +129,7 @@ body {
     margin: -24px 0 40px;
     padding: 12px 16px;
     font-family: var(--doc-sans);
-    font-size: 13px;
+    font-size: 0.8125rem;
     line-height: 1.6;
     color: var(--doc-tinta);
     background: var(--doc-papel);
@@ -133,13 +148,13 @@ body {
 .doc-sumario h2 {
     margin: 0 0 14px;
     font-family: var(--doc-sans);
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 1.2px;
     text-transform: uppercase;
     color: var(--doc-destaque);
 }
-.doc-sumario ol { margin: 0; padding-left: 22px; font-size: 16px; line-height: 1.9; }
+.doc-sumario ol { margin: 0; padding-left: 22px; font-size: 1rem; line-height: 1.9; }
 .doc-sumario a { color: var(--doc-tinta); text-decoration: none; }
 .doc-sumario a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -154,7 +169,7 @@ body {
 .doc-secao h2 {
     counter-increment: secao;
     margin: 0 0 16px;
-    font-size: 21px;
+    font-size: 1.3125rem;
     font-weight: 400;
     line-height: 1.3;
     color: var(--doc-marca);
@@ -164,14 +179,14 @@ body {
     content: counter(secao, decimal-leading-zero);
     display: inline-block;
     min-width: 44px;
-    font-size: 15px;
+    font-size: 0.9375rem;
     color: var(--doc-selo);
     vertical-align: baseline;
 }
 .doc-secao h3 {
     margin: 28px 0 10px;
     font-family: var(--doc-sans);
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 600;
     letter-spacing: 0.6px;
     color: var(--doc-destaque);
@@ -195,13 +210,13 @@ body {
     width: 34%;
     padding-right: 20px;
     font-family: var(--doc-sans);
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 1.1px;
     text-transform: uppercase;
     color: var(--doc-tinta-suave);
 }
-.doc-tabela td { font-size: 16px; line-height: 1.6; }
+.doc-tabela td { font-size: 1rem; line-height: 1.6; }
 
 /* Caixa de atenção — o mesmo painel com filete do e-mail. */
 .doc-nota {
@@ -220,7 +235,7 @@ body {
     padding-top: 26px;
     border-top: 1px solid var(--doc-linha);
     font-family: var(--doc-sans);
-    font-size: 13px;
+    font-size: 0.8125rem;
     line-height: 1.75;
     color: var(--doc-tinta-suave);
 }
@@ -237,11 +252,11 @@ a:focus-visible {
 /* ── Telas estreitas ────────────────────────────────────────────────────── */
 
 @media (max-width: 640px) {
-    body { font-size: 16px; }
+    body { font-size: 1rem; }
     .doc-folha { padding: 32px 22px 40px; border-left: none; border-right: none; }
     .doc-topo { padding: 22px 22px 20px; }
-    .doc-titulo { font-size: 27px; }
-    .doc-secao h2 { font-size: 19px; }
+    .doc-titulo { font-size: 1.6875rem; }
+    .doc-secao h2 { font-size: 1.1875rem; }
     /* O numeral sai da margem e vai para cima do título: com 22px de respiro
        lateral, uma coluna de 44px comeria um quinto da linha. */
     .doc-secao h2::before { display: block; min-width: 0; margin-bottom: 2px; }

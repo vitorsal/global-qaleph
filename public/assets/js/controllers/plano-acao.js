@@ -1659,7 +1659,7 @@
     }
 
     function chipPoliticasComOverflow(arr, max) {
-        if (!arr.length) return '<span style="font-size:11px;color:var(--color-text-secondary,#64748b)">Nenhuma política vinculada</span>';
+        if (!arr.length) return '<span style="font-size:var(--fs-xs);color:var(--color-text-secondary,#64748b)">Nenhuma política vinculada</span>';
         if (arr.length <= max) return arr.map(chipPolitica).join('');
         const resto = arr.length - max;
         const textoResto = arr.slice(max).join(', ');
@@ -1668,7 +1668,7 @@
     }
 
     function chipOdsComOverflow(arr, max) {
-        if (!arr.length) return '<span style="font-size:11px;color:var(--color-text-secondary,#64748b)">Nenhuma ODS vinculada</span>';
+        if (!arr.length) return '<span style="font-size:var(--fs-xs);color:var(--color-text-secondary,#64748b)">Nenhuma ODS vinculada</span>';
         if (arr.length <= max) return arr.map(chipOds).join('');
         const resto = arr.length - max;
         const textoResto = arr.slice(max).map(n => 'ODS ' + n).join(', ');

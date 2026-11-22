@@ -27,7 +27,7 @@ body {
 }
 
 .lp-marca {
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 700;
     letter-spacing: 2px;
     text-transform: uppercase;
@@ -37,7 +37,7 @@ body {
 
 .lp-sobre h1 {
     margin: 0 0 22px;
-    font-size: clamp(28px, 4.6vw, 42px);
+    font-size: clamp(1.75rem, 4.6vw, 2.625rem);
     font-weight: 600;
     line-height: 1.2;
     color: #0a1f45;
@@ -47,7 +47,7 @@ body {
 
 .lp-lead {
     margin: 0 0 18px;
-    font-size: clamp(17px, 2.2vw, 20px);
+    font-size: clamp(1.0625rem, 2.2vw, 1.25rem);
     line-height: 1.65;
     color: #1c2735;
     max-width: 62ch;
@@ -78,14 +78,14 @@ body {
 
 .lp-item h2 {
     margin: 0 0 8px;
-    font-size: 15px;
+    font-size: var(--fs-h3);
     font-weight: 600;
     color: #0a1f45;
 }
 
 .lp-item p {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--fs-body);
     line-height: 1.7;
     color: #46566c;
 }
@@ -96,7 +96,7 @@ body {
     background: #e9eff8;
     border-left: 3px solid #1a3a6e;
     border-radius: 0 8px 8px 0;
-    font-size: 15px;
+    font-size: var(--fs-h3);
     color: #1c2735;
 }
 
@@ -122,7 +122,7 @@ body {
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     color: #eaf3ff;
-    font-size: 13px;
+    font-size: var(--fs-body);
     font-weight: 600;
     letter-spacing: .02em;
     transition: background .25s ease, border-color .25s ease;
@@ -184,7 +184,7 @@ body.tem-abertura .lp-idioma-hero {
         height: 32px;
         padding: 0 13px;
         border-width: 1px;
-        font-size: 12.5px;
+        font-size: var(--fs-sm);
     }
 }
 
@@ -193,7 +193,7 @@ body.tem-abertura .lp-idioma-hero {
     background: #030913;
     border-top: 1px solid #16244071;
     padding: 34px 24px 44px;
-    font-size: 13px;
+    font-size: var(--fs-body);
     line-height: 1.75;
     color: #8fa2c2;
 }
@@ -212,13 +212,13 @@ body.tem-abertura .lp-idioma-hero {
 }
 
 .lp-rodape .lp-legal {
-    font-size: 13.5px;
+    font-size: var(--fs-body);
     font-weight: 600;
     margin-bottom: 18px;
 }
 
 .lp-rodape .lp-isencao {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: #6f82a1;
 }
 
@@ -255,19 +255,19 @@ body.tem-abertura .lp-idioma-hero {
 }
 
 .lp-papel {
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     opacity: 0.66;
     text-transform: lowercase;
     white-space: nowrap;
 }
 
 .lp-detalhe {
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
     opacity: 0.6;
 }
 
 .lp-desvio {
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     opacity: 0.72;
     margin: 0 0 14px;
     line-height: 1.5;
@@ -316,20 +316,20 @@ body.tem-abertura .lp-idioma-hero {
     border: 1px solid rgba(120, 170, 255, 0.22);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
     color: #e8eefc;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-main);
     text-align: left;
 }
 
 .lp-modal-caixa h2 {
     margin: 0 0 10px;
-    font-size: 19px;
+    font-size: var(--fs-h2);
     font-weight: 600;
     color: #fff;
 }
 
 .lp-modal-caixa p {
     margin: 0 0 14px;
-    font-size: 14px;
+    font-size: var(--fs-body);
     line-height: 1.6;
     color: #c2d2ee;
 }
@@ -356,7 +356,7 @@ body.tem-abertura .lp-idioma-hero {
     flex: 1 1 auto;
     padding: 11px 18px;
     border-radius: 8px;
-    font-size: 14px;
+    font-size: var(--fs-body);
     font-weight: 600;
     cursor: pointer;
     border: 1px solid #34517f;
@@ -395,7 +395,7 @@ body.tem-abertura .lp-idioma-hero {
     border-radius: 50%;
     background: #0d1b36;
     color: #b9c9e4;
-    font-size: 19px;
+    font-size: var(--fs-h2);
     line-height: 1;
     cursor: pointer;
 }
@@ -420,8 +420,7 @@ body.tem-abertura .lp-idioma-hero {
     z-index: 10;
     max-width: 90vw;
     text-align: center;
-    font-size: 13px;
+    font-size: var(--fs-body);
     color: #ffd7d7;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-main);
 }
-

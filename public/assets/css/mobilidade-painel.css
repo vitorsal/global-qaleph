@@ -19,7 +19,7 @@ html.darkmode .mob2-pagina { --mob-in: #6b6b68; }
 /* Situação: pontos e ações discretas */
 .mob2-pagina .sna-pend-item { align-items: center; }
 .mob2-pagina .sna-pend-item.is-info { color: var(--gv-mid); }
-.mob2-pagina .sna-pend-acao { background: none !important; border: 0 !important; padding: 0 !important; text-decoration: underline; color: var(--gv-mid) !important; font-size: 13px; cursor: pointer; box-shadow: none !important; }
+.mob2-pagina .sna-pend-acao { background: none !important; border: 0 !important; padding: 0 !important; text-decoration: underline; color: var(--gv-mid) !important; font-size: var(--fs-body); cursor: pointer; box-shadow: none !important; }
 .mob2-pagina .sna-pend-acao:hover { color: var(--gv-ink) !important; }
 .mob2-pagina .sna-pend-cont { background: transparent !important; border: 0 !important; color: var(--gv-mid) !important; }
 
@@ -33,27 +33,27 @@ html.darkmode .mob2-pagina { --mob-in: #6b6b68; }
 html.darkmode .mob2-pagina .ioc-metrica-switch, html.darkmode .mob2-pagina #mob-tabs-nav { background: rgba(255,255,255,.05); }
 .mob2-pagina .mob-tabs-chevron { display: none; }
 .mob2-pagina #mob-tabs-tit-wrap { cursor: default; pointer-events: none; }
-.mob2-rodape { margin: 12px 0 0; font-size: 12.5px; color: var(--gv-mid); }
+.mob2-rodape { margin: 12px 0 0; font-size: var(--fs-sm); color: var(--gv-mid); }
 
 /* Execução: etapas */
 .mob2-exec-acoes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.mob2-badge { font-size: 13px; color: var(--gv-mid); margin-right: 4px; }
+.mob2-badge { font-size: var(--fs-body); color: var(--gv-mid); margin-right: 4px; }
 .mob2-etapas { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--gv-line); border-radius: 12px; overflow: hidden; }
 .mob2-etapa { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-right: 1px solid var(--gv-line-soft); background: var(--color-bg-card, #fff); }
 .mob2-etapa:last-child { border-right: 0; }
 .mob2-etapa.is-vazia { background: var(--gv-surface, #fafaf8); }
-.mob2-etapa-n { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gv-mid); }
-.mob2-etapa-v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--gv-ink); }
-.mob2-etapa-d { font-size: 12.5px; line-height: 1.4; color: var(--gv-mid); }
-.mob2-nota { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 13px; color: var(--gv-mid); }
+.mob2-etapa-n { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gv-mid); }
+.mob2-etapa-v { font-size: var(--fs-h1); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--gv-ink); }
+.mob2-etapa-d { font-size: var(--fs-sm); line-height: 1.4; color: var(--gv-mid); }
+.mob2-nota { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: var(--fs-body); color: var(--gv-mid); }
 .mob2-nota strong { color: var(--gv-ink); }
 @media (max-width: 900px) { .mob2-etapas { grid-template-columns: 1fr 1fr; } .mob2-etapa { border-bottom: 1px solid var(--gv-line-soft); } }
 
 /* Completar a linha de base */
 .mob2-completar { margin: 20px 0 !important; }
 .mob2-tab-wrap { overflow-x: auto; }
-.mob2-tab { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; }
-.mob2-tab thead th { padding: 8px; border-bottom: 1px solid var(--gv-line); text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gv-mid); white-space: nowrap; }
+.mob2-tab { width: 100%; min-width: 760px; border-collapse: collapse; font-size: var(--fs-body); }
+.mob2-tab thead th { padding: 8px; border-bottom: 1px solid var(--gv-line); text-align: left; font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gv-mid); white-space: nowrap; }
 .mob2-tab td, .mob2-tab tbody th { padding: 12px 8px; border-bottom: 1px solid var(--gv-line-soft); text-align: left; vertical-align: top; line-height: 1.5; }
 .mob2-tab tbody th { width: 210px; font-weight: 600; }
 .mob2-tab .tb-num { text-align: right; white-space: nowrap; width: 110px; font-variant-numeric: tabular-nums; }
@@ -61,7 +61,7 @@ html.darkmode .mob2-pagina .ioc-metrica-switch, html.darkmode .mob2-pagina #mob-
 .mob2-c-sel { width: 32px; }
 .mob2-chk { width: 18px; height: 18px; accent-color: var(--gv-ink); margin: 2px 0 0; }
 .mob2-mut { color: var(--gv-mid); }
-.mob2-erro { margin: 8px 0 0; font-size: 13px; color: var(--gv-critico); }
+.mob2-erro { margin: 8px 0 0; font-size: var(--fs-body); color: var(--gv-critico); }
 .mob2-pagina #mob-secao-execucao .coop-card-head, .mob2-completar .gv-head { display: flex; flex-direction: row; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .mob2-completar .gv-head { margin-bottom: 12px; }
 .mob2-completar .gv-head > div { flex: 1 1 520px; }
