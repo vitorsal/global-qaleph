@@ -23,47 +23,30 @@ from app.core.database import SessionLocal
 from app.tasks.lib.coletor import Coletor
 
 
-# Mapeamento oficial das IES da Rede GAIA no OpenAlex e ROR
-IES_OPENALEX = {
-    "UNIFESP": {
-        "nome": "Universidade Federal de São Paulo",
-        "openalex_id": "I88273585",
-        "ror": "https://ror.org/02k5swt12",
-        "papel": "Associada",
-    },
-    "UFG": {
-        "nome": "Universidade Federal de Goiás",
-        "openalex_id": "I68106152",
-        "ror": "https://ror.org/0039d5757",
-        "papel": "Coordenadora",
-    },
-    "UFRRJ": {
-        "nome": "Universidade Federal Rural do Rio de Janeiro",
-        "openalex_id": "I161460629",
-        "ror": "https://ror.org/00xwgyp12",
-        "papel": "Associada",
-    },
-    "URCA": {
-        "nome": "Universidade Regional do Cariri",
-        "openalex_id": "I4210162876",
-        "ror": "https://ror.org/05y26ar20",
-        "papel": "Associada",
-    },
-    "IF Goiano": {
-        "nome": "Instituto Federal Goiano",
-        "openalex_id": "I3020668385",
-        "ror": "https://ror.org/0036c6m19",
-        "papel": "Associada",
-    },
-    "UNISC": {
-        "nome": "Universidade de Santa Cruz do Sul",
-        "openalex_id": "I207417044",
-        "ror": "https://ror.org/04zayvt43",
-        "papel": "Associada",
-    },
-}
-
 API_OPENALEX = "https://api.openalex.org/works"
+
+
+def obter_ies_openalex_db(rede_id: str) -> dict:
+    """Busca o identificador OpenAlex/ROR de cada IES da rede, cadastrados em diagnostico_ies."""
+    db = SessionLocal()
+    try:
+        query = text("""
+            SELECT ies, nome_completo, is_coordenadora, openalex_id, ror_id
+            FROM diagnostico_ies
+            WHERE rede_id = :r AND openalex_id IS NOT NULL;
+        """)
+        rows = db.execute(query, {"r": rede_id}).fetchall()
+        return {
+            r.ies: {
+                "nome": r.nome_completo or r.ies,
+                "openalex_id": r.openalex_id,
+                "ror": r.ror_id,
+                "papel": "Coordenadora" if r.is_coordenadora else "Associada",
+            }
+            for r in rows
+        }
+    finally:
+        db.close()
 
 
 def consultar_openalex_ano(openalex_id: str, ano: int) -> tuple[int, int]:
@@ -159,7 +142,9 @@ def main():
     )
     print("-" * 72)
 
-    for sigla, info in IES_OPENALEX.items():
+    ies_openalex = obter_ies_openalex_db(rede)
+
+    for sigla, info in ies_openalex.items():
         # 1. Dados Scopus
         d_scopus = scopus_db.get(sigla, {"total": 0, "coautoria_int": 0, "veiculo_int": 0})
         pct_c_scopus, pct_v_scopus, nota_scopus = calc_nota_d6(

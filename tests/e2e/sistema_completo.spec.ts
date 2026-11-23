@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test';
  * Valida a integridade, navegação e ausência de erros de execução em todo o sistema:
  *   1. Módulos Centrais (Painel, Orçamento, Pedidos CAPES, Beneficiários, Relatórios, etc.)
  *   2. Todas as 7 Dimensões do Anexo III da CAPES (Governança, Mobilidade, Currículo, etc.)
- *   3. Módulos Administrativos (Comitê Gestor, Diagnóstico, Comunicação, Configurações)
+ *   3. Módulos Administrativos (Diagnóstico, Comunicação, Configurações)
  *   4. Páginas Institucionais Públicas (Acessibilidade, Termos, Privacidade, Tutorial)
  */
 
@@ -166,19 +166,6 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
 
   // ── 3. Módulos Administrativos e Governança ───────────────────────────────
 
-  test('3.1 Comitê Gestor deve carregar membros e atas', async ({ page }) => {
-    const errosConsole: string[] = [];
-    page.on('pageerror', (err) => errosConsole.push(err.message));
-
-    await page.goto(`${BASE_REDE}/comite-gestor/`);
-    await page.waitForLoadState('domcontentloaded');
-
-    await expect(page.locator('main#conteudo, #cg-app, body').first()).toBeVisible();
-
-    const errosCriticos = errosConsole.filter(m => !m.includes('uicons') && !m.includes('favicon'));
-    expect(errosCriticos).toEqual([]);
-  });
-
   test('3.2 Estrutura da Rede deve carregar abas de configuração', async ({ page }) => {
     const errosConsole: string[] = [];
     page.on('pageerror', (err) => errosConsole.push(err.message));
@@ -301,7 +288,6 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     { nome: 'Dimensão Produção', rota: `${BASE_REDE}/dimensoes/producao/` },
     { nome: 'Dimensão Setor Não Acadêmico', rota: `${BASE_REDE}/dimensoes/setor-nao-academico/` },
     { nome: 'Dimensão Casa', rota: `${BASE_REDE}/dimensoes/casa/` },
-    { nome: 'Comitê Gestor', rota: `${BASE_REDE}/comite-gestor/` },
     { nome: 'Institucional Acessibilidade', rota: '/institucional/acessibilidade.html', institucional: true },
     { nome: 'Institucional Privacidade', rota: '/institucional/privacidade.html', institucional: true },
     { nome: 'Institucional Termos', rota: '/institucional/termos.html', institucional: true },

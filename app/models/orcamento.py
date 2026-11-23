@@ -272,6 +272,20 @@ class CatalogoItemFomentoFap(Base):
     base_normativa = Column(String(32), nullable=False)
 
 
+class CatalogoContrapartidaObrigatoria(Base):
+    """Catálogo, por rede, das contrapartidas obrigatórias do edital (configurável)."""
+
+    __tablename__ = "catalogo_contrapartida_obrigatoria"
+
+    rede_id = Column(
+        String(64), ForeignKey("painel_config.rede_id", ondelete="CASCADE"), primary_key=True
+    )
+    codigo = Column(String(64), primary_key=True)
+    tipo = Column(String(128), nullable=False)
+    descricao = Column(Text, nullable=False)
+    ordem = Column(Integer, nullable=False, default=0)
+
+
 __all__ = [
     "Orcamento",
     "Contrapartida",
@@ -279,6 +293,7 @@ __all__ = [
     "RedeParametrosOrcamentarios",
     "Devolucao",
     "CatalogoItemFomentoFap",
+    "CatalogoContrapartidaObrigatoria",
 ]
 
 

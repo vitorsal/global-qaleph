@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.models import (
     Arquivo,
     BolsaCota,
+    CatalogoContrapartidaObrigatoria,
     CatalogoSubrubricaAuxpe,
     Contrapartida,
     DespesaRede,
@@ -121,34 +122,6 @@ def calcular_teto_por_porte(x: int, k: int) -> dict[str, float | int]:
     }
 
 
-IES_REDE_GAIA = ["UFG", "IF Goiano", "URCA", "UFRRJ", "UNIFESP", "UNISC"]
-CONTRAPARTIDAS_OBRIGATORIAS_GAIA: list[dict[str, str]] = [
-    {
-        "codigo": "I_ATIVIDADES_LETIVAS_INT",
-        "tipo": "temas_internacionais_letivas",
-        "descricao": "Atividades letivas sobre temas internacionais (Compromisso I)",
-    },
-    {
-        "codigo": "II_PAGINAS_PPG_LE",
-        "tipo": "paginas_ppg_outros_idiomas",
-        "descricao": "Páginas dos PPGs em outros idiomas - inglês/espanhol (Compromisso II)",
-    },
-    {
-        "codigo": "III_CAPACITACAO_EQUIPE",
-        "tipo": "treinamento_capacitacao",
-        "descricao": "Treinamento e capacitação da equipe técnica e docente (Compromisso III)",
-    },
-    {
-        "codigo": "IV_ACOLHIMENTO_VISITANTES",
-        "tipo": "acolhimento_visitantes",
-        "descricao": "Acolhimento institucional a visitantes estrangeiros (Compromisso IV)",
-    },
-    {
-        "codigo": "V_COMPARTILHAMENTO_IDIOMAS",
-        "tipo": "compartilhamento_capacitacao_linguistica",
-        "descricao": "Compartilhamento de capacitação linguística na Rede (Compromisso V)",
-    },
-]
 TIPOS_INSTRUMENTO = ["auxpe", "ted", "convenio"]
 TIPOS_DOC_FAVORECIDO = ["cpf", "cnpj", "passaporte", "outro"]
 
@@ -2094,10 +2067,33 @@ def atualizar_contrapartida(
     return reg
 
 
+def _listar_ies_da_rede(db: Session, rede_id: str) -> list[str]:
+    return [
+        row[0]
+        for row in db.query(DiagnosticoIes.ies).filter(DiagnosticoIes.rede_id == rede_id).all()
+    ]
+
+
+def _listar_catalogo_contrapartidas_obrigatorias(
+    db: Session, rede_id: str
+) -> list[CatalogoContrapartidaObrigatoria]:
+    return (
+        db.query(CatalogoContrapartidaObrigatoria)
+        .filter(CatalogoContrapartidaObrigatoria.rede_id == rede_id)
+        .order_by(CatalogoContrapartidaObrigatoria.ordem)
+        .all()
+    )
+
+
 def pre_carregar_contrapartidas_gaia(
     db: Session, rede_id: str, exercicio: int = 2026
 ) -> dict[str, Any]:
-    """Pré-carrega de forma idempotente as 5 contrapartidas obrigatórias por IES (30 na Rede GAIA)."""
+    """Pré-carrega de forma idempotente as contrapartidas obrigatórias por IES, conforme o
+    catálogo cadastrado para a rede (`catalogo_contrapartida_obrigatoria`) e as IES
+    registradas (`diagnostico_ies`)."""
+    ies_da_rede = _listar_ies_da_rede(db, rede_id)
+    catalogo = _listar_catalogo_contrapartidas_obrigatorias(db, rede_id)
+
     existentes = (
         db.query(Contrapartida)
         .filter(Contrapartida.rede_id == rede_id, Contrapartida.exercicio == exercicio)
@@ -2106,17 +2102,17 @@ def pre_carregar_contrapartidas_gaia(
     chaves_existentes = {(c.ies, c.codigo_contrapartida) for c in existentes}
 
     criadas = 0
-    for ies in IES_REDE_GAIA:
-        for item in CONTRAPARTIDAS_OBRIGATORIAS_GAIA:
-            if (ies, item["codigo"]) in chaves_existentes:
+    for ies in ies_da_rede:
+        for item in catalogo:
+            if (ies, item.codigo) in chaves_existentes:
                 continue
             db.add(
                 Contrapartida(
                     id=uuid.uuid4(),
                     rede_id=rede_id,
                     ies=ies,
-                    codigo_contrapartida=item["codigo"],
-                    descricao=item["descricao"],
+                    codigo_contrapartida=item.codigo,
+                    descricao=item.descricao,
                     valor_estimado=0,
                     exercicio=exercicio,
                     status="ofertada",
@@ -2140,21 +2136,27 @@ def pre_carregar_contrapartidas_gaia(
         "exercicio": exercicio,
         "criadas": criadas,
         "total_no_exercicio": total_apos,
-        "esperado_rede_gaia": len(IES_REDE_GAIA) * len(CONTRAPARTIDAS_OBRIGATORIAS_GAIA),
+        "esperado_rede_gaia": len(ies_da_rede) * len(catalogo),
     }
 
 
 def obter_resumo_contrapartidas_gaia(
     db: Session, rede_id: str, exercicio: int | None = None
 ) -> dict[str, Any]:
-    """Audita o cumprimento das 30 contrapartidas obrigatórias (5 por IES) da Rede GAIA."""
+    """Audita o cumprimento das contrapartidas obrigatórias por IES, conforme o catálogo
+    cadastrado para a rede."""
+    ies_da_rede = _listar_ies_da_rede(db, rede_id)
+    meta_obrigatoria = len(ies_da_rede) * len(
+        _listar_catalogo_contrapartidas_obrigatorias(db, rede_id)
+    )
+
     query = db.query(Contrapartida).filter(Contrapartida.rede_id == rede_id)
     if exercicio is not None:
         query = query.filter(Contrapartida.exercicio == exercicio)
     regs = query.all()
 
     por_ies: dict[str, dict[str, Any]] = {}
-    for ies in IES_REDE_GAIA:
+    for ies in ies_da_rede:
         por_ies[ies] = {"total": 0, "cumpridas": 0, "codigos": []}
 
     for r in regs:
@@ -2170,7 +2172,7 @@ def obter_resumo_contrapartidas_gaia(
         "rede_id": rede_id,
         "exercicio": exercicio,
         "total_registradas": len(regs),
-        "meta_obrigatoria": 30,
+        "meta_obrigatoria": meta_obrigatoria,
         "por_ies": por_ies,
     }
 

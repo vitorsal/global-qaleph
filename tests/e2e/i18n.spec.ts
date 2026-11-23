@@ -54,10 +54,10 @@ test.describe('I18N — Cobertura completa PT-BR, EN, ES, FR e ZH', () => {
 
   type Lang = 'en' | 'es' | 'fr' | 'zh';
   const T: Record<Lang, Record<string, string>> = {
-    en: { priv: 'Privacy Policy', termos: 'Terms of Service', acess: 'Accessibility', painel: 'Monitoring Dashboard', inst: 'Institutions and themes', orc: 'Budget and execution', plano: 'Action Plan', rel: 'Reports', gov: 'Governance and institutional commitment', a4: 'Network Governance Plan', cg: 'Nomination for the Committee of Rede Global de Testes CAPES' },
-    es: { priv: 'Política de Privacidad', termos: 'Términos de Servicio', acess: 'Accesibilidad', painel: 'Panel de Seguimiento', inst: 'Instituciones y temas', orc: 'Presupuesto y ejecución', plano: 'Plan de Acción', rel: 'Informes', gov: 'Gobernanza y compromiso institucional', a4: 'Plan de Gobernanza de la Red', cg: 'Designación para el Comité de la Rede Global de Testes CAPES' },
-    fr: { priv: 'Politique de confidentialité', termos: 'Conditions d’utilisation', acess: 'Accessibilité', painel: 'Tableau de bord de suivi', inst: 'Établissements et thèmes', orc: 'Budget et exécution', plano: 'Plan d’action', rel: 'Rapports', gov: 'Gouvernance et engagement institutionnel', a4: 'Plan de gouvernance du réseau', cg: 'Désignation au Comité de Rede Global de Testes CAPES' },
-    zh: { priv: '隐私政策', termos: '服务条款', acess: '无障碍', painel: '监测仪表板', inst: '机构与主题', orc: '预算与执行', plano: '行动计划', rel: '报告', gov: '治理与机构承诺', a4: '网络治理计划', cg: 'Rede Global de Testes CAPES委员会提名' },
+    en: { priv: 'Privacy Policy', termos: 'Terms of Service', acess: 'Accessibility', painel: 'Monitoring Dashboard', inst: 'Institutions and themes', orc: 'Budget and execution', plano: 'Action Plan', rel: 'Reports', gov: 'Governance and institutional commitment', a4: 'Network Governance Plan' },
+    es: { priv: 'Política de Privacidad', termos: 'Términos de Servicio', acess: 'Accesibilidad', painel: 'Panel de Seguimiento', inst: 'Instituciones y temas', orc: 'Presupuesto y ejecución', plano: 'Plan de Acción', rel: 'Informes', gov: 'Gobernanza y compromiso institucional', a4: 'Plan de Gobernanza de la Red' },
+    fr: { priv: 'Politique de confidentialité', termos: 'Conditions d’utilisation', acess: 'Accessibilité', painel: 'Tableau de bord de suivi', inst: 'Établissements et thèmes', orc: 'Budget et exécution', plano: 'Plan d’action', rel: 'Rapports', gov: 'Gouvernance et engagement institutionnel', a4: 'Plan de gouvernance du réseau' },
+    zh: { priv: '隐私政策', termos: '服务条款', acess: '无障碍', painel: '监测仪表板', inst: '机构与主题', orc: '预算与执行', plano: '行动计划', rel: '报告', gov: '治理与机构承诺', a4: '网络治理计划' },
   };
 
   for (const lang of ['en', 'es', 'fr', 'zh'] as const) {
@@ -137,10 +137,6 @@ test.describe('I18N — Cobertura completa PT-BR, EN, ES, FR e ZH', () => {
       await page.goto(`${BASE_REDE}/cadastro?colecao=governanca&lang=${lang}`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('#a4-page .a4f-titulo')).toBeVisible({ timeout: 10000 });
       await expect(page.locator('#a4-page .a4f-titulo')).toHaveText(t.a4);
-
-      // Comitê Gestor (pública com seletor — controller atualiza #cgp-titulo com o nome da rede)
-      await page.goto(`${BASE_REDE}/comite-gestor/?lang=${lang}`, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('#cgp-titulo')).toHaveText(t.cg);
 
       const errosCriticos = erros.filter((m) => !m.includes('uicons') && !m.includes('favicon'));
       expect(errosCriticos).toEqual([]);

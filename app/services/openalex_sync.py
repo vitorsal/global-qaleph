@@ -14,6 +14,7 @@ from difflib import SequenceMatcher
 from typing import TYPE_CHECKING, Any
 
 import requests
+from sqlalchemy import text
 
 from app.core.database import SessionLocal
 from app.models.producao import ProducaoIntelectual
@@ -30,16 +31,6 @@ OPENALEX_AUTHORS_URL = "https://api.openalex.org/authors"
 HEADERS = {
     "User-Agent": "Qaleph-Global/1.0 (mailto:global@qaleph.com)",
     "Accept": "application/json",
-}
-
-# IDs oficiais das IES da Rede GAIA no OpenAlex (mesmo mapeamento de producao_comparativo_bases.py)
-IES_OPENALEX_IDS: dict[str, str] = {
-    "UFG": "I88273585",
-    "UNIFESP": "I68106152",
-    "UFRRJ": "I161460629",
-    "IFGOIANO": "I4210162876",
-    "UNISC": "I3020668385",
-    "URCA": "I207417044",
 }
 
 _OPENALEX_TYPE_PARA_SUBTIPO: dict[str, str] = {
@@ -190,7 +181,7 @@ def _buscar_work_openalex_por_titulo(titulo: str) -> dict[str, Any] | None:
     return None
 
 
-def enriquecer_producoes_existentes(db: Session, rede_id: str = "gaia") -> dict[str, int]:
+def enriquecer_producoes_existentes(db: Session, rede_id: str) -> dict[str, int]:
     """Enriquece via OpenAlex as produções já cadastradas em `producoes_intelectuais`."""
     rows = db.query(ProducaoIntelectual).filter(ProducaoIntelectual.rede_id == rede_id).all()
     stats = {"total": len(rows), "enriquecidas": 0, "sem_match": 0, "ja_completas": 0}
@@ -250,7 +241,25 @@ def enriquecer_producoes_existentes(db: Session, rede_id: str = "gaia") -> dict[
     return stats
 
 
-def _resolver_author_id_openalex(beneficiario: dict[str, Any]) -> str | None:
+def _openalex_id_por_ies(rede_id: str, ies: str) -> str | None:
+    """Busca o identificador OpenAlex da IES cadastrado em diagnostico_ies."""
+    if not ies:
+        return None
+    db = SessionLocal()
+    try:
+        row = db.execute(
+            text(
+                "SELECT openalex_id FROM diagnostico_ies "
+                "WHERE rede_id = :rede_id AND upper(ies) = upper(:ies)"
+            ),
+            {"rede_id": rede_id, "ies": ies},
+        ).fetchone()
+        return row[0] if row else None
+    finally:
+        db.close()
+
+
+def _resolver_author_id_openalex(rede_id: str, beneficiario: dict[str, Any]) -> str | None:
     orcid = _normalizar_orcid(beneficiario.get("orcid_id"))
     if orcid:
         try:
@@ -268,7 +277,7 @@ def _resolver_author_id_openalex(beneficiario: dict[str, Any]) -> str | None:
 
     nome = str(beneficiario.get("nome") or "").strip()
     ies = str(beneficiario.get("ies") or "").strip().upper()
-    ies_oa = IES_OPENALEX_IDS.get(ies)
+    ies_oa = _openalex_id_por_ies(rede_id, ies)
     if not nome or not ies_oa:
         return None
 
@@ -306,7 +315,7 @@ def sincronizar_producoes_beneficiario(rede_id: str, beneficiario: dict[str, Any
     insere de forma idempotente em `producoes_intelectuais`.
     """
     orcid = _normalizar_orcid(beneficiario.get("orcid_id"))
-    author_id = _resolver_author_id_openalex(beneficiario)
+    author_id = _resolver_author_id_openalex(rede_id, beneficiario)
     if not orcid and not author_id:
         return 0
 

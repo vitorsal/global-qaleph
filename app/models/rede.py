@@ -110,6 +110,8 @@ class DiagnosticoIes(Base):
     dirigente_nome = Column(String(255), nullable=True)
     dirigente_cargo = Column(String(128), nullable=True)
     dirigente_inicio_mandato = Column(Date, nullable=True)
+    openalex_id = Column(String(32), nullable=True)
+    ror_id = Column(String(255), nullable=True)
 
 
 class Projeto(Base):

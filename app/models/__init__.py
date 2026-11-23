@@ -83,6 +83,7 @@ from app.models.onda0_entidades import (
     TermoOutorga,
 )
 from app.models.orcamento import (
+    CatalogoContrapartidaObrigatoria,
     CatalogoItemFomentoFap,
     Contrapartida,
     Devolucao,
@@ -144,6 +145,7 @@ __all__ = [
     "RedeParametrosOrcamentarios",
     "Devolucao",
     "CatalogoItemFomentoFap",
+    "CatalogoContrapartidaObrigatoria",
     "Tema",
     "PlanoAcao",
     "TemaPpg",

@@ -9,7 +9,7 @@
     'painel', 'meus-dados', 'dimensoes', 'dimensao', 'diagnostico', 'plano-acao',
     'convenios', 'mobilidade', 'curriculo-internacional', 'producao-cientifica',
     'beneficiarios', 'comunicacao', 'riscos', 'capes-pedidos',
-    'relatorios', 'orcamento', 'instrumentos', 'estrutura', 'configuracoes', 'comite-gestor', 'cadastro',
+    'relatorios', 'orcamento', 'instrumentos', 'estrutura', 'configuracoes', 'cadastro',
 
     'privacidade', 'termos', 'ajuda', 'tutorial-assinatura-externa', 'acessibilidade', 'institucional'
   ];
