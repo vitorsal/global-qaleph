@@ -1190,7 +1190,7 @@
         estado.swot = swot;
         estado.sessao = await window.CGT.sessao();
 
-        const rede = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
+        const rede = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || '';
         const token = localStorage.getItem('cgt_token');
         const headers = token ? { Authorization: 'Bearer ' + token } : {};
         const fetchConf = (path) => fetch('/api/diagnostico/' + encodeURIComponent(rede) + path, { headers, credentials: 'include' })

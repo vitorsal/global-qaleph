@@ -1466,7 +1466,7 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
 }
 .mb-vazio-dep a { color: var(--cgt-alerta-fg, #B26A00); font-weight: var(--font-w-semibold, 600); }
 
-/* ── Botão '+ Cadastrar' Padrão GAIA: Pílula (rounded-full), Verde Institucional (bg-emerald-700 / hover:bg-emerald-800), Texto em Branco ── */
+/* ── Botão '+ Cadastrar' Padrão: Pílula (rounded-full), Verde Institucional (bg-emerald-700 / hover:bg-emerald-800), Texto em Branco ── */
 .tb-btn-cadastrar,
 .tb-btn-cadastro {
     height: 28px !important;

@@ -361,7 +361,7 @@ window.CGT_GATE_MANUAL = true;
                         }
                     } catch (_) {}
 
-                    const destino = (data.sessao && data.sessao.rede) || 'gaia';
+                    const destino = (data.sessao && data.sessao.rede) || '';
                     window.location.href = '/' + destino + '/painel/';
                 } catch (err) {
                     if (erroEl) {

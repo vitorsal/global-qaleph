@@ -249,9 +249,6 @@
                 });
             }
         }
-        if (iesSet.size === 0 && rede === 'gaia') {
-            ['UFG', 'IF Goiano', 'URCA', 'UFRRJ', 'UNIFESP', 'UNISC'].forEach(function (s) { iesSet.add(s); });
-        }
         ESTADO.iesLista = Array.from(iesSet);
 
         const temas = [];

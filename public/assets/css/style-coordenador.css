@@ -1,6 +1,6 @@
 /* ================================================================
    style-coordenador.css — Páginas do Coordenador
-   DAF/PRPG · UFG  |  Segue o padrão de style-global.css
+   DAF/PRPG  |  Segue o padrão de style-global.css
    ================================================================ */
 
 .coord-page { min-height:100vh; display:flex; flex-direction:column; background:var(--color-surface); }

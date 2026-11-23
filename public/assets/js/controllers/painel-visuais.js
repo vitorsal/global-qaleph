@@ -199,7 +199,7 @@
   const _cacheBaseline = {};
 
   async function obterBaselineAuditavel(rede, ies) {
-    const r = rede || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
+    const r = rede || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || '';
     const chave = r + '|' + (ies || '*');
     if (_cacheBaseline[chave]) return _cacheBaseline[chave];
 

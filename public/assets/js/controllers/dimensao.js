@@ -2245,7 +2245,7 @@
     const TEMAS_FALLBACK_D6 = [];
 
     async function renderBlocoProducaoCientifica(host) {
-        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || 'gaia';
+        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || '';
         const temasLista = (Array.isArray(estado.dados.temas) && estado.dados.temas.length)
             ? estado.dados.temas.slice().sort((a, b) => Number(a.numero || 0) - Number(b.numero || 0))
             : TEMAS_FALLBACK_D6;
@@ -3895,7 +3895,7 @@
 
         if (DIM.slug === 'producao' && typeof window.CGT_ATUALIZAR_PRODUCAO === 'function') {
             window.CGT_ATUALIZAR_PRODUCAO({
-                rede: (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia',
+                rede: (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || '',
                 producao_cientifica: estado.dados.producao_cientifica || [],
                 temas: estado.dados.temas || [],
             });

@@ -1446,7 +1446,7 @@
             mobilidade, curriculo, comunicacao, ppgs, membros, painelConsolidado,
         ] = await Promise.all([
             (async () => {
-                const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || 'gaia';
+                const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || '';
                 const token = localStorage.getItem('cgt_token');
                 try {
                     const r = await fetch('/api/configuracoes/' + encodeURIComponent(redeId), {
@@ -1465,7 +1465,7 @@
             carregar('dimensoes'),
             carregar('convenios'),
             (async () => {
-                const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || 'gaia';
+                const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || '';
                 const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
                     ? window.CGT_FILTROS_GLOBAIS.queryString()
                     : '';
@@ -1492,7 +1492,7 @@
 
             carregar('membros').catch(() => []),
             (async () => {
-                const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || 'gaia';
+                const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || '';
                 const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
                     ? window.CGT_FILTROS_GLOBAIS.queryString()
                     : '';
@@ -1561,7 +1561,7 @@
 
         renderAll();
 
-        const redeEq = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
+        const redeEq = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || '';
         const tokenEq = localStorage.getItem('cgt_token');
         const headersEq = tokenEq ? { Authorization: 'Bearer ' + tokenEq } : {};
         if (window.CGT_PAINEL_VISUAIS && typeof window.CGT_PAINEL_VISUAIS.obterBaselineAuditavel === 'function') {

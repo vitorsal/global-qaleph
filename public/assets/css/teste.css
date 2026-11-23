@@ -155,7 +155,7 @@ html.darkmode {
 .top-navbar .navbar-left { min-width: 0; flex-shrink: 1; }
 
 /* Identidade da rede, onde antes ficavam as logos institucionais.
-   Cada rede e' de uma universidade diferente: as logos da UFG no cabecalho de
+   Cada rede e' de uma universidade diferente: as logos de uma rede no cabecalho de
    outra seriam erro de fato. Ocupa o mesmo lugar e a mesma altura, entao a
    barra nao muda de forma. */
 .cgt-rede-id {

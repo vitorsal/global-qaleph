@@ -14,7 +14,7 @@
  * (`--doc-marca`, `--doc-destaque`, `--doc-selo` — a "voz de documento" que
  * a Política de Privacidade e os Termos já usam) e do azul vivo do globo
  * interativo da porta de entrada (`hero-widget.js`: `--bg-mid: #0a1f45`,
- * `--primary-blue: #42A5F5`). Um verde específico da Rede GAIA (a cor do
+ * `--primary-blue: #42A5F5`). Um verde específico de uma rede (a cor do
  * MARCADOR dela dentro do globo) tinha entrado aqui antes, mas o marcador de
  * uma rede não é o azul que o resto do produto usa para se identificar — só
  * o globo e os documentos jurídicos tinham firmado essa voz até agora, e
@@ -133,8 +133,9 @@
     .cgp-marca-completo { font-size: var(--fs-h4); margin-top: 5px; }
 }
 
-/* Barra institucional — gov.br + CAPES + UFG + PRPG + SRI. Só aparece quando
-   `comite-gestor.js` decide que a rede é coordenada pela UFG (o mesmo
+/* Barra institucional — gov.br + CAPES + instituição coordenadora + PRPG +
+   SRI. Só aparece quando `comite-gestor.js` decide que a rede tem logos
+   institucionais cadastradas para a coordenadora (o mesmo
    `filter: brightness(0) invert(1)` de hero-widget.js: os arquivos são a
    versão preta, e o filtro é o que os deixa brancos sobre o azul-marinho —
    não existe uma segunda versão dos arquivos só pra fundo escuro). */

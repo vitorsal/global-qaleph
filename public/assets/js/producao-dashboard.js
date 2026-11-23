@@ -26,7 +26,7 @@
     const MAX_PAISES = 8;
 
     const estado = {
-        rede: 'gaia',
+        rede: '',
         producoes: [],
         modoPaises: 'coaut',
         iesFiltro: null, // null = rede inteira; array de siglas quando há recorte
@@ -209,7 +209,7 @@
             ? window.CGT_FILTROS_GLOBAIS.queryString()
             : '';
         // O controller não carrega `producao_cientifica` nesta dimensão.
-        const resp = await fetch('/api/producoes/' + encodeURIComponent(rede || 'gaia') + qs, { headers, credentials: 'include' });
+        const resp = await fetch('/api/producoes/' + encodeURIComponent(rede || '') + qs, { headers, credentials: 'include' });
         if (!resp.ok) return;
         const lista = await resp.json().catch(() => []);
         if (Array.isArray(lista)) estado.producoes = lista.map(normalizarDoc);
@@ -218,7 +218,7 @@
 
     window.CGT_ATUALIZAR_PRODUCAO = function (dados) {
         const d = dados || {};
-        estado.rede = d.rede || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
+        estado.rede = d.rede || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || '';
         estado.producoes = (Array.isArray(d.producao_cientifica) ? d.producao_cientifica : []).map(normalizarDoc);
         ligarEventos();
         renderTudo();

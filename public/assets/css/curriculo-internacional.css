@@ -4522,7 +4522,7 @@ html.darkmode .sna-gestao-stack .sna-tipo-mini-info strong {
     width: 100%;
 }
 
-/* Botão Único '+ Cadastrar' da Seção de Abas (Pílula rounded-full, Verde Institucional GAIA) */
+/* Botão Único '+ Cadastrar' da Seção de Abas (Pílula rounded-full, Verde Institucional) */
 .sna-btn-cadastrar,
 #sna-btn-cadastrar-topo {
     display: inline-flex !important;
@@ -4535,7 +4535,7 @@ html.darkmode .sna-gestao-stack .sna-tipo-mini-info strong {
     font-weight: 500 !important;
     border-radius: 9999px !important;
     border: 1px solid #047857 !important;
-    background: #047857 !important; /* bg-emerald-700 padrão verde institucional GAIA */
+    background: #047857 !important; /* bg-emerald-700 padrão verde institucional */
     color: #ffffff !important;
     cursor: pointer !important;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
@@ -8032,7 +8032,7 @@ dialog#sna-modal-producao::backdrop {
     border-top: 1px solid #e2e8f0 !important;
 }
 
-/* Botão Salvar em verde institucional GAIA (bg-emerald-700 / hover:bg-emerald-800) */
+/* Botão Salvar em verde institucional (bg-emerald-700 / hover:bg-emerald-800) */
 .sna-modal .mb-acoes .mb-btn-primario,
 #sna-modal-parceria .mb-acoes .mb-btn-primario,
 #sna-modal-producao .mb-acoes .mb-btn-primario {
@@ -8436,7 +8436,7 @@ dialog#sna-modal-producao {
     }
 }
 
-/* ── Campos de Data Integrados nos Modais (Internacionalização em Casa / Gaia) ── */
+/* ── Campos de Data Integrados nos Modais (Internacionalização em Casa) ── */
 .casa-modal .fc-data-wrap,
 .cv-modal .fc-data-wrap,
 .ioc-modal .fc-data-wrap {
@@ -8659,7 +8659,7 @@ summary.tb-export-btn:hover {
     color: #334155 !important;
 }
 
-/* 3. Botão '+ Cadastrar' (Visual de Pílula rounded-full, Verde Institucional GAIA bg-emerald-700 text-white) */
+/* 3. Botão '+ Cadastrar' (Visual de Pílula rounded-full, Verde Institucional bg-emerald-700 text-white) */
 .casa-tb-btn-cadastrar,
 .mob-tb-btn-cadastrar,
 .sna-btn-cadastrar,

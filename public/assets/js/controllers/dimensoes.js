@@ -947,7 +947,7 @@
         prepararCurriculo(curriculo);
 
         estado.sessao = await window.CGT.sessao();
-        const redeBl = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
+        const redeBl = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || '';
         const tokenBl = localStorage.getItem('cgt_token');
         const headersBl = tokenBl ? { Authorization: 'Bearer ' + tokenBl } : {};
         estado.baselineItems = await fetch('/api/indicadores/' + encodeURIComponent(redeBl) + '/baseline-items', {

@@ -141,7 +141,7 @@ def main():
         "Comparativo multi-base de produção científica (Scopus vs OpenAlex) 2017–2024",
     )
 
-    rede = c.rede or "gaia"
+    rede = c.rede
     print("\n==================================================================")
     print(f"Comparativo de Bases: Scopus vs OpenAlex (2017–2024) — Rede {rede.upper()}")
     print("==================================================================\n")

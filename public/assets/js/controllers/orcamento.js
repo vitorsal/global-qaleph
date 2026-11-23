@@ -864,7 +864,7 @@
 
     async function aprovarPedido(id) {
         if (!confirm(tr('Deseja realmente aprovar este pedido de gasto/cota?'))) return;
-        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
+        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || '';
         const token = localStorage.getItem('cgt_token');
         const p = (estado.dados.pedidos || []).find(x => x.id === id);
         if (!p) return;
@@ -910,7 +910,7 @@
             alert(tr('É obrigatório informar uma justificativa para a rejeição.'));
             return;
         }
-        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || 'gaia';
+        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || '';
         const token = localStorage.getItem('cgt_token');
         const p = (estado.dados.pedidos || []).find(x => x.id === id);
         if (!p) return;
