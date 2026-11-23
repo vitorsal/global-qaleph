@@ -104,6 +104,146 @@ body {
     margin: 0;
 }
 
+/* ── Três pilares (dimensões / metas / orçamento) ── */
+.lp-pilares-head { margin: 48px 0 20px; }
+.lp-pilares-head h2 {
+    margin: 0;
+    font-size: var(--fs-h4);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: #5a6b85;
+}
+
+.lp-pilares {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.lp-pilar {
+    background: #fff;
+    border: 1px solid #dde5f0;
+    border-radius: 12px;
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.lp-pilar-kicker {
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #7a8ba6;
+}
+
+.lp-pilar h3 {
+    margin: 0;
+    font-size: var(--fs-h2);
+    font-weight: 600;
+    color: #0a1f45;
+}
+
+.lp-pilar-desc {
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: 1.65;
+    color: #46566c;
+}
+
+/* acordeões de dimensões */
+.lp-dims { display: flex; flex-direction: column; gap: 6px; }
+.lp-dim { border: 1px solid #dde5f0; border-radius: 8px; overflow: hidden; background: #fff; }
+.lp-dim summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: var(--fs-h4);
+    font-weight: 600;
+    color: #0a1f45;
+    background: #fff;
+    transition: background 0.15s ease;
+}
+.lp-dim summary:hover {
+    background: #f8fafc;
+}
+.lp-dim summary::-webkit-details-marker { display: none; }
+.lp-chev { transition: transform .15s ease; color: #9aa8bf; }
+.lp-dim[open] summary .lp-chev { transform: rotate(90deg); }
+.lp-dim[open] summary { border-bottom: 1px solid #dde5f0; }
+.lp-dim-body { padding: 10px 12px 13px; display: flex; flex-wrap: wrap; gap: 6px; background: #fff; }
+.lp-chip {
+    font-size: var(--fs-xs);
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: #f4f6f9;
+    color: #46566c;
+    border: 1px solid #e2e8f1;
+    white-space: nowrap;
+}
+
+/* pilar de metas */
+.lp-metas-status { display: flex; gap: 8px; }
+.lp-metas-stat {
+    flex: 1;
+    border: 1px solid #dde5f0;
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+}
+.lp-metas-stat b { display: block; font-size: var(--fs-h1); color: #0a1f45; }
+.lp-metas-stat span { display: block; font-size: var(--fs-xs); color: #46566c; margin-top: 2px; }
+.lp-metas-lista { margin: 0; padding-left: 18px; font-size: var(--fs-body); color: #46566c; line-height: 1.8; }
+
+/* pilar de orçamento */
+.lp-orc-resumo { display: flex; flex-direction: column; gap: 9px; }
+.lp-orc-linha { display: flex; align-items: center; gap: 10px; font-size: var(--fs-body); color: #46566c; }
+.lp-orc-linha b { width: 86px; flex: none; color: #0a1f45; font-size: var(--fs-body); }
+.lp-orc-barra { flex: 1; height: 8px; border-radius: 99px; background: #eef2f8; overflow: hidden; }
+.lp-orc-barra i { display: block; height: 100%; border-radius: 99px; }
+.lp-orc-valor { width: 68px; flex: none; text-align: right; font-weight: 700; color: #0a1f45; font-size: var(--fs-body); }
+.lp-orc-rubricas { margin-top: 2px; display: flex; flex-direction: column; gap: 5px; }
+.lp-orc-rubrica { display: flex; justify-content: space-between; font-size: var(--fs-sm); color: #46566c; }
+
+.lp-exemplo { font-size: var(--fs-xs); color: #9aa8bf; font-style: italic; margin: 0; }
+
+/* faixa de prestação de contas */
+.lp-prestacao {
+    margin: 36px 0 0;
+    padding: 24px 28px;
+    background: #ffffff;
+    border: 1px solid #dde5f0;
+    border-radius: 12px;
+}
+.lp-prestacao h3 { margin: 0 0 6px; font-size: var(--fs-h2); color: #0a1f45; }
+.lp-prestacao p { margin: 0; font-size: var(--fs-body); line-height: 1.7; color: #1c2735; max-width: 72ch; }
+
+/* seção secundária */
+.lp-tambem-head { margin: 44px 0 16px; }
+.lp-tambem-head h2 {
+    margin: 0;
+    font-size: var(--fs-sm);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: #5a6b85;
+}
+.lp-tambem {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: repeat(2, 1fr);
+}
+
+@media (max-width: 760px) {
+    .lp-pilares { grid-template-columns: 1fr; }
+    .lp-tambem { grid-template-columns: 1fr; }
+}
+
 /* ── Seletor de Idioma no Hero ── */
 .lp-idioma-hero {
     position: fixed;
