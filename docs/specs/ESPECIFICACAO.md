@@ -14,7 +14,7 @@ O sistema opera de forma autônoma e autocontida via Docker Compose:
 
 1. **Proxy Reverso / Web Server:** Nginx (`qaleph_nginx`), servindo o frontend estático, arquivos de upload e roteando o tráfego da API.
 2. **Backend API & Automação:** Python FastAPI + SQLAlchemy 2.0 + APScheduler (`qaleph_app`), responsável pela autenticação JWT, regras de negócio, webhooks/eventos e rotinas cronometradas.
-3. **Banco de Dados:** PostgreSQL 17 (`qaleph_postgres`), com 87 tabelas relacionais fortemente tipadas, auditoria de acesso/mutação e integridade referencial nativa (tendo superado e removido o antigo armazém JSONB `colecoes_documentos`).
+3. **Banco de Dados:** PostgreSQL 17 (`qaleph_postgres`), com 91 tabelas relacionais fortemente tipadas, auditoria de acesso/mutação e integridade referencial nativa (tendo superado e removido o antigo armazém JSONB `colecoes_documentos`).
 4. **Armazenamento de Arquivos:** Volume local montado em `/app/uploads` e servido diretamente pelo Nginx em `/uploads/{rede}/{categoria}/`.
 
 ---
@@ -147,7 +147,7 @@ Executados via APScheduler integrado à aplicação:
 
 ## Armazenamento de Arquivos (Uploads)
 
-Substitui o Firebase Storage por volume compartilhado no Docker:
+Armazenamento via volume compartilhado no Docker:
 - Caminho em disco: `/app/uploads/{rede}/{categoria}/{filename}`
 - URL de acesso autenticado: `/uploads/{rede}/{categoria}/{filename}` (protegida por JWT e pertencimento à rede via FastAPI + Nginx `X-Accel-Redirect` em `/_protected_uploads/`)
 - Categorias protegidas: `membros`, `solicitacoes_comite_gestor`, `termos`, `cotutelas`, `setor_nao_academico`, `governanca_ies`, `pedidos`

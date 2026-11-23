@@ -102,7 +102,7 @@ flowchart TD
     Nginx -->|"Proxy reverso para rotas de negócio (/api/*, /health)"| FastAPI
     Nginx -->|"Acesso direto de leitura a arquivos enviados (/uploads/*)"| UploadsVol
 
-    FastAPI -->|"Persistência relacional em PostgreSQL 17 (87 tabelas tipadas)"| Postgres
+    FastAPI -->|"Persistência relacional em PostgreSQL 17 (91 tabelas tipadas)"| Postgres
     FastAPI -->|"Gravação de anexos e documentos comprobatórios"| UploadsVol
     FastAPI -->|"Registro de logs estruturados de auditoria"| LogsVol
     Scheduler -->|"Executa jobs em segundo plano e lê/grava dados"| Postgres
@@ -153,7 +153,7 @@ flowchart TD
         Mon["tasks/monitoring/ (monitoramento_prazos.py)"]
     end
 
-    subgraph Dominio["Camada de Modelos e Dados (app/models — 87 tabelas)"]
+    subgraph Dominio["Camada de Modelos e Dados (app/models — 91 tabelas)"]
         M_Base["base.py"]
         M_Acesso["acesso.py (MembrosRede, Notificacoes, Pedidos)"]
         M_Gov["governanca.py (Comites, Marcos, Planos)"]
@@ -223,7 +223,7 @@ sequenceDiagram
 1. **Alembic como Fonte Única da Verdade**:
    - Todas as modificações estruturais de tabelas, índices e restrições são versionadas em `app/db/migrations/versions/`.
    - A base conta com um encadeamento contínuo de migrações: do `c0ffee0001ab` inicial às Ondas 1 a 5 de auditoria normativa CAPES, culminando na migração relacional completa de todas as antigas coleções semi-estruturadas (`2a07b8c9d0e1`, `2b18c9d0e1f2`, `2c29d0e1f2a3`) e remoção definitiva da tabela `colecoes_documentos` (`2d3ae1f2a3b4`).
-   - O schema consolidado opera com **87 tabelas relacionais fortemente tipadas** (80 migrações Alembic acumuladas até a Onda 7), eliminando armazenamento JSONB genérico e garantindo integridade referencial nativa.
+   - O schema consolidado opera com **91 tabelas relacionais fortemente tipadas** (85 migrações Alembic acumuladas), eliminando armazenamento JSONB genérico e garantindo integridade referencial nativa.
    - Na inicialização do FastAPI (`lifespan` em `app/main.py`), a aplicação executa automaticamente `command.upgrade(alembic_cfg, "head")`, garantindo que o banco esteja sempre sincronizado.
 2. **`docker/init-db.sql` — Apenas Bootstrap**:
    - O arquivo contém exclusivamente: instalação de extensões PostgreSQL (`uuid-ossp`, `pgcrypto`), seed mínimo de desenvolvimento (rede `demo`) e o carimbo inicial Alembic (`c0ffee0001ab`).

@@ -109,7 +109,7 @@ Devem executar antes da primeira pintura gráfica da tela pelo navegador:
 | Arquivo (`public/assets/js/`) | Responsabilidade Principal | Dependências | Modo |
 | :--- | :--- | :--- | :--- |
 | `theme.js` | Detecção e alternância de tema escuro/claro; manipula classes no `<html>`. | Nenhuma | Síncrono |
-| `i18n.js` | Tradução dinâmica (PT, EN, ES); define atributo `lang` e traduz textos com `data-t`. | Nenhuma | Síncrono |
+| `i18n.js` | Tradução dinâmica (PT base; EN, ES, FR, ZH via `i18n/*.js`); define atributo `lang` e traduz textos com `data-t`. | Nenhuma | Síncrono |
 | `acessibilidade.js` | Injeção da barra de acessibilidade (VLibras, contraste, fonte, leitor de voz). | `theme.js`, `i18n.js` | Síncrono |
 | `rotas.js` | Parser de URL do QAleph, extração de rede/tenant e lista de rotas reservadas. | Nenhuma | Síncrono |
 | `gate.js` | Gatekeeper de autenticação: validação de token JWT, sessão ativa e perfil de rede. | `rotas.js` | `defer` |

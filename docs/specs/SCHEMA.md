@@ -4,7 +4,7 @@ Referência de conteúdo das entidades e dados do Qaleph Global (CAPES-Global.ed
 `https://global.qaleph.com`.
 
 **Layout multi-rede relacional.** Todas as entidades moram em tabelas PostgreSQL nativas
-(87 tabelas relacionais) com `rede_id` obrigatório — partição lógica estrita por cliente.
+(91 tabelas relacionais) com `rede_id` obrigatório — partição lógica estrita por cliente.
 Ao longo deste documento, entidades como `beneficiarios`, `pedidos` ou `membros_rede`
 referem-se às tabelas relacionais filtradas pelo `rede_id` corrente, com `{rede}` valendo
 o primeiro segmento do endereço (`global.qaleph.com/{rede}/{módulo}`); nenhuma
@@ -20,12 +20,7 @@ diretamente. Ver [MULTI-REDE.md](MULTI-REDE.md) para a justificativa arquitetura
 > A retrocompatibilidade com endpoints frontend que acessam `/api/{rede}/{colecao}` é assegurada de forma transparente
 > pelo roteador relacional `app/routers/colecoes_relacionais.py`.
 
-**Contagem.** 48 verbetes, 816 campos: 42 coleções semi-estruturadas em
-`colecoes_documentos` e 6 entidades relacionais próprias (`redes`, `usuarios`,
-`membros`, `arquivos`, `coletores`, `cambio`). Todos têm aba na planilha de
-conferência (`docs/capes-global-teste-schema.xlsx`; `docs/` fica fora do
-versionamento), porque a planilha **sai daqui**, e a conferência reprova
-quando as duas divergem.
+**Contagem.** O banco opera com 91 tabelas relacionais tipadas (incluindo `alembic_version`), todas listadas no dicionário gerado ao final deste documento. Os verbetes de negócio acima descrevem o conteúdo de cada entidade; o dicionário gerado é a referência de tipos, nulabilidade e chaves estrangeiras. A planilha de conferência externa deixou de ser mantida.
 
 Não foi sempre assim, e o modo como falhou vale o registro. A planilha era
 escrita à mão, e à mão parou em 38 verbetes e 732 campos enquanto este arquivo
@@ -1993,3 +1988,2004 @@ Os conteúdos binários de anexos (Termos, Atas, Comprovações, Editais, Dossi�
    - `GET /api/files/{id}`: localiza o registro em `arquivos` e serve o arquivo físico via `FileResponse`.
 4. **Referência nos Formulários e Endpoints de Negócio**:
    - Campos de anexo nos formulários e payloads de negócio enviam e persistem apenas o `id` (ou array de `id`s) retornado pelo `POST /api/upload`.
+
+---
+
+## Dicionário relacional gerado (estado atual do banco)
+
+Seção gerada a partir do schema PostgreSQL vigente (`alembic upgrade head`): **91 tabelas**, 1539 colunas. É a fonte canônica de tipos, nulabilidade e chaves; os verbetes acima descrevem o conteúdo de negócio de cada entidade. Tabelas com `rede_id` são particionadas por rede.
+
+
+### `acoes_comunicacao`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,tema.nome,tema.rede_id |
+| `data_publicacao` | date | não |  |
+| `tipo_midia` | varchar(32) | não |  |
+| `idioma` | varchar(32) | não |  |
+| `titulo_acao` | varchar(500) | não |  |
+| `url_comprovacao` | varchar(500) | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `instituicao_id` | varchar(64) | sim | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `cita_capes` | boolean | não |  |
+| `canal` | varchar | sim |  |
+| `autor` | varchar | sim |  |
+| `destaque` | boolean | não |  |
+| `resumo` | text | sim |  |
+| `link_ok` | boolean | sim |  |
+| `link_status` | integer | sim |  |
+| `link_verificado_em` | timestamptz | sim |  |
+
+### `acolhimento_iah`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,tema.nome,tema.rede_id |
+| `ies` | varchar(64) | sim |  |
+| `instituicao_id` | varchar(64) | sim | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `tipo` | varchar(128) | sim |  |
+| `titulo` | varchar(500) | sim |  |
+| `data_inicio` | date | sim |  |
+| `data_fim` | date | sim |  |
+| `publico_alvo` | varchar(255) | sim |  |
+| `qtd_atendidos` | integer | sim |  |
+| `descricao` | text | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `dados_extras` | jsonb | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `ano` | integer | sim |  |
+| `qtd_atendidos_internacional` | integer | não |  |
+| `idioma_atendimento` | varchar(64) | sim |  |
+| `canal_atendimento` | varchar(64) | sim |  |
+
+### `acordos_cooperacao`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,ppg_rede.codigo_ppg,ppg_rede.rede_id,tema.nome,tema.rede_id |
+| `instituicao_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `nome_parceiro` | varchar(255) | não |  |
+| `pais` | varchar(128) | não |  |
+| `regiao_geografica` | varchar(64) | não |  |
+| `tipo_parceria` | varchar(64) | não |  |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `data_inicio` | date | sim |  |
+| `data_fim` | date | sim |  |
+| `status` | varchar(32) | não |  |
+| `descricao` | text | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `is_brics` | boolean | não |  |
+| `finalidade` | varchar(64) | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `ppg_id` | varchar(128) | sim | FK → ppg_rede.codigo_ppg,ppg_rede.rede_id |
+| `nivel_abrangencia` | varchar(32) | sim |  |
+| `ano` | integer | sim |  |
+| `fonte_externa_id` | varchar(120) | sim |  |
+| `ror_id` | varchar(64) | sim |  |
+| `ror_nome` | varchar(512) | sim |  |
+| `ror_pais` | varchar(128) | sim |  |
+| `ror_score` | numeric | sim |  |
+| `instrumento` | varchar(32) | sim |  |
+| `origem` | varchar(32) | sim |  |
+
+### `alembic_version`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `version_num` | varchar(32) | não | PK |
+
+### `arquivos`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `nome_original` | varchar(500) | não |  |
+| `caminho_relativo` | varchar(500) | não |  |
+| `mime_type` | varchar(255) | não |  |
+| `tamanho_bytes` | bigint | não |  |
+| `data_upload` | timestamptz | não |  |
+| `rede_id` | varchar | sim | FK → painel_config.rede_id |
+
+### `auditoria_acesso_dados`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `usuario_id` | uuid | sim | FK → usuarios.id |
+| `tabela` | varchar(64) | não |  |
+| `registro_id` | varchar | sim |  |
+| `operacao` | varchar(8) | não |  |
+| `rede_id` | varchar | sim | FK → painel_config.rede_id |
+| `ip` | varchar(45) | sim |  |
+| `ocorrido_em` | timestamptz | não |  |
+
+### `auditoria_mutacao`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar | sim | FK → painel_config.rede_id |
+| `tabela` | varchar(64) | não |  |
+| `registro_id` | varchar | sim |  |
+| `operacao` | varchar(8) | não |  |
+| `estado_anterior` | jsonb | sim |  |
+| `estado_novo` | jsonb | sim |  |
+| `motivo` | text | sim |  |
+| `usuario_id` | uuid | sim |  |
+| `ocorrido_em` | timestamptz | não |  |
+
+### `bancas_internacionais`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(128) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,ppg_rede.codigo_ppg,ppg_rede.rede_id,tema.nome,tema.rede_id |
+| `ppg_id` | varchar(255) | não | FK → ppg_rede.codigo_ppg,ppg_rede.rede_id |
+| `nivel` | varchar(32) | não |  |
+| `titulo_trabalho` | varchar(500) | não |  |
+| `discente_nome` | varchar(255) | não |  |
+| `membro_estrangeiro_nome` | varchar(255) | não |  |
+| `ies_estrangeira` | varchar(255) | não |  |
+| `pais_estrangeiro` | varchar(128) | não |  |
+| `data_defesa` | date | não |  |
+| `formato` | varchar(64) | não |  |
+| `criado_em` | timestamp | sim |  |
+| `atualizado_em` | timestamp | sim |  |
+| `instituicao_id` | varchar(64) | sim | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `tipo_participacao` | varchar(64) | sim |  |
+| `regiao_geografica` | varchar(32) | sim |  |
+| `is_brics` | boolean | não |  |
+
+### `beneficiarios`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id,tema.nome,tema.rede_id |
+| `nome` | varchar(255) | não |  |
+| `vinculo` | varchar(64) | sim |  |
+| `ies` | varchar(64) | sim |  |
+| `ppg` | varchar(255) | sim |  |
+| `genero` | varchar(64) | sim |  |
+| `pcd` | varchar(32) | sim |  |
+| `faixa_socioeconomica` | varchar(64) | sim |  |
+| `ordem` | integer | sim |  |
+| `aposentado` | boolean | sim |  |
+| `cpf` | varchar(32) | sim |  |
+| `data_nascimento` | date | sim |  |
+| `email` | varchar(255) | sim |  |
+| `endereco_brasil` | text | sim |  |
+| `instituicao_exterior` | varchar(255) | sim |  |
+| `nacionalidade` | varchar(128) | sim |  |
+| `orcid_id` | varchar(64) | sim |  |
+| `pais_residencia` | varchar(128) | sim |  |
+| `passaporte` | varchar(64) | sim |  |
+| `raca_cor` | varchar(64) | sim |  |
+| `regime_vinculo` | varchar(64) | sim |  |
+| `lattes_id` | varchar(64) | sim |  |
+| `codigo_sucupira_ppg` | varchar(64) | sim |  |
+| `cadastro_completo` | boolean | sim |  |
+| `origem` | varchar(64) | sim |  |
+| `criado_por_pedido` | varchar(128) | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `cpf_hash` | varchar(64) | sim |  |
+| `base_legal_tratamento` | varchar(64) | sim |  |
+| `finalidade_tratamento` | text | sim |  |
+| `data_consentimento` | date | sim |  |
+| `data_expurgo_prevista` | date | sim |  |
+| `tema_id` | varchar | sim | FK → tema.nome,tema.rede_id |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `orcid_valido` | boolean | sim |  |
+| `orcid_nome` | varchar(255) | sim |  |
+| `orcid_afiliacao_atual` | varchar(512) | sim |  |
+| `orcid_divergencias` | ARRAY | sim |  |
+| `data_titulacao_doutorado` | varchar(10) | sim |  |
+| `has_pendencia_orcid` | boolean | sim |  |
+| `has_pendencia_lattes` | boolean | sim |  |
+| `situacao_prestacao_contas` | varchar(32) | sim |  |
+| `procurador_nome` | varchar(255) | sim |  |
+| `procurador_documento` | varchar(64) | sim |  |
+| `procuracao_arquivo_id` | uuid | sim | FK → arquivos.id |
+| `endereco_profissional` | text | sim |  |
+| `telefone` | varchar(32) | sim |  |
+| `banco` | varchar(120) | sim |  |
+| `agencia` | varchar(32) | sim |  |
+| `conta` | varchar(32) | sim |  |
+| `beneficiario_acoes_afirmativas` | boolean | sim |  |
+| `carta_anuencia_brasil_arquivo_id` | uuid | sim | FK → arquivos.id |
+| `carta_anuencia_exterior_arquivo_id` | uuid | sim | FK → arquivos.id |
+
+### `bolsa_anexos`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `bolsa_id` | uuid | sim | FK → bolsas_mobilidade.id |
+| `missao_id` | uuid | sim | FK → missoes_trabalho.id |
+| `tipo_documento` | varchar(64) | não |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `observacao` | text | sim |  |
+| `criado_em` | timestamptz | não |  |
+
+### `bolsa_periodos`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `bolsa_id` | uuid | não | FK → bolsas_mobilidade.id |
+| `ordem` | integer | não |  |
+| `inicio` | date | não |  |
+| `fim` | date | não |  |
+| `criado_em` | timestamptz | não |  |
+
+### `bolsas_cotas`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id |
+| `ies` | varchar(64) | sim |  |
+| `tema` | varchar(128) | sim |  |
+| `projeto_id` | varchar(128) | sim | FK → projeto.id |
+| `ano` | integer | sim |  |
+| `modalidade` | varchar(128) | sim |  |
+| `destino` | varchar(128) | sim |  |
+| `duracao_meses` | integer | sim |  |
+| `quantidade` | integer | sim |  |
+| `valor_unitario` | numeric | sim |  |
+| `valor_total` | numeric | sim |  |
+| `valor_original_aprovado` | numeric | sim |  |
+| `alocacao_instancia` | varchar(64) | sim |  |
+| `alocacao_tema` | varchar(128) | sim |  |
+| `alocacao_projeto_id` | varchar(128) | sim | FK → projeto.id |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `criado_por` | varchar(255) | sim |  |
+| `atualizado_por` | varchar(255) | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+
+### `bolsas_mobilidade`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,ppg_rede.codigo_ppg,ppg_rede.rede_id,tema.nome,tema.rede_id |
+| `instituicao_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `beneficiario_id` | uuid | sim | FK → beneficiarios.id |
+| `beneficiario_nome` | varchar(255) | sim |  |
+| `modalidade` | varchar(64) | não |  |
+| `duracao_meses` | numeric | sim |  |
+| `duracao_dias` | integer | sim |  |
+| `tipo_fluxo` | varchar(8) | não |  |
+| `pais_destino` | varchar(128) | sim |  |
+| `data_inicio` | date | sim |  |
+| `data_fim` | date | sim |  |
+| `status` | varchar(32) | sim |  |
+| `valor_mensal` | numeric | sim |  |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `projeto_id` | varchar(128) | sim | FK → projeto.id |
+| `origem_registro` | varchar(32) | não |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `categoria_beneficiario` | varchar(64) | sim |  |
+| `pais_origem` | varchar(128) | sim |  |
+| `continente` | varchar(64) | sim |  |
+| `is_brics` | boolean | não |  |
+| `com_acordo` | boolean | não |  |
+| `acordo_id` | uuid | sim | FK → acordos_cooperacao.id |
+| `ppg_id` | varchar(128) | sim | FK → ppg_rede.codigo_ppg,ppg_rede.rede_id |
+| `fonte_recurso` | varchar(64) | sim |  |
+| `criado_por` | varchar(255) | sim |  |
+| `atualizado_por` | varchar(255) | sim |  |
+| `edital_interno_id` | uuid | sim | FK → editais_internos.id |
+| `declaracao_ausencia_parentesco` | boolean | não |  |
+| `valor_mensalidade` | numeric | sim |  |
+| `valor_auxilio_deslocamento` | numeric | sim |  |
+| `valor_auxilio_instalacao` | numeric | sim |  |
+| `valor_seguro_saude` | numeric | sim |  |
+| `valor_adicional_localidade` | numeric | sim |  |
+| `is_cidade_alto_custo` | boolean | não |  |
+| `moeda` | varchar(8) | não |  |
+| `taxa_conversao` | numeric | sim |  |
+| `valor_total_concessao` | numeric | sim |  |
+| `qtd_periodos_fracionamento` | integer | não |  |
+| `duracao_acumulada_meses` | numeric | sim |  |
+| `bolsa_origem_id` | uuid | sim | FK → bolsas_mobilidade.id |
+| `data_retorno_brasil` | date | sim |  |
+| `intersticio_inicio` | date | sim |  |
+| `intersticio_fim` | date | sim |  |
+| `declaracao_nao_acumulacao` | boolean | não |  |
+| `data_suspensao` | date | sim |  |
+| `data_retomada` | date | sim |  |
+| `motivo_suspensao` | varchar(64) | sim |  |
+| `formato` | varchar(12) | não |  |
+| `finalidade_capacitacao` | varchar(64) | sim |  |
+| `qtd_dependentes` | integer | não |  |
+| `valor_adicional_dependente_mensal` | numeric | sim |  |
+| `valor_adicional_dependente_deslocamento` | numeric | sim |  |
+| `valor_adicional_dependente_instalacao` | numeric | sim |  |
+| `valor_adicional_dependente_seguro` | numeric | sim |  |
+| `data_retorno_previsto` | date | sim |  |
+| `situacao_retorno` | varchar(32) | sim |  |
+| `intersticio_adiado_ate` | date | sim |  |
+| `janela` | varchar(16) | sim |  |
+| `situacao_selecao` | varchar(32) | sim |  |
+
+### `cambio_cotacoes`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `data` | date | não | PK |
+| `moeda` | varchar(8) | não | PK |
+| `compra` | numeric | sim |  |
+| `venda` | numeric | sim |  |
+| `fonte` | varchar(32) | sim |  |
+| `coletado_em` | timestamptz | sim |  |
+
+### `catalogo_cidade_alto_custo`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `cidade` | varchar(128) | não |  |
+| `pais` | varchar(128) | não |  |
+| `cidade_normalizada` | varchar(128) | não |  |
+| `pais_normalizado` | varchar(128) | não |  |
+| `portaria` | varchar(64) | não |  |
+| `ativo` | boolean | não |  |
+| `criado_em` | timestamptz | não |  |
+
+### `catalogo_grande_area_capes`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `codigo` | varchar(16) | não | PK |
+| `nome` | varchar(128) | não |  |
+
+### `catalogo_idhm_municipio`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `codigo_ibge` | varchar(7) | não | PK |
+| `municipio` | varchar(255) | não |  |
+| `uf` | varchar(2) | não |  |
+| `idhm` | numeric | não |  |
+| `ano_referencia` | integer | sim |  |
+
+### `catalogo_item_fomento_fap`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `codigo` | varchar(48) | não | PK |
+| `descricao` | text | não |  |
+| `base_normativa` | varchar(32) | não |  |
+
+### `catalogo_pais_moeda`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `pais` | varchar(128) | não | PK |
+| `moeda` | varchar(8) | não |  |
+| `regiao` | varchar(64) | sim |  |
+| `portaria` | varchar(64) | não |  |
+
+### `catalogo_politica_publica`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `codigo` | varchar(16) | não | PK |
+| `nome` | varchar(255) | não |  |
+| `ativo` | boolean | não |  |
+
+### `catalogo_subrubrica_auxpe`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `codigo` | varchar(64) | não | PK |
+| `categoria` | varchar(32) | não |  |
+| `descricao` | text | não |  |
+| `exige_justificativa` | boolean | não |  |
+| `base_normativa` | varchar(64) | não |  |
+| `ativo` | boolean | não |  |
+
+### `catalogo_valor_beneficio`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `modalidade` | varchar(64) | sim |  |
+| `beneficio` | varchar(64) | não |  |
+| `moeda` | varchar(8) | não |  |
+| `regiao` | varchar(64) | sim |  |
+| `condicao_familiar` | varchar(32) | sim |  |
+| `valor` | numeric | não |  |
+| `portaria` | varchar(64) | não |  |
+| `vigencia_inicio` | date | não |  |
+| `ativo` | boolean | não |  |
+| `criado_em` | timestamptz | não |  |
+
+### `catalogo_vedacao`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `codigo` | varchar(32) | não | PK |
+| `descricao` | text | não |  |
+| `base_normativa` | varchar(128) | não |  |
+| `contrapartida_obrigatoria` | boolean | não |  |
+| `ativo` | boolean | não |  |
+
+### `chamados`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não |  |
+| `tipo` | varchar(32) | sim |  |
+| `texto` | text | sim |  |
+| `situacao` | varchar(32) | não |  |
+| `uid` | varchar(255) | sim |  |
+| `email` | varchar(255) | sim |  |
+| `nome` | varchar(255) | sim |  |
+| `rede` | varchar(64) | sim |  |
+| `assunto` | varchar(512) | sim |  |
+| `resposta` | text | sim |  |
+| `resolvido_em` | timestamptz | sim |  |
+| `resolvido_por` | varchar(255) | sim |  |
+| `avisado_em` | timestamptz | sim |  |
+| `dados_extras` | jsonb | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+
+### `coletor_execucoes`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `rede_id` | varchar(64) | não | PK |
+| `nome` | varchar(64) | não | PK |
+| `descricao` | text | sim |  |
+| `ultima_execucao` | timestamptz | sim |  |
+| `duracao_s` | numeric | sim |  |
+| `lidos` | integer | sim |  |
+| `escritos` | integer | sim |  |
+| `erros` | integer | sim |  |
+| `total` | integer | sim |  |
+| `avisos` | ARRAY | sim |  |
+| `ok` | boolean | sim |  |
+
+### `comites`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id |
+| `tipo_comite` | varchar(32) | não |  |
+| `descricao` | text | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `ano_vigencia` | integer | sim |  |
+| `arquivo_ato_criacao_id` | uuid | sim | FK → arquivos.id |
+
+### `comparativo_producao_bases`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `rede_id` | varchar(64) | não | PK |
+| `ies` | varchar(64) | não | PK |
+| `nome` | varchar(255) | sim |  |
+| `papel` | varchar(32) | sim |  |
+| `openalex_id` | varchar(64) | sim |  |
+| `ror` | varchar(64) | sim |  |
+| `scopus_total` | integer | sim |  |
+| `scopus_coautoria_int` | integer | sim |  |
+| `scopus_pct_coautoria` | numeric | sim |  |
+| `scopus_nota_d6` | integer | sim |  |
+| `openalex_total` | integer | sim |  |
+| `openalex_coautoria_int` | integer | sim |  |
+| `openalex_pct_coautoria` | numeric | sim |  |
+| `openalex_nota_d6` | integer | sim |  |
+| `openalex_por_ano` | jsonb | sim |  |
+| `periodo` | varchar(32) | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+
+### `compartilhamento_infraestrutura`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(128) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,tema.nome,tema.rede_id |
+| `ies_cedente_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `ies_beneficiaria_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `tipo_infraestrutura` | varchar(64) | não |  |
+| `descricao_uso` | text | sim |  |
+| `qtd_beneficiarios` | integer | sim |  |
+| `ano` | integer | sim |  |
+| `evidencia_arquivo_id` | uuid | sim | FK → arquivos.id |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+
+### `comunicacao_ppgs`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id,tema.nome,tema.rede_id |
+| `ies` | varchar(64) | sim |  |
+| `ppg` | varchar(255) | sim |  |
+| `nota` | varchar(16) | sim |  |
+| `idiomas` | jsonb | sim |  |
+| `link` | varchar(500) | sim |  |
+| `traducao_verificada_em` | date | sim |  |
+| `situacao_pagina` | varchar(64) | sim |  |
+| `observacoes` | text | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `codigo_sucupira` | varchar(32) | sim |  |
+| `area` | varchar(255) | sim |  |
+| `nota_ciclo` | varchar(16) | sim |  |
+| `uf` | varchar(2) | sim |  |
+| `municipio` | varchar(255) | sim |  |
+| `link_original` | varchar(1024) | sim |  |
+| `link_original_ok` | boolean | sim |  |
+| `link_original_candidatos` | jsonb | sim |  |
+| `dominio` | varchar(255) | sim |  |
+| `traduzido` | boolean | sim |  |
+| `traducao_confianca` | varchar(32) | sim |  |
+
+### `config_coleta_ies`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `rede_id` | varchar(64) | não | PK |
+| `ies` | varchar(64) | não | PK |
+| `dominio` | varchar(255) | não |  |
+
+### `contrapartidas`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id,tema.nome,tema.rede_id |
+| `ies` | varchar(64) | não |  |
+| `descricao` | text | não |  |
+| `valor_estimado` | numeric | não |  |
+| `exercicio` | integer | não |  |
+| `responsavel` | varchar(255) | sim |  |
+| `status` | varchar(32) | não |  |
+| `comprovacao` | text | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `codigo_contrapartida` | varchar(64) | sim |  |
+| `criado_por` | varchar(255) | sim |  |
+| `atualizado_por` | varchar(255) | sim |  |
+| `obrigatoria` | boolean | não |  |
+
+### `cotutelas_dupla_titulacao`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,ppg_rede.codigo_ppg,ppg_rede.rede_id,tema.nome,tema.rede_id |
+| `ppg_id` | varchar(64) | não | FK → ppg_rede.codigo_ppg,ppg_rede.rede_id |
+| `instituicao_id` | varchar(64) | sim | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `tipo_titulacao` | varchar(32) | não |  |
+| `ies_estrangeira` | varchar(255) | não |  |
+| `qtd_alunos_beneficiados` | integer | não |  |
+| `ano_referencia` | integer | sim |  |
+| `descricao` | text | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+
+### `despesa_vedacao_checklist`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `despesa_id` | uuid | não | PK FK → despesas.id |
+| `vedacao_codigo` | varchar(32) | não | PK FK → catalogo_vedacao.codigo |
+| `verificado` | boolean | não |  |
+| `verificado_por` | varchar(255) | sim |  |
+| `verificado_em` | timestamptz | sim |  |
+
+### `despesas`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,tema.nome,tema.rede_id |
+| `ies` | varchar(64) | sim |  |
+| `tema` | varchar(128) | sim |  |
+| `projeto_id` | varchar(128) | sim | FK → projeto.id |
+| `pedido_id` | varchar(128) | sim |  |
+| `data_despesa` | date | sim |  |
+| `tipo_despesa` | varchar(128) | sim |  |
+| `subtipo_despesa` | text | sim |  |
+| `forma_pagamento` | varchar(64) | sim |  |
+| `numero_comprovante` | varchar(128) | sim |  |
+| `declaracao_ausencia_parentesco` | boolean | não |  |
+| `valor` | numeric | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `orcamento_id` | varchar | sim | FK → orcamento.id |
+| `instituicao_id` | varchar(64) | sim | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `exercicio` | integer | sim |  |
+| `rubrica` | varchar(64) | sim |  |
+| `meio_pagamento_auxpe` | varchar(64) | sim |  |
+| `vedacao_verificada` | boolean | sim |  |
+| `criado_por` | varchar(255) | sim |  |
+| `atualizado_por` | varchar(255) | sim |  |
+| `repasse_id` | uuid | sim | FK → repasses.id |
+| `subrubrica_codigo` | varchar(64) | sim | FK → catalogo_subrubrica_auxpe.codigo |
+| `justificativa_necessidade` | text | sim |  |
+| `favorecido_documento` | varchar(20) | sim |  |
+| `favorecido_nome` | varchar(255) | sim |  |
+| `favorecido_tipo_documento` | varchar(8) | sim |  |
+| `chave` | varchar(160) | sim |  |
+| `status` | varchar(32) | sim |  |
+| `descricao` | text | sim |  |
+| `fonte` | varchar(32) | sim |  |
+| `natureza_despesa` | varchar(32) | sim |  |
+| `beneficiario_id` | varchar(128) | sim |  |
+| `cancelada` | boolean | sim |  |
+| `dados_extras` | jsonb | sim |  |
+| `moeda` | varchar(8) | sim |  |
+| `valor_moeda_original` | numeric | sim |  |
+| `taxa_conversao` | numeric | sim |  |
+| `favorecido_socios_declarados` | boolean | não |  |
+| `plano_trabalho_id` | uuid | sim | FK → plano_trabalho_anual.id |
+
+### `devolucoes`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar | não | FK → painel_config.rede_id,tema.nome,tema.rede_id |
+| `relatorio_id` | uuid | sim | FK → relatorios_prestacao_contas.id |
+| `orcamento_id` | varchar | sim | FK → orcamento.id |
+| `ies` | varchar | sim |  |
+| `tema_id` | varchar | sim | FK → tema.nome,tema.rede_id |
+| `exercicio` | integer | não |  |
+| `valor` | numeric | não |  |
+| `motivo` | text | não |  |
+| `numero_gru` | varchar(64) | sim |  |
+| `data_devolucao` | date | não |  |
+| `comprovante_arquivo_id` | uuid | sim | FK → arquivos.id |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+
+### `diagnostico_bloco_status`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `rede_id` | varchar | não | PK FK → painel_config.rede_id |
+| `ies` | varchar | não | PK |
+| `bloco` | varchar(48) | não | PK |
+| `nao_possui` | boolean | não |  |
+| `concluido` | boolean | não |  |
+| `atualizado_em` | timestamptz | sim |  |
+
+### `diagnostico_ies`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `ies` | varchar(64) | não | PK |
+| `rede_id` | varchar(64) | não | PK FK → painel_config.rede_id |
+| `papel` | varchar(64) | sim |  |
+| `is_coordenadora` | boolean | não |  |
+| `possui_centro_idiomas` | boolean | não |  |
+| `possui_unidade_relacoes_internacionais` | boolean | não |  |
+| `municipio` | varchar(255) | sim |  |
+| `uf` | varchar(2) | sim |  |
+| `status` | varchar(32) | sim |  |
+| `data_envio` | date | sim |  |
+| `base` | ARRAY | sim |  |
+| `atual` | ARRAY | sim |  |
+| `anuencia_proposta` | jsonb | sim |  |
+| `apoio_fap` | jsonb | sim |  |
+| `cnpj` | varchar(14) | sim |  |
+| `contrapartidas` | jsonb | sim |  |
+| `cotutela_dupla_titulacao` | jsonb | sim |  |
+| `curriculo_lingua_estrangeira` | jsonb | sim |  |
+| `dirigente_maximo` | jsonb | sim |  |
+| `endereco_sede` | varchar(255) | sim |  |
+| `instrumento_repasse` | jsonb | sim |  |
+| `integracao_sociedade_civil` | jsonb | sim |  |
+| `natureza_juridica` | varchar(128) | sim |  |
+| `nome_completo` | varchar(255) | sim |  |
+| `outras_iniciativas` | text | sim |  |
+| `outras_redes` | jsonb | sim |  |
+| `pdi` | jsonb | sim |  |
+| `periodos_apurados` | ARRAY | sim |  |
+| `regiao` | varchar(12) | sim |  |
+| `uf_sede` | varchar(2) | sim |  |
+| `municipio_sede` | varchar(255) | sim |  |
+| `homologada_resultado_final` | boolean | não |  |
+| `data_homologacao` | date | sim |  |
+| `dirigente_nome` | varchar(255) | sim |  |
+| `dirigente_cargo` | varchar(128) | sim |  |
+| `dirigente_inicio_mandato` | date | sim |  |
+
+### `diagnostico_mobilidade`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,tema.nome,tema.rede_id |
+| `instituicao_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `continente` | varchar(32) | não |  |
+| `tipo_fluxo` | varchar(8) | não |  |
+| `modalidade` | varchar(128) | não |  |
+| `qtd_bolsas` | integer | não |  |
+| `ano_referencia` | integer | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `categoria_beneficiario` | varchar(64) | sim |  |
+| `agencia_fomento` | varchar(64) | sim |  |
+| `com_acordo` | boolean | sim |  |
+| `is_brics` | boolean | não |  |
+| `formato` | varchar(12) | sim |  |
+| `mantenedora` | varchar(128) | sim |  |
+| `pais` | varchar(128) | sim |  |
+
+### `diagnostico_swot`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id |
+| `forcas` | text | sim |  |
+| `fraquezas` | text | sim |  |
+| `oportunidades` | text | sim |  |
+| `ameacas` | text | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `ano_referencia` | integer | sim |  |
+| `criado_por` | varchar(255) | sim |  |
+| `atualizado_por` | varchar(255) | sim |  |
+| `historico` | jsonb | sim |  |
+
+### `dimensao_baseline_item`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar | não | FK → painel_config.rede_id |
+| `ies` | varchar | não |  |
+| `dimensao` | integer | não |  |
+| `subdimensao_codigo` | varchar(64) | não |  |
+| `ano_referencia` | integer | sim |  |
+| `valor` | numeric | sim |  |
+| `unidade` | varchar(16) | sim |  |
+| `fonte` | varchar(64) | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `criado_em` | timestamptz | sim |  |
+
+### `dimensao_indicador`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id,tema.nome,tema.rede_id |
+| `dim` | integer | sim |  |
+| `nome` | varchar(255) | sim |  |
+| `valor` | numeric | sim |  |
+| `meta` | numeric | sim |  |
+| `label` | varchar(255) | sim |  |
+| `ies` | varchar(64) | sim |  |
+| `ppg` | varchar(64) | sim |  |
+| `data_inicio` | date | sim |  |
+| `atualizado_em` | date | sim |  |
+| `atualizado_por` | varchar(255) | sim |  |
+| `fonte_auto` | varchar(255) | sim |  |
+| `tipo` | varchar(64) | sim |  |
+| `unidade` | varchar(64) | sim |  |
+| `proxima` | date | sim |  |
+| `observacao` | text | sim |  |
+| `periodo_referencia` | varchar(64) | sim |  |
+| `plano_acao_id` | uuid | sim | FK → plano_acao.id |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `marco_ano_avaliacao` | varchar(32) | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `fase_projeto` | varchar(32) | sim |  |
+| `situacao_atual_qualitativa` | varchar(64) | sim |  |
+| `meta_intermediaria_texto` | text | sim |  |
+| `meta_final_texto` | text | sim |  |
+| `chave` | varchar(128) | sim |  |
+| `formula` | text | sim |  |
+| `limitacao` | text | sim |  |
+| `calculado_em` | timestamptz | sim |  |
+| `valor_mudou_em` | timestamptz | sim |  |
+| `ano_referencia` | integer | sim |  |
+
+### `disciplinas_ioc`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,ppg_rede.codigo_ppg,ppg_rede.rede_id,tema.nome,tema.rede_id |
+| `ppg_id` | varchar(64) | não | FK → ppg_rede.codigo_ppg,ppg_rede.rede_id |
+| `nome` | varchar(255) | não |  |
+| `idioma` | varchar(64) | não |  |
+| `ano_letivo` | integer | não |  |
+| `semestre` | integer | não |  |
+| `matriculados` | integer | não |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `instituicao_id` | varchar(64) | sim | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+
+### `documentos`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id,tema.nome,tema.rede_id |
+| `ies` | varchar(64) | sim |  |
+| `escopo` | varchar(64) | sim |  |
+| `vinculo_id` | varchar(128) | sim |  |
+| `tipo` | varchar(64) | sim |  |
+| `etapa` | varchar(64) | sim |  |
+| `obrigatorio_para` | varchar(128) | sim |  |
+| `prazo` | date | sim |  |
+| `data_envio` | date | sim |  |
+| `status` | varchar(64) | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar | sim | FK → tema.nome,tema.rede_id |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `bolsa_id` | uuid | sim | FK → bolsas_mobilidade.id |
+
+### `editais_internos`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id,tema.nome,tema.rede_id |
+| `ies_emissora` | varchar(64) | sim |  |
+| `numero` | varchar(128) | sim |  |
+| `titulo` | varchar(500) | não |  |
+| `tipo_fluxo` | varchar(32) | sim |  |
+| `publico_alvo` | text | sim |  |
+| `vagas` | integer | sim |  |
+| `data_publicacao` | date | sim |  |
+| `data_resultado` | date | sim |  |
+| `link` | varchar(500) | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar | sim | FK → tema.nome,tema.rede_id |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `criterios_merito` | text | sim |  |
+| `criterios_inelegibilidade` | text | sim |  |
+| `prazo_recurso_dias` | integer | sim |  |
+| `data_limite_recurso` | date | sim |  |
+| `qtd_recursos_interpostos` | integer | sim |  |
+| `data_resposta_recursos` | date | sim |  |
+| `arquivo_decisao_recursos_id` | uuid | sim | FK → arquivos.id |
+| `meios_divulgacao` | ARRAY | sim |  |
+| `declaracao_lei_15124` | boolean | não |  |
+
+### `eventos_iah`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,tema.nome,tema.rede_id |
+| `instituicao_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `titulo` | varchar(255) | não |  |
+| `tipo_evento` | varchar(64) | não |  |
+| `data_realizacao` | date | não |  |
+| `descricao` | text | não |  |
+| `publico_estimado` | integer | não |  |
+| `publico_internacional` | integer | não |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `is_seminario_anual_rede` | boolean | não |  |
+
+### `execucoes_tarefas`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `tarefa` | varchar(64) | não | PK |
+| `dia` | date | não | PK |
+| `criado_em` | timestamptz | sim |  |
+
+### `faps`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id,tema.nome,tema.rede_id |
+| `fap` | varchar(128) | não |  |
+| `ies_beneficiaria` | varchar(64) | não |  |
+| `itens_fomentados` | ARRAY | sim |  |
+| `valor_estimado` | numeric | não |  |
+| `valor_repassado` | numeric | sim |  |
+| `valor_executado` | numeric | sim |  |
+| `exercicio` | integer | não |  |
+| `status` | varchar(32) | não |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `criado_por` | varchar(255) | sim |  |
+| `atualizado_por` | varchar(255) | sim |  |
+| `numero_act` | varchar(64) | sim |  |
+| `data_assinatura_act` | date | sim |  |
+| `vigencia_act_inicio` | date | sim |  |
+| `vigencia_act_fim` | date | sim |  |
+| `arquivo_act_id` | uuid | sim | FK → arquivos.id |
+| `arquivo_plano_trabalho_id` | uuid | sim | FK → arquivos.id |
+
+### `fila_receita_ppg`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | varchar(512) | não | PK |
+| `rede_id` | varchar(64) | não |  |
+| `ppg_id` | varchar(255) | sim |  |
+| `ies` | varchar(64) | sim |  |
+| `url` | varchar(1024) | sim |  |
+| `dominio` | varchar(255) | sim |  |
+| `processado` | boolean | não |  |
+| `criado_em` | timestamptz | sim |  |
+
+### `fila_receitas_dominio`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `dominio` | varchar(255) | não | PK |
+| `rede_id` | varchar(64) | sim |  |
+| `ppgs_aguardando` | integer | sim |  |
+| `detectado_em` | timestamptz | sim |  |
+| `status` | varchar(32) | não |  |
+
+### `governanca_ies`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id |
+| `ies` | varchar(64) | não |  |
+| `ano` | integer | sim |  |
+| `unidade_ri` | varchar(32) | sim |  |
+| `centro_linguistico` | varchar(32) | sim |  |
+| `recursos` | ARRAY | sim |  |
+| `recursos_descricao` | text | sim |  |
+| `sem_recursos` | boolean | sim |  |
+| `ppgs_nota_5` | integer | sim |  |
+| `ppgs_nota_6` | integer | sim |  |
+| `ppgs_nota_7` | integer | sim |  |
+| `observacoes` | text | sim |  |
+| `semeado_de` | varchar(64) | sim |  |
+| `unidade_ri_arquivo_id` | uuid | sim | FK → arquivos.id |
+| `centro_linguistico_arquivo_id` | uuid | sim | FK → arquivos.id |
+| `recursos_arquivo_id` | uuid | sim | FK → arquivos.id |
+| `ppgs_nota_3` | integer | sim |  |
+| `ppgs_nota_4` | integer | sim |  |
+| `ppgs_total_porte` | integer | sim |  |
+
+### `iniciativas_ioc`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,ppg_rede.codigo_ppg,ppg_rede.rede_id,tema.nome,tema.rede_id |
+| `instituicao_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `nome` | varchar(255) | não |  |
+| `tipo` | varchar(64) | não |  |
+| `data_inicio` | date | não |  |
+| `docentes` | integer | não |  |
+| `discentes` | integer | não |  |
+| `tecnicos` | integer | não |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `ppg_id` | varchar | sim | FK → ppg_rede.codigo_ppg,ppg_rede.rede_id |
+
+### `marcos_governanca`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id,tema.nome,tema.rede_id |
+| `tipo_marco` | varchar(64) | não |  |
+| `data_limite_capes` | date | não |  |
+| `data_entrega_efetiva` | date | sim |  |
+| `status_entrega` | varchar(32) | não |  |
+| `percentual_cumprimento_metas` | numeric | sim |  |
+| `observacoes` | text | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `ies` | varchar | sim |  |
+| `tema_id` | varchar | sim | FK → tema.nome,tema.rede_id |
+| `arquivo_comprobatorio_id` | uuid | sim | FK → arquivos.id |
+| `reuniao_id` | uuid | sim | FK → reunioes.id |
+| `liberacao_recursos_suspensa` | boolean | não |  |
+| `projeto_id` | varchar | sim | FK → projeto.id |
+
+### `membros_comite`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `comite_id` | uuid | não | FK → comites.id |
+| `instituicao_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `nome_representante` | varchar(255) | não |  |
+| `cargo_institucional` | varchar(255) | sim |  |
+| `papel_comite` | varchar(32) | não |  |
+| `email` | varchar(255) | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `ppg_id` | varchar(128) | sim | FK → ppg_rede.codigo_ppg,ppg_rede.rede_id |
+| `funcao_rede` | varchar(64) | sim |  |
+| `data_inicio` | date | sim |  |
+| `data_fim` | date | sim |  |
+| `status` | varchar(32) | não |  |
+| `motivo_saida` | text | sim |  |
+| `portaria_arquivo_id` | uuid | sim | FK → arquivos.id |
+| `nacionalidade` | varchar(64) | sim |  |
+| `possui_visto_permanente` | boolean | sim |  |
+| `data_comunicacao_capes` | date | sim |  |
+| `indicado_por_reuniao_id` | uuid | sim | FK → reunioes.id |
+| `rede_id` | varchar | sim | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,ppg_rede.codigo_ppg,ppg_rede.rede_id,tema.nome,tema.rede_id |
+
+### `membros_rede`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não |  |
+| `email` | varchar(255) | não |  |
+| `nome` | varchar(255) | sim |  |
+| `papel` | varchar(32) | não |  |
+| `funcao_rede` | varchar(64) | sim |  |
+| `cargo` | varchar(255) | sim |  |
+| `ies_origem` | varchar(64) | sim |  |
+| `tema_id` | varchar(255) | sim |  |
+| `projeto_id` | varchar(255) | sim |  |
+| `ppg` | varchar(255) | sim |  |
+| `lattes` | varchar(512) | sim |  |
+| `orcid` | varchar(64) | sim |  |
+| `cpf_hash` | varchar(128) | sim |  |
+| `cpf_ultimos2` | varchar(2) | sim |  |
+| `documento` | jsonb | sim |  |
+| `documento_prazo` | date | sim |  |
+| `data_inicio` | date | sim |  |
+| `data_fim` | date | sim |  |
+| `motivo_saida` | text | sim |  |
+| `ativo` | boolean | não |  |
+| `status` | varchar(32) | sim |  |
+| `cadastrado_por` | varchar(255) | sim |  |
+| `cadastrado_em` | timestamptz | sim |  |
+| `desativado_por` | varchar(255) | sim |  |
+| `suspenso_por` | varchar(32) | sim |  |
+| `suspenso_em` | timestamptz | sim |  |
+| `historico` | jsonb | não |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+
+### `missoes_trabalho`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,tema.nome,tema.rede_id |
+| `titulo` | varchar(255) | não |  |
+| `descricao` | text | sim |  |
+| `membro_nome` | varchar(255) | sim |  |
+| `pais_destino` | varchar(128) | sim |  |
+| `duracao_dias` | integer | não |  |
+| `auxilio_deslocamento` | boolean | não |  |
+| `seguro_viagem` | boolean | não |  |
+| `instituicao_id` | varchar(64) | sim | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `projeto_id` | varchar(128) | sim | FK → projeto.id |
+| `data_inicio` | date | sim |  |
+| `data_fim` | date | sim |  |
+| `valor_total` | numeric | sim |  |
+| `origem_registro` | varchar(32) | não |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `categoria_membro` | varchar(64) | sim |  |
+| `tipo_missao` | varchar(64) | sim |  |
+| `com_acordo` | boolean | sim |  |
+| `acordo_id` | uuid | sim | FK → acordos_cooperacao.id |
+| `valor_passagens` | numeric | sim |  |
+| `valor_diarias` | numeric | sim |  |
+| `valor_seguro` | numeric | sim |  |
+| `criado_por` | varchar(255) | sim |  |
+| `atualizado_por` | varchar(255) | sim |  |
+| `declaracao_ausencia_parentesco` | boolean | não |  |
+| `tipo_fluxo` | varchar(3) | não |  |
+| `pais_origem` | varchar(128) | sim |  |
+| `grupo_pais_portaria_132` | varchar(1) | sim |  |
+| `valor_diaria_unitario` | numeric | sim |  |
+| `moeda_diaria` | varchar(8) | sim |  |
+| `qtd_diarias` | numeric | sim |  |
+| `diarias_equivalentes_auxpe` | numeric | sim |  |
+| `fonte_recurso` | varchar(32) | sim |  |
+| `recebe_diaria_outra_fonte` | boolean | não |  |
+| `membro_comite_id` | uuid | sim | FK → membros_comite.id |
+| `taxa_conversao_bc` | numeric | sim |  |
+| `data_pagamento_diaria` | date | sim |  |
+| `afastamento_arquivo_id` | uuid | sim | FK → arquivos.id |
+| `seguro_cortesia` | boolean | não |  |
+| `continente` | varchar(32) | sim |  |
+| `is_brics` | boolean | não |  |
+| `formato` | varchar(16) | não |  |
+
+### `notificacoes`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não |  |
+| `destinatario` | varchar(255) | não |  |
+| `tipo` | varchar(64) | sim |  |
+| `titulo` | varchar(512) | sim |  |
+| `mensagem` | text | sim |  |
+| `link` | varchar(1024) | sim |  |
+| `meta` | jsonb | sim |  |
+| `lida` | boolean | não |  |
+| `lida_em` | timestamptz | sim |  |
+| `criado_em` | timestamptz | não |  |
+
+### `orcamento`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | varchar(128) | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,tema.nome,tema.rede_id |
+| `coordenador` | varchar(255) | sim |  |
+| `papel` | varchar(64) | sim |  |
+| `aprovado` | numeric | sim |  |
+| `executado` | numeric | sim |  |
+| `exercicio` | integer | sim |  |
+| `fonte` | varchar(64) | sim |  |
+| `fonte_nome` | varchar(255) | sim |  |
+| `instrumento_repasse` | varchar(255) | sim |  |
+| `missao_parametros` | jsonb | sim |  |
+| `natureza_despesa` | varchar(64) | sim |  |
+| `nivel` | varchar(64) | sim |  |
+| `instituicao_id` | varchar(64) | sim | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `projeto_id` | varchar(128) | sim | FK → projeto.id |
+| `rubrica` | varchar(64) | sim |  |
+| `solicitado` | numeric | sim |  |
+| `valor_empenhado` | numeric | sim |  |
+| `tema` | varchar(255) | sim |  |
+| `ies` | varchar(64) | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `tipo_recurso_auxpe` | varchar(64) | sim |  |
+| `vedacao_verificada` | boolean | sim |  |
+| `criado_por` | varchar(255) | sim |  |
+| `atualizado_por` | varchar(255) | sim |  |
+| `devolvido` | numeric | sim |  |
+| `autorizacao_previa_capes_numero` | varchar(64) | sim |  |
+| `autorizacao_previa_capes_data` | date | sim |  |
+| `arquivo_autorizacao_id` | uuid | sim | FK → arquivos.id |
+| `permitir_remanejamento` | boolean | não |  |
+
+### `orcamento_envelope_linhas`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `envelope_id` | varchar(64) | não | FK → orcamento_envelopes.id |
+| `ordem` | integer | não |  |
+| `tema` | varchar(255) | sim |  |
+| `rubrica` | varchar(64) | sim |  |
+| `ano` | integer | sim |  |
+| `valor` | numeric | não |  |
+
+### `orcamento_envelopes`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | varchar(64) | não | PK |
+| `rede_id` | varchar(64) | não |  |
+| `agencia_financiadora` | varchar(128) | não |  |
+| `fonte` | varchar(32) | sim |  |
+| `fonte_nome` | varchar(128) | sim |  |
+| `valor_total_aprovado` | numeric | não |  |
+| `vigencia_inicio` | varchar(10) | sim |  |
+| `vigencia_fim` | varchar(10) | sim |  |
+| `exercicio` | integer | sim |  |
+| `criado_por` | varchar(255) | sim |  |
+| `atualizado_por` | varchar(255) | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+
+### `painel_config`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `rede_id` | varchar(64) | não | PK FK → redes.id |
+| `periodo_inicio` | date | sim |  |
+| `periodo_fim` | date | sim |  |
+| `atualizado_em` | date | sim |  |
+| `rede_nome` | varchar(255) | sim |  |
+| `tecnico_capes` | jsonb | sim |  |
+| `data_assinatura_termo_outorga` | date | sim |  |
+| `data_ata_primeira_reuniao` | date | sim |  |
+| `numero_processo_capes` | varchar(32) | sim |  |
+| `resultado_final_colocacao` | integer | sim |  |
+| `resultado_final_data` | date | sim |  |
+| `resultado_final_sei` | varchar(32) | sim |  |
+| `resultado_final_arquivo_id` | uuid | sim | FK → arquivos.id |
+| `tecnico_capes_nome` | varchar(255) | sim |  |
+| `tecnico_capes_email` | varchar(255) | sim |  |
+
+### `parceiros_nao_academicos`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,tema.nome,tema.rede_id |
+| `instituicao_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `tema_id` | varchar(128) | não | FK → tema.nome,tema.rede_id |
+| `nome_entidade` | varchar(255) | não |  |
+| `tipo_entidade` | varchar(64) | não |  |
+| `justificativa` | text | não |  |
+| `data_inicio` | date | sim |  |
+| `data_fim` | date | sim |  |
+| `status` | varchar(32) | não |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `pais` | varchar | sim |  |
+| `is_internacional` | boolean | não |  |
+| `instrumento_formalizacao` | varchar | sim |  |
+| `eixos_atuacao` | ARRAY | não |  |
+| `ror_id` | varchar(64) | sim |  |
+| `ror_nome` | varchar(512) | sim |  |
+| `ror_pais` | varchar(128) | sim |  |
+| `ror_score` | numeric | sim |  |
+
+### `pedidos`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não |  |
+| `status` | varchar(32) | não |  |
+| `ies` | varchar(64) | sim |  |
+| `tema` | varchar(255) | sim |  |
+| `tema_id` | varchar(255) | sim |  |
+| `projeto_id` | varchar(255) | sim |  |
+| `rubrica` | varchar(64) | sim |  |
+| `item` | varchar(255) | sim |  |
+| `item_id` | varchar(128) | sim |  |
+| `descricao` | text | sim |  |
+| `ano` | integer | sim |  |
+| `valor` | numeric | sim |  |
+| `valor_aprovado` | numeric | sim |  |
+| `meses` | integer | sim |  |
+| `data_inicio` | date | sim |  |
+| `data_ida` | date | sim |  |
+| `data_volta` | date | sim |  |
+| `prazo_prestacao` | date | sim |  |
+| `destino_pais` | varchar(128) | sim |  |
+| `nivel` | varchar(64) | sim |  |
+| `beneficiario` | varchar(255) | sim |  |
+| `beneficiario_email` | varchar(255) | sim |  |
+| `beneficiario_vinculo` | varchar(64) | sim |  |
+| `beneficiario_id` | varchar(128) | sim |  |
+| `solicitante_uid` | varchar(255) | sim |  |
+| `solicitante_nome` | varchar(255) | sim |  |
+| `solicitante_email` | varchar(255) | sim |  |
+| `prestacao` | jsonb | sim |  |
+| `historico` | jsonb | sim |  |
+| `dados_extras` | jsonb | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+
+### `plano_acao`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id |
+| `tema_nome` | varchar(255) | não |  |
+| `ies` | varchar(64) | sim |  |
+| `numero` | integer | sim |  |
+| `titulo` | varchar(255) | sim |  |
+| `descricao` | text | sim |  |
+| `tipo` | varchar(64) | sim |  |
+| `responsavel` | varchar(255) | sim |  |
+| `parceiro` | varchar(255) | sim |  |
+| `status` | varchar(32) | sim |  |
+| `progresso` | integer | sim |  |
+| `data_inicio` | date | sim |  |
+| `data_fim` | date | sim |  |
+| `prazo` | date | sim |  |
+| `orcamento` | numeric | sim |  |
+| `ods` | ARRAY | sim |  |
+| `politicas` | ARRAY | sim |  |
+| `reduz_assimetrias` | boolean | sim |  |
+| `justificativa_nao_execucao` | text | sim |  |
+| `indicadores` | jsonb | sim |  |
+| `justificativa` | text | sim |  |
+| `objetivos` | text | sim |  |
+| `alinhamento_ods` | jsonb | sim |  |
+| `acoes_inclusao` | text | sim |  |
+| `indicadores_metas` | jsonb | sim |  |
+| `estrategias_comunicacao_externa` | text | sim |  |
+| `mecanismos_transferencia_conhecimento` | text | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `ies_participantes` | ARRAY | sim |  |
+| `marco_ano_avaliacao` | varchar(32) | sim |  |
+| `meta_2_ano` | numeric | sim |  |
+| `meta_5_ano` | numeric | sim |  |
+| `valor_atingido_2_ano` | numeric | sim |  |
+| `valor_atingido_5_ano` | numeric | sim |  |
+| `meta_1_ano` | numeric | sim |  |
+| `meta_3_ano` | numeric | sim |  |
+| `valor_atingido_1_ano` | numeric | sim |  |
+| `valor_atingido_3_ano` | numeric | sim |  |
+
+### `plano_acao_pei`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id |
+| `ies` | varchar(64) | não |  |
+| `papel` | varchar(64) | sim |  |
+| `status` | varchar(32) | sim |  |
+| `data_envio` | date | sim |  |
+| `alinhamento_pdi` | jsonb | sim |  |
+| `anuencia` | jsonb | sim |  |
+| `pdi_referencia` | jsonb | sim |  |
+| `ato_normativo` | varchar(255) | sim |  |
+| `ano_inicio` | integer | sim |  |
+| `ano_fim` | integer | sim |  |
+| `link_publico` | varchar(500) | sim |  |
+| `eixos` | jsonb | sim |  |
+| `metas_resumo` | text | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `ano_referencia` | integer | sim |  |
+| `pdi_inicio` | integer | sim |  |
+| `pdi_fim` | integer | sim |  |
+| `pdi_link` | varchar(512) | sim |  |
+| `anuencia_responsavel_nome` | varchar(255) | sim |  |
+| `anuencia_cargo` | varchar(128) | sim |  |
+| `anuencia_data` | date | sim |  |
+| `anuencia_arquivo_id` | uuid | sim | FK → arquivos.id |
+
+### `plano_governanca`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id |
+| `organograma_deliberativo` | text | sim |  |
+| `politica_distribuicao_recursos` | text | sim |  |
+| `diretrizes_inclusao_assimetrias` | text | sim |  |
+| `plano_comunicacao_difusao` | text | sim |  |
+| `gestao_riscos_mitigacao` | text | sim |  |
+| `contrapartidas_institucionais` | text | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `ano_vigencia` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `compartilhamento_conhecimento_sociedade` | text | sim |  |
+| `compartilhamento_praticas_gestao` | text | sim |  |
+| `justificativa_composicao_rede` | text | sim |  |
+| `responsabilidades_comite_gestor` | text | sim |  |
+| `responsabilidades_comite_administrativo` | text | sim |  |
+| `responsabilidades_coordenadores_tema` | text | sim |  |
+| `controle_monitoramento` | text | sim |  |
+
+### `plano_trabalho_anual`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não |  |
+| `nivel` | varchar(32) | não |  |
+| `referencia_id` | varchar(128) | sim |  |
+| `exercicio` | integer | não |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `aprovado_capes_em` | date | sim |  |
+| `criado_em` | timestamptz | não |  |
+
+### `ppg_rede`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `rede_id` | varchar | não | PK FK → painel_config.rede_id |
+| `codigo_ppg` | varchar | não | PK |
+| `ies` | varchar | sim |  |
+| `nome_ppg` | varchar | sim |  |
+| `nota_capes` | varchar(16) | sim |  |
+| `criado_em` | timestamptz | não |  |
+
+### `presencas_estrangeiros`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,ppg_rede.codigo_ppg,ppg_rede.rede_id,tema.nome,tema.rede_id |
+| `instituicao_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `identificador` | varchar(128) | sim |  |
+| `nome` | varchar(255) | não |  |
+| `categoria` | varchar(64) | não |  |
+| `pais_origem` | varchar(128) | não |  |
+| `tipo_vinculo` | varchar(64) | não |  |
+| `is_mobilidade_formal` | boolean | não |  |
+| `data_inicio` | date | não |  |
+| `data_fim` | date | sim |  |
+| `observacao` | text | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `ppg_id` | varchar | sim | FK → ppg_rede.codigo_ppg,ppg_rede.rede_id |
+
+### `prestacao_contas_gestor`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não |  |
+| `membro_comite_id` | uuid | sim | FK → membros_comite.id |
+| `periodo_inicio` | date | sim |  |
+| `periodo_fim` | date | sim |  |
+| `data_envio` | date | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `observacoes` | text | sim |  |
+| `criado_em` | timestamptz | não |  |
+
+### `producoes_impacto_sociedade`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,tema.nome,tema.rede_id |
+| `instituicao_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `parceiro_id` | uuid | sim | FK → parceiros_nao_academicos.id |
+| `nome_parceiro` | varchar(255) | sim |  |
+| `titulo` | varchar(500) | não |  |
+| `tipo_producao` | varchar(64) | sim |  |
+| `impacto_gerado` | text | sim |  |
+| `ano` | integer | sim |  |
+| `autores` | text | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+
+### `producoes_intelectuais`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,ppg_rede.codigo_ppg,ppg_rede.rede_id,tema.nome,tema.rede_id |
+| `instituicao_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `tema_id` | varchar(128) | não | FK → tema.nome,tema.rede_id |
+| `fase_projeto` | varchar(32) | não |  |
+| `categoria` | varchar(32) | não |  |
+| `subtipo` | varchar(64) | sim |  |
+| `titulo` | varchar(500) | não |  |
+| `is_destaque_impacto` | boolean | não |  |
+| `descricao` | text | sim |  |
+| `resultados_obtidos_esperados` | text | sim |  |
+| `impactos_obtidos_esperados` | text | sim |  |
+| `agencias_fomentadoras` | varchar(255) | sim |  |
+| `possui_credito_capes` | boolean | não |  |
+| `registrado_lattes_inpi` | boolean | não |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `ano` | integer | sim |  |
+| `doi` | varchar(255) | sim |  |
+| `veiculo` | varchar(500) | sim |  |
+| `issn_isbn` | varchar(64) | sim |  |
+| `coautores_estrangeiros` | text | sim |  |
+| `paises_coautores` | ARRAY | sim |  |
+| `ppg_id` | varchar(128) | sim | FK → ppg_rede.codigo_ppg,ppg_rede.rede_id |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `tipo_manual` | varchar(32) | sim |  |
+| `is_veiculo_internacional` | boolean | não |  |
+| `pais_veiculo` | varchar(128) | sim |  |
+| `idioma_credito` | varchar(16) | sim |  |
+| `texto_credito_capes` | text | sim |  |
+
+### `projeto`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | varchar(128) | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id,ppg_rede.codigo_ppg,ppg_rede.rede_id,tema.nome,tema.rede_id |
+| `tema_id` | varchar(128) | não | FK → tema.nome,tema.rede_id |
+| `titulo` | varchar(255) | não |  |
+| `descricao` | text | sim |  |
+| `coordenador` | varchar(255) | sim |  |
+| `ies_executora` | varchar(64) | sim |  |
+| `status` | varchar(32) | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `coordenador_cpf` | varchar(14) | sim |  |
+| `coordenador_beneficiario_id` | uuid | sim | FK → beneficiarios.id |
+| `data_titulacao_doutorado` | date | sim |  |
+| `regime_vinculo` | varchar(32) | sim |  |
+| `ppg_vinculado` | varchar(64) | sim | FK → ppg_rede.codigo_ppg,ppg_rede.rede_id |
+| `declaracao_nacionalidade` | boolean | sim |  |
+| `declaracao_militar` | boolean | sim |  |
+| `declaracao_eleitoral` | boolean | sim |  |
+| `declaracao_sem_impedimento_saida` | boolean | sim |  |
+| `declaracao_sem_restricao_cadin` | boolean | sim |  |
+| `declaracao_adimplente_capes` | boolean | sim |  |
+| `vigencia_inicio` | date | sim |  |
+| `vigencia_fim` | date | sim |  |
+| `numero_auxpe` | varchar(64) | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `declaracao_saude` | boolean | não |  |
+| `evento_impeditivo_data` | date | sim |  |
+| `evento_impeditivo_tipo` | varchar(64) | sim |  |
+| `data_comunicacao_capes` | date | sim |  |
+| `coordenador_cpf_hash` | varchar(64) | sim |  |
+
+### `projetos_cooperacao_academica`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,ppg_rede.codigo_ppg,ppg_rede.rede_id,tema.nome,tema.rede_id |
+| `instituicao_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `ppg_id` | varchar(64) | sim | FK → ppg_rede.codigo_ppg,ppg_rede.rede_id |
+| `nome_projeto` | varchar(255) | não |  |
+| `fomento` | varchar(64) | não |  |
+| `ies_estrangeira_parceira` | varchar(255) | não |  |
+| `pais_parceiro` | varchar(128) | sim |  |
+| `data_inicio` | date | sim |  |
+| `data_assinatura` | date | sim |  |
+| `data_fim` | date | sim |  |
+| `descricao` | text | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `ano_inicio` | integer | sim |  |
+| `status` | varchar(32) | sim |  |
+| `valor_captado` | numeric | sim |  |
+| `moeda` | varchar(16) | sim |  |
+| `regiao_geografica` | varchar(32) | sim |  |
+| `is_brics` | boolean | não |  |
+
+### `propriedade_intelectual`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id,tema.nome,tema.rede_id |
+| `ies` | varchar(64) | sim |  |
+| `projeto_id` | varchar(128) | sim | FK → projeto.id |
+| `tipo` | varchar(64) | sim |  |
+| `titulo` | varchar(500) | não |  |
+| `numero_deposito` | varchar(128) | sim |  |
+| `data_deposito` | date | sim |  |
+| `orgao` | varchar(128) | sim |  |
+| `pais` | varchar(128) | sim |  |
+| `status` | varchar(64) | sim |  |
+| `vantagens_auferidas` | text | sim |  |
+| `data_comunicacao_capes` | date | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `valor_custo_deposito` | numeric | sim |  |
+| `valor_custo_manutencao` | numeric | sim |  |
+| `fonte_custeio` | varchar(32) | sim |  |
+| `percentual_participacao_criadores` | numeric | sim |  |
+| `norma_interna_referencia` | varchar(255) | sim |  |
+| `valor_ganho_economico` | numeric | sim |  |
+| `registrado_lattes` | boolean | não |  |
+| `data_comunicacao_licenciamento` | date | sim |  |
+| `possui_credito_capes` | boolean | não |  |
+
+### `receitas_scraping`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `dominio` | varchar(255) | não | PK |
+| `estrategia` | varchar(16) | não |  |
+| `padroes_ppg` | ARRAY | sim |  |
+| `catalogo_url` | varchar(1024) | sim |  |
+| `catalogo_regex_link` | text | sim |  |
+| `deteccao` | varchar(16) | sim |  |
+| `rotas_idioma` | ARRAY | sim |  |
+| `seletor_link_idioma` | text | sim |  |
+| `observacao` | text | sim |  |
+| `validada_em` | timestamptz | sim |  |
+| `ppgs_atendidos` | integer | sim |  |
+| `ativa` | boolean | não |  |
+
+### `rede_parametros_orcamentarios`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `rede_id` | varchar | não | PK FK → painel_config.rede_id |
+| `qtd_ies` | integer | não |  |
+| `porte_agregado_ppgs` | integer | não |  |
+| `porte_agregado_limitado` | integer | não |  |
+| `teto_anual` | numeric | não |  |
+| `teto_total_4_anos` | numeric | não |  |
+| `valor_solicitado` | numeric | sim |  |
+| `valor_aprovado` | numeric | sim |  |
+| `percentual_reducao` | numeric | sim |  |
+| `data_readequacao` | date | sim |  |
+| `arquivo_readequacao_id` | uuid | sim | FK → arquivos.id |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+
+### `redes`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | varchar(64) | não | PK |
+| `nome` | varchar(255) | não |  |
+| `ativa` | boolean | sim |  |
+| `config` | jsonb | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+
+### `redes_internacionais`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(128) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,ppg_rede.codigo_ppg,ppg_rede.rede_id,tema.nome,tema.rede_id |
+| `instituicao_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `ppg_id` | varchar(128) | sim | FK → ppg_rede.codigo_ppg,ppg_rede.rede_id |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `nome_rede` | varchar(500) | não |  |
+| `sigla` | varchar(64) | sim |  |
+| `pais_sede` | varchar(128) | sim |  |
+| `regiao_geografica` | varchar(64) | sim |  |
+| `is_brics` | boolean | não |  |
+| `papel_ies` | varchar(64) | não |  |
+| `qtd_paises` | integer | sim |  |
+| `ano_ingresso` | integer | sim |  |
+| `ano` | integer | sim |  |
+| `status` | varchar(32) | não |  |
+| `evidencia_arquivo_id` | uuid | sim | FK → arquivos.id |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+
+### `relatorios_prestacao_contas`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id,tema.nome,tema.rede_id |
+| `tipo_relatorio` | varchar(64) | não |  |
+| `ano_referencia` | integer | sim |  |
+| `titulo` | varchar(255) | sim |  |
+| `prazo_limite` | date | sim |  |
+| `status` | varchar(32) | não |  |
+| `conteudo` | jsonb | não |  |
+| `percentual_completude` | numeric | não |  |
+| `campos_preenchidos` | integer | não |  |
+| `campos_totais` | integer | não |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `ies` | varchar(64) | sim |  |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `chave` | varchar(64) | sim |  |
+| `data_envio` | date | sim |  |
+| `protocolo_sei` | varchar(64) | sim |  |
+| `percentual_metas_cumpridas` | numeric | sim |  |
+| `justificativa_nao_execucao` | text | sim |  |
+| `parecer_capes` | text | sim |  |
+| `pendencias` | jsonb | sim |  |
+
+### `repasse_parcelas`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `repasse_id` | uuid | não | FK → repasses.id |
+| `exercicio` | integer | não |  |
+| `valor_previsto` | numeric | não |  |
+| `valor_liberado` | numeric | não |  |
+| `data_liberacao` | date | sim |  |
+| `criado_em` | timestamptz | não |  |
+
+### `repasses`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id,tema.nome,tema.rede_id |
+| `ies` | varchar(64) | sim |  |
+| `numero_auxpe` | varchar(128) | sim |  |
+| `numero_processo` | varchar(128) | sim |  |
+| `situacao` | varchar(64) | sim |  |
+| `tipo_instrumento` | varchar(64) | sim |  |
+| `valor_repassado` | numeric | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar | sim | FK → tema.nome,tema.rede_id |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `criado_por` | varchar(255) | sim |  |
+| `atualizado_por` | varchar(255) | sim |  |
+| `chave` | varchar(128) | sim |  |
+| `fonte` | varchar(32) | sim |  |
+| `projeto_id` | varchar | sim |  |
+| `vigencia_inicio` | date | sim |  |
+| `vigencia_fim` | date | sim |  |
+| `prazo_prestacao_contas` | date | sim |  |
+| `parcelas` | jsonb | sim |  |
+| `cronograma_desembolso` | jsonb | sim |  |
+| `anexos_formalizacao` | jsonb | sim |  |
+| `historico` | jsonb | sim |  |
+| `data_repasse` | date | sim |  |
+| `valor_bruto` | numeric | sim |  |
+| `valor_liquido` | numeric | sim |  |
+| `numero_ordem_bancaria` | varchar(64) | sim |  |
+| `habilitacao_exterior_ate` | date | sim |  |
+
+### `reuniao_participantes`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `reuniao_id` | uuid | não | FK → reunioes.id |
+| `membro_comite_id` | uuid | sim | FK → membros_comite.id |
+| `nome` | varchar(255) | não |  |
+| `instituicao_id` | varchar(64) | sim |  |
+| `papel` | varchar(64) | sim |  |
+| `presente` | boolean | não |  |
+| `criado_em` | timestamptz | não |  |
+
+### `reunioes`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id,tema.nome,tema.rede_id |
+| `ies` | varchar(64) | sim |  |
+| `instancia` | varchar(128) | sim |  |
+| `data` | date | sim |  |
+| `primeira_reuniao` | boolean | sim |  |
+| `pauta` | text | sim |  |
+| `participantes` | jsonb | sim |  |
+| `deliberacoes` | text | sim |  |
+| `data_envio_capes` | date | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar | sim | FK → tema.nome,tema.rede_id |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+
+### `riscos`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,tema.nome,tema.rede_id |
+| `instituicao_id` | varchar(64) | sim | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `ano_referencia` | integer | sim |  |
+| `titulo` | varchar(500) | não |  |
+| `categoria` | varchar(64) | sim |  |
+| `probabilidade` | varchar(32) | sim |  |
+| `impacto` | varchar(32) | sim |  |
+| `responsavel` | varchar(255) | sim |  |
+| `status` | varchar(32) | sim |  |
+| `mitigacao` | text | sim |  |
+| `prazo_mitigacao` | date | sim |  |
+| `evidencia_arquivo_id` | uuid | sim | FK → arquivos.id |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+
+### `solicitacoes_capes`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar | não | FK → painel_config.rede_id |
+| `projeto_id` | varchar | sim | FK → projeto.id |
+| `bolsa_id` | uuid | sim | FK → bolsas_mobilidade.id |
+| `tipo` | varchar(64) | não |  |
+| `descricao` | text | sim |  |
+| `data_solicitacao` | date | não |  |
+| `prazo` | date | não |  |
+| `data_resposta` | date | sim |  |
+| `status` | varchar(32) | não |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `criado_em` | timestamptz | não |  |
+| `atualizado_em` | timestamptz | não |  |
+
+### `solicitacoes_comite_gestor`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não |  |
+| `email` | varchar(255) | não |  |
+| `nome` | varchar(255) | não |  |
+| `ies` | varchar(64) | sim |  |
+| `cargo` | varchar(255) | sim |  |
+| `papel` | varchar(32) | não |  |
+| `documento` | varchar(255) | sim |  |
+| `status` | varchar(32) | não |  |
+| `criado_em` | timestamptz | sim |  |
+
+### `tema`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `nome` | varchar(255) | não | PK |
+| `rede_id` | varchar(64) | não | PK FK → painel_config.rede_id |
+| `numero` | integer | sim |  |
+| `coordenador` | varchar(255) | sim |  |
+| `coordenador_id` | uuid | sim | FK → membros_comite.id |
+| `ods` | ARRAY | sim |  |
+| `politicas` | ARRAY | sim |  |
+| `coordenadores` | jsonb | sim |  |
+| `grandes_areas` | ARRAY | sim |  |
+| `ies_participantes` | ARRAY | sim |  |
+| `justificativa` | text | sim |  |
+| `objetivos` | text | sim |  |
+| `ppgs` | jsonb | sim |  |
+| `coordenador_cpf` | varchar(14) | sim |  |
+| `coordenador_regime_vinculo` | varchar(32) | sim |  |
+| `coordenador_ppg` | varchar(64) | sim |  |
+| `coordenador_aposentado` | boolean | não |  |
+| `ano_referencia` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `indicado_por_reuniao_id` | uuid | sim | FK → reunioes.id |
+| `coordenador_data_titulacao` | date | sim |  |
+| `coordenador_declaracao_cadin` | boolean | sim |  |
+| `coordenador_adimplente_capes` | boolean | sim |  |
+| `numero_auxpe` | varchar(64) | sim |  |
+
+### `tema_ppg`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id |
+| `tema_nome` | varchar(255) | não |  |
+| `ies` | varchar(64) | não |  |
+| `codigo_ppg` | varchar(64) | não |  |
+| `nome_ppg` | varchar(255) | sim |  |
+| `nota` | varchar(2) | não |  |
+| `is_ies_coordenadora` | boolean | não |  |
+| `area_avaliacao` | varchar(255) | sim |  |
+| `modalidade` | varchar(64) | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `situacao_ppg` | varchar(24) | não |  |
+| `natureza_ppg` | varchar(16) | sim |  |
+| `is_ppg_em_rede` | boolean | não |  |
+| `ies_representante_sucupira` | varchar(64) | sim |  |
+| `quadrienio_referencia` | varchar(16) | sim |  |
+| `elegivel_fomento` | boolean | não |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `declaracao_sem_sombreamento` | boolean | não |  |
+| `municipio_ppg` | varchar(255) | sim |  |
+| `uf_ppg` | varchar(2) | sim |  |
+| `idhm_municipio` | numeric | sim |  |
+| `idhm_ate_0699` | boolean | sim |  |
+
+### `termos`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(64) | não | FK → painel_config.rede_id,tema.nome,tema.rede_id |
+| `ies` | varchar(64) | sim |  |
+| `tipo` | varchar(64) | sim |  |
+| `numero_processo` | varchar(128) | sim |  |
+| `parte_tipo` | varchar(64) | sim |  |
+| `parte_id` | varchar(255) | sim |  |
+| `data_assinatura` | date | sim |  |
+| `local_assinatura` | varchar(255) | sim |  |
+| `vigencia_inicio` | date | sim |  |
+| `vigencia_fim` | date | sim |  |
+| `data_envio_capes` | date | sim |  |
+| `codigo_validacao_capes` | varchar(128) | sim |  |
+| `status` | varchar(32) | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `tema_id` | varchar | sim | FK → tema.nome,tema.rede_id |
+| `ano` | integer | sim |  |
+| `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `assinatura_dirigente_maximo` | boolean | não |  |
+| `assinatura_pro_reitor` | boolean | não |  |
+| `nome_dirigente` | varchar(160) | sim |  |
+| `data_assinatura_dirigente` | date | sim |  |
+| `nome_pro_reitor` | varchar(160) | sim |  |
+| `data_assinatura_pro_reitor` | date | sim |  |
+| `data_envio_pela_capes` | date | sim |  |
+| `projeto_id` | varchar(128) | sim |  |
+| `beneficiario_id` | uuid | sim | FK → beneficiarios.id |
+| `bolsa_id` | uuid | sim | FK → bolsas_mobilidade.id |
+| `ies_parte` | varchar(64) | sim |  |
+
+### `usuarios`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `google_id` | varchar(128) | sim |  |
+| `email` | varchar(255) | não |  |
+| `nome` | varchar(255) | sim |  |
+| `foto` | varchar(512) | sim |  |
+| `plataforma` | boolean | sim |  |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+
+### `visibilidade_internacional`
+
+| coluna | tipo | nulo | chave |
+|---|---|---|---|
+| `id` | uuid | não | PK |
+| `rede_id` | varchar(128) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id,painel_config.rede_id,ppg_rede.codigo_ppg,ppg_rede.rede_id,tema.nome,tema.rede_id |
+| `instituicao_id` | varchar(64) | não | FK → diagnostico_ies.ies,diagnostico_ies.rede_id |
+| `ppg_id` | varchar(128) | sim | FK → ppg_rede.codigo_ppg,ppg_rede.rede_id |
+| `tema_id` | varchar(128) | sim | FK → tema.nome,tema.rede_id |
+| `tipo_registro` | varchar(64) | não |  |
+| `titulo` | varchar(500) | não |  |
+| `entidade_organizadora` | varchar(255) | sim |  |
+| `pais` | varchar(128) | sim |  |
+| `regiao_geografica` | varchar(64) | sim |  |
+| `is_brics` | boolean | não |  |
+| `cidade` | varchar(128) | sim |  |
+| `data_evento` | date | sim |  |
+| `ano` | integer | sim |  |
+| `papel_participacao` | varchar(128) | sim |  |
+| `publico_estimado` | integer | sim |  |
+| `descricao` | text | sim |  |
+| `evidencia_arquivo_id` | uuid | sim | FK → arquivos.id |
+| `criado_em` | timestamptz | sim |  |
+| `atualizado_em` | timestamptz | sim |  |
+| `categoria_participante` | varchar(24) | sim |  |
