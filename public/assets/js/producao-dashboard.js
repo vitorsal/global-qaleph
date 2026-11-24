@@ -179,6 +179,9 @@
     }
 
     function renderTudo() {
+        const row = document.getElementById('prd-row-distribuicao');
+        if (row) row.hidden = !estado.producoes.length;
+        if (!estado.producoes.length) return;
         renderPaises();
         renderTipos();
     }

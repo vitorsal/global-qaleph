@@ -27,6 +27,15 @@ html.darkmode .pi-main {
     --pi-critico: #f87171;
 }
 
+.pi-main [hidden] { display: none !important; }
+.pi-main #pi-roteiro {
+    margin: 0;
+    background: var(--color-bg-card, #ffffff);
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 12px;
+    padding: 24px;
+}
+
 /* O layout global dá 48px de respiro lateral ao <main>; aqui as faixas vão de ponta a ponta. */
 body.has-cg-sidebar > main.pi-main {
     max-width: none;

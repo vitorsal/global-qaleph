@@ -37,6 +37,9 @@
     <section class="tl-secao" id="dm-indicadores" style="display:none;"></section>
     <section class="tl-secao tl-card" id="dm-diagnostico" style="display:none;"></section>
 
+    <!-- Base ainda vazia: roteiro de primeiros passos -->
+    <section class="tl-secao tl-card coop-card gv-card" id="d6-roteiro" aria-labelledby="d6-rot-tit" hidden></section>
+
     <!-- Movido para dentro do bloco D6 (entre a evolução anual e as abas) por controllers/dimensao.js -->
     <div class="cv-row-2col ioc-row-2col" id="prd-row-distribuicao">
         <section class="tl-secao tl-card cv-chart-card coop-card" id="prd-secao-coautoria-paises" aria-labelledby="tit-prd-paises">
@@ -88,8 +91,7 @@
     </dialog>
 </main>
 
-<script>window.CGT_DIM_SLUG = 'producao';</script>
 <script defer src="/assets/js/producao-dashboard.js?v=3985ddb5"></script>
-<script defer src="/assets/js/controllers/dimensao.js?v=3985ddb5"></script>
+<script defer src="/assets/js/controllers/dimensao.js?v=3985ddb5" data-dim-slug="producao"></script>
 </body>
 </html>

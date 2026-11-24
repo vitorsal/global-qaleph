@@ -1331,18 +1331,85 @@
             + '</div>';
     }
 
+    function baseVazia() {
+        return !estado.diagnostico_mobilidade.length
+            && !estado.editais_internos.length
+            && !estado.afastamentos.length
+            && !estado.bolsas.length
+            && !(estado.bolsas_cotas || []).length;
+    }
+
+    function setHidden(el, ocultar) {
+        if (el) el.hidden = !!ocultar;
+    }
+
+    function renderRoteiro() {
+        const sec = document.getElementById('mob-roteiro');
+        if (!sec) return;
+        const etapas = [
+            [tr('Linha de base (2017–2024)'), tr('Totais agregados de bolsas IN e OUT por IES, continente, modalidade e agência de fomento.'), tr('Cadastrar linha de base'), 0],
+            [tr('Seleções internas e chamadas'), tr('Editais internos e chamadas de mobilidade publicados pelas IES da rede, com vagas e inscritos.'), tr('Cadastrar seleção'), 1],
+            [tr('Afastamentos e concessões'), tr('Bolsistas e afastamentos em curso, com país de destino ou origem, formato e prazo de retorno.'), tr('Cadastrar afastamento'), 2],
+        ];
+        sec.hidden = false;
+        sec.innerHTML = '<div class="gv-onb">'
+            + '<h3 class="gv-onb-tit" id="mob-rot-tit">' + esc(tr('Ainda não há registros de mobilidade acadêmica internacional')) + '</h3>'
+            + '<p class="gv-onb-txt">' + esc(tr('Esta dimensão reúne a linha de base histórica (2017–2024) e a execução das bolsas e afastamentos da rede a partir de 2026.')) + '</p>'
+            + '<ol class="gv-etapas">' + etapas.map((e, i) => '<li class="gv-etapa">'
+                + '<span class="gv-etapa-num" aria-hidden="true">' + (i + 1) + '</span>'
+                + '<div class="gv-etapa-txt"><strong>' + esc(e[0]) + '</strong><span>' + esc(e[1]) + '</span></div>'
+                + '<button type="button" class="gv-btn' + (i === 0 ? ' gv-btn--primario' : '') + '" data-mob-roteiro-aba="' + e[3] + '">' + esc(e[2]) + '</button></li>').join('')
+            + '</ol></div>';
+        sec.querySelectorAll('[data-mob-roteiro-aba]').forEach(btn => btn.addEventListener('click', () => {
+            if (typeof window.CGT_MOBILIDADE_ABRIR_CADASTRO === 'function') {
+                window.CGT_MOBILIDADE_ABRIR_CADASTRO(Number(btn.getAttribute('data-mob-roteiro-aba')));
+            }
+        }));
+    }
+
     function atualizarDashboard() {
         atualizarBotaoFiltros();
         const recorte = obterDadosFiltrados();
+        const roteiro = document.getElementById('mob-roteiro');
+        const topo = document.getElementById('mob-topo');
+        const resumoFluxo = document.getElementById('mob-resumo-fluxo');
+        const secExec = document.getElementById('mob-secao-execucao');
+        const secComp = document.getElementById('mob-completar');
+        const row2col = document.querySelector('.mob2-pagina .cv-row-2col');
+        const secMod = document.getElementById('mob-secao-modalidades');
+        const secFmt = document.getElementById('mob-secao-formato');
+        const secTab = document.getElementById('mob-secao-tabelas');
+
+        if (baseVazia()) {
+            renderRoteiro();
+            [topo, secExec, secComp, row2col, secMod, secFmt, secTab].forEach(el => setHidden(el, true));
+            atualizarTabelasAbas(recorte);
+            return;
+        }
+
+        if (roteiro) { roteiro.hidden = true; roteiro.innerHTML = ''; }
+        setHidden(topo, false);
+        setHidden(secExec, false);
+        setHidden(secTab, false);
+
+        const temBase = recorte.todasMob.length > 0;
+        setHidden(resumoFluxo, !temBase);
+        setHidden(row2col, !temBase);
+        setHidden(secMod, !temBase);
+
         renderBarraFiltrosStatus(recorte);
-        renderResumoFluxo(recorte);
+        if (temBase) {
+            renderResumoFluxo(recorte);
+            renderGraficoFluxoIES(recorte);
+            renderGraficoRegioes(recorte);
+            renderBrics(recorte);
+            aplicarAbaGeo();
+            renderGraficoModalidades(recorte);
+            renderGraficoFormato(recorte);
+        } else {
+            setHidden(secFmt, true);
+        }
         renderSituacaoMob(recorte);
-        renderGraficoFluxoIES(recorte);
-        renderGraficoRegioes(recorte);
-        renderBrics(recorte);
-        aplicarAbaGeo();
-        renderGraficoModalidades(recorte);
-        renderGraficoFormato(recorte);
         renderCardExecucao(recorte);
         renderCompletar();
         if (temExecucao()) renderCardRetornoIntersticio(recorte);

@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="/assets/css/style-global.css?v=3985ddb5">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
     <link rel="stylesheet" href="/assets/css/painel.css?v=3985ddb5">
+    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=3985ddb5">
     <link rel="stylesheet" href="/assets/css/painel-inicio.css?v=3985ddb5">
     <link rel="stylesheet" href="/assets/css/teste.css?v=3985ddb5">
     <script src="/assets/js/rotas.js?v=3985ddb5"></script>
@@ -32,7 +33,7 @@
 </head>
 <body>
 
-<main id="conteudo" class="pi-main" aria-busy="true">
+<main id="conteudo" class="pi-main gv-pagina" aria-busy="true">
 
     <!-- Identidade da rede -->
     <div class="pi-faixa pi-faixa--a">
@@ -43,8 +44,15 @@
         </div>
     </div>
 
+    <!-- Base ainda vazia: roteiro de primeiros passos da rede -->
+    <div class="pi-faixa pi-faixa--b" id="pi-faixa-roteiro" hidden>
+        <div class="pi-miolo">
+            <section class="tl-secao tl-card coop-card gv-card" id="pi-roteiro" aria-labelledby="pi-rot-tit"></section>
+        </div>
+    </div>
+
     <!-- O que precisa de atenção · Conformidade com o edital -->
-    <div class="pi-faixa pi-faixa--b">
+    <div class="pi-faixa pi-faixa--b" id="pi-faixa-atencao">
         <div class="pi-miolo pi-duas">
             <section id="pi-atencao" aria-labelledby="pi-at-tit"></section>
             <section id="pi-conformidade" aria-labelledby="pi-cf-tit"></section>
@@ -52,14 +60,14 @@
     </div>
 
     <!-- As 7 dimensões do Anexo III -->
-    <div class="pi-faixa pi-faixa--a">
+    <div class="pi-faixa pi-faixa--a" id="pi-faixa-dimensoes">
         <div class="pi-miolo">
             <section id="pi-dimensoes" aria-labelledby="pi-dm-tit"></section>
         </div>
     </div>
 
     <!-- Temas estratégicos · Orçamento -->
-    <div class="pi-faixa pi-faixa--b">
+    <div class="pi-faixa pi-faixa--b" id="pi-faixa-temas">
         <div class="pi-miolo pi-duas">
             <section id="pi-temas" aria-labelledby="pi-tm-tit"></section>
             <section id="pi-orcamento" aria-labelledby="pi-or-tit"></section>

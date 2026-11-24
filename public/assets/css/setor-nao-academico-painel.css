@@ -2,6 +2,8 @@
  * setor-nao-academico-painel.css — Dimensão 7 (nov/2026).
  * Sóbrio (gv-*): preto e cinzas; cor só nos pontos de status.
  */
+.sna2-pagina [hidden] { display: none !important; }
+.sna2-pagina .sna-sintese:has(> #sna-sintese-texto[hidden]) { grid-template-columns: minmax(0, 1fr); }
 .sna2-mut { color: var(--gv-mid); font-size: var(--fs-body); }
 
 /* Pendências com pontos no lugar dos ícones coloridos */

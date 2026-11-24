@@ -237,8 +237,7 @@
     function renderPaginas(r) {
         const u = r.universo;
         if (!u.length) {
-            mostrar('cr-paginas', cabecalho('cr-pag-tit', tr('Páginas dos PPGs em língua estrangeira'), esc(tr('Nenhum PPG cadastrado na Estrutura da Rede')), botao(tr('Cadastrar página'), 'cad:0'))
-                + '<p class="gv-vazio">' + esc(tr('Cadastre os PPGs da rede na Estrutura da Rede para acompanhar quais já têm página em outro idioma.')) + '</p>');
+            mostrar('cr-paginas', null);
             return;
         }
         const ver = u.filter(p => p.status === 'verificada').length;
@@ -292,6 +291,10 @@
         }).sort((a, b) => b.atual - a.atual || (b.base || 0) - (a.base || 0));
         const max = Math.max(1, ...linhas.map(l => Math.max(l.atual, l.base || 0)));
         const temBase = linhas.some(l => l.base != null);
+        if (!estado.disciplinas.length && !temBase) {
+            mostrar('cr-disciplinas', null);
+            return;
+        }
         const matric = r.disciplinas.reduce((n, d) => n + d.matriculados, 0);
 
         const legenda = '<div class="cr-legenda" aria-hidden="true">'
@@ -320,6 +323,10 @@
     // ── Idiomas ─────────────────────────────────────────────────────────────
 
     function renderIdiomas(r) {
+        if (!estado.disciplinas.length) {
+            mostrar('cr-idiomas', null);
+            return;
+        }
         const cont = {};
         r.disciplinas.forEach(d => { if (d.idioma) cont[d.idioma] = (cont[d.idioma] || 0) + 1; });
         const itens = Object.entries(cont).sort((a, b) => b[1] - a[1]);
@@ -342,6 +349,10 @@
     // ── Capacitação e diversificação ────────────────────────────────────────
 
     function renderCapacitacao(r) {
+        if (!estado.cursos.length) {
+            mostrar('cr-capacitacao', null);
+            return;
+        }
         if (!r.cursos.length) {
             mostrar('cr-capacitacao', cabecalho('cr-cap-tit', tr('Capacitação linguística e diversificação curricular'), esc(tr('Nenhuma iniciativa registrada')), botao(tr('Cadastrar iniciativa'), 'cad:2'))
                 + '<p class="gv-vazio">' + esc(tr('Registre cursos de idiomas, PLE, COIL e outras iniciativas formativas.')) + '</p>');
@@ -385,6 +396,10 @@
             r.disciplinasTodas.filter(d => !estado.filtros.ano || d.ano === Number(estado.filtros.ano)).map(d => d._o),
             r.cursos.map(c => c._o),
         ];
+        const temRegistros = docs.some(d => d.length > 0);
+        const sec = document.getElementById('ioc-secao-tabelas');
+        if (sec) sec.hidden = !temRegistros && contarFiltros() === 0;
+
         if (nav) {
             nav.innerHTML = ROTULO_ABA.map((rot, i) => {
                 const ativo = i === estado.abaAtiva;
@@ -421,7 +436,7 @@
     function abrirAba(idx) {
         ativarAba(idx);
         const sec = document.getElementById('ioc-secao-tabelas');
-        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (sec && !sec.hidden) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function cadastrar(idx) {
@@ -557,12 +572,12 @@
         popularFiltros(r);
         renderChips();
         atualizarBotaoFiltros();
-        renderPaginas(r);
         if (baseVazia()) {
             renderRoteiro(r);
-            ['cr-disciplinas', 'cr-idiomas', 'cr-capacitacao'].forEach(id => mostrar(id, null));
+            ['cr-paginas', 'cr-disciplinas', 'cr-idiomas', 'cr-capacitacao'].forEach(id => mostrar(id, null));
         } else {
             mostrar('cr-roteiro', null);
+            renderPaginas(r);
             renderDisciplinas(r);
             renderIdiomas(r);
             renderCapacitacao(r);

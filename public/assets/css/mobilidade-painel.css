@@ -4,6 +4,8 @@
  */
 .mob2-pagina { --mob-out: var(--gv-ink, #1a1a1a); --mob-in: #c9c9c4; }
 html.darkmode .mob2-pagina { --mob-in: #6b6b68; }
+.mob2-pagina [hidden] { display: none !important; }
+.mob2-pagina .mob-topo:has(> #mob-resumo-fluxo[hidden]) { grid-template-columns: minmax(0, 1fr); }
 
 /* Fluxo: tinta e cinza */
 .mob2-pagina .mob-bar-seg-out, .mob2-pagina .mob-fluxo-seg.mob-bar-seg-out, .mob2-pagina .mob-reg-dot-out { background: var(--mob-out) !important; }

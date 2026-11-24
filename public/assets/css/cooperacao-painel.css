@@ -5,6 +5,7 @@
  */
 .coop2-pagina { --coop-formal: var(--gv-ink, #1a1a1a); --coop-projeto: #6b6b68; --coop-colab: #c9c9c4; --coop-prosp: #b8b8b3; }
 html.darkmode .coop2-pagina { --coop-projeto: #9a9a96; --coop-colab: #55554f; }
+.coop2-pagina [hidden] { display: none !important; }
 
 /* Topo */
 .coop2-topo { margin-bottom: 20px; }

@@ -9,6 +9,8 @@
 
     function slugDaUrl() {
         if (window.CGT_DIM_SLUG) return window.CGT_DIM_SLUG;
+        const el = document.querySelector('[data-dim-slug]');
+        if (el) return el.getAttribute('data-dim-slug');
         const m = window.location.pathname.match(/\/(?:dimensao|dimensoes)\/([a-z0-9-]+)/);
         if (m) return m[1];
         const q = new URLSearchParams(window.location.search).get('d');
@@ -3412,6 +3414,38 @@
             const temDadosD6 = itensD6.some(i => Number(i.total || 0) > 0)
                 || serieD6.some(s => Number(s.total || 0) > 0)
                 || Number((estatD6 && estatD6.total_producoes) || 0) > 0;
+            const roteiro = document.getElementById('d6-roteiro');
+            if (!temDadosD6) {
+                host.hidden = true;
+                if (rowDistrib) rowDistrib.hidden = true;
+                if (roteiro) {
+                    roteiro.hidden = false;
+                    roteiro.innerHTML = '<div class="gv-onb">'
+                        + '<h3 class="gv-onb-tit" id="d6-rot-tit">' + esc(tr('Ainda não há registros de produção intelectual internacionalizada')) + '</h3>'
+                        + '<p class="gv-onb-txt">' + esc(tr('O Anexo III avalia a produção bibliográfica, técnica/tecnológica e artístico-cultural com coautoria estrangeira ou publicada em veículo internacional.')) + '</p>'
+                        + '<ol class="gv-etapas">'
+                          + '<li class="gv-etapa">'
+                            + '<span class="gv-etapa-num" aria-hidden="true">1</span>'
+                            + '<div class="gv-etapa-txt"><strong>' + esc(tr('Produções em colaboração internacional')) + '</strong>'
+                              + '<span>' + esc(tr('Cadastre artigos, livros, capítulos, patentes, softwares e demais obras da execução (2026+) ou da linha de base (2017–2024), com país do veículo ou dos coautores e crédito CAPES.')) + '</span></div>'
+                            + '<button type="button" class="gv-btn gv-btn--primario" data-d6-roteiro="cad">' + esc(tr('Cadastrar produção')) + '</button>'
+                          + '</li>'
+                          + '<li class="gv-etapa">'
+                            + '<span class="gv-etapa-num" aria-hidden="true">2</span>'
+                            + '<div class="gv-etapa-txt"><strong>' + esc(tr('Diagnóstico das IES e critérios da Nota D6')) + '</strong>'
+                              + '<span>' + esc(tr('Confira as medições de linha de base por IES e os critérios de pontuação (60 pts por coautoria até a meta OCDE de 50% e 40 pts por veículo internacional).')) + '</span></div>'
+                            + '<button type="button" class="gv-btn" data-d6-roteiro="diag">' + esc(tr('Ver diagnóstico')) + '</button>'
+                          + '</li>'
+                        + '</ol></div>';
+                    const bCad = roteiro.querySelector('[data-d6-roteiro="cad"]');
+                    if (bCad) bCad.addEventListener('click', () => abrirModalCadastroProducao(null));
+                    const bDiag = roteiro.querySelector('[data-d6-roteiro="diag"]');
+                    if (bDiag) bDiag.addEventListener('click', abrirModalDiagnosticoDim);
+                }
+            } else {
+                if (roteiro) { roteiro.hidden = true; roteiro.innerHTML = ''; }
+                host.hidden = false;
+            }
             aplicarEstadoVazio(!temDadosD6);
         } catch (e) {
             console.error('[CGT] Erro ao carregar dados de produção:', e);
@@ -3635,8 +3669,8 @@
         + '.dm-vazio-dimensao strong{color:var(--color-text,#0f172a);font-size:var(--fs-h3);}';
 
     function aplicarEstadoVazio(semDados) {
-        // Governança tem roteiro próprio de primeiros passos (governanca-dashboard.js).
-        if (DIM && (DIM.slug === 'governanca' || DIM.slug === 'curriculo' || DIM.slug === 'casa')) semDados = false;
+        // Governança, Currículo, Casa, Cooperação, Mobilidade, Produção e Setor Não Acadêmico têm roteiro próprio de primeiros passos.
+        if (DIM && (DIM.slug === 'governanca' || DIM.slug === 'curriculo' || DIM.slug === 'casa' || DIM.slug === 'cooperacao' || DIM.slug === 'mobilidade' || DIM.slug === 'producao' || DIM.slug === 'setor-nao-academico')) semDados = false;
         if (!document.getElementById('dm-sem-dados-css')) {
             const st = document.createElement('style');
             st.id = 'dm-sem-dados-css';
@@ -3688,13 +3722,14 @@
 
     function diagnosticoDaRede() {
         const diag = estado.dados.diagnostico || [];
-        const insts = (estado.dados.instituicoes || []).length
-            ? estado.dados.instituicoes
-            : diag.map(d => ({ sigla: d.sigla || d.id, id: d.id, nome: d.nome || d.nome_completo || '', papel: d.papel || '' }));
-        return insts.map(inst => {
-            const sigla = String(inst.sigla || inst.id || '').trim();
-            const doc = diag.find(d => String((d && (d.sigla || d.id)) || '').trim() === sigla);
-            return doc || { id: sigla, sigla: sigla, nome: inst.nome || '', papel: inst.papel || '' };
+        return diag.map(d => {
+            const sigla = String((d && (d.sigla || d.ies || d.id)) || '').trim();
+            return Object.assign({}, d, {
+                id: (d && d.id) || sigla,
+                sigla: sigla,
+                nome: (d && (d.nome || d.nome_completo)) || '',
+                papel: (d && d.papel) || '',
+            });
         }).filter(d => d.sigla || d.id);
     }
 
@@ -3760,19 +3795,15 @@
         estado.sessao = await window.CGT.sessao();
 
         const nomes = colecoes();
-        const [res, instsJson] = await Promise.all([
-            Promise.all(nomes.map(n => carregar(n).catch(() => []))),
-            (window.CGT_LISTAS && typeof window.CGT_LISTAS.instituicoes === 'function')
-                ? window.CGT_LISTAS.instituicoes().catch(() => [])
-                : Promise.resolve([])
-        ]);
+        const res = await Promise.all(nomes.map(n => carregar(n).catch(() => [])));
         nomes.forEach((n, i) => { estado.dados[n] = res[i] || []; });
-        if (!Array.isArray(estado.dados.instituicoes) || !estado.dados.instituicoes.length) {
-            const diag = estado.dados.diagnostico || [];
-            estado.dados.instituicoes = diag.length
-                ? diag.map(d => ({ id: d.sigla || d.id, sigla: d.sigla || d.id, nome: d.nome || d.nome_completo || '', papel: d.papel || '' }))
-                : (instsJson || []);
-        }
+        const diag = estado.dados.diagnostico || [];
+        estado.dados.instituicoes = diag.map(d => ({
+            id: d.sigla || d.id,
+            sigla: d.sigla || d.id,
+            nome: d.nome || d.nome_completo || '',
+            papel: d.papel || '',
+        }));
         estado.carregado = true;
 
         const comeco = temDashboardProprio ? false : tudoPorPreencher();

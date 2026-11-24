@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.models import (
     BolsaMobilidade,
     DiagnosticoIes,
-    DimensaoBaseline,
+    DimensaoBaselineItem,
     DimensaoIndicador,
     MissaoTrabalho,
     PlanoAcao,
@@ -240,89 +240,168 @@ def obter_resumo_alertas_metas(
 
 # ── Dimensão Baseline ──────────────────────────────────────────────────────
 
+_SUBDIMENSAO_LEGADO = "BASELINE_LEGADO"
+_ANO_BASELINE_LEGADO = 2024
+_FONTE_BASELINE_LEGADO = "dimensao_baseline_legado"
+
+
+def _baseline_id(rede_id: str, ies: str) -> uuid.UUID:
+    return uuid.uuid5(uuid.NAMESPACE_DNS, f"dimensao_baseline:{rede_id}:{ies}")
+
+
+def _agrupar_baselines(
+    rede_id: str, itens: list[DimensaoBaselineItem]
+) -> list[dict[str, Any]]:
+    por_ies: dict[str, list[int]] = {}
+    for it in itens:
+        if it.ies not in por_ies:
+            por_ies[it.ies] = [0] * 7
+        if 1 <= int(it.dimensao) <= 7 and it.valor is not None:
+            por_ies[it.ies][int(it.dimensao) - 1] = int(round(float(it.valor)))
+    return [
+        {
+            "id": _baseline_id(rede_id, ies),
+            "rede_id": rede_id,
+            "ies": ies,
+            "label": ies,
+            "vals": vals,
+            "ordem": idx,
+        }
+        for idx, (ies, vals) in enumerate(sorted(por_ies.items()), start=1)
+    ]
+
 
 def listar_baselines(
     db: Session,
     rede_id: str,
     ies: str | None = None,
-) -> list[DimensaoBaseline]:
-    """Lista os baselines da rede com filtro opcional por IES."""
-    query = db.query(DimensaoBaseline).filter(DimensaoBaseline.rede_id == rede_id)
+) -> list[dict[str, Any]]:
+    """Lista os baselines (0-100 por dimensão) da rede a partir de dimensao_baseline_item."""
+    query = db.query(DimensaoBaselineItem).filter(
+        DimensaoBaselineItem.rede_id == rede_id,
+        DimensaoBaselineItem.subdimensao_codigo == _SUBDIMENSAO_LEGADO,
+    )
     if ies:
-        query = query.filter(DimensaoBaseline.ies == ies)
-    return query.order_by(DimensaoBaseline.ies, DimensaoBaseline.ordem).all()
+        query = query.filter(DimensaoBaselineItem.ies == ies)
+    itens = query.order_by(DimensaoBaselineItem.ies, DimensaoBaselineItem.dimensao).all()
+    return _agrupar_baselines(rede_id, itens)
 
 
-def obter_baseline(db: Session, rede_id: str, baseline_id: str) -> DimensaoBaseline:
-    """Recupera um baseline específico ou lança 404."""
-    bl = (
-        db.query(DimensaoBaseline)
+def obter_baseline(db: Session, rede_id: str, baseline_id: str) -> dict[str, Any]:
+    """Recupera um baseline específico (por UUID determinístico, ID de item ou sigla da IES) ou lança 404."""
+    alvo = str(baseline_id)
+    for bl in listar_baselines(db, rede_id):
+        if str(bl["id"]) == alvo or bl["ies"] == alvo:
+            return bl
+
+    try:
+        item_uuid = uuid.UUID(alvo)
+    except ValueError:
+        item_uuid = None
+
+    if item_uuid is not None:
+        item = (
+            db.query(DimensaoBaselineItem)
+            .filter(
+                DimensaoBaselineItem.rede_id == rede_id,
+                DimensaoBaselineItem.subdimensao_codigo == _SUBDIMENSAO_LEGADO,
+                DimensaoBaselineItem.id == item_uuid,
+            )
+            .first()
+        )
+        if item:
+            encontrados = listar_baselines(db, rede_id, ies=item.ies)
+            if encontrados:
+                return encontrados[0]
+
+    raise HTTPException(
+        status_code=404, detail=f"Baseline '{baseline_id}' não encontrado na rede '{rede_id}'."
+    )
+
+
+def _gravar_vals_baseline(
+    db: Session, rede_id: str, ies: str, vals: list[int] | None
+) -> None:
+    existentes = {
+        int(it.dimensao): it
+        for it in db.query(DimensaoBaselineItem)
         .filter(
-            DimensaoBaseline.rede_id == rede_id,
-            DimensaoBaseline.id == baseline_id,
+            DimensaoBaselineItem.rede_id == rede_id,
+            DimensaoBaselineItem.ies == ies,
+            DimensaoBaselineItem.subdimensao_codigo == _SUBDIMENSAO_LEGADO,
         )
-        .first()
-    )
-    if not bl:
-        raise HTTPException(
-            status_code=404, detail=f"Baseline '{baseline_id}' não encontrado na rede '{rede_id}'."
-        )
-    return bl
+        .all()
+    }
+    lista = list(vals or [])
+    for idx in range(7):
+        dim = idx + 1
+        valor = int(lista[idx]) if idx < len(lista) and lista[idx] is not None else None
+        atual = existentes.get(dim)
+        if valor is None:
+            continue
+        if atual:
+            atual.valor = valor
+        else:
+            db.add(
+                DimensaoBaselineItem(
+                    id=uuid.uuid4(),
+                    rede_id=rede_id,
+                    ies=ies,
+                    dimensao=dim,
+                    subdimensao_codigo=_SUBDIMENSAO_LEGADO,
+                    ano_referencia=_ANO_BASELINE_LEGADO,
+                    valor=valor,
+                    fonte=_FONTE_BASELINE_LEGADO,
+                )
+            )
 
 
-def salvar_baseline(db: Session, rede_id: str, dados: DimensaoBaselineCreate) -> DimensaoBaseline:
-    """Cria ou atualiza (upsert) um registro de baseline por IES + label."""
-    existente = (
-        db.query(DimensaoBaseline)
-        .filter(
-            DimensaoBaseline.rede_id == rede_id,
-            DimensaoBaseline.ies == dados.ies,
-            DimensaoBaseline.label == dados.label,
-        )
-        .first()
-    )
-
-    if existente:
-        if dados.vals is not None:
-            existente.vals = dados.vals
-        if dados.ordem is not None:
-            existente.ordem = dados.ordem
-        db.commit()
-        db.refresh(existente)
-        return existente
-
-    bl = DimensaoBaseline(
-        id=uuid.uuid4(),
-        rede_id=rede_id,
-        ies=dados.ies,
-        label=dados.label,
-        vals=dados.vals,
-        ordem=dados.ordem,
-    )
-    db.add(bl)
+def salvar_baseline(db: Session, rede_id: str, dados: DimensaoBaselineCreate) -> dict[str, Any]:
+    """Cria ou atualiza (upsert) um registro de baseline por IES em dimensao_baseline_item."""
+    _gravar_vals_baseline(db, rede_id, dados.ies, dados.vals)
     db.commit()
-    db.refresh(bl)
-    return bl
+    encontrados = listar_baselines(db, rede_id, ies=dados.ies)
+    if encontrados:
+        bl = encontrados[0]
+        if dados.label:
+            bl["label"] = dados.label
+        if dados.ordem is not None:
+            bl["ordem"] = dados.ordem
+        return bl
+    return {
+        "id": _baseline_id(rede_id, dados.ies),
+        "rede_id": rede_id,
+        "ies": dados.ies,
+        "label": dados.label or dados.ies,
+        "vals": [0] * 7,
+        "ordem": dados.ordem if dados.ordem is not None else 1,
+    }
 
 
 def atualizar_baseline(
     db: Session, rede_id: str, baseline_id: str, dados: DimensaoBaselineUpdate
-) -> DimensaoBaseline:
+) -> dict[str, Any]:
     """Atualização parcial de um baseline existente."""
     bl = obter_baseline(db, rede_id, baseline_id)
-    update_dict = dados.model_dump(exclude_unset=True)
-    for campo, valor in update_dict.items():
-        if hasattr(bl, campo):
-            setattr(bl, campo, valor)
-    db.commit()
-    db.refresh(bl)
-    return bl
+    if dados.vals is not None:
+        _gravar_vals_baseline(db, rede_id, bl["ies"], dados.vals)
+        db.commit()
+    atualizado = obter_baseline(db, rede_id, bl["ies"])
+    if dados.label is not None:
+        atualizado["label"] = dados.label
+    if dados.ordem is not None:
+        atualizado["ordem"] = dados.ordem
+    return atualizado
 
 
 def deletar_baseline(db: Session, rede_id: str, baseline_id: str) -> bool:
-    """Exclui um registro de baseline."""
+    """Exclui os itens de baseline de uma IES."""
     bl = obter_baseline(db, rede_id, baseline_id)
-    db.delete(bl)
+    db.query(DimensaoBaselineItem).filter(
+        DimensaoBaselineItem.rede_id == rede_id,
+        DimensaoBaselineItem.ies == bl["ies"],
+        DimensaoBaselineItem.subdimensao_codigo == _SUBDIMENSAO_LEGADO,
+    ).delete(synchronize_session=False)
     db.commit()
     return True
 
@@ -372,12 +451,20 @@ def obter_assimetrias_regionais(
             ies_q = ies_q.filter(DiagnosticoIes.ies == ies)
         resultado = []
         for d in ies_q.all():
-            bl = (
-                db.query(DimensaoBaseline)
-                .filter(DimensaoBaseline.rede_id == rede_id, DimensaoBaseline.ies == d.ies)
-                .first()
+            bl_itens = (
+                db.query(DimensaoBaselineItem)
+                .filter(
+                    DimensaoBaselineItem.rede_id == rede_id,
+                    DimensaoBaselineItem.ies == d.ies,
+                    DimensaoBaselineItem.subdimensao_codigo == _SUBDIMENSAO_LEGADO,
+                )
+                .all()
             )
-            media_bl = round(sum(bl.vals) / len(bl.vals), 2) if bl and bl.vals else 0.0
+            media_bl = (
+                round(sum(float(x.valor or 0) for x in bl_itens) / 7.0, 2)
+                if bl_itens
+                else 0.0
+            )
             inds = (
                 db.query(DimensaoIndicador)
                 .filter(DimensaoIndicador.rede_id == rede_id, DimensaoIndicador.ies == d.ies)

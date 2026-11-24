@@ -1072,12 +1072,19 @@
     return out;
   }
 
+  function resolverUrlItemRelacional(colecao, rede, id, dados, cfg) {
+    const base = resolverEndpointRelacional(colecao, rede, dados, cfg);
+    const encId = encodeURIComponent(id);
+    if (colecao === 'diagnostico') return `${base}/ies/${encId}`;
+    return `${base}/${encId}`;
+  }
+
   async function excluir(colecao, id, dados, cfg) {
     const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
     if (!rede) throw new Error('Sem rede na URL.');
     const token = localStorage.getItem('cgt_token');
-    const base = resolverEndpointRelacional(colecao, rede, dados, cfg);
-    const res = await fetch(`${base}/${encodeURIComponent(id)}`, {
+    const url = resolverUrlItemRelacional(colecao, rede, id, dados, cfg);
+    const res = await fetch(url, {
       method: 'DELETE',
       headers: token ? { 'Authorization': `Bearer ${token}` } : {}
     });
@@ -1272,8 +1279,12 @@
     };
 
     let targetId = id;
-    if (!targetId && chave && colecao !== 'temas') {
+    if (!targetId && chave && colecao !== 'temas' && colecao !== 'diagnostico') {
       targetId = idDaChave(dados[chave]);
+    }
+
+    if (colecao === 'diagnostico' && !dados.ies && dados.sigla) {
+      dados = Object.assign({}, dados, { ies: dados.sigla });
     }
 
     // Planos: o formulário edita `indicadores`, mas a base guarda em `indicadores_metas`.
@@ -1297,10 +1308,8 @@
       });
     }
 
-    const base = resolverEndpointRelacional(colecao, rede, dados, cfg);
-
     if (targetId) {
-      const url = `${base}/${encodeURIComponent(targetId)}`;
+      const url = resolverUrlItemRelacional(colecao, rede, targetId, dados, cfg);
       const res = await fetch(url, {
         method: 'PUT',
         headers,
@@ -1312,7 +1321,7 @@
       }
       return await res.json();
     } else {
-      const url = base;
+      const url = resolverEndpointRelacional(colecao, rede, dados, cfg);
       const res = await fetch(url, {
         method: 'POST',
         headers,

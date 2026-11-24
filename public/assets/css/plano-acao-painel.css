@@ -2,6 +2,7 @@
  * plano-acao-painel.css — Plano de Ação (nov/2026).
  * Sóbrio (gv-*): preto e cinzas; cor só nos pontos de status.
  */
+.pa2-pagina [hidden] { display: none !important; }
 .pa2-pagina .pa2-card { margin: 0 0 20px !important; }
 .pa2-lbl { font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; color: var(--gv-mid); }
 .pa2-mut { color: var(--gv-mid); }

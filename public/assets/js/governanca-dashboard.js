@@ -686,8 +686,8 @@
     }
 
     function renderInfra(r) {
-        if (!r.todasIES.length) {
-            mostrar('gv-infra', cabecalho('gv-infra-tit', tr('Infraestrutura das IES')) + '<p class="gv-vazio">' + esc(tr('Nenhuma IES cadastrada na rede.')) + '</p>');
+        if (!r.todasIES.length || (!r.govIES.length && !r.pei.length && !r.compart.length)) {
+            mostrar('gv-infra', null);
             return;
         }
         const legenda = '<div class="gv-legenda" aria-hidden="true">'
@@ -832,11 +832,18 @@
         const nav = document.getElementById('gov-tabs-nav');
         if (!nav) return;
         const docs = docsPorColecao(r);
-        const total = (col) => {
+        const contagem = (col) => {
             if (docs[col]) return docs[col].length;
-            if (col === 'governanca') return r.preenchidas + '/' + TOTAL_SECOES;
+            if (col === 'governanca') return r.preenchidas;
             return (estado.dados[col] || []).length;
         };
+        const total = (col) => col === 'governanca'
+            ? r.preenchidas + '/' + TOTAL_SECOES
+            : contagem(col);
+        const temRegistros = estado.colecoesBlocos.some(col => contagem(col) > 0);
+        const sec = document.getElementById('gov-tabs-secao');
+        if (sec) sec.hidden = !temRegistros && contarFiltros() === 0;
+
         nav.innerHTML = estado.colecoesBlocos.map((col, i) => {
             const ativo = i === estado.abaAtiva;
             return '<button type="button" class="ioc-tab-btn' + (ativo ? ' active' : '') + '" data-tab="' + i + '" role="tab"'
@@ -876,7 +883,7 @@
         if (i < 0) return;
         ativarAba(i);
         const sec = document.getElementById('gov-tabs-secao');
-        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (sec && !sec.hidden) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function cadastrar(colecao) {

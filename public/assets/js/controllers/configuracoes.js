@@ -2184,13 +2184,37 @@
     function preencherComSugestao(sec, b, escopo, chip) {
         const form = alternarCadastro(sec, b, escopo, true);
         if (!form) return;
-        const sigla = chip.dataset.sigla;
+        const sigla = String(chip.dataset.sigla || '');
+        const sigNorm = s => chave(s).replace(/ /g, '');
+        const alvoNorm = sigNorm(sigla);
         const coord = String((estado.rede && estado.rede.ies_coordenadora) || '');
-        if (form.elements.sigla) form.elements.sigla.value = sigla;
-        if (form.elements.papel) {
-            form.elements.papel.value =
-                sigla === coord ? 'coordenadora' : 'associada';
+
+        const selSigla = form.elements.sigla;
+        if (selSigla) {
+            if (selSigla.tagName === 'SELECT') {
+                const ops = Array.from(selSigla.options || []);
+                const achada = ops.find(o => o.value === sigla)
+                    || ops.find(o => o.value && sigNorm(o.value) === alvoNorm);
+                if (achada && !achada.disabled) {
+                    selSigla.value = achada.value;
+                }
+            } else {
+                selSigla.value = sigla;
+            }
+            selSigla.dispatchEvent(new Event('change', { bubbles: true }));
         }
+
+        const selPapel = form.elements.papel;
+        if (selPapel) {
+            const papelAlvo = alvoNorm && alvoNorm === sigNorm(coord) ? 'coordenadora' : 'associada';
+            const ops = selPapel.options ? Array.from(selPapel.options) : [];
+            const achado = ops.find(o => o.value === papelAlvo);
+            if (!achado || !achado.disabled) {
+                selPapel.value = papelAlvo;
+                selPapel.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        }
+
         const submit = form.querySelector('button[type="submit"]');
         if (submit) submit.focus();
     }

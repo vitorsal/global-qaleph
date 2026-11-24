@@ -4,6 +4,8 @@
  * comum: cards, pills, barras e roteiro de primeiros passos.
  */
 
+.gv-pagina #ioc-secao-tabelas[hidden] { display: none !important; }
+
 .cr-stack {
     display: flex;
     height: 10px;

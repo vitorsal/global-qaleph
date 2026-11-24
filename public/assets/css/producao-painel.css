@@ -2,6 +2,7 @@
  * producao-painel.css — Dimensão 6 (nov/2026).
  * Sóbrio (gv-*): preto e cinzas; cor só nos pontos e no "acima da cota".
  */
+.d6-pagina [hidden] { display: none !important; }
 .d6-pagina .sna-pend-item { align-items: center; }
 .d6-pagina .sna-pend-item > .gv-dot { margin: 0 2px; }
 .d6-pagina .sna-pend-acao { background: none !important; border: 0 !important; padding: 0 !important; text-decoration: underline; color: var(--gv-mid) !important; font-size: var(--fs-body); cursor: pointer; box-shadow: none !important; }

@@ -1159,16 +1159,75 @@
         }
     }
 
+    function baseVazia(recorte) {
+        return !recorte.todasSNA.length && !recorte.todasProd.length;
+    }
+
+    function setHidden(el, ocultar) {
+        if (el) el.hidden = !!ocultar;
+    }
+
+    function renderRoteiro() {
+        const sec = document.getElementById('sna-roteiro');
+        if (!sec) return;
+        const etapas = [
+            [tr('Parcerias e acordos intersetoriais'), tr('Cadastre parcerias com empresas, órgãos públicos, terceiro setor, polos de inovação, instituições culturais ou sociedade civil, indicando alcance e eixos de atuação.'), tr('Cadastrar parceria'), 0],
+            [tr('Produções e tecnologias de impacto social'), tr('Registre entregas, tecnologias sociais, protocolos, cursos ou iniciativas desenvolvidas com parceiros não acadêmicos.'), tr('Cadastrar produção de impacto'), 1],
+        ];
+        sec.hidden = false;
+        sec.innerHTML = '<div class="gv-onb">'
+            + '<h3 class="gv-onb-tit" id="sna-rot-tit">' + esc(tr('Ainda não há registros de ações com o setor não acadêmico')) + '</h3>'
+            + '<p class="gv-onb-txt">' + esc(tr('O Anexo III avalia parcerias com empresas, governo e sociedade civil organizada, além das produções e tecnologias de impacto social geradas pela rede.')) + '</p>'
+            + '<ol class="gv-etapas">' + etapas.map((e, i) => '<li class="gv-etapa">'
+                + '<span class="gv-etapa-num" aria-hidden="true">' + (i + 1) + '</span>'
+                + '<div class="gv-etapa-txt"><strong>' + esc(e[0]) + '</strong><span>' + esc(e[1]) + '</span></div>'
+                + '<button type="button" class="gv-btn' + (i === 0 ? ' gv-btn--primario' : '') + '" data-sna-roteiro-aba="' + e[3] + '">' + esc(e[2]) + '</button></li>').join('')
+            + '</ol></div>';
+        sec.querySelectorAll('[data-sna-roteiro-aba]').forEach(btn => btn.addEventListener('click', () => {
+            if (typeof window.CGT_SETOR_NAO_ACADEMICO_ABRIR_CADASTRO === 'function') {
+                window.CGT_SETOR_NAO_ACADEMICO_ABRIR_CADASTRO(Number(btn.getAttribute('data-sna-roteiro-aba')));
+            }
+        }));
+    }
+
     function atualizarDashboard() {
         const recorte = extrairRecorte();
         renderChipsResumo();
         atualizarBotaoFiltros();
-        renderSintese(recorte);
+        const roteiro = document.getElementById('sna-roteiro');
+        const sintese = document.getElementById('sna-sintese');
+        const sinteseTxt = document.getElementById('sna-sintese-texto');
+        const rows2col = document.querySelectorAll('.sna2-pagina .cv-row-2col');
+        const secClassif = document.getElementById('sna-classif');
+        const secTab = document.getElementById('sna-tabs-secao');
+
+        if (baseVazia(recorte)) {
+            renderRoteiro();
+            setHidden(sintese, true);
+            rows2col.forEach(r => setHidden(r, true));
+            setHidden(secClassif, true);
+            setHidden(secTab, true);
+            atualizarTabelasAbas(recorte);
+            ativarAba(estado.abaAtiva);
+            return;
+        }
+
+        if (roteiro) { roteiro.hidden = true; roteiro.innerHTML = ''; }
+        setHidden(sintese, false);
+        setHidden(secTab, false);
+
+        const temParcerias = recorte.todasSNA.length > 0;
+        setHidden(sinteseTxt, !temParcerias);
+        rows2col.forEach(r => setHidden(r, !temParcerias));
+
+        if (temParcerias) {
+            renderSintese(recorte);
+            renderTipoAtor(recorte);
+            renderMatrizIesTema(recorte);
+            renderAlcance(recorte);
+            renderEixos(recorte);
+        }
         renderPendencias(recorte);
-        renderTipoAtor(recorte);
-        renderMatrizIesTema(recorte);
-        renderAlcance(recorte);
-        renderEixos(recorte);
         renderClassificacao(recorte);
         atualizarTabelasAbas(recorte);
         ativarAba(estado.abaAtiva);

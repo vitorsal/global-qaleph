@@ -1578,6 +1578,7 @@
     function renderSemRegistro() {
         const sec = document.getElementById('coop-sem-registro');
         const itens = [
+            { k: 'todosDocs', aba: 0, n: tr('Acordos e convênios'), d: tr('Acordos formais, MoUs, colaborações, cotutelas e duplas titulações.') },
             { k: 'bancas_internacionais', aba: 1, n: tr('Bancas internacionais'), d: tr('Defesas com membro estrangeiro, presencial ou remoto.') },
             { k: 'projetos_cooperacao', aba: 2, n: tr('Projetos de cooperação'), d: '' },
             { k: 'redes_internacionais', aba: 3, n: tr('Redes e consórcios'), d: '' },
@@ -1586,12 +1587,12 @@
         const todos = estadoDash.todosDocs;
         const nProj = todos.filter(d => d._tipoChave === 'PROJETO_FINANCIADO').length;
         const nRede = todos.filter(d => chaveTexto(d.finalidade || '').includes('rede')).length;
-        itens[1].d = nProj
+        itens[2].d = nProj
             ? (nProj === 1
                 ? tr('%{n} parceria é “projeto financiado” e pode virar projeto.', { n: nProj })
                 : tr('%{n} parcerias são “projeto financiado” e podem virar projetos.', { n: nProj }))
             : tr('Projetos conjuntos com financiamento.');
-        itens[2].d = nRede
+        itens[3].d = nRede
             ? (nRede === 1
                 ? tr('%{n} parceria tem finalidade “redes e consórcios”.', { n: nRede })
                 : tr('%{n} parcerias têm finalidade “redes e consórcios”.', { n: nRede }))
@@ -1617,6 +1618,45 @@
         }));
     }
 
+    function baseVazia() {
+        return !estadoDash.todosDocs.length
+            && !estadoDash.cotutelas.length
+            && !estadoDash.bancas_internacionais.length
+            && !estadoDash.projetos_cooperacao.length
+            && !estadoDash.redes_internacionais.length
+            && !estadoDash.visibilidade_internacional.length;
+    }
+
+    function setHidden(el, ocultar) {
+        if (el) el.hidden = !!ocultar;
+    }
+
+    function renderRoteiro() {
+        const sec = document.getElementById('coop-roteiro');
+        if (!sec) return;
+        const etapas = [
+            [tr('Acordos, convênios e cotutelas'), tr('Acordos formais, MoUs, colaborações, cotutelas de tese e duplas titulações com parceiros no exterior.'), tr('Cadastrar acordo'), 0],
+            [tr('Bancas com participação internacional'), tr('Defesas de mestrado e doutorado com avaliador estrangeiro, presencial ou remoto.'), tr('Cadastrar banca'), 1],
+            [tr('Projetos de cooperação internacional'), tr('Projetos conjuntos de pesquisa ou formação com fomento nacional, internacional ou misto.'), tr('Cadastrar projeto'), 2],
+            [tr('Redes e consórcios internacionais'), tr('Participação das IES da rede em redes e consórcios internacionais, incluindo BRICS.'), tr('Cadastrar rede'), 3],
+            [tr('Eventos no exterior e visibilidade'), tr('Eventos organizados no exterior, prêmios, cátedras e comitês editoriais internacionais.'), tr('Cadastrar marco'), 4],
+        ];
+        sec.hidden = false;
+        sec.innerHTML = '<div class="gv-onb">'
+            + '<h3 class="gv-onb-tit" id="coop-rot-tit">' + esc(tr('Ainda não há registros de cooperação e visibilidade internacional')) + '</h3>'
+            + '<p class="gv-onb-txt">' + esc(tr('O Anexo III avalia cinco frentes nesta dimensão. Comece cadastrando os acordos ou qualquer um dos registros abaixo para liberar o mapa e os painéis.')) + '</p>'
+            + '<ol class="gv-etapas">' + etapas.map((e, i) => '<li class="gv-etapa">'
+                + '<span class="gv-etapa-num" aria-hidden="true">' + (i + 1) + '</span>'
+                + '<div class="gv-etapa-txt"><strong>' + esc(e[0]) + '</strong><span>' + esc(e[1]) + '</span></div>'
+                + '<button type="button" class="gv-btn' + (i === 0 ? ' gv-btn--primario' : '') + '" data-coop-roteiro-aba="' + e[3] + '">' + esc(e[2]) + '</button></li>').join('')
+            + '</ol></div>';
+        sec.querySelectorAll('[data-coop-roteiro-aba]').forEach(btn => btn.addEventListener('click', () => {
+            if (typeof window.CGT_COOP_ABRIR_CADASTRO === 'function') {
+                window.CGT_COOP_ABRIR_CADASTRO(Number(btn.getAttribute('data-coop-roteiro-aba')));
+            }
+        }));
+    }
+
     function ajustarEvolucao() {
         const sec = document.getElementById('coop-secao-evolucao');
         if (!sec) return;
@@ -1634,17 +1674,52 @@
     async function atualizarDashboardCompleto() {
         atualizarBotaoFiltros();
         renderizarChipsAtivos();
-        renderTopo();
-        renderPaises();
+        const roteiro = document.getElementById('coop-roteiro');
+        const topo = document.getElementById('coop-topo');
+        const linha1 = document.querySelector('.coop-grid-linha1');
+        const coluna = document.querySelector('.coop2-coluna');
+        const linha3 = document.querySelector('.coop-grid-linha3');
+        const secSem = document.getElementById('coop-sem-registro');
+        const secTab = document.getElementById('coop-secao-tabelas');
+        const secInst = document.getElementById('coop-secao-instrumentos');
+        const secEvol = document.getElementById('coop-secao-evolucao');
+        const secCot = document.getElementById('coop-secao-cotutelas');
+
+        if (baseVazia()) {
+            renderRoteiro();
+            [topo, linha1, coluna, secSem, linha3, secTab].forEach(el => setHidden(el, true));
+            atualizarTabelaDetalhada();
+            return;
+        }
+
+        if (roteiro) { roteiro.hidden = true; roteiro.innerHTML = ''; }
+        setHidden(secTab, false);
+
+        const temConvenios = estadoDash.todosDocs.length > 0;
+        const temCotutelas = estadoDash.cotutelas.length > 0 || cotutelasDosAcordos(estadoDash.todosDocs).length > 0;
+
+        setHidden(topo, !temConvenios);
+        setHidden(linha1, !temConvenios);
+        setHidden(secInst, !temConvenios);
+        setHidden(secCot, !temCotutelas);
+
+        if (temConvenios) {
+            renderTopo();
+            renderPaises();
+            renderIesFormalizacao();
+        }
         ajustarEvolucao();
-        renderGraficoEvolucao();
-        renderIesFormalizacao();
-        if (!renderCotutelasDosAcordos()) renderPainelCotutelas();
+        if (secEvol && !secEvol.hidden) renderGraficoEvolucao();
+        if (temCotutelas) {
+            if (!renderCotutelasDosAcordos()) renderPainelCotutelas();
+        }
+        setHidden(coluna, [secInst, secEvol, secCot].every(el => !el || el.hidden));
+
         renderPainelProjetosRedes();
         renderPainelBancasVisibilidade();
         renderSemRegistro();
         atualizarTabelaDetalhada();
-        await renderMapaCooperacao();
+        if (temConvenios) await renderMapaCooperacao();
     }
 
     function filtrarPorEixosGlobais(lista) {

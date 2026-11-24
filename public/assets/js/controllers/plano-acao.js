@@ -2211,9 +2211,89 @@
         return { abrir, fechar };
     })();
 
+    function renderRoteiroPA() {
+        const sec = document.getElementById('pa-roteiro');
+        if (!sec) return;
+        const baseRede = (window.CGT_ROTAS && window.CGT_ROTAS.base) ? window.CGT_ROTAS.base() : '/';
+        const temTemas = estado.temas.length > 0;
+        const checkSvg = '<svg class="gv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+        const etapas = [
+            {
+                feita: temTemas,
+                titulo: tr('Temas estratégicos da rede'),
+                detalhe: temTemas
+                    ? (estado.temas.length === 1
+                        ? tr('1 tema estratégico cadastrado na Estrutura da Rede.')
+                        : tr('%{n} temas estratégicos cadastrados na Estrutura da Rede.', { n: estado.temas.length }))
+                    : tr('Defina os temas prioritários da proposta em Estrutura da Rede para vincular ações, metas e projetos.'),
+                acao: (prim) => '<a class="gv-btn' + (prim ? ' gv-btn--primario' : '') + '" href="' + esc(baseRede + 'estrutura/') + '">'
+                    + esc(temTemas ? tr('Revisar temas') : tr('Cadastrar temas')) + '</a>',
+            },
+            {
+                feita: estado.planos.length > 0,
+                titulo: tr('Ações e metas do Plano de Ação'),
+                detalhe: tr('Cadastre ações vinculadas aos temas, com IES executoras, prazos, orçamento e indicadores/metas do 2º ano.'),
+                acao: (prim) => '<button type="button" class="gv-btn' + (prim ? ' gv-btn--primario' : '') + '" data-pa-roteiro="plano"'
+                    + (temTemas ? '' : ' disabled title="' + esc(tr('Cadastre ao menos um tema em Estrutura da Rede primeiro.')) + '"') + '>'
+                    + esc(tr('Cadastrar ação')) + '</button>',
+            },
+            {
+                feita: estado.projetos.length > 0,
+                titulo: tr('Projetos de pesquisa'),
+                detalhe: tr('Vincule os projetos de pesquisa da rede aos temas estratégicos e programas de pós-graduação.'),
+                acao: (prim) => '<button type="button" class="gv-btn' + (prim ? ' gv-btn--primario' : '') + '" data-pa-roteiro="projeto"'
+                    + (temTemas ? '' : ' disabled title="' + esc(tr('Cadastre ao menos um tema em Estrutura da Rede primeiro.')) + '"') + '>'
+                    + esc(tr('Cadastrar projeto')) + '</button>',
+            },
+        ];
+        const feitas = etapas.filter(e => e.feita).length;
+        const proxima = etapas.findIndex(e => !e.feita);
+        const tit = temTemas
+            ? tr('Ainda não há ações lançadas no Plano de Ação')
+            : tr('Falta estruturar o Plano de Ação da rede');
+
+        sec.hidden = false;
+        sec.innerHTML = '<div class="gv-onb">'
+            + '<h3 class="gv-onb-tit" id="pa-rot-tit">' + esc(tit) + '</h3>'
+            + '<p class="gv-onb-txt">' + esc(tr('O Plano de Ação organiza os temas estratégicos da rede em ações com responsáveis, orçamento e indicadores de meta do 2º ano.')) + '</p>'
+            + '<div class="gv-onb-prog" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="img" aria-label="' + esc(tr('%{feitas} de 3 etapas concluídas', { feitas })) + '">'
+            + etapas.map(e => '<span class="' + (e.feita ? 'on' : '') + '"></span>').join('')
+            + '</div>'
+            + '<ol class="gv-etapas">'
+            + etapas.map((e, i) => '<li class="gv-etapa">'
+                + (e.feita
+                    ? '<span class="gv-etapa-num gv-etapa-num--ok" role="img" aria-label="' + esc(tr('Concluída')) + '">' + checkSvg + '</span>'
+                    : '<span class="gv-etapa-num" aria-hidden="true">' + (i + 1) + '</span>')
+                + '<div class="gv-etapa-txt"><strong>' + esc(e.titulo) + '</strong><span>' + esc(e.detalhe) + '</span></div>'
+                + e.acao(i === proxima)
+                + '</li>').join('')
+            + '</ol></div>';
+        sec.querySelectorAll('[data-pa-roteiro]').forEach(btn => {
+            btn.addEventListener('click', () => abrirModalFormGlobal(btn.getAttribute('data-pa-roteiro')));
+        });
+    }
+
     function renderAll() {
+        const vazia = estado.carregado && !estado.planos.length && !estado.projetos.length;
         const barraFiltros = document.getElementById('pa-filtros-bar');
-        if (barraFiltros) barraFiltros.style.display = (estado.carregado && !estado.temas.length) ? 'none' : '';
+        const faltas = document.getElementById('pa-faltas');
+        const metas = document.getElementById('pa-metas');
+        const host = document.getElementById('pa-temas-host');
+        const roteiro = document.getElementById('pa-roteiro');
+
+        if (barraFiltros) barraFiltros.style.display = vazia ? 'none' : '';
+        if (vazia) {
+            if (faltas) { faltas.hidden = true; faltas.innerHTML = ''; }
+            if (metas) metas.hidden = true;
+            if (host) { host.hidden = true; host.innerHTML = ''; }
+            renderRoteiroPA();
+            renderHeaderAcoes();
+            return;
+        }
+
+        if (roteiro) { roteiro.hidden = true; roteiro.innerHTML = ''; }
+        if (faltas) faltas.hidden = false;
+        if (host) host.hidden = false;
         renderFaltas();
         renderMetas();
         renderTemas();

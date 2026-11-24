@@ -640,20 +640,27 @@
         const navLeft = document.querySelector('.navbar-left');
         if (!navLeft) return;
 
+        if (!navLeft.querySelector('.cf-tabs-sep')) {
+            const sep = document.createElement('span');
+            sep.className = 'nav-sep cf-tabs-sep';
+            sep.setAttribute('aria-hidden', 'true');
+            navLeft.appendChild(sep);
+        }
+
         const nav = document.createElement('nav');
-        nav.className = 'orc-topbar-tabs';
+        nav.className = 'ioc-tabs-nav cf-topbar-tabs';
         nav.id = 'orc-tabs-nav';
         nav.setAttribute('role', 'tablist');
         nav.innerHTML =
-            '<button type="button" class="orc-topbar-tab active" id="orc-tab-btn-0"'
+            '<button type="button" class="ioc-tab-btn active" id="orc-tab-btn-0"'
             + ' role="tab" aria-selected="true" data-tab="0">' + esc(tr('Rubricas')) + '</button>'
-            + '<button type="button" class="orc-topbar-tab" id="orc-tab-btn-1"'
+            + '<button type="button" class="ioc-tab-btn" id="orc-tab-btn-1"'
             + ' role="tab" aria-selected="false" data-tab="1">'
-            + esc(tr('Pedidos')) + ' <span class="orc-topbar-tab-badge" id="orc-tab-count-pedidos">0</span>'
+            + esc(tr('Pedidos')) + ' <span class="ioc-tab-count" id="orc-tab-count-pedidos">0</span>'
             + '</button>'
-            + '<button type="button" class="orc-topbar-tab" id="orc-tab-btn-2"'
+            + '<button type="button" class="ioc-tab-btn" id="orc-tab-btn-2"'
             + ' role="tab" aria-selected="false" data-tab="2">'
-            + esc(tr('Contrapartidas & FAPs')) + ' <span class="orc-topbar-tab-badge" id="orc-tab-count-contrapartidas">0</span>'
+            + esc(tr('Contrapartidas & FAPs')) + ' <span class="ioc-tab-count" id="orc-tab-count-contrapartidas">0</span>'
             + '</button>';
         navLeft.appendChild(nav);
     }
@@ -744,16 +751,56 @@
         const hostHistorico = document.getElementById('orc-ped-historico-conteudo');
         const countAba = document.getElementById('orc-tab-count-pedidos');
         const countAguardando = document.getElementById('orc-ped-aguardando-count');
+        const secAg = document.getElementById('orc-ped-aguardando-secao');
+        const secHist = document.getElementById('orc-ped-historico-secao');
+        const roteiroPed = document.getElementById('orc-ped-roteiro');
         if (!hostAguardando || !hostHistorico) return;
 
         const todos = estado.dados.pedidos || [];
         if (countAba) countAba.textContent = todos.length;
+
+        if (!todos.length) {
+            if (secAg) secAg.hidden = true;
+            if (secHist) secHist.hidden = true;
+            if (roteiroPed) {
+                roteiroPed.hidden = false;
+                roteiroPed.innerHTML = '<div class="gv-onb">'
+                    + '<h3 class="gv-onb-tit" id="orc-ped-rot-tit">' + esc(tr('Ainda não há pedidos cadastrados')) + '</h3>'
+                    + '<p class="gv-onb-txt">' + esc(tr('As solicitações de custeio e indicações de bolsa passam por aprovação e acompanham a execução de cada rubrica.')) + '</p>'
+                    + '<ol class="gv-etapas">'
+                      + '<li class="gv-etapa">'
+                        + '<span class="gv-etapa-num" aria-hidden="true">1</span>'
+                        + '<div class="gv-etapa-txt"><strong>' + esc(tr('Solicitações de custeio')) + '</strong>'
+                          + '<span>' + esc(tr('Registre pedidos de missões de trabalho, manutenção de projetos e demais despesas vinculadas às rubricas.')) + '</span></div>'
+                        + '<button type="button" class="gv-btn gv-btn--primario" data-orc-ped-rot="pedido">' + esc(tr('Solicitação de custeio')) + '</button>'
+                      + '</li>'
+                      + '<li class="gv-etapa">'
+                        + '<span class="gv-etapa-num" aria-hidden="true">2</span>'
+                        + '<div class="gv-etapa-txt"><strong>' + esc(tr('Indicação de bolsas')) + '</strong>'
+                          + '<span>' + esc(tr('Indique bolsistas no Brasil ou no exterior vinculados à rubrica de bolsas de mobilidade.')) + '</span></div>'
+                        + '<button type="button" class="gv-btn" data-orc-ped-rot="bolsa">' + esc(tr('Indicar bolsista')) + '</button>'
+                      + '</li>'
+                    + '</ol></div>';
+                roteiroPed.querySelectorAll('[data-orc-ped-rot]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const alvo = btn.getAttribute('data-orc-ped-rot') === 'bolsa' ? 'btn-nova-bolsa' : 'btn-novo-pedido';
+                        const b = document.getElementById(alvo);
+                        if (b) b.click();
+                    });
+                });
+            }
+            return;
+        }
+
+        if (roteiroPed) { roteiroPed.hidden = true; roteiroPed.innerHTML = ''; }
+        if (secHist) secHist.hidden = false;
 
         const aguardando = todos.filter(p => {
             const st = String(p.status || 'enviado').toLowerCase();
             return st === 'enviado' || st === 'em_analise' || st === 'aguardando_aprovacao';
         });
 
+        if (secAg) secAg.hidden = !aguardando.length;
         if (countAguardando) countAguardando.textContent = aguardando.length === 1 ? tr('1 pendente') : tr('%{n} pendentes', { n: aguardando.length });
 
         if (!aguardando.length) {
@@ -1040,32 +1087,83 @@
     }
 
     function aplicarEstadoVazioOrc() {
-        const semDados = !(estado.dados.orcamento || []).length && !(estado.dados.pedidos || []).length;
-        ['orc-aviso', 'orc-ifes', 'orc-vis-secao'].forEach(id => {
+        const temOrc = (estado.dados.orcamento || []).length > 0;
+        const temPed = (estado.dados.pedidos || []).length > 0;
+        const semDados = !temOrc && !temPed;
+
+        const antigo = document.getElementById('orc-vazio');
+        if (antigo) antigo.remove();
+
+        ['orc-aviso', 'orc-dup', 'orc-fluxo', 'orc-ifes', 'orc-vis-secao', 'orc-blocos'].forEach(id => {
             const n = document.getElementById(id);
             if (!n) return;
-            if (semDados) { n.dataset.orcOculto = '1'; n.style.display = 'none'; }
-            else if (n.dataset.orcOculto) { delete n.dataset.orcOculto; n.style.display = ''; }
+            if (semDados) {
+                n.dataset.orcOculto = '1';
+                n.hidden = true;
+            } else if (n.dataset.orcOculto) {
+                delete n.dataset.orcOculto;
+                if (id !== 'orc-aviso' && id !== 'orc-dup') n.hidden = false;
+            }
         });
-        const pane = document.getElementById('orc-tab-pane-0');
-        let banner = document.getElementById('orc-vazio');
-        if (!semDados) { if (banner) banner.remove(); return; }
-        if (banner || !pane) return;
+
+        const roteiro = document.getElementById('orc-roteiro');
+        if (!roteiro) return;
+        if (!semDados) {
+            roteiro.hidden = true;
+            roteiro.innerHTML = '';
+            return;
+        }
+
         const baseRede = (window.CGT_ROTAS && window.CGT_ROTAS.base) ? window.CGT_ROTAS.base() : '/';
-        banner = document.createElement('div');
-        banner.id = 'orc-vazio';
-        banner.className = 'cgt-vazio';
-        banner.innerHTML = '<i class="fi fi-rr-wallet" aria-hidden="true"></i>'
-            + '<strong>' + esc(tr('Ainda não há orçamento nem solicitações lançadas.')) + '</strong>'
-            + '<span>' + tr('Cadastre os envelopes orçamentários em <b>Estrutura da Rede</b> e registre a primeira solicitação de custeio.') + '</span>'
-            + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px;">'
-            + '<button type="button" class="tb-btn tb-btn-primario" id="orc-vazio-btn-pedido"><i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Solicitação de Custeio')) + '</button>'
-            + '<a class="tb-btn" href="' + baseRede + 'estrutura/">' + esc(tr('Abrir Estrutura da Rede')) + '</a>'
-            + '</div>';
-        pane.insertBefore(banner, pane.firstChild);
-        banner.querySelector('#orc-vazio-btn-pedido').addEventListener('click', () => {
-            const b = document.getElementById('btn-novo-pedido');
-            if (b) b.click();
+        const checkSvg = '<svg class="gv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+        const etapas = [
+            {
+                feita: temOrc,
+                titulo: tr('Envelopes orçamentários e rateio'),
+                detalhe: tr('Cadastre os valores aprovados por fonte, exercício e rubrica em Estrutura da Rede, com rateio por IES ou tema.'),
+                acao: (prim) => '<a class="gv-btn' + (prim ? ' gv-btn--primario' : '') + '" href="' + esc(baseRede + 'estrutura/?aba=2') + '">'
+                    + esc(temOrc ? tr('Revisar orçamento') : tr('Cadastrar orçamento')) + '</a>',
+            },
+            {
+                feita: temPed,
+                titulo: tr('Solicitações de custeio'),
+                detalhe: tr('Registre pedidos de missões de trabalho, manutenção de projetos e demais despesas vinculadas às rubricas.'),
+                acao: (prim) => '<button type="button" class="gv-btn' + (prim ? ' gv-btn--primario' : '') + '" data-orc-rot="pedido">'
+                    + esc(tr('Solicitação de custeio')) + '</button>',
+            },
+            {
+                feita: false,
+                titulo: tr('Indicação de bolsas'),
+                detalhe: tr('Indique bolsistas no Brasil ou no exterior vinculados à rubrica de bolsas de mobilidade.'),
+                acao: (prim) => '<button type="button" class="gv-btn' + (prim ? ' gv-btn--primario' : '') + '" data-orc-rot="bolsa">'
+                    + esc(tr('Indicar bolsista')) + '</button>',
+            },
+        ];
+        const feitas = etapas.filter(e => e.feita).length;
+        const proxima = etapas.findIndex(e => !e.feita);
+
+        roteiro.hidden = false;
+        roteiro.innerHTML = '<div class="gv-onb">'
+            + '<h3 class="gv-onb-tit" id="orc-rot-tit">' + esc(tr('Ainda não há orçamento nem solicitações lançadas')) + '</h3>'
+            + '<p class="gv-onb-txt">' + esc(tr('Configure os envelopes orçamentários aprovados pela CAPES para acompanhar o rateio por IES, as reservas em pedidos e a execução financeira.')) + '</p>'
+            + '<div class="gv-onb-prog" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="img" aria-label="' + esc(tr('%{feitas} de 3 etapas concluídas', { feitas })) + '">'
+            + etapas.map(e => '<span class="' + (e.feita ? 'on' : '') + '"></span>').join('')
+            + '</div>'
+            + '<ol class="gv-etapas">'
+            + etapas.map((e, i) => '<li class="gv-etapa">'
+                + (e.feita
+                    ? '<span class="gv-etapa-num gv-etapa-num--ok" role="img" aria-label="' + esc(tr('Concluída')) + '">' + checkSvg + '</span>'
+                    : '<span class="gv-etapa-num" aria-hidden="true">' + (i + 1) + '</span>')
+                + '<div class="gv-etapa-txt"><strong>' + esc(e.titulo) + '</strong><span>' + esc(e.detalhe) + '</span></div>'
+                + e.acao(i === proxima)
+                + '</li>').join('')
+            + '</ol></div>';
+        roteiro.querySelectorAll('[data-orc-rot]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const alvo = btn.getAttribute('data-orc-rot') === 'bolsa' ? 'btn-nova-bolsa' : 'btn-novo-pedido';
+                const b = document.getElementById(alvo);
+                if (b) b.click();
+            });
         });
     }
 
@@ -1364,10 +1462,9 @@
         const fList = estado.faps || [];
         if (!estado.cpFiltro) estado.cpFiltro = { ies: '', cod: '', status: '', pagina: 1 };
         const filtro = estado.cpFiltro;
-
-        // ── Contrapartidas ──
-        const cCount = document.getElementById('orc-contrapartidas-count');
-        if (cCount) cCount.textContent = cList.length === 1 ? tr('1 registro') : tr('%{n} registros', { n: cList.length });
+        const secCp = document.getElementById('orc-contrapartidas-secao');
+        const secFap = document.getElementById('orc-faps-secao');
+        const roteiroCp = document.getElementById('orc-cp-roteiro');
 
         // Cobertura das obrigatórias (5 por IES) no exercício corrente da lista.
         const iesRede = obterIesRede();
@@ -1377,6 +1474,51 @@
         iesRede.forEach(ies => OBRIGATORIAS.forEach(cod => {
             if (!temPar.has(ies + '|' + cod)) faltando.push({ ies, cod });
         }));
+
+        if (!cList.length && !fList.length) {
+            if (secCp) secCp.hidden = true;
+            if (secFap) secFap.hidden = true;
+            if (roteiroCp) {
+                roteiroCp.hidden = false;
+                roteiroCp.innerHTML = '<div class="gv-onb">'
+                    + '<h3 class="gv-onb-tit" id="orc-cp-rot-tit">' + esc(tr('Ainda não há contrapartidas nem aportes de FAP registrados')) + '</h3>'
+                    + '<p class="gv-onb-txt">' + esc(tr('Acompanhe os compromissos institucionais das IES previstos no edital e os aportes das Fundações de Amparo à Pesquisa.')) + '</p>'
+                    + '<ol class="gv-etapas">'
+                      + '<li class="gv-etapa">'
+                        + '<span class="gv-etapa-num" aria-hidden="true">1</span>'
+                        + '<div class="gv-etapa-txt"><strong>' + esc(tr('Contrapartidas institucionais das IES')) + '</strong>'
+                          + '<span>' + esc(tr('Registre os compromissos obrigatórios e adicionais de cada IES no exercício, com comprovação e valor estimado.')) + '</span></div>'
+                        + (faltando.length > 0
+                            ? '<button type="button" class="gv-btn" data-orc-cp-rot="pre">' + esc(tr('Pré-carregar faltantes (%{n})', { n: faltando.length })) + '</button>'
+                            : '')
+                        + '<button type="button" class="gv-btn gv-btn--primario" data-orc-cp-rot="cp">' + esc(tr('Registrar contrapartida')) + '</button>'
+                      + '</li>'
+                      + '<li class="gv-etapa">'
+                        + '<span class="gv-etapa-num" aria-hidden="true">2</span>'
+                        + '<div class="gv-etapa-txt"><strong>' + esc(tr('Aportes das FAPs')) + '</strong>'
+                          + '<span>' + esc(tr('Registre os aportes das Fundações de Amparo à Pesquisa vinculadas às IES, com valores estimados, repassados e executados.')) + '</span></div>'
+                        + '<button type="button" class="gv-btn" data-orc-cp-rot="fap">' + esc(tr('Registrar aporte FAP')) + '</button>'
+                      + '</li>'
+                    + '</ol></div>';
+                roteiroCp.querySelectorAll('[data-orc-cp-rot]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const a = btn.getAttribute('data-orc-cp-rot');
+                        if (a === 'cp') abrirContrapartidaA4(null);
+                        else if (a === 'pre') document.getElementById('btn-precarregar-contrapartidas')?.click();
+                        else if (a === 'fap') document.getElementById('btn-nova-fap')?.click();
+                    });
+                });
+            }
+            return;
+        }
+
+        if (roteiroCp) { roteiroCp.hidden = true; roteiroCp.innerHTML = ''; }
+        if (secCp) secCp.hidden = false;
+        if (secFap) secFap.hidden = false;
+
+        // ── Contrapartidas ──
+        const cCount = document.getElementById('orc-contrapartidas-count');
+        if (cCount) cCount.textContent = cList.length === 1 ? tr('1 registro') : tr('%{n} registros', { n: cList.length });
         const meta = iesRede.length * OBRIGATORIAS.length;
         const btnPre = document.getElementById('btn-precarregar-contrapartidas');
         if (btnPre) {

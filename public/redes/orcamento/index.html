@@ -39,55 +39,94 @@
     <script defer src="/assets/js/bolsa-novo.js?v=3985ddb5"></script>
     <script defer src="/assets/js/suporte.js?v=3985ddb5"></script>
     <style>
-        /* ── Abas injetadas no .navbar-left do topbar ── */
-        .orc-topbar-tabs {
-            display: flex;
-            align-items: stretch;
-            height: 48px; /* igual ao --cg-topbar-height */
-            gap: 0;
-            margin-left: 6px;
+        /* ── Abas injetadas no .navbar-left do topbar (mesmo padrão de /estrutura/) ── */
+        body:has(> main.orc2-pagina) .top-navbar .navbar-left {
+            flex: 1 1 auto;
+            min-width: 0;
+            height: 100%;
+            overflow: hidden;
         }
-        .orc-topbar-tab {
+        body:has(> main.orc2-pagina) .top-navbar .cgt-topbar-acoes {
+            flex-shrink: 0;
+        }
+        #orc-tabs-nav.cf-topbar-tabs {
+            display: flex;
+            align-items: center;
+            align-self: center;
+            gap: 2px;
+            height: auto;
+            margin: 0 0 0 10px;
+            padding: 3px;
+            border: 1px solid var(--color-border-light, #e5e5e2);
+            border-radius: 9px;
+            background: #ececea;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            flex: 0 1 auto;
+            min-width: 0;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        #orc-tabs-nav.cf-topbar-tabs::-webkit-scrollbar {
+            display: none;
+        }
+        #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            padding: 0 13px;
+            gap: 5px;
+            white-space: nowrap;
+            flex-shrink: 0;
+            height: 32px;
+            padding: 0 14px;
             border: none;
-            background: none;
+            border-radius: 6px;
+            background: transparent;
+            color: #6b6b68;
             font-family: var(--font-main);
             font-size: var(--fs-body);
-            font-weight: 500;
-            color: var(--color-text-muted, #94a3b8);
+            font-weight: var(--font-w-medium, 500);
             cursor: pointer;
-            border-bottom: 2px solid transparent;
-            white-space: nowrap;
-            transition: color 150ms, border-color 150ms;
+            transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
         }
-        .orc-topbar-tab:hover {
-            color: var(--color-text, #e2e8f0);
+        #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn:hover:not(.active) {
+            color: var(--color-text, #1a1a1a);
+            background: rgba(0, 0, 0, 0.04);
         }
-        .orc-topbar-tab.active {
-            color: var(--color-text, #f1f5f9);
-            font-weight: 600;
-            border-bottom-color: var(--color-primary, #1B6B3A);
+        #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn.active {
+            color: var(--color-text, #1a1a1a);
+            background: var(--color-bg-card, #ffffff);
+            font-weight: var(--font-w-semibold, 600);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.07);
+            cursor: default;
         }
-        .orc-topbar-tab-badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 17px;
-            height: 17px;
-            padding: 0 5px;
-            background: var(--color-primary, #1B6B3A);
-            color: #fff;
-            border-radius: 999px;
-            font-size: var(--fs-xs);
-            font-weight: 700;
-            line-height: 1;
+        #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn:focus-visible {
+            outline: 2px solid var(--color-text, #1a1a1a);
+            outline-offset: 1px;
         }
-        .orc-topbar-tab:not(.active) .orc-topbar-tab-badge {
-            background: var(--color-surface, #334155);
-            color: var(--color-text-muted, #94a3b8);
+        #orc-tabs-nav.cf-topbar-tabs .ioc-tab-count {
+            background: transparent !important;
+            border: 0 !important;
+            color: inherit !important;
+            padding: 0 !important;
+            min-width: 0 !important;
+            opacity: .75;
+            font-weight: inherit;
+        }
+        #orc-tabs-nav.cf-topbar-tabs .ioc-tab-count::before {
+            content: "· ";
+        }
+        html.darkmode #orc-tabs-nav.cf-topbar-tabs {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+        html.darkmode #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.06);
+        }
+        html.darkmode #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn.active {
+            background: rgba(255, 255, 255, 0.14);
+            box-shadow: none;
         }
         /* Variante primária (verde) para o botão de custeio no topbar */
         .orc-btn-primario.dm-btn-cadastrar-topbar,
@@ -109,21 +148,16 @@
             border-color: #1B6B3A;
         }
         /* Tab panes direto no main (sem card wrapper) */
+        .orc2-pagina [hidden] { display: none !important; }
         .orc-tab-pane {
             display: flex;
             flex-direction: column;
             gap: 20px;
         }
         @media (max-width: 768px) {
-            .orc-topbar-tabs {
-                flex-wrap: wrap;
-                height: auto;
+            #orc-tabs-nav.cf-topbar-tabs {
                 margin-left: 0;
                 max-width: 100%;
-                gap: 2px;
-            }
-            .orc-topbar-tab {
-                padding: 6px 10px;
             }
         }
     </style>
@@ -149,6 +183,9 @@
     </div>
 
     <div class="orc-tab-pane" id="orc-tab-pane-0" role="tabpanel">
+
+        <!-- Base ainda vazia: roteiro de primeiros passos -->
+        <section class="tl-secao tl-card coop-card gv-card" id="orc-roteiro" aria-labelledby="orc-rot-tit" hidden></section>
 
         <div class="tl-aviso" id="orc-aviso" hidden></div>
 
@@ -177,6 +214,9 @@
     </div>
 
     <div class="orc-tab-pane" id="orc-tab-pane-1" role="tabpanel" style="display: none;">
+
+        <!-- Pedidos ainda vazios: roteiro -->
+        <section class="tl-secao tl-card coop-card gv-card" id="orc-ped-roteiro" aria-labelledby="orc-ped-rot-tit" hidden></section>
 
         <section class="tl-secao tl-card" id="orc-ped-aguardando-secao">
             <div class="tb-cab">
@@ -211,6 +251,9 @@
     </div>
 
     <div class="orc-tab-pane" id="orc-tab-pane-2" role="tabpanel" style="display: none;">
+        <!-- Contrapartidas e FAPs ainda vazias: roteiro -->
+        <section class="tl-secao tl-card coop-card gv-card" id="orc-cp-roteiro" aria-labelledby="orc-cp-rot-tit" hidden></section>
+
         <section class="tl-secao tl-card" id="orc-contrapartidas-secao">
             <div class="tb-cab">
                 <div class="tb-cab-tit">

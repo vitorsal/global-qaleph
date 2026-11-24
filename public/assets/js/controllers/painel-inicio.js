@@ -368,7 +368,8 @@
                         + '<span class="pi-linha-txt">' + esc(t.nome) + '<small>' + esc(det) + '</small></span>'
                         + '<span class="pi-valor">' + (t.orc.aprovado ? esc(mi(t.orc.aprovado)) : '—') + '</span></a>';
                 }).join('')
-                : '<p class="pi-vazio">' + tr('Nenhum tema estratégico cadastrado.') + '</p>');
+                : '<p class="pi-vazio">' + tr('Nenhum tema estratégico cadastrado.') + '</p>'
+                  + '<a class="pi-link" href="' + esc(rota('estrutura')) + '">' + tr('Cadastrar temas') + '</a>');
     }
 
     function renderOrcamento(s) {
@@ -445,8 +446,104 @@
 
     // ── Orquestração ────────────────────────────────────────────────────────
 
+    function baseVazia(s) {
+        const dimConts = s.consolidado && s.consolidado.dimensoes ? s.consolidado.dimensoes : {};
+        const temDimConsolidada = Object.values(dimConts).some(obj =>
+            obj && typeof obj === 'object' && Object.values(obj).some(v => num(v) > 0)
+        );
+        const temComite = s.paridade && num(s.paridade.total_membros_ativos) > 0;
+        const temProd = num(s.prod && s.prod.validadas) > 0 || num(s.prod && s.prod.total) > 0;
+        const temNotasDiag = s.ies.some(i =>
+            (Array.isArray(i.base) && i.base.some(v => v != null))
+            || (Array.isArray(i.atual) && i.atual.some(v => v != null))
+        );
+        return !temNotasDiag
+            && !s.temas.length
+            && !s.orcamento.length
+            && !s.marcos.length
+            && !s.convenios.length
+            && !s.mobilidade.length
+            && !s.curriculo.length
+            && !s.comunicacao.length
+            && !s.paginasPpg.length
+            && !s.riscos.length
+            && !s.govIES.length
+            && !temComite
+            && !temProd
+            && !temDimConsolidada;
+    }
+
+    function renderRoteiro(s) {
+        const host = el('pi-roteiro');
+        if (!host) return;
+        const temIes = s.ies.length > 0;
+        const checkSvg = '<svg class="gv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+        const etapas = [
+            {
+                feita: temIes,
+                titulo: tr('IES da rede e vigência'),
+                detalhe: temIes
+                    ? (s.ies.length === 1
+                        ? tr('1 instituição cadastrada na Estrutura da Rede.')
+                        : tr('%{n} instituições cadastradas na Estrutura da Rede.', { n: s.ies.length }))
+                    : tr('Cadastre as instituições participantes, o diagnóstico inicial e a data de outorga em Estrutura da Rede.'),
+                acao: temIes ? tr('Revisar instituições') : tr('Abrir Estrutura da Rede'),
+                href: rota('estrutura'),
+            },
+            {
+                feita: false,
+                titulo: tr('Governança da rede'),
+                detalhe: tr('Registre a infraestrutura das IES, o Comitê Gestor, os marcos da CAPES e o Plano de Governança.'),
+                acao: tr('Estruturar governança'),
+                href: rota('dimensoes/governanca'),
+            },
+            {
+                feita: false,
+                titulo: tr('Temas estratégicos e Plano de Ação'),
+                detalhe: tr('Defina os temas prioritários da rede e vincule ações, responsáveis e metas do 2º ano.'),
+                acao: tr('Abrir Plano de Ação'),
+                href: rota('plano-acao'),
+            },
+            {
+                feita: false,
+                titulo: tr('Orçamento aprovado'),
+                detalhe: tr('Configure os envelopes orçamentários por fonte, exercício e rubrica para acompanhar reservas e execução.'),
+                acao: tr('Configurar orçamento'),
+                href: rota('orcamento'),
+            },
+        ];
+        const feitas = etapas.filter(e => e.feita).length;
+        const proxima = etapas.findIndex(e => !e.feita);
+
+        host.innerHTML = '<div class="gv-onb">'
+            + '<h2 class="gv-onb-tit" id="pi-rot-tit">' + esc(tr('Falta estruturar a rede no painel')) + '</h2>'
+            + '<p class="gv-onb-txt">' + esc(tr('Esta página consolida a conformidade com o edital, as sete dimensões do Anexo III, os temas estratégicos e o orçamento. Conclua as etapas iniciais abaixo para liberar os indicadores.')) + '</p>'
+            + '<div class="gv-onb-prog" role="img" aria-label="' + esc(tr('%{feitas} de 4 etapas concluídas', { feitas })) + '">'
+            + etapas.map(e => '<span class="' + (e.feita ? 'on' : '') + '"></span>').join('')
+            + '</div>'
+            + '<ol class="gv-etapas">' + etapas.map((e, i) => '<li class="gv-etapa">'
+                + (e.feita
+                    ? '<span class="gv-etapa-num gv-etapa-num--ok" role="img" aria-label="' + esc(tr('Concluída')) + '">' + checkSvg + '</span>'
+                    : '<span class="gv-etapa-num" aria-hidden="true">' + (i + 1) + '</span>')
+                + '<div class="gv-etapa-txt"><strong>' + esc(e.titulo) + '</strong><span>' + esc(e.detalhe) + '</span></div>'
+                + '<a class="gv-btn' + (i === proxima ? ' gv-btn--primario' : '') + '" href="' + esc(e.href) + '">' + esc(e.acao) + '</a></li>').join('')
+            + '</ol></div>';
+    }
+
     function renderTudo(s) {
         renderIdentidade(s);
+        const vazia = baseVazia(s);
+        const faixaRot = el('pi-faixa-roteiro');
+        const faixas = ['pi-faixa-atencao', 'pi-faixa-dimensoes', 'pi-faixa-temas'].map(el);
+        if (vazia) {
+            if (faixaRot) faixaRot.hidden = false;
+            faixas.forEach(f => { if (f) f.hidden = true; });
+            renderRoteiro(s);
+            return;
+        }
+        if (faixaRot) faixaRot.hidden = true;
+        if (el('pi-roteiro')) el('pi-roteiro').innerHTML = '';
+        faixas.forEach(f => { if (f) f.hidden = false; });
         renderAtencao(s);
         renderConformidade(s);
         renderDimensoes(s);

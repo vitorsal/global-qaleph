@@ -20,7 +20,8 @@ html.darkmode .gv-pagina {
 
 /* ── Estrutura ──────────────────────────────────────────────────────── */
 
-.gv-card[hidden] { display: none !important; }
+.gv-card[hidden],
+#gov-tabs-secao[hidden] { display: none !important; }
 
 .gv-row {
     display: grid;

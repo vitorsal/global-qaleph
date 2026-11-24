@@ -4,14 +4,18 @@
   "description": "Qaleph Global (CAPES-Global.edu) — Sistema de Gestão e Monitoramento de Redes",
   "scripts": {
     "test:e2e": "playwright test",
+    "test:e2e:chromium": "playwright test --project=chromium",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:debug": "playwright test --debug",
     "test:e2e:report": "playwright show-report",
+    "test:lighthouse": "CHROME_PATH=$(node -e \"console.log(require('playwright').chromium.executablePath())\") lighthouse http://localhost:80 --output=html --output=json --output-path=./lighthouse-report --chrome-flags='--headless=new --no-sandbox'",
+    "test:zap": "docker run --rm --network host -v $(pwd):/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://localhost:80 -r zap-report.html",
     "provas": "cd functions && npm test"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",
     "@types/node": "^22.0.0",
+    "lighthouse": "^12.8.2",
     "typescript": "^5.6.0"
   }
 }
