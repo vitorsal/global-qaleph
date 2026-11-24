@@ -839,10 +839,24 @@
             }
 
             try {
+                let csrfToken = '';
+                try {
+                    const rCsrf = await fetch('/api/auth/csrf-token', { credentials: 'same-origin' });
+                    if (rCsrf.ok) {
+                        const dCsrf = await rCsrf.json();
+                        csrfToken = (dCsrf && dCsrf.csrf_token) || '';
+                        const csrfInput = document.getElementById('pl-csrf-token');
+                        if (csrfInput) csrfInput.value = csrfToken;
+                    }
+                } catch (_) {}
+
+                const headers = { 'Content-Type': 'application/json' };
+                if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+
                 const res = await fetch('/api/auth/login-admin', {
                     method: 'POST',
                     credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers,
                     body: JSON.stringify({ usuario, senha, rede: 'demo' })
                 });
 

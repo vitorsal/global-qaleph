@@ -1064,11 +1064,14 @@ html.darkmode .ioc-filtros-bar .cv-select {
 
 .ioc-metrica-switch {
     display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
     background: var(--color-surface, #f1f5f9);
     border: 1px solid var(--color-border-light, #e2e8f0);
     border-radius: 8px;
     padding: 2px;
     gap: 2px;
+    box-sizing: border-box;
 }
 
 .ioc-switch-btn {
@@ -8549,6 +8552,8 @@ html.darkmode .cv-modal button.fc-data-btn:hover {
     flex-wrap: wrap !important;
     margin-left: auto !important;
     justify-content: flex-end !important;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .casa-busca-wrap,

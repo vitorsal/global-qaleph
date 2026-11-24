@@ -21,7 +21,7 @@ help:
 	@echo "    make lint                - Executa análise estática com Ruff"
 	@echo "    make format              - Formata o código com Ruff (compatível Black/isort)"
 	@echo "    make test                - Executa suíte de testes unitários com Pytest"
-	@echo "    make coverage            - Executa testes e gera coverage.xml (SonarQube)"
+	@echo "    make coverage            - Executa testes e gera relatório de cobertura (coverage.xml)"
 	@echo "    make check               - Executa validação completa (lint + test)"
 	@echo "    make e2e                 - Executa testes End-to-End com Playwright"
 	@echo ""

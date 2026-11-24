@@ -2871,6 +2871,18 @@ html.darkmode .orc-plurianual tr.orc-plu-atual td { background: rgba(255, 255, 2
 @media (max-width: 720px) {
     .orc-oe-tabela .orc-oe-col-uso { width: 90px; }
     .orc-oe-uso-barra { display: none; }
+    .orc-plurianual .tb-cab-acoes {
+        margin-left: 0 !important;
+        justify-content: flex-start !important;
+        width: 100%;
+    }
+    .orc-plurianual .ioc-metrica-switch {
+        width: 100%;
+    }
+    .orc-plurianual .ioc-switch-btn {
+        white-space: normal;
+        text-align: left;
+    }
 }
 
 /* Ajustes: cabeçalhos numéricos à direita e cartão plurianual compacto quando recolhido */

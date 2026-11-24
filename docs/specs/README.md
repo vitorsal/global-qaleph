@@ -16,6 +16,7 @@ Este diretório centraliza os documentos canônicos de especificação, governan
 | [**FRONTEND_SCRIPTS.md**](FRONTEND_SCRIPTS.md) | Padronização e Dependências Frontend | Ordem canônica de scripts globais (`theme`, `i18n`, `acessibilidade`, `auth`, `tabelas`, `cadastro-page`, dashboards e layout A4), matriz de dependências e roadmap de migração MPA para bundler. |
 | [**MULTI-REDE.md**](MULTI-REDE.md) | Registro de Decisão Arquitetural (ADR) | Justificativa técnica do isolamento multi-inquilino por `rede_id` em tabela única versus banco separado por cliente ou schema separado. |
 | [**TIPOGRAFIA_REM.md**](TIPOGRAFIA_REM.md) | Tipografia e Escala rem | Escala tipográfica padronizada em `rem`, fontes Inter e JetBrains Mono e integração com o widget de acessibilidade. |
+| [**REFATORACAO_CSS.md**](REFATORACAO_CSS.md) | Refatoração de CSS e Remoção de Inline | Plano por tarefas e prompt de execução para consolidar a camada CSS global, remover estilos inline (HTML/JS) e avaliar `style-src` no CSP. |
 
 ---
 

@@ -173,7 +173,8 @@
     wrapper.innerHTML = `
       <div style="width: 100%; max-width: 320px; margin: 0 auto;">
         ${docHtml}
-        <form id="cgt-gate-admin-form" class="cgt-gate-form" method="post" action="/api/auth/login-admin">
+        <form id="cgt-gate-admin-form" class="cgt-gate-form">
+          <input type="hidden" name="csrf_token" id="cgt-gate-csrf-token" value="">
           <div id="cgt-gate-admin-erro" class="cgt-gate-erro" style="display: none;"></div>
           <label for="cgt-gate-admin-user">${esc(t('Usuário / E-mail'))}</label>
           <input type="text" id="cgt-gate-admin-user" value="" required autocomplete="username" placeholder="${esc(t('usuario@instituicao.br'))}">
@@ -199,10 +200,24 @@
         if (btn) { btn.disabled = true; btn.textContent = t('Autenticando…'); }
 
         try {
+          let csrfToken = '';
+          try {
+            const rCsrf = await fetch('/api/auth/csrf-token', { credentials: 'same-origin' });
+            if (rCsrf.ok) {
+              const dCsrf = await rCsrf.json();
+              csrfToken = (dCsrf && dCsrf.csrf_token) || '';
+              const csrfInput = form.querySelector('#cgt-gate-csrf-token');
+              if (csrfInput) csrfInput.value = csrfToken;
+            }
+          } catch (_) {}
+
+          const headers = { 'Content-Type': 'application/json' };
+          if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+
           const res = await fetch('/api/auth/login-admin', {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify({ usuario, senha, rede: REDE || null }),
           });
           if (!res.ok) {

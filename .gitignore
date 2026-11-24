@@ -24,6 +24,7 @@ var/
 # ── Ferramentas e IDEs (.claude, etc.) ──────────────────────────────────
 .claude/
 .agent/
+.vscode/
 
 # ── Sistema operacional ─────────────────────────────────────────────────
 Thumbs.db
@@ -52,11 +53,9 @@ uploads/
 playwright-report/
 playwright-results.xml
 test-results/
+lighthouse-report.*
+zap-report.html
+zap.yaml
 
 # Backups locais de dados (não versionar)
 backups/
-
-# ── Testes e relatórios ──
-playwright-report/
-playwright-results.xml
-test-results/

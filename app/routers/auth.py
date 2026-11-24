@@ -3,6 +3,7 @@
 auth.py — Router de autenticação Google OAuth nativa, emissão de JWT e resolução de sessão.
 """
 
+import secrets
 import time
 from collections import defaultdict
 
@@ -26,6 +27,8 @@ from app.services import auth_service
 
 
 router = APIRouter(prefix="/api/auth", tags=["Autenticação"])
+
+CSRF_COOKIE = "cgt_csrf"
 
 # ── Rate limiter in-memory: 20 req/min por uid ──
 _RATE_LIMIT = 20
@@ -56,6 +59,22 @@ def _definir_cookie_sessao(response: Response, token: str) -> None:
         path="/",
         max_age=settings.JWT_EXPIRATION_HOURS * 3600,
     )
+
+
+@router.get("/csrf-token", summary="Emite token Anti-CSRF (Double-Submit Cookie)")
+def obter_csrf_token(response: Response) -> dict[str, str]:
+    """Emite token Anti-CSRF em cookie SameSite=Lax e no corpo JSON."""
+    token = secrets.token_urlsafe(32)
+    response.set_cookie(
+        key=CSRF_COOKIE,
+        value=token,
+        httponly=False,
+        samesite="lax",
+        secure=settings.eh_producao,
+        path="/",
+        max_age=3600,
+    )
+    return {"csrf_token": token}
 
 
 @router.get(
@@ -106,6 +125,11 @@ def login_admin(
             status_code=403,
             detail="Login administrativo temporário desativado em produção. Utilize o login com Google OAuth.",
         )
+    csrf_cookie = request.cookies.get(CSRF_COOKIE)
+    if csrf_cookie:
+        csrf_header = request.headers.get("x-csrf-token", "")
+        if not csrf_header or not secrets.compare_digest(csrf_cookie, csrf_header):
+            raise HTTPException(status_code=403, detail="Token Anti-CSRF inválido ou ausente.")
     ip = request.client.host if request.client else "desconhecido"
     _check_rate(f"login-admin:{ip}", limite=10)
     resultado = auth_service.autenticar_admin(payload=payload, db=db)

@@ -60,7 +60,8 @@
             <summary id="pl-admin-alt-summary" style="cursor: pointer; font-size: var(--fs-sm); color: var(--color-text-mid, #64748b); margin-bottom: 12px; text-align: center; display: none;" data-t>
                 Acesso alternativo (usuário e senha administrativos)
             </summary>
-            <form id="pl-login-form" method="post" action="/api/auth/login-admin">
+            <form id="pl-login-form">
+            <input type="hidden" name="csrf_token" id="pl-csrf-token" value="">
             <div id="pl-login-erro" style="display: none; padding: 10px 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; color: #dc2626; margin-bottom: 16px; font-size: var(--fs-body);"></div>
 
             <div style="margin-bottom: 16px;">

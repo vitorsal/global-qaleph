@@ -195,7 +195,8 @@
         <h2 id="login-admin-tit" data-t>Acesso Administrativo</h2>
         <p data-t>Informe o usuário e a senha administrativa para acessar o painel de gestão.</p>
 
-        <form id="form-login-admin" method="post" action="/api/auth/login-admin" autocomplete="on">
+        <form id="form-login-admin" autocomplete="on">
+            <input type="hidden" name="csrf_token" id="admin-csrf-token" value="">
             <div id="login-admin-erro" class="lp-detalhe" style="color: #ff8b8b; margin-bottom: 14px; display: none;"></div>
 
             <div style="margin-bottom: 14px;">
