@@ -311,6 +311,16 @@
 
   async function atualizar() {
     try {
+      if (window.CGT_GATE && window.CGT_GATE.pronta) {
+        const sessao = await window.CGT_GATE.pronta;
+        if (!sessao && !window.CGT_GATE.sessao) {
+          estado.falhou = false;
+          estado.pronto = true; API.pronto = true; window.CGT_SINO.pronto = true;
+          pintarBadge();
+          emitir();
+          return;
+        }
+      }
       await dependencias();
       const d = await buscar();
       const ilegivel = ['termos', 'reunioes', 'diagnostico', 'temas', 'orcamento', 'planos']
@@ -333,6 +343,12 @@
     autoAbrir();
   }
   API.atualizar = window.CGT_SINO.atualizar = atualizar;
+
+  document.addEventListener('cgt-sessao', () => {
+    if (window.CGT_GATE && window.CGT_GATE.sessao && estado.passos.length === 0) {
+      atualizar();
+    }
+  });
 
   atualizar();
 })();
