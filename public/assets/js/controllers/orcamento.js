@@ -178,8 +178,8 @@
             + '<ol class="orc2-fluxo">' + passos.map(p => '<li><span class="orc2-lbl">' + esc(p.rot) + '</span>'
               + '<span class="orc2-val">' + esc(p.val) + '</span><span class="orc2-det">' + esc(p.det) + '</span></li>').join('') + '</ol>'
             + '<div class="orc2-uso" role="img" aria-label="' + esc(tr('Uso do orçado: %{exe}% executado, %{res}% reservado', { exe: Math.round(pExe), res: Math.round(pRes) })) + '">'
-              + '<span class="orc2-uso-exe" style="width:' + pExe.toFixed(2) + '%"></span>'
-              + '<span class="orc2-uso-res" style="width:' + pRes.toFixed(2) + '%"></span>'
+              + '<span class="orc2-uso-exe" data-style-w="' + pExe.toFixed(2) + '%"></span>'
+              + '<span class="orc2-uso-res" data-style-w="' + pRes.toFixed(2) + '%"></span>'
             + '</div>'
             + '<div class="orc2-legenda" aria-hidden="true"><span><span class="orc2-uso-exe"></span>' + esc(tr('Executado')) + '</span>'
             + '<span><span class="orc2-uso-res"></span>' + esc(tr('Reservado')) + '</span><span><span class="orc2-uso-livre"></span>' + esc(tr('Livre')) + '</span></div>';
@@ -232,7 +232,7 @@
                     totGeral += totAno;
                     const comp = totAno > 0 ? rubs.map((r, ri) => {
                         const v = mapaAnoRub.get(a).get(r) || 0;
-                        return v ? '<span class="orc2-comp-' + (ri % 4) + '" style="width:' + (v / totAno * 100).toFixed(2) + '%" title="' + esc(r + ': ' + Math.round(v / totAno * 100) + '%') + '"></span>' : '';
+                        return v ? '<span class="orc2-comp-' + (ri % 4) + '" data-style-w="' + (v / totAno * 100).toFixed(2) + '%" title="' + esc(r + ': ' + Math.round(v / totAno * 100) + '%') + '"></span>' : '';
                     }).join('') : '';
                     const aria = rubs.map(r => r + ' ' + Math.round((mapaAnoRub.get(a).get(r) || 0) / (totAno || 1) * 100) + '%').join(', ');
                     return '<tr' + (a === estado.exercicio ? ' class="orc-plu-atual"' : '') + '><td><strong>' + esc(a) + '</strong></td>'
@@ -543,7 +543,7 @@
             const p = (usado / a.orcado) * 100;
             const larg = Math.min(100, p);
             const cls = p > 100 ? ' orc-oe-uso-estouro' : '';
-            return '<div class="orc-oe-uso' + cls + '"><span class="orc-oe-uso-barra" aria-hidden="true"><span style="width:'
+            return '<div class="orc-oe-uso' + cls + '"><span class="orc-oe-uso-barra" aria-hidden="true"><span data-style-w="'
                 + larg.toFixed(2) + '%"></span></span><span class="orc-oe-uso-num">'
                 + p.toLocaleString('pt-BR', { maximumFractionDigits: p > 0 && p < 1 ? 1 : 0 }) + '%</span></div>';
         };
@@ -1036,38 +1036,38 @@
             })();
 
             body.innerHTML =
-                '<div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 16px;">'
+                '<div class="orc-det-corpo">'
 
-                + '<div style="border-bottom: 1px solid var(--color-border-light, #e2e8f0); padding: 0 0 12px; display: flex; align-items: baseline; gap: 10px;">'
-                +   '<span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--color-text-muted, #64748b); font-weight: 600;">' + esc(tr('Valor solicitado')) + '</span>'
-                +   '<b style="font-size: var(--fs-h1); font-weight: 700; color: var(--color-text, #0f172a); font-variant-numeric: tabular-nums; margin-left: auto;">' + esc(valorFmt) + '</b>'
+                + '<div class="orc-det-topo">'
+                +   '<span class="orc-det-rotulo">' + esc(tr('Valor solicitado')) + '</span>'
+                +   '<b class="orc-det-valor-total">' + esc(valorFmt) + '</b>'
                 + '</div>'
 
-                + '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px;">'
-                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">' + esc(tr('Solicitante')) + '</span>'
-                +     '<p style="margin: 3px 0 0; font-size: var(--fs-body); font-weight: 600;">' + esc(p.solicitante_nome || p.solicitante || '—') + '</p></div>'
-                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">' + esc(tr('IFES / Rede')) + '</span>'
-                +     '<p style="margin: 3px 0 0; font-size: var(--fs-body);">' + esc(p.ies || tr('Rede')) + '</p></div>'
-                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">' + esc(tr('Rubrica')) + '</span>'
-                +     '<p style="margin: 3px 0 0;">' + rubricaLabel + '</p></div>'
-                +   '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">' + esc(tr('Status')) + '</span>'
-                +     '<p style="margin: 3px 0 0;">' + statusBadge + '</p></div>'
+                + '<div class="orc-det-grade">'
+                +   '<div><span class="orc-det-rotulo">' + esc(tr('Solicitante')) + '</span>'
+                +     '<p class="orc-det-val orc-det-val--strong">' + esc(p.solicitante_nome || p.solicitante || '—') + '</p></div>'
+                +   '<div><span class="orc-det-rotulo">' + esc(tr('IFES / Rede')) + '</span>'
+                +     '<p class="orc-det-val">' + esc(p.ies || tr('Rede')) + '</p></div>'
+                +   '<div><span class="orc-det-rotulo">' + esc(tr('Rubrica')) + '</span>'
+                +     '<p class="orc-det-val">' + rubricaLabel + '</p></div>'
+                +   '<div><span class="orc-det-rotulo">' + esc(tr('Status')) + '</span>'
+                +     '<p class="orc-det-val">' + statusBadge + '</p></div>'
                 +   (p.projeto_nome || p.projeto_id
-                        ? '<div style="grid-column: 1 / -1;"><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">' + esc(tr('Projeto / Tema')) + '</span>'
-                          + '<p style="margin: 3px 0 0; font-size: var(--fs-body);">' + esc(p.projeto_nome || p.projeto_id) + '</p></div>'
+                        ? '<div class="col-span-full"><span class="orc-det-rotulo">' + esc(tr('Projeto / Tema')) + '</span>'
+                          + '<p class="orc-det-val">' + esc(p.projeto_nome || p.projeto_id) + '</p></div>'
                         : '')
                 + '</div>'
 
                 + (p.justificativa
-                    ? '<div><span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600;">' + esc(tr('Justificativa')) + '</span>'
-                      + '<p style="margin: 6px 0 0; font-size: var(--fs-body); color: #334155; background: #f8fafc; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 7px; line-height: 1.6;">'
+                    ? '<div><span class="orc-det-rotulo">' + esc(tr('Justificativa')) + '</span>'
+                      + '<p class="orc-det-justificativa">'
                       + esc(p.justificativa) + '</p></div>'
                     : '')
 
                 + (p.motivo_rejeicao
-                    ? '<div style="background: #fee2e2; border: 1px solid #fca5a5; border-radius: 8px; padding: 12px 14px;">'
-                      + '<span style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: #b91c1c; font-weight: 700;">' + esc(tr('Motivo da Rejeição')) + '</span>'
-                      + '<p style="margin: 4px 0 0; font-size: var(--fs-body); color: #991b1b;">' + esc(p.motivo_rejeicao) + '</p></div>'
+                    ? '<div class="orc-det-rejeicao">'
+                      + '<span class="orc-det-rejeicao-tit">' + esc(tr('Motivo da Rejeição')) + '</span>'
+                      + '<p class="orc-det-rejeicao-txt">' + esc(p.motivo_rejeicao) + '</p></div>'
                     : '')
                 + '</div>';
         }
@@ -1146,7 +1146,7 @@
         roteiro.innerHTML = '<div class="gv-onb">'
             + '<h3 class="gv-onb-tit" id="orc-rot-tit">' + esc(tr('Ainda não há orçamento nem solicitações lançadas')) + '</h3>'
             + '<p class="gv-onb-txt">' + esc(tr('Configure os envelopes orçamentários aprovados pela CAPES para acompanhar o rateio por IES, as reservas em pedidos e a execução financeira.')) + '</p>'
-            + '<div class="gv-onb-prog" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="img" aria-label="' + esc(tr('%{feitas} de 3 etapas concluídas', { feitas })) + '">'
+            + '<div class="gv-onb-prog grid-3-eq" role="img" aria-label="' + esc(tr('%{feitas} de 3 etapas concluídas', { feitas })) + '">'
             + etapas.map(e => '<span class="' + (e.feita ? 'on' : '') + '"></span>').join('')
             + '</div>'
             + '<ol class="gv-etapas">'
@@ -1231,9 +1231,9 @@
                 t.classList.toggle('active', idx === i);
                 t.setAttribute('aria-selected', idx === i ? 'true' : 'false');
             });
-            if (pane0) pane0.style.display = idx === 0 ? '' : 'none';
-            if (pane1) pane1.style.display = idx === 1 ? '' : 'none';
-            if (pane2) pane2.style.display = idx === 2 ? '' : 'none';
+            if (pane0) pane0.classList.toggle('is-hidden', idx !== 0);
+            if (pane1) pane1.classList.toggle('is-hidden', idx !== 1);
+            if (pane2) pane2.classList.toggle('is-hidden', idx !== 2);
             if (idx === 1) renderCentralPedidos();
             if (idx === 2) renderContrapartidasEFaps();
         }
@@ -1656,7 +1656,7 @@
                       + opt('', tr('Todos os status'), filtro.status)
                       + stOpts.map(v => opt(v, (STATUS_CP[v] || { rot: v }).rot, filtro.status)).join('') + '</select>'
                   + '</div>'
-                  + '<div class="tb-wrap" style="margin-top: 8px;"><table class="tb-tabela orc-cp-tabela">'
+                  + '<div class="tb-wrap mt-2"><table class="tb-tabela orc-cp-tabela">'
                     + '<thead><tr>'
                       + '<th>' + esc(tr('Compromisso')) + '</th><th>' + esc(tr('IES')) + '</th><th>' + esc(tr('Descrição')) + '</th>'
                       + (mostraEx ? '<th>' + esc(tr('Exercício')) + '</th>' : '')
@@ -1664,7 +1664,7 @@
                       + '<th>' + esc(tr('Status')) + '</th><th>' + esc(tr('Comprovação')) + '</th><th class="tb-col-acao" aria-label="' + esc(tr('Ações')) + '"></th>'
                     + '</tr></thead>'
                     + '<tbody>' + (pagina.length ? pagina.map(linhaHTML).join('')
-                        : '<tr><td colspan="' + (ncol + 1) + '" class="tb-nada" style="text-align:center; padding:14px;">' + esc(tr('Nenhuma contrapartida para os filtros selecionados.')) + '</td></tr>')
+                        : '<tr><td colspan="' + (ncol + 1) + '" class="tb-nada tb-nada--pad">' + esc(tr('Nenhuma contrapartida para os filtros selecionados.')) + '</td></tr>')
                     + '</tbody></table></div>'
                   + (total > CP_POR_PAGINA
                       ? '<div class="tb-paginacao" role="navigation" aria-label="' + esc(tr('Paginação das contrapartidas')) + '">'
@@ -1727,7 +1727,7 @@
             const form = dlg.querySelector('form');
             if (form) form.reset();
             const st = dlg.querySelector('[id$="-status"]');
-            if (st) { st.style.display = 'none'; st.textContent = ''; }
+            if (st) { st.classList.add('is-hidden'); st.textContent = ''; }
             const iesList = obterIesRede();
             const opts = ['<option value="">' + esc(tr('Selecione a IES…')) + '</option>']
                 .concat(iesList.map(s => `<option value="${esc(s)}">${esc(s)}</option>`))
@@ -1829,7 +1829,7 @@
                 });
                 if (!res.ok) {
                     const err = await res.json().catch(() => ({}));
-                    if (st) { st.style.display = 'block'; st.textContent = err.detail || tr('Erro ao salvar aporte FAP.'); }
+                    if (st) { st.classList.remove('is-hidden'); st.textContent = err.detail || tr('Erro ao salvar aporte FAP.'); }
                     return;
                 }
                 formF.reset();

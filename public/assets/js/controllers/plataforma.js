@@ -800,22 +800,22 @@
     function exibirPainel(usuario) {
         const loginCard = document.getElementById('pl-login-card');
         const conteudo = document.getElementById('pl-conteudo');
-        if (loginCard) loginCard.style.display = 'none';
-        if (conteudo) conteudo.style.display = 'block';
+        if (loginCard) loginCard.classList.add('is-hidden');
+        if (conteudo) conteudo.classList.remove('is-hidden');
         mostrarConta(usuario ? (usuario.email || usuario.nome) : null);
     }
 
     function exibirLogin() {
         const loginCard = document.getElementById('pl-login-card');
         const conteudo = document.getElementById('pl-conteudo');
-        if (loginCard) loginCard.style.display = 'block';
+        if (loginCard) loginCard.classList.remove('is-hidden');
         if (conteudo) {
-            conteudo.style.display = 'none';
+            conteudo.classList.add('is-hidden');
             conteudo.innerHTML = '';
         }
         mostrarConta(null);
         const erroBox = document.getElementById('pl-login-erro');
-        if (erroBox) erroBox.style.display = 'none';
+        if (erroBox) erroBox.classList.add('is-hidden');
         const usuarioInput = document.getElementById('pl-usuario');
         if (usuarioInput) usuarioInput.focus();
     }
@@ -832,7 +832,7 @@
             const usuario = (document.getElementById('pl-usuario')?.value || '').trim();
             const senha = document.getElementById('pl-senha')?.value || '';
 
-            if (erroBox) erroBox.style.display = 'none';
+            if (erroBox) erroBox.classList.add('is-hidden');
             if (btn) {
                 btn.disabled = true;
                 btn.textContent = tr('Autenticando…');
@@ -878,7 +878,7 @@
             } catch (err) {
                 if (erroBox) {
                     erroBox.textContent = err.message || tr('Falha ao autenticar administrador.');
-                    erroBox.style.display = 'block';
+                    erroBox.classList.remove('is-hidden');
                 }
             } finally {
                 if (btn) {
@@ -921,11 +921,11 @@
 
     async function tratarRespostaGooglePlataforma(response) {
         const erroGoogle = document.getElementById('pl-google-erro');
-        if (erroGoogle) erroGoogle.style.display = 'none';
+        if (erroGoogle) erroGoogle.classList.add('is-hidden');
         if (!response || !response.credential) {
             if (erroGoogle) {
                 erroGoogle.textContent = tr('Credencial do Google não recebida.');
-                erroGoogle.style.display = 'block';
+                erroGoogle.classList.remove('is-hidden');
             }
             return;
         }
@@ -956,7 +956,7 @@
         } catch (err) {
             if (erroGoogle) {
                 erroGoogle.textContent = err.message || tr('Erro no login com Google.');
-                erroGoogle.style.display = 'block';
+                erroGoogle.classList.remove('is-hidden');
             }
         }
     }
@@ -972,16 +972,17 @@
             const cfg = res.ok ? await res.json() : {};
             const clientId = (cfg && cfg.google_client_id) || '';
             const adminHabilitado = !cfg || cfg.admin_login_habilitado !== false;
-            if (details) details.style.display = adminHabilitado ? '' : 'none';
+            if (details) details.classList.toggle('is-hidden', !adminHabilitado);
             if (!clientId) {
                 wrapper.innerHTML = '';
-                wrapper.style.display = 'none';
-                if (aviso) aviso.style.display = 'block';
+                wrapper.classList.add('is-hidden');
+                if (aviso) aviso.classList.remove('is-hidden');
                 if (details && adminHabilitado) details.open = true;
-                if (summary) summary.style.display = 'none';
+                if (summary) summary.classList.add('is-hidden');
                 return;
             }
             await carregarGSIPlataforma();
+            wrapper.classList.remove('is-hidden');
             wrapper.style.display = 'flex';
             wrapper.innerHTML = '';
             window.google.accounts.id.initialize({
@@ -1000,12 +1001,12 @@
                 width: 300,
                 locale: (window.CGT_I18N && window.CGT_I18N.idioma()) || 'pt-BR',
             });
-            if (aviso) aviso.style.display = 'none';
+            if (aviso) aviso.classList.add('is-hidden');
             if (details) details.open = false;
-            if (summary) summary.style.display = 'block';
+            if (summary) summary.classList.remove('is-hidden');
         } catch (e) {
             console.warn('[plataforma] GIS indisponível:', e);
-            if (aviso) aviso.style.display = 'block';
+            if (aviso) aviso.classList.remove('is-hidden');
             if (details) details.open = true;
         }
     }

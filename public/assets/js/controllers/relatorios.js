@@ -46,7 +46,7 @@
         '../dimensoes/curriculo/': tr('Currículo'), '../dimensoes/mobilidade/': tr('Mobilidade'),
         '../dimensoes/producao/': tr('Produção'), '../dimensoes/setor-nao-academico/': tr('Setor não acadêmico'),
         '../plano-acao/': tr('Plano de Ação'), '../painel/': tr('Painel'), '../orcamento/': tr('Orçamento'),
-        '../capes-pedidos/': tr('Pedidos'), '../instrumentos/': tr('Instrumentos'), '../estrutura/': tr('Estrutura'),
+        '../instrumentos/': tr('Instrumentos'), '../estrutura/': tr('Estrutura'),
         '../estrutura/?aba=3': tr('Estrutura'),
     };
 
@@ -80,7 +80,7 @@
         repasses: '../orcamento/',
         contrapartidas: '../orcamento/',
         faps: '../orcamento/',
-        pedidos: '../capes-pedidos/',
+        pedidos: '../orcamento/',
 
         termos: '../estrutura/?aba=3',
         documentos: '../instrumentos/',
@@ -706,7 +706,7 @@
         } else {
             const docs = estado.dados.documentos || [];
             if (!docs.length) {
-                host.innerHTML = '<p class="cgt-sem-registro" style="padding: 14px 16px; margin: 0; color: var(--color-text-mid, #64748b); font-size: var(--fs-body);">'
+                host.innerHTML = '<p class="cgt-sem-registro cgt-sem-registro--pad">'
                     + '<i class="fi fi-rr-folder" aria-hidden="true"></i> ' + esc(tr('Nenhum documento comprobatório anexado ainda.')) + '</p>';
                 return;
             }
@@ -724,7 +724,7 @@
                     + '<td>' + link + '</td>'
                     + '</tr>';
             }).join('');
-            host.innerHTML = '<div class="tb-wrap"><table class="tb-tabela" style="width: 100%; border-collapse: collapse;">'
+            host.innerHTML = '<div class="tb-wrap"><table class="tb-tabela border-collapse-full">'
                 + '<thead><tr><th>' + esc(tr('Tipo')) + '</th><th>' + esc(tr('Escopo')) + '</th><th>' + esc(tr('Etapa')) + '</th><th>' + esc(tr('Obrigatório para')) + '</th><th>' + esc(tr('Prazo')) + '</th><th>' + esc(tr('Envio')) + '</th><th>' + esc(tr('Status')) + '</th><th>' + esc(tr('Arquivo')) + '</th></tr></thead>'
                 + '<tbody>' + linhas + '</tbody></table></div>';
         }
@@ -959,7 +959,7 @@
                 ? (env && env.data ? tr('Entregue %{data}', { data: fmtDataBR(env.data) }) : tr('Entregue'))
                 : (!l.prazo ? tr('90 dias após o fim da vigência')
                     : (l.situacao.chave === 'vencida' ? tr('Venceu %{data}', { data: fmtDataBR(l.prazo) }) : fmtDataBR(l.prazo)));
-            return '<li class="rl2-cal-marco' + (acima ? ' rl2-cal-marco--acima' : '') + '" style="left:' + p.toFixed(2) + '%">'
+            return '<li class="rl2-cal-marco' + (acima ? ' rl2-cal-marco--acima' : '') + '" data-style-left="' + p.toFixed(2) + '%">'
                 + '<span class="rl2-cal-ponto rl2-cal-ponto--' + classe + '" aria-hidden="true"></span>'
                 + '<span class="rl2-cal-txt"><strong>' + esc(rotuloCurto(l)) + '</strong>'
                 + '<span class="rl2-cal-quando' + (classe === 'aviso' ? ' rl2-aviso' : '') + '">' + esc(quando) + '</span></span>'
@@ -973,10 +973,10 @@
               + '<div class="rl2-legenda" aria-hidden="true"><span>' + dot('ok') + esc(tr('Entregue')) + '</span><span>' + dot('aviso') + esc(tr('Vencido')) + '</span><span>' + dot('neutro') + esc(tr('A vencer')) + '</span></div>'
             + '</div>'
             + '<div class="rl2-cal">'
-              + '<div class="rl2-cal-trilho" style="right:' + (100 - escala) + '%"></div>'
-              + '<div class="rl2-cal-feito" style="width:' + hoje.toFixed(2) + '%"></div>'
-              + (sem ? '<div class="rl2-cal-aberto" style="left:' + escala + '%"></div>' : '')
-              + '<div class="rl2-cal-hoje" style="left:' + hoje.toFixed(2) + '%"><span>' + esc(tr('Hoje · %{data}', { data: fmtDataBR(new Date()) })) + '</span></div>'
+              + '<div class="rl2-cal-trilho" data-style-right="' + (100 - escala) + '%"></div>'
+              + '<div class="rl2-cal-feito" data-style-w="' + hoje.toFixed(2) + '%"></div>'
+              + (sem ? '<div class="rl2-cal-aberto" data-style-left="' + escala + '%"></div>' : '')
+              + '<div class="rl2-cal-hoje" data-style-left="' + hoje.toFixed(2) + '%"><span>' + esc(tr('Hoje · %{data}', { data: fmtDataBR(new Date()) })) + '</span></div>'
               + '<div class="rl2-cal-inicio">' + esc(tr('Início')) + '<br><strong>' + esc(fmtDataBR(v.inicio).slice(3)) + '</strong></div>'
               + '<ol class="rl2-cal-lista">' + marcos + '</ol>'
             + '</div>'
@@ -1007,7 +1007,7 @@
             const onde = sec.ok < sec.total ? ondePreencher(sec) : null;
             linhas.push('<li class="rl2-sec' + (sec.ok ? '' : ' rl2-sec--vazia') + '">'
                 + '<span class="rl2-sec-nome">' + esc(nome) + '</span>'
-                + '<span class="gv-barra" role="img" aria-label="' + esc(tr('%{ok} de %{total} campos', { ok: sec.ok, total: sec.total })) + '"><span style="width:' + pct + '%"></span></span>'
+                + '<span class="gv-barra" role="img" aria-label="' + esc(tr('%{ok} de %{total} campos', { ok: sec.ok, total: sec.total })) + '"><span data-style-w="' + pct + '%"></span></span>'
                 + '<span class="rl2-sec-n">' + sec.ok + '/' + sec.total + '</span>'
                 + (onde ? '<a class="rl2-sec-link" href="' + esc(onde.href) + '">' + esc(onde.rotulo) + ' <span aria-hidden="true">→</span></a>'
                         : '<span class="rl2-sec-link rl2-mut">' + (sec.ok === sec.total ? esc(tr('completo')) : '') + '</span>')
@@ -1045,7 +1045,7 @@
               + '<div class="rl2-pront">'
                 + '<span class="rl2-lbl">' + esc(tr('Prontidão dos dados')) + '</span>'
                 + '<span class="rl2-pront-n">' + l.aval.pct + '%</span>'
-                + '<span class="gv-barra"><span style="width:' + l.aval.pct + '%"></span></span>'
+                + '<span class="gv-barra"><span data-style-w="' + l.aval.pct + '%"></span></span>'
                 + '<p class="rl2-nota">' + esc(tr('%{ok} de %{total} campos que o relatório pede já estão na base. A prontidão não impede o envio: as seções vazias podem seguir com justificativa.', {
                     ok: l.aval.atendidos, total: l.aval.exigidos,
                 })) + '</p>'
@@ -1112,7 +1112,7 @@
             : (l.prazo ? fmtDataBR(l.prazo) : '<span class="rl2-mut">—</span>');
         const pront = l.peca.id === 'ata_inicial' && l.situacao.chave === 'entregue'
             ? '<span class="rl2-mut">—</span>'
-            : '<div class="rl2-pront-cel"><span class="gv-barra"><span style="width:' + l.aval.pct + '%"></span></span><span>' + l.aval.pct + '%</span></div>';
+            : '<div class="rl2-pront-cel"><span class="gv-barra"><span data-style-w="' + l.aval.pct + '%"></span></span><span>' + l.aval.pct + '%</span></div>';
         const ondeSem = semNada ? acaoFaltante(l) : '';
 
         const menu = '<div class="cf-dropdown-wrap">'
@@ -1885,7 +1885,7 @@
                 wrapExport.innerHTML = ''
                     + '<details class="tb-export-menu dm-cad-menu">'
                         + '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="' + esc(tr('Exportações Gerais')) + '">'
-                            + '<i class="fi fi-rr-download" aria-hidden="true"></i> ' + esc(tr('Exportações Gerais')) + ' <i class="fi fi-rr-angle-small-down tb-export-seta" style="font-size:var(--fs-xs);margin-left:2px;" aria-hidden="true"></i>'
+                            + '<i class="fi fi-rr-download" aria-hidden="true"></i> ' + esc(tr('Exportações Gerais')) + ' <i class="fi fi-rr-angle-small-down tb-export-seta icon-xs icon-ml-xs" aria-hidden="true"></i>'
                         + '</summary>'
                         + '<div class="tb-export-lista dm-cad-menu-lista" role="menu">'
                             + '<button class="tb-export-item dm-cad-menu-item" id="btn-base" type="button" role="menuitem">'

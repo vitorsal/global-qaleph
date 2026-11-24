@@ -173,7 +173,7 @@
     function barraMetas(at, q) {
         const pct = q ? Math.min(100, at / q * 100) : 0;
         return '<span class="pa2-metas"><span class="pa2-barra" role="img" aria-label="' + esc(tr('%{at} de %{q} metas do 2º ano atingidas', { at, q })) + '">'
-            + '<span style="width:' + pct.toFixed(1) + '%"></span></span>'
+            + '<span data-style-w="' + pct.toFixed(1) + '%"></span></span>'
             + '<span class="pa2-metas-n">' + (q ? esc(tr('%{at} de %{q}', { at, q })) : '—') + '</span></span>';
     }
 
@@ -285,7 +285,7 @@
             + '</span>'
             + '<span class="pa-meta-num">' + m.valor + ' / ' + m.meta + esc(un) + '</span>'
             + '<span class="pa-meta-bar" aria-hidden="true">'
-            +   '<span class="pa-meta-fill" style="width:' + pct + '%"></span></span>'
+            +   '<span class="pa-meta-fill" data-style-w="' + pct + '%"></span></span>'
             + '<span class="pa-meta-falta">' + esc(falta) + '</span>'
             + '</button>';
     }
@@ -326,7 +326,7 @@
               + '<div class="pa2-grande">' + tr('%{at} <span>de %{q}</span>', { at: m.at, q: m.q }) + '</div></div>'
               + '<div>'
                 + '<div class="pa2-regua" role="img" aria-label="' + esc(tr('%{pct}% das metas do 2º ano atingidas; a Avaliação Intermediária exige 80%', { pct: Math.round(pct) })) + '">'
-                  + '<span class="pa2-regua-fill" style="width:' + pct.toFixed(1) + '%"></span>'
+                  + '<span class="pa2-regua-fill" data-style-w="' + pct.toFixed(1) + '%"></span>'
                   + '<span class="pa2-regua-80"></span>'
                 + '</div>'
                 + '<div class="pa2-regua-rot"><span>0%</span><span class="pa2-regua-80-rot">' + esc(tr('80% · exigência da Avaliação Intermediária (Edital 13/2025, 27.6)')) + '</span></div>'
@@ -587,7 +587,7 @@
               + '<th scope="col" class="pa2-c-per">' + esc(tr('Período')) + '</th><th scope="col" class="pa2-c-ind">' + esc(tr('Indicadores')) + '</th>'
               + '<th scope="col" class="pa2-c-metas">' + esc(tr('Metas do 2º ano')) + '</th><th scope="col" class="pa2-c-abrir"><span class="gv-sr">' + esc(tr('Abrir')) + '</span></th>'
               + '</tr></thead><tbody>' + planos.map(renderPlano).join('') + '</tbody></table></div>'
-            : `<div class="pa-vazio" style="padding:14px">${esc(todas.length ? tr('Nenhuma ação corresponde aos filtros selecionados.') : tr('Nenhuma ação cadastrada neste tema.'))}</div>`)
+            : `<div class="pa-vazio pa-vazio--pad">${esc(todas.length ? tr('Nenhuma ação corresponde aos filtros selecionados.') : tr('Nenhuma ação cadastrada neste tema.'))}</div>`)
             + (doc ? '<p class="pa2-doc"><button type="button" class="gv-btn" data-detalhe-plano="' + esc(doc.id) + '">' + esc(tr('Documento do plano do tema')) + '</button></p>' : '');
 
         const iesBadgesHtml = (t.ies_participantes || []).map(sigla =>
@@ -650,7 +650,7 @@
                     </div>
 
                     <!-- Conteúdo da Aba 2: Projetos de Pesquisa & Metas dos PPGs -->
-                    <div class="pa-tema-tab-painel pa-tab-painel--projetos" id="tab-projetos-${esc(t.id)}" role="tabpanel" style="display:none">
+                    <div class="pa-tema-tab-painel pa-tab-painel--projetos is-hidden" id="tab-projetos-${esc(t.id)}" role="tabpanel">
                         ${projetosDoTemaHTML(t)}
                     </div>
 
@@ -805,7 +805,7 @@
                 </button>`;
         }).join('');
 
-        return `<div class="pa-projetos-lista pa-lista-grupo">${todosProjetos.length ? listaHtml : `<div class="pa-vazio" style="padding:14px">${esc(tr('Nenhum projeto cadastrado neste tema.'))}</div>`}</div>`;
+        return `<div class="pa-projetos-lista pa-lista-grupo">${todosProjetos.length ? listaHtml : `<div class="pa-vazio pa-vazio--pad">${esc(tr('Nenhum projeto cadastrado neste tema.'))}</div>`}</div>`;
     }
 
     function montarFormsDeTema() {
@@ -1662,7 +1662,7 @@
     }
 
     function chipPoliticasComOverflow(arr, max) {
-        if (!arr.length) return '<span style="font-size:var(--fs-xs);color:var(--color-text-secondary,#64748b)">' + esc(tr('Nenhuma política vinculada')) + '</span>';
+        if (!arr.length) return '<span class="text-muted-xs">' + esc(tr('Nenhuma política vinculada')) + '</span>';
         if (arr.length <= max) return arr.map(chipPolitica).join('');
         const resto = arr.length - max;
         const textoResto = arr.slice(max).join(', ');
@@ -1671,7 +1671,7 @@
     }
 
     function chipOdsComOverflow(arr, max) {
-        if (!arr.length) return '<span style="font-size:var(--fs-xs);color:var(--color-text-secondary,#64748b)">' + esc(tr('Nenhuma ODS vinculada')) + '</span>';
+        if (!arr.length) return '<span class="text-muted-xs">' + esc(tr('Nenhuma ODS vinculada')) + '</span>';
         if (arr.length <= max) return arr.map(chipOds).join('');
         const resto = arr.length - max;
         const textoResto = arr.slice(max).map(n => tr('ODS %{n}', { n })).join(', ');
@@ -1804,10 +1804,10 @@
                 if (wrapNaoExec && elNaoExec) {
                     const naoExec = btn.dataset.naoExecucao;
                     if (naoExec) {
-                        wrapNaoExec.style.display = 'block';
+                        wrapNaoExec.classList.remove('is-hidden');
                         elNaoExec.textContent = naoExec;
                     } else {
-                        wrapNaoExec.style.display = 'none';
+                        wrapNaoExec.classList.add('is-hidden');
                     }
                 }
                 modal.hidden = false;
@@ -1833,7 +1833,7 @@
                 + '<i class="fi fi-rr-flag" aria-hidden="true"></i>'
                 + '<strong>' + esc(tr('Nenhum tema estratégico cadastrado.')) + '</strong>'
                 + '<span>' + tr('O Plano de Ação é organizado por Temas Estratégicos. Cadastre os temas da rede em <b>Estrutura da Rede</b> para começar a lançar ações.') + '</span>'
-                + '<a class="tb-btn tb-btn-primario" href="' + baseRede + 'estrutura/" style="margin-top:10px;">'
+                + '<a class="tb-btn tb-btn-primario mt-10" href="' + baseRede + 'estrutura/">'
                 + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Cadastrar Temas na Estrutura da Rede')) + '</a>'
                 + '</div>';
             return;
@@ -1849,7 +1849,7 @@
         }
 
         if (!temasParaRender.length) {
-            host.innerHTML = '<div class="pa-vazio" style="padding:28px 16px;text-align:center;">' + esc(tr('Nenhum tema estratégico corresponde aos filtros selecionados.')) + '</div>';
+            host.innerHTML = '<div class="pa-vazio pa-vazio--centro">' + esc(tr('Nenhum tema estratégico corresponde aos filtros selecionados.')) + '</div>';
             return;
         }
 
@@ -1868,10 +1868,10 @@
                 });
                 card.querySelectorAll('.pa-tema-tab-painel').forEach(p => {
                     if (p.id === targetId) {
-                        p.style.display = 'block';
+                        p.classList.remove('is-hidden');
                         p.classList.add('active');
                     } else {
-                        p.style.display = 'none';
+                        p.classList.add('is-hidden');
                         p.classList.remove('active');
                     }
                 });
@@ -2256,7 +2256,7 @@
         sec.innerHTML = '<div class="gv-onb">'
             + '<h3 class="gv-onb-tit" id="pa-rot-tit">' + esc(tit) + '</h3>'
             + '<p class="gv-onb-txt">' + esc(tr('O Plano de Ação organiza os temas estratégicos da rede em ações com responsáveis, orçamento e indicadores de meta do 2º ano.')) + '</p>'
-            + '<div class="gv-onb-prog" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="img" aria-label="' + esc(tr('%{feitas} de 3 etapas concluídas', { feitas })) + '">'
+            + '<div class="gv-onb-prog grid-3-eq" role="img" aria-label="' + esc(tr('%{feitas} de 3 etapas concluídas', { feitas })) + '">'
             + etapas.map(e => '<span class="' + (e.feita ? 'on' : '') + '"></span>').join('')
             + '</div>'
             + '<ol class="gv-etapas">'

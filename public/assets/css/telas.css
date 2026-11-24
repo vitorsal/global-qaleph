@@ -98,21 +98,6 @@
 .tb-cab-tit { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .tb-cab-tit h3 { margin: 0; font-size: var(--fs-h3); font-weight: 600; }
 .tb-contagem { font-size: var(--fs-sm); color: var(--color-text-mid, #888); }
-.tb-cab-acoes { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
-.tb-busca,
-.tb-cab-acoes input[type="search"].tb-busca {
-    padding: 0 16px; border: 1px solid var(--color-border, #cbd5e1);
-    border-radius: 9999px; background: var(--color-bg-card, #fff);
-    color: inherit; font-size: var(--fs-body); min-width: 180px;
-    width: 210px; height: 34px;
-    outline: none;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.tb-busca:focus,
-.tb-cab-acoes input[type="search"].tb-busca:focus {
-    border-color: #047857;
-    box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.2);
-}
 
 /* Barra unificada de pesquisa + filtros + ações discretas na mesma linha */
 .tb-cab:has(+ .tb-barra-linha) {
@@ -576,27 +561,6 @@ html.darkmode .tb-pag-info strong {
     background: var(--color-surface, #f8fafc);
     border-color: var(--color-text-muted, #94a3b8);
     color: var(--color-text, #1a1a1a);
-}
-.dm-btn-cadastrar-topbar {
-    background: var(--color-btn-salvar) !important;
-    color: #ffffff !important;
-    border: 1px solid var(--color-btn-salvar) !important;
-    border-radius: 6px !important;
-    height: 28px !important;
-    padding: 0 12px !important;
-    font-size: var(--fs-xs) !important;
-    font-weight: 600 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 5px !important;
-    box-shadow: none !important;
-    transition: background-color 0.15s ease, border-color 0.15s ease !important;
-}
-.dm-btn-cadastrar-topbar:hover {
-    background: var(--color-btn-salvar-hover) !important;
-    border-color: var(--color-btn-salvar-hover) !important;
-    color: #ffffff !important;
-    box-shadow: none !important;
 }
 details.dm-cad-menu {
     position: relative;
@@ -1465,74 +1429,6 @@ html.darkmode .pl-body a.tb-btn { color: var(--color-text); }
     padding: 10px 13px; font-size: var(--fs-sm); line-height: 1.55;
 }
 .mb-vazio-dep a { color: var(--cgt-alerta-fg, #B26A00); font-weight: var(--font-w-semibold, 600); }
-
-/* ── Botão '+ Cadastrar' Padrão: Pílula (rounded-full), Verde Institucional (bg-emerald-700 / hover:bg-emerald-800), Texto em Branco ── */
-.tb-btn-cadastrar,
-.tb-btn-cadastro {
-    height: 28px !important;
-    padding: 0 12px !important;
-    border-radius: 6px !important;
-    background: var(--color-btn-salvar) !important;
-    border: 1px solid var(--color-btn-salvar) !important;
-    color: #ffffff !important;
-    font-size: var(--fs-xs) !important;
-    font-weight: 600 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 5px !important;
-    cursor: pointer !important;
-    text-decoration: none !important;
-    user-select: none !important;
-    white-space: nowrap !important;
-    box-shadow: none !important;
-    transition: background-color 0.15s ease, border-color 0.15s ease !important;
-}
-
-.tb-btn-cadastrar:hover,
-.tb-btn-cadastro:hover {
-    background: var(--color-btn-salvar-hover) !important;
-    border-color: var(--color-btn-salvar-hover) !important;
-    color: #ffffff !important;
-    box-shadow: none !important;
-}
-
-.tb-btn-cadastrar i,
-.tb-btn-cadastro i {
-    color: #ffffff !important;
-    font-size: var(--fs-body) !important;
-}
-
-.tb-btn-cadastrar span,
-.tb-btn-cadastro span {
-    color: #ffffff !important;
-    font-weight: 500 !important;
-}
-
-.tb-export-btn,
-summary.tb-export-btn {
-    height: 28px !important;
-    padding: 0 10px !important;
-    font-size: var(--fs-xs) !important;
-    font-weight: 500 !important;
-    border-radius: 6px !important;
-    border: 1px solid var(--color-border, #cbd5e1) !important;
-    background: var(--color-background, #ffffff) !important;
-    color: var(--color-text-mid, #334155) !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 5px !important;
-    cursor: pointer !important;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
-    user-select: none !important;
-    list-style: none !important;
-}
-
-.tb-export-btn:hover,
-summary.tb-export-btn:hover {
-    background: #f8fafc !important;
-    border-color: #047857 !important;
-    color: #047857 !important;
-}
 
 /* O nome da ação já está no botão do cabeçalho.
 

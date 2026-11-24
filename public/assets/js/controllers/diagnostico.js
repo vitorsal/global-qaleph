@@ -744,7 +744,7 @@
                     <div class="dg-infra-card-score">
                         <span class="dg-infra-score-val">${fmtScore(score)}/5</span>
                         <span class="dg-infra-score-bar">
-                            <span class="dg-infra-score-fill" data-level="${scoreLevel(score || 0)}" style="width:${pct}%"></span>
+                            <span class="dg-infra-score-fill" data-level="${scoreLevel(score || 0)}" data-style-w="${pct}%"></span>
                         </span>
                     </div>
                 </div>
@@ -1037,10 +1037,10 @@
             }
             const regioesTxt = (c.regioes_distintas || []).length ? c.regioes_distintas.join(', ') : '—';
             const pends = (c.pendencias || []).length
-                ? '<ul style="margin:6px 0 0 16px;font-size:var(--fs-sm);color:#b45309;">' + c.pendencias.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>'
-                : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#15803d;">' + esc(tr('Todos os requisitos de composição (4–6 IES, N/NE/CO e regiões mínimas) atendidos.')) + '</p>';
+                ? '<ul class="dg-pend-lista">' + c.pendencias.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>'
+                : '<p class="dg-pend-ok">' + esc(tr('Todos os requisitos de composição (4–6 IES, N/NE/CO e regiões mínimas) atendidos.')) + '</p>';
             compBody.innerHTML = ''
-                + '<div style="font-size:var(--fs-body);display:flex;gap:14px;flex-wrap:wrap;">'
+                + '<div class="dg-meta-row">'
                   + '<span>' + tr('<strong>%{n}</strong> IES (4–6)', { n: c.qtd_ies || 0 }) + '</span>'
                   + '<span>' + tr('<strong>%{n}</strong> regiões (%{regioes})', { n: (c.regioes_distintas || []).length, regioes: esc(regioesTxt) }) + '</span>'
                   + '<span>' + tr('N/NE/CO: <strong>%{resp}</strong>', { resp: esc(c.possui_n_ne_co ? tr('Sim') : tr('Não')) }) + '</span>'
@@ -1057,10 +1057,10 @@
                 ppgBadge.textContent = n.atende_regra ? tr('Conforme') : tr('Atenção');
             }
             const pends = (n.pendencias || []).length
-                ? '<ul style="margin:6px 0 0 16px;font-size:var(--fs-sm);color:#b45309;">' + n.pendencias.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>'
-                : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#15803d;">' + esc(tr('Limites de associadas com PPG 6/7 e diversidade regional atendidos.')) + '</p>';
+                ? '<ul class="dg-pend-lista">' + n.pendencias.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>'
+                : '<p class="dg-pend-ok">' + esc(tr('Limites de associadas com PPG 6/7 e diversidade regional atendidos.')) + '</p>';
             ppgBody.innerHTML = ''
-                + '<div style="font-size:var(--fs-body);display:flex;gap:14px;flex-wrap:wrap;">'
+                + '<div class="dg-meta-row">'
                   + '<span>' + tr('Associadas 6/7: <strong>%{a} / %{b}</strong>', { a: n.associadas_com_6_ou_7 || 0, b: n.limite_permitido || 2 }) + '</span>'
                   + '<span>' + tr('Coord. PPG 3–5: <strong>%{resp}</strong>', { resp: esc(n.coordenadora_possui_ppg_3_4_5 ? tr('Sim') : tr('Não')) }) + '</span>'
                 + '</div>'
@@ -1088,7 +1088,7 @@
                     const p = Math.round((concl / tot) * 100);
                     return '<div class="ioc-bar-row">'
                         + '<div class="ioc-bar-ies"><span>' + esc(sigla) + '</span></div>'
-                        + '<div class="ioc-bar-track"><div class="ioc-bar-fill" style="width:' + Math.max(p > 0 ? 6 : 0, p) + '%;"></div></div>'
+                        + '<div class="ioc-bar-track"><div class="ioc-bar-fill" data-style-w="' + Math.max(p > 0 ? 6 : 0, p) + '%"></div></div>'
                         + '<div class="ioc-bar-metrics"><strong>' + concl + '/' + tot + ' (' + p + '%)</strong></div>'
                         + '</div>';
                 }).join('') + '</div>';

@@ -86,7 +86,7 @@
             const pct = total ? Math.round((l.qtd / total) * 100) + '%' : '';
             return '<li class="sna-barra is-estatica" title="' + esc(l.label + ': ' + fmtInt(l.qtd) + (pct ? ' (' + pct + ')' : '')) + '">'
                 + '<span class="sna-barra-nome">' + esc(l.label) + '</span>'
-                + '<span class="sna-barra-trilho" aria-hidden="true"><span class="sna-barra-fill" style="width:' + largura.toFixed(1) + '%"></span></span>'
+                + '<span class="sna-barra-trilho" aria-hidden="true"><span class="sna-barra-fill" data-style-w="' + largura.toFixed(1) + '%"></span></span>'
                 + '<span class="sna-barra-val">' + fmtInt(l.qtd) + (pct ? '<small>' + pct + '</small>' : '') + '</span>'
                 + '</li>';
         }).join('') + '</ul>';

@@ -658,7 +658,7 @@
         const v = vigenciaEfetiva();
         const temAmbas = !!(v.inicio && v.fim);
         const sufixoTermo = (v.origem === 'termo' && v.assinatura)
-            ? ' <span class="cf-vigencia-origem" style="font-weight: 400; opacity: .75;">'
+            ? ' <span class="cf-vigencia-origem fw-400 text-dim-75">'
               + esc(tr('(Termo de Outorga assinado em %{data})', { data: window.CGT.fmtData ? window.CGT.fmtData(v.assinatura) : v.assinatura })) + '</span>'
             : '';
         const vigTexto = temAmbas
@@ -1139,7 +1139,7 @@
             + (dupTot ? '<span class="cf-orc-res-dup"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>' + esc(tr('linhas repetidas somam %{v}', { v: fmt(dupTot) })) + '</span>' : '')
             + '</div>'
             + (porAno.length ? '<div class="cf-orc-res-barra">' + porAno.map(function (a, i) {
-                return '<span style="flex:' + Math.max(a.v, 0.0001) + ';background:' + tons[i % tons.length] + '" title="' + esc(a.ano + ' · ' + fmt(a.v)) + '"></span>';
+                return '<span data-style-flex="' + Math.max(a.v, 0.0001) + '" data-style-bg="' + tons[i % tons.length] + '" title="' + esc(a.ano + ' · ' + fmt(a.v)) + '"></span>';
             }).join('') + '</div><div class="cf-orc-res-anos">' + porAno.map(function (a) {
                 return '<span>' + esc(a.ano) + ' · ' + esc(tr('%{v} mi', { v: (a.v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) })) + '</span>';
             }).join('') + '</div>' : '');
@@ -1185,7 +1185,7 @@
                   + opcoesFonte
                 + '</select>'
               + '</label>'
-              + '<label class="cf-orc-label-fonte-nome"' + (exibirNome ? '' : ' style="display:none;"') + '>' + esc(tr('Nome da agência')) + '<span class="mb-req">*</span>'
+              + '<label class="cf-orc-label-fonte-nome' + (exibirNome ? '' : ' is-hidden') + '">' + esc(tr('Nome da agência')) + '<span class="mb-req">*</span>'
                 + '<input type="text" class="cf-orc-fonte-nome"'
                   + ' placeholder="' + esc(placeholderNome) + '"'
                   + ' value="' + esc(valorNome) + '">'
@@ -1609,15 +1609,15 @@
 
                 const val = select.value;
                 if (val === 'outra') {
-                    wrapNome.style.display = '';
+                    wrapNome.classList.remove('is-hidden');
                     inputNome.placeholder = tr('Digite o nome da agência');
                     inputNome.focus();
                 } else if (val === 'fap') {
-                    wrapNome.style.display = '';
+                    wrapNome.classList.remove('is-hidden');
                     inputNome.placeholder = tr('Ex.: FAPESP, FAPEMIG…');
                     inputNome.focus();
                 } else {
-                    wrapNome.style.display = 'none';
+                    wrapNome.classList.add('is-hidden');
                     inputNome.value = '';
                 }
             }
@@ -2419,9 +2419,9 @@
               + '<table class="tb-tabela cf-ies-tabela">'
                 + '<thead><tr>'
                   + '<th>' + esc(tr('Nome da Instituição')) + '</th>'
-                  + '<th style="width: 110px;">' + esc(tr('Papel')) + '</th>'
-                  + '<th style="width: 64px; text-align: right;">' + esc(tr('PPGs')) + '</th>'
-                  + '<th style="width: 44px; text-align: right;" aria-label="' + esc(tr('Ações')) + '"></th>'
+                  + '<th class="th-w-110">' + esc(tr('Papel')) + '</th>'
+                  + '<th class="th-w-64">' + esc(tr('PPGs')) + '</th>'
+                  + '<th class="th-w-44" aria-label="' + esc(tr('Ações')) + '"></th>'
                 + '</tr></thead>'
                 + '<tbody>'
                   + itens.slice().sort((a, b) => {
@@ -2444,8 +2444,8 @@
                             + (nomeCompleto ? ' <span class="cf-ies-nome">— ' + nomeCompleto + '</span>' : '')
                           + '</td>'
                           + '<td>' + badgePapel + '</td>'
-                          + '<td style="text-align: right;">' + botaoContagemPpg(nPpg, 'ies', String(i.sigla || i.id), i.sigla || i.id) + '</td>'
-                          + '<td style="text-align: right;">'
+                          + '<td class="text-right">' + botaoContagemPpg(nPpg, 'ies', String(i.sigla || i.id), i.sigla || i.id) + '</td>'
+                          + '<td class="text-right">'
                             + '<div class="cf-dropdown-wrap">'
                               + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
                                 + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
@@ -2641,8 +2641,8 @@
               + '<table class="tb-tabela cf-temas-tabela">'
                 + '<thead><tr>'
                   + '<th>' + esc(tr('Tema Estratégico')) + '</th>'
-                  + '<th style="width: 64px; text-align: right;">' + esc(tr('PPGs')) + '</th>'
-                  + '<th style="width: 44px; text-align: right;" aria-label="' + esc(tr('Ações')) + '"></th>'
+                  + '<th class="th-w-64">' + esc(tr('PPGs')) + '</th>'
+                  + '<th class="th-w-44" aria-label="' + esc(tr('Ações')) + '"></th>'
                 + '</tr></thead>'
                 + '<tbody>'
                   + itens.map(t => {
@@ -2654,10 +2654,10 @@
                             + '<strong class="cf-tema-nome">' + nome + '</strong>'
                             + '<span class="cf-tema-coord">' + esc(coord ? tr('Coordenação: %{coord}', { coord }) : tr('Coordenação não informada')) + '</span>'
                           + '</td>'
-                          + '<td style="text-align: right;">'
+                          + '<td class="text-right">'
                             + botaoContagemPpg(contagemPpgs('tema_nome')[String(t.nome || '').trim()] || 0, 'tema', String(t.nome || '').trim(), t.nome || '')
                           + '</td>'
-                          + '<td style="text-align: right;">'
+                          + '<td class="text-right">'
                             + '<div class="cf-dropdown-wrap">'
                               + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
                                 + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
@@ -2729,7 +2729,7 @@
                   + '<th>' + esc(tr('Ação / Iniciativa')) + '</th>'
                   + '<th>' + esc(tr('Tema Estratégico')) + '</th>'
                   + '<th>' + esc(tr('Responsável')) + '</th>'
-                  + '<th style="width: 140px; text-align: right;">' + esc(tr('Status')) + '</th>'
+                  + '<th class="th-w-140">' + esc(tr('Status')) + '</th>'
                 + '</tr></thead>'
                 + '<tbody>'
                   + mostrados.map(p => {
@@ -2741,7 +2741,7 @@
                           + '<td><strong>' + tit + '</strong></td>'
                           + '<td><span class="tb-badge tb-neutro">' + tema + '</span></td>'
                           + '<td>' + resp + '</td>'
-                          + '<td style="text-align: right;"><span class="tb-badge tb-info">' + st + '</span></td>'
+                          + '<td class="text-right"><span class="tb-badge tb-info">' + st + '</span></td>'
                         + '</tr>';
                   }).join('')
                 + '</tbody>'
@@ -2794,10 +2794,10 @@
             + '<table class="tb-tabela cf-termos-tabela">'
               + '<thead><tr>'
                 + '<th>' + esc(tr('Instituição')) + '</th>'
-                + '<th style="width: 260px;">' + esc(tr('Termo')) + '</th>'
-                + '<th style="width: 130px;">' + esc(tr('Assinatura')) + '</th>'
-                + '<th style="width: 130px;">' + esc(tr('Arquivo')) + '</th>'
-                + '<th style="width: 44px; text-align: right;" aria-label="' + esc(tr('Ações')) + '"></th>'
+                + '<th class="th-w-260">' + esc(tr('Termo')) + '</th>'
+                + '<th class="th-w-130">' + esc(tr('Assinatura')) + '</th>'
+                + '<th class="th-w-130">' + esc(tr('Arquivo')) + '</th>'
+                + '<th class="th-w-44" aria-label="' + esc(tr('Ações')) + '"></th>'
               + '</tr></thead>'
               + '<tbody>'
                 + ordenados.map(function (t) {
@@ -2818,7 +2818,7 @@
                         + '<td>' + esc(partes[0]) + (partes[1] ? ' <span class="cf-sec">· ' + esc(partes[1]) + '</span>' : '') + '</td>'
                         + '<td>' + esc(dataFmt) + '</td>'
                         + '<td>' + arquivoHTML(url, id) + '</td>'
-                        + '<td style="text-align: right;">'
+                        + '<td class="text-right">'
                           + '<div class="cf-dropdown-wrap">'
                             + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
                               + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
@@ -2872,12 +2872,12 @@
         return '<div class="tb-wrap cf-reunioes-tabela-wrap">'
             + '<table class="tb-tabela cf-reunioes-tabela">'
               + '<thead><tr>'
-                + '<th style="width: 170px;">' + esc(tr('Data da reunião')) + '</th>'
-                + '<th style="width: 180px;">' + esc(tr('Instância')) + '</th>'
+                + '<th class="th-w-170">' + esc(tr('Data da reunião')) + '</th>'
+                + '<th class="th-w-180">' + esc(tr('Instância')) + '</th>'
                 + '<th>' + esc(tr('Pauta / Deliberações')) + '</th>'
-                + '<th style="width: 130px;">' + esc(tr('Envio à CAPES')) + '</th>'
-                + '<th style="width: 130px;">' + esc(tr('Arquivo')) + '</th>'
-                + '<th style="width: 44px; text-align: right;" aria-label="' + esc(tr('Ações')) + '"></th>'
+                + '<th class="th-w-130">' + esc(tr('Envio à CAPES')) + '</th>'
+                + '<th class="th-w-130">' + esc(tr('Arquivo')) + '</th>'
+                + '<th class="th-w-44" aria-label="' + esc(tr('Ações')) + '"></th>'
               + '</tr></thead>'
               + '<tbody>'
                 + itens.map(function (r) {
@@ -2903,7 +2903,7 @@
                         + '<td>' + (pautaTxt ? esc(pautaTxt) : '<span class="cf-sec">' + esc(tr('Pauta não registrada')) + '</span>') + '</td>'
                         + '<td>' + (r.data_envio_capes ? esc(envioFmt) : '<span class="cf-sec">' + esc(tr('Não enviada')) + '</span>') + '</td>'
                         + '<td>' + arquivoHTML(url, id, 'reuniao') + '</td>'
-                        + '<td style="text-align: right;">'
+                        + '<td class="text-right">'
                           + '<div class="cf-dropdown-wrap">'
                             + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
                               + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
@@ -2988,7 +2988,7 @@
             const largura = Math.max(0, Math.min(100, pct || 0));
             return '<div class="cf-orc-pct">'
                 + '<span class="cf-orc-pct-barra' + (extraClasse ? ' ' + extraClasse : '') + '" aria-hidden="true">'
-                  + '<span style="width: ' + largura.toFixed(2) + '%;"></span>'
+                  + '<span data-style-w="' + largura.toFixed(2) + '%"></span>'
                 + '</span>'
                 + '<span class="cf-orc-pct-num">' + fmtPct(pct) + '</span>'
               + '</div>';
@@ -3067,7 +3067,7 @@
                 }).forEach(function (it) {
                     const l = it.linha;
                     const rubrica = MAPA_RUBRICAS[l.rubrica] || l.rubrica || tr('Sem rubrica');
-                    corpo += '<tr class="cf-orc-linha-item" data-cf-grupo-item="' + slug + '" style="display: none;">'
+                    corpo += '<tr class="cf-orc-linha-item is-hidden" data-cf-grupo-item="' + slug + '">'
                         + '<td class="cf-orc-celula-ano">' + esc(l.ano || '—') + ' · ' + esc(rubrica) + '</td>'
                         + '<td class="cf-orc-col-valor">' + window.CGT.fmtMoeda(l.valor) + '</td>'
                         + '<td class="cf-orc-col-pct"></td>'
@@ -3228,7 +3228,7 @@
             if (tabela) {
                 const linhasGrupo = tabela.querySelectorAll('[data-cf-grupo-item="' + slug + '"]');
                 linhasGrupo.forEach(function (tr) {
-                    tr.style.display = novoEstado ? '' : 'none';
+                    tr.classList.toggle('is-hidden', !novoEstado);
                 });
             }
             return;
@@ -3553,7 +3553,7 @@
                      : '')
                 + '</div></div>'
                 + (estado.salvou === b.colecao
-                    ? '<div class="mb-status mb-ok" style="margin: 8px 0 12px; padding: 8px 12px; border-radius: 7px; background: var(--cgt-ok-bg, #E8F5E9); border: 1px solid var(--cgt-ok-borda, #C8E6C9); color: var(--cgt-ok-fg, #2E7D32); font-weight: 600;">'
+                    ? '<div class="mb-status mb-ok mb-status--banner fw-600">'
                       + '<i class="fi fi-rr-check-circle" aria-hidden="true"></i> ' + esc(tr('Salvo com sucesso.'))
                       + '</div>'
                     : '')
@@ -3723,7 +3723,7 @@
                 + '<td>' + esc(p.nome_ppg || '—') + '</td>'
                 + '<td><span class="tb-badge tb-neutro">' + esc(p.ies || '—') + '</span></td>'
                 + '<td>' + esc(p.tema_nome || '—') + '</td>'
-                + '<td style="text-align: center;"><span class="tb-badge ' + badgeNota + '">' + esc(tr('Nota %{v}', { v: p.nota || '—' })) + '</span></td>'
+                + '<td class="text-center"><span class="tb-badge ' + badgeNota + '">' + esc(tr('Nota %{v}', { v: p.nota || '—' })) + '</span></td>'
                 + (editavel
                     ? '<td class="tb-col-acao">'
                       + '<div class="tb-dropdown-wrap">'
@@ -3760,7 +3760,7 @@
             const ini = (pagina - 1) * PPG_POR_PAGINA;
             return itens.length
                 ? itens.slice(ini, ini + PPG_POR_PAGINA).map(linhaHtml).join('')
-                : '<tr><td colspan="' + colunasTotal + '" class="tb-nada" style="text-align: center; padding: 14px;">' + esc(tr('Nenhum vínculo encontrado para os filtros selecionados.')) + '</td></tr>';
+                : '<tr><td colspan="' + colunasTotal + '" class="tb-nada tb-nada--pad">' + esc(tr('Nenhum vínculo encontrado para os filtros selecionados.')) + '</td></tr>';
         };
         const paginacaoHtml = () => {
             const { total, totalPaginas, pagina } = paginaAtual();
@@ -3785,7 +3785,7 @@
         if (!ordenados.length) {
             tabelaHtml = '<p class="cf-implant-vazio">' + tr('Nenhum Programa de Pós-Graduação (PPG) vinculado a Temas e IES ainda. Use <strong>+ Vincular PPG</strong> para cadastrar os programas participantes da Rede.') + '</p>';
         } else {
-            tabelaHtml = '<div class="tb-barra-linha" style="margin-top: 8px;">'
+            tabelaHtml = '<div class="tb-barra-linha mt-2">'
                 + '<select class="tb-filtro-select" data-filtro-tema-ppg="ies" aria-label="' + esc(tr('Filtrar por IES')) + '">'
                   + optsFiltro(unicos('ies'), filtro.ies, tr('Todas as IES')) + '</select>'
                 + '<select class="tb-filtro-select" data-filtro-tema-ppg="tema" aria-label="' + esc(tr('Filtrar por Tema')) + '">'
@@ -3793,13 +3793,13 @@
                 + '<select class="tb-filtro-select" data-filtro-tema-ppg="nota" aria-label="' + esc(tr('Filtrar por nota CAPES')) + '">'
                   + optsFiltro(unicos('nota'), filtro.nota, tr('Todas as notas'), 'Nota ') + '</select>'
                 + '</div>'
-                + '<div class="tb-wrap" style="margin-top: 8px;">'
+                + '<div class="tb-wrap mt-2">'
                 + '<table class="tb-tabela">'
                 + '<thead><tr>'
                 + '<th>' + esc(tr('Nome do PPG')) + '</th>'
                 + '<th>' + esc(tr('IES')) + '</th>'
                 + '<th>' + esc(tr('Tema')) + '</th>'
-                + '<th style="text-align: center;">' + esc(tr('Nota CAPES')) + '</th>'
+                + '<th class="text-center">' + esc(tr('Nota CAPES')) + '</th>'
                 + (editavel ? '<th class="tb-col-acao" aria-label="' + esc(tr('Ações')) + '"></th>' : '')
                 + '</tr></thead>'
                 + '<tbody id="cf-tema-ppgs-tbody">' + corpoTabelaHtml() + '</tbody>'

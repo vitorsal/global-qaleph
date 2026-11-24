@@ -230,6 +230,9 @@ button, input, select, textarea {
 .doc-nota > :first-child { margin-top: 0; }
 .doc-nota > :last-child { margin-bottom: 0; }
 
+/* ── Região técnica de servidores (Privacidade) ─────────────────────────── */
+.doc-regiao { color: var(--doc-tinta-suave); }
+
 /* ── Rodapé ─────────────────────────────────────────────────────────────── */
 
 .doc-rodape {

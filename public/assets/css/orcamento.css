@@ -1,0 +1,545 @@
+/* ==========================================================================
+   orcamento.css — Orçamento e Execução Financeira (/redes/orcamento/)
+   Consolidado a partir do <style> inline de orcamento/index.html,
+   .orc-filtros-bar de curriculo-internacional.css, drawer .cp-painel* de
+   capes-pedidos.css e regras legadas de relatorios.css.
+   ========================================================================== */
+
+/* ── Drawer de detalhe de pedido (#cp-overlay / #cp-painel) ── */
+.cp-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    z-index: 500;
+}
+.cp-overlay.open { display: block; }
+
+.cp-painel {
+    display: flex;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.96);
+    width: 1180px;
+    max-width: calc(100vw - 48px);
+    max-height: calc(100vh - 48px);
+    background: var(--color-bg);
+    z-index: 501;
+    flex-direction: column;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.cp-painel.open {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.cp-painel-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--color-border-light);
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    background: var(--color-bg);
+    z-index: 10;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.cp-painel-header-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+.cp-painel-header-left { flex: 1; min-width: 0; }
+.cp-painel-titulo {
+    font-size: var(--fs-h2);
+    font-weight: 500;
+    color: var(--color-text);
+    margin: 0 0 2px;
+}
+.cp-painel-subtitulo {
+    font-size: var(--fs-sm);
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+}
+.cp-painel-close {
+    background: none;
+    border: none;
+    font-size: var(--fs-h3);
+    color: var(--color-text-muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: var(--radius-sm);
+}
+.cp-painel-close:hover {
+    color: var(--color-text);
+    background: var(--color-surface);
+}
+
+.cp-painel-body {
+    flex: 1;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+}
+.cp-painel-body h4 {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 20px 0 8px;
+}
+.cp-painel-body h4:first-child { margin-top: 0; }
+
+html.darkmode .cp-painel { border-left-color: var(--color-border); }
+
+@media (max-width: 768px) {
+    .cp-painel {
+        width: 100vw;
+        max-width: 100vw;
+        max-height: 100vh;
+        border-radius: 0;
+        top: 0;
+        left: 0;
+        transform: translateY(20px);
+        opacity: 0;
+    }
+    .cp-painel.open {
+        transform: translateY(0);
+    }
+    .cp-painel-body {
+        grid-template-columns: 1fr;
+    }
+    .cp-painel-header-top { flex-wrap: wrap; }
+}
+
+/* ── Abas injetadas no .navbar-left do topbar (mesmo padrão de /estrutura/) ── */
+body:has(> main.orc2-pagina) .top-navbar .navbar-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+}
+
+body:has(> main.orc2-pagina) .top-navbar .cgt-topbar-acoes {
+    flex-shrink: 0;
+}
+
+#orc-tabs-nav.cf-topbar-tabs {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    gap: 2px;
+    height: auto;
+    margin: 0 0 0 10px;
+    padding: 3px;
+    border: 1px solid var(--color-border-light, #e5e5e2);
+    border-radius: 9px;
+    background: #ececea;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+#orc-tabs-nav.cf-topbar-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+#orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    height: 32px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #6b6b68;
+    font-family: var(--font-main);
+    font-size: var(--fs-body);
+    font-weight: var(--font-w-medium, 500);
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn:hover:not(.active) {
+    color: var(--color-text, #1a1a1a);
+    background: rgba(0, 0, 0, 0.04);
+}
+
+#orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn.active {
+    color: var(--color-text, #1a1a1a);
+    background: var(--color-bg-card, #ffffff);
+    font-weight: var(--font-w-semibold, 600);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.07);
+    cursor: default;
+}
+
+#orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn:focus-visible {
+    outline: 2px solid var(--color-text, #1a1a1a);
+    outline-offset: 1px;
+}
+
+#orc-tabs-nav.cf-topbar-tabs .ioc-tab-count {
+    background: transparent !important;
+    border: 0 !important;
+    color: inherit !important;
+    padding: 0 !important;
+    min-width: 0 !important;
+    opacity: 0.75;
+    font-weight: inherit;
+}
+
+#orc-tabs-nav.cf-topbar-tabs .ioc-tab-count::before {
+    content: "· ";
+}
+
+html.darkmode #orc-tabs-nav.cf-topbar-tabs {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+html.darkmode #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+html.darkmode #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn.active {
+    background: rgba(255, 255, 255, 0.14);
+    box-shadow: none;
+}
+
+/* Variante primária (verde) para o botão de custeio no topbar */
+.orc-btn-primario.dm-btn-cadastrar-topbar,
+.orc-btn-primario.tb-btn {
+    background: var(--color-primary, #1B6B3A);
+    color: #fff;
+    border-color: var(--color-primary, #1B6B3A);
+}
+
+.orc-btn-primario.dm-btn-cadastrar-topbar:hover,
+.orc-btn-primario.tb-btn:hover {
+    background: #145430;
+    border-color: #145430;
+    color: #fff;
+}
+
+html.darkmode .orc-btn-primario.dm-btn-cadastrar-topbar,
+html.darkmode .orc-btn-primario.tb-btn {
+    background: #1B6B3A;
+    color: #fff;
+    border-color: #1B6B3A;
+}
+
+/* Tab panes direto no main (sem card wrapper) */
+.orc2-pagina [hidden] {
+    display: none !important;
+}
+
+.orc-tab-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+@media (max-width: 768px) {
+    #orc-tabs-nav.cf-topbar-tabs {
+        margin-left: 0;
+        max-width: 100%;
+    }
+}
+
+/* ── Barra de filtros sub-header ── */
+.orc-filtros-bar {
+    position: -webkit-sticky;
+    position: sticky;
+    top: var(--cg-topbar-height, 48px);
+    z-index: 99;
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    width: 100vw !important;
+    padding-left: calc(50vw - 50%) !important;
+    padding-right: calc(50vw - 50%) !important;
+    margin-top: calc(-1 * var(--cg-main-pad-top, 36px)) !important;
+    margin-left: calc(50% - 50vw) !important;
+    margin-right: 0 !important;
+    margin-bottom: 18px !important;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--color-border-light, #e5e7eb);
+    box-shadow: none !important;
+    justify-content: flex-start !important;
+    gap: 0;
+    flex-wrap: nowrap;
+}
+
+.orc-filtros-bar .tl-filtros select {
+    height: 28px;
+    padding: 0 8px;
+    font-size: var(--fs-xs);
+    border-radius: 6px;
+}
+
+html.darkmode .orc-filtros-bar {
+    background: rgba(15, 23, 42, 0.97);
+    border-bottom-color: var(--color-border, #334155);
+}
+
+html.darkmode .orc-filtros-bar .tl-filtros select {
+    background: var(--color-bg, #0f172a);
+    border-color: #334155;
+    color: #f1f5f9;
+}
+
+/* ── Central de Pedidos & Ações ── */
+.orc-topo-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.orc-topo-info .orc-titulo {
+    margin: 0 0 4px;
+    font-size: var(--fs-h1);
+    font-weight: 700;
+    color: var(--color-text, #0f172a);
+    letter-spacing: -0.01em;
+}
+
+.orc-topo-info .subt {
+    margin: 0;
+    font-size: var(--fs-body);
+    color: var(--color-text-mid, #64748b);
+}
+
+.orc-topo-acoes {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#btn-novo-pedido {
+    background: #059669;
+    color: #ffffff;
+    border: 1px solid #047857;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(5, 150, 105, 0.25);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+#btn-novo-pedido:hover {
+    background: #047857;
+}
+
+.orc-tabs-container {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+.orc-tabs-container .ioc-tabs-header {
+    background: var(--color-bg-card, #ffffff);
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.orc-ped-secao {
+    background: var(--color-bg-card, #ffffff);
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 12px;
+    padding: 20px 22px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.orc-ped-vazio {
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #15803d;
+    background: #f0fdf4;
+    border-radius: 8px;
+    border: 1px solid #bbf7d0;
+    font-size: var(--fs-body);
+}
+
+.btn-aprovar-ped {
+    background: #10b981;
+    color: #ffffff;
+    border: 1px solid #059669;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+}
+
+.btn-aprovar-ped:hover {
+    background: #059669;
+}
+
+.btn-rejeitar-ped {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+}
+
+.btn-rejeitar-ped:hover {
+    background: #fecaca;
+}
+
+.btn-detalhes-ped {
+    background: #f8fafc;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+}
+
+.btn-detalhes-ped:hover {
+    background: #f0fdf4;
+    color: #2e7d32;
+    border-color: #86efac;
+}
+
+/* ── Modal de detalhes do pedido (orcamento.js) ── */
+.orc-det-corpo {
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.orc-det-topo {
+    border-bottom: 1px solid var(--color-border-light, #e2e8f0);
+    padding: 0 0 12px;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.orc-det-rotulo {
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted, #64748b);
+    font-weight: 600;
+}
+
+.orc-det-valor-total {
+    font-size: var(--fs-h1);
+    font-weight: 700;
+    color: var(--color-text, #0f172a);
+    font-variant-numeric: tabular-nums;
+    margin-left: auto;
+}
+
+.orc-det-grade {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 20px;
+}
+
+.orc-det-val {
+    margin: 3px 0 0;
+    font-size: var(--fs-body);
+}
+
+.orc-det-val--strong {
+    font-weight: 600;
+}
+
+.orc-det-justificativa {
+    margin: 6px 0 0;
+    font-size: var(--fs-body);
+    color: var(--color-text, #334155);
+    background: var(--color-surface, #f8fafc);
+    padding: 10px 12px;
+    border: 1px solid var(--color-border-light, #e2e8f0);
+    border-radius: 7px;
+    line-height: 1.45;
+}
+
+.orc-det-rejeicao {
+    background: #fee2e2;
+    border: 1px solid #fca5a5;
+    border-radius: 8px;
+    padding: 12px 14px;
+}
+
+.orc-det-rejeicao-tit {
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #b91c1c;
+    font-weight: 700;
+}
+
+.orc-det-rejeicao-txt {
+    margin: 4px 0 0;
+    font-size: var(--fs-body);
+    color: #991b1b;
+}
+
+html.darkmode .orc-det-rejeicao {
+    background: rgba(185, 28, 28, 0.16);
+    border-color: rgba(248, 113, 113, 0.4);
+}
+
+html.darkmode .orc-det-rejeicao-tit {
+    color: #fca5a5;
+}
+
+html.darkmode .orc-det-rejeicao-txt {
+    color: #fecaca;
+}

@@ -260,9 +260,9 @@
             const fimR = new Date(Math.max(h, datas[datas.length - 1]));
             const pos = (d) => ((d - ini) / (fimR - ini) * 100).toFixed(2) + '%';
             regua = '<div class="pi-regua" role="img" aria-label="' + esc(proximo ? tr('Linha do tempo do projeto. Próximo prazo: %{marco}, %{data}', { marco: proximo.rotulo, data: fmtData(proximo.data) }) : tr('Linha do tempo do projeto')) + '">'
-                + '<span class="pi-regua-eixo"></span><span class="pi-regua-passado" style="width:' + pos(h) + '"></span>'
-                + '<span class="pi-regua-ponto pi-regua-ponto--hoje" style="left:' + pos(h) + '" title="' + esc(tr('Hoje')) + '"></span>'
-                + pontos.map(p => '<span class="pi-regua-ponto' + (p === proximo ? ' pi-regua-ponto--proximo' : p.feito ? ' pi-regua-ponto--feito' : '') + '" style="left:' + pos(parseData(p.data)) + '" title="' + esc(p.rotulo + ' · ' + fmtData(p.data)) + '" tabindex="0"></span>').join('')
+                + '<span class="pi-regua-eixo"></span><span class="pi-regua-passado" data-style-w="' + pos(h) + '"></span>'
+                + '<span class="pi-regua-ponto pi-regua-ponto--hoje" data-style-left="' + pos(h) + '" title="' + esc(tr('Hoje')) + '"></span>'
+                + pontos.map(p => '<span class="pi-regua-ponto' + (p === proximo ? ' pi-regua-ponto--proximo' : p.feito ? ' pi-regua-ponto--feito' : '') + '" data-style-left="' + pos(parseData(p.data)) + '" title="' + esc(p.rotulo + ' · ' + fmtData(p.data)) + '" tabindex="0"></span>').join('')
                 + '</div>'
                 + '<div class="pi-regua-legenda"><span>' + (proximo ? tr('<strong>Próximo prazo:</strong> %{marco}, %{data}', { marco: esc(proximo.rotulo.toLowerCase()), data: esc(fmtData(proximo.data)) }) : tr('Sem prazos pendentes')) + '</span>'
                 + (fim ? '<span>' + tr('Fim: %{data}', { data: esc(MESES[fim.getMonth()].slice(0, 3) + '/' + fim.getFullYear()) }) + '</span>' : '') + '</div>';
@@ -328,7 +328,7 @@
         const aberto = estado.criteriosAbertos;
         el('pi-conformidade').innerHTML = '<h2 class="pi-lbl" id="pi-cf-tit">' + tr('Conformidade com o edital') + '</h2>'
             + '<div class="pi-numero"><span class="pi-big">' + pct + '%</span><span class="pi-mid">' + tr('%{ok} de %{total} itens', { ok: ok, total: total }) + '</span></div>'
-            + '<div class="pi-barra" role="img" aria-label="' + esc(tr('%{ok} de %{total} itens atendidos', { ok: ok, total: total })) + '"><span style="width:' + pct + '%"></span></div>'
+            + '<div class="pi-barra" role="img" aria-label="' + esc(tr('%{ok} de %{total} itens atendidos', { ok: ok, total: total })) + '"><span data-style-w="' + pct + '%"></span></div>'
             + '<div id="pi-criterios"' + (aberto ? '' : ' hidden') + '>'
             + crit.map(c => '<div class="pi-criterio"><div class="pi-criterio-head"><span>' + esc(c.nome) + ' <small>' + tr('· %{peso} pts', { peso: c.peso }) + '</small></span><span class="pi-n">' + c.ok + '/' + c.itens.length + '</span></div>'
                 + '<ul>' + c.itens.map(i => '<li class="' + (i.ok ? 'ok' : '') + '"><span class="pi-dot ' + (i.ok ? 'pi-dot--ok' : 'pi-dot--vazio') + '" aria-hidden="true"></span>' + esc(i.rotulo)
@@ -389,8 +389,8 @@
             + '<div class="pi-numero pi-numero--colado"><span class="pi-big">' + esc(mi(total)) + '</span></div>'
             + '<p class="pi-mid pi-orc-sub">' + tr('aprovados · %{exec}% executado', { exec: exec }) + (teto ? tr(' · %{teto}% do teto do edital', { teto: Math.round(teto) }) : '') + '</p>'
             + '<div class="pi-segmentos" role="img" aria-label="' + esc(tr('Divisão por rubrica: %{partes}', { partes: partes.map(p => p.rot + ' ' + Math.round(p.v / total * 100) + '%').join(', ') })) + '">'
-            + partes.map(p => '<span title="' + esc(p.rot + ': ' + mi(p.v)) + '" style="width:' + (p.v / total * 100).toFixed(2) + '%;background:' + p.cor + '"></span>').join('') + '</div>'
-            + '<div class="pi-legenda">' + partes.map(p => '<span><i style="background:' + p.cor + '"></i>' + esc(p.rot) + ' ' + Math.round(p.v / total * 100) + '%</span>').join('') + '</div>'
+            + partes.map(p => '<span title="' + esc(p.rot + ': ' + mi(p.v)) + '" data-style-w="' + (p.v / total * 100).toFixed(2) + '%" data-style-bg="' + p.cor + '"></span>').join('') + '</div>'
+            + '<div class="pi-legenda">' + partes.map(p => '<span><i data-style-bg="' + p.cor + '"></i>' + esc(p.rot) + ' ' + Math.round(p.v / total * 100) + '%</span>').join('') + '</div>'
             + (anos ? '<p class="pi-orc-anos">' + tr('Por exercício: %{anos}', { anos: esc(anos) }) + '</p>' : '')
             + '<a class="pi-link" href="' + esc(rota('orcamento')) + '">' + tr('Ver orçamento completo') + '</a>';
     }
@@ -405,8 +405,8 @@
         wrap.id = 'pi-topbar';
         wrap.className = 'pn-topbar-info';
         wrap.innerHTML = '<button type="button" class="pn-btn-pdf" id="pi-btn-pdf">'
-            + '<i class="fi fi-rr-download" style="font-size:var(--fs-xs);" aria-hidden="true"></i> ' + tr('Exportar PDF') + '</button>'
-            + '<span class="nav-sep" style="height:22px;margin:0 4px;"></span>';
+            + '<i class="fi fi-rr-download icon-xs" aria-hidden="true"></i> ' + tr('Exportar PDF') + '</button>'
+            + '<span class="nav-sep nav-sep--sm"></span>';
         acoes.insertBefore(wrap, acoes.firstChild);
         el('pi-btn-pdf').addEventListener('click', exportarPdf);
     }

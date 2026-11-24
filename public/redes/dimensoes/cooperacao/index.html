@@ -5,34 +5,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cooperação e visibilidade internacional · Dimensão 2 · CAPES Global</title>
     <meta name="robots" content="noindex, nofollow">
-    <script src="/assets/js/theme.js?v=3985ddb5"></script>
-    <script src="/assets/js/i18n.js?v=3985ddb5"></script>
-    <script src="/assets/js/aviso-cookies.js?v=3985ddb5" defer></script>
-    <script src="/assets/js/acessibilidade.js?v=3985ddb5"></script>
-    <link rel="stylesheet" href="/assets/css/style-global.css?v=3985ddb5">
+    <script src="/assets/js/theme.js?v=661cea44"></script>
+    <script src="/assets/js/i18n.js?v=661cea44"></script>
+    <script src="/assets/js/aviso-cookies.js?v=661cea44" defer></script>
+    <script src="/assets/js/acessibilidade.js?v=661cea44"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css?v=661cea44">
+    <link rel="stylesheet" href="/assets/css/widgets-globais.css?v=661cea44">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
-    <link rel="stylesheet" href="/assets/css/teste.css?v=3985ddb5">
-    <link rel="stylesheet" href="/assets/css/relatorios.css?v=3985ddb5">
-    <link rel="stylesheet" href="/assets/css/telas.css?v=3985ddb5">
-    <link rel="stylesheet" href="/assets/css/convenios.css?v=3985ddb5">
-    <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=3985ddb5">
-    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=3985ddb5">
-    <link rel="stylesheet" href="/assets/css/cooperacao-painel.css?v=3985ddb5">
-    <script src="/assets/js/rotas.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/nav.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/gate.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/inatividade.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/db.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/filtros-globais.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/xlsx.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/tabela.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/cadastro-campos.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/callables.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/listas.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/form-cadastro.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/dimensoes-taxonomia.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/mapa-cooperacao.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/suporte.js?v=3985ddb5"></script>
+    <link rel="stylesheet" href="/assets/css/teste.css?v=661cea44">
+    <link rel="stylesheet" href="/assets/css/telas.css?v=661cea44">
+    <link rel="stylesheet" href="/assets/css/convenios.css?v=661cea44">
+    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=661cea44">
+    <link rel="stylesheet" href="/assets/css/cooperacao-painel.css?v=661cea44">
+    <script src="/assets/js/rotas.js?v=661cea44"></script>
+    <script defer src="/assets/js/nav.js?v=661cea44"></script>
+    <script defer src="/assets/js/gate.js?v=661cea44"></script>
+    <script defer src="/assets/js/inatividade.js?v=661cea44"></script>
+    <script defer src="/assets/js/db.js?v=661cea44"></script>
+    <script defer src="/assets/js/filtros-globais.js?v=661cea44"></script>
+    <script defer src="/assets/js/xlsx.js?v=661cea44"></script>
+    <script defer src="/assets/js/tabela.js?v=661cea44"></script>
+    <script defer src="/assets/js/cadastro-campos.js?v=661cea44"></script>
+    <script defer src="/assets/js/callables.js?v=661cea44"></script>
+    <script defer src="/assets/js/listas.js?v=661cea44"></script>
+    <script defer src="/assets/js/form-cadastro.js?v=661cea44"></script>
+    <script defer src="/assets/js/dimensoes-taxonomia.js?v=661cea44"></script>
+    <script defer src="/assets/js/mapa-cooperacao.js?v=661cea44"></script>
+    <script defer src="/assets/js/suporte.js?v=661cea44"></script>
 </head>
 <body class="coop-body">
 <main id="conteudo" class="tl-main cg-main-amplo coop-dashboard-main gv-pagina coop2-pagina">
@@ -78,7 +77,7 @@
             </div>
         </div>
 
-        <div class="coop-filtros-ativos-wrap" id="coop-filtros-ativos-wrap" style="display: none;">
+        <div class="coop-filtros-ativos-wrap is-hidden" id="coop-filtros-ativos-wrap">
             <div class="coop-chips-ativos" id="coop-chips-ativos"></div>
             <button type="button" class="tb-btn tb-btn-discreto coop-btn-limpar" id="coop-btn-limpar" hidden>
                 <i class="fi fi-rr-refresh" aria-hidden="true"></i> <span data-t>Limpar filtros</span>
@@ -86,8 +85,8 @@
         </div>
     </section>
 
-    <div id="dm-indicadores" style="display:none;" hidden></div>
-    <div id="dm-diagnostico" style="display:none;" hidden></div>
+    <div id="dm-indicadores" class="is-hidden" hidden></div>
+    <div id="dm-diagnostico" class="is-hidden" hidden></div>
 
     <!-- Base ainda vazia: roteiro de primeiros passos -->
     <section class="tl-secao tl-card coop-card gv-card" id="coop-roteiro" aria-labelledby="coop-rot-tit" hidden></section>
@@ -109,9 +108,9 @@
                         <button type="button" class="coop-btn-modo" data-modo-mapa="continentes" title="Visualizar por Continentes" data-t data-t-attr="title">Continentes</button>
                         <button type="button" class="coop-btn-modo" data-modo-mapa="blocos" title="Visualizar por Blocos Econômicos" data-t data-t-attr="title">Blocos</button>
                     </div>
-                    <span class="cv-mapa-pais-atual" id="cv-mapa-pais-atual" hidden style="display:none;"></span>
-                    <button type="button" class="cv-btn-secundario" id="cv-mapa-voltar" hidden style="display:none;">
-                        <i class="fi fi-rr-arrow-left" style="font-size:var(--fs-xs);" aria-hidden="true"></i> <span data-t>Mapa-múndi</span>
+                    <span class="cv-mapa-pais-atual is-hidden" id="cv-mapa-pais-atual" hidden></span>
+                    <button type="button" class="cv-btn-secundario is-hidden" id="cv-mapa-voltar" hidden>
+                        <i class="fi fi-rr-arrow-left icon-xs" aria-hidden="true"></i> <span data-t>Mapa-múndi</span>
                     </button>
                 </div>
             </div>
@@ -126,7 +125,7 @@
                 <span class="li"><span class="sw" data-n="3"></span>3-4</span>
                 <span class="li"><span class="sw" data-n="5"></span>5+</span>
             </div>
-            <div class="coop-regioes-barra" id="cv-mapa-regioes-barra" role="group" aria-label="Filtro rápido por Continente ou Bloco Econômico" data-t-attr="aria-label" style="display:none;"></div>
+            <div class="coop-regioes-barra is-hidden" id="cv-mapa-regioes-barra" role="group" aria-label="Filtro rápido por Continente ou Bloco Econômico" data-t-attr="aria-label"></div>
         </section>
 
         <section class="tl-secao tl-card coop-card coop2-card-paises" id="coop-secao-paises" aria-labelledby="coop-paises-tit">
@@ -241,7 +240,7 @@
                 <button type="button" class="mb-btn mb-btn-danger" id="cv-det-btn-excluir">
                     <i class="fi fi-rr-trash" aria-hidden="true"></i> <span data-t>Excluir</span>
                 </button>
-                <div style="display:flex; gap:8px;">
+                <div class="flex-row gap-2">
                     <button type="button" class="mb-btn mb-btn-secundario" id="cv-det-btn-fechar" data-t>Fechar</button>
                     <button type="button" class="mb-btn mb-btn-primario" id="cv-det-btn-editar">
                         <i class="fi fi-rr-pencil" aria-hidden="true"></i> <span data-t>Editar</span>
@@ -252,6 +251,6 @@
     </dialog>
 </main>
 
-<script defer src="/assets/js/controllers/dimensao.js?v=3985ddb5" data-dim-slug="cooperacao"></script>
+<script defer src="/assets/js/controllers/dimensao.js?v=661cea44" data-dim-slug="cooperacao"></script>
 </body>
 </html>

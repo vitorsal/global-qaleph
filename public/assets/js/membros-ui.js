@@ -478,7 +478,7 @@
       + '<td><span class="mb-funcao-badge ' + badgeInfo.cls + '">' + esc(badgeInfo.texto) + '</span></td>'
       + '<td>' + vinculoHTML + '</td>'
       + '<td>' + vigenciaHTML + '</td>'
-      + '<td class="mb-acoes-td" style="text-align: right;">' + acoesHTML + '</td>'
+      + '<td class="mb-acoes-td text-right">' + acoesHTML + '</td>'
       + '</tr>';
   }
 
@@ -492,7 +492,7 @@
       return '<div class="cgt-vazio"><i class="fi fi-rr-users" aria-hidden="true"></i>'
         + '<strong>' + esc(tr('Nenhum membro registrado.')) + '</strong>'
         + '<span>' + tr('Utilize a opção <b>Cadastrar membro</b> para incluir integrantes do Comitê Gestor e coordenações.') + '</span>'
-        + '<button type="button" class="tb-btn tb-btn-primario" id="mb-btn-vazio-cadastrar" style="margin-top: 10px;">'
+        + '<button type="button" class="tb-btn tb-btn-primario mt-10" id="mb-btn-vazio-cadastrar">'
           + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Cadastrar primeiro membro'))
         + '</button>'
         + '</div>';
@@ -534,7 +534,7 @@
         + '<th>' + esc(tr('Função na rede')) + '</th>'
         + '<th>' + esc(tr('Vínculo / cargo')) + '</th>'
         + '<th>' + esc(tr('Vigência / status')) + '</th>'
-        + '<th style="width: 48px; text-align: right;" aria-label="' + esc(tr('Ações')) + '"></th>'
+        + '<th class="th-w-48" aria-label="' + esc(tr('Ações')) + '"></th>'
       + '</tr></thead>'
       + '<tbody>' + corpoHTML + '</tbody></table></div>';
   }

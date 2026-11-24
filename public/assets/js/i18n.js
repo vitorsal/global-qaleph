@@ -243,58 +243,8 @@
     return false;
   }
 
-  function injetarEstilo() {
-    if (document.getElementById('qg-i18n-css')) return;
-    var st = document.createElement('style');
-    st.id = 'qg-i18n-css';
-    st.textContent = [
-      '.qg-idioma-wrap{position:relative;display:inline-block}',
-      '.qg-idioma-btn{display:inline-flex;align-items:center;justify-content:center;',
-
-      'gap:7px;',
-      'min-width:34px;height:34px;padding:0 8px;cursor:pointer;',
-      'font-family:var(--font-main);font-weight:600;font-size:var(--fs-sm);line-height:1;',
-      'letter-spacing:.04em;color:var(--color-primary-text,#fff);',
-
-      'background:var(--color-primary,var(--doc-selo,#2E7D32));border:1px solid transparent;',
-      'border-radius:var(--radius-pill,999px)}',
-      '.qg-idioma-btn:focus-visible{outline:2px solid var(--color-accent,#CCB87A);outline-offset:2px}',
-      '.qg-idioma-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:60;',
-      'min-width:170px;padding:6px;display:none;',
-      'font-family:var(--font-main);',
-      'background:var(--color-surface,#fff);border:1px solid var(--color-border,#dcdcdc);',
-      'border-radius:var(--radius-md,8px);box-shadow:var(--shadow-card,0 6px 20px rgba(0,0,0,.14))}',
-      '.qg-idioma-menu.show{display:block}',
-
-      '.qg-idioma-flag{width:18px;height:13px;flex:0 0 auto;border-radius:2px;',
-      'box-shadow:0 0 0 1px rgba(0,0,0,.18);display:inline-block;vertical-align:middle}',
-      '.qg-idioma-item{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;',
-      'cursor:pointer;font-family:inherit;font-weight:400;font-size:var(--fs-body);line-height:1.3;text-align:left;',
-      'color:var(--color-text,#1a1a1a);',
-      'background:none;border:0;border-radius:var(--radius-xs,4px)}',
-      '.qg-idioma-item:hover{background:var(--color-surface-alt,#f2f2f2)}',
-      '.qg-idioma-item:focus-visible{outline:2px solid var(--color-accent,#CCB87A);outline-offset:-2px}',
-      '.qg-idioma-item[aria-checked="true"]{font-weight:600;color:var(--color-primary,#2E7D32)}',
-
-      '.qg-idioma-nome{flex:1 1 auto}',
-      '.qg-idioma-item[aria-checked="true"]::after{content:"\\2713";font-weight:700}',
-
-      '.qg-idioma-wrap--esquerda .qg-idioma-menu{left:0;right:auto}',
-
-      '.qg-idioma-wrap--rodape{display:block}',
-      '.qg-idioma-wrap--rodape .qg-idioma-menu{top:auto;bottom:calc(100% + 8px);left:0;right:auto}',
-      '.qg-idioma-wrap--rodape .qg-idioma-btn{width:100%;border-radius:var(--radius-xs,4px)}',
-      'html.darkmode .qg-idioma-menu{background:var(--color-surface,#2A2A2E);',
-      'border-color:var(--color-border,#3E3E42)}',
-
-      '@media print{.qg-idioma-wrap{display:none}}',
-    ].join('');
-    (document.head || document.documentElement).appendChild(st);
-  }
-
   function montarSeletor(host, variante) {
     if (!host || host.querySelector('.qg-idioma-wrap')) return null;
-    injetarEstilo();
 
     var wrap = document.createElement('div');
 

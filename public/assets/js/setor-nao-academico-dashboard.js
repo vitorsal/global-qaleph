@@ -495,7 +495,7 @@
             });
         }
 
-        if (btnLimpar) btnLimpar.style.display = chips.length ? '' : 'none';
+        if (btnLimpar) btnLimpar.classList.toggle('is-hidden', !chips.length);
     }
 
     // ── 1. Síntese (frase) + pendências da rede ─────────────────────────────
@@ -734,7 +734,7 @@
                 + ' data-' + opts.attr + '="' + esc(l.cod) + '" role="button" tabindex="0"'
                 + ' aria-pressed="' + (sel ? 'true' : 'false') + '" title="' + esc(dica) + '">'
                 + '<span class="sna-barra-nome">' + esc(l.label) + '</span>'
-                + '<span class="sna-barra-trilho" aria-hidden="true"><span class="sna-barra-fill" style="width:' + largura.toFixed(1) + '%"></span></span>'
+                + '<span class="sna-barra-trilho" aria-hidden="true"><span class="sna-barra-fill" data-style-w="' + largura.toFixed(1) + '%"></span></span>'
                 + '<span class="sna-barra-val">' + fmtInt(l.qtd)
                 + (total ? '<small>' + fmtPct(l.qtd, total) + '</small>' : '') + '</span>'
                 + '</li>';
@@ -823,7 +823,7 @@
                 const dica = sigla + ' · ' + t.rotulo + ': ' + parceriasTxt(n);
                 return '<td class="sna-mx-cel' + (n ? '' : ' is-zero') + (intensidade > 0.55 ? ' is-forte' : '')
                     + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : '') + '"'
-                    + ' style="--sna-int:' + intensidade.toFixed(2) + '"'
+                    + ' data-style-var="--sna-int:' + intensidade.toFixed(2) + '"'
                     + ' data-mx-ies="' + esc(sigla) + '" data-mx-tema="' + esc(t.id) + '"'
                     + ' role="button" tabindex="0" title="' + esc(dica) + '" aria-label="' + esc(dica) + '">'
                     + (n ? fmtInt(n) : '·') + '</td>';
@@ -888,7 +888,7 @@
             const sel = estado.filtroAlcance === cod;
             const dim = estado.filtroAlcance && !sel;
             return '<button type="button" class="sna-alc-seg ' + classe + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : '') + '"'
-                + ' style="flex-grow:' + n + '" data-alcance="' + cod + '" aria-pressed="' + (sel ? 'true' : 'false') + '"'
+                + ' data-style-grow="' + n + '" data-alcance="' + cod + '" aria-pressed="' + (sel ? 'true' : 'false') + '"'
                 + ' title="' + esc(rotulo + ': ' + parceriasTxt(n) + ' (' + fmtPct(n, total) + ')') + '">'
                 + '</button>';
         };

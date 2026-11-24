@@ -179,7 +179,7 @@
       + '<div class="fc-arquivo-box" data-fc-trigger="' + idInput + '" role="button" tabindex="0" aria-label="' + esc(lblEscolher) + '">'
         + '<button type="button" class="fc-arquivo-btn" tabindex="-1"><i class="fi fi-rr-upload" aria-hidden="true"></i> ' + esc(lblEscolher) + '</button>'
         + '<span class="fc-arquivo-nome" id="' + idInput + '-nome">' + esc(tr('Nenhum arquivo selecionado')) + '</span>'
-        + '<button type="button" class="fc-arquivo-limpar" id="' + idInput + '-limpar" style="display:none;" title="' + esc(lblRemover) + '" aria-label="' + esc(lblRemover) + '"><i class="fi fi-rr-cross" aria-hidden="true"></i></button>'
+        + '<button type="button" class="fc-arquivo-limpar is-hidden" id="' + idInput + '-limpar" title="' + esc(lblRemover) + '" aria-label="' + esc(lblRemover) + '"><i class="fi fi-rr-cross" aria-hidden="true"></i></button>'
       + '</div>'
       + '<small class="a4f-dica">' + esc(dica) + '</small>'
     + '</div>';
@@ -2234,7 +2234,7 @@
         if (inp) inp.value = '';
         if (nomeEl) nomeEl.textContent = tr('Nenhum arquivo selecionado');
         if (box) box.classList.remove('tem-arquivo');
-        btnLimpar.style.display = 'none';
+        btnLimpar.classList.add('is-hidden');
         if (typeof modal._pnAtualizarPendencias === 'function') modal._pnAtualizarPendencias();
       }
     });
@@ -2249,7 +2249,7 @@
       const f = inp.files && inp.files[0];
       if (nomeEl) nomeEl.textContent = f ? f.name : tr('Nenhum arquivo selecionado');
       if (box) box.classList.toggle('tem-arquivo', !!f);
-      if (limpar) limpar.style.display = f ? '' : 'none';
+      if (limpar) limpar.classList.toggle('is-hidden', !f);
     });
 
     function fechar(salvou) {

@@ -593,17 +593,17 @@
 
         const linha = '<div class="gv-tl-scroll"><div class="gv-tl" aria-hidden="true">'
             + '<div class="gv-tl-eixo"></div>'
-            + '<div class="gv-tl-passado" style="width:' + pos(h) + '"></div>'
+            + '<div class="gv-tl-passado" data-style-w="' + pos(h) + '"></div>'
             + anos.map(a => {
                 const p = pos(new Date(a, 0, 1));
-                return '<span class="gv-tl-tick" style="left:' + p + '"></span><span class="gv-tl-ano" style="left:' + p + '">' + a + '</span>';
+                return '<span class="gv-tl-tick" data-style-left="' + p + '"></span><span class="gv-tl-ano" data-style-left="' + p + '">' + a + '</span>';
             }).join('')
-            + '<span class="gv-tl-hoje" style="left:' + pos(h) + '">' + esc(tr('Hoje')) + '</span>'
+            + '<span class="gv-tl-hoje" data-style-left="' + pos(h) + '">' + esc(tr('Hoje')) + '</span>'
             + r.marcos.map((m, i) => {
                 const p = pos(parseData(m.limite));
                 const [cls] = estadoMarco(m);
-                return '<span class="gv-tl-dot gv-tl-dot--' + cls + '" style="left:' + p + '"></span>'
-                    + '<span class="gv-tl-lab ' + (i % 2 ? 'gv-tl-lab--baixo' : 'gv-tl-lab--cima') + '" style="left:' + p + '"><b>' + esc(m.rotulo) + '</b>' + esc(fmtData(m.limite)) + '</span>';
+                return '<span class="gv-tl-dot gv-tl-dot--' + cls + '" data-style-left="' + p + '"></span>'
+                    + '<span class="gv-tl-lab ' + (i % 2 ? 'gv-tl-lab--baixo' : 'gv-tl-lab--cima') + '" data-style-left="' + p + '"><b>' + esc(m.rotulo) + '</b>' + esc(fmtData(m.limite)) + '</span>';
             }).join('')
             + '</div></div>';
 
@@ -666,7 +666,7 @@
         const pct = Math.round(r.preenchidas / TOTAL_SECOES * 100);
         const subPlano = tr('%{preenchidas} de %{total} itens preenchidos', { preenchidas: r.preenchidas, total: TOTAL_SECOES });
         const html = cabecalho('gv-plano-tit', tr('Plano de Governança'), esc(subPlano), botao(r.preenchidas ? tr('Editar') : tr('Preencher'), 'cad:governanca'))
-            + '<div class="gv-barra" role="img" aria-label="' + esc(subPlano) + '"><span style="width:' + pct + '%"></span></div>'
+            + '<div class="gv-barra" role="img" aria-label="' + esc(subPlano) + '"><span data-style-w="' + pct + '%"></span></div>'
             + r.secoes.map(g => '<div class="gv-plano-grupo"><h4>' + esc(g.grupo) + '</h4><ul>'
                 + g.itens.map(i => '<li class="' + (i.ok ? 'ok' : '') + '">'
                     + '<span role="img" aria-label="' + esc(i.ok ? tr('Preenchida') : tr('Em branco')) + '">' + icone(i.ok ? 'check' : 'circulo') + '</span>'
@@ -808,7 +808,7 @@
             + '<div class="gv-barras">' + idiomas.map(([k, rot]) => {
                 const n = cont[k] || 0;
                 return '<div class="gv-barra-linha"><span>' + esc(rot) + '</span>'
-                    + '<div class="gv-barra" role="img" aria-label="' + esc(rot + ': ' + n) + '"><span style="width:' + (n / max * 100) + '%"></span></div>'
+                    + '<div class="gv-barra" role="img" aria-label="' + esc(rot + ': ' + n) + '"><span data-style-w="' + (n / max * 100) + '%"></span></div>'
                     + '<span class="n">' + n + '</span></div>';
             }).join('') + '</div>'
             + '<div class="gv-pills">' + pill(tr('%{cita} de %{total} citam a CAPES', { cita, total: r.comunic.length }), cita === r.comunic.length ? 'ok' : 'neutro')
@@ -967,7 +967,7 @@
             host.innerHTML = chips.map(([t, rot]) => '<span class="cv-chip">' + esc(rot)
                 + '<button type="button" class="cv-chip-x" data-gv-acao="limpar:' + t + '" aria-label="' + esc(tr('Remover filtro %{filtro}', { filtro: rot })) + '">&times;</button></span>').join('');
         }
-        if (limpar) limpar.style.display = chips.length ? '' : 'none';
+        if (limpar) limpar.classList.toggle('is-hidden', !chips.length);
     }
 
     // ── Ações ───────────────────────────────────────────────────────────────

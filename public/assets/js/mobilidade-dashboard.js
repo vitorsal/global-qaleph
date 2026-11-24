@@ -580,7 +580,7 @@
         }
 
         if (btnLimpar) {
-            btnLimpar.style.display = chips.length ? '' : 'none';
+            btnLimpar.classList.toggle('is-hidden', !chips.length);
         }
 
         if (pillResumo) {
@@ -662,12 +662,12 @@
                       + '</div>'
                       + '<div class="ioc-bar-track casa-bar-track-stacked mob-bar-track-fluxo">'
                         + (l.valOut > 0
-                            ? '<div class="mob-bar-seg mob-bar-seg-out" style="width:' + propOut.toFixed(1) + '%;" title="' + esc(tr('Saída (OUT): %{n}', { n: fmtInt(l.valOut) })) + '">'
+                            ? '<div class="mob-bar-seg mob-bar-seg-out" data-style-w="' + propOut.toFixed(1) + '%" title="' + esc(tr('Saída (OUT): %{n}', { n: fmtInt(l.valOut) })) + '">'
                               + (propOut >= 11 ? '<span class="casa-bar-seg-val">' + fmtInt(l.valOut) + '</span>' : '')
                               + '</div>'
                             : '')
                         + (l.valIn > 0
-                            ? '<div class="mob-bar-seg mob-bar-seg-in" style="width:' + propIn.toFixed(1) + '%;" title="' + esc(tr('Entrada (IN): %{n}', { n: fmtInt(l.valIn) })) + '">'
+                            ? '<div class="mob-bar-seg mob-bar-seg-in" data-style-w="' + propIn.toFixed(1) + '%" title="' + esc(tr('Entrada (IN): %{n}', { n: fmtInt(l.valIn) })) + '">'
                               + (propIn >= 11 ? '<span class="casa-bar-seg-val">' + fmtInt(l.valIn) + '</span>' : '')
                               + '</div>'
                             : '')
@@ -743,7 +743,7 @@
             return '<li class="sna-barra' + (attr ? '' : ' is-estatica') + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : '') + '"' + acao
                 + ' title="' + esc(tr('%{label}: %{n} bolsas%{pct}', { label: l.label, n: fmtInt(l.qtd), pct: pct ? ' (' + pct + ')' : '' })) + '">'
                 + '<span class="sna-barra-nome">' + esc(l.label) + '</span>'
-                + '<span class="sna-barra-trilho" aria-hidden="true"><span class="sna-barra-fill" style="width:' + largura.toFixed(1) + '%"></span></span>'
+                + '<span class="sna-barra-trilho" aria-hidden="true"><span class="sna-barra-fill" data-style-w="' + largura.toFixed(1) + '%"></span></span>'
                 + '<span class="sna-barra-val">' + fmtInt(l.qtd) + (pct ? '<small>' + pct + '</small>' : '') + '</span>'
                 + '</li>';
         }).join('') + '</ul>';
@@ -820,7 +820,7 @@
         }
         const seg = (cod, n, classe, rot) => n
             ? '<button type="button" class="mob-fluxo-seg ' + classe + (estado.filtroFluxo === cod ? ' is-sel' : '') + (estado.filtroFluxo && estado.filtroFluxo !== cod ? ' is-dim' : '') + '"'
-              + ' style="flex-grow:' + n + ';" data-fluxo-seg="' + cod + '" title="' + esc(tr('%{fluxo}: %{n} bolsas (%{pct}) · clique para filtrar', { fluxo: rot, n: fmtInt(n), pct: pct(n) })) + '"></button>'
+              + ' data-style-grow="' + n + '" data-fluxo-seg="' + cod + '" title="' + esc(tr('%{fluxo}: %{n} bolsas (%{pct}) · clique para filtrar', { fluxo: rot, n: fmtInt(n), pct: pct(n) })) + '"></button>'
             : '';
 
         host.innerHTML = ''
@@ -834,8 +834,8 @@
                 + seg('OUT', out, 'mob-bar-seg-out', tr('Saída')) + seg('IN', inn, 'mob-bar-seg-in', tr('Entrada'))
               + '</div>'
               + '<div class="mob-fluxo-leg">'
-                + '<span style="flex-grow:' + Math.max(out, 1) + ';"><i class="mob-reg-dot mob-reg-dot-out"></i>' + esc(tr('Saída')) + ' <strong>' + fmtInt(out) + '</strong> <small>' + pct(out) + '</small><br><em>' + esc(tr('brasileiros no exterior')) + '</em></span>'
-                + '<span style="flex-grow:' + Math.max(inn, 1) + ';"><i class="mob-reg-dot mob-reg-dot-in"></i>' + esc(tr('Entrada')) + ' <strong>' + fmtInt(inn) + '</strong> <small>' + pct(inn) + '</small><br><em>' + esc(tr('estrangeiros no Brasil')) + '</em></span>'
+                + '<span data-style-grow="' + Math.max(out, 1) + '"><i class="mob-reg-dot mob-reg-dot-out"></i>' + esc(tr('Saída')) + ' <strong>' + fmtInt(out) + '</strong> <small>' + pct(out) + '</small><br><em>' + esc(tr('brasileiros no exterior')) + '</em></span>'
+                + '<span data-style-grow="' + Math.max(inn, 1) + '"><i class="mob-reg-dot mob-reg-dot-in"></i>' + esc(tr('Entrada')) + ' <strong>' + fmtInt(inn) + '</strong> <small>' + pct(inn) + '</small><br><em>' + esc(tr('estrangeiros no Brasil')) + '</em></span>'
               + '</div>'
               + '<div class="mob-fin">'
                 + '<span class="mob-fin-lbl">' + esc(tr('Financiamento')) + '</span>'
@@ -1009,21 +1009,20 @@
                   const isSel = estado.filtroContinente === l.cod;
                   const isDimmed = estado.filtroContinente && !isSel;
 
-                  return '<div class="ioc-bar-row casa-bar-row' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
+                  return '<div class="ioc-bar-row casa-bar-row mob-cont-row' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
                       + ' data-cont-bar="' + esc(l.cod) + '"'
-                      + ' style="grid-template-columns: 140px 1fr 90px;"'
                       + ' title="' + esc(tr('%{label}: %{out} OUT, %{inn} IN', { label: l.label, out: fmtInt(l.outTotal), inn: fmtInt(l.inTotal) })) + '">'
                       + '<div class="ioc-bar-label">'
-                        + '<strong class="ioc-ies-sigla" style="font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(l.label) + '</strong>'
+                        + '<strong class="ioc-ies-sigla text-sm truncate-ellipsis">' + esc(l.label) + '</strong>'
                       + '</div>'
                       + '<div class="ioc-bar-track casa-bar-track-stacked mob-bar-track-fluxo">'
                         + (l.outTotal > 0
-                            ? '<div class="mob-bar-seg mob-bar-seg-out" style="width:' + propOut.toFixed(1) + '%;" title="' + esc(tr('OUT: %{n}', { n: fmtInt(l.outTotal) })) + '">'
+                            ? '<div class="mob-bar-seg mob-bar-seg-out" data-style-w="' + propOut.toFixed(1) + '%" title="' + esc(tr('OUT: %{n}', { n: fmtInt(l.outTotal) })) + '">'
                               + (propOut >= 12 ? '<span class="casa-bar-seg-val">' + fmtInt(l.outTotal) + '</span>' : '')
                               + '</div>'
                             : '')
                         + (l.inTotal > 0
-                            ? '<div class="mob-bar-seg mob-bar-seg-in" style="width:' + propIn.toFixed(1) + '%;" title="' + esc(tr('IN: %{n}', { n: fmtInt(l.inTotal) })) + '">'
+                            ? '<div class="mob-bar-seg mob-bar-seg-in" data-style-w="' + propIn.toFixed(1) + '%" title="' + esc(tr('IN: %{n}', { n: fmtInt(l.inTotal) })) + '">'
                               + (propIn >= 12 ? '<span class="casa-bar-seg-val">' + fmtInt(l.inTotal) + '</span>' : '')
                               + '</div>'
                             : '')
@@ -1311,22 +1310,22 @@
         }
 
         host.innerHTML = ''
-            + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">'
-              + '<div style="padding:10px 12px;border:1px solid var(--color-border,#e2e8f0);border-radius:8px;">'
-                + '<strong style="font-size:var(--fs-sm);">' + esc(tr('Retorno em até 60 dias (%{n})', { n: retorno60.length })) + '</strong>'
+            + '<div class="grid-auto-fit">'
+              + '<div class="mob-exec-box">'
+                + '<strong class="text-sm">' + esc(tr('Retorno em até 60 dias (%{n})', { n: retorno60.length })) + '</strong>'
                 + (retorno60.length
-                    ? '<ul style="margin:6px 0 0 16px;font-size:var(--fs-sm);">'
+                    ? '<ul class="mob-exec-lista">'
                       + retorno60.slice(0, 5).map(r => '<li>' + esc(r.nome) + (r.ies ? ' (' + esc(r.ies) + ')' : '') + ' — ' + esc(r.data) + (r.vencido ? ' <span class="tb-badge tb-danger">' + esc(tr('retorno vencido')) + '</span>' : '') + '</li>').join('')
                       + '</ul>'
-                    : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#64748b;">' + esc(tr('Sem retornos pendentes na janela.')) + '</p>')
+                    : '<p class="mob-exec-vazio-txt">' + esc(tr('Sem retornos pendentes na janela.')) + '</p>')
               + '</div>'
-              + '<div style="padding:10px 12px;border:1px solid var(--color-border,#e2e8f0);border-radius:8px;">'
-                + '<strong style="font-size:var(--fs-sm);">' + esc(tr('Interstício em curso (%{n})', { n: emIntersticio.length })) + '</strong>'
+              + '<div class="mob-exec-box">'
+                + '<strong class="text-sm">' + esc(tr('Interstício em curso (%{n})', { n: emIntersticio.length })) + '</strong>'
                 + (emIntersticio.length
-                    ? '<ul style="margin:6px 0 0 16px;font-size:var(--fs-sm);">'
+                    ? '<ul class="mob-exec-lista">'
                       + emIntersticio.slice(0, 5).map(r => '<li>' + tr('%{item} — até %{data}', { item: esc(r.nome) + (r.ies ? ' (' + esc(r.ies) + ')' : ''), data: esc(r.fim) }) + '</li>').join('')
                       + '</ul>'
-                    : '<p style="margin:6px 0 0;font-size:var(--fs-sm);color:#64748b;">' + esc(tr('Nenhum interstício ativo.')) + '</p>')
+                    : '<p class="mob-exec-vazio-txt">' + esc(tr('Nenhum interstício ativo.')) + '</p>')
               + '</div>'
             + '</div>';
     }

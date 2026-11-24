@@ -5,162 +5,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Orçamento e Execução Financeira · CAPES Global · teste</title>
     <meta name="robots" content="noindex, nofollow">
-    <script src="/assets/js/theme.js?v=3985ddb5"></script>
+    <script src="/assets/js/theme.js?v=661cea44"></script>
 
-    <script src="/assets/js/i18n.js?v=3985ddb5"></script>
-    <script src="/assets/js/aviso-cookies.js?v=3985ddb5" defer></script>
-    <script src="/assets/js/acessibilidade.js?v=3985ddb5"></script>
-    <link rel="stylesheet" href="/assets/css/style-global.css?v=3985ddb5">
+    <script src="/assets/js/i18n.js?v=661cea44"></script>
+    <script src="/assets/js/aviso-cookies.js?v=661cea44" defer></script>
+    <script src="/assets/js/acessibilidade.js?v=661cea44"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css?v=661cea44">
+    <link rel="stylesheet" href="/assets/css/widgets-globais.css?v=661cea44">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
-    <link rel="stylesheet" href="/assets/css/teste.css?v=3985ddb5">
-    <link rel="stylesheet" href="/assets/css/relatorios.css?v=3985ddb5">
-    <link rel="stylesheet" href="/assets/css/telas.css?v=3985ddb5">
-    <link rel="stylesheet" href="/assets/css/capes-pedidos.css?v=3985ddb5">
-    <link rel="stylesheet" href="/assets/css/style-coordenador.css?v=3985ddb5">
-    <link rel="stylesheet" href="/assets/css/pedido-novo-redesign.css?v=3985ddb5">
-    <link rel="stylesheet" href="/assets/css/curriculo-internacional.css?v=3985ddb5">
-    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=3985ddb5">
-    <link rel="stylesheet" href="/assets/css/orcamento-painel.css?v=3985ddb5">
-    <script src="/assets/js/rotas.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/nav.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/gate.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/inatividade.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/db.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/filtros-globais.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/xlsx.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/tabela.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/cadastro-campos.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/form-cadastro.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/listas.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/pedido-itens.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/pedido-catalogo.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/pedido-tabelas.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/pedido-novo.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/bolsa-novo.js?v=3985ddb5"></script>
-    <script defer src="/assets/js/suporte.js?v=3985ddb5"></script>
-    <style>
-        /* ── Abas injetadas no .navbar-left do topbar (mesmo padrão de /estrutura/) ── */
-        body:has(> main.orc2-pagina) .top-navbar .navbar-left {
-            flex: 1 1 auto;
-            min-width: 0;
-            height: 100%;
-            overflow: hidden;
-        }
-        body:has(> main.orc2-pagina) .top-navbar .cgt-topbar-acoes {
-            flex-shrink: 0;
-        }
-        #orc-tabs-nav.cf-topbar-tabs {
-            display: flex;
-            align-items: center;
-            align-self: center;
-            gap: 2px;
-            height: auto;
-            margin: 0 0 0 10px;
-            padding: 3px;
-            border: 1px solid var(--color-border-light, #e5e5e2);
-            border-radius: 9px;
-            background: #ececea;
-            overflow-x: auto;
-            overflow-y: hidden;
-            scrollbar-width: none;
-            -webkit-overflow-scrolling: touch;
-            flex: 0 1 auto;
-            min-width: 0;
-            max-width: 100%;
-            box-sizing: border-box;
-        }
-        #orc-tabs-nav.cf-topbar-tabs::-webkit-scrollbar {
-            display: none;
-        }
-        #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            white-space: nowrap;
-            flex-shrink: 0;
-            height: 32px;
-            padding: 0 14px;
-            border: none;
-            border-radius: 6px;
-            background: transparent;
-            color: #6b6b68;
-            font-family: var(--font-main);
-            font-size: var(--fs-body);
-            font-weight: var(--font-w-medium, 500);
-            cursor: pointer;
-            transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
-        }
-        #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn:hover:not(.active) {
-            color: var(--color-text, #1a1a1a);
-            background: rgba(0, 0, 0, 0.04);
-        }
-        #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn.active {
-            color: var(--color-text, #1a1a1a);
-            background: var(--color-bg-card, #ffffff);
-            font-weight: var(--font-w-semibold, 600);
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.07);
-            cursor: default;
-        }
-        #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn:focus-visible {
-            outline: 2px solid var(--color-text, #1a1a1a);
-            outline-offset: 1px;
-        }
-        #orc-tabs-nav.cf-topbar-tabs .ioc-tab-count {
-            background: transparent !important;
-            border: 0 !important;
-            color: inherit !important;
-            padding: 0 !important;
-            min-width: 0 !important;
-            opacity: .75;
-            font-weight: inherit;
-        }
-        #orc-tabs-nav.cf-topbar-tabs .ioc-tab-count::before {
-            content: "· ";
-        }
-        html.darkmode #orc-tabs-nav.cf-topbar-tabs {
-            background: rgba(255, 255, 255, 0.05);
-            border-color: rgba(255, 255, 255, 0.08);
-        }
-        html.darkmode #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn:hover:not(.active) {
-            background: rgba(255, 255, 255, 0.06);
-        }
-        html.darkmode #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn.active {
-            background: rgba(255, 255, 255, 0.14);
-            box-shadow: none;
-        }
-        /* Variante primária (verde) para o botão de custeio no topbar */
-        .orc-btn-primario.dm-btn-cadastrar-topbar,
-        .orc-btn-primario.tb-btn {
-            background: var(--color-primary, #1B6B3A);
-            color: #fff;
-            border-color: var(--color-primary, #1B6B3A);
-        }
-        .orc-btn-primario.dm-btn-cadastrar-topbar:hover,
-        .orc-btn-primario.tb-btn:hover {
-            background: #145430;
-            border-color: #145430;
-            color: #fff;
-        }
-        html.darkmode .orc-btn-primario.dm-btn-cadastrar-topbar,
-        html.darkmode .orc-btn-primario.tb-btn {
-            background: #1B6B3A;
-            color: #fff;
-            border-color: #1B6B3A;
-        }
-        /* Tab panes direto no main (sem card wrapper) */
-        .orc2-pagina [hidden] { display: none !important; }
-        .orc-tab-pane {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-        @media (max-width: 768px) {
-            #orc-tabs-nav.cf-topbar-tabs {
-                margin-left: 0;
-                max-width: 100%;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="/assets/css/teste.css?v=661cea44">
+    <link rel="stylesheet" href="/assets/css/telas.css?v=661cea44">
+    <link rel="stylesheet" href="/assets/css/style-coordenador.css?v=661cea44">
+    <link rel="stylesheet" href="/assets/css/pedido.css?v=661cea44">
+    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=661cea44">
+    <link rel="stylesheet" href="/assets/css/orcamento.css?v=661cea44">
+    <script src="/assets/js/rotas.js?v=661cea44"></script>
+    <script defer src="/assets/js/nav.js?v=661cea44"></script>
+    <script defer src="/assets/js/gate.js?v=661cea44"></script>
+    <script defer src="/assets/js/inatividade.js?v=661cea44"></script>
+    <script defer src="/assets/js/db.js?v=661cea44"></script>
+    <script defer src="/assets/js/filtros-globais.js?v=661cea44"></script>
+    <script defer src="/assets/js/xlsx.js?v=661cea44"></script>
+    <script defer src="/assets/js/tabela.js?v=661cea44"></script>
+    <script defer src="/assets/js/cadastro-campos.js?v=661cea44"></script>
+    <script defer src="/assets/js/form-cadastro.js?v=661cea44"></script>
+    <script defer src="/assets/js/listas.js?v=661cea44"></script>
+    <script defer src="/assets/js/pedido-itens.js?v=661cea44"></script>
+    <script defer src="/assets/js/pedido-catalogo.js?v=661cea44"></script>
+    <script defer src="/assets/js/pedido-tabelas.js?v=661cea44"></script>
+    <script defer src="/assets/js/pedido-novo.js?v=661cea44"></script>
+    <script defer src="/assets/js/bolsa-novo.js?v=661cea44"></script>
+    <script defer src="/assets/js/suporte.js?v=661cea44"></script>
 </head>
 <body>
 <main id="conteudo" class="tl-main cg-main-amplo gv-pagina orc2-pagina">
@@ -213,7 +88,7 @@
         <div id="orc-blocos"></div>
     </div>
 
-    <div class="orc-tab-pane" id="orc-tab-pane-1" role="tabpanel" style="display: none;">
+    <div class="orc-tab-pane is-hidden" id="orc-tab-pane-1" role="tabpanel">
 
         <!-- Pedidos ainda vazios: roteiro -->
         <section class="tl-secao tl-card coop-card gv-card" id="orc-ped-roteiro" aria-labelledby="orc-ped-rot-tit" hidden></section>
@@ -246,11 +121,11 @@
                     <option value="rejeitado" data-t>Rejeitado / Devolvido</option>
                 </select>
             </div>
-            <div id="orc-ped-historico-conteudo" style="margin-top: 8px;"></div>
+            <div id="orc-ped-historico-conteudo" class="mt-2"></div>
         </section>
     </div>
 
-    <div class="orc-tab-pane" id="orc-tab-pane-2" role="tabpanel" style="display: none;">
+    <div class="orc-tab-pane is-hidden" id="orc-tab-pane-2" role="tabpanel">
         <!-- Contrapartidas e FAPs ainda vazias: roteiro -->
         <section class="tl-secao tl-card coop-card gv-card" id="orc-cp-roteiro" aria-labelledby="orc-cp-rot-tit" hidden></section>
 
@@ -260,7 +135,7 @@
                     <h3 data-t>Contrapartidas Institucionais das IES</h3>
                     <span class="tb-contagem" id="orc-contrapartidas-count" data-t>0 registros</span>
                 </div>
-                <div class="tb-cab-acoes" style="display:flex; gap:8px; flex-wrap:wrap;">
+                <div class="tb-cab-acoes flex-row flex-wrap gap-2">
                     <button type="button" class="tb-btn tb-btn-secundario" id="btn-precarregar-contrapartidas" hidden data-t>Pré-carregar faltantes</button>
                     <button type="button" class="tb-btn tb-btn-cadastro" id="btn-nova-contrapartida" aria-haspopup="dialog" data-t>+ Registrar Contrapartida</button>
                 </div>
@@ -296,10 +171,10 @@
                 </button>
             </div>
             <div class="cf-modal-body mb-modal-body">
-                <form id="form-fap" class="fc-form" style="display: grid; gap: 12px;">
-                    <div id="fap-status" style="display:none; padding: 8px 12px; border-radius: 7px; font-weight: 600;"></div>
+                <form id="form-fap" class="fc-form grid-stack">
+                    <div id="fap-status" class="orc-status-msg is-hidden"></div>
                     <input type="hidden" name="registro_id" value="">
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="grid-2">
                         <label class="fc-campo"><span data-t>FAP (Sigla / Nome) *</span>
                             <input type="text" name="fap" required placeholder="Ex.: FAPEG, FAPESP, FAPERJ" data-t-attr="placeholder">
                         </label>
@@ -310,7 +185,7 @@
                     <label class="fc-campo"><span data-t>Itens Fomentados (separados por vírgula)</span>
                         <input type="text" name="itens_fomentados" placeholder="Ex.: Bolsas, Missões, Equipamentos" data-t-attr="placeholder">
                     </label>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+                    <div class="grid-3">
                         <label class="fc-campo"><span data-t>Valor Estimado (R$) *</span>
                             <input type="number" name="valor_estimado" min="0" step="0.01" required value="0">
                         </label>
@@ -321,7 +196,7 @@
                             <input type="number" name="valor_executado" min="0" step="0.01" value="0">
                         </label>
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="grid-2">
                         <label class="fc-campo"><span data-t>Exercício (Ano) *</span>
                             <input type="number" name="exercicio" min="2026" max="2030" required value="2026">
                         </label>
@@ -333,7 +208,7 @@
                             </select>
                         </label>
                     </div>
-                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <div class="flex-end gap-2 mt-2">
                         <button type="button" class="mb-btn mb-btn-secundario" data-modal-fechar="modal-fap" data-t>Cancelar</button>
                         <button type="submit" class="tb-btn tb-btn-cadastro" data-t>Salvar Aporte FAP</button>
                     </div>
@@ -350,6 +225,6 @@
     <div class="cp-painel-body" id="painel-body"></div>
 </div>
 
-<script defer src="/assets/js/controllers/orcamento.js?v=3985ddb5"></script>
+<script defer src="/assets/js/controllers/orcamento.js?v=661cea44"></script>
 </body>
 </html>

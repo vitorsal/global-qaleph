@@ -444,7 +444,7 @@
 
         const wrap = document.getElementById('coop-filtros-ativos-wrap');
         if (wrap) {
-            wrap.style.display = chips.length > 0 ? 'flex' : 'none';
+            wrap.classList.toggle('is-hidden', chips.length === 0);
         }
     }
 
@@ -650,13 +650,13 @@
         if (!barra) return;
 
         if (estadoDash.modoMapa === 'paises') {
-            barra.style.display = 'none';
-            if (legenda) legenda.style.display = 'flex';
+            barra.classList.add('is-hidden');
+            if (legenda) legenda.classList.remove('is-hidden');
             return;
         }
 
-        if (legenda) legenda.style.display = 'none';
-        barra.style.display = 'flex';
+        if (legenda) legenda.classList.add('is-hidden');
+        barra.classList.remove('is-hidden');
 
         const ehBlocos = estadoDash.modoMapa === 'blocos';
         const listaItens = ehBlocos ? BLOCOS_ECONOMICOS : CONTINENTES;
@@ -685,7 +685,7 @@
                 + (ativo ? ' ativo' : '')
                 + (vazio ? ' vazio' : '')
                 + '" data-regiao-chave="' + esc(b.chave) + '" title="' + esc(tr('Filtrar por %{nome} (%{acordos})', { nome: b.nome, acordos: acTxt })) + '">'
-                + '<span class="coop-regiao-dot" style="background:' + b.cor + ';"></span>'
+                + '<span class="coop-regiao-dot" data-style-bg="' + b.cor + '"></span>'
                 + '<span>' + esc(b.nome) + '</span>'
                 + '<span class="coop-regiao-qtd">' + qtd + '</span>'
                 + '</button>';
@@ -706,7 +706,7 @@
         await comPrazo(carregarPaises(), PAISES_URL);
 
         const mod = await comPrazo(
-            import('/assets/js/convenios-mapa.js?v=3985ddb5'), 'convenios-mapa.js');
+            import('/assets/js/convenios-mapa.js?v=661cea44'), 'convenios-mapa.js');
         return mod.criarMapa({
             host:        document.getElementById('cv-mapa-host'),
             vazioEl:     elVazio(),
@@ -769,11 +769,11 @@
             const legenda = document.getElementById('cv-mapa-legenda');
             const barra = document.getElementById('cv-mapa-regioes-barra');
             if (estadoDash.modoMapa === 'paises') {
-                if (legenda) legenda.style.display = 'flex';
-                if (barra) barra.style.display = 'none';
+                if (legenda) legenda.classList.remove('is-hidden');
+                if (barra) barra.classList.add('is-hidden');
             } else {
-                if (legenda) legenda.style.display = 'none';
-                if (barra) barra.style.display = 'flex';
+                if (legenda) legenda.classList.add('is-hidden');
+                if (barra) barra.classList.remove('is-hidden');
             }
 
             if (!docsParaMapa.length) {
@@ -909,7 +909,7 @@
                 yAcum -= hSeg;
                 const cor = estadoDash.coresPorIes[sigla] || '#2563EB';
                 const acBarTxt = qtd === 1 ? tr('%{n} acordo', { n: qtd }) : tr('%{n} acordos', { n: qtd });
-                svgInterno += `<rect class="coop-evol-bar" data-ano="${esc(ano)}" data-ies="${esc(sigla)}" x="${x.toFixed(1)}" y="${yAcum.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, hSeg).toFixed(1)}" rx="2" fill="${cor}" opacity="${opacidadeAno}" style="cursor:pointer;"><title>${esc(ano)} · ${esc(sigla)}: ${esc(acBarTxt)}</title></rect>`;
+                svgInterno += `<rect class="coop-evol-bar" data-ano="${esc(ano)}" data-ies="${esc(sigla)}" x="${x.toFixed(1)}" y="${yAcum.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, hSeg).toFixed(1)}" rx="2" fill="${cor}" opacity="${opacidadeAno}"><title>${esc(ano)} · ${esc(sigla)}: ${esc(acBarTxt)}</title></rect>`;
             });
 
             const yTopo = padT + plotH - (totalAno / maxTotalAno) * plotH;
@@ -920,7 +920,7 @@
             }
 
             const selecionado = String(anoFiltro) === String(ano);
-            svgInterno += `<text class="coop-evol-ano-lbl" data-ano="${esc(ano)}" x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="${selecionado ? '700' : '600'}" fill="${selecionado ? '#334155' : corTexto}" style="cursor:pointer;">${esc(ano)}</text>`;
+            svgInterno += `<text class="coop-evol-ano-lbl" data-ano="${esc(ano)}" x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="${selecionado ? '700' : '600'}" fill="${selecionado ? '#334155' : corTexto}">${esc(ano)}</text>`;
         });
 
         if (pontosLinha.length > 1) {
@@ -931,7 +931,7 @@
             const ptTxt = p.totalAno === 1
                 ? tr('%{n} acordo na rede', { n: p.totalAno })
                 : tr('%{n} acordos na rede', { n: p.totalAno });
-            svgInterno += `<circle class="coop-evol-pt" data-ano="${esc(p.ano)}" cx="${p.cx.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${isDark ? '#94A3B8' : '#1e293b'}" stroke="#fff" stroke-width="1.5" style="cursor:pointer;"><title>${esc(p.ano)}: ${esc(ptTxt)}</title></circle>`;
+            svgInterno += `<circle class="coop-evol-pt" data-ano="${esc(p.ano)}" cx="${p.cx.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${isDark ? '#94A3B8' : '#1e293b'}" stroke="#fff" stroke-width="1.5"><title>${esc(p.ano)}: ${esc(ptTxt)}</title></circle>`;
         });
 
         const qtdVisiveis = iesLista.filter(s => !estadoDash.iesOcultasEvol.has(s)).length;
@@ -950,15 +950,15 @@
             else if (isUnicaVisivel) classes.push('ativo');
 
             return '<button type="button" class="' + classes.join(' ') + '" data-ies-pill="' + esc(sigla) + '" title="' + titulo + '" aria-pressed="' + (!isOculta) + '">'
-                + '<span class="coop-ies-dot" style="background:' + (isOculta ? '#94A3B8' : cor) + ';"></span>'
+                + '<span class="coop-ies-dot" data-style-bg="' + (isOculta ? '#94A3B8' : cor) + '"></span>'
                 + '<span class="coop-ies-nome">' + esc(sigla) + '</span>'
                 + '<span class="coop-ies-qtd">' + qtd + '</span>'
                 + '</button>';
         }).join('');
 
         container.innerHTML = ''
-            + '<div style="width:100%;overflow:hidden;">'
-              + `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" role="img" aria-label="${esc(tr('Gráfico de evolução temporal de acordos por ano e por IES'))}">${svgInterno}</svg>`
+            + '<div class="coop-evol-wrap">'
+              + `<svg class="coop-evol-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tr('Gráfico de evolução temporal de acordos por ano e por IES'))}">${svgInterno}</svg>`
             + '</div>'
             + '<div class="coop-ies-legenda" role="group" aria-label="' + esc(tr('Comparativo das 6 IES da Rede — Clique para ocultar/exibir nas barras')) + '">'
               + legendaIesHtml
@@ -1087,7 +1087,7 @@
             const ativo = tipoAtivo === it.chave;
             return '<div class="coop-donut-item' + (ativo ? ' ativo' : '') + '" data-tipo-chave="' + esc(it.chave) + '" data-tipo-label="' + esc(it.label) + '" role="button" tabindex="0">'
                 + '<div class="coop-donut-item-esq">'
-                  + '<span class="coop-donut-cor" style="background:' + it.cor + ';"></span>'
+                  + '<span class="coop-donut-cor" data-style-bg="' + it.cor + '"></span>'
                   + '<span class="coop-donut-nome" title="' + esc(it.label) + '">' + esc(it.label) + '</span>'
                 + '</div>'
                 + '<div class="coop-donut-item-dir">'
@@ -1262,7 +1262,7 @@
                 : tr('%{n} PPGs', { n: item.ppgsTotal });
             const metricaSintetica = item.discentesTotal > 0
                 ? `<strong>${tr('%{n} disc.', { n: item.discentesTotal })}</strong> · ${ppgLbl}`
-                : `<span style="opacity:0.45;">${esc(tr('0 disc. · 0 PPGs'))}</span>`;
+                : `<span class="text-dim-suave">${esc(tr('0 disc. · 0 PPGs'))}</span>`;
 
             const discCotTxt = item.discentesCotutela === 1
                 ? tr('%{n} discente', { n: item.discentesCotutela })
@@ -1282,8 +1282,8 @@
                   + '<span>' + esc(item.sigla) + '</span>'
                 + '</div>'
                 + '<div class="coop-cotutela-trilha" title="' + esc(tooltipBarra) + '">'
-                  + (wCot > 0 ? '<div class="coop-cotutela-seg-cot" style="width:' + Math.max(4, wCot) + '%;" title="' + esc(tr('Cotutela: %{disc} (%{ppg})', { disc: discCotTxt, ppg: ppgCotTxt })) + '"></div>' : '')
-                  + (wDup > 0 ? '<div class="coop-cotutela-seg-dup" style="width:' + Math.max(4, wDup) + '%;" title="' + esc(tr('Dupla Titulação: %{disc} (%{ppg})', { disc: discDupTxt, ppg: ppgDupTxt })) + '"></div>' : '')
+                  + (wCot > 0 ? '<div class="coop-cotutela-seg-cot" data-style-w="' + Math.max(4, wCot) + '%" title="' + esc(tr('Cotutela: %{disc} (%{ppg})', { disc: discCotTxt, ppg: ppgCotTxt })) + '"></div>' : '')
+                  + (wDup > 0 ? '<div class="coop-cotutela-seg-dup" data-style-w="' + Math.max(4, wDup) + '%" title="' + esc(tr('Dupla Titulação: %{disc} (%{ppg})', { disc: discDupTxt, ppg: ppgDupTxt })) + '"></div>' : '')
                 + '</div>'
                 + '<div class="coop-cotutela-metrica-sintetica">'
                   + metricaSintetica
@@ -1294,8 +1294,8 @@
         const legendaHtml = ''
             + '<div class="coop-cotutelas-legenda">'
               + '<div class="coop-cotutelas-leg-itens">'
-                + '<span class="coop-cotutelas-leg-item"><span class="coop-cotutelas-leg-sw" style="background:#334155;"></span>' + tr('Cotutela') + '</span>'
-                + '<span class="coop-cotutelas-leg-item"><span class="coop-cotutelas-leg-sw" style="background:#94a3b8;"></span>' + tr('Dupla Titulação') + '</span>'
+                + '<span class="coop-cotutelas-leg-item"><span class="coop-cotutelas-leg-sw coop-sw--cotutela"></span>' + tr('Cotutela') + '</span>'
+                + '<span class="coop-cotutelas-leg-item"><span class="coop-cotutelas-leg-sw coop-sw--dupla"></span>' + tr('Dupla Titulação') + '</span>'
               + '</div>'
               + '<span>' + tr('Clique na IES para filtrar') + '</span>'
             + '</div>';
@@ -1336,8 +1336,8 @@
     function pctTxt(n, t) { return t ? Math.round(n / t * 100) + '%' : '0%'; }
 
     function barraGruposHTML(c, total, largura) {
-        return '<div class="coop2-barra" style="width:' + (largura || 100) + '%" aria-hidden="true">'
-            + GRUPOS_FORMALIZACAO.map(g => c[g.chave] ? '<span class="coop2-seg ' + g.cls + '" style="flex:' + c[g.chave] + '" title="' + esc(c[g.chave] + ' ' + g.label) + '"></span>' : '').join('')
+        return '<div class="coop2-barra" data-style-w="' + (largura || 100) + '%" aria-hidden="true">'
+            + GRUPOS_FORMALIZACAO.map(g => c[g.chave] ? '<span class="coop2-seg ' + g.cls + '" data-style-flex="' + c[g.chave] + '" title="' + esc(c[g.chave] + ' ' + g.label) + '"></span>' : '').join('')
             + '</div>';
     }
 
@@ -1489,7 +1489,7 @@
         host.innerHTML = '<ul class="coop2-paises">' + top.map(p => '<li>'
                 + '<button type="button" class="coop2-pais' + (estadoDash.filtros.pais === p.chave ? ' is-sel' : '') + '" data-pais="' + esc(p.chave) + '" data-pais-nome="' + esc(p.nome) + '" aria-pressed="' + (estadoDash.filtros.pais === p.chave) + '">'
                 + '<span class="coop2-pais-n">' + esc(p.nome) + '</span>'
-                + '<span class="coop2-trilho"><span style="width:' + (p.n / max * 100).toFixed(1) + '%"></span></span>'
+                + '<span class="coop2-trilho"><span data-style-w="' + (p.n / max * 100).toFixed(1) + '%"></span></span>'
                 + '<strong>' + p.n + '</strong></button></li>').join('') + '</ul>'
             + '<p class="coop2-rodape">' + esc(Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(' · ')) + '</p>';
         host.querySelectorAll('[data-pais]').forEach(btn => btn.addEventListener('click', () => {
@@ -1609,7 +1609,7 @@
         if (!vazios.length) return;
         sec.innerHTML = '<div class="gv-head"><div><h2 class="gv-tit" id="coop-sr-tit">' + tr('Ainda sem registro') + '</h2>'
             + '<p class="gv-sub">' + tr('Itens da dimensão que a rede ainda não lançou.') + '</p></div></div>'
-            + '<ul class="coop2-vazios" style="grid-template-columns:repeat(' + vazios.length + ',minmax(0,1fr))">' + vazios.map(v => '<li>'
+            + '<ul class="coop2-vazios" data-style-grid-cols="repeat(' + vazios.length + ',minmax(0,1fr))">' + vazios.map(v => '<li>'
                 + '<span class="coop2-vazio-n"><span class="gv-dot gv-dot--neutro" aria-hidden="true"></span>' + esc(v.n) + '</span>'
                 + '<span class="coop2-vazio-d">' + esc(v.d) + '</span>'
                 + '<button type="button" class="coop2-link" data-cad-aba="' + v.aba + '">' + tr('Cadastrar') + '</button></li>').join('') + '</ul>';
@@ -1765,7 +1765,7 @@
             return '<div class="coop-cotutela-linha">'
                 + '<div class="coop-cotutela-cab"><span class="coop-cotutela-ies">' + esc(label) + '</span>'
                 + '<span class="coop-cotutela-total">' + esc(valor) + '</span></div>'
-                + '<div class="coop-cotutela-barra"><span style="width:' + pct + '%;background:' + cor + ';display:block;height:100%;border-radius:4px;"></span></div>'
+                + '<div class="coop-cotutela-barra"><span class="coop-cotutela-barra-fill" data-style-w="' + pct + '%" data-style-bg="' + cor + '"></span></div>'
                 + '</div>';
         };
 
@@ -1802,7 +1802,7 @@
             return '<div class="coop-cotutela-linha">'
                 + '<div class="coop-cotutela-cab"><span class="coop-cotutela-ies">' + esc(label) + '</span>'
                 + '<span class="coop-cotutela-total">' + esc(valor) + '</span></div>'
-                + '<div class="coop-cotutela-barra"><span style="width:' + pct + '%;background:' + cor + ';display:block;height:100%;border-radius:4px;"></span></div>'
+                + '<div class="coop-cotutela-barra"><span class="coop-cotutela-barra-fill" data-style-w="' + pct + '%" data-style-bg="' + cor + '"></span></div>'
                 + '</div>';
         };
 

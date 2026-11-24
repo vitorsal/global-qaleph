@@ -362,9 +362,9 @@
             const pct7 = pctDim(7);
             const base7 = baseline && typeof baseline[6] === 'number' ? baseline[6] : null;
             d7.innerHTML =
-                `<span class="dm-radar-d7-dot" style="background:${faixaCor(pct7)}"></span>`
-              + `<span>7. ${esc(dimDe(7).nome_curto)}: <strong style="color:${faixaCor(pct7)}">${pct7}%</strong>`
-              + (base7 !== null ? ` <small style="opacity:0.75;">${esc(tr('(base: %{pct}%)', { pct: base7 }))}</small>` : '')
+                `<span class="dm-radar-d7-dot" data-style-bg="${faixaCor(pct7)}"></span>`
+              + `<span>7. ${esc(dimDe(7).nome_curto)}: <strong data-style-color="${faixaCor(pct7)}">${pct7}%</strong>`
+              + (base7 !== null ? ` <small class="text-dim-75">${esc(tr('(base: %{pct}%)', { pct: base7 }))}</small>` : '')
               + `</span>`;
         }
     }
@@ -419,11 +419,11 @@
 
         return `
             <button type="button" class="dm-dim-card${ativo}"
-                    data-dim="${n}" style="--dm-dim-color:${c}">
-                <span class="dm-dim-badge" style="background:${c}">${n}</span>
+                    data-dim="${n}" data-style-var="--dm-dim-color:${c}">
+                <span class="dm-dim-badge" data-style-bg="${c}">${n}</span>
                 <div class="dm-dim-body">
                     <div class="dm-dim-nome">${esc(dim.nome)}</div>
-                    <div class="dm-dim-bar"><span style="width:${pct}%;background:${c}"></span></div>
+                    <div class="dm-dim-bar"><span data-style-w="${pct}%" data-style-bg="${c}"></span></div>
                     <div class="dm-dim-resumo">
                         ${resumo}
                         ${atencao}
@@ -431,7 +431,7 @@
                     ${deltaHtml}
                 </div>
                 <span class="dm-dim-pct">
-                    <span style="color:${c}">${pct}%</span>
+                    <span data-style-color="${c}">${pct}%</span>
                     ${fonteBadge}
                 </span>
             </button>
@@ -483,7 +483,7 @@
         if (i.valor === null) return '';
         if (!(i.meta > 0)) return '';
         const pct = clampPct(i.valor / i.meta * 100);
-        return `<div class="dm-ind-bar"><span style="width:${pct}%;background:${faixaCor(pct)}"></span></div>`;
+        return `<div class="dm-ind-bar"><span data-style-w="${pct}%" data-style-bg="${faixaCor(pct)}"></span></div>`;
     }
 
     function cardInd(i) {
@@ -576,7 +576,7 @@
             const unidade = (c.unidade === 'sim/não' || c.unidade === '%') ? '' : c.unidade;
             return `
                 <div class="dm-op-card">
-                    <div class="dm-op-icon"><i class="fi ${esc(c.icone)}" style="font-size:var(--fs-h3);" aria-hidden="true"></i></div>
+                    <div class="dm-op-icon"><i class="fi ${esc(c.icone)} icon-h3" aria-hidden="true"></i></div>
                     <div class="dm-op-body">
                         <div class="dm-op-valor">${esc(valor)}${unidade ? ` <span class="dm-op-unidade">${esc(tr(unidade))}</span>` : ''}</div>
                         <div class="dm-op-titulo">${esc(tr(c.nome))}</div>
@@ -589,7 +589,7 @@
             <div class="dm-op-head">
                 <h2>${esc(tr('Dimensão %{n} — %{nome}', { n, nome: dimDe(n).nome }))}</h2>
                 <span class="dm-op-fonte" title="${esc(tr('Dados calculados automaticamente a partir do módulo Currículo Internacional'))}">
-                    <i class="fi fi-rr-refresh" style="font-size:var(--fs-xs);" aria-hidden="true"></i> ${esc(tr('auto · curriculo-internacional/'))}
+                    <i class="fi fi-rr-refresh icon-xs" aria-hidden="true"></i> ${esc(tr('auto · curriculo-internacional/'))}
                 </span>
             </div>
             <div class="dm-op-nota">
@@ -598,7 +598,7 @@
             <div class="dm-op-grid">${cards}</div>
             <div class="dm-op-link">
                 <a href="${window.CGT_ROTAS.base()}curriculo-internacional/">
-                    ${esc(tr('Ver detalhes no módulo Currículo Internacional'))} <i class="fi fi-rr-arrow-right" style="font-size:var(--fs-xs);" aria-hidden="true"></i>
+                    ${esc(tr('Ver detalhes no módulo Currículo Internacional'))} <i class="fi fi-rr-arrow-right icon-xs" aria-hidden="true"></i>
                 </a>
             </div>
         `;
@@ -621,7 +621,7 @@
         const btnCls = !i.atualizado_em ? 'dm-ind-btn--danger' : 'dm-ind-btn--outline';
         return `
             <div class="dm-pend-row" data-id="${esc(i.id)}" data-dim="${i.dim}">
-                <span class="dm-pend-badge" style="background:${corDim(i.dim)}">${i.dim}</span>
+                <span class="dm-pend-badge" data-style-bg="${corDim(i.dim)}">${i.dim}</span>
                 <div class="dm-pend-info">
                     <div class="dm-pend-nome">${esc(i.nome || tr('(indicador sem nome)'))}</div>
                     <div class="dm-pend-aux">${esc(aux)}</div>
@@ -695,7 +695,7 @@
         const delta = avgAtual - avgBase;
         const c = delta > 0 ? 'var(--color-positive)' : delta < 0 ? 'var(--color-negative)' : 'var(--color-text-mid)';
         const sign = delta > 0 ? '+' : '';
-        evolEl.innerHTML = `${esc(tr('Evolução desde o diagnóstico:'))} <strong style="color:${c}">${sign}${delta}pp</strong>`;
+        evolEl.innerHTML = `${esc(tr('Evolução desde o diagnóstico:'))} <strong data-style-color="${c}">${sign}${delta}pp</strong>`;
     }
 
     function renderAll() {

@@ -60,10 +60,10 @@
       '<i class="fi fi-rr-sign-in-alt cgt-gate-icone" aria-hidden="true"></i>' +
       recadoDeInatividade() +
       (erro ? '<div class="cgt-gate-erro">' + esc(erro) + '</div>' : '') +
-      '<div id="cgt-gate-google-wrapper" style="min-height: 48px; display: flex; justify-content: center; margin: 16px 0;">' +
-        '<div class="cgt-gate-carregando" style="font-size: var(--fs-body);">' + esc(t('Carregando botão do Google…')) + '</div>' +
+      '<div id="cgt-gate-google-wrapper" class="cgt-gate-google-wrapper">' +
+        '<div class="cgt-gate-carregando">' + esc(t('Carregando botão do Google…')) + '</div>' +
       '</div>' +
-      '<p class="cgt-gate-nota" style="text-align: center; font-size: var(--fs-body); color: #64748b; margin-top: 14px;">' +
+      '<p class="cgt-gate-nota">' +
         (REDE
           ? t('Acesso restrito aos membros autorizados da rede <strong>%{rede}</strong>.', { rede: esc(REDE) })
           : t('Acesso restrito aos membros autorizados da rede.')) +
@@ -157,30 +157,30 @@
   function renderFallbackAdmin(wrapper, semClientId) {
     if (!wrapper) return;
     const docHtml = semClientId ? `
-      <div class="cgt-gate-aviso-config" style="background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(202, 138, 4, 0.35); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; text-align: left; font-size: var(--fs-sm); color: var(--color-text, #1e293b); line-height: 1.45;">
-        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-weight: 600; color: #b45309;">
+      <div class="cgt-gate-aviso-config">
+        <div class="cgt-gate-aviso-tit">
           <i class="fi fi-rr-info" aria-hidden="true"></i> ${esc(t('Autenticação Google OAuth não configurada'))}
         </div>
-        <p style="margin: 0 0 6px 0;">
+        <p class="cgt-gate-aviso-txt">
           ${t('A variável de ambiente <code>GOOGLE_CLIENT_ID</code> não está definida no backend (<code>.env</code>). Para habilitar o login nativo do Google, crie uma credencial OAuth no Google Cloud Console e configure-a no arquivo <code>.env</code>.')}
         </p>
-        <p style="margin: 0; font-size: var(--fs-sm); color: #64748b;">
+        <p class="cgt-gate-aviso-sub">
           ${t('<strong>Ambiente de Avaliação / Demonstração:</strong> informe suas credenciais administrativas configuradas no servidor.')}
         </p>
       </div>
     ` : '';
 
     wrapper.innerHTML = `
-      <div style="width: 100%; max-width: 320px; margin: 0 auto;">
+      <div class="cgt-gate-form-wrap">
         ${docHtml}
         <form id="cgt-gate-admin-form" class="cgt-gate-form">
           <input type="hidden" name="csrf_token" id="cgt-gate-csrf-token" value="">
-          <div id="cgt-gate-admin-erro" class="cgt-gate-erro" style="display: none;"></div>
+          <div id="cgt-gate-admin-erro" class="cgt-gate-erro is-hidden"></div>
           <label for="cgt-gate-admin-user">${esc(t('Usuário / E-mail'))}</label>
           <input type="text" id="cgt-gate-admin-user" value="" required autocomplete="username" placeholder="${esc(t('usuario@instituicao.br'))}">
           <label for="cgt-gate-admin-pass">${esc(t('Senha'))}</label>
           <input type="password" id="cgt-gate-admin-pass" value="" required autocomplete="current-password" placeholder="••••••••">
-          <button type="submit" class="cgt-gate-btn cgt-gate-btn-primario" style="margin-top: 6px; width: 100%;">
+          <button type="submit" class="cgt-gate-btn cgt-gate-btn-primario cgt-gate-btn-full">
             ${esc(t('Entrar como Administrador'))}
           </button>
         </form>
@@ -196,7 +196,7 @@
         const usuario = (form.querySelector('#cgt-gate-admin-user').value || '').trim();
         const senha = form.querySelector('#cgt-gate-admin-pass').value || '';
 
-        if (errDiv) errDiv.style.display = 'none';
+        if (errDiv) errDiv.classList.add('is-hidden');
         if (btn) { btn.disabled = true; btn.textContent = t('Autenticando…'); }
 
         try {
@@ -232,7 +232,7 @@
         } catch (e) {
           if (errDiv) {
             errDiv.textContent = e.message || t('Falha ao autenticar.');
-            errDiv.style.display = 'block';
+            errDiv.classList.remove('is-hidden');
           }
         } finally {
           if (btn) { btn.disabled = false; btn.textContent = t('Entrar como Administrador'); }
@@ -253,7 +253,7 @@
         if (adminHabilitado) {
           renderFallbackAdmin(wrapper, true);
         } else if (wrapper) {
-          wrapper.innerHTML = '<p style="font-size:var(--fs-body);color:#b91c1c;">' + esc(t('Login Google OAuth não configurado neste ambiente de produção.')) + '</p>';
+          wrapper.innerHTML = '<p class="cgt-gate-oauth-err">' + esc(t('Login Google OAuth não configurado neste ambiente de produção.')) + '</p>';
         }
         return;
       }
@@ -281,11 +281,11 @@
 
         if (adminHabilitado) {
           const altDiv = document.createElement('div');
-          altDiv.style.marginTop = '12px';
+          altDiv.className = 'mt-3';
           altDiv.innerHTML = `
-            <details style="font-size: var(--fs-sm); color: #64748b; text-align: left; margin-top: 10px;">
-              <summary style="cursor: pointer; text-align: center; color: #475569;">${esc(t('Acesso alternativo (administração / testes)'))}</summary>
-              <div id="cgt-gate-admin-alt-wrapper" style="margin-top: 10px;"></div>
+            <details class="cgt-gate-alt-details">
+              <summary class="cgt-gate-alt-summary">${esc(t('Acesso alternativo (administração / testes)'))}</summary>
+              <div id="cgt-gate-admin-alt-wrapper" class="mt-10"></div>
             </details>
           `;
           wrapper.parentNode.appendChild(altDiv);

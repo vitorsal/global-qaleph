@@ -113,6 +113,7 @@ window.CGT_GATE_MANUAL = true;
     function abrirLoginAdmin() {
         const modal = document.getElementById('login-admin-modal');
         if (!modal) return;
+        modal.classList.remove('is-hidden');
         modal.style.display = 'flex';
         const usuarioInput = document.getElementById('admin-usuario');
         if (usuarioInput) {
@@ -127,9 +128,13 @@ window.CGT_GATE_MANUAL = true;
     function fecharLoginAdmin() {
         const modal = document.getElementById('login-admin-modal');
         if (!modal) return;
-        modal.style.display = 'none';
+        modal.classList.add('is-hidden');
+        modal.style.display = '';
         const erroEl = document.getElementById('login-admin-erro');
-        if (erroEl) erroEl.style.display = 'none';
+        if (erroEl) {
+            erroEl.classList.add('is-hidden');
+            erroEl.style.display = '';
+        }
         const btn = document.getElementById('lp-entrar');
         if (btn) btn.focus();
     }
@@ -263,7 +268,7 @@ window.CGT_GATE_MANUAL = true;
             if (window.CapesHeroGlobo && window.CapesHeroGlobo.mount) {
                 window.CapesHeroGlobo.mount(hero, {
                     logos: false,
-                    assinatura: 'Qaleph Tecnologia &middot; <a href="mailto:global@qaleph.com" style="color:inherit;">global@qaleph.com</a>',
+                    assinatura: 'Qaleph Tecnologia &middot; <a href="mailto:global@qaleph.com" class="link-inherit">global@qaleph.com</a>',
                     hideNavbarSelector: null,
                     acao: { rotulo: tr('Entrar'), id: 'lp-entrar' }
                 });
@@ -318,7 +323,10 @@ window.CGT_GATE_MANUAL = true;
                 const usuario = (usuarioInput ? usuarioInput.value : '').trim();
                 const senha = senhaInput ? senhaInput.value : '';
 
-                if (erroEl) erroEl.style.display = 'none';
+                if (erroEl) {
+                    erroEl.classList.add('is-hidden');
+                    erroEl.style.display = '';
+                }
                 if (submitBtn) {
                     submitBtn.disabled = true;
                     submitBtn.textContent = tr('Entrando…');
@@ -380,6 +388,7 @@ window.CGT_GATE_MANUAL = true;
                 } catch (err) {
                     if (erroEl) {
                         erroEl.textContent = err.message || tr('Erro ao realizar login.');
+                        erroEl.classList.remove('is-hidden');
                         erroEl.style.display = 'block';
                     }
                 } finally {

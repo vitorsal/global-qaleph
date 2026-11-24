@@ -58,7 +58,7 @@
         const perfilOk = Boolean(m.perfil_completo || (m.nome && m.nome.trim().toLowerCase() !== (m.email || '').trim().toLowerCase() && (!ehBeneficiario || m.cadastro_completo)));
 
         const bolsasHtml = bolsas.length
-            ? '<div class="cgt-aviso" style="margin-bottom: var(--space-md);">'
+            ? '<div class="cgt-aviso mb-md">'
                 + '<i class="fi fi-rr-graduation-cap" aria-hidden="true"></i> '
                 + '<span><strong>' + tr('Indicação de bolsa vinculada:') + '</strong> '
                 + bolsas.map(b => esc([b.modalidade, b.tipo_fluxo, b.instituicao_id, b.status].filter(Boolean).join(' · '))).join(' | ')
@@ -72,7 +72,7 @@
 
         const blocoBeneficiarioHtml = ehBeneficiario ? (''
             + '<hr class="fc-secao-hr">'
-            + '<h2 style="font-size: var(--fs-h3); font-weight: 600; margin: 16px 0 12px;">' + tr('Dados complementares do bolsista / beneficiário') + '</h2>'
+            + '<h2 class="md-subtitulo">' + tr('Dados complementares do bolsista / beneficiário') + '</h2>'
             + '<div class="mb-linha">'
               + '<label>' + tr('CPF')
                 + '<input type="text" name="cpf" value="" placeholder="' + esc(cpfPlaceholder) + '">'
@@ -129,20 +129,20 @@
             + '<div class="mb-linha">'
               + '<label>' + tr('Carta de anuência do orientador no Brasil (PDF, opcional)')
                 + (ben.carta_anuencia_brasil_arquivo_id
-                    ? '<small style="display:block;margin:4px 0;font-weight:400;">' + tr('Atual:') + ' <a href="/api/files/' + esc(ben.carta_anuencia_brasil_arquivo_id) + '" target="_blank" rel="noopener">' + esc(ben.carta_anuencia_brasil_nome || 'documento.pdf') + '</a></small>'
+                    ? '<small class="md-atual-arq">' + tr('Atual:') + ' <a href="/api/files/' + esc(ben.carta_anuencia_brasil_arquivo_id) + '" target="_blank" rel="noopener">' + esc(ben.carta_anuencia_brasil_nome || 'documento.pdf') + '</a></small>'
                     : '')
                 + '<input type="file" name="carta_anuencia_brasil" id="md-carta-brasil" accept="application/pdf,image/*">'
               + '</label>'
               + '<label>' + tr('Carta de anuência do orientador no exterior (PDF, opcional)')
                 + (ben.carta_anuencia_exterior_arquivo_id
-                    ? '<small style="display:block;margin:4px 0;font-weight:400;">' + tr('Atual:') + ' <a href="/api/files/' + esc(ben.carta_anuencia_exterior_arquivo_id) + '" target="_blank" rel="noopener">' + esc(ben.carta_anuencia_exterior_nome || 'documento.pdf') + '</a></small>'
+                    ? '<small class="md-atual-arq">' + tr('Atual:') + ' <a href="/api/files/' + esc(ben.carta_anuencia_exterior_arquivo_id) + '" target="_blank" rel="noopener">' + esc(ben.carta_anuencia_exterior_nome || 'documento.pdf') + '</a></small>'
                     : '')
                 + '<input type="file" name="carta_anuencia_exterior" id="md-carta-exterior" accept="application/pdf,image/*">'
               + '</label>'
             + '</div>'
-            + '<details class="a4f-expansivel" style="margin-top: 12px; border: 1px solid #e4e4e0; border-radius: 8px; padding: 10px 14px;">'
-              + '<summary style="cursor: pointer; font-weight: 600; font-size: var(--fs-body);">' + tr('Informações opcionais de inclusão e diversidade (CAPES)') + '</summary>'
-              + '<div class="mb-linha" style="margin-top: 12px;">'
+            + '<details class="a4f-expansivel md-expansivel">'
+              + '<summary>' + tr('Informações opcionais de inclusão e diversidade (CAPES)') + '</summary>'
+              + '<div class="mb-linha mt-3">'
                 + '<label>' + tr('Gênero')
                   + '<select name="genero">'
                     + '<option value="">' + tr('Prefiro não informar') + '</option>'
@@ -176,12 +176,12 @@
             + '</header>'
             + bolsasHtml
             + (!perfilOk
-                ? '<div class="cgt-aviso" style="margin-bottom: var(--space-md);">'
+                ? '<div class="cgt-aviso mb-md">'
                     + '<i class="fi fi-rr-info" aria-hidden="true"></i> '
                     + '<span>' + tr('Seu cadastro está pendente de complementação. Preencha os campos abaixo e salve para concluir.') + '</span>'
                   + '</div>'
                 : '')
-            + '<dl class="md-ficha" style="margin-bottom: var(--space-lg);">'
+            + '<dl class="md-ficha mb-lg">'
               + '<div><dt>' + tr('E-mail institucional') + '</dt><dd>' + esc(m.email || '—') + '</dd></div>'
               + '<div><dt>' + tr('IES de origem') + '</dt><dd>' + esc(m.ies_origem || m.ies || '—') + '</dd></div>'
               + '<div><dt>' + tr('Função na Rede') + '</dt><dd>' + esc(rotuloFuncao(m)) + '</dd></div>'

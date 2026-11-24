@@ -93,7 +93,13 @@ body.a4-workspace-body .top-navbar {
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
+    font-size: var(--a4-fs-base);
     transition: var(--transition);
+}
+
+.a4-page .a4-state-box,
+.a4-page .a4-state-box p {
+    font-size: var(--a4-fs-body);
 }
 
 /* ── 4. Cabeçalho Interno da Folha (.a4-doc-header) ────────────── */

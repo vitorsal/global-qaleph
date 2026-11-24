@@ -133,10 +133,63 @@
     }
   }
 
+  function aplicarEstilosDinamicos(raiz) {
+    var escopo = raiz && raiz.querySelectorAll ? raiz : document;
+    var aplicarEm = function (el) {
+      if (!el || !el.getAttribute) return;
+      var w = el.getAttribute('data-style-w');
+      if (w !== null) el.style.width = w;
+      var h = el.getAttribute('data-style-h');
+      if (h !== null) el.style.height = h;
+      var l = el.getAttribute('data-style-left');
+      if (l !== null) el.style.left = l;
+      var r = el.getAttribute('data-style-right');
+      if (r !== null) el.style.right = r;
+      var bg = el.getAttribute('data-style-bg');
+      if (bg !== null) el.style.background = bg;
+      var col = el.getAttribute('data-style-color');
+      if (col !== null) el.style.color = col;
+      var flx = el.getAttribute('data-style-flex');
+      if (flx !== null) el.style.flex = flx;
+      var grw = el.getAttribute('data-style-grow');
+      if (grw !== null) el.style.flexGrow = grw;
+      var gtc = el.getAttribute('data-style-grid-cols');
+      if (gtc !== null) el.style.gridTemplateColumns = gtc;
+      var cssVar = el.getAttribute('data-style-var');
+      if (cssVar) {
+        var idx = cssVar.indexOf(':');
+        if (idx > 0) el.style.setProperty(cssVar.slice(0, idx).trim(), cssVar.slice(idx + 1).trim());
+      }
+    };
+    if (raiz && raiz.nodeType === 1) aplicarEm(raiz);
+    var lista = escopo.querySelectorAll(
+      '[data-style-w],[data-style-h],[data-style-left],[data-style-right],[data-style-bg],[data-style-color],[data-style-flex],[data-style-grow],[data-style-grid-cols],[data-style-var]'
+    );
+    for (var i = 0; i < lista.length; i++) aplicarEm(lista[i]);
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { corrigirLinksEstaticos(); });
+    document.addEventListener('DOMContentLoaded', function () {
+      corrigirLinksEstaticos();
+      aplicarEstilosDinamicos();
+    });
   } else {
     corrigirLinksEstaticos();
+    aplicarEstilosDinamicos();
+  }
+
+  if (typeof MutationObserver === 'function') {
+    try {
+      var obsEstilos = new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var add = muts[i].addedNodes;
+          for (var j = 0; j < add.length; j++) {
+            if (add[j].nodeType === 1) aplicarEstilosDinamicos(add[j]);
+          }
+        }
+      });
+      obsEstilos.observe(document.documentElement, { childList: true, subtree: true });
+    } catch (_) {}
   }
 
   document.addEventListener('click', function (ev) {
@@ -149,6 +202,8 @@
     if (!primeiro || NAO_E_MODULO.indexOf(primeiro) !== -1) return;
     a.setAttribute('href', (FIXA ? '/' : '/' + REDE + '/') + resto);
   }, true);
+
+  window.CGT_APLICAR_ESTILOS = aplicarEstilosDinamicos;
 
   window.CGT_ROTAS = {
     corrigirLinksEstaticos: corrigirLinksEstaticos,

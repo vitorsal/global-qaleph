@@ -131,7 +131,7 @@
         + '<div class="fc-arquivo-box" data-fc-trigger="' + idInput + '" role="button" tabindex="0" aria-label="' + esc(tr('Escolher arquivo')) + '">'
           + '<button type="button" class="fc-arquivo-btn" tabindex="-1"><i class="fi fi-rr-upload" aria-hidden="true"></i> ' + esc(tr('Escolher arquivo')) + '</button>'
           + '<span class="fc-arquivo-nome" id="' + idInput + '-nome">' + esc(tr('Nenhum arquivo selecionado')) + '</span>'
-          + '<button type="button" class="fc-arquivo-limpar" id="' + idInput + '-limpar" style="display:none;" title="' + esc(tr('Remover arquivo')) + '" aria-label="' + esc(tr('Remover arquivo')) + '"><i class="fi fi-rr-cross" aria-hidden="true"></i></button>'
+          + '<button type="button" class="fc-arquivo-limpar is-hidden" id="' + idInput + '-limpar" title="' + esc(tr('Remover arquivo')) + '" aria-label="' + esc(tr('Remover arquivo')) + '"><i class="fi fi-rr-cross" aria-hidden="true"></i></button>'
         + '</div>'
         + '<small class="a4f-dica">' + esc(tr('PDF ou imagem, até 10 MB.')) + '</small>'
       + '</div>'
@@ -308,8 +308,8 @@
           + '<details class="a4f-expansivel" data-grupo="anexos-bolsa">'
             + '<summary>' + esc(tr('Documentos comprobatórios (opcionais na indicação)')) + '</summary>'
             + '<div class="a4f-expansivel-corpo">'
-              + '<div id="bn-docs-out" style="display:flex;flex-direction:column;gap:14px;">' + docsExtHtml + '</div>'
-              + '<div id="bn-docs-in" style="display:flex;flex-direction:column;gap:14px;" hidden>' + docsBrHtml + '</div>'
+              + '<div id="bn-docs-out" class="flex-col gap-14">' + docsExtHtml + '</div>'
+              + '<div id="bn-docs-in" class="flex-col gap-14" hidden>' + docsBrHtml + '</div>'
             + '</div>'
           + '</details>'
         + '</div>'
@@ -738,7 +738,7 @@
         if (inp) inp.value = '';
         if (nomeEl) nomeEl.textContent = tr('Nenhum arquivo selecionado');
         if (box) box.classList.remove('tem-arquivo');
-        btnLimpar.style.display = 'none';
+        btnLimpar.classList.add('is-hidden');
         return;
       }
       const boxArq = ev.target.closest('.fc-arquivo-box[data-fc-trigger]');
@@ -767,7 +767,7 @@
         const f = inp.files && inp.files[0];
         if (nomeEl) nomeEl.textContent = f ? f.name : tr('Nenhum arquivo selecionado');
         if (box) box.classList.toggle('tem-arquivo', !!f);
-        if (limpar) limpar.style.display = f ? '' : 'none';
+        if (limpar) limpar.classList.toggle('is-hidden', !f);
       }
       atualizarPendencias();
     });

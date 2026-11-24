@@ -27,7 +27,8 @@ html.darkmode .pi-main {
     --pi-critico: #f87171;
 }
 
-.pi-main [hidden] { display: none !important; }
+.pi-main [hidden],
+[hidden] { display: none !important; }
 .pi-main #pi-roteiro {
     margin: 0;
     background: var(--color-bg-card, #ffffff);
@@ -187,3 +188,46 @@ body.has-cg-sidebar > main.pi-main {
 .pi-legenda span { display: inline-flex; align-items: center; gap: 6px; }
 .pi-legenda i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
 .pi-orc-anos { margin: 0 0 20px; font-size: var(--fs-body); color: var(--pi-mid); }
+
+/* ── Ação do painel no Topbar (migrado de painel.css) ────────────────── */
+
+.pn-topbar-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+}
+.pn-topbar-info .pn-btn-pdf {
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border, #cbd5e1);
+    border-radius: var(--radius-sm, 6px);
+    background: transparent;
+    color: var(--color-text, #334155);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    font-family: var(--font-main);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: all 0.15s ease-in-out;
+}
+.pn-topbar-info .pn-btn-pdf:hover {
+    background: #f1f5f9;
+    border-color: #334155;
+    color: #0f172a;
+}
+.pn-topbar-info .pn-btn-pdf:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+html.darkmode .pn-topbar-info .pn-btn-pdf {
+    border-color: #475569;
+    color: #cbd5e1;
+}
+html.darkmode .pn-topbar-info .pn-btn-pdf:hover {
+    background: #1e293b;
+    color: #fff;
+    border-color: #cbd5e1;
+}

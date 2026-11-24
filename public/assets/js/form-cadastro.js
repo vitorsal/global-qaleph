@@ -562,7 +562,7 @@
             return 'minmax(' + (col.minWidth || '0') + ', ' + peso + 'fr)';
           }).join(' ');
           controle = '<div class="fc-linhas fc-linhas--cartao" data-campo="' + c.nome + '"'
-            + ' style="--fc-cols-cartao: ' + gradeCartao + '">'
+            + ' data-style-var="--fc-cols-cartao:' + esc(gradeCartao) + '">'
             + linhaHTML(c, null, 0)
             + '<button type="button" class="fc-par-mais" data-linha-mais>'
               + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i>'
@@ -572,7 +572,7 @@
           const grade = cols.map((col) => 'minmax(' + (col.minWidth || '0') + ', ' + (col.peso || 1) + 'fr)')
             .join(' ') + ' 34px';
           controle = '<div class="fc-linhas" data-campo="' + c.nome + '"'
-            + ' style="--fc-cols: ' + grade + '">'
+            + ' data-style-var="--fc-cols:' + esc(grade) + '">'
             + '<div class="fc-linha-cab">'
               + cols.map((col) => '<span>' + esc(tr(col.label || col.nome)) + '</span>').join('')
             + '</div>'
@@ -643,7 +643,7 @@
           + '    </button>'
           + '    <span class="fc-arquivo-nome" id="' + idInput + '-nome">' + esc(tr('Nenhum arquivo selecionado')) + '</span>'
           + (c.dicaInline ? '    <small class="fc-dica-campo fc-dica-inline">' + dica + '</small>' : '')
-          + '    <button type="button" class="fc-arquivo-limpar" id="' + idInput + '-limpar" style="display:none;" title="' + esc(tr('Remover arquivo')) + '" aria-label="' + esc(tr('Remover arquivo')) + '">'
+          + '    <button type="button" class="fc-arquivo-limpar is-hidden" id="' + idInput + '-limpar" title="' + esc(tr('Remover arquivo')) + '" aria-label="' + esc(tr('Remover arquivo')) + '">'
           + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
           + '    </button>'
           + '  </div>'
@@ -1921,13 +1921,13 @@
             nomeEl.textContent = f.name + ' (' + tamTxt + ')';
             nomeEl.classList.add('fc-arquivo-selecionado');
           }
-          if (limparEl) limparEl.style.display = 'inline-flex';
+          if (limparEl) limparEl.classList.remove('is-hidden');
         } else {
           if (nomeEl) {
             nomeEl.textContent = tr('Nenhum arquivo selecionado');
             nomeEl.classList.remove('fc-arquivo-selecionado');
           }
-          if (limparEl) limparEl.style.display = 'none';
+          if (limparEl) limparEl.classList.add('is-hidden');
         }
       }
     });

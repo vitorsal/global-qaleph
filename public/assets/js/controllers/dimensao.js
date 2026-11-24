@@ -42,7 +42,7 @@
         const host = document.getElementById('dm-indicadores');
         if (!host) return;
         host.innerHTML = '';
-        host.style.display = 'none';
+        host.classList.add('is-hidden');
     }
 
     function podeDarNota() {
@@ -126,7 +126,7 @@
         const semMedicao = semMedicaoNaDimensao();
 
         if (!ies.length) {
-            return '<div class="dm-vazio-modal" style="padding:24px;text-align:center;color:var(--color-text-muted);">'
+            return '<div class="dm-vazio-modal">'
                 + esc(tr('Nenhuma instituição cadastrada no diagnóstico da Rede.')) + '</div>';
         }
 
@@ -147,14 +147,14 @@
                  + '<td class="dm-cel-barra">' + (temAtual
                      ? '<div class="dm-barra dm-barra-larga"><span class="dm-barra-fill dm-'
                        + (atualVal >= 80 ? 'ok' : atualVal >= 40 ? 'alerta' : 'danger')
-                       + '" style="width:' + Math.max(0, Math.min(100, atualVal)) + '%"></span></div>'
+                       + '" data-style-w="' + Math.max(0, Math.min(100, atualVal)) + '%"></span></div>'
                      : '—') + '</td>'
                  + '</tr>';
         }).join('');
 
         const { mediaBase, mediaAtual, deltaMed } = resumoMediaDimensao(ies, i);
         const sinalMed = deltaMed === null ? '' : deltaMed > 0 ? 'dm-sobe' : deltaMed < 0 ? 'dm-desce' : 'dm-igual';
-        const linhaMedia = '<tr class="dm-diag-media-row" style="font-weight:700;background:var(--color-bg-alt,#f8fafc);border-top:2px solid var(--color-border,#cbd5e1);">'
+        const linhaMedia = '<tr class="dm-diag-media-row">'
             + '<td>' + esc(tr('Média da Rede (%{n} IES)', { n: ies.length })) + '</td>'
             + '<td class="tb-num">' + (mediaBase !== null ? mediaBase + '%' : '—') + '</td>'
             + '<td class="tb-num">' + (mediaAtual !== null ? mediaAtual + '%' : '—') + '</td>'
@@ -162,7 +162,7 @@
             + '<td>' + (mediaAtual !== null
                 ? '<div class="dm-barra dm-barra-larga"><span class="dm-barra-fill dm-'
                   + (mediaAtual >= 80 ? 'ok' : mediaAtual >= 40 ? 'alerta' : 'danger')
-                  + '" style="width:' + Math.max(0, Math.min(100, mediaAtual)) + '%"></span></div>'
+                  + '" data-style-w="' + Math.max(0, Math.min(100, mediaAtual)) + '%"></span></div>'
                 : '—') + '</td>'
             + '</tr>';
 
@@ -197,7 +197,6 @@
             modal = document.createElement('dialog');
             modal.id = 'modal-diagnostico-dim';
             modal.className = 'cf-modal dm-diag-modal';
-            modal.style.cssText = 'max-width:760px; width:92vw; border-radius:12px; padding:0; border:1px solid var(--color-border,#cbd5e1); box-shadow:0 20px 45px rgba(0,0,0,0.25); background:var(--color-surface,#fff); color:var(--color-text,#0f172a);';
             document.body.appendChild(modal);
             ligarNotas(modal);
             modal.addEventListener('click', (ev) => {
@@ -207,32 +206,32 @@
 
         const ies = estado.dados.diagnostico || [];
         modal.innerHTML = ''
-            + '<div style="padding:18px 24px; border-bottom:1px solid var(--color-border,#e2e8f0); display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">'
+            + '<div class="dm-diag-modal-cab">'
               + '<div>'
-                + '<h3 style="margin:0; font-size:var(--fs-h2); font-weight:700; color:var(--color-text,#0f172a); display:flex; align-items:center; gap:8px;">'
-                  + '<i class="fi fi-rr-chart-histogram" style="color:var(--uc-primary,#2E7D32);" aria-hidden="true"></i>'
+                + '<h3 class="dm-diag-modal-tit">'
+                  + '<i class="fi fi-rr-chart-histogram" aria-hidden="true"></i>'
                   + esc(tr('Diagnóstico — Dimensão %{num} · %{nome}', { num: DIM.num, nome: tr(DIM.nome) }))
                 + '</h3>'
-                + '<p style="margin:4px 0 0; font-size:var(--fs-sm); color:var(--color-text-mid,#64748b);">'
+                + '<p class="dm-diag-modal-sub">'
                   + esc(tr('%{n} IES da Rede', { n: ies.length }))
                   + (podeDarNota() ? ' · ' + esc(tr('Edite as notas (0 a 100) diretamente nos campos abaixo')) : '')
                 + '</p>'
               + '</div>'
-              + '<button type="button" class="dm-diag-modal-fechar" style="background:transparent; border:none; font-size:var(--fs-h2); cursor:pointer; color:var(--color-text-mid,#64748b); padding:4px 8px; border-radius:6px;" aria-label="' + esc(tr('Fechar')) + '">'
+              + '<button type="button" class="dm-diag-modal-fechar dm-diag-modal-x" aria-label="' + esc(tr('Fechar')) + '">'
                 + '<i class="fi fi-rr-cross" aria-hidden="true"></i>'
               + '</button>'
             + '</div>'
-            + '<div id="dm-diag-modal-corpo" style="padding:20px 24px; max-height:72vh; overflow-y:auto;">'
+            + '<div id="dm-diag-modal-corpo" class="dm-diag-modal-corpo">'
               + montarConteudoDiagnosticoModal()
             + '</div>'
-            + '<div style="padding:14px 24px; border-top:1px solid var(--color-border,#e2e8f0); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:var(--color-bg-alt,#f8fafc); border-radius:0 0 12px 12px;">'
-              + '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">'
+            + '<div class="dm-diag-modal-rod">'
+              + '<div class="flex-row items-center flex-wrap gap-2">'
                 + (DIM.slug === 'producao'
                     ? '<button type="button" class="tb-btn tb-btn-sec" id="dm-modal-btn-explicacao"><i class="fi fi-rr-calculator" aria-hidden="true"></i> ' + esc(tr('Como a nota é calculada?')) + '</button>'
                     : '')
                 + LINK_DIAGNOSTICO
               + '</div>'
-              + '<button type="button" class="tb-btn dm-diag-modal-fechar" style="padding:6px 18px;">' + esc(tr('Fechar')) + '</button>'
+              + '<button type="button" class="tb-btn dm-diag-modal-fechar btn-fechar-padrao">' + esc(tr('Fechar')) + '</button>'
             + '</div>';
 
         modal.querySelectorAll('.dm-diag-modal-fechar').forEach(btn => {
@@ -254,7 +253,7 @@
         const host = document.getElementById('dm-diagnostico');
         if (host) {
             host.innerHTML = '';
-            host.style.display = 'none';
+            host.classList.add('is-hidden');
         }
 
         const acoesTopbar = document.querySelector('.cgt-topbar-acoes');
@@ -269,7 +268,7 @@
         }
 
         const btnCadSummary = '<summary class="tb-btn dm-btn-cadastrar-topbar dm-cad-menu-btn" title="' + esc(tr('Cadastrar')) + '">'
-            + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Cadastrar')) + ' <i class="fi fi-rr-angle-small-down" style="font-size:var(--fs-xs);margin-left:2px;"></i>'
+            + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Cadastrar')) + ' <i class="fi fi-rr-angle-small-down icon-xs icon-ml-xs"></i>'
             + '</summary>';
 
         let botaoCadHTML = '';
@@ -388,7 +387,7 @@
               + '<i class="fi fi-rr-table-list" aria-hidden="true"></i> ' + esc(tr('Ver diagnóstico desta dimensão'))
             + '</button>'
             + botaoCadHTML
-            + '<span class="nav-sep" style="height:22px;margin:0 4px;"></span>';
+            + '<span class="nav-sep nav-sep--sm"></span>';
 
         const btnAbrir = wrap.querySelector('#dm-btn-abrir-diag');
         if (btnAbrir) {
@@ -583,8 +582,8 @@
                     + '<tbody>'
                       + '<tr>'
                         + '<td><strong>URCA</strong></td>'
-                        + '<td class="num">' + fmtPtNum(39.6) + ' pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(' + fmtPtNum(98.9) + '%)</span></td>'
-                        + '<td class="num">' + fmtPtNum(63.9) + ' pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(' + fmtPtNum(53.3) + '%)</span></td>'
+                        + '<td class="num">' + fmtPtNum(39.6) + ' pts <span class="text-muted-xs">(' + fmtPtNum(98.9) + '%)</span></td>'
+                        + '<td class="num">' + fmtPtNum(63.9) + ' pts <span class="text-muted-xs">(' + fmtPtNum(53.3) + '%)</span></td>'
                         + '<td class="num">'
                           + '<span class="nota-badge">100</span>'
                           + '<span class="obs-teto">' + esc(tr('Teto (103,5 pts)')) + '</span>'
@@ -592,16 +591,16 @@
                       + '</tr>'
                       + '<tr>'
                         + '<td><strong>UNIFESP</strong></td>'
-                        + '<td class="num">' + fmtPtNum(38.2) + ' pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(' + fmtPtNum(95.6) + '%)</span></td>'
-                        + '<td class="num">' + fmtPtNum(56.6) + ' pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(' + fmtPtNum(47.2) + '%)</span></td>'
+                        + '<td class="num">' + fmtPtNum(38.2) + ' pts <span class="text-muted-xs">(' + fmtPtNum(95.6) + '%)</span></td>'
+                        + '<td class="num">' + fmtPtNum(56.6) + ' pts <span class="text-muted-xs">(' + fmtPtNum(47.2) + '%)</span></td>'
                         + '<td class="num">'
                           + '<span class="nota-badge">95</span>'
                         + '</td>'
                       + '</tr>'
                       + '<tr>'
                         + '<td><strong>IF Goiano</strong></td>'
-                        + '<td class="num">' + fmtPtNum(38.5) + ' pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(' + fmtPtNum(96.3) + '%)</span></td>'
-                        + '<td class="num">' + fmtPtNum(41.2) + ' pts <span style="font-size:var(--fs-xs);color:var(--color-text-muted);">(' + fmtPtNum(34.3) + '%)</span></td>'
+                        + '<td class="num">' + fmtPtNum(38.5) + ' pts <span class="text-muted-xs">(' + fmtPtNum(96.3) + '%)</span></td>'
+                        + '<td class="num">' + fmtPtNum(41.2) + ' pts <span class="text-muted-xs">(' + fmtPtNum(34.3) + '%)</span></td>'
                         + '<td class="num">'
                           + '<span class="nota-badge">80</span>'
                         + '</td>'
@@ -613,7 +612,7 @@
             + '</div>'
 
             + '<footer class="d6-calc-footer">'
-              + '<button type="button" class="tb-btn dm-modal-fechar" style="padding:7px 22px; font-size:var(--fs-body); font-weight:600;">' + esc(tr('Entendido')) + '</button>'
+              + '<button type="button" class="tb-btn dm-modal-fechar btn-entendido-padrao">' + esc(tr('Entendido')) + '</button>'
             + '</footer>';
 
         modal.querySelectorAll('.dm-modal-fechar').forEach(btn => {
@@ -1479,7 +1478,7 @@
             var h = document.createElement('h4');
             h.className = 'gov-modal-secao';
             var iconeHtml = sec.icone ? '<i class="' + sec.icone + '" aria-hidden="true"></i> ' : '';
-            var reqHtml = sec.obrigatorio ? '<span class="mb-req" style="color:#dc2626;font-weight:700;margin-left:2px;">*</span>' : '';
+            var reqHtml = sec.obrigatorio ? '<span class="mb-req mb-req--inline">*</span>' : '';
             var dicaTrad = sec.dica ? tr(sec.dica) : '';
             var dicaHtml = dicaTrad
                 ? ' <span class="fc-campo-ajuda" tabindex="0" role="button" aria-label="' + esc(dicaTrad) + '">'
@@ -1495,8 +1494,8 @@
     function govModalAplicarTabs(corpo, navEl, colecao) {
         if (GOV_MODAL_SECOES[colecao]) { govModalAplicarSecoes(corpo, navEl, GOV_MODAL_SECOES[colecao]); return; }
         var grupos = GOV_MODAL_TABS[colecao];
-        if (!grupos || grupos.length <= 1) { navEl.style.display = 'none'; return; }
-        navEl.style.display = '';
+        if (!grupos || grupos.length <= 1) { navEl.classList.add('is-hidden'); return; }
+        navEl.classList.remove('is-hidden');
 
         var grade   = corpo.querySelector('.fc-grade');
         var fcMais  = corpo.querySelector('.fc-mais');
@@ -1855,7 +1854,7 @@
                 + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
                 + '    </button>'
                 + '  </header>'
-                + '  <nav class="gov-modal-tabs-nav" id="gov-modal-tabs-nav" role="tablist" aria-label="' + esc(tr('Seções do formulário')) + '" style="display:none;"></nav>'
+                + '  <nav class="gov-modal-tabs-nav is-hidden" id="gov-modal-tabs-nav" role="tablist" aria-label="' + esc(tr('Seções do formulário')) + '"></nav>'
                 + '  <div class="gov-modal-corpo" id="gov-modal-corpo" role="tabpanel"></div>'
                 + '  <footer class="gov-modal-footer">'
                 + '    <span class="gov-modal-obrig">' + esc(tr('* Campos obrigatórios')) + '</span>'
@@ -1875,7 +1874,7 @@
                 var c = modal.querySelector('#gov-modal-corpo');
                 if (c) c.innerHTML = '';
                 var n = modal.querySelector('#gov-modal-tabs-nav');
-                if (n) { n.innerHTML = ''; n.style.display = 'none'; }
+                if (n) { n.innerHTML = ''; n.classList.add('is-hidden'); }
                 modal.removeAttribute('data-colecao');
                 modal.classList.remove('gov-modal--pei');
                 modal._peiNext = modal._peiBack = modal._peiPasso = null;
@@ -2115,7 +2114,7 @@
             + '    <button type="button" class="mb-btn mb-btn-danger" id="cv-det-btn-excluir">'
             + '      <i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Excluir'))
             + '    </button>'
-            + '    <div style="display:flex; gap:8px;">'
+            + '    <div class="flex-row gap-2">'
             + '      <button type="button" class="mb-btn mb-btn-secundario" id="cv-det-btn-fechar">' + esc(tr('Fechar')) + '</button>'
             + '      <button type="button" class="mb-btn mb-btn-primario" id="cv-det-btn-editar">'
             + '        <i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar'))
@@ -2284,7 +2283,7 @@
                   + '</select>'
                 + '</div>'
                 + '<div class="cv-filtros-acoes d6-filtros-acoes">'
-                  + '<button type="button" class="tb-btn cv-btn-limpar" id="d6-btn-limpar" style="display:none;">'
+                  + '<button type="button" class="tb-btn cv-btn-limpar is-hidden" id="d6-btn-limpar">'
                     + '<i class="fi fi-rr-refresh" aria-hidden="true"></i> ' + esc(tr('Limpar'))
                   + '</button>'
                 + '</div>'
@@ -2293,8 +2292,8 @@
 
             + '<section class="sna-sintese d6-topo" id="d6-topo" aria-label="' + esc(tr('Nota D6 e situação da rede')) + '">'
               + '<div class="d6-nota" id="d6-nota">'
-                + '<div class="tb-carregando" style="padding:24px;color:var(--color-text-muted);">'
-                  + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>' + esc(tr('Calculando nota…')) + '</div>'
+                + '<div class="tb-carregando tb-carregando--pad">'
+                  + '<i class="fi fi-rr-spinner fi-spin icon-mr-sm"></i>' + esc(tr('Calculando nota…')) + '</div>'
               + '</div>'
               + '<div class="sna-pendencias" id="d6-situacao"></div>'
             + '</section>'
@@ -2314,8 +2313,8 @@
               + '</div>'
               + '<div class="d6-evo-ies" id="d6-evo-ies" role="group" aria-label="' + esc(tr('Filtrar a série por IES')) + '"></div>'
               + '<div class="cv-chart-body d6-evolucao-body" id="d6-evolucao-body">'
-                + '<div class="tb-carregando" style="padding:32px;text-align:center;color:var(--color-text-muted);">'
-                  + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>' + esc(tr('Carregando série histórica...')) + '</div>'
+                + '<div class="tb-carregando tb-carregando--centro">'
+                  + '<i class="fi fi-rr-spinner fi-spin icon-mr-sm"></i>' + esc(tr('Carregando série histórica...')) + '</div>'
               + '</div>'
               + '<div class="d6-chart-footer" id="d6-chart-footer"></div>'
             + '</section>'
@@ -2340,7 +2339,7 @@
                 + '</div>'
               + '</div>'
               + '<div class="d6-tab-pane active" id="d6-tab-pane-0"></div>'
-              + '<div class="d6-tab-pane" id="d6-tab-pane-1" style="display:none;"></div>'
+              + '<div class="d6-tab-pane is-hidden" id="d6-tab-pane-1"></div>'
             + '</section>';
 
         // Os cards de distribuição (países e tipos) vivem no HTML da página e são
@@ -2501,7 +2500,7 @@
             }
 
             const temFiltro = estadoD6.iesSelecionada !== 'REDE' || Boolean(estadoD6.temaSelecionado);
-            if (btnLimpar) btnLimpar.style.display = temFiltro ? '' : 'none';
+            if (btnLimpar) btnLimpar.classList.toggle('is-hidden', !temFiltro);
         }
 
         // ── Topo: nota da dimensão em pontos (barra única 60 + 40) ──────────
@@ -2532,7 +2531,7 @@
 
         // Coluna com a mesma proporção (60/40) do trecho correspondente da barra.
         function colunaPtsHTML(nome, pts, peso, qtd, texto) {
-            return '<div class="d6-pts-col" style="flex-grow:' + peso + ';">'
+            return '<div class="d6-pts-col" data-style-grow="' + peso + '">'
                 + '<span class="d6-pts-nome">' + esc(nome) + '</span>'
                 + '<span class="d6-pts-val">' + tr('<strong>%{pts}</strong> de %{peso} pts', { pts: esc(fmtDec(pts)), peso }) + '</span>'
                 + '<span class="d6-pts-qtd">' + esc(qtd) + '</span>'
@@ -2570,8 +2569,8 @@
                 + '</div>'
                 + '<div class="d6-pts">'
                   + '<div class="d6-pts-barra" role="img" aria-label="' + esc(dicaBarra) + '" title="' + esc(dicaBarra) + '">'
-                    + '<span class="d6-pts-regiao" style="flex-grow:60;"><span class="d6-pts-fill" style="width:' + pctC.toFixed(1) + '%;"></span></span>'
-                    + '<span class="d6-pts-regiao" style="flex-grow:40;"><span class="d6-pts-fill" style="width:' + pctV.toFixed(1) + '%;"></span></span>'
+                    + '<span class="d6-pts-regiao" data-style-grow="60"><span class="d6-pts-fill" data-style-w="' + pctC.toFixed(1) + '%"></span></span>'
+                    + '<span class="d6-pts-regiao" data-style-grow="40"><span class="d6-pts-fill" data-style-w="' + pctV.toFixed(1) + '%"></span></span>'
                   + '</div>'
                   + '<div class="d6-pts-colunas">'
                     + colunaPtsHTML(tr('Coautoria internacional'), r.ptsCoaut, 60,
@@ -2732,9 +2731,9 @@
                     : tr('%{ano}: %{total} produções · %{com} com coautoria internacional (%{pct}%)', { ano: item.ano, total, com, pct });
                 return '<div class="d6-evo-col" title="' + esc(dica) + '" role="img" aria-label="' + esc(dica) + '">'
                     + '<span class="d6-evo-total">' + fmtN(total) + '</span>'
-                    + '<div class="d6-evo-pilha" style="height:' + ((total / max) * 100).toFixed(1) + '%;">'
-                      + (sem ? '<span class="d6-evo-seg is-sem" style="flex-grow:' + sem + ';"></span>' : '')
-                      + (com ? '<span class="d6-evo-seg is-com" style="flex-grow:' + com + ';"></span>' : '')
+                    + '<div class="d6-evo-pilha" data-style-h="' + ((total / max) * 100).toFixed(1) + '%">'
+                      + (sem ? '<span class="d6-evo-seg is-sem" data-style-grow="' + sem + '"></span>' : '')
+                      + (com ? '<span class="d6-evo-seg is-com" data-style-grow="' + com + '"></span>' : '')
                     + '</div>'
                     + '<span class="d6-evo-ano">' + esc(item.ano) + '</span>'
                     + '<span class="d6-evo-pct">' + pct + '%</span>'
@@ -2769,8 +2768,8 @@
         function barraIesHTML(qtd, pct, meta) {
             return '<div class="d6-ies-barra">'
                 + '<span class="d6-ies-trilho" aria-hidden="true">'
-                  + '<span class="d6-ies-fill" style="width:' + Math.min(100, Number(pct || 0)) + '%;"></span>'
-                  + (meta != null ? '<span class="d6-comp-meta" style="left:' + meta + '%;"></span>' : '')
+                  + '<span class="d6-ies-fill" data-style-w="' + Math.min(100, Number(pct || 0)) + '%"></span>'
+                  + (meta != null ? '<span class="d6-comp-meta" data-style-left="' + meta + '%"></span>' : '')
                 + '</span>'
                 + '<span class="d6-ies-val"><strong>' + fmtN(qtd) + '</strong> <small>' + fmtPctD6(pct) + '</small></span>'
               + '</div>';
@@ -2820,7 +2819,7 @@
             pane0.innerHTML = ''
                 + '<div class="tb-wrap"><table class="tb-tabela d6-ies-tabela">'
                   + '<thead><tr>'
-                    + '<th style="text-align:left;">' + esc(tr('Instituição (IES)')) + '</th>'
+                    + '<th class="text-left">' + esc(tr('Instituição (IES)')) + '</th>'
                     + '<th class="tb-num">' + esc(tr('Produções')) + '</th>'
                     + '<th>' + tr('Coautoria internacional <small>(meta 50%)</small>') + '</th>'
                     + '<th>' + esc(tr('Veículo internacional')) + '</th>'
@@ -2830,7 +2829,7 @@
                   + '</tr></thead>'
                   + '<tbody>' + linhasHtml + '</tbody>'
                   + '<tfoot><tr class="d6-ies-total">'
-                    + '<td style="text-align:left;">' + esc(tr('Rede (%{n} IES)', { n: itens.length })) + '</td>'
+                    + '<td class="text-left">' + esc(tr('Rede (%{n} IES)', { n: itens.length })) + '</td>'
                     + '<td class="tb-num">' + fmtN(somaK('total')) + '</td>'
                     + '<td>' + barraIesHTML(somaK('coautoria_int'), tot.pctCoaut, 50) + '</td>'
                     + '<td>' + barraIesHTML(somaK('veiculo_int'), tot.pctVeic, null) + '</td>'
@@ -2908,8 +2907,8 @@
                 carregandoArtigos = true;
                 paginaAtual = pag;
 
-                resultadoHost.innerHTML = '<div style="padding:28px;text-align:center;color:var(--color-text-muted);">'
-                    + '<i class="fi fi-rr-spinner fi-spin" style="margin-right:8px;"></i>' + esc(tr('Carregando artigos Scopus...')) + '</div>';
+                resultadoHost.innerHTML = '<div class="tb-carregando tb-carregando--centro">'
+                    + '<i class="fi fi-rr-spinner fi-spin icon-mr-sm"></i>' + esc(tr('Carregando artigos Scopus...')) + '</div>';
 
                 let iesParam = (selIES.value || '').trim();
                 if (!iesParam) {
@@ -3376,8 +3375,8 @@
                     });
                     const p0 = host.querySelector('#d6-tab-pane-0');
                     const p1 = host.querySelector('#d6-tab-pane-1');
-                    if (p0) p0.style.display = idx === 0 ? '' : 'none';
-                    if (p1) p1.style.display = idx === 1 ? '' : 'none';
+                    if (p0) p0.classList.toggle('is-hidden', idx !== 0);
+                    if (p1) p1.classList.toggle('is-hidden', idx !== 1);
                 });
             });
         }
@@ -3459,8 +3458,8 @@
         const totalPaginas = dados.total_paginas || 1;
 
         if (!artigos.length) {
-            host.innerHTML = '<div style="padding:32px;text-align:center;color:var(--color-text-muted);">'
-                + '<i class="fi fi-rr-search-alt" style="font-size:var(--fs-kpi);display:block;margin-bottom:8px;opacity:0.6;"></i>'
+            host.innerHTML = '<div class="tb-carregando tb-carregando--centro">'
+                + '<i class="fi fi-rr-search-alt icon-kpi"></i>'
                 + esc(tr('Nenhum artigo encontrado com os filtros aplicados.')) + '</div>';
             return;
         }
@@ -3511,10 +3510,10 @@
               + '</tr></thead>'
               + '<tbody>' + linhasHtml + '</tbody>'
             + '</table></div>'
-            + '<div class="dm-paginacao" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--color-border,#e5e7eb);background:var(--color-bg-card,#fff);border-radius:0 0 8px 8px;">'
-              + '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-ant" ' + (pagina <= 1 ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : '') + ' style="font-size:var(--fs-sm);padding:6px 14px;">' + esc(tr('« Anterior')) + '</button>'
-              + '<span style="font-size:var(--fs-body);color:var(--color-text-muted,#666);font-weight:500;">' + tr('Página <strong>%{pagina}</strong> de <strong>%{totalPaginas}</strong> (%{total} artigos)', { pagina, totalPaginas, total: esc(total.toLocaleString(idiomaAtual())) }) + '</span>'
-              + '<button type="button" class="tb-btn tb-btn-sec" id="dm-btn-prox" ' + (pagina >= totalPaginas ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : '') + ' style="font-size:var(--fs-sm);padding:6px 14px;">' + esc(tr('Próxima »')) + '</button>'
+            + '<div class="dm-paginacao paginacao-bar">'
+              + '<button type="button" class="tb-btn tb-btn-sec btn-paginacao" id="dm-btn-ant"' + (pagina <= 1 ? ' disabled' : '') + '>' + esc(tr('« Anterior')) + '</button>'
+              + '<span class="paginacao-info">' + tr('Página <strong>%{pagina}</strong> de <strong>%{totalPaginas}</strong> (%{total} artigos)', { pagina, totalPaginas, total: esc(total.toLocaleString(idiomaAtual())) }) + '</span>'
+              + '<button type="button" class="tb-btn tb-btn-sec btn-paginacao" id="dm-btn-prox"' + (pagina >= totalPaginas ? ' disabled' : '') + '>' + esc(tr('Próxima »')) + '</button>'
             + '</div>';
 
         const btnAnt = host.querySelector('#dm-btn-ant');
@@ -3658,25 +3657,9 @@
         aplicarAbaCooperacao(abaCoopAtiva);
     }
 
-    const DM_SEM_DADOS_CSS = ''
-        + '.dm-sem-dados .cv-row-2col,.dm-sem-dados .coop-grid-linha1,.dm-sem-dados .coop-grid-linha2,'
-        + '.dm-sem-dados .d6-row-70-30,'
-        + '.dm-sem-dados .ioc-tabs-card,.dm-sem-dados #dm-blocos,.dm-sem-dados .dm-bloco{display:none !important;}'
-        + '.dm-vazio-dimensao{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;'
-        + 'padding:40px 24px;margin-bottom:16px;border:1px dashed var(--color-border,#cbd5e1);border-radius:12px;'
-        + 'color:var(--color-text-muted,#64748b);}'
-        + '.dm-vazio-dimensao i{font-size:var(--fs-kpi);opacity:.7;}'
-        + '.dm-vazio-dimensao strong{color:var(--color-text,#0f172a);font-size:var(--fs-h3);}';
-
     function aplicarEstadoVazio(semDados) {
         // Governança, Currículo, Casa, Cooperação, Mobilidade, Produção e Setor Não Acadêmico têm roteiro próprio de primeiros passos.
         if (DIM && (DIM.slug === 'governanca' || DIM.slug === 'curriculo' || DIM.slug === 'casa' || DIM.slug === 'cooperacao' || DIM.slug === 'mobilidade' || DIM.slug === 'producao' || DIM.slug === 'setor-nao-academico')) semDados = false;
-        if (!document.getElementById('dm-sem-dados-css')) {
-            const st = document.createElement('style');
-            st.id = 'dm-sem-dados-css';
-            st.textContent = DM_SEM_DADOS_CSS;
-            document.head.appendChild(st);
-        }
         const main = document.getElementById('conteudo') || document.querySelector('main');
         if (!main) return;
         main.classList.toggle('dm-sem-dados', !!semDados);
@@ -3782,7 +3765,7 @@
         const secaoDiagInit = document.getElementById('dm-diagnostico');
         if (secaoDiagInit) {
             secaoDiagInit.innerHTML = '';
-            secaoDiagInit.style.display = 'none';
+            secaoDiagInit.classList.add('is-hidden');
         }
         renderDiagnostico();
         const temDashboardProprio = DIM.slug === 'cooperacao' || DIM.slug === 'curriculo' || DIM.slug === 'casa' || DIM.slug === 'producao' || DIM.slug === 'mobilidade' || DIM.slug === 'setor-nao-academico' || DIM.slug === 'governanca';
@@ -3808,7 +3791,7 @@
 
         const comeco = temDashboardProprio ? false : tudoPorPreencher();
         const secaoInd = document.getElementById('dm-indicadores');
-        if (secaoInd && !temDashboardProprio) secaoInd.style.display = '';
+        if (secaoInd && !temDashboardProprio) secaoInd.classList.remove('is-hidden');
 
         if (comeco) {
             renderTudoPorPreencher();

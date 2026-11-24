@@ -251,8 +251,8 @@
                 ? '<div class="cs-subhead"><h4 class="cr-lbl">' + esc(tr('Por IES')) + '</h4><div class="cr-legenda" aria-hidden="true"><span><i class="cr-sw"></i>' + esc(tr('Eventos')) + '</span><span><i class="cr-sw cr-sw--base"></i>' + esc(tr('Público estrangeiro')) + '</span></div></div>'
                 + '<div class="cr-linhas">' + linhas.map(l => '<div class="cr-linha cs-linha-ev"><span class="cr-ies">' + esc(l.s) + '</span>'
                     + '<div class="cr-dupla" role="img" aria-label="' + esc(tr('%{ies}: %{n} eventos, %{intl} estrangeiros no público', { ies: l.s, n: l.n, intl: l.intl })) + '">'
-                    + '<div class="gv-barra cr-fina"><span style="width:' + (l.n / maxN * 100) + '%"></span></div>'
-                    + '<div class="gv-barra cr-fina"><span class="cr-base" style="width:' + (l.intl / maxI * 100) + '%"></span></div></div>'
+                    + '<div class="gv-barra cr-fina"><span data-style-w="' + (l.n / maxN * 100) + '%"></span></div>'
+                    + '<div class="gv-barra cr-fina"><span class="cr-base" data-style-w="' + (l.intl / maxI * 100) + '%"></span></div></div>'
                     + '<span class="cr-n"><strong>' + l.n + '</strong> <span class="cr-mudo">· ' + esc(tr('%{n} estr.', { n: fmtInt(l.intl) })) + '</span></span></div>').join('') + '</div>'
                 : '<p class="gv-vazio">' + esc(tr('Nenhum evento registrado em %{ano}.', { ano: r.anoRef })) + '</p>');
         mostrar('cs-eventos', html);
@@ -304,7 +304,7 @@
 
         const origem = '<div class="cs-origem"><h4 class="cr-lbl">' + esc(tr('Países de origem')) + '</h4><div class="cr-linhas">'
             + paises.slice(0, 6).map(([nome, q]) => '<div class="cr-linha cr-linha--larga"><span>' + esc(nome) + '</span>'
-                + '<div class="gv-barra" role="img" aria-label="' + esc(nome + ': ' + q) + '"><span style="width:' + (q / maxP * 100) + '%"></span></div>'
+                + '<div class="gv-barra" role="img" aria-label="' + esc(nome + ': ' + q) + '"><span data-style-w="' + (q / maxP * 100) + '%"></span></div>'
                 + '<span class="cr-n">' + q + '</span></div>').join('')
             + '</div>'
             + (paises.length > 6 ? '<p class="cr-nota-rodape">' + esc(paises.length - 6 === 1 ? tr('E mais 1 país.') : tr('E mais %{n} países.', { n: fmtInt(paises.length - 6) })) + '</p>' : '')
@@ -486,7 +486,7 @@
             host.innerHTML = chips.map(([t, rot]) => '<span class="cv-chip">' + esc(rot)
                 + '<button type="button" class="cv-chip-x" data-cs-acao="limpar:' + t + '" aria-label="' + esc(tr('Remover filtro %{filtro}', { filtro: rot })) + '">&times;</button></span>').join('');
         }
-        if (limpar) limpar.style.display = chips.length ? '' : 'none';
+        if (limpar) limpar.classList.toggle('is-hidden', !chips.length);
     }
 
     // ── Eventos e orquestração ──────────────────────────────────────────────

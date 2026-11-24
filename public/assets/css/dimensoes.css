@@ -795,3 +795,7 @@ html.darkmode .dm-op-fonte {
 }
 .dm-op-link a:hover { text-decoration: underline; }
 html.darkmode .dm-op-link a { color: #7FB6E8; }
+
+.dm-faixa-ok { background: var(--color-positive, #2E7D32); }
+.dm-faixa-alerta { background: var(--color-warning, #d97706); }
+.dm-faixa-critica { background: var(--color-negative, #c0392b); }

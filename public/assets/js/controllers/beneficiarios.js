@@ -207,7 +207,7 @@
             <tr data-id="${esc(b.id)}" class="${pend ? 'bn-pendente' : ''}">
                 <td>
                     <div class="bn-nome-cell">
-                        <span class="bn-avatar" style="background:${cor(corAvatar(b.nome), AVATAR_PALETA[0])}">${esc(iniciais(b.nome))}</span>
+                        <span class="bn-avatar" data-style-bg="${cor(corAvatar(b.nome), AVATAR_PALETA[0])}">${esc(iniciais(b.nome))}</span>
                         <span>${esc(b.nome)}</span>
                     </div>
                 </td>

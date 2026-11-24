@@ -356,7 +356,7 @@
             + (dupTot ? '<span class="cf-orc-res-dup"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>' + esc(tr('linhas repetidas somam %{valor}', { valor: fmt(dupTot) })) + '</span>' : '')
             + '</div>'
             + (porAno.length ? '<div class="cf-orc-res-barra">' + porAno.map(function (a, i) {
-                return '<span style="flex:' + Math.max(a.v, 0.0001) + ';background:' + tons[i % tons.length] + '" title="' + esc(a.ano + ' · ' + fmt(a.v)) + '"></span>';
+                return '<span data-style-flex="' + Math.max(a.v, 0.0001) + '" data-style-bg="' + tons[i % tons.length] + '" title="' + esc(a.ano + ' · ' + fmt(a.v)) + '"></span>';
             }).join('') + '</div><div class="cf-orc-res-anos">' + porAno.map(function (a) {
                 return '<span>' + esc(a.ano) + ' · ' + esc(tr('%{valor} mi', { valor: (a.v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) })) + '</span>';
             }).join('') + '</div>' : '');
@@ -402,7 +402,7 @@
                   + opcoesFonte
                 + '</select>'
               + '</label>'
-              + '<label class="cf-orc-label-fonte-nome"' + (exibirNome ? '' : ' style="display:none;"') + '>' + esc(tr('Nome da agência')) + '<span class="mb-req">*</span>'
+              + '<label class="cf-orc-label-fonte-nome' + (exibirNome ? '' : ' is-hidden') + '">' + esc(tr('Nome da agência')) + '<span class="mb-req">*</span>'
                 + '<input type="text" class="cf-orc-fonte-nome"'
                   + ' placeholder="' + esc(placeholderNome) + '"'
                   + ' value="' + esc(valorNome) + '">'
@@ -826,15 +826,15 @@
 
                 const val = select.value;
                 if (val === 'outra') {
-                    wrapNome.style.display = '';
+                    wrapNome.classList.remove('is-hidden');
                     inputNome.placeholder = tr('Digite o nome da agência');
                     inputNome.focus();
                 } else if (val === 'fap') {
-                    wrapNome.style.display = '';
+                    wrapNome.classList.remove('is-hidden');
                     inputNome.placeholder = tr('Ex.: FAPESP, FAPEMIG…');
                     inputNome.focus();
                 } else {
-                    wrapNome.style.display = 'none';
+                    wrapNome.classList.add('is-hidden');
                     inputNome.value = '';
                 }
             }

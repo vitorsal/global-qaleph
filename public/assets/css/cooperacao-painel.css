@@ -3,6 +3,21 @@
  * Sóbrio (gv-*): formalização em escala de cinza (mais escuro = mais formal);
  * cor só nos pontos de situação.
  */
+
+/* === Regras migradas de curriculo-internacional.css (Cooperação · D2) === */
+
+#coop-secao-tabelas { margin-top: 16px; min-width: 0; max-width: 100%; }
+
+#coop-secao-tabelas .ioc-tabs-header { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 0; max-width: 100%; }
+
+#coop-secao-tabelas .ioc-tabs-nav { overflow-x: auto; flex-wrap: nowrap; max-width: 100%; min-width: 0; box-sizing: border-box; }
+
+#coop-secao-tabelas .ioc-tab-btn { white-space: nowrap; }
+
+#coop-secao-tabelas .dm-bloco .tb-cab-tit { display: none; }
+
+#coop-secao-tabelas .dm-bloco .tb-cab { justify-content: flex-end; margin: 12px 0; }
+
 .coop2-pagina { --coop-formal: var(--gv-ink, #1a1a1a); --coop-projeto: #6b6b68; --coop-colab: #c9c9c4; --coop-prosp: #b8b8b3; }
 html.darkmode .coop2-pagina { --coop-projeto: #9a9a96; --coop-colab: #55554f; }
 .coop2-pagina [hidden] { display: none !important; }

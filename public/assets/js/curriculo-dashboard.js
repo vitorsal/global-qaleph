@@ -260,7 +260,7 @@
         const sub = esc(tr('%{ver} de %{total} PPGs com página verificada · %{pct}%', { ver, total: u.length, pct: Math.round(ver / u.length * 100) }));
         const html = cabecalho('cr-pag-tit', titulo, sub, botao(tr('Cadastrar página'), 'cad:0'))
             + '<div class="cr-stack" role="img" aria-label="' + esc(tr('%{ver} verificadas, %{and} em andamento, %{sem} sem página', { ver, and, sem })) + '">'
-            + '<span class="v" style="width:' + pct(ver) + '"></span><span class="p" style="width:' + pct(and) + '"></span></div>'
+            + '<span class="v" data-style-w="' + pct(ver) + '"></span><span class="p" data-style-w="' + pct(and) + '"></span></div>'
             + '<div class="gv-pills">'
             + pill(ver === 1 ? tr('1 verificada') : tr('%{n} verificadas', { n: fmtInt(ver) }), 'ok')
             + pill(tr('%{n} em andamento', { n: and }), 'aviso')
@@ -268,7 +268,7 @@
             + '<div class="cr-cols">'
             + '<div><h4 class="cr-lbl">' + esc(tr('Por IES')) + '</h4><div class="cr-linhas">'
             + porIES.map(x => '<div class="cr-linha"><span class="cr-ies">' + esc(x.s) + '</span>'
-                + '<div class="gv-barra" role="img" aria-label="' + esc(tr('%{ies}: %{v} de %{t}', { ies: x.s, v: x.v, t: x.t })) + '"><span style="width:' + (x.v / x.t * 100) + '%"></span></div>'
+                + '<div class="gv-barra" role="img" aria-label="' + esc(tr('%{ies}: %{v} de %{t}', { ies: x.s, v: x.v, t: x.t })) + '"><span data-style-w="' + (x.v / x.t * 100) + '%"></span></div>'
                 + '<span class="cr-n">' + x.v + '/' + x.t + '</span></div>').join('')
             + '</div></div>'
             + '<div><h4 class="cr-lbl">' + esc(tr('Sem página, por nota CAPES')) + '</h4>'
@@ -310,8 +310,8 @@
                 + '<div class="cr-dupla" role="img" aria-label="' + esc(l.base != null
                     ? tr('%{ies}: linha de base %{base} por ano, %{atual} em %{ano}', { ies: l.s, base: fmtDec(l.base), atual: l.atual, ano: r.anoRef })
                     : tr('%{ies}: %{atual} em %{ano}', { ies: l.s, atual: l.atual, ano: r.anoRef })) + '">'
-                + (temBase ? '<div class="gv-barra cr-fina"><span class="cr-base" style="width:' + ((l.base || 0) / max * 100) + '%"></span></div>' : '')
-                + '<div class="gv-barra cr-fina"><span style="width:' + (l.atual / max * 100) + '%"></span></div></div>'
+                + (temBase ? '<div class="gv-barra cr-fina"><span class="cr-base" data-style-w="' + ((l.base || 0) / max * 100) + '%"></span></div>' : '')
+                + '<div class="gv-barra cr-fina"><span data-style-w="' + (l.atual / max * 100) + '%"></span></div></div>'
                 + '<span class="cr-n">' + (temBase ? '<span class="cr-mudo">' + (l.base != null ? fmtDec(l.base) : '–') + ' → </span>' : '') + '<strong>' + l.atual + '</strong></span></div>').join('')
             + '</div>'
             + (temBase
@@ -339,7 +339,7 @@
 
         const corpo = itens.length
             ? '<div class="cr-linhas">' + itens.map(([nome, n]) => '<div class="cr-linha cr-linha--larga"><span>' + esc(tr(nome)) + '</span>'
-                + '<div class="gv-barra" role="img" aria-label="' + esc(tr(nome) + ': ' + n) + '"><span style="width:' + (n / max * 100) + '%"></span></div>'
+                + '<div class="gv-barra" role="img" aria-label="' + esc(tr(nome) + ': ' + n) + '"><span data-style-w="' + (n / max * 100) + '%"></span></div>'
                 + '<span class="cr-n">' + n + ' <span class="cr-mudo">· ' + Math.round(n / total * 100) + '%</span></span></div>').join('') + '</div>'
             : '<p class="gv-vazio">' + esc(tr('Nenhuma disciplina em %{ano}.', { ano: r.anoRef })) + '</p>';
         mostrar('cr-idiomas', cabecalho('cr-id-tit', tr('Idiomas de ensino'), esc(tr('Disciplinas cadastradas em %{ano}', { ano: r.anoRef }))) + corpo
@@ -524,7 +524,7 @@
             host.innerHTML = chips.map(([t, rot]) => '<span class="cv-chip">' + esc(rot)
                 + '<button type="button" class="cv-chip-x" data-cr-acao="limpar:' + t + '" aria-label="' + esc(tr('Remover filtro %{filtro}', { filtro: rot })) + '">&times;</button></span>').join('');
         }
-        if (limpar) limpar.style.display = chips.length ? '' : 'none';
+        if (limpar) limpar.classList.toggle('is-hidden', !chips.length);
     }
 
     // ── Eventos e orquestração ──────────────────────────────────────────────

@@ -439,10 +439,12 @@ export function criarMapa(opts) {
       const meta = paisesByIso[iso3] || {};
       paisAtualEl.textContent = meta.nome || iso3;
       paisAtualEl.hidden = false;
+      paisAtualEl.classList.remove('is-hidden');
       paisAtualEl.style.display = 'inline-flex';
     }
     if (btnVoltar) {
       btnVoltar.hidden = false;
+      btnVoltar.classList.remove('is-hidden');
       btnVoltar.style.display = 'inline-flex';
     }
 
@@ -494,11 +496,13 @@ export function criarMapa(opts) {
     paisAtualIso = null;
     if (paisAtualEl) {
       paisAtualEl.hidden = true;
-      paisAtualEl.style.display = 'none';
+      paisAtualEl.classList.add('is-hidden');
+      paisAtualEl.style.display = '';
     }
     if (btnVoltar) {
       btnVoltar.hidden = true;
-      btnVoltar.style.display = 'none';
+      btnVoltar.classList.add('is-hidden');
+      btnVoltar.style.display = '';
     }
 
     gZoom.transition().duration(TRANSITION_MS)
