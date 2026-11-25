@@ -1,108 +1,4 @@
-/* teste.css — complementos do ambiente de teste.
-   Tudo o mais vem de /assets/css/capes-global.css e dos CSS por modulo, que
-   sao reaproveitados sem copia. Aqui ficam so os elementos que nao existem no
-   original: badge de ambiente, botao de tema (substitui o avatar) e os estados
-   vazio/carregando, que no original nao eram necessarios porque o dado vinha
-   embutido no proprio JS. */
-
-/* ── Ponte de tokens ────────────────────────────────────────────────────
-   `telas.css`, `relatorios.css` e o `plano-acao.css` que reaproveitamos
-   escrevem `--color-bg-card`, `--uc-primary`, `--color-text-secondary` e
-   companhia. Nenhum desses nomes existe em style-global.css: `--uc-primary`
-   so' e' definido em rede.css (a cor de cada rede), que estas paginas nao
-   carregam, e os outros nao existem em lugar nenhum.
-
-   Resultado: toda regra caia no literal do fallback. No claro passava — o
-   literal era branco e cinza, parecido com o token. No escuro nao: o cartao
-   ficava #fff sobre o fundo #1E1E1E, e o verde #2E7D32 sobre preto da' 3,2:1,
-   abaixo do minimo de 4,5:1.
-
-   Aqui os nomes viram apelido dos tokens reais. Os valores claros repetem os
-   fallbacks que ja' vigoravam, entao o modo claro nao muda; o escuro passa a
-   existir. Nenhuma cor nova: tudo aponta para style-global.css.
-
-   Fica nesta folha, e nao em style-global.css, porque so' o /teste carrega
-   teste.css — as telas de producao que usam os mesmos nomes seguem como
-   estao, sem risco de mudarem de aparencia por tabela. */
-:root {
-    --color-bg-card:              #ffffff;
-    --color-bg-alt:               var(--color-surface);
-    --uc-primary:                 var(--color-primary);
-    --color-text-secondary:       var(--color-text-mid);
-    --color-text-high:            var(--color-text);
-    --color-background:           var(--color-bg-card);
-    --color-background-secondary: var(--color-surface);
-    --color-background-info:      #E3F2FD;
-    --color-text-info:            #1565C0;
-    --color-background-warning:   #FFF8E1;
-    --color-text-warning:         #6d4c00;
-
-    /* Tinta de estado. As telas repetiam estes seis literais em cada folha;
-       agora sao um nome so', com par escuro logo abaixo. */
-    --cgt-ok-bg:      #E8F5E9;  --cgt-ok-fg:      #2E7D32;
-    --cgt-alerta-bg:  #FFF4E5;  --cgt-alerta-fg:  #B26A00;
-    --cgt-erro-bg:    #FDECEA;  --cgt-erro-fg:    #C62828;
-    --cgt-neutro-bg:  #EEF1F4;  --cgt-neutro-fg:  #555555;
-    --cgt-ok-borda:     #C8E6C9;
-    --cgt-alerta-borda: #FFE0B2;
-    --cgt-erro-borda:   #F5C6C2;
-
-    /* Link dentro de tabela. */
-    --cgt-link: #1565C0;
-
-    /* Funil do orcamento por IFES. As etapas sao uma SEQUENCIA — aprovado,
-       executado, prestado —, entao a cor caminha de claro para escuro conforme
-       o dinheiro anda; nao sao tres cores avulsas.
-
-       O que falta prestar e' AMBAR, e nao vermelho, por medida e nao por gosto:
-       vermelho escuro contra verde escuro da' 2,0 de separacao em protanopia,
-       ou seja, some para quem nao distingue vermelho de verde — justamente o
-       par que mais importa nesta tela. Em ambar a separacao vai a 14,9. O
-       vermelho continua existindo, na etiqueta, que tem icone e texto e nao
-       depende de cor. */
-    --oi-e1: #7FC8A9;   /* pedido e aprovado  */
-    --oi-e2: #3E9C6D;   /* executado          */
-    --oi-e3: #1B5E20;   /* prestado contas    */
-    --oi-e4: #D9822B;   /* sem prestar contas */
-    --oi-trilho: #EFEEEC;
-}
-
-html.darkmode {
-    --color-bg-card:              var(--color-surface);
-    --color-bg-alt:               var(--color-surface-alt);
-    --color-background-info:      rgba(78, 201, 176, 0.12);
-    --color-text-info:            var(--color-info);
-    --color-background-warning:   rgba(204, 167, 0, 0.12);
-    --color-text-warning:         var(--color-warning);
-
-    /* Fundo esmaecido + texto vivo, como o resto do escuro do portal ja' faz
-       com .badge-green / .alert-warning em style-global.css. */
-    --cgt-ok-bg:      rgba(78, 201, 176, 0.14);  --cgt-ok-fg:      #4EC9B0;
-    --cgt-alerta-bg:  rgba(204, 167, 0, 0.14);   --cgt-alerta-fg:  #CCA700;
-    --cgt-erro-bg:    rgba(244, 135, 113, 0.14); --cgt-erro-fg:    #F48771;
-    /* #3C3C3C, e nao --color-surface-alt: sobre o cartao (#252526) a diferenca
-       de 8 pontos some, e a etiqueta "não" virava texto solto no meio das
-       outras, que tem cor. E o mesmo cinza dos campos de formulario no escuro
-       (style-global.css), entao nao e' tom novo. */
-    --cgt-neutro-bg:  #3C3C3C;  --cgt-neutro-fg:  #B0B0B0;
-    --cgt-ok-borda:     rgba(78, 201, 176, 0.30);
-    --cgt-alerta-borda: rgba(204, 167, 0, 0.30);
-    --cgt-erro-borda:   rgba(244, 135, 113, 0.30);
-
-    /* O azul do claro nao sobrevive ao fundo escuro (2,1:1). O portal ja'
-       resolveu isto em style-global.css — `html.darkmode a` e' menta. */
-    --cgt-link: var(--color-primary);
-
-    /* Degraus proprios, e nao os do claro clareados: sobre #252526 o verde
-       escuro do claro da' 1,95:1 de contraste e a faixa some no cartao. Estes
-       quatro foram validados contra a superficie escura — separacao 15,2 em
-       protanopia e contraste acima de 3:1 nos quatro. */
-    --oi-e1: #BFEAD5;
-    --oi-e2: #4FB183;
-    --oi-e3: #2A8055;
-    --oi-e4: #E8A33D;
-    --oi-trilho: #303031;
-}
+/* componentes-globais.css — componentes e widgets compartilhados do portal. */
 
 .cgt-topbar-acoes {
     display: flex;
@@ -113,25 +9,6 @@ html.darkmode {
 }
 
 @media (max-width: 768px) {
-    body.has-cg-sidebar {
-        padding-top: 0;
-    }
-    body.has-cg-sidebar > .top-navbar {
-        position: sticky;
-        top: 0;
-    }
-    .top-navbar {
-        flex-wrap: wrap;
-        height: auto;
-        min-height: 44px;
-        padding: 6px 10px;
-        gap: 6px 8px;
-    }
-    .top-navbar .navbar-left {
-        flex: 1 1 auto;
-        min-width: 0;
-        flex-wrap: wrap;
-    }
     .cgt-topbar-acoes {
         flex-wrap: wrap;
         justify-content: flex-end;
@@ -145,14 +22,6 @@ html.darkmode {
         max-width: 100%;
     }
 }
-
-/* O lado esquerdo do topbar nao encolhe por padrao — `.navbar-left` e'
-   `flex-shrink: 0` em style-global.css, herdado de uma barra que so' tinha
-   logos. Com sigla da rede, titulo da tela e, em Pedidos, o escopo, a barra
-   transbordava em tela estreita em vez de aparar o texto; o `text-overflow`
-   do titulo nunca chegava a agir, porque o pai nao cedia largura. Mesmo
-   ajuste que o PDPG 38 ja' faz pelo mesmo motivo. */
-.top-navbar .navbar-left { min-width: 0; flex-shrink: 1; }
 
 /* Identidade da rede, onde antes ficavam as logos institucionais.
    Cada rede e' de uma universidade diferente: as logos de uma rede no cabecalho de
@@ -185,13 +54,7 @@ html.darkmode {
     .cgt-rede-nome { display: none; }
 }
 
-/* ── Escopo dos dados, ao lado da identidade da rede ─────────────────────────
-   Só quem coordena tem esta escolha, e a tela abre estreitada na própria IES.
-   Fica na ESQUERDA, encostado na sigla da rede, porque diz de que recorte são
-   os números — não é preferência de quem olha, como idioma e tema, que moram
-   do outro lado. Contorno neutro e não o verde do sistema, pelo mesmo motivo
-   que o seletor de idioma: verde no topo é a cor de "você está aqui", e um
-   controle verde ao lado da sigla leria como estado da navegação. */
+/* Escopo dos dados, ao lado da identidade da rede */
 .cgt-escopo {
     display: inline-flex;
     align-items: center;
@@ -235,7 +98,6 @@ html.darkmode .cgt-escopo-sel option { background: #252526; color: #e8e8e8; }
     .cgt-escopo > i { display: none; }
 }
 
-
 .cgt-tema-btn {
     background: none;
     border: none;
@@ -249,15 +111,7 @@ html.darkmode .cgt-escopo-sel option { background: #252526; color: #e8e8e8; }
 .cgt-tema-btn:hover { background: var(--color-bg-alt, #f1f1f1); }
 html.darkmode .cgt-tema-btn:hover { background: #2D2D2D; }
 
-/* ── Conta no cabecalho ─────────────────────────────────────────────────
-   O circulo, o menu e a sombra sao `.navbar-avatar*` de style-global.css — o
-   mesmo componente do portal admin, nao uma copia. Daqui e' so' o que ele nao
-   tinha: a foto da pessoa por cima das iniciais.
-
-   As iniciais ficam por baixo, sempre. Quem entra por link de e-mail nao tem
-   foto nenhuma (e e' boa parte dos membros das IES associadas), e a URL do
-   Google as vezes devolve 403 — nos dois casos o que aparece e' o circulo com
-   as iniciais, que e' o padrao do portal, e nao um vazio. */
+/* Conta no cabecalho */
 .cgt-avatar-wrap { margin-left: 4px; }
 #cgt-avatar-menu {
     min-width: 250px;
@@ -319,11 +173,7 @@ html.darkmode .cgt-avatar-dev-perfil-sel option {
     color: #e8e8e8;
 }
 
-/* ── Sino ────────────────────────────────────────────────────────────────
-   O servidor gravava aviso in-app desde sempre e ninguem nunca viu um: iam
-   para fora da rede, onde nem o dono podia ler. Esta e' a tela que faltava.
-   Reusa a linguagem do avatar ao lado — mesmo tamanho de alvo, mesmo painel
-   flutuante — para nao inventar um terceiro componente no cabecalho. */
+/* Sino */
 .cgt-sino-wrap { position: relative; display: flex; }
 
 .cgt-sino {
@@ -426,7 +276,6 @@ html.darkmode .cgt-avatar-dev-perfil-sel option {
     font-size: var(--fs-sm);
     opacity: .65;
 }
-.navbar-avatar { position: relative; overflow: hidden; }
 .cgt-avatar-img {
     position: absolute; inset: 0;
     width: 100%; height: 100%;
@@ -434,23 +283,7 @@ html.darkmode .cgt-avatar-dev-perfil-sel option {
     display: block;
 }
 
-/* ── Tema, no pe' da sidebar ────────────────────────────────────────────
-   Estava no topbar, ao lado do badge de ambiente, entre coisas do sistema.
-   Nao e' acao da pagina, e' preferencia de quem usa. `margin-top: auto`
-   prende no pe' da barra, que ja' e' coluna flex. */
-.cg-nav-rodape {
-    margin-top: auto;
-    position: sticky;
-    bottom: -16px;              /* anula o padding de baixo da .cg-nav */
-    background: inherit;
-    padding-bottom: 16px;
-}
-.cg-nav-rodape .cg-nav-sep { margin-bottom: 4px; }
-
-/* ── Seletor de idioma, na topbar ────────────────────────────────────────────
-   À esquerda do sino de avisos. A tinta é a da própria barra, não o verde do
-   sistema: no topo o verde é a cor de "você está aqui" da navegação, e um botão
-   verde ao lado do sino leria como estado, não como controle. */
+/* Seletor de idioma na topbar */
 .cgt-idioma .qg-idioma-btn {
     height: 26px;
     gap: 5px;
@@ -467,62 +300,10 @@ html.darkmode .cgt-avatar-dev-perfil-sel option {
 }
 html.darkmode .cgt-idioma .qg-idioma-btn { color: var(--color-text, #e8e8e8); }
 
-/* Em tela estreita a topbar aperta: fica a bandeira, some a sigla. A bandeira
-   sozinha não diz qual espanhol, mas o nome acessível continua dizendo — e o
-   menu, aberto, mostra os três por extenso. */
 @media (max-width: 620px) {
     .cgt-idioma .qg-idioma-btn { padding: 0 8px; gap: 0; }
     .cgt-idioma .qg-idioma-sigla { display: none; }
 }
-
-/* Assinatura de quem fez e administra, no pe' de toda tela — o mesmo par que
-   fecha todo e-mail do sistema. Discreta de proposito: nao disputa atencao com
-   a navegacao, mas o endereco de suporte nunca precisa ser cacado. */
-.cg-nav-assinatura {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    padding: 8px 10px 0;
-    font-size: var(--fs-xs);
-    line-height: 1.45;
-    color: #4b5563;
-}
-html.darkmode .cg-nav-assinatura {
-    color: #cbd5e1;
-}
-.cg-nav-assinatura a {
-    color: inherit;
-    text-decoration: none;
-    /* O endereco e' mais largo que a barra em janela estreita; deixar quebrar
-       mantem as duas metades legiveis em vez de estourar a coluna. */
-    overflow-wrap: anywhere;
-}
-.cg-nav-assinatura a:hover { text-decoration: underline; }
-.cg-nav-tema {
-    width: 100%;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-family: inherit;
-    text-align: left;
-}
-/* Com a barra aberta os itens escondem o icone e mostram so' o rotulo — o
-   nome basta para saber aonde se vai. Aqui nao: o icone E' o estado, lua no
-   claro e sol no escuro, e e' o que o pedido queria ver mudar. */
-.cg-nav-link.cg-nav-tema i { display: inline-block; }
-
-/* Peça que a versão ainda não tem — não é estado vazio, e por isso não usa a
-   moldura tracejada do vazio. Uma linha discreta, para o que está ausente por
-   construção não se confundir com o que está ausente por falta de dado. */
-.cgt-nota-indisponivel {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    margin: 0 0 16px;
-    font-size: var(--fs-sm);
-    color: var(--color-text-muted, #9e9e9e);
-}
-.cgt-nota-indisponivel i { font-size: var(--fs-body); opacity: .7; }
 
 /* ── Estado vazio ───────────────────────────────────────────── */
 .cgt-vazio {
@@ -557,11 +338,7 @@ html.darkmode .cgt-vazio strong { color: #D4D4D4; }
 }
 html.darkmode .cgt-vazio code { background: #2D2D2D; }
 
-/* Coleção vazia de verdade — o quinto motivo, e o único que não é problema.
-   Uma linha, e não a moldura tracejada acima: uma dimensão abre com até cinco
-   blocos por preencher, e cinco cartões seguidos dizem "alarme" sobre o que é
-   só o começo do preenchimento. O peso do cartão fica para os quatro motivos
-   que precisam parar quem lê. */
+/* Coleção vazia de verdade — o quinto motivo, e o único que não é problema. */
 .cgt-sem-registro {
     display: flex;
     align-items: baseline;
@@ -576,156 +353,7 @@ html.darkmode .cgt-vazio code { background: #2D2D2D; }
 /* Dentro de célula, a linha herda o respiro da própria tabela. */
 td > .cgt-sem-registro, th > .cgt-sem-registro { padding: 12px 10px; }
 
-/* ── Pedidos: o que a folha portada ainda puxa para o outro lado ─────
-   `capes-pedidos.css` e' compartilhada com a tela de producao
-   (/privado/projetos/capes-global/capes-pedidos/), entao nao se mexe nela: o
-   que e' da rede se corrige aqui, que so' as telas de rede carregam. */
-
-/* Largura. `body.has-cg-sidebar > main` zera o max-width para os paineis
-   encherem monitor grande — numa lista de pedidos isso poe o valor a meia tela
-   do nome de quem pediu. Mesma medida da tela de Configuracoes. */
-body.has-cg-sidebar > main.cp-main {
-    max-width: 1180px;
-    /* A folha portada reserva `margin-left: 210px` para a barra de filtros que
-       nao existe mais. Sem isto o conteudo continua deslocado, agora contra
-       nada — e a coluna deixa de estar centrada no espaco util. */
-    margin-left: auto;
-    margin-right: auto;
-}
-
-/* Dinheiro em monoespaçada era o traco mais visivel de "outro sistema": oito
-   lugares da folha portada pedem `--font-mono`. O sistema alinha numero por
-   `tabular-nums`, que mantem a fonte do resto da tela e ainda assim faz as
-   casas baterem em coluna. */
-.cp-main .cp-pedido-valor,
-.cp-main .cp-dado--money,
-.cp-main .cp-painel-total,
-.cp-main .cp-doc-row-nome {
-    font-family: inherit;
-    font-variant-numeric: tabular-nums;
-}
-
-/* Cabecalho: sem titulo dentro do <main> (ele vive no topbar), a linha de
-   filtros sozinha abria uma faixa vazia de 18px antes dos KPIs. */
-.cp-main .tl-header-row { margin-bottom: 12px; justify-content: flex-end; }
-.cp-main .tl-header:empty { display: none; }
-
-/* As duas faixas do topo aparecem quando tem o que dizer, e o `display` das
-   regras acima e' mais especifico que o `[hidden]` do navegador — sem estas
-   duas linhas, esconder seria pedido e ignorado.
-
-   Filtro: `ajustarFiltro()` so' mostra a linha quando a lista passa de oito
-   pedidos. KPIs: `renderKpis()` esvazia a faixa para quem faz pedido, e o
-   `:empty` recolhe a margem junto — faixa de altura zero com 18px embaixo
-   deixaria um buraco no lugar do que foi tirado. */
-.cp-main .tl-header-row[hidden] { display: none; }
-.cp-main .tl-kpis:empty { display: none; }
-
-/* O número da faixa de Pedidos sai na tinta do texto, e não no verde.
-   `.tl-kpi .val` está cravado em `--uc-primary`, que é o mesmo hex de
-   `--cgt-ok-fg` — a cor que nesta mesma tela significa "resolvido", nas
-   pastilhas três centímetros abaixo. Ela pintava de verde justamente o monte
-   que exige ação, e como era constante nos cinco cartões não distinguia nada:
-   o único canal visual disponível, gasto sem informar.
-
-   O que precisa chamar atenção agora é a etiqueta de demora, que tem fundo e
-   borda próprios. Override escopado em `.cp-` de propósito: Orçamento usa
-   `.tl-kpi` e não muda. */
-.cp-main .cp-kpi .val {
-    color: var(--color-text, #1a1a1a);
-    font-variant-numeric: tabular-nums;
-}
-/* A etiqueta assenta na linha de apoio, que é 11,5px. */
-.cp-main .cp-kpi .sub .tb-badge { font-size: var(--fs-xs); padding: 1px 7px; }
-
-/* A idade na linha do pedido. Peso, e não cor, marca a demora: `--cgt-alerta-fg`
-   sobre o fundo do cartão dá 4,24:1, abaixo do mínimo. O negrito distingue sem
-   depender de cor nenhuma, e quem precisa de mais que isso tem a etiqueta no
-   cartão do topo. */
-.cp-main .cp-idade { white-space: nowrap; }
-.cp-main .cp-idade-demora { font-weight: 700; color: var(--color-text, #1a1a1a); }
-
-/* Dois cartões pedem mais largura que os cinco de antes: o rótulo
-   "Devolvidos, esperando correção" quebra em três linhas a 150px. */
-.cp-main .tl-kpis { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
-@media (max-width: 640px) {
-    .cp-main .tl-kpis { grid-template-columns: 1fr; }
-}
-
-/* A lista mora dentro de um `.tl-card` agora: o cartao de cada pedido perde a
-   borda e o fundo proprios e vira linha, separada como as da `.tb-tabela`. */
-.cp-main .cp-lista { display: block; }
-.cp-main .cp-pedido {
-    background: none;
-    border: none;
-    border-bottom: 1px solid var(--color-border-light, #efefef);
-    border-radius: 0;
-    box-shadow: none;
-    padding: 11px 4px;
-}
-.cp-main .cp-pedido:last-child { border-bottom: none; }
-.cp-main .cp-pedido:hover { background: var(--color-bg-alt, #fafafa); }
-.cp-main .cp-pedido:focus-visible {
-    outline: 2px solid var(--color-primary, #2E7D32); outline-offset: -2px;
-}
-
-/* Painel de detalhe: o chip de status virou `.tb-badge` e os dois botoes de
-   decisao viraram `.mb-btn`. Devolver e' recusa, entao ganha a tinta de erro —
-   e' o unico botao do sistema que precisa dela, e por isso a variante mora
-   aqui, e nao em telas.css. No escuro o vermelho vem do token, que ja' tem par. */
-.cp-btn-devolver {
-    color: var(--cgt-erro-fg, #C62828);
-    border-color: var(--cgt-erro-borda, #F5C6C2);
-}
-.cp-btn-devolver:hover { border-color: var(--cgt-erro-fg, #C62828); }
-.cp-painel-header-right { gap: var(--space-sm, 8px); }
-
-/* ── Pedidos: o cabecalho do Coordenador de Projeto ─────────────
-   A tela dele nao e' a de revisao: as duas acoes sao acompanhar o que e' dele
-   e pedir. Ambas moram no topbar — o titulo, que passa a ser "Meus pedidos",
-   e o botao, ao lado do avatar. Uma barra propria dentro do <main> repetia o
-   titulo que o topbar ja' dava. */
-
-/* O escopo (projeto ou tema) ao lado do titulo: diz de quem e' a lista curta
-   que vem abaixo. Some no telefone, onde o espaco e' do titulo. */
-.cp-escopo {
-    font-size: var(--fs-sm);
-    color: var(--color-text-muted, #9e9e9e);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-}
-
-.cp-btn-pedir {
-    display: inline-flex; align-items: center; gap: 6px; height: 34px;
-    padding: 0 14px; border: 1px solid var(--color-primary, #2E7D32);
-    border-radius: var(--radius-md, 8px);
-    background: var(--color-primary, #2E7D32); color: var(--color-primary-text, #fff);
-    font-family: inherit; font-size: var(--fs-body); font-weight: var(--font-w-semibold, 600);
-    cursor: pointer; white-space: nowrap; flex-shrink: 0;
-}
-.cp-btn-pedir:hover { background: var(--color-primary-hover, #1B5E20); }
-.cp-btn-pedir:focus-visible { outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px; }
-
-/* Num topbar de 60px com sigla da rede, titulo e avatar, o rotulo do botao e'
-   a primeira coisa que nao cabe no telefone. Fica o icone, com o nome da acao
-   no `aria-label` para quem le a tela em voz. */
-@media (max-width: 700px) {
-    .cp-escopo { display: none; }
-    .cp-btn-pedir { padding: 0 10px; gap: 0; }
-    .cp-btn-pedir-txt { display: none; }
-}
-/* No escuro o primario e' menta e texto branco da' 1,9:1 — mesmo botao
-   fantasma que `.mb-btn-primario` ja' usa la'. */
-html.darkmode .cp-btn-pedir {
-    background: var(--color-primary-light); color: var(--color-primary);
-    border-color: var(--cgt-ok-borda);
-}
-
-/* Fatos que o vínculo decide, dentro do modal de pedido: instituição, tema e
-   projeto não se escolhem — digitados, o pedido nasceria fora do escopo de
-   quem o criou e sumiria da lista dele. */
+/* Campos fixos e seção do formulário de pedido */
 .pn-fixos {
     display: flex; flex-wrap: wrap; gap: 6px 26px;
     padding: 10px 12px; margin-bottom: 16px;
@@ -744,15 +372,8 @@ html.darkmode .cp-btn-pedir {
    sem enviar. Na vitrine isso vinha por `style=` inline no botao. */
 .pn-btn-rascunho { color: var(--color-primary, #2E7D32); border-color: var(--color-primary, #2E7D32); }
 .pn-status { min-height: 18px; margin: 14px 0 0; font-size: var(--fs-sm); }
-.pn-status.pn-ok { color: var(--color-positive, #2E7D32); font-weight: var(--font-w-semibold, 600); }
-.pn-status.pn-erro { color: var(--color-negative, #c0392b); }
 
-/* ── Recado de uma ação ─────────────────────────────────────────
-   Resultado de cadastro. Fica FORA do cartão e do formulário porque a ação
-   que o produziu redesenha os dois: a mensagem tem de sobreviver a isso e ser
-   lida uma vez. Nasceu na tela da plataforma, como `.pl-recado`; virou `cgt-`
-   quando o cadastro de membros precisou do mesmo — mesma situação, mesmo
-   componente, e não uma segunda cópia com outro prefixo. */
+/* Recado de uma ação */
 .cgt-recado {
     display: flex; align-items: flex-start; gap: var(--space-sm, 8px);
     border-radius: 9px; padding: 11px 14px; margin-bottom: 16px;
@@ -796,208 +417,7 @@ html.darkmode .cp-btn-pedir {
 /* Estado vazio dentro de uma celula de tabela ocupa a linha toda */
 td > .cgt-vazio, th > .cgt-vazio { border: none; padding: 22px 10px; }
 
-/* ── Produção científica: metadados do Scopus ───────────────────
-   O módulo original só exibia título, autores, periódico e tags. O export
-   do Scopus traz 45 colunas; estas regras estilizam o bloco recolhível que
-   mostra o que não cabia no card. */
-
-.pc-chip--oa   { background:#E8F5E9; color:#2E7D32; }
-.pc-chip--cit  { background:#EDE7F6; color:#4527A0; }
-.pc-chip--link { background:#E3F2FD; color:#1565C0; text-decoration:none; }
-.pc-chip--link:hover { background:#BBDEFB; }
-html.darkmode .pc-chip--oa   { background:rgba(46,125,50,.18);  color:#81C784; }
-html.darkmode .pc-chip--cit  { background:rgba(69,39,160,.22);  color:#B39DDB; }
-html.darkmode .pc-chip--link { background:rgba(21,101,192,.18); color:#64B5F6; }
-
-.pc-scopus { margin-top: 10px; border-top: 1px solid var(--color-border, #e6e6e6); }
-.pc-scopus > summary {
-    cursor: pointer;
-    padding: 7px 0 0;
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    color: var(--color-text-mid, #666);
-    list-style: none;
-}
-.pc-scopus > summary::-webkit-details-marker { display: none; }
-.pc-scopus > summary::before { content: '▸ '; font-size: var(--fs-xs); }
-.pc-scopus[open] > summary::before { content: '▾ '; }
-.pc-scopus > summary:hover { color: var(--uc-primary, #2E7D32); }
-
-.pc-scopus-body { padding: 10px 0 4px; font-size: var(--fs-sm); line-height: 1.55; }
-
-.pc-kw-rot {
-    display: block;
-    font-size: var(--fs-xs);
-    font-weight: 700;
-    letter-spacing: .05em;
-    text-transform: uppercase;
-    color: var(--color-text-muted, #999);
-    margin-bottom: 4px;
-}
-
-.pc-abstract, .pc-refs { margin-bottom: 12px; }
-.pc-abstract p, .pc-refs p { margin: 0; color: var(--color-text-mid, #555); }
-/* Referências costumam ser um bloco enorme: limita a altura e deixa rolar */
-.pc-refs p { max-height: 120px; overflow-y: auto; font-size: var(--fs-xs); }
-
-.pc-kw { margin-bottom: 10px; }
-.pc-kw-item {
-    display: inline-block;
-    background: var(--color-bg-alt, #f1f1f1);
-    border-radius: 4px;
-    padding: 2px 7px;
-    margin: 0 4px 4px 0;
-    font-size: var(--fs-xs);
-}
-html.darkmode .pc-kw-item { background: #2D2D2D; }
-
-.pc-meta {
-    display: grid;
-    grid-template-columns: minmax(120px, max-content) 1fr;
-    gap: 3px 14px;
-    margin: 0;
-}
-.pc-meta dt { font-weight: 600; color: var(--color-text-mid, #666); font-size: var(--fs-xs); }
-.pc-meta dd { margin: 0; overflow-wrap: anywhere; }
-
-@media (max-width: 640px) {
-    .pc-meta { grid-template-columns: 1fr; gap: 0 0; }
-    .pc-meta dd { margin-bottom: 7px; }
-}
-
-/* ── Separacao da sidebar ───────────────────────────────────────────────
-   `.cg-nav` pega `--color-surface` em capes-global.css — e o plano-acao.css
-   pinta o `body` com esse MESMO token. Medido no Plano de Acao: barra em
-   #f3f3f1, conteudo em #f3f3f1, e a divisao inteira era a linha de 1px do
-   `border-right`. Nas outras telas o body fica em --color-bg (#fafafa), o
-   que da' 7 pontos de diferenca — subtil demais para ler de relance.
-
-   A barra passa para `--color-surface-alt`, o degrau seguinte da mesma
-   escala de superficies: separa de #fafafa e de #f3f3f1 sem inventar tom.
-
-   So' vale no claro. No escuro `html.darkmode .cg-nav` (capes-global.css)
-   tem especificidade maior e continua mandando — e la' o contraste ja'
-   existia: barra #1f1f1f contra corpo #1E1E1E ou #252526. */
-.cg-nav {
-    background: var(--color-surface-alt);
-}
-
-/* Os divisores entre os grupos estavam em --color-border-light (#efefef):
-   sobre a barra nova quase nao aparecem. */
-.cg-nav-sep {
-    border-top-color: var(--color-border);
-}
-
-/* ── Grupos da sidebar ──────────────────────────────────────────────────
-   A sidebar e agrupada (Avaliação · Execução · Prestação de contas). Nada
-   aqui inventa estilo: o divisor e o `.cg-nav-sep` que a propria sidebar ja
-   define em capes-global.css, o recolher/expandir repete o padrao de
-   `.adm-sidebar-group` do admin (max-height + chevron girando 180°), os
-   icones sao do mesmo conjunto Flaticon do portal e as cores sao os tokens
-   semanticos de style-global.css.
-
-   Nao existe variante "-light" para warning/info/positive (so' primary e
-   accent tem), entao o tom da categoria aparece como faixa de 2px e no
-   rotulo, em vez de fundo esmaecido. */
-
-.cg-tom-warning  { --cg-tom: var(--color-warning); }
-.cg-tom-info     { --cg-tom: var(--color-info); }
-.cg-tom-positive { --cg-tom: var(--color-positive); }
-
-/* Cabecalho da secao: mesmo rotulo miudo de antes, agora operavel por
-   teclado (e <button>) e com o chevron a direita. */
-.cg-nav-grupo {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs, 6px);
-    width: 100%;
-    min-height: 28px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    text-align: left;
-    font-family: inherit;
-    font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: .08em;
-    font-weight: var(--font-w-bold, 700);
-    color: #4b5563;
-    padding: 6px 8px;
-    margin-bottom: 2px;
-    border-radius: var(--radius-sm, 4px);
-}
-html.darkmode .cg-nav-grupo {
-    color: #cbd5e1;
-}
-.cg-nav-grupo:hover { background: var(--color-surface, #f3f3f1); }
-.cg-nav-grupo:focus-visible { outline: 2px solid var(--cg-tom, var(--color-primary)); outline-offset: -2px; }
-.cg-nav-grupo > span { flex: 1; }
-.cg-nav-grupo > i { font-size: var(--fs-sm); line-height: 1; flex-shrink: 0; }
-
-/* Barra aberta: o rotulo da secao basta, sem icone antes do nome. E' o mesmo
-   criterio que capes-global.css ja' aplica aos itens — `.cg-nav-brand i,
-   .cg-nav-link i { display: none }` no estado expandido.
-
-   O icone continua no HTML porque na barra recolhida ele e' a unica marca do
-   grupo: ali o rotulo e o chevron somem, e sem ele o cabecalho da secao viraria
-   um botao vazio. O chevron fica de fora da regra, senao o grupo perderia o
-   sinal de abre/fecha. */
-.cg-nav-grupo > i:not(.cg-nav-chevron) { display: none; }
-body.cg-sidebar-collapsed .cg-nav-grupo > i:not(.cg-nav-chevron) { display: inline-block; }
-
-.cg-nav-chevron { transition: transform 0.2s ease; }
-.cg-nav-grupo-bloco.aberto .cg-nav-chevron { transform: rotate(180deg); }
-
-/* Faixa da categoria a esquerda dos itens. A margem negativa encosta a faixa
-   na borda da sidebar, onde a barra de item ativo (`.cg-nav-link.active`)
-   tambem fica — na linha ativa ela cobre a faixa, o que e o certo: o estado
-   ativo tem precedencia sobre o agrupamento. */
-.cg-nav-sublista {
-    border-left: 2px solid var(--cg-tom, var(--color-border));
-    margin-left: -12px;
-    padding-left: 12px;
-    overflow: hidden;
-    max-height: 0;
-    transition: max-height 0.25s ease;
-    /* Coluna, como a .cg-nav-list. `.cg-nav-link` e' `inline-flex` em
-       capes-global.css e so' empilha porque la' os links sao filhos diretos da
-       lista, que ja' e' flex-column. Dentro do agrupamento — que e' daqui, o
-       original nao tem — eles voltavam ao fluxo em linha e se emparelhavam:
-       "Orçamento  Pedidos" na mesma linha, e "Relatórios  Instrumentos"
-       tambem. Os itens de Avaliação escapavam por serem largos demais para
-       caber dois na largura da barra. */
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-.cg-nav-grupo-bloco.aberto .cg-nav-sublista { max-height: 500px; }
-
-/* Recolhida: a sidebar mostra so' icones. O rotulo e o chevron somem, os
-   grupos ficam sempre abertos (senao os icones sumiriam sem saida visivel) e
-   o icone da secao vira a marca do grupo. */
-body.cg-sidebar-collapsed .cg-nav-grupo > span,
-body.cg-sidebar-collapsed .cg-nav-chevron,
-/* A assinatura e' texto corrido: na barra recolhida, que tem largura de icone,
-   ela estouraria a coluna. Some junto com os rotulos e volta com eles. */
-body.cg-sidebar-collapsed .cg-nav-assinatura {
-    display: none;
-}
-body.cg-sidebar-collapsed .cg-nav-grupo {
-    justify-content: center;
-    padding: 6px 0 2px;
-}
-body.cg-sidebar-collapsed .cg-nav-sublista {
-    max-height: none;
-    margin-left: 0;
-    padding-left: 0;
-    border-left: none;
-}
-
-/* ── Portão de acesso (gate.js) ─────────────────────────────────────────
-   A área da rede deixou de ser pública. Enquanto não há vínculo, o overlay
-   cobre a página: deixar a tela montar por trás faria toda leitura voltar
-   vazia, e o usuário concluiria que o sistema quebrou em vez de perceber
-   que falta entrar. Tokens e ícones são os mesmos do resto do portal. */
+/* Portão de acesso (gate.js) */
 body.cgt-gate-aberto { overflow: hidden; }
 
 #cgt-gate {
@@ -1066,19 +486,6 @@ body.cgt-gate-aberto { overflow: hidden; }
 /* O logotipo nao pode encolher quando o rotulo cresce. */
 .cgt-gate-btn svg { flex: none; }
 
-.cgt-gate-ou {
-    position: relative;
-    margin: var(--space-md, 16px) 0;
-    border-top: 1px solid var(--color-border-light, #efefef);
-}
-.cgt-gate-ou span {
-    position: relative;
-    top: -9px;
-    background: var(--color-bg-card, #fff);
-    padding: 0 var(--space-sm, 8px);
-    font-size: var(--fs-xs);
-    color: var(--color-text-muted, #9e9e9e);
-}
 .cgt-gate-form { text-align: left; display: grid; gap: var(--space-sm, 8px); }
 .cgt-gate-form label { font-size: var(--fs-sm); color: var(--color-text-mid, #6b6b6b); font-weight: var(--font-w-semibold, 600); }
 .cgt-gate-form input {
@@ -1103,11 +510,7 @@ html.darkmode .cgt-gate-nota { color: #cbd5e1 !important; }
     text-align: left;
 }
 .cgt-gate-carregando { font-size: var(--fs-body); color: var(--color-text-mid, #6b6b6b); padding: var(--space-md, 16px); }
-/* O recado da sessão que expirou por inatividade. NÃO usa a tarja vermelha do
-   `.cgt-gate-erro`: expirar depois de uma hora parada é o sistema cumprindo o
-   combinado, e vermelho diria que houve falha — a pessoa concluiria que perdeu
-   o acesso em vez de entender que precisa só entrar de novo. O vermelho fica
-   para o que deu errado, e os dois podem aparecer na mesma caixa. */
+/* O recado da sessão que expirou por inatividade. NÃO usa a tarja vermelha do */
 .cgt-gate-recado {
     background: var(--cgt-neutro-bg, #eef1f4);
     color: var(--color-text-mid, #6b6b6b);
@@ -1120,17 +523,7 @@ html.darkmode .cgt-gate-nota { color: #cbd5e1 !important; }
     text-align: left;
 }
 
-/* ── Aviso de sessão ociosa (inatividade.js) ────────────────────────────
-   A caixa que aparece dois minutos antes de a sessão de uma hora se fechar
-   sozinha. Reusa `.cgt-gate-caixa`, `.cgt-gate-btn` e `.cgt-gate-icone` acima
-   — é a mesma conversa sobre a mesma sessão, e uma segunda linguagem visual
-   só para ela seria uma terceira coisa a manter.
-
-   O que ela NÃO reusa é o `#cgt-gate`: os dois podem existir ao mesmo tempo
-   (aba de trás com o login aberto, aba da frente contando para trás), e um
-   `id` só faria um apagar o outro. Vem por cima, com o fundo escurecido em
-   vez de opaco: quem é interrompido precisa ver que a tela dele continua
-   ali, inteira, esperando. */
+/* Aviso de sessão ociosa (inatividade.js) */
 #cgt-ocioso {
     position: fixed;
     inset: 0;
@@ -1172,12 +565,7 @@ html.darkmode .cgt-gate-nota { color: #cbd5e1 !important; }
 }
 @keyframes cgt-ocioso-entra { from { opacity: 0; } to { opacity: 1; } }
 
-/* ── Cadastro manual (form-cadastro.js) ─────────────────────────────────
-   Mora AQUI, e nao em telas.css, porque `form-cadastro.js` serve qualquer
-   tela — inclusive as portadas, que carregam so' esta folha. Deixar o
-   estilo na folha das telas novas fez o formulario ir ao ar sem
-   formatacao nenhuma no Plano de Acao. */
-.pa-cadastro { margin: 0 0 18px; }
+/* Cadastro manual (form-cadastro.js) */
 
 .fc-bloco {
     background: var(--color-background, #fff);
@@ -1221,17 +609,12 @@ html.darkmode .cgt-gate-nota { color: #cbd5e1 !important; }
    e' o tom que o sistema ja' usa para superficie levantada no escuro. */
 html.darkmode .fc-bloco > summary:hover { background: var(--color-surface-alt, #2D2D2D); }
 
-.fc-bloco .mb-ajuda { display: none !important; }
 .fc-bloco .fc-form { padding: 0 18px 18px; }
 /* O cadastro de membros reusa este mesmo bloco recolhivel, com `.mb-form` no
    lugar do `.fc-form`: e' o unico recolhivel de formulario do sistema, e dois
    seriam duas gramaticas para a mesma coisa. */
 .fc-bloco > .mb-form { padding: 0 18px 18px; margin-bottom: 0; }
-/* `.mb-form label` e' grid e o `<span class="mb-req">*</span>` e' filho dele:
-   o asterisco caia numa linha so' dele, embaixo do rotulo. Aqui o rotulo volta
-   ao fluxo normal — texto e asterisco na mesma linha, campo embaixo. Restrito
-   ao formulario dentro do bloco recolhivel: `.fc-grade label` tem grid proprio
-   e nao pode virar bloco junto. */
+/* `.mb-form label` e' grid e o `<span class="mb-req">*</span>` e' filho dele: */
 .fc-bloco > .mb-form label { display: block; }
 .fc-bloco > .mb-form label > input,
 .fc-bloco > .mb-form label > select { display: block; width: 100%; margin-top: 3px; }
@@ -1271,9 +654,6 @@ html.darkmode .fc-bloco > summary:hover { background: var(--color-surface-alt, #
    label é grid, basta serem UM filho; `block` é para os labels que alguma tela
    devolveu ao fluxo normal com `display: block`. */
 .fc-rot { display: block; }
-.fc-dica {
-    display: none !important;
-}
 
 /* Os chips: mesmos de .pa-chip, clicáveis e apagados até serem marcados. */
 .fc-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; }
@@ -1302,15 +682,7 @@ html.darkmode .fc-bloco > summary:hover { background: var(--color-surface-alt, #
 @media (max-width: 720px) { .fc-grade { grid-template-columns: 1fr; } }
 
 /* Projetos dentro do cartão do tema — parte dele, não bloco irmão. */
-.pa-projetos { display: flex; flex-direction: column; gap: 6px; }
-.pa-projeto {
-    padding: 9px 12px;
-    border: 1px solid var(--color-border, #e0e0e0);
-    border-radius: 10px;
-    background: var(--color-background-secondary, #fafafa);
-}
-.pa-projeto-nome { font-size: var(--fs-body); font-weight: 600; color: var(--color-text, #1a1a1a); }
-.pa-projeto-meta { font-size: var(--fs-xs); color: var(--color-text-secondary, #666); margin-top: 2px; }
+
 .pa-projeto-form { margin-top: 10px; }
 .pa-projeto-form .fc-bloco { margin-bottom: 0; }
 
@@ -1326,11 +698,7 @@ html.darkmode .fc-bloco > summary:hover { background: var(--color-surface-alt, #
     font-size: var(--fs-body); line-height: 1.55;
 }
 
-/* ── Gaveta dos campos que a tabela não mostra ───────────────────────────
-   Uma coleção do edital tem de 10 a 43 campos manuais. Os que a tabela exibe
-   já respondem "que registro é este"; o resto é exigência que aparece depois,
-   e abrir tudo de uma vez faria a pessoa desistir na primeira tela. Herda a
-   moldura do `.fc-bloco` de fora, um tom mais leve. */
+/* Gaveta dos campos que a tabela não mostra */
 .fc-mais {
     margin: 4px 18px 14px;
     border: 1px solid var(--color-border, #e0e0e0);
@@ -1364,14 +732,7 @@ html.darkmode .fc-bloco > summary:hover { background: var(--color-surface-alt, #
 }
 .fc-mais > .fc-grade { padding: 0 14px 14px; }
 
-/* ── Blocos de implantação (Configurações) ───────────────────────────────
-   Cada bloco mostra o que já existe e pede só o básico. As etiquetas são as
-   mesmas `.tb-badge` das tabelas — nada de componente novo.
-
-   Margem lateral zero, e não 18px: o cartão (`.tl-card`) já afasta 18px, e o
-   par somava 36. As etiquetas começavam meio centímetro à direita do título e
-   da sugestão do edital, que assentam na borda do cartão — três recuos
-   diferentes dentro do mesmo quadro, que é o que se lê como desalinho. */
+/* Blocos de implantação (Configurações) */
 .cf-implant-itens {
     display: flex;
     flex-wrap: wrap;
@@ -1392,13 +753,7 @@ html.darkmode .fc-bloco > summary:hover { background: var(--color-surface-alt, #
 /* O motivo de a vigência importar, ao lado do título e não embaixo dele.
    Um ponto abaixo do `.tb-cab-tit h3` e sem peso: é a legenda do selo
    vermelho ao lado, não um segundo título disputando a linha. */
-/* ── Sugestão do edital, no cadastro de IES ──────────────────────────────
-   O edital já sabe quais instituições formam esta rede. Oferecê-las é a
-   diferença entre procurar seis siglas numa lista de 112 e conferir seis
-   linhas — e conferir é o que a pessoa de fato tem condições de fazer.
-
-   Painel com filete à esquerda, e não caixa colorida: é apoio ao formulário
-   logo abaixo, não aviso. A mesma marcação de margem do resto do sistema. */
+/* Sugestão do edital, no cadastro de IES */
 .cf-sugestao {
     margin: 0 0 14px;
     padding: 14px 16px;
@@ -1441,27 +796,7 @@ button.cf-sug-add:focus-visible {
     font-weight: 400;
 }
 
-.cf-vig-motivo {
-    font-size: var(--fs-sm);
-    font-weight: 400;
-    line-height: 1.5;
-    color: var(--color-text-mid, #666);
-}
-/* ── O painel de cadastro da implantação ─────────────────────────────────
-   A AÇÃO subiu para a barra do cabeçalho — é a `.tb-btn-cadastro` das tabelas
-   e do cadastro de membros. Fechada, ela ocupava uma faixa inteira do cartão
-   para dizer duas palavras, e com cinco blocos empilhados a mesma ação
-   aparecia em cinco alturas diferentes: achá-la exigia procurar em cada
-   cartão. Na barra ela fica sempre no mesmo lugar em relação ao título.
-
-   O PAINEL não subiu junto. Ele abre abaixo das etiquetas e da sugestão do
-   edital porque é essa a ordem das perguntas — a sugestão responde "quais são
-   as minhas?" e o formulário pergunta "qual você quer cadastrar?" —, e porque
-   são os chips da sugestão que preenchem o formulário. Aberto acima deles, o
-   chip preencheria um formulário que a pessoa já passou.
-
-   Fechado, é `[hidden]`, e a regra global de `telas.css` o tira do fluxo com
-   a margem junto. */
+/* O painel de cadastro da implantação */
 .cf-implant-form {
     margin-top: 14px;
     padding-top: 14px;
@@ -1473,45 +808,11 @@ button.cf-sug-add:focus-visible {
     margin-bottom: 0;
 }
 .cf-implant-form .fc-bloco[open] { border: none; }
-/* O nome da ação já está no botão do cabeçalho; o recolhível que
-   `form-cadastro.js` monta traria um segundo "Cadastrar IES" a dois dedos do
-   primeiro. O `<details>` continua ali e sempre aberto — quem abre e fecha é o
-   botão —, e sem a barra dele o formulário não precisa mais do recuo que a
-   compensava: alinha-se ao título, como o resto do cartão. */
+/* O nome da ação já está no botão do cabeçalho; o recolhível que */
 .cf-implant-form .fc-bloco > summary { display: none; }
 .cf-implant-form .fc-bloco > .fc-form { padding: 0; }
 
-/* ── Área do beneficiário ────────────────────────────────────────────────
-   Tela sem sidebar: quem entra aqui não é membro da rede, e as treze portas
-   do sistema de gestão estariam todas trancadas para ele. O cabeçalho carrega
-   a identidade da rede sozinho. */
-.md-main { max-width: 860px; margin: 0 auto; padding: 24px 20px 60px; }
-.md-cabecalho {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    padding-bottom: 14px;
-    margin-bottom: 20px;
-    border-bottom: 1px solid var(--color-border-light, #eee);
-}
-.md-cabecalho h1 { margin: 0; font-size: var(--fs-h2); font-weight: 600; }
-
 /* Entrada por link mágico: mesma moldura do portão dos membros. */
-.md-entrada {
-    max-width: 460px;
-    margin: 48px auto;
-    text-align: center;
-}
-.md-entrada h2 { margin: 12px 0 8px; font-size: var(--fs-h2); }
-.md-entrada p { font-size: var(--fs-body); line-height: 1.6; color: var(--color-text-mid, #666); }
-.md-erro {
-    color: var(--cgt-erro-fg, #C62828);
-    background: var(--cgt-erro-bg, #FDECEA);
-    border: 1px solid var(--cgt-erro-borda, #F5C6C2);
-    border-radius: 8px;
-    padding: 9px 12px;
-    font-size: var(--fs-body);
-}
 
 .md-ficha {
     display: grid;
@@ -1526,11 +827,6 @@ button.cf-sug-add:focus-visible {
     color: var(--color-text-muted, #888);
 }
 .md-ficha dd { margin: 2px 0 0; font-size: var(--fs-body); }
-.md-nota {
-    margin: 10px 18px 4px;
-    font-size: var(--fs-sm);
-    color: var(--color-text-muted, #888);
-}
 
 /* ── Guia do item, no pedido de gasto ────────────────────────────────────
    Aparece ao escolher a rubrica e o item. É o que quem pede não tinha em
@@ -1562,12 +858,7 @@ button.cf-sug-add:focus-visible {
     border: 1px solid var(--cgt-ok-borda, #C8E6C9);
     vertical-align: 1px;
 }
-/* O segundo selo e' NEUTRO, e nao verde, porque o que ele marca nao e' exigencia
-   do envio: a nota fiscal e o comprovante de transferencia so' voltam a ser
-   cobrados na prestacao de contas, meses depois. Verde ao lado de verde faria os
-   dois pesarem igual, e o campo que nao trava nada passaria a parecer o que
-   trava o pedido. Sem caixa alta tambem: o rotulo tem tres palavras, e em 9,5px
-   maiusculo ele grita mais alto que o proprio nome do documento. */
+/* O segundo selo e' NEUTRO, e nao verde, porque o que ele marca nao e' exigencia */
 .pn-selo--prest {
     background: var(--cgt-neutro-bg, #EEF1F4);
     color: var(--cgt-neutro-fg, #555555);
@@ -1620,12 +911,7 @@ button.cf-sug-add:focus-visible {
     border: 1px solid var(--cgt-alerta-borda, #FFE0B2);
 }
 
-/* ── A conta do pedido ───────────────────────────────────────────────────
-   Uma missão não é um número que alguém sabe de cabeça: é passagem, mais
-   diárias do grupo do país vezes os dias menos um, mais seguro, tudo
-   convertido. Quem preenchia trazia isso de uma planilha à parte — ou não
-   trazia. Aqui os campos da conta ficam entre o item e o Valor, e o Valor
-   passa a ser o resultado. */
+/* A conta do pedido */
 .pn-calc {
     margin: 2px 0 14px;
     padding: 12px 14px;
@@ -1711,16 +997,7 @@ button.cf-sug-add:focus-visible {
     border: 1px solid var(--cgt-alerta-borda, #FFE0B2);
 }
 
-/* ── Suporte: o botão do canto, e o painel que ele abre ──────────────────
-   Mora AQUI porque `suporte.js` roda em dezoito telas — as dezessete do
-   sistema de gestão e a área do beneficiário —, e `teste.css` é a única folha
-   que todas as dezoito já carregam. Numa folha própria seriam dezoito
-   `<link>` a mais para uma tela de comentário.
-
-   `z-index` 9998, um degrau abaixo do aviso de armazenamento (9999): quando
-   os dois estão na tela, quem manda é o aviso — ele aparece uma vez na vida
-   de cada pessoa, e o botão está lá todo dia. `--sp-piso` afasta o botão da
-   faixa enquanto ela existir; `suporte.js` mede e zera. */
+/* Suporte: o botão do canto, e o painel que ele abre */
 .sp-raiz {
     --sp-piso: 0px;
     position: fixed;
@@ -1809,48 +1086,13 @@ html.darkmode .sp-fechar:hover { background: var(--color-surface-alt, #2D2D2D); 
 /* O `<fieldset>` traz borda e recuo do navegador, e os dois desenhariam uma
    caixa em volta de três pastilhas. A `<legend>` fica: é ela que o leitor de
    tela anuncia antes do grupo. */
-.sp-tipos { border: none; margin: 0 0 14px; padding: 0; }
-.sp-tipos legend {
-    padding: 0; margin-bottom: 7px;
-    font-size: var(--fs-xs); font-weight: 600;
-    text-transform: uppercase; letter-spacing: .04em;
-    color: var(--color-text-secondary, #666);
-}
+
 /* O rádio some da vista, e não da árvore: `display: none` o tiraria do foco e
    das setas do teclado, que é o que faz um grupo de rádio ser um grupo. */
-.sp-tipos input {
-    position: absolute; width: 1px; height: 1px;
-    margin: -1px; padding: 0; border: 0;
-    clip: rect(0 0 0 0); clip-path: inset(50%); overflow: hidden;
-}
-.sp-tipos label {
-    display: inline-flex; align-items: center; gap: 6px;
-    margin-right: 6px; padding: 7px 13px;
-    border: 1px solid var(--color-border, #dcdcdc);
-    border-radius: 999px;
-    font-size: var(--fs-sm); cursor: pointer;
-    transition: border-color .12s, background .12s;
-}
-.sp-tipos label i { font-size: var(--fs-sm); line-height: 1; }
-.sp-tipos label:hover { border-color: var(--color-text-secondary, #999); }
-.sp-tipos input:checked + label {
-    border-color: var(--color-primary, #2E7D32);
-    background: var(--color-primary-light);
-    color: var(--color-primary, #2E7D32);
-    font-weight: 600;
-}
+
 /* O anel acompanha o rádio escondido; sem isto, navegar o grupo pelo teclado
    não mostra onde se está. */
-.sp-tipos input:focus-visible + label {
-    outline: 2px solid var(--color-primary, #2E7D32); outline-offset: 2px;
-}
 
-.sp-campo {
-    display: block;
-    font-size: var(--fs-xs); font-weight: 600;
-    text-transform: uppercase; letter-spacing: .04em;
-    color: var(--color-text-secondary, #666);
-}
 .sp-form textarea {
     display: block; width: 100%; margin: 0;
     padding: 10px 13px;
@@ -1947,19 +1189,8 @@ html.darkmode .sp-protocolo code { background: var(--color-surface-alt, #2D2D2D)
 
 /* Disponível negativo: reservado e executado passaram do aprovado. É o único
    número da faixa de KPIs que pede ação, e por isso é o único que muda de cor. */
-.tl-kpi .val.orc-negativo { color: var(--color-negative, #c0392b); }
 
-/* ── Campo de pares: uma instituição e o país dela por linha ─────────────
-   Nasceu do convênio internacional, onde "às vezes o convênio é com umas 4
-   universidades, cada uma de um país". O par instituicao/pais guardava só a
-   primeira; uma lista de nomes por vírgula guardaria as quatro e perderia de
-   qual país é cada uma — que é o dado de que a derivação de BRICS e região vai
-   precisar depois.
-
-   Grade de três colunas, e a mesma em todas as larguras. Empilhar no celular
-   pediria esconder o cabeçalho, e aí os dois campos ficariam identificados só
-   por placeholder — que some assim que se digita, bem quando a pessoa quer
-   conferir se acertou a coluna. */
+/* Campo de pares: uma instituição e o país dela por linha */
 .fc-pares { display: grid; gap: 6px; }
 .fc-par-cab, .fc-par {
     display: grid;
@@ -2016,15 +1247,7 @@ html.darkmode .fc-par-x:hover { background: rgba(198, 40, 40, .18); }
     .fc-par-x { width: 26px; }
 }
 
-/* ── Repetidor de N colunas ──────────────────────────────────────────────
-   O `pares` acima com o número de colunas aberto. A grade vem do próprio
-   campo, por `--fc-cols`, porque o número muda por uso: sete colunas nos
-   indicadores do plano de ação, duas ou três noutros. Uma classe por
-   combinação encheria esta folha de nomes que só dizem um número.
-
-   Rola na horizontal, e o cartão em volta não: sete colunas não cabem num
-   celular, e deixar o formulário empurrar a página inteira para o lado é
-   pior do que rolar a tabela. O `min-width` é o que dá o que rolar. */
+/* Repetidor de N colunas */
 .fc-linhas {
     display: grid; gap: 6px;
     overflow-x: auto;
@@ -2047,23 +1270,12 @@ html.darkmode .fc-par-x:hover { background: rgba(198, 40, 40, .18); }
    formulários. */
 .fc-linhas .fc-linha-c { min-width: 0; }
 
-/* ── Grade de seis colunas, quando o formulário quer agrupar ─────────────
-   `auto-fit` acomoda de três a um campo por linha e trata todos por igual —
-   que é o certo para um formulário genérico e errado quando os campos se leem
-   em grupos. Numa parceria são três grupos: com quem (parceiro e país),
-   quando e para quê (as duas datas e o objeto), e com quem mais (a lista de
-   instituições).
-
-   Seis colunas porque seis divide por dois e por três: `span 4 + 2` faz a
-   primeira linha, `2 + 2 + 2` faz a segunda, e `1 / -1` faz a terceira. */
+/* Grade de seis colunas, quando o formulário quer agrupar */
 .fc-grade-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 /* Padrão de duas colunas — três campos por linha, que é o que `auto-fit` dava.
    Campo sem `span` declarado não muda de tamanho por causa dos vizinhos. */
-.fc-grade-6 > label { grid-column: span 2; }
-.fc-grade-6 > .fc-span-2 { grid-column: span 2; }
-.fc-grade-6 > .fc-span-3 { grid-column: span 3; }
-.fc-grade-6 > .fc-span-4 { grid-column: span 4; }
-.fc-grade-6 > .fc-largo  { grid-column: 1 / -1; }
+
+.fc-grade-6 > .fc-largo { grid-column: 1 / -1; }
 
 /* No estreito a grade de seis vira uma coluna, como a de `auto-fit` já fazia:
    `span 4` de seis num celular é um campo de 200px ao lado de um de 100px, e
@@ -2077,11 +1289,7 @@ html.darkmode .fc-par-x:hover { background: rgba(198, 40, 40, .18); }
     .fc-grade-6 > .fc-largo { grid-column: 1 / -1; }
 }
 
-/* ── A nota do diagnóstico, editável na própria dimensão ─────────────────
-   Campo estreito dentro da célula numérica: são dois por linha e sete linhas
-   de IES, e um campo de largura cheia transformaria a tabela numa parede de
-   caixas. O `type=number` traz as setas do navegador, que aqui ajudam — a
-   nota anda de 5 em 5 na cabeça de quem avalia. */
+/* A nota do diagnóstico, editável na própria dimensão */
 .dm-nota {
     width: 72px; height: 28px; padding: 0 8px;
     border: 1px solid var(--color-border, #e0e0e0); border-radius: 7px;
@@ -2099,29 +1307,9 @@ html.darkmode .fc-par-x:hover { background: rgba(198, 40, 40, .18); }
 .dm-nota-ok { background: var(--cgt-ok-bg, #E8F5E9); border-color: var(--color-primary, #2E7D32); }
 .dm-nota-erro { border-color: var(--color-negative, #c0392b); background: var(--cgt-erro-bg, #FDECEA); }
 
-/* ── A nota de rodapé da tabela por região ───────────────────────────────
-   Ela existe para o PAPEL. Na tela, quem lê a tabela tem o sistema inteiro em
-   volta para perguntar; impressa ou em PDF, a tabela viaja sozinha — e um
-   número de BRICS sem a nota é um número que o leitor não tem como conferir.
+/* A nota de rodapé da tabela por região */
 
-   `print` não a esconde, ao contrário do resto do enfeite: é justamente na
-   impressão que ela mais serve. */
-.tb-nota-brics {
-    margin: 10px 0 0;
-    font-size: var(--fs-xs);
-    line-height: 1.55;
-    color: var(--color-text-muted, #8a8a8a);
-    max-width: 92ch;
-}
-@media print {
-    .tb-nota-brics { color: #000; font-size: 9pt; break-inside: avoid; }
-}
-
-/* Checklist — o inventario da IES, e nao mais um campo de texto.
-   Duas colunas em tela larga, uma no telefone: oito linhas empilhadas viram
-   uma coluna alta que empurra o resto do formulario para fora da vista.
-   A caixa fica com 20px e a linha inteira e' o alvo de clique — a regra de
-   44px de area toca aqui, e um quadradinho de 13px nao a cumpre. */
+/* Checklist — o inventario da IES, e nao mais um campo de texto. */
 .fc-check {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));

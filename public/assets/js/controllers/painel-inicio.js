@@ -14,13 +14,13 @@
     const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
 
     const DIMENSOES = [
-        { n: 1, nome: tr('Governança'), slug: 'governanca', chave: 'D1_governanca' },
-        { n: 2, nome: tr('Cooperação'), slug: 'cooperacao', chave: 'D2_cooperacao' },
-        { n: 3, nome: tr('Currículo'), slug: 'curriculo', chave: 'D3_curriculo_ioc' },
-        { n: 4, nome: tr('Internacionalização em casa'), slug: 'casa', chave: 'D4_em_casa_iah' },
-        { n: 5, nome: tr('Mobilidade'), slug: 'mobilidade', chave: 'D5_mobilidade' },
-        { n: 6, nome: tr('Produção intelectual'), slug: 'producao', chave: 'D6_producao_intelectual' },
-        { n: 7, nome: tr('Setor não acadêmico'), slug: 'setor-nao-academico', chave: 'D7_setor_nao_academico' },
+        { n: 1, nome: tr('Governança'), curto: tr('Governança'), slug: 'governanca', chave: 'D1_governanca' },
+        { n: 2, nome: tr('Cooperação'), curto: tr('Cooperação'), slug: 'cooperacao', chave: 'D2_cooperacao' },
+        { n: 3, nome: tr('Currículo'), curto: tr('Currículo'), slug: 'curriculo', chave: 'D3_curriculo_ioc' },
+        { n: 4, nome: tr('Internacionalização em casa'), curto: tr('Em casa'), slug: 'casa', chave: 'D4_em_casa_iah' },
+        { n: 5, nome: tr('Mobilidade'), curto: tr('Mobilidade'), slug: 'mobilidade', chave: 'D5_mobilidade' },
+        { n: 6, nome: tr('Produção intelectual'), curto: tr('Produção'), slug: 'producao', chave: 'D6_producao_intelectual' },
+        { n: 7, nome: tr('Setor não acadêmico'), curto: tr('Setor não acad.'), slug: 'setor-nao-academico', chave: 'D7_setor_nao_academico' },
     ];
 
     // Contagens de painel-consolidado.dimensoes → frase. [campo, singular, plural]
@@ -171,19 +171,20 @@
     async function carregarTudo() {
         const r = encodeURIComponent(rede());
         const [
-            redeInfo, consolidado, resumoProd, paridade,
+            redeInfo, consolidado, resumoProd, paridade, baselineItems,
             temas, planos, orcamento, convenios, benef, diagnostico, riscos, mobilidade,
-            curriculo, comunicacao, paginasPpg, membros, marcos, govIES, pei, temaPpg,
+            curriculo, comunicacao, paginasPpg, membros, marcos, govIES, pei, temaPpg, dimensoesInds,
         ] = await Promise.all([
             api('/api/redes/' + r),
             api('/api/indicadores/' + r + '/painel-consolidado'),
             api('/api/producoes/' + r + '/resumo-painel'),
             api('/api/governanca/' + r + '/comites/paridade'),
+            api('/api/indicadores/' + r + '/baseline-items'),
             carregar('temas'), carregar('planos'), carregar('orcamento'), carregar('convenios'),
             carregar('beneficiarios'), carregar('diagnostico'), carregar('riscos'), carregar('mobilidade'),
             carregar('curriculo_internacional'), carregar('comunicacao'), carregar('comunicacao_ppgs'),
             carregar('membros'), carregar('marcos_governanca'), carregar('governanca_ies'),
-            carregar('plano_acao_pei'), carregar('tema_ppg'),
+            carregar('plano_acao_pei'), carregar('tema_ppg'), carregar('dimensoes'),
         ]);
 
         const planosPorTema = {};
@@ -223,6 +224,8 @@
 
         return {
             rede: redeInfo || {}, consolidado: consolidado || {}, prod: resumoProd || {}, paridade,
+            baselineItems: Array.isArray(baselineItems) ? baselineItems : [],
+            dimensoesInds: dimensoesInds.map(dd),
             temas: temasN, orcamento: orcamento.map(dd), convenios: convenios.map(dd), benef: benef.map(dd),
             ies, regioes, riscos: riscos.map(dd), mobilidade, curriculo: curriculo.map(dd),
             comunicacao, paginasPpg, membros: membros.map(dd),
@@ -337,6 +340,184 @@
             + '<button type="button" class="pi-link" aria-expanded="' + aberto + '" aria-controls="pi-criterios" data-pi-acao="criterios">' + (aberto ? tr('Ocultar itens') : tr('Ver itens por critério')) + '</button>';
     }
 
+    function numOuNull(v) {
+        if (v === null || v === undefined || v === '') return null;
+        const n = Number(typeof v === 'string' ? v.trim().replace(',', '.') : v);
+        return Number.isFinite(n) ? n : null;
+    }
+
+    function clampPct(v) {
+        return Math.max(0, Math.min(100, Math.round(num(v))));
+    }
+
+    function isDark() {
+        if (document.documentElement.classList.contains('darkmode')) return true;
+        return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    }
+
+    function faixaCor(pct, dark) {
+        if (pct >= 50) return dark ? '#5DCAA5' : '#2E7D32';
+        if (pct >= 25) return dark ? '#fbbf24' : '#d97706';
+        return dark ? '#f87171' : '#c0392b';
+    }
+
+    function serieMaturidade(s) {
+        const mediaArr = (arr) => {
+            const vs = arr.filter(v => v !== null);
+            return vs.length ? clampPct(vs.reduce((a, b) => a + b, 0) / vs.length) : null;
+        };
+
+        const enviadas = s.ies.filter(r =>
+            String(r.status || '') !== 'pendente'
+            && Array.isArray(r.base) && r.base.some(v => numOuNull(v) !== null)
+        );
+        const fonteIes = enviadas.length ? enviadas : s.ies;
+
+        let base = DIMENSOES.map((_, idx) => mediaArr(fonteIes.map(r => numOuNull(Array.isArray(r.base) ? r.base[idx] : null))));
+        if (Array.isArray(s.baselineItems) && s.baselineItems.length) {
+            const aud = DIMENSOES.map(d => {
+                const sub = s.baselineItems.filter(it => Number(it.dimensao) === d.n && it.valor !== null);
+                return sub.length ? clampPct(sub.reduce((acc, it) => acc + num(it.valor), 0) / sub.length) : null;
+            });
+            if (aud.some(v => v !== null)) base = aud.map((v, i) => (v !== null ? v : base[i]));
+        }
+
+        let atual = DIMENSOES.map((_, idx) => mediaArr(fonteIes.map(r => numOuNull(Array.isArray(r.atual) ? r.atual[idx] : null))));
+        if (!atual.some(v => v !== null) && Array.isArray(s.dimensoesInds) && s.dimensoesInds.length) {
+            const porInd = DIMENSOES.map(d => {
+                const lista = s.dimensoesInds.filter(x => Math.trunc(num(x.dim)) === d.n);
+                if (!lista.length) return null;
+                const soma = lista.reduce((acc, x) => ({
+                    v: acc.v + (numOuNull(x.valor) || 0),
+                    m: acc.m + (num(x.meta) === 0 ? 1 : num(x.meta)),
+                }), { v: 0, m: 0 });
+                return soma.m > 0 ? clampPct(soma.v * 100 / soma.m) : null;
+            });
+            if (porInd.some(v => v !== null)) atual = porInd;
+        }
+
+        return { base, atual };
+    }
+
+    function renderRadar(s) {
+        const host = el('pi-dimensoes-radar');
+        if (!host) return;
+
+        const { base, atual } = serieMaturidade(s);
+        const temBase = base.some(v => v !== null);
+        const temAtual = atual.some(v => v !== null);
+        const dark = isDark();
+
+        const cx = 130, cy = 130, R = 82;
+        const N = 6;
+        const step = (Math.PI * 2) / N;
+        const ringColor = dark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.12)';
+        const baseColor = dark ? '#888888' : '#999999';
+        const atualColor = dark ? '#5DCAA5' : '#2E7D32';
+        const bgDot = dark ? '#1a1a1a' : '#fafafa';
+
+        let svgHtml = '';
+        [25, 50, 75, 100].forEach(k => {
+            const r = R * k / 100;
+            const pts = Array.from({ length: N }, (_, i) => {
+                const a = -Math.PI / 2 + i * step;
+                return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1);
+            }).join(' ');
+            svgHtml += '<polygon points="' + pts + '" fill="none" stroke="' + ringColor + '" stroke-width="0.9" />';
+        });
+
+        const eixos = DIMENSOES.slice(0, 6).map((d, i) => {
+            const ang = -Math.PI / 2 + i * step;
+            return {
+                d,
+                ang,
+                ex: cx + R * Math.cos(ang),
+                ey: cy + R * Math.sin(ang),
+                lx: cx + (R + 18) * Math.cos(ang),
+                ly: cy + (R + 18) * Math.sin(ang),
+                b: base[i],
+                a: atual[i],
+            };
+        });
+
+        eixos.forEach(e => {
+            svgHtml += '<line x1="' + cx + '" y1="' + cy + '" x2="' + e.ex.toFixed(1) + '" y2="' + e.ey.toFixed(1) + '" stroke="' + ringColor + '" stroke-width="0.9" />';
+        });
+
+        if (!temBase && !temAtual) {
+            svgHtml += '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" dominant-baseline="middle" class="pi-radar-lbl" fill="' + baseColor + '">' + esc(tr('Sem diagnóstico')) + '</text>';
+            host.innerHTML = '<h3 class="pi-radar-tit">' + esc(tr('Maturidade por dimensão')) + '</h3>'
+                + '<svg class="pi-radar-svg" viewBox="0 0 260 260" role="img" aria-label="' + esc(tr('Gráfico radar com o desempenho das dimensões 1 a 6')) + '">' + svgHtml + '</svg>'
+                + '<div class="pi-radar-rodape"><a class="pi-link" href="' + esc(rota('diagnostico')) + '">' + esc(tr('Abrir Diagnóstico')) + '</a></div>';
+            return;
+        }
+
+        const pontos = (getter) => eixos.map(e => {
+            const val = getter(e) || 0;
+            const r = R * val / 100;
+            return { x: cx + r * Math.cos(e.ang), y: cy + r * Math.sin(e.ang), val };
+        });
+
+        if (temBase) {
+            const ptsB = pontos(e => e.b);
+            svgHtml += '<polygon points="' + ptsB.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ') + '" fill="' + baseColor + '" fill-opacity="0.07" stroke="' + baseColor + '" stroke-width="1.3" stroke-dasharray="4,3" />';
+            ptsB.forEach(p => {
+                svgHtml += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="2.2" fill="' + baseColor + '" stroke="' + bgDot + '" stroke-width="1" />';
+            });
+        }
+
+        if (temAtual) {
+            const ptsA = pontos(e => e.a);
+            svgHtml += '<polygon points="' + ptsA.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ') + '" fill="' + atualColor + '" fill-opacity="' + (dark ? '0.18' : '0.14') + '" stroke="' + atualColor + '" stroke-width="1.5" />';
+            ptsA.forEach(p => {
+                svgHtml += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3" fill="' + faixaCor(p.val, dark) + '" stroke="' + bgDot + '" stroke-width="1" />';
+            });
+        }
+
+        eixos.forEach(e => {
+            const anchor = Math.abs(Math.cos(e.ang)) < 0.2 ? 'middle' : (Math.cos(e.ang) > 0 ? 'start' : 'end');
+            const pctRef = temAtual ? e.a : e.b;
+            svgHtml += '<text x="' + e.lx.toFixed(1) + '" y="' + e.ly.toFixed(1) + '" text-anchor="' + anchor + '" dominant-baseline="middle" class="pi-radar-lbl">'
+                + '<tspan x="' + e.lx.toFixed(1) + '" dy="-4">' + esc(e.d.n + '. ' + e.d.curto) + '</tspan>'
+                + '<tspan x="' + e.lx.toFixed(1) + '" dy="12" class="pi-radar-lbl-pct" fill="' + (pctRef !== null ? faixaCor(pctRef, dark) : baseColor) + '">' + (pctRef !== null ? pctRef + '%' : '—') + '</tspan>'
+                + '</text>';
+        });
+
+        const pct7 = temAtual ? atual[6] : base[6];
+        const base7 = (temBase && temAtual && base[6] !== null) ? base[6] : null;
+        const d7Cor = pct7 !== null ? faixaCor(pct7, dark) : baseColor;
+        const d7Html = '<div class="pi-radar-d7">'
+            + '<span class="pi-radar-d7-dot" data-style-bg="' + d7Cor + '"></span>'
+            + '<span>7. ' + esc(DIMENSOES[6].curto) + ': <strong data-style-color="' + d7Cor + '">' + (pct7 !== null ? pct7 + '%' : '—') + '</strong>'
+            + (base7 !== null ? ' <span class="pi-radar-d7-base">(' + esc(tr('Diagnóstico')) + ': ' + base7 + '%)</span>' : '')
+            + '</span></div>';
+
+        let evolHtml = '';
+        if (temBase && temAtual) {
+            const pares = DIMENSOES.map((_, i) => (base[i] !== null && atual[i] !== null ? [base[i], atual[i]] : null)).filter(Boolean);
+            if (pares.length) {
+                const mBase = Math.round(pares.reduce((a, p) => a + p[0], 0) / pares.length);
+                const mAtual = Math.round(pares.reduce((a, p) => a + p[1], 0) / pares.length);
+                const delta = mAtual - mBase;
+                const dCor = delta > 0 ? (dark ? '#5DCAA5' : '#2E7D32') : delta < 0 ? (dark ? '#f87171' : '#c0392b') : 'var(--pi-mid)';
+                const sinal = delta > 0 ? '+' : '';
+                evolHtml = '<div class="pi-radar-evol">' + esc(tr('Evolução desde o diagnóstico:')) + ' <strong data-style-color="' + dCor + '">' + sinal + delta + 'pp</strong></div>';
+            }
+        }
+
+        const legendaHtml = '<div class="pi-radar-legenda">'
+            + (temBase ? '<span><span class="pi-leg-dash"></span>' + esc(tr('Diagnóstico')) + '</span>' : '')
+            + (temAtual ? '<span><span class="pi-leg-solid"></span>' + esc(tr('Atual')) + '</span>' : '')
+            + '</div>';
+
+        host.innerHTML = '<h3 class="pi-radar-tit">' + esc(tr('Maturidade por dimensão')) + '</h3>'
+            + '<svg class="pi-radar-svg" viewBox="0 0 260 260" role="img" aria-label="' + esc(tr('Gráfico radar com o desempenho das dimensões 1 a 6')) + '">' + svgHtml + '</svg>'
+            + d7Html
+            + legendaHtml
+            + evolHtml
+            + '<div class="pi-radar-rodape"><a class="pi-link" href="' + esc(rota('diagnostico')) + '">' + esc(tr('Abrir Diagnóstico')) + '</a></div>';
+    }
+
     function renderDimensoes(s) {
         const c = s.consolidado.dimensoes || {};
         const coaut = num(s.prod.coautoria_intl);
@@ -356,6 +537,7 @@
                     + '<span class="pi-dim-fato' + (tem ? '' : ' pi-mudo') + '">' + esc(fato) + '</span>'
                     + '<span class="pi-seta" aria-hidden="true">→</span></a>';
             }).join('');
+        renderRadar(s);
     }
 
     function renderTemas(s) {
@@ -458,6 +640,8 @@
             || (Array.isArray(i.atual) && i.atual.some(v => v != null))
         );
         return !temNotasDiag
+            && !(Array.isArray(s.baselineItems) && s.baselineItems.length)
+            && !(Array.isArray(s.dimensoesInds) && s.dimensoesInds.length)
             && !s.temas.length
             && !s.orcamento.length
             && !s.marcos.length
@@ -562,6 +746,13 @@
                 estado.criteriosAbertos = !estado.criteriosAbertos;
                 if (estado.d) renderConformidade(estado.d);
             });
+            const redibujarRadar = () => { if (estado.d && !baseVazia(estado.d)) renderRadar(estado.d); };
+            const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+            if (mq && mq.addEventListener) mq.addEventListener('change', redibujarRadar);
+            if (typeof MutationObserver === 'function') {
+                new MutationObserver(redibujarRadar)
+                    .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+            }
         }
         if (window.CGT_GATE && window.CGT_GATE.pronta) {
             let sessao = null;

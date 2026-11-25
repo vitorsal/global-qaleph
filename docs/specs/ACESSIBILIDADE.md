@@ -153,7 +153,7 @@ Medido sobre `--color-bg: #fafafa`:
 **Decisão de projeto em 19/08/2026: não corrigir agora**, porque muda a
 identidade visual do sistema inteiro. Agravante em `--color-warning`: o âmbar
 foi escolhido de propósito no lugar do vermelho por causa de protanopia, com
-razões calculadas em `teste.css:27-66` — escurecê-lo mexe numa decisão que já
+razões calculadas em `style-global.css` — escurecê-lo mexe numa decisão que já
 teve critério.
 
 **Consequência declarada:** o site não fecha 1.4.3, e o ASES vai apontar. O modo

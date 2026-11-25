@@ -1,19 +1,7 @@
 /**
- * documento.css — as páginas jurídicas públicas.
- *
- * Mesma linguagem que o e-mail do sistema passou a falar: serifa na coluna de
- * leitura, sans na camada de sistema, faixa azul da hero e o filete cor de selo.
- * Política de privacidade e termos são documentos — e o sistema agora tem uma
- * voz de documento, em vez de uma voz por peça.
- *
- * Estas páginas são PÚBLICAS: abrem sem login, sem `gate.js`, sem Firebase.
- * É requisito de duas coisas ao mesmo tempo — a LGPD, que exige a política
- * acessível a quem ainda não é usuário, e a verificação de marca do Google,
- * que busca a página sem sessão nenhuma.
- *
- * Sem `theme.js` de propósito: o modo escuro do sistema é `filter: invert(90%)`
- * no <html>, e invertendo esta página a faixa azul viraria bege. Documento
- * jurídico não precisa de alternador de tema.
+ * institucional.css — Páginas jurídicas e de acessibilidade públicas
+ * (/institucional/privacidade.html, termos.html, acessibilidade.html).
+ * Sem theme.js de propósito (o modo escuro global inverteria a faixa azul).
  */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
@@ -107,6 +95,7 @@ button, input, select, textarea {
     border: 1px solid var(--doc-linha);
     border-top: none;
     padding: 48px 56px 56px;
+    counter-reset: secao;
 }
 
 .doc-titulo {
@@ -161,11 +150,6 @@ button, input, select, textarea {
 .doc-sumario a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ── Seções ─────────────────────────────────────────────────────────────── */
-
-/* Numeração automática: um documento jurídico É uma sequência numerada, e
-   citar "item 7" é como se conversa sobre ele. O contador evita a renumeração
-   à mão quando uma seção entra no meio. */
-.doc-folha { counter-reset: secao; }
 
 .doc-secao { margin: 0 0 44px; }
 .doc-secao h2 {
@@ -279,18 +263,7 @@ a:focus-visible {
 }
 
 
-/* ----------------------------------------------------------------
-   3c. ACESSIBILIDADE — Texto so para leitor de tela
-   ----------------------------------------------------------------
-   `display: none` e `visibility: hidden` tirariam o elemento TAMBEM da
-   arvore de acessibilidade, que e justamente o contrario do que se quer
-   aqui: o texto precisa sumir da tela e continuar sendo lido. O recorte
-   de 1px e a forma que funciona nos leitores de tela em uso.
-
-   Mora no CSS, e nao no script da barra de acessibilidade, porque um
-   `<h1 class="sr-only">` definido so por JS aparece na tela ate o script
-   rodar. Regra de <head> nao pisca.
-   ---------------------------------------------------------------- */
+/* Texto apenas para leitores de tela */
 .sr-only {
   position: absolute;
   width: 1px;

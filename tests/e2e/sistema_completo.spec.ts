@@ -280,7 +280,6 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     { nome: 'Meus Dados', rota: `${BASE_REDE}/meus-dados/` },
     { nome: 'Diagnóstico', rota: `${BASE_REDE}/diagnostico/` },
     { nome: 'Plataforma', rota: '/plataforma', semSessao: true },
-    { nome: 'Dimensões (Hub)', rota: `${BASE_REDE}/dimensoes/` },
     { nome: 'Dimensão Governança', rota: `${BASE_REDE}/dimensoes/governanca/` },
     { nome: 'Dimensão Mobilidade', rota: `${BASE_REDE}/dimensoes/mobilidade/` },
     { nome: 'Dimensão Currículo', rota: `${BASE_REDE}/dimensoes/curriculo/` },
@@ -547,7 +546,7 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${BASE_REDE}/cadastro.html?colecao=planos`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#a4-page')).toBeVisible({ timeout: 10000 });
-    await page.waitForTimeout(300);
+    await expect(page.locator('#a4-page .a4f-titulo, #a4-page .a4-doc-title, #a4-page h1').first()).toBeVisible({ timeout: 10000 });
 
     const a4Antes = await page.evaluate(() => {
       const pageEl = document.getElementById('a4-page')!;

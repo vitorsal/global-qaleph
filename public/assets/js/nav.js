@@ -34,7 +34,6 @@
     'configuracoes':              { titleId: 'cf-titulo', title: 'Estrutura da Rede' },
     'cadastro':                   { titleId: 'cd-titulo', title: 'Cadastro de Documento' },
 
-    'dimensoes':               { titleId: 'dm-titulo', title: 'Dimensões de avaliação' },
     'diagnostico':             { titleId: 'dg-titulo', title: 'Diagnóstico' },
     'comunicacao':             { titleId: 'cm-titulo', title: 'Comunicação' },
     'riscos':                  { titleId: 'rk-titulo', title: 'Gestão de riscos' },

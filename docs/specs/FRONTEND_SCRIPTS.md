@@ -66,7 +66,7 @@ Devem executar antes da primeira pintura gráfica da tela pelo navegador:
 ```html
 <link rel="stylesheet" href="/assets/css/style-global.css">
 <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
-<link rel="stylesheet" href="/assets/css/teste.css">
+<link rel="stylesheet" href="/assets/css/componentes-globais.css">
 <!-- CSS específicos por contexto/módulo quando aplicável:
      /assets/css/relatorios.css, /assets/css/painel.css,
      /assets/css/plano-acao.css, /assets/css/pedido.css,
@@ -135,7 +135,7 @@ Devem executar antes da primeira pintura gráfica da tela pelo navegador:
 | `aviso-cookies.js` | Banner LGPD de consentimento de cookies essenciais. | Nenhuma | `defer` |
 | `clarity.js` | Telemetria de uso (Microsoft Clarity). | Nenhuma | `defer` |
 | `painel-visuais.js` | Componentes de visualização do painel executivo (radar D1-D7, gráficos de orçamento, checklist Anexo II). | `db.js`, `dimensoes-taxonomia.js` | `defer` (controller) |
-| `governanca-dashboard.js`, `casa-dashboard.js`, `curriculo-dashboard.js`, `mobilidade-dashboard.js`, `producao-dashboard.js`, `setor-nao-academico-dashboard.js`, `mapa-cooperacao.js`, `convenios-mapa.js`, `d3d4-calc.js` | Dashboards analíticos, cálculos de indicadores e mapas D3 específicos das 7 Dimensões. | `db.js`, `dimensoes-taxonomia.js` | `defer` |
+| `governanca-dashboard.js`, `casa-dashboard.js`, `curriculo-dashboard.js`, `mobilidade-dashboard.js`, `producao-dashboard.js`, `setor-nao-academico-dashboard.js`, `mapa-cooperacao.js`, `convenios-mapa.js` | Dashboards analíticos e mapas D3 específicos das 7 Dimensões. | `db.js`, `dimensoes-taxonomia.js` | `defer` |
 | `pedido-itens.js`, `pedido-catalogo.js`, `pedido-tabelas.js`, `pedido-novo.js`, `bolsa-novo.js`, `pedido-dossie.js` | Suíte modular de criação de pedidos de custeio/bolsas, tabelas auxiliares e montagem do dossiê de impressão. | `db.js`, `cadastro-campos.js` | `defer` |
 | `relatorios-catalogo.js` | Catálogo das peças CAPES, cálculo de completude e mapeamento de pendências. | `db.js` | `defer` |
 

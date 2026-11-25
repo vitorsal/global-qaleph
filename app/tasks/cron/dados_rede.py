@@ -87,7 +87,7 @@ ETAPAS = [
     {
         "colecao": "dimensoes_baseline",
         "rotulo": "A linha de base dos indicadores",
-        "onde": "dimensoes",
+        "onde": "diagnostico",
         "porque": "sem o ponto de partida não há como medir evolução na avaliação",
     },
 ]

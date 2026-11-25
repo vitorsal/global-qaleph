@@ -2236,9 +2236,7 @@
               + '<strong>' + esc(tr('Esta dimensão ainda não foi medida.')) + '</strong>'
               + '<span>' + esc(contexto) + '</span>'
               + '<div class="dm-comeco-acoes">'
-
                 + '<a class="tb-btn" href="../../diagnostico/">' + esc(tr('Abrir Diagnóstico')) + '</a>'
-                + '<a class="tb-btn" href="../../dimensoes/">' + esc(tr('Abrir Dimensões')) + '</a>'
               + '</div>'
             + '</div>';
     }

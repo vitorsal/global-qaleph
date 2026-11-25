@@ -308,34 +308,6 @@ html.darkmode .orc-filtros-bar .tl-filtros select {
 }
 
 /* ── Central de Pedidos & Ações ── */
-.orc-topo-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 16px;
-    flex-wrap: wrap;
-    margin-bottom: 16px;
-}
-
-.orc-topo-info .orc-titulo {
-    margin: 0 0 4px;
-    font-size: var(--fs-h1);
-    font-weight: 700;
-    color: var(--color-text, #0f172a);
-    letter-spacing: -0.01em;
-}
-
-.orc-topo-info .subt {
-    margin: 0;
-    font-size: var(--fs-body);
-    color: var(--color-text-mid, #64748b);
-}
-
-.orc-topo-acoes {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
 
 #btn-novo-pedido {
     background: #059669;
@@ -355,101 +327,6 @@ html.darkmode .orc-filtros-bar .tl-filtros select {
 
 #btn-novo-pedido:hover {
     background: #047857;
-}
-
-.orc-tabs-container {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-}
-
-.orc-tabs-container .ioc-tabs-header {
-    background: var(--color-bg-card, #ffffff);
-    border: 1px solid var(--color-border, #e2e8f0);
-    border-radius: 12px;
-    padding: 14px 18px;
-    margin-bottom: 18px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-}
-
-.orc-ped-secao {
-    background: var(--color-bg-card, #ffffff);
-    border: 1px solid var(--color-border, #e2e8f0);
-    border-radius: 12px;
-    padding: 20px 22px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-}
-
-.orc-ped-vazio {
-    padding: 18px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: #15803d;
-    background: #f0fdf4;
-    border-radius: 8px;
-    border: 1px solid #bbf7d0;
-    font-size: var(--fs-body);
-}
-
-.btn-aprovar-ped {
-    background: #10b981;
-    color: #ffffff;
-    border: 1px solid #059669;
-    padding: 4px 10px;
-    border-radius: 6px;
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    transition: all 0.15s ease;
-}
-
-.btn-aprovar-ped:hover {
-    background: #059669;
-}
-
-.btn-rejeitar-ped {
-    background: #fee2e2;
-    color: #b91c1c;
-    border: 1px solid #fca5a5;
-    padding: 4px 10px;
-    border-radius: 6px;
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    transition: all 0.15s ease;
-}
-
-.btn-rejeitar-ped:hover {
-    background: #fecaca;
-}
-
-.btn-detalhes-ped {
-    background: #f8fafc;
-    color: #334155;
-    border: 1px solid #cbd5e1;
-    padding: 4px 10px;
-    border-radius: 6px;
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    transition: all 0.15s ease;
-}
-
-.btn-detalhes-ped:hover {
-    background: #f0fdf4;
-    color: #2e7d32;
-    border-color: #86efac;
 }
 
 /* ── Modal de detalhes do pedido (orcamento.js) ── */
@@ -554,16 +431,6 @@ html.darkmode .orc-det-rejeicao-txt {
     border-radius: 5px;
     white-space: nowrap;
 }
-
-.btn-aprovar-ped,
-.btn-rejeitar-ped,
-.btn-detalhes-ped {
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.07);
-    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, color 0.15s;
-}
-.btn-aprovar-ped:hover  { box-shadow: 0 3px 8px rgba(16, 185, 129, 0.28); }
-.btn-rejeitar-ped:hover { box-shadow: 0 3px 8px rgba(239, 68, 68, 0.22); }
-.btn-detalhes-ped:hover { box-shadow: 0 3px 8px rgba(46, 125, 50, 0.22); }
 
 /* ── Orçamento › "Onde está o dinheiro" ── */
 .orc-oe-tabela td { vertical-align: middle; }

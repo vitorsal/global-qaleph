@@ -3,125 +3,13 @@
    Extraído de curriculo-internacional.css na consolidação da camada CSS.
    ========================================================================== */
 
-
 /* ============================================================
    Hub de Estrutura da Rede (configuracoes / cf-)
    ============================================================ */
 
-.cf-banner-card {
-    padding: 20px 24px;
-    margin-bottom: 20px;
-    background: var(--color-bg, #ffffff);
-    border: 1px solid var(--color-border, #cbd5e1);
-    border-radius: 12px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-}
-
-.cf-banner-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-}
-
-.cf-banner-tit-wrap {
-    flex: 1;
-    min-width: 280px;
-}
-
-.cf-banner-titulo {
-    font-size: var(--fs-h2);
-    font-weight: 700;
-    color: var(--color-text, #0f172a);
-    margin: 4px 0 2px 0;
-    line-height: 1.25;
-}
-
-.cf-banner-sub {
-    font-size: var(--fs-sm);
-    color: var(--color-text-muted, #64748b);
-    margin: 0;
-}
-
-.cf-banner-badge-wrap {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
 .cf-btn-toggle-vigencia {
     font-size: var(--fs-sm);
     padding: 5px 12px;
-}
-
-.cf-banner-kpis {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid var(--color-border-subtle, #e2e8f0);
-}
-
-@media (max-width: 960px) {
-    .cf-banner-kpis {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-@media (max-width: 540px) {
-    .cf-banner-kpis {
-        grid-template-columns: 1fr;
-    }
-}
-
-.cf-kpi-item {
-    background: var(--color-bg-alt, #f8fafc);
-    border: 1px solid var(--color-border-subtle, #e2e8f0);
-    border-radius: 8px;
-    padding: 11px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    transition: all 0.2s ease;
-}
-
-.cf-kpi-item:hover {
-    border-color: var(--color-border, #cbd5e1);
-    background: var(--color-bg, #ffffff);
-}
-
-.cf-kpi-lbl {
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    color: var(--color-text-muted, #64748b);
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-
-.cf-kpi-lbl i {
-    font-size: var(--fs-sm);
-    color: var(--color-primary, #2563eb);
-}
-
-.cf-kpi-val {
-    font-size: var(--fs-h2);
-    font-weight: 700;
-    color: var(--color-text, #0f172a);
-    letter-spacing: -0.01em;
-    line-height: 1.25;
-}
-
-.cf-kpi-val.is-orc {
-    color: #059669;
-}
-
-.cf-kpi-desc {
-    font-size: var(--fs-xs);
-    color: var(--color-text-muted, #64748b);
 }
 
 /* ── Abas integradas ao cabeçalho em redes/estrutura (Design System tokens) ── */
@@ -275,8 +163,7 @@ body.cf-page-estrutura .cf-vigencia-btn-editar:hover {
     box-shadow: none !important;
 }
 
-.cf-tabs-card .ioc-tabs-header,
-.cf-tabs-header {
+.cf-tabs-card .ioc-tabs-header {
     position: -webkit-sticky;
     position: sticky;
     top: var(--cg-topbar-height, 60px);
@@ -289,12 +176,7 @@ body.cf-page-estrutura .cf-vigencia-btn-editar:hover {
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
 }
 
-.cf-tabs-header .ioc-tabs-info:empty {
-    display: none;
-}
-
-html.darkmode .cf-tabs-card .ioc-tabs-header,
-html.darkmode .cf-tabs-header {
+html.darkmode .cf-tabs-card .ioc-tabs-header {
     background: var(--color-bg-card, var(--color-bg, #1e1e1e));
     border-color: var(--color-border, #3e3e42);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
@@ -324,11 +206,6 @@ html.darkmode .cf-tabs-header {
     border: 1px solid var(--color-border, #cbd5e1);
     border-radius: 10px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-}
-
-.cf-rede-collapsible {
-    margin-bottom: 16px;
-    transition: all 0.25s ease;
 }
 
 /* ── Header discreto em linha única para Vigência da Rede ── */
@@ -381,34 +258,6 @@ html.darkmode .cf-tabs-header {
     color: var(--color-primary, #2E7D32);
 }
 
-.cf-vigencia-form-wrap {
-    margin-top: 10px;
-    padding: 16px 20px;
-    background: var(--color-bg-card, #ffffff);
-    border: 1px solid var(--color-border, #cbd5e1);
-    border-radius: 10px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-    max-width: 480px;
-}
-
-.cf-vigencia-form-wrap .mb-linha {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    margin-bottom: 12px;
-}
-
-.cf-vigencia-form-wrap label {
-    display: block;
-}
-
-.cf-vigencia-form-wrap label > input,
-.cf-vigencia-form-wrap .fc-data-wrap {
-    display: flex;
-    width: 100%;
-    margin-top: 3px;
-}
-
 html.darkmode .cf-vigencia-linha {
     color: var(--color-text-mid, #cbd5e1);
 }
@@ -430,11 +279,6 @@ html.darkmode .cf-vigencia-btn-editar {
 html.darkmode .cf-vigencia-btn-editar:hover {
     border-color: var(--color-primary, #4caf50);
     color: var(--color-primary, #4caf50);
-}
-
-html.darkmode .cf-vigencia-form-wrap {
-    background: var(--color-surface, #252526);
-    border-color: var(--color-border, #3e3e42);
 }
 
 /* ── Aba 1 (Instituições & Temas): Grid 2 Colunas (50% / 50%) ── */
@@ -1185,7 +1029,6 @@ html.darkmode .mb-lattes-link {
     color: #38bdf8;
 }
 
-
 /* ==========================================================================
    Agrupamento de Linhas (Row Grouping & Accordion) - Rateio Orçamentário
    ========================================================================== */
@@ -1210,13 +1053,6 @@ html.darkmode .mb-lattes-link {
 .cf-orc-resumo-tabela tr.cf-orc-grupo-subcab td {
     padding: 10px 14px !important;
     font-size: var(--fs-body);
-}
-
-.cf-orc-grupo-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
 }
 
 .cf-orc-grupo-esquerda {
@@ -1246,50 +1082,11 @@ html.darkmode .mb-lattes-link {
     transform: rotate(0deg);
 }
 
-.cf-orc-grupo-icone {
-    font-size: var(--fs-body);
-    color: var(--color-primary, #0066cc);
-    display: inline-flex;
-    align-items: center;
-}
-
 .cf-orc-grupo-tit {
     font-size: var(--fs-body);
     font-weight: 600;
     color: var(--color-text-title, #1e293b);
     letter-spacing: -0.01em;
-}
-
-.cf-orc-grupo-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 8px;
-    border-radius: 12px;
-    background: rgba(0, 102, 204, 0.08);
-    color: var(--color-primary, #0066cc);
-    font-size: var(--fs-xs);
-    font-weight: 500;
-}
-
-.cf-orc-grupo-direita {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.cf-orc-grupo-subtotal-rotulo {
-    font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--color-text-mid, #64748b);
-    font-weight: 500;
-}
-
-.cf-orc-grupo-subtotal-valor {
-    font-size: var(--fs-body);
-    font-weight: 600;
-    color: var(--color-text-title, #0f172a);
-    font-variant-numeric: tabular-nums;
 }
 
 /* Linhas subordinadas ao tema */
@@ -1328,23 +1125,6 @@ html.darkmode .cf-orc-grupo-tit {
     color: #f1f5f9;
 }
 
-html.darkmode .cf-orc-grupo-icone {
-    color: #38bdf8;
-}
-
-html.darkmode .cf-orc-grupo-badge {
-    background: rgba(56, 189, 248, 0.15);
-    color: #38bdf8;
-}
-
-html.darkmode .cf-orc-grupo-subtotal-rotulo {
-    color: #94a3b8;
-}
-
-html.darkmode .cf-orc-grupo-subtotal-valor {
-    color: #f8fafc;
-}
-
 html.darkmode .cf-orc-resumo-tabela tr.cf-orc-linha-item td {
     border-bottom-color: rgba(255, 255, 255, 0.05);
 }
@@ -1356,7 +1136,6 @@ html.darkmode .cf-orc-resumo-tabela tr.cf-orc-linha-item:hover td {
 html.darkmode .cf-orc-resumo-tabela tr.cf-orc-linha-item td.cf-orc-celula-ano {
     color: #cbd5e1;
 }
-
 
 /* Classes Utilitárias de Espaçamento Responsivo */
 .w-\[96\%\] {
@@ -1405,32 +1184,9 @@ html.darkmode .cf-orc-resumo-tabela tr.cf-orc-linha-item td.cf-orc-celula-ano {
 }
 
 /* Aba 2: Card e tabela de rateio ocupam 100% da largura útil */
-#cf-tab-pane-1.cf-tab-pane.active,
-#cf-tab-pane-1 .cf-orc-resumo-card,
-#cf-tab-pane-1 .cf-orc-resumo-tabela-wrap,
-#cf-tab-pane-1 .cf-orc-resumo-tabela {
+#cf-tab-pane-1.cf-tab-pane.active, #cf-tab-pane-1 .cf-orc-resumo-tabela-wrap, #cf-tab-pane-1 .cf-orc-resumo-tabela {
     width: 100% !important;
     box-sizing: border-box !important;
-}
-
-#cf-tab-pane-1 .cf-orc-resumo-topo {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 6px 4px 10px;
-    gap: 20px;
-}
-
-#cf-tab-pane-1 .cf-orc-resumo-info {
-    display: flex;
-    align-items: center;
-    gap: 36px !important;
-}
-
-#cf-tab-pane-1 .cf-orc-resumo-item {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
 }
 
 /* Aba 3: Governança e Comitês — Linha 1 (Termo + Ata 50%/50%) e Linha 2 (Membros 100%) */
@@ -1448,7 +1204,6 @@ html.darkmode .cf-orc-resumo-tabela tr.cf-orc-linha-item td.cf-orc-celula-ano {
     min-width: 0 !important;
     box-sizing: border-box !important;
 }
-
 
 /* ══ Estrutura da Rede · revisão sóbria (nov/2026) ══════════════════════════ */
 body.cf-page-estrutura {
@@ -1536,7 +1291,6 @@ body.cf-page-estrutura .mb-badge-pendente::before {
     content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--cf-alerta);
 }
 body.cf-page-estrutura .mb-pessoa-nome--vazio { color: var(--cf-sec); font-weight: 500; font-style: italic; }
-body.cf-page-estrutura .mb-coord-badge,
 body.cf-page-estrutura #cf-membros .tb-badge.tb-ok { color: var(--cf-ink); font-weight: 600; border: none; padding: 0; }
 body.cf-page-estrutura .mb-lattes-link { color: var(--cf-mid); }
 
@@ -1568,7 +1322,6 @@ body.cf-page-estrutura #cf-tab-pane-0 .tb-cab-tit h3 { white-space: nowrap; }
         max-width: 100%;
     }
 }
-
 
 /* ══════════════════════════════════════════════════════════════════════
    Formulário A4 — tela cheia com papel central (nov/2026). Primeiro uso:
@@ -1738,22 +1491,17 @@ body.has-cg-sidebar > main.cf-main {
     font-weight: 500;
     font-size: var(--fs-body);
 }
-.cf-orc-resumo-tabela .cf-btn-editar-detalhes,
-.cf-orc-tabela .cf-orc-x {
+.cf-orc-resumo-tabela .cf-btn-editar-detalhes {
     opacity: 0;
     pointer-events: none;
     transition: opacity .15s ease;
 }
-.cf-orc-resumo-tabela tbody tr:hover .cf-btn-editar-detalhes,
-.cf-orc-resumo-tabela tbody tr:focus-within .cf-btn-editar-detalhes,
-.cf-orc-tabela tbody tr:hover .cf-orc-x,
-.cf-orc-tabela tbody tr:focus-within .cf-orc-x {
+.cf-orc-resumo-tabela tbody tr:hover .cf-btn-editar-detalhes, .cf-orc-resumo-tabela tbody tr:focus-within .cf-btn-editar-detalhes {
     opacity: 1;
     pointer-events: auto;
 }
 @media (hover: none) {
-    .cf-orc-resumo-tabela .cf-btn-editar-detalhes,
-    .cf-orc-tabela .cf-orc-x {
+    .cf-orc-resumo-tabela .cf-btn-editar-detalhes {
         opacity: 1;
         pointer-events: auto;
     }
