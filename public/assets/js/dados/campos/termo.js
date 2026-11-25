@@ -30,13 +30,16 @@
           "nome": "parte_tipo",
           "label": "Parte tipo",
           "tipo": "select",
+          "enum": "ParteTipoTermoEnum",
           "opcoes": [
             "ies",
             "beneficiario",
-            "projeto"
+            "projeto",
+            "comite",
+            "rede"
           ],
           "frente": true,
-          "dica": "ies | beneficiario | projeto — a quem o termo se refere"
+          "dica": "ies | beneficiario | projeto | comite | rede — a quem o termo se refere"
         },
         {
           "nome": "parte_id",

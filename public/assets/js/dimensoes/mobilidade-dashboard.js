@@ -1426,6 +1426,13 @@
     };
 
     window.CGT_ATUALIZAR_MOBILIDADE = function (dados, opcoes) {
+        const _fgQs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+            ? window.CGT_FILTROS_GLOBAIS.queryString()
+            : '';
+        if (_fgQs && window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.obter === 'function') {
+            const fg = window.CGT_FILTROS_GLOBAIS.obter();
+            if (fg.ies && !estado.filtroIES) estado.filtroIES = fg.ies;
+        }
         estado.diagnostico_mobilidade = Array.isArray(dados && dados.diagnostico_mobilidade)
             ? dados.diagnostico_mobilidade : [];
         estado.editais_internos = Array.isArray(dados && dados.editais_internos)

@@ -307,6 +307,21 @@ def criar_fap(
     return FapResponse.model_validate(reg)
 
 
+@router.get(
+    "/{rede_id}/faps/{fap_id}",
+    response_model=FapResponse,
+    summary="Obtém aporte de FAP por ID",
+)
+def obter_fap(
+    rede_id: str,
+    fap_id: UUID,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> FapResponse:
+    reg = orcamento_service.obter_fap(db=db, rede_id=rede_id, fap_id=fap_id)
+    return FapResponse.model_validate(reg)
+
+
 @router.put(
     "/{rede_id}/faps/{fap_id}",
     response_model=FapResponse,
@@ -442,6 +457,20 @@ def listar_despesas(
 
 
 @router.get(
+    "/{rede_id}/despesas/{despesa_id}",
+    response_model=DespesaItemResponse,
+    summary="Obtém despesa da rede por ID",
+)
+def obter_despesa(
+    rede_id: str,
+    despesa_id: UUID,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> dict:
+    return orcamento_service.obter_despesa_rede(db=db, rede_id=rede_id, despesa_id=despesa_id)
+
+
+@router.get(
     "/{rede_id}/repasses",
     response_model=list[RepasseItemResponse],
     summary="Lista repasses da rede com filtros globais",
@@ -553,9 +582,9 @@ def registrar_despesa(
     db: Session = Depends(get_db),
 ):
     """Registra gasto com validação completa: vigência, saldo, pendências."""
-    return orcamento_service.registrar_despesa(
-        db=db, rede=rede_id, payload=payload.model_dump(), user=user
-    )
+    dados = payload.model_dump()
+    dados["rede"] = dados.get("rede") or rede_id
+    return orcamento_service.registrar_despesa(db=db, rede=rede_id, payload=dados, user=user)
 
 
 @router.post(

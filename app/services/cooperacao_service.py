@@ -25,7 +25,6 @@ from app.models import (
     AcordoCooperacao,
     BancaInternacional,
     CotutelaDuplaTitulacao,
-    DiagnosticoIes,
     ProjetoCooperacaoAcademica,
     RedeInternacional,
     VisibilidadeInternacional,
@@ -545,32 +544,7 @@ def obter_resumo_cotutelas(
     )
 
 
-# ── 3. Produção Intelectual Relevante (Com Travas de Edital) ────────────────
-
-
-def calcular_limite_global_rede(db: Session, rede_id: str) -> dict[str, Any]:
-    """
-    Calcula o teto global de produções em destaque da Rede com base no Edital CAPES:
-    Fórmula: (60 + (qtd_associadas * 6)), restrito à faixa de 60 a 90 produções.
-    """
-    qtd_associadas = (
-        db.query(DiagnosticoIes)
-        .filter(
-            DiagnosticoIes.rede_id == rede_id,
-            DiagnosticoIes.is_coordenadora.is_(False),
-            DiagnosticoIes.papel != "coordenadora",
-        )
-        .count()
-    )
-
-    limite_bruto = 60 + (qtd_associadas * 6)
-    limite_global = min(90, max(60, limite_bruto))
-    return {
-        "qtd_associadas": qtd_associadas,
-        "limite_global": limite_global,
-    }
-
-
+# ── 3. Produção Intelectual Relevante ───────────────────────────────────────
 # ── 4. Bancas com Participação Internacional ────────────────────────────────
 
 

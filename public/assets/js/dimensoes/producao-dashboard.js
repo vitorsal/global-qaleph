@@ -219,6 +219,10 @@
         renderTudo();
     }
 
+    if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {
+        window.CGT_FILTROS_GLOBAIS.aoMudar(() => { if (estado.rede) carregarLista(estado.rede); });
+    }
+
     window.CGT_ATUALIZAR_PRODUCAO = function (dados) {
         const d = dados || {};
         estado.rede = d.rede || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || '';

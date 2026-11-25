@@ -9,9 +9,11 @@
           "label": "Tipo de Relatório",
           "tipo": "select",
           "obrigatorio": true,
+          "enum": "TipoRelatorioPrestacaoEnum",
           "opcoes": [
             "PRESTACAO_CONTAS_ANUAL",
             "PRESTACAO_CONTAS_FINAL",
+            "PRESTACAO_CONTAS_FINANCEIRA",
             "RELATORIO_ANUAL_MONITORAMENTO",
             "AVALIACAO_INTERMEDIARIA",
             "AVALIACAO_FINAL",

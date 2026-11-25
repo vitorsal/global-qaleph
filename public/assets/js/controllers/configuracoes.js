@@ -3915,8 +3915,11 @@
     async function carregarTemaPpgs() {
         const { rede, headers } = obterContextoRedeApi();
         if (!rede) return [];
+        const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+            ? window.CGT_FILTROS_GLOBAIS.queryString()
+            : '';
         try {
-            const res = await fetch(`/api/rede/${encodeURIComponent(rede)}/tema_ppgs`, { headers });
+            const res = await fetch(`/api/rede/${encodeURIComponent(rede)}/tema_ppgs${qs}`, { headers });
             if (!res.ok) return [];
             const data = await res.json();
             return Array.isArray(data) ? data : [];
@@ -4459,6 +4462,10 @@
         renderImplantacao();
         renderNominal();
         if (estado.abaAtiva === 2) renderMembros();
+    }
+
+    if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {
+        window.CGT_FILTROS_GLOBAIS.aoMudar(function () { recarregar(); });
     }
 
     if (document.readyState === 'loading') {

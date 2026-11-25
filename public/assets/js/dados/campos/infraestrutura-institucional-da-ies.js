@@ -170,6 +170,28 @@
           "dica": "Descreva os recursos e infraestruturas marcados."
         },
         {
+          "nome": "ppgs_nota_3",
+          "label": "Quantidade de PPGs nota 3",
+          "tipo": "numero",
+          "min": 0,
+          "step": 1,
+          "placeholder": "0",
+          "frente": true,
+          "span": 2,
+          "colSpan": 4
+        },
+        {
+          "nome": "ppgs_nota_4",
+          "label": "Quantidade de PPGs nota 4",
+          "tipo": "numero",
+          "min": 0,
+          "step": 1,
+          "placeholder": "0",
+          "frente": true,
+          "span": 2,
+          "colSpan": 4
+        },
+        {
           "nome": "ppgs_nota_5",
           "label": "Quantidade de PPGs nota 5",
           "tipo": "numero",

@@ -249,9 +249,7 @@ def _baseline_id(rede_id: str, ies: str) -> uuid.UUID:
     return uuid.uuid5(uuid.NAMESPACE_DNS, f"dimensao_baseline:{rede_id}:{ies}")
 
 
-def _agrupar_baselines(
-    rede_id: str, itens: list[DimensaoBaselineItem]
-) -> list[dict[str, Any]]:
+def _agrupar_baselines(rede_id: str, itens: list[DimensaoBaselineItem]) -> list[dict[str, Any]]:
     por_ies: dict[str, list[int]] = {}
     for it in itens:
         if it.ies not in por_ies:
@@ -319,9 +317,7 @@ def obter_baseline(db: Session, rede_id: str, baseline_id: str) -> dict[str, Any
     )
 
 
-def _gravar_vals_baseline(
-    db: Session, rede_id: str, ies: str, vals: list[int] | None
-) -> None:
+def _gravar_vals_baseline(db: Session, rede_id: str, ies: str, vals: list[int] | None) -> None:
     existentes = {
         int(it.dimensao): it
         for it in db.query(DimensaoBaselineItem)
@@ -406,6 +402,98 @@ def deletar_baseline(db: Session, rede_id: str, baseline_id: str) -> bool:
     return True
 
 
+def _serializar_baseline_item(it: DimensaoBaselineItem) -> dict[str, Any]:
+    return {
+        "id": str(it.id),
+        "rede_id": it.rede_id,
+        "ies": it.ies,
+        "dimensao": it.dimensao,
+        "subdimensao_codigo": it.subdimensao_codigo,
+        "ano_referencia": it.ano_referencia,
+        "valor": float(it.valor) if it.valor is not None else None,
+        "unidade": it.unidade,
+        "fonte": it.fonte,
+        "arquivo_id": str(it.arquivo_id) if it.arquivo_id else None,
+    }
+
+
+def _buscar_baseline_item_or_404(
+    db: Session, rede_id: str, item_id: uuid.UUID
+) -> DimensaoBaselineItem:
+    item = (
+        db.query(DimensaoBaselineItem)
+        .filter(DimensaoBaselineItem.rede_id == rede_id, DimensaoBaselineItem.id == item_id)
+        .first()
+    )
+    if not item:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Item de baseline '{item_id}' não encontrado na rede '{rede_id}'.",
+        )
+    return item
+
+
+def obter_baseline_item(db: Session, rede_id: str, item_id: uuid.UUID) -> dict[str, Any]:
+    return _serializar_baseline_item(_buscar_baseline_item_or_404(db, rede_id, item_id))
+
+
+def criar_baseline_item(db: Session, rede_id: str, dados: Any) -> dict[str, Any]:
+    existente = (
+        db.query(DimensaoBaselineItem)
+        .filter(
+            DimensaoBaselineItem.rede_id == rede_id,
+            DimensaoBaselineItem.ies == dados.ies,
+            DimensaoBaselineItem.dimensao == dados.dimensao,
+            DimensaoBaselineItem.subdimensao_codigo == dados.subdimensao_codigo,
+            DimensaoBaselineItem.ano_referencia == dados.ano_referencia,
+        )
+        .first()
+    )
+    if existente:
+        existente.valor = dados.valor
+        existente.unidade = dados.unidade
+        existente.fonte = dados.fonte or existente.fonte or "manual"
+        existente.arquivo_id = dados.arquivo_id
+        db.commit()
+        db.refresh(existente)
+        return _serializar_baseline_item(existente)
+
+    novo = DimensaoBaselineItem(
+        id=uuid.uuid4(),
+        rede_id=rede_id,
+        ies=dados.ies,
+        dimensao=dados.dimensao,
+        subdimensao_codigo=dados.subdimensao_codigo,
+        ano_referencia=dados.ano_referencia,
+        valor=dados.valor,
+        unidade=dados.unidade,
+        fonte=dados.fonte or "manual",
+        arquivo_id=dados.arquivo_id,
+    )
+    db.add(novo)
+    db.commit()
+    db.refresh(novo)
+    return _serializar_baseline_item(novo)
+
+
+def atualizar_baseline_item(
+    db: Session, rede_id: str, item_id: uuid.UUID, dados: Any
+) -> dict[str, Any]:
+    item = _buscar_baseline_item_or_404(db, rede_id, item_id)
+    for campo, valor in dados.model_dump(exclude_unset=True).items():
+        if hasattr(item, campo):
+            setattr(item, campo, valor)
+    db.commit()
+    db.refresh(item)
+    return _serializar_baseline_item(item)
+
+
+def deletar_baseline_item(db: Session, rede_id: str, item_id: uuid.UUID) -> None:
+    item = _buscar_baseline_item_or_404(db, rede_id, item_id)
+    db.delete(item)
+    db.commit()
+
+
 # ── Onda 4: Painel Analítico Consolidado, Temas e Assimetrias Regionais ─────
 
 
@@ -461,9 +549,7 @@ def obter_assimetrias_regionais(
                 .all()
             )
             media_bl = (
-                round(sum(float(x.valor or 0) for x in bl_itens) / 7.0, 2)
-                if bl_itens
-                else 0.0
+                round(sum(float(x.valor or 0) for x in bl_itens) / 7.0, 2) if bl_itens else 0.0
             )
             inds = (
                 db.query(DimensaoIndicador)

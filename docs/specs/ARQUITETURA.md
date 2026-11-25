@@ -2,186 +2,182 @@
 
 > **Documento Canônico de Arquitetura de Software (C4 Model)**
 > **Sistema**: QAleph Global — Plataforma de Gestão e Monitoramento de Redes Acadêmicas (Edital CAPES-Global.edu)
-> **Versão**: 2.0.0 | **Data de Revisão**: Novembro de 2026
+> **Versão da API**: 2.0.0 (`app/core/config.py`)
 
 ---
 
 ## 1. Visão Geral e Princípios Arquiteturais
 
-O **QAleph Global** é uma plataforma corporativa e analítica projetada para governança, gestão de mobilidade, cooperação internacional e prestação de contas de redes acadêmicas institucionais apoiadas pela CAPES.
+O **QAleph Global** é uma plataforma web para governança, planejamento estratégico, gestão de mobilidade, cooperação internacional, execução financeira e prestação de contas de redes acadêmicas institucionais apoiadas pela CAPES.
 
-A arquitetura do sistema é orientada pelos seguintes pilares:
-1. **Separação de Preocupações (*SoC*) & Arquitetura em Camadas**:
-   - Camada de Apresentação (*Routers* FastAPI).
-   - Camada de Serviços e Negócio (*Services*).
-   - Camada de Eventos de Ciclo de Vida (*Services/Hooks*).
-   - Camada de Domínio e Persistência (*Models* SQLAlchemy 2.0 modularizados).
-   - Camada de Automação em Segundo Plano (*Tasks* e coletores APScheduler).
-2. **Ambiente 100% Conteinerizado**:
-   - Orquestração via Docker Compose com 3 serviços desacoplados: Servidor Web / Proxy Reverso (Nginx), Servidor de Aplicação (FastAPI / Uvicorn) e Banco de Dados (PostgreSQL 17).
+A arquitetura atual do sistema organiza-se nos seguintes pilares:
+
+1. **Arquitetura em Camadas no Backend (`app/`)**:
+   - **Apresentação & Validação**: 22 módulos de routers FastAPI (`app/routers/`) somando 377 endpoints REST e contratos Pydantic v2 (`app/schemas/`).
+   - **Middleware de Auditoria de Acesso**: `AuditoriaAcessoDadosMiddleware` (`app/middleware/auditoria_acesso.py`) registra leituras `GET` bem-sucedidas em rotas com dados pessoais na tabela `auditoria_acesso_dados`.
+   - **Serviços e Regras de Negócio**: camada `app/services/` com repositórios e lógica de domínio.
+   - **Eventos Pós-Escrita (`app/core/events.py` e `app/services/hooks/`)**: dispatcher síncrono em memória acionado após gravações para efeitos colaterais de domínio e notificações.
+   - **Domínio e Persistência**: modelos SQLAlchemy 2.0 (`app/models/`) + listener `before_flush` (`app/db/session.py`) que registra automaticamente `INSERT`/`UPDATE`/`DELETE` na tabela `auditoria_mutacao`.
+   - **Automação em Segundo Plano**: `APScheduler` (`app/tasks/scheduler.py`) com 10 jobs agendados (1 orquestrador de coletores + 9 tarefas cron/monitoramento).
+2. **Ambiente Conteinerizado**:
+   - Orquestração via `docker-compose.yml` com 3 serviços: `proxy` (`qaleph_nginx`), `app` (`qaleph_app`) e `db` (`qaleph_postgres`).
 3. **Multi-Tenant Estrutural**:
-   - Isolamento lógico por identificador de rede (`rede_id`), garantindo auditoria e controle de acesso estrito.
-4. **Fonte Única da Verdade para o Esquema**:
-   - Versionamento de esquema gerenciado exclusivamente pelo Alembic, sincronizado automaticamente na inicialização da aplicação (*lifespan*).
+   - Particionamento lógico por `rede_id` nas tabelas de cliente do PostgreSQL 17, validado por JWT (header `Bearer` ou cookie HttpOnly `cgt_session`) e pertencimento ativo em `membros_rede` (`app/core/security.py`).
+4. **Versionamento Único de Schema**:
+   - Migrações gerenciadas pelo Alembic (`app/db/migrations/versions/`, 87 revisões até `k2f3a4b5c6d7`), aplicadas automaticamente no startup da aplicação (`lifespan` em `app/main.py`).
 
 ---
 
 ## 2. Diagrama de Contexto (C4 — Nível 1)
 
-O diagrama abaixo descreve os atores do ecossistema e as integrações externas com as quais o QAleph Global se comunica:
-
 ```mermaid
 flowchart TD
-    subgraph Atores["Usuários e Atores"]
-        Coord["Coordenador Geral da Rede (IES Proponente)"]
-        Gestor["Comitê Gestor & Administrativo (IES Associadas)"]
-        Pesq["Pesquisadores & Beneficiários (Discentes / Docentes)"]
-        Audit["Avaliadores e Auditores (CAPES)"]
+    subgraph Atores["Usuários e Papéis do Sistema"]
+        Plat["Admin do Sistema (plataforma)"]
+        CA["Comitê Administrativo (IES)"]
+        CG["Comitê Gestor (PRPG / RI)"]
+        CT["Coordenação de Tema"]
+        RP["Representante de Programa (PPG)"]
+        RPA["Responsável pelo Plano de Ação"]
+        Ben["Beneficiário (Discente / Docente / Pesquisador)"]
     end
 
     subgraph QAleph["Sistema QAleph Global"]
-        AppQAleph["Plataforma QAleph Global (Portal Web & API de Governança)"]
+        AppQAleph["Plataforma QAleph Global (MPA Estática Nginx + API FastAPI + PostgreSQL 17)"]
     end
 
-    subgraph Externos["Sistemas e Provedores Externos"]
-        GoogleAuth["Google Identity Services (OAuth 2.0 / JWT)"]
-        OpenAlex["OpenAlex API (Produção Científica Internacional)"]
+    subgraph Externos["Sistemas e Serviços Externos"]
+        GoogleAuth["Google Identity Services (OAuth 2.0 / ID Token)"]
+        OpenAlex["OpenAlex API (Produção Científica e DOI)"]
+        Crossref["Crossref / Unpaywall / DOAJ (Metadados e Acesso Aberto)"]
         ROR["ROR API (Registro de Organizações de Pesquisa)"]
-        ORCID["ORCID Public API (Identificação de Pesquisadores)"]
-        PTAX["Banco Central do Brasil (Cotação Câmbio PTAX)"]
-        Gmail["Gmail API / SMTP (Notificações e Alertas CAPES)"]
+        ORCID["ORCID Public API (Identificação e Afiliação)"]
+        PTAX["Banco Central do Brasil (Cotação PTAX)"]
+        DOU["DOU / INLABS (Extratos de Cooperação)"]
+        EmailExt["Gmail API / SMTP (Notificações e Alertas)"]
+        VLibras["VLibras (vlibras.gov.br)"]
+        Clarity["Microsoft Clarity (Telemetria)"]
     end
 
-    Coord -->|"Gerencia governança, orçamentos e relatórios"| AppQAleph
-    Gestor -->|"Valida planos de ação e marcos de entrega"| AppQAleph
-    Pesq -->|"Submete pedidos e prestações de contas"| AppQAleph
-    Audit -->|"Audita metas, indicadores e conformidade do Edital"| AppQAleph
+    Plat -->|"Provisiona redes, acompanha chamados e dispara coletores"| AppQAleph
+    CA -->|"Gere membros, termos, pedidos, despesas, relatórios e dimensões"| AppQAleph
+    CG -->|"Coordena governança, orçamento, pedidos e prestação de contas"| AppQAleph
+    CT -->|"Gere tema estratégico, planos de ação, projetos e dimensões"| AppQAleph
+    RP -->|"Registra indicadores operacionais e solicita recursos da sua IES"| AppQAleph
+    RPA -->|"Atualiza ações do Plano de Ação"| AppQAleph
+    Ben -->|"Completa ficha em Meus dados e submete/presta contas de pedidos"| AppQAleph
 
-    AppQAleph -->|"Validação de identidade"| GoogleAuth
-    AppQAleph -->|"Coleta automatizada de publicações"| OpenAlex
-    AppQAleph -->|"Resolução de metadados de IES"| ROR
-    AppQAleph -->|"Validação de produção de bolsistas"| ORCID
-    AppQAleph -->|"Conversão monetária diária"| PTAX
-    AppQAleph -->|"Disparo de alertas e comunicações oficiais"| Gmail
+    AppQAleph -->|"Valida ID Token"| GoogleAuth
+    AppQAleph -->|"Coleta e enriquece publicações"| OpenAlex
+    AppQAleph -->|"Enriquece DOI e acesso aberto"| Crossref
+    AppQAleph -->|"Normaliza IES parceiras"| ROR
+    AppQAleph -->|"Valida ORCID iD e afiliação"| ORCID
+    AppQAleph -->|"Atualiza cotações diárias"| PTAX
+    AppQAleph -->|"Extrai acordos publicados no DOU"| DOU
+    AppQAleph -->|"Envia convites, alertas de prazo e resumos"| EmailExt
+    AppQAleph -->|"Widget de tradução em Libras"| VLibras
+    AppQAleph -->|"Telemetria de uso em telas públicas/painel"| Clarity
 ```
 
 ---
 
 ## 3. Diagrama de Contêineres (C4 — Nível 2)
 
-A infraestrutura é organizada em contêineres Docker independentes conectados por redes internas isoladas:
-
 ```mermaid
 flowchart TD
-    Client["Navegador Web do Cliente (Desktop / Mobile)"]
+    Client["Navegador Web do Cliente"]
 
-    subgraph DockerCompose["Ambiente Docker (docker-compose)"]
+    subgraph DockerCompose["Ambiente Docker (docker-compose.yml)"]
         subgraph ProxyContainer["qaleph_nginx (nginx:alpine)"]
             Nginx["Nginx Web Server & Proxy Reverso (Porta 80)"]
-            StaticFiles["Arquivos Estáticos (public/) - MPA"]
+            StaticFiles["MPA Estática (public/ -> /var/www/html)"]
         end
 
         subgraph AppContainer["qaleph_app (Python 3.12 / FastAPI)"]
-            FastAPI["Servidor Uvicorn + FastAPI (Porta 8000)"]
-            Scheduler["APScheduler (Coletores & Cron Jobs diários)"]
+            FastAPI["Uvicorn + FastAPI (Porta 8000)"]
+            Scheduler["APScheduler (10 jobs em segundo plano)"]
         end
 
         subgraph DBContainer["qaleph_postgres (postgres:17-alpine)"]
-            Postgres["PostgreSQL 17 Database (Porta 5432)"]
+            Postgres["PostgreSQL 17 (Porta 5432 · 92 tabelas · 12 views)"]
         end
 
         subgraph Volumes["Volumes Compartilhados"]
-            UploadsVol[("uploads_data (/app/uploads)")]
-            LogsVol[("app_logs (/app/logs)")]
-            DBData[("pgdata_global (/var/lib/postgresql/data)")]
+            UploadsVol[("qaleph_uploads_data (/app/uploads)")]
+            LogsVol[("qaleph_app_logs (/app/logs)")]
+            DBData[("qaleph_postgres_data (/var/lib/postgresql/data)")]
         end
     end
 
-    Client -->|"HTTP / HTTPS (Porta 80)"| Nginx
-    Nginx -->|"Rotas estáticas (/assets, /redes, /institucional)"| StaticFiles
-    Nginx -->|"Proxy reverso para rotas de negócio (/api/*, /health)"| FastAPI
-    Nginx -->|"Acesso direto de leitura a arquivos enviados (/uploads/*)"| UploadsVol
+    Client -->|"HTTP (Porta 80)"| Nginx
+    Nginx -->|"Estáticos (/, /redes, /assets, /institucional, /plataforma)"| StaticFiles
+    Nginx -->|"Proxy reverso (/api/*, /health)"| FastAPI
+    Nginx -->|"Uploads protegidos (/uploads/* -> /api/uploads-protegido/*)"| FastAPI
+    Nginx -->|"Leitura interna via X-Accel-Redirect (/_protected_uploads/)"| UploadsVol
 
-    FastAPI -->|"Persistência relacional em PostgreSQL 17 (91 tabelas tipadas)"| Postgres
-    FastAPI -->|"Gravação de anexos e documentos comprobatórios"| UploadsVol
-    FastAPI -->|"Registro de logs estruturados de auditoria"| LogsVol
-    Scheduler -->|"Executa jobs em segundo plano e lê/grava dados"| Postgres
+    FastAPI -->|"SQLAlchemy 2.0 + psycopg"| Postgres
+    FastAPI -->|"Gravação/leitura de anexos UUIDv4"| UploadsVol
+    FastAPI -->|"Logs da aplicação"| LogsVol
+    Scheduler -->|"Executa coletores e jobs periódicos"| Postgres
 
-    Postgres -->|"Armazenamento persistente seguro"| DBData
+    Postgres -->|"Armazenamento persistente"| DBData
 ```
 
 ---
 
 ## 4. Diagrama de Componentes do Backend (C4 — Nível 3)
 
-A aplicação FastAPI em `app/` é organizada de acordo com uma arquitetura modular por domínio:
-
 ```mermaid
 flowchart TD
-    subgraph Apresentacao["Camada de Apresentação & Validação (app/routers & app/schemas)"]
-        R_Auth["auth.py & security.py"]
-        R_Gov["governanca.py"]
-        R_Coop["cooperacao.py & curriculo.py & casa.py"]
-        R_Mob["mobilidade.py"]
-        R_Orc["orcamento.py"]
-        R_Prod["producoes.py & impacto.py & indicadores.py"]
-        R_Relat["relatorios.py & colecoes_relacionais.py"]
-        R_Conf["configuracoes.py & redes.py & membros.py & uploads.py & lgpd.py"]
-        R_Cole["coletores.py & planejamento.py & diagnostico.py & metadados.py"]
+    subgraph Middleware["Middleware & Segurança (app/middleware & app/core)"]
+        M_Audit["AuditoriaAcessoDadosMiddleware (auditoria_acesso.py)"]
+        C_Sec["security.py (JWT Bearer / Cookie cgt_session, RBAC, LGPD HMAC)"]
+        C_Cfg["config.py (Settings Pydantic)"]
+    end
+
+    subgraph Apresentacao["Camada de Routers & Schemas (app/routers — 22 módulos | app/schemas)"]
+        R_Auth["auth.py | redes.py | membros.py | configuracoes.py"]
+        R_Gov["governanca.py | diagnostico.py | planejamento.py | indicadores.py"]
+        R_Dim["cooperacao.py | curriculo.py | casa.py | mobilidade.py | producoes.py | impacto.py"]
+        R_Fin["orcamento.py | relatorios.py"]
+        R_Sup["uploads.py | lgpd.py | coletores.py | metadados.py | functions.py"]
+        R_Col["colecoes_relacionais.py (16 coleções CRUD em /api/{rede}/{colecao})"]
     end
 
     subgraph Negocio["Camada de Serviços (app/services)"]
-        S_Gov["governanca_service.py"]
-        S_Coop["cooperacao_service.py"]
-        S_Mob["mobilidade_service.py"]
-        S_Rel["relatorios_service.py"]
-        S_Orc["orcamento_service.py"]
-        S_Email["email_service.py & notificacao_service.py"]
+        S_Core["auth_service, redes_service, configuracao_service, membros_service, membros_repo, pedidos_repo"]
+        S_Dom["governanca_service, diagnostico_service, planejamento_service, indicadores_service"]
+        S_Dim["cooperacao_service, curriculo_service, casa_service, mobilidade_service, producoes_service, impacto_service, openalex_sync"]
+        S_Fin["orcamento_service, relatorios_service, beneficiarios_service, filtros_service"]
+        S_Infra["storage_service, email_service, email_templates, notificacao_service"]
     end
 
-    subgraph Eventos["Camada de Gatilhos de Ciclo de Vida (app/services/hooks)"]
-        H_Init["hooks_init.py"]
-        H_Membro["membro_hooks.py & beneficiario_hooks.py"]
-        H_Pedido["pedido_hooks.py & chamado_hooks.py"]
-        H_Desp["despesa_hooks.py & ppg_hooks.py & producao_hooks.py"]
+    subgraph Eventos["Event Hooks Pós-Escrita (app/core/events.py & app/services/hooks)"]
+        H_Init["hooks_init.py (9 handlers em 8 coleções)"]
+        H_List["chamado_hooks, despesa_hooks, pedido_hooks (2), membro_hooks (2), ppg_hooks, beneficiario_hooks, producao_hooks"]
     end
 
-    subgraph Background["Camada de Background & Tarefas (app/tasks)"]
+    subgraph Background["Background & Tarefas (app/tasks)"]
         Sched["scheduler.py (APScheduler)"]
-        Cron["tasks/cron/ (Jobs diários, contratos, prazos)"]
-        Col["tasks/coletores/ (OpenAlex, ROR, ORCID, PTAX, DOU, Dimensões)"]
+        Cron["tasks/cron/ (diario.py + 8 jobs de cobrança, prazos e lembretes)"]
+        Col["tasks/coletores/ (13 coletores: PTAX, OpenAlex, ROR, ORCID, DOU, PPGs, Dimensões)"]
         Mon["tasks/monitoring/ (monitoramento_prazos.py)"]
     end
 
-    subgraph Dominio["Camada de Modelos e Dados (app/models — 91 tabelas)"]
-        M_Base["base.py"]
-        M_Acesso["acesso.py (MembrosRede, Notificacoes, Pedidos)"]
-        M_Gov["governanca.py (Comites, Marcos, Planos)"]
-        M_Coop["cooperacao.py & curriculo.py & casa.py"]
-        M_Mob["mobilidade.py (Bolsas, Missoes)"]
-        M_Rel["relatorios.py (PrestacaoContas)"]
-        M_Prod["producao.py & impacto.py & indicadores.py"]
-        M_Orc["orcamento.py (Envelopes, Repasses, Despesas)"]
-        M_Plat["plataforma.py (Chamados, Solicitacoes, Cotacoes, Filas)"]
-        M_Audit["auditoria.py & onda0_entidades.py"]
-        M_Rede["rede.py & usuario.py & arquivo.py"]
+    subgraph Dominio["Modelos & Persistência (app/models & app/db)"]
+        Models["17 módulos de domínio (+ base.py) em app/models/ (SQLAlchemy 2.0)"]
+        SessionAudit["db/session.py (before_flush -> auditoria_mutacao)"]
+        Alembic["db/migrations/ (87 revisões Alembic; head k2f3a4b5c6d7)"]
     end
 
-    subgraph Persistencia["Infraestrutura de Banco (app/core & app/db)"]
-        DBSession["database.py (SessionLocal, Engine)"]
-        Alembic["db/migrations/ (Alembic Versioning)"]
-    end
-
-    Apresentacao -->|"Invoca regras de negócio"| Negocio
-    Apresentacao -->|"Injeta contexto de sessão"| DBSession
-    Negocio -->|"Dispara efeitos colaterais"| Eventos
-    Negocio -->|"Mapeia entidades relacionais"| Dominio
-    Eventos -->|"Dispara notificações e logs"| S_Email
-    Background -->|"Consulta e atualiza entidades"| Dominio
-    Background -->|"Envia e-mails pró-ativos"| S_Email
-    Dominio -->|"Herda Base declarativa"| M_Base
-    DBSession -->|"Gerencia conexões e pool"| Postgres
-    Alembic -->|"Aplica DDL head no startup"| Postgres
+    Middleware --> Apresentacao
+    Apresentacao --> Negocio
+    Negocio --> Eventos
+    Negocio --> Dominio
+    Eventos --> S_Infra
+    Background --> Negocio
+    Background --> Dominio
+    Dominio --> SessionAudit
 ```
 
 ---
@@ -193,55 +189,63 @@ sequenceDiagram
     autonumber
     actor User as Usuário / Navegador
     participant Nginx as Nginx (Proxy)
-    participant Auth as Security / JWT Gate
-    participant Router as Router (FastAPI)
+    participant AuditMW as AuditoriaAcessoDadosMiddleware
+    participant Auth as security.py (JWT + RBAC)
+    participant Router as Router FastAPI
     participant Service as Service Layer
-    participant Hook as Lifecycle Hook
-    participant DB as PostgreSQL
-    participant Email as Email / Notification
+    participant DB as PostgreSQL (before_flush -> auditoria_mutacao)
+    participant Hook as Event Hooks (events.dispatch)
 
-    User->>Nginx: POST /api/governanca/marcos (Bearer Token)
-    Nginx->>Router: Encaminha requisição HTTP
-    Router->>Auth: Valida assinatura JWT e perfil do usuário
-    Auth-->>Router: Identidade autenticada (email, rede, role)
-    Router->>Service: governanca_service.atualizar_marco(db, payload)
-    Service->>DB: UPDATE marcos_governanca SET status = 'ENTREGUE'
-    DB-->>Service: Confirmação de persistência
-    Service->>Hook: notificar_entrega_marco(marco_id)
-    opt Alerta de Prazo ou Marco Crítico
-        Hook->>Email: disparar_alerta_comite_gestor()
+    User->>Nginx: Requisição HTTP (/api/...)
+    Nginx->>AuditMW: Encaminha requisição para FastAPI (porta 8000)
+    AuditMW->>Router: Invoca rota correspondente
+    Router->>Auth: Valida JWT (Bearer ou cookie cgt_session) e papel/pertencimento
+    Auth-->>Router: Contexto do usuário (email, rede, papel, ies_origem, tema_id)
+    Router->>Service: Executa regra de negócio com schema Pydantic v2
+    Service->>DB: Persiste no PostgreSQL; listener before_flush grava auditoria_mutacao
+    DB-->>Service: Confirmação transacional
+    opt Mutação com efeitos colaterais
+        Service->>Hook: events.dispatch(db, rede, colecao, id, antes, depois)
     end
-    Service-->>Router: DTO / Schema validado de resposta
-    Router-->>Nginx: 200 OK (JSON)
-    Nginx-->>User: Renderização no frontend do painel
+    Service-->>Router: Resposta serializada
+    Router-->>AuditMW: HTTP Response
+    opt GET < 400 em rota de dados pessoais
+        AuditMW->>DB: Registra leitura em auditoria_acesso_dados
+    end
+    AuditMW-->>Nginx: HTTP Response
+    Nginx-->>User: JSON / Arquivo
 ```
 
 ---
 
-## 6. Governança de Migrações e Banco de Dados
+## 6. Banco de Dados, Inicialização e Migrações
 
-1. **Alembic como Fonte Única da Verdade**:
-   - Todas as modificações estruturais de tabelas, índices e restrições são versionadas em `app/db/migrations/versions/`.
-   - A base conta com um encadeamento contínuo de migrações: do `c0ffee0001ab` inicial às Ondas 1 a 5 de auditoria normativa CAPES, culminando na migração relacional completa de todas as antigas coleções semi-estruturadas (`2a07b8c9d0e1`, `2b18c9d0e1f2`, `2c29d0e1f2a3`) e remoção definitiva da tabela `colecoes_documentos` (`2d3ae1f2a3b4`).
-   - O schema consolidado opera com **91 tabelas relacionais fortemente tipadas** (85 migrações Alembic acumuladas), eliminando armazenamento JSONB genérico e garantindo integridade referencial nativa.
-   - Na inicialização do FastAPI (`lifespan` em `app/main.py`), a aplicação executa automaticamente `command.upgrade(alembic_cfg, "head")`, garantindo que o banco esteja sempre sincronizado.
-2. **`docker/init-db.sql` — Apenas Bootstrap**:
-   - O arquivo contém exclusivamente: instalação de extensões PostgreSQL (`uuid-ossp`, `pgcrypto`), seed mínimo de desenvolvimento (rede `demo`) e o carimbo inicial Alembic (`c0ffee0001ab`).
-   - Em ambientes novos, o Docker executa `init-db.sql` antes do app subir; quando o app inicia, o `alembic upgrade head` aplica a cadeia incremental até o head mais recente de forma idempotente e segura.
-3. **Workflow de Alteração de Schema**:
-   - Altere o model Python → `alembic revision --autogenerate -m "descricao"` → revise o arquivo gerado → `alembic upgrade head`.
-   - `alembic check` no CI detecta drift entre models e banco e bloqueia merge.
-4. **Atalhos Operacionais**:
-   - `make migrate` executa migrações pendentes no contêiner.
-   - `make migrate-status` exibe a revisão ativa do banco.
+1. **Bootstrap do PostgreSQL (`docker/init-db.sql`)**:
+   - Instala apenas as extensões `uuid-ossp` e `pgcrypto`.
+2. **Inicialização da Aplicação (`lifespan` em `app/main.py`)**:
+   - Valida segredos obrigatórios em produção (`settings.validar_seguranca_producao()`).
+   - Garante a criação do diretório de uploads (`settings.upload_path`).
+   - Executa `alembic upgrade head` via `alembic.ini`, mantendo o banco sincronizado com a revisão `k2f3a4b5c6d7`.
+   - Executa seed idempotente da rede piloto `demo` em `redes` e sincroniza entradas ausentes de `painel_config` a partir de `redes`.
+   - Registra os hooks de ciclo de vida (`registrar_hooks()`) e inicia o `APScheduler` (`iniciar_scheduler()`).
+3. **Trilha de Auditoria em Banco**:
+   - **Mutações (`app/db/session.py`)**: o listener SQLAlchemy `before_flush` captura automaticamente `INSERT`, `UPDATE` e `DELETE` das entidades ORM e grava snapshots em `auditoria_mutacao`.
+   - **Acessos a Dados Pessoais (`app/middleware/auditoria_acesso.py`)**: leituras `GET` bem-sucedidas em rotas de beneficiários, membros, bolsas, missões, comitês e portabilidade LGPD são registradas em `auditoria_acesso_dados`.
+4. **Atalhos Operacionais (`Makefile`)**:
+   - `make up` / `make down` / `make build` / `make restart` / `make logs` / `make ps`
+   - `make lint` / `make lint-fix` / `make format` (Ruff)
+   - `make test` / `make coverage` / `make check` (Pytest em `tests/unit/`)
+   - `make e2e` (`npm run test:e2e`, Playwright)
+   - `make migrate` / `make migrate-status` (Alembic no contêiner `app`)
+   - `make backup` (`docker/backup.sh`) / `make audit` (`pip-audit`)
 
 ---
 
 ## 7. Referências e Especificações Complementares
 
-- [**ESPECIFICACAO.md**](ESPECIFICACAO.md): Telas, rotas e máquina de estados de pedidos.
-- [**SCHEMA.md**](SCHEMA.md): Dicionário de dados canônico.
-- [**RELATORIOS.md**](RELATORIOS.md): Diretrizes de relatórios e prestação de contas CAPES.
-- [**FRONTEND_SCRIPTS.md**](FRONTEND_SCRIPTS.md): Matriz de scripts e dependências do frontend.
-- [**ACESSIBILIDADE.md**](ACESSIBILIDADE.md): Padrões de acessibilidade digital (e-MAG / WCAG).
-- [**MULTI-REDE.md**](MULTI-REDE.md): Registro de decisão arquitetural (ADR) sobre particionamento multi-tenant.
+- [**ESPECIFICACAO.md**](ESPECIFICACAO.md): Telas, rotas HTTP/Nginx, papéis RBAC, máquina de estados de pedidos, endpoints REST, hooks e jobs.
+- [**SCHEMA.md**](SCHEMA.md): Dicionário de dados canônico (92 tabelas e 12 views), schemas Pydantic e esquemas de formulários.
+- [**RELATORIOS.md**](RELATORIOS.md): Peças CAPES, regra dos 80%, dossiê de pedidos e prestação de contas.
+- [**FRONTEND_SCRIPTS.md**](FRONTEND_SCRIPTS.md): Organização de scripts, ordem de carregamento e geradores frontend.
+- [**ACESSIBILIDADE.md**](ACESSIBILIDADE.md): Estado atual de acessibilidade digital (e-MAG 3.1 / WCAG 2.1 AA / LBI).
+- [**MULTI-REDE.md**](MULTI-REDE.md): ADR sobre isolamento multi-inquilino por `rede_id`.

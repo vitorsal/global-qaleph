@@ -35,18 +35,17 @@
         },
         {
           "nome": "coordenador_regime_vinculo",
-          "label": "Regime de Vínculo do Coordenador (política interna)",
+          "label": "Regime de Vínculo do Coordenador (Manual 7.1.1)",
           "tipo": "select",
+          "enum": "RegimeVinculoTemaEnum",
+          "enumLabels": {
+            "efetivo_permanente": "Efetivo permanente (Manual 7.1.1)"
+          },
           "opcoes": [
-            "efetivo_permanente",
-            "substituto",
-            "visitante",
-            "voluntario",
-            "temporario",
-            "aposentado"
+            "efetivo_permanente"
           ],
           "frente": true,
-          "dica": "Política interna de qualificação do coordenador de tema (aposentado é vedado pelo Manual 7.1.1)."
+          "dica": "Coordenador de tema deve possuir vínculo efetivo permanente com a IES (Manual 7.1.1)."
         },
         {
           "nome": "coordenador_ppg",

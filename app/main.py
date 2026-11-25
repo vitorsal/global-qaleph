@@ -185,7 +185,6 @@ def raiz():
 # ==============================================================================
 app.include_router(auth.router)
 app.include_router(uploads.router)
-app.include_router(uploads.legacy_router)
 app.include_router(orcamento.router)
 app.include_router(orcamento.rede_router)
 app.include_router(planejamento.router)

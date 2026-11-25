@@ -1012,7 +1012,7 @@
     if (colecao === 'governanca_ies') return `/api/diagnostico/${r}/governanca`;
     if (colecao === 'diagnostico') return `/api/diagnostico/${r}`;
     if (colecao === 'dimensoes') return `/api/indicadores/${r}`;
-    if (colecao === 'dimensoes_baseline') return `/api/indicadores/${r}/baselines`;
+    if (colecao === 'dimensoes_baseline' || colecao === 'dimensao_baseline_item') return `/api/indicadores/${r}/baseline-items`;
     if (colecao === 'curriculo_internacional') {
       const reg = (dados && dados.registro)
         || (cfg && cfg.fixos && cfg.fixos.registro)
@@ -1075,6 +1075,8 @@
     const base = resolverEndpointRelacional(colecao, rede, dados, cfg);
     const encId = encodeURIComponent(id);
     if (colecao === 'diagnostico') return `${base}/ies/${encId}`;
+    if (colecao === 'governanca' || colecao === 'plano_governanca_rede') return base;
+    if (colecao === 'despesas') return `/api/orcamento/${encodeURIComponent(rede)}/despesas/${encId}`;
     return `${base}/${encId}`;
   }
 
@@ -1335,17 +1337,18 @@
   }
 
   function separar(campos, principais, cfg) {
+    const visiveis = (campos || []).filter(c => !c.oculto);
     if (cfg && (cfg.exclusivo || cfg.semResto)) {
-      return [campos, []];
+      return [visiveis, []];
     }
-    if (!principais || !principais.length) return [campos, []];
+    if (!principais || !principais.length) return [visiveis, []];
 
     const chave = new Set(principais);
     const naFrente = c => chave.has(c.nome) || c.obrigatorio || c.frente || c.visivelQuando || c.obrigatorioQuando;
-    const frente = campos.filter(naFrente);
-    const resto = campos.filter(c => !naFrente(c));
+    const frente = visiveis.filter(naFrente);
+    const resto = visiveis.filter(c => !naFrente(c));
 
-    return frente.length ? [frente, resto] : [campos, []];
+    return frente.length ? [frente, resto] : [visiveis, []];
   }
 
   function render(host, cfg) {
@@ -1354,13 +1357,20 @@
     const emA4 = !!(cfg.layoutA4 || (host && typeof host.closest === 'function' && host.closest('.a4-page')));
     const modoEdicao = Boolean(cfg.id);
     const TIPOS_CURTOS = new Set(['numero', 'data', 'moeda', 'booleano', 'select']);
+    const valoresAtuais = cfg.valores || cfg.dados || {};
     const camposPrep = (cfg.campos || [])
       .filter(c => !c.somenteEdicao || modoEdicao)
       .map(c => {
         let item = c;
+        if (Array.isArray(c.opcoes) && c.opcoes.some(o => o && typeof o === 'object' && o.oculto)) {
+          const valAtual = valoresAtuais[c.nome] != null ? String(valoresAtuais[c.nome]) : '';
+          item = Object.assign({}, item, {
+            opcoes: c.opcoes.filter(o => !(o && typeof o === 'object' && o.oculto && String(o.valor) !== valAtual)),
+          });
+        }
         if (c.tipo === 'linhas' && Array.isArray(c.colunas)) {
           item = Object.assign({}, item, {
-            colunas: c.colunas.filter(col => !col.somenteEdicao || modoEdicao),
+            colunas: item.colunas.filter(col => !col.somenteEdicao || modoEdicao),
           });
         }
         if (emA4 && !item.largo && !item.span && !item.colSpan && TIPOS_CURTOS.has(item.tipo)) {
@@ -2755,6 +2765,12 @@
       if (cfg.id && cfg.valores) {
         for (const c of cfg.campos || []) {
           if (c.tipo === 'arquivo') continue;
+          if (c.oculto) {
+            if (c.nome in cfg.valores && !(c.nome in dados) && cfg.valores[c.nome] !== undefined) {
+              dados[c.nome] = cfg.valores[c.nome];
+            }
+            continue;
+          }
           const tinha = cfg.valores[c.nome];
           const vazio = tinha !== undefined && tinha !== null && tinha !== ''
                      && !(Array.isArray(tinha) && !tinha.length);
@@ -2809,6 +2825,7 @@
     isoParaBr,
     ligarMascarasData,
     resolverEndpointRelacional,
+    resolverUrlItemRelacional,
     derivarGeografiaDePaisesRegiao,
     enriquecerControles,
     // Para telas fora do modal pequeno (ex.: folha A4 do PEI) usarem o mesmo controle.

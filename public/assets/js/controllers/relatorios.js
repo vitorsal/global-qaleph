@@ -4876,7 +4876,10 @@ window.CGT_RELATORIOS = [
         try {
             const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
             const token = localStorage.getItem('cgt_token');
-            const r = await fetch('/api/indicadores/' + encodeURIComponent(redeId) + '/cumprimento-metas/ano_2',
+            const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+                ? window.CGT_FILTROS_GLOBAIS.queryString()
+                : '';
+            const r = await fetch('/api/indicadores/' + encodeURIComponent(redeId) + '/cumprimento-metas/ano_2' + qs,
                 { headers: token ? { Authorization: 'Bearer ' + token } : {} });
             estado.metas = r.ok ? await r.json() : null;
         } catch (_) { estado.metas = null; }
@@ -4950,7 +4953,14 @@ window.CGT_RELATORIOS = [
     }
 
     if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {
-        window.CGT_FILTROS_GLOBAIS.aoMudar(function () { iniciar(); });
+        window.CGT_FILTROS_GLOBAIS.aoMudar(function () {
+            if (!iniciado) { iniciar(); return; }
+            const s = estado.sessao;
+            Promise.all([
+                prestaContas(s) ? iniciarPecas() : null,
+                ehSolicitante(s) ? iniciarPedidos() : null,
+            ].filter(Boolean));
+        });
     }
 
     if (document.readyState === 'loading') {

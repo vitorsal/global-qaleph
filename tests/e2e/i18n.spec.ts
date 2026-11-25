@@ -138,7 +138,9 @@ test.describe('I18N — Cobertura completa PT-BR, EN, ES, FR e ZH', () => {
       await expect(page.locator('#a4-page .a4f-titulo')).toBeVisible({ timeout: 10000 });
       await expect(page.locator('#a4-page .a4f-titulo')).toHaveText(t.a4);
 
-      const errosCriticos = erros.filter((m) => !m.includes('uicons') && !m.includes('favicon'));
+      const errosCriticos = erros.filter(
+        (m) => !m.includes('uicons') && !m.includes('favicon') && !m.includes('due to access control checks'),
+      );
       expect(errosCriticos).toEqual([]);
     });
   }

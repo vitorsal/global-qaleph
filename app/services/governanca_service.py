@@ -443,6 +443,12 @@ def _enriquecer_marco_response(marco: MarcoGovernanca) -> MarcoGovernancaRespons
         percentual_cumprimento_metas=marco.percentual_cumprimento_metas,
         arquivo_comprobatorio_id=marco.arquivo_comprobatorio_id,
         observacoes=marco.observacoes,
+        ies=getattr(marco, "ies", None),
+        tema_id=getattr(marco, "tema_id", None),
+        ano_referencia=getattr(marco, "ano_referencia", None),
+        projeto_id=getattr(marco, "projeto_id", None),
+        reuniao_id=getattr(marco, "reuniao_id", None),
+        liberacao_recursos_suspensa=bool(getattr(marco, "liberacao_recursos_suspensa", False)),
         dias_restantes=dias_restantes,
         atrasado=atrasado,
         alerta_prazo=alerta,
@@ -502,6 +508,12 @@ def criar_marco(db: Session, rede_id: str, dados: MarcoGovernancaCreate) -> Marc
         percentual_cumprimento_metas=dados.percentual_cumprimento_metas,
         arquivo_comprobatorio_id=dados.arquivo_comprobatorio_id,
         observacoes=dados.observacoes,
+        ies=dados.ies,
+        tema_id=dados.tema_id,
+        ano_referencia=dados.ano_referencia,
+        projeto_id=dados.projeto_id,
+        reuniao_id=dados.reuniao_id,
+        liberacao_recursos_suspensa=bool(dados.liberacao_recursos_suspensa),
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
@@ -616,8 +628,11 @@ def calcular_datas_marcos_capes(
     config: PainelConfig | None,
     db: Session | None = None,
     rede_id: str | None = None,
-) -> dict[str, date]:
-    """Calcula os prazos normativos dos marcos (GC-011 / MET-11): 60d da assinatura+envio CG, +12m/+24m/+36m e periodo_fim + 90d."""
+) -> dict[str, Any]:
+    """Calcula os prazos normativos dos marcos (GC-011 / MET-11 / M-03 / D-03):
+    60d da outorga, relatórios anuais/intermediário/final, prestações de contas anuais (+60d)
+    e final (+60d), relatório final de projeto (vigencia_fim + 30d) e desistência (+30d).
+    """
     data_outorga = _obter_data_base_outorga_cg(config, db=db, rede_id=rede_id)
     periodo_inicio = (
         parse_data_config(config.periodo_inicio, data_outorga)
@@ -629,6 +644,68 @@ def calcular_datas_marcos_capes(
         if (config and config.periodo_fim)
         else adicionar_meses(periodo_inicio, 60)
     )
+
+    prestacoes_anuais: list[dict[str, Any]] = []
+    for idx_ano in range(1, 6):
+        fim_ano = adicionar_meses(periodo_inicio, 12 * idx_ano)
+        ano_ref = fim_ano.year - 1
+        ano_ref_valido = ano_ref if 2026 <= ano_ref <= 2031 else None
+        prestacoes_anuais.append(
+            {
+                "indice": idx_ano,
+                "ano_referencia": ano_ref_valido,
+                "data_limite": fim_ano + timedelta(days=60),
+            }
+        )
+
+    relatorios_projetos: list[dict[str, Any]] = []
+    desistencias_termo: list[dict[str, Any]] = []
+    if db is not None and rede_id and hasattr(db, "query"):
+        from app.models.onda0_entidades import TermoOutorga
+        from app.models.rede import Projeto
+
+        rows_proj = (
+            db.query(Projeto.id, Projeto.titulo, Projeto.vigencia_fim)
+            .filter(Projeto.rede_id == rede_id, Projeto.vigencia_fim.isnot(None))
+            .order_by(Projeto.vigencia_fim.asc())
+            .all()
+        )
+        for row_p in rows_proj:
+            relatorios_projetos.append(
+                {
+                    "projeto_id": str(row_p[0]),
+                    "titulo": row_p[1],
+                    "data_limite": row_p[2] + timedelta(days=30),
+                }
+            )
+        rows_term = (
+            db.query(TermoOutorga.id, TermoOutorga.data_envio_pela_capes)
+            .filter(
+                TermoOutorga.rede_id == rede_id,
+                TermoOutorga.data_envio_pela_capes.isnot(None),
+            )
+            .order_by(TermoOutorga.data_envio_pela_capes.asc())
+            .all()
+        )
+        for row_t in rows_term:
+            desistencias_termo.append(
+                {
+                    "termo_id": str(row_t[0]),
+                    "data_limite": row_t[1] + timedelta(days=30),
+                }
+            )
+
+    rel_proj_padrao = (
+        relatorios_projetos[0]["data_limite"]
+        if relatorios_projetos
+        else periodo_fim + timedelta(days=30)
+    )
+    desist_padrao = (
+        desistencias_termo[0]["data_limite"]
+        if desistencias_termo
+        else data_outorga + timedelta(days=30)
+    )
+
     return {
         TipoMarcoEnum.ATA_INICIAL_60_DIAS.value: data_outorga + timedelta(days=60),
         TipoMarcoEnum.RELATORIO_ANO_1.value: adicionar_meses(periodo_inicio, 12),
@@ -636,8 +713,16 @@ def calcular_datas_marcos_capes(
         TipoMarcoEnum.RELATORIO_ANO_3.value: adicionar_meses(periodo_inicio, 36),
         TipoMarcoEnum.AVALIACAO_FINAL_ANO_5.value: periodo_fim + timedelta(days=90),
         TipoMarcoEnum.INDICADORES_EVOLUCAO.value: adicionar_meses(periodo_inicio, 12),
+        TipoMarcoEnum.PRESTACAO_CONTAS_ANUAL.value: prestacoes_anuais[0]["data_limite"],
+        TipoMarcoEnum.PRESTACAO_CONTAS_FINAL.value: periodo_fim + timedelta(days=60),
+        TipoMarcoEnum.RELATORIO_FINAL_PROJETO_30_DIAS.value: rel_proj_padrao,
+        TipoMarcoEnum.RELATORIO_PARCIAL_PROJETO.value: adicionar_meses(periodo_inicio, 30),
+        TipoMarcoEnum.DESISTENCIA_30_DIAS.value: desist_padrao,
         "_periodo_inicio": periodo_inicio,
         "_periodo_fim": periodo_fim,
+        "_prestacoes_anuais": prestacoes_anuais,
+        "_relatorios_projetos": relatorios_projetos,
+        "_desistencias_termo": desistencias_termo,
     }
 
 
@@ -645,6 +730,12 @@ def recalcular_marcos_pendentes(db: Session, rede_id: str) -> int:
     """Recalcula `data_limite_capes` dos marcos pendentes ao alterar `painel_config` (MET-11)."""
     config = db.query(PainelConfig).filter(PainelConfig.rede_id == rede_id).first()
     datas = calcular_datas_marcos_capes(config, db=db, rede_id=rede_id)
+    prest_por_ano = {
+        p["ano_referencia"]: p["data_limite"]
+        for p in datas.get("_prestacoes_anuais", [])
+        if p.get("ano_referencia") is not None
+    }
+    proj_por_id = {p["projeto_id"]: p["data_limite"] for p in datas.get("_relatorios_projetos", [])}
     marcos = (
         db.query(MarcoGovernanca)
         .filter(
@@ -655,7 +746,19 @@ def recalcular_marcos_pendentes(db: Session, rede_id: str) -> int:
     )
     atualizados = 0
     for marco in marcos:
-        nova_data = datas.get(marco.tipo_marco)
+        nova_data = None
+        if (
+            marco.tipo_marco == TipoMarcoEnum.PRESTACAO_CONTAS_ANUAL.value
+            and marco.ano_referencia in prest_por_ano
+        ):
+            nova_data = prest_por_ano[marco.ano_referencia]
+        elif (
+            marco.tipo_marco == TipoMarcoEnum.RELATORIO_FINAL_PROJETO_30_DIAS.value
+            and marco.projeto_id in proj_por_id
+        ):
+            nova_data = proj_por_id[marco.projeto_id]
+        else:
+            nova_data = datas.get(marco.tipo_marco)
         if nova_data and marco.data_limite_capes != nova_data:
             marco.data_limite_capes = nova_data
             marco.atualizado_em = datetime.now(UTC)
@@ -667,8 +770,8 @@ def recalcular_marcos_pendentes(db: Session, rede_id: str) -> int:
 
 def inicializar_marcos_padrao(db: Session, rede_id: str) -> list[MarcoGovernancaResponse]:
     """
-    Inicializa os 6 marcos obrigatórios do Edital CAPES para os 5 anos de vigência da Rede
-    caso ainda não tenham sido gerados.
+    Inicializa os marcos obrigatórios do Edital CAPES para os 5 anos de vigência da Rede,
+    incluindo prestações de contas anuais e final, relatórios de projeto e termos com envio CAPES.
     """
     config = db.query(PainelConfig).filter(PainelConfig.rede_id == rede_id).first()
     datas_marcos = calcular_datas_marcos_capes(config, db=db, rede_id=rede_id)
@@ -692,6 +795,10 @@ def inicializar_marcos_padrao(db: Session, rede_id: str) -> list[MarcoGovernanca
             TipoMarcoEnum.INDICADORES_EVOLUCAO,
             "Atualização Anual do Painel de Indicadores das 7 Dimensões",
         ),
+        (
+            TipoMarcoEnum.PRESTACAO_CONTAS_FINAL,
+            "Prestação de Contas Final da Rede (vigência encerrada + 60 dias)",
+        ),
     ]
 
     for tipo, obs in marcos_config:
@@ -705,17 +812,98 @@ def inicializar_marcos_padrao(db: Session, rede_id: str) -> list[MarcoGovernanca
             .first()
         )
         if not existe:
-            novo = MarcoGovernanca(
-                id=uuid.uuid4(),
-                rede_id=rede_id,
-                tipo_marco=tipo_str,
-                data_limite_capes=datas_marcos[tipo_str],
-                status_entrega="PENDENTE",
-                observacoes=obs,
-                criado_em=datetime.now(UTC),
-                atualizado_em=datetime.now(UTC),
+            db.add(
+                MarcoGovernanca(
+                    id=uuid.uuid4(),
+                    rede_id=rede_id,
+                    tipo_marco=tipo_str,
+                    data_limite_capes=datas_marcos[tipo_str],
+                    status_entrega="PENDENTE",
+                    observacoes=obs,
+                    criado_em=datetime.now(UTC),
+                    atualizado_em=datetime.now(UTC),
+                )
             )
-            db.add(novo)
+
+    for prest in datas_marcos.get("_prestacoes_anuais", []):
+        ano_ref = prest["ano_referencia"]
+        idx_ano = prest["indice"]
+        obs_prest = f"Prestação de Contas Anual - Ano {idx_ano} (exercício + 60 dias)"
+        q_prest = db.query(MarcoGovernanca).filter(
+            MarcoGovernanca.rede_id == rede_id,
+            MarcoGovernanca.tipo_marco == TipoMarcoEnum.PRESTACAO_CONTAS_ANUAL.value,
+        )
+        if ano_ref is not None:
+            q_prest = q_prest.filter(MarcoGovernanca.ano_referencia == ano_ref)
+        else:
+            q_prest = q_prest.filter(MarcoGovernanca.observacoes == obs_prest)
+        if not q_prest.first():
+            db.add(
+                MarcoGovernanca(
+                    id=uuid.uuid4(),
+                    rede_id=rede_id,
+                    tipo_marco=TipoMarcoEnum.PRESTACAO_CONTAS_ANUAL.value,
+                    ano_referencia=ano_ref,
+                    data_limite_capes=prest["data_limite"],
+                    status_entrega="PENDENTE",
+                    observacoes=obs_prest,
+                    criado_em=datetime.now(UTC),
+                    atualizado_em=datetime.now(UTC),
+                )
+            )
+
+    for rel_p in datas_marcos.get("_relatorios_projetos", []):
+        pid = rel_p["projeto_id"]
+        existe_p = (
+            db.query(MarcoGovernanca)
+            .filter(
+                MarcoGovernanca.rede_id == rede_id,
+                MarcoGovernanca.tipo_marco == TipoMarcoEnum.RELATORIO_FINAL_PROJETO_30_DIAS.value,
+                MarcoGovernanca.projeto_id == pid,
+            )
+            .first()
+        )
+        if not existe_p:
+            db.add(
+                MarcoGovernanca(
+                    id=uuid.uuid4(),
+                    rede_id=rede_id,
+                    tipo_marco=TipoMarcoEnum.RELATORIO_FINAL_PROJETO_30_DIAS.value,
+                    projeto_id=pid,
+                    data_limite_capes=rel_p["data_limite"],
+                    status_entrega="PENDENTE",
+                    observacoes=f"Relatório Final do Projeto '{rel_p['titulo']}' (vigência + 30 dias)",
+                    criado_em=datetime.now(UTC),
+                    atualizado_em=datetime.now(UTC),
+                )
+            )
+
+    for des in datas_marcos.get("_desistencias_termo", []):
+        obs_des = (
+            f"Prazo para comunicação/desistência após envio pela CAPES (termo {des['termo_id']})"
+        )
+        existe_d = (
+            db.query(MarcoGovernanca)
+            .filter(
+                MarcoGovernanca.rede_id == rede_id,
+                MarcoGovernanca.tipo_marco == TipoMarcoEnum.DESISTENCIA_30_DIAS.value,
+                MarcoGovernanca.observacoes == obs_des,
+            )
+            .first()
+        )
+        if not existe_d:
+            db.add(
+                MarcoGovernanca(
+                    id=uuid.uuid4(),
+                    rede_id=rede_id,
+                    tipo_marco=TipoMarcoEnum.DESISTENCIA_30_DIAS.value,
+                    data_limite_capes=des["data_limite"],
+                    status_entrega="PENDENTE",
+                    observacoes=obs_des,
+                    criado_em=datetime.now(UTC),
+                    atualizado_em=datetime.now(UTC),
+                )
+            )
 
     db.commit()
     # Marcos que já existiam podem ter sido gravados com uma data-base errada.

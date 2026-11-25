@@ -197,6 +197,26 @@ def criar_producao(
     db.add(producao)
     _commit_producao(db)
     db.refresh(producao)
+    if producao.categoria == "CIENTIFICA" and producao.doi:
+        from app.core.events import dispatch
+
+        dispatch(
+            db,
+            rede_id,
+            "producao_cientifica",
+            str(producao.id),
+            None,
+            {
+                "id": str(producao.id),
+                "categoria": producao.categoria,
+                "titulo": producao.titulo,
+                "ano": producao.ano,
+                "doi": producao.doi,
+                "veiculo": producao.veiculo,
+                "fonte": producao.veiculo,
+                "periodico": producao.veiculo,
+            },
+        )
     invalidar_cache_producoes(rede_id)
     return producao
 
@@ -267,6 +287,26 @@ def atualizar_producao(
 
     _commit_producao(db)
     db.refresh(p)
+    if p.categoria == "CIENTIFICA" and p.doi:
+        from app.core.events import dispatch
+
+        dispatch(
+            db,
+            rede_id,
+            "producao_cientifica",
+            str(p.id),
+            None,
+            {
+                "id": str(p.id),
+                "categoria": p.categoria,
+                "titulo": p.titulo,
+                "ano": p.ano,
+                "doi": p.doi,
+                "veiculo": p.veiculo,
+                "fonte": p.veiculo,
+                "periodico": p.veiculo,
+            },
+        )
     invalidar_cache_producoes(rede_id)
     return p
 

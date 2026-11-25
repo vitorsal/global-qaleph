@@ -4,9 +4,10 @@ indicadores.py — Schemas Pydantic para Dimensões, Indicadores e Baselines do 
 """
 
 from datetime import date
+from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 # ── Dimensão Indicador ─────────────────────────────────────────────────────
@@ -175,6 +176,59 @@ class DimensaoBaselineUpdate(BaseModel):
     label: str | None = None
     vals: list[int] | None = None
     ordem: int | None = None
+
+
+class DimensaoBaselineItemBase(BaseModel):
+    """Item normalizado de linha de base (2017–2024) por IES e dimensão/subdimensão."""
+
+    ies: str = Field(..., min_length=1, description="Sigla da IES")
+    dimensao: int = Field(..., ge=1, le=7, description="Número da dimensão (1 a 7)")
+    subdimensao_codigo: str = Field(..., min_length=1, max_length=64)
+    ano_referencia: int | None = Field(None, ge=2017, le=2024)
+    valor: float | None = None
+    unidade: str | None = Field(None, max_length=16)
+    fonte: str | None = Field("manual", max_length=64)
+    arquivo_id: UUID | None = None
+
+    @field_validator("fonte", mode="before")
+    @classmethod
+    def _normalizar_fonte(cls, v: Any) -> str | None:
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return "manual"
+        limpo = str(v).strip().lower()
+        permitidas = {
+            "manual",
+            "sucupira",
+            "plataforma_sucupira",
+            "ies",
+            "dimensao_baseline_legado",
+            "outro",
+        }
+        if limpo not in permitidas:
+            raise ValueError(f"Fonte '{v}' inválida. Valores permitidos: {sorted(permitidas)}.")
+        return limpo
+
+
+class DimensaoBaselineItemCreate(DimensaoBaselineItemBase):
+    pass
+
+
+class DimensaoBaselineItemUpdate(BaseModel):
+    ies: str | None = None
+    dimensao: int | None = Field(None, ge=1, le=7)
+    subdimensao_codigo: str | None = Field(None, max_length=64)
+    ano_referencia: int | None = Field(None, ge=2017, le=2024)
+    valor: float | None = None
+    unidade: str | None = Field(None, max_length=16)
+    fonte: str | None = Field(None, max_length=64)
+    arquivo_id: UUID | None = None
+
+
+class DimensaoBaselineItemResponse(DimensaoBaselineItemBase):
+    id: UUID
+    rede_id: str | None = None
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class DimensaoBaselineResponse(DimensaoBaselineBase):

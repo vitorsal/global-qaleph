@@ -65,6 +65,8 @@ CAMPOS_GERIDOS = [
     "limitacao",
     "observacao",
     "periodo_referencia",
+    "ano_referencia",
+    "fase_projeto",
     "atualizado_por",
 ]
 
@@ -1133,17 +1135,23 @@ def gravar_indicador(c, item, medida, ctx):
     if medida.meta is None and not tem_meta:
         return "sem_meta"
 
+    ano_ref = int(ctx["ano"])
+    tipo_normativo = "binario" if item.get("unidade") == "sim/nao" else "quantitativo"
+    fase_proj = "DIAGNOSTICO_2017_2024" if ano_ref <= 2024 else "EXECUCAO_VIGENCIA"
+
     novo = {
         "dim": item["dim"],
         "nome": item["nome"],
         "unidade": item["unidade"],
-        "tipo": "auto",
+        "tipo": tipo_normativo,
         "valor": medida.valor,
         "origem": "calculado",
         "formula": item["formula"],
         "fontes": [contexto_db.caminho(f, c.rede) for f in item["fontes"]],
         "fonte_auto": "Calculado de " + ", ".join(item["fontes"]),
-        "periodo_referencia": str(ctx["ano"]),
+        "periodo_referencia": str(ano_ref),
+        "ano_referencia": ano_ref,
+        "fase_projeto": fase_proj,
         "atualizado_por": NOME,
         "limitacao": medida.limitacao or "",
         "observacao": medida.limitacao or "",

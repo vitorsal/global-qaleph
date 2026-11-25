@@ -908,7 +908,9 @@ def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
             "uf_brasil": ben.uf_brasil or "",
             "endereco_exterior": ben.endereco_exterior or "",
             "endereco_profissional": ben.endereco_profissional or "",
-            "data_titulacao_doutorado": ben.data_titulacao_doutorado or "",
+            "data_titulacao_doutorado": (
+                ben.data_titulacao_doutorado.isoformat() if ben.data_titulacao_doutorado else ""
+            ),
             "vinculo": ben.vinculo or "",
             "regime_vinculo": ben.regime_vinculo or "",
             "aposentado": bool(ben.aposentado) if ben.aposentado is not None else False,

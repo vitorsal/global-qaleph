@@ -1,290 +1,84 @@
-# Acessibilidade
+# Acessibilidade — QAleph Global
 
-Como o Qaleph Global (CAPES-Global.edu, `https://global.qaleph.com`) atende
-e-MAG 3.1 / WCAG 2.1 AA, o que ainda não atende, e como conferir.
+Este documento descreve o estado atual de atendimento a **e-MAG 3.1 / WCAG 2.1 nível AA / Lei Brasileira de Inclusão (Lei 13.146/2015)** no QAleph Global (`https://global.qaleph.com`), incluindo o que está implementado, as exceções aceitas, as pendências verificadas no código e os procedimentos de conferência.
 
-Este documento é **escrito à mão** e deve ser conferido manualmente.
+> A página pública `public/institucional/acessibilidade.html` (`/acessibilidade`) destina-se aos usuários finais; este arquivo documenta a implementação técnica e os critérios de verificação para manutenção.
 
-**Não confundir com `/acessibilidade`.** A página `public/institucional/acessibilidade.html` é
-para quem *usa* o sistema: diz que recursos existem e como acioná-los. Este
-arquivo é para quem *mantém* o sistema: diz por que cada decisão foi tomada.
+---
 
-## Por que isto não é opcional
+## Base Normativa
 
-O sistema atende universidade federal. Obrigam, nesta ordem de força:
+- **Lei 13.146/2015 (LBI), art. 63**: acessibilidade obrigatória em sítios eletrônicos mantidos por empresas no Brasil ou órgãos públicos.
+- **Decreto 5.296/2004, art. 47**: acessibilidade em portais institucionais e de governo.
+- **Lei 10.436/2002 e Decreto 5.626/2005**: suporte à Língua Brasileira de Sinais (Libras).
+- **e-MAG 3.1 / WCAG 2.1 nível AA**: modelo de acessibilidade avaliado pela ferramenta oficial **ASES**.
 
-- **Lei 13.146/2015 (LBI), art. 63** — acessibilidade obrigatória em sítios,
-  com prioridade para entidades públicas.
-- **Decreto 5.296/2004, art. 47** — acessibilidade em portais de governo.
-- **Lei 10.436/2002 e Decreto 5.626/2005** — Libras.
-- **e-MAG 3.1** — o modelo federal, avaliado pela ferramenta oficial **ASES**.
-  É ancorado no WCAG 2.1 nível AA.
+---
 
-## A distinção que orienta tudo
+## Implementação Atual
 
-Pessoa cega **não usa** o botão de "ouvir o texto". Usa leitor de tela próprio —
-NVDA, JAWS, VoiceOver, TalkBack. O que a atende é HTML semântico, rótulo em
-campo, `alt` em imagem e navegação por teclado.
+### 1. Barra e Pré-Carregamento (`public/assets/js/ui/acessibilidade.js` + `public/assets/css/widgets-globais.css`)
 
-A leitura em voz alta da barra serve a **baixa visão, dislexia e baixa
-escolaridade**, que são público diferente e igualmente real.
+`acessibilidade.js` é carregado de forma síncrona (sem `defer`) no `<head>` de **todas as 21 páginas HTML** do repositório (`18` em `public/redes/` e `3` em `public/institucional/`), aplicando preferências antes do primeiro paint.
 
-Confundir os dois leva a instalar um widget e declarar o problema resolvido. O
-widget é a parte fácil.
+Recursos entregues:
 
-## O que existe hoje
+- **Link de pular (`#qg-pular.qg-pular`)**: primeiro elemento focalizável do `<body>`, com `href="#conteudo"` e `accesskey="1"`, movendo o foco para `<main id="conteudo">`.
+- **Atalhos e-MAG**: `accesskey="2"` em `<nav>`, `accesskey="3"` no campo de busca (`input[type="search"], #cgt-busca, [role="search"] input`) e `accesskey="4"` em `<footer>`, com `tabindex="-1"` quando o alvo não é nativamente focalizável.
+- **Alto contraste (`html.qg-alto-contraste`)**: alternado por `#qg-contraste` (`aria-pressed`), forçando fundo `#000`, texto `#fff`, bordas `#fff`, links `#ff0` sublinhados e foco `:focus-visible` com `outline: 3px solid #ff0`.
+- **Tamanho do texto (`html.style.fontSize`)**: botões `A-`, `A` e `A+` (`#qg-menor`, `#qg-normal`, `#qg-maior`) ajustam `document.documentElement.style.fontSize` em percentual (`87.5%` a `150%`, passo `12.5%`), limpando `zoom`. Como `style-global.css` define `--fs-*` em `rem` (`html { font-size: 100%; }`), a interface escala proporcionalmente; já a folha A4 (`public/assets/css/a4-style.css`) mantém tokens fixos em `px` (`--a4-fs-*`) para preservar a diagramação de impressão.
+- **Destaque de links (`html.qg-links-destacados`)**: alternado por `#qg-links` (`aria-pressed`), aplicando sublinhado, negrito e contorno pontilhado nos links.
+- **Leitura em voz alta (`window.speechSynthesis`)**: botões `Ouvir` e `Parar` com suporte ao idioma ativo (`pt-BR`, `en-US`, `es-ES`, `fr-FR`, `zh-CN`), removidos automaticamente quando o navegador não possui `speechSynthesis`.
+- **VLibras**: carregado de forma assíncrona via `requestIdleCallback` (fallback `setTimeout(..., 1500)`) com widget de `https://vlibras.gov.br/app`.
+- **Persistência**: preferências armazenadas em `localStorage` sob a chave `qg-acessibilidade` (`contraste`, `links`, `escala`), independente da chave `daf-theme` usada por `core/theme.js`.
+- **Impressão (`@media print` em `widgets-globais.css`)**: oculta `.qg-raiz`, `.qg-pular` e `[vw]` durante a impressão.
 
-### `public/assets/js/acessibilidade.js`
+### 2. Posicionamento dos Widgets Flutuantes
 
-Um arquivo, carregado nas **26 páginas com layout padrão** (de 29 HTMLs no
-repositório; ficam de fora apenas `institucional/tutorial-assinatura-externa.html`,
-`redes/comunicacao/index.html` e o redirecionamento legado `redes/configuracoes/index.html`),
-sem `defer` — o alto contraste e o zoom são aplicados durante o parse, antes do
-primeiro paint, pelo mesmo motivo que o `theme.js` não usa `defer`.
-
-Entrega: VLibras, alto contraste, tamanho de texto, destaque de links, leitura
-em voz alta, link de pular e os atalhos do e-MAG.
-
-**Por que não dentro do `nav.js`.** O `nav.js` monta a moldura em 20 telas. As
-páginas públicas e institucionais sem `nav.js` (`redes/index.html`, `plataforma`,
-`institucional/acessibilidade.html`, `institucional/privacidade.html`,
-`institucional/termos.html`, `comite-gestor`) incluem justamente as que uma
-auditoria alcança sem login.
-
-**Por que canto inferior esquerdo.** Os outros cantos já estavam ocupados:
-
-| elemento | onde | z-index |
-|---|---|---|
-| faixa de cookies | `fixed`, largura toda, `bottom: 16px` | 9999 |
-| botão de suporte | rodapé direito, sobe acima da faixa | — |
-| controles do hero | `top: 20px; right: 20px` (só na landing) | — |
-| VLibras | direita, por padrão do próprio widget | alto |
-| **barra de acessibilidade** | **esquerda** | 9998 |
-
-O recuo acima da faixa de cookies (`--qg-piso`) reusa a mesma medida que
-`suporte.js` já fazia do outro lado. Dois cálculos para o mesmo rodapé
-divergiriam no primeiro ajuste.
-
-### Alto contraste: por que é bruto
-
-A classe `html.qg-alto-contraste` usa seletor amplo com `!important`. Não é
-descuido. Medição no código:
-
-> **460 regras `html.darkmode`** em 17 arquivos CSS, contendo **533 declarações
-> de cor literal (`#hex`/`rgb()`) contra 280 via `var(--token)`**.
-
-Dois terços das cores do tema escuro são *hardcoded*. Um `html.alto-contraste`
-que redefinisse os 74 tokens de `:root` não alcançaria nenhuma delas, e o modo
-ficaria quebrado exatamente nos componentes que mais mudam de cor. Reescrever
-as 460 regras é inviável.
-
-O preço é que o seletor amplo apaga gradiente, ícone e gráfico. Daí a lista de
-exceções no próprio arquivo: `img`, `canvas`, `svg`, `video` e `[vw]` (o avatar
-do VLibras) mantêm fundo transparente e sem filtro.
-
-### Tamanho do texto: por que `zoom` e não `font-size`
-
-O sistema dimensiona em `px` (`body` em 14px, `--space-*` em px). Mexer no
-`font-size` da raiz não escalaria quase nada. `zoom` aumenta a página inteira,
-que é o que se pede ao apertar A+. Teto em 1.6 — acima disso as tabelas quebram
-em coluna ilegível.
-
-### Preferências
-
-Chave `qg-acessibilidade` no `localStorage`, **separada da `daf-theme`** do
-`theme.js`: alto contraste e modo escuro são estados diferentes. Trocar o tema
-não pode desligar um recurso de acessibilidade.
-
-### Landmarks e cabeçalhos
-
-- `<main id="conteudo">` nas 26 páginas com `acessibilidade.js` (incluindo as
-  páginas em folha A4 `cadastro.html` e `meus-dados/index.html`). O `id` é o
-  destino do link de pular; a landing **não tinha `<main>` nenhum** e passou a ter.
-- `.sr-only` está em `style-global.css` **e** em `institucional.css` *(ex-`documento.css`)*, não no JS: as
-  duas páginas jurídicas não carregam o `style-global.css`, e um
-  `<h1 class="sr-only">` definido só por JS aparece na tela até o script rodar.
-- `plataforma/index.html` ganhou `<h1 class="sr-only">Plataforma</h1>` — era a
-  única tela sem cabeçalho algum, porque não carrega `nav.js` e o
-  `plataforma.js` não gera título.
-
-### Correção no hero
-
-`.hgo-audio-hidden` escondia três controles (som, vídeo, CTA) só com
-`opacity: 0` + `pointer-events: none`. Eles sumiam da tela e **continuavam no
-tab order** — o teclado tabulava por botões invisíveis, na página pública.
-Ganharam `visibility: hidden` com atraso de 0.35s na transição, igual à duração
-do fade, para não matar a animação.
-
-*(O `<audio>` do hero **não** tem autoplay e já tinha controle visível. WCAG
-1.4.2 sempre esteve atendido ali — se alguém reabrir o assunto, é falso
-positivo conhecido.)*
-
-## O que ainda não atende
-
-Levantado por auditoria em 19/08/2026: 50 achados brutos, 46 verificados por dois
-céticos independentes cada, **12 confirmados e 34 refutados**. A taxa de refutação
-é o dado mais importante da tabela — análise estática desta base produz muito falso
-positivo, e por isso nada abaixo entrou sem prova em arquivo:linha.
-
-| critério | situação | onde |
-|---|---|---|
-| **1.4.3** contraste de texto | 4 tokens reprovam. Exceção aceita | `style-global.css:31-61` |
-| **1.4.11** contraste de borda | campos quase invisíveis. Exceção aceita | `style-global.css:490` |
-| **2.4.3** ordem do foco | painel de pedidos e modal de pedido não movem o foco | `capes-pedidos.js:1767`, `pedido-novo.js:2134` |
-| **1.1.1** gráficos | radar do painel sem os percentuais; 12 `<svg>` + 2 `<canvas>` | `painel/index.html:62` |
-| **3.3.1** erro | validação só visual em 3 formulários | `comunicacao.js:376`, `dimensao.js:363` |
-| **1.2.2** legenda | vídeo do hero — depende do dono do conteúdo | `hero-widget.js:1448` |
-
-Fora da tabela, um defeito não relacionado a acessibilidade que a auditoria achou de
-brinde: `pedido-novo.js:2131` só remove o listener de Escape no ramo do Escape, então
-fechar por clique **vaza o listener no `document`, e cada abertura empilha mais um**.
-
-### Exceção aceita: contraste (WCAG 1.4.3)
-
-Medido sobre `--color-bg: #fafafa`:
-
-| token | valor | razão | AA (4,5:1) |
+| Elemento | Posição | `z-index` | Observação |
 |---|---|---|---|
-| `--color-info` | `#1976D2` | ~4,4:1 | ❌ |
-| `--color-warning` | `#d97706` | ~3,1:1 | ❌ |
-| `--color-text-muted` | `#9e9e9e` | ~2,6:1 | ❌ |
-| `--color-placeholder` | `#ababab` | ~2,2:1 | ❌ |
+| `#qg-pular` | Topo esquerdo (visível no `:focus`) | `100000` | Primeiro item do DOM |
+| `#cgt-aviso-cookies` | `fixed`, inferior centralizado (`bottom: 16px`) | `9999` | Quando visível, atualiza `--qg-piso` em `.qg-raiz` |
+| `.qg-raiz` (barra de acessibilidade) | `fixed`, inferior esquerdo (`bottom: calc(16px + var(--qg-piso))`) | `9998` | Desloca-se para `calc(var(--cg-sidebar-width, 0px) + 16px)` quando `body.has-cg-sidebar` está ativo |
+| VLibras (`[vw]`) | Direita (padrão do plugin) | Alto | Mantém fundo transparente em `html.qg-alto-contraste` |
 
-**Decisão de projeto em 19/08/2026: não corrigir agora**, porque muda a
-identidade visual do sistema inteiro. Agravante em `--color-warning`: o âmbar
-foi escolhido de propósito no lugar do vermelho por causa de protanopia, com
-razões calculadas em `style-global.css` — escurecê-lo mexe numa decisão que já
-teve critério.
+### 3. Alto Contraste e Tema Escuro (`html.darkmode`)
 
-**Consequência declarada:** o site não fecha 1.4.3, e o ASES vai apontar. O modo
-de alto contraste é a alternativa conforme enquanto isso. A exceção está
-repetida em `conferir-acessibilidade.js` para não sumir do radar.
+Medição atual nos **23 arquivos CSS** em `public/assets/css/`:
 
-### Exceção aceita: contraste de borda de campo (WCAG 1.4.11)
+- Existem **491 blocos `html.darkmode`**, contendo **817 declarações literais de cor** (`#hex`/`rgb()`) contra **265 declarações via `var(--...)`**.
+- Como grande parte do tema escuro usa cores literais, `html.qg-alto-contraste` em `widgets-globais.css:162-202` aplica seletor amplo com `!important` e exceções explícitas para `img`, `canvas`, `svg`, `video`, `[vw]` e `[vw] *`.
 
-Critério **diferente** do 1.4.3 acima: aquele trata de token de *texto*, este de *borda
-de componente*, e exige 3:1.
+### 4. Landmarks, Títulos, Controles do Hero e Regiões Vivas
 
-Em `style-global.css:490-491` o preenchimento do campo é `var(--color-bg)` — a mesma
-tinta do `body` — e a borda dá **1,10:1**. No escuro é pior: `--color-border` (`#3E3E42`)
-sobre campo `#3C3C3C`, ~1,01:1. Soma-se `appearance: none` na linha 495 sem repor a
-seta, e o `<select>` fica indistinguível de um rótulo de texto. Mesmo padrão em
-`telas.css:22` e `:306`, e `style-coordenador.css:13,48` *(posteriormente unificado em `pedido.css`)*.
+- **`<main id="conteudo">`**: presente em **todas as 21 páginas HTML** do repositório.
+- **`.sr-only`**: definida em `public/assets/css/style-global.css:152` e `public/assets/css/institucional.css:267`.
+- **`<h1>` por página**: explícito no HTML em `redes/index.html`, `redes/plataforma/index.html` (`<h1 class="sr-only" data-t>Plataforma</h1>`) e `institucional/{acessibilidade,privacidade,termos}.html`; nas 16 páginas internas com `ui/nav.js`, o `<h1>` da topbar (`.cg-topbar-title`) é inserido por `nav.js` (e por `painel-inicio.js` / `meus-dados.js` em seus contextos).
+- **Controles ocultos do hero (`public/assets/css/redes.css:720,765,838`)**: `.hgo-cta.hgo-audio-hidden`, `.hgo-audio-toggle.hgo-audio-hidden` e `.hgo-video-toggle.hgo-audio-hidden` aplicam `visibility: hidden !important` com atraso de transição de `0.35s`, retirando os botões ocultos da ordem de tabulação sem quebrar o fade. O `<audio class="hgo-audio">` (`hero-widget.js:88`) usa `preload="none"` sem autoplay.
+- **Regiões vivas (`role="status"` / `aria-live="polite"`)**: implementadas em `ui/form-cadastro.js:1405`, `ui/suporte.js:83`, `ui/filtros-globais.js:320`, `controllers/configuracoes.js`, `controllers/beneficiarios.js`, `controllers/cadastro-page.js`, `controllers/dimensao.js`, `controllers/meus-dados.js`, `controllers/plataforma.js`, `pedidos/bolsa-novo.js` e `pedidos/pedido-novo.js`.
+- **Acordeão do Plano de Ação (`plano-acao.js`)**: cabeçalhos de temas usam `<button type="button">` com `aria-expanded` e `aria-controls`.
+- **Gráficos e indicadores visuais**: o radar do painel (`painel-inicio.js:500`), a régua de marcos (`painel-inicio.js:251`), a barra de conformidade (`painel-inicio.js:320`), a barra de rubricas (`painel-inicio.js:559`) e o radar de diagnóstico (`diagnostico/index.html:112`) possuem `role="img"` e `aria-label`.
 
-**Decisão de projeto em 19/08/2026: não corrigir.** O modo de alto contraste cobre,
-mas é opt-in — e conformidade se julga no estado padrão. Registrado em
-`conferir-acessibilidade.js` junto com o 1.4.3.
+---
 
-### Lote corrigido em 19/08/2026
+## Exceções Aceitas e Pendências Verificadas no Código
 
-- `form-cadastro.js:430` e `membros-ui.js:240` — as caixas de status ganharam
-  `role="status" aria-live="polite"`. São dois formulários **compartilhados** por
-  `tabela.js`, `configuracoes.js`, `dimensoes.js`, `meus-dados.js` e `plano-acao.js`:
-  "Salvo.", "Preencha X" e as falhas de gravação entravam no DOM sem nenhum anúncio.
-- `capes-global.css:2186, 2214, 2269` *(posteriormente unificado em `style-global.css`)* — o foco da barra lateral voltou a ter contorno.
-  As três regras traziam `outline: none` agrupado com o `:hover`, e o
-  `--color-bg-hover` que deveria compensar **não existe no repositório** — valia sempre
-  o fallback de 4%, ~1,08:1. Medido no navegador depois da correção:
-  `outline: 2px solid rgb(46,125,50)`, offset `-2px`, em `:focus-visible`.
-- `painel/index.html:58` — `<h3>` virou `<h2>`, e `painel.css:261` acompanhou. Era o
-  único salto de nível com efeito real.
-- `plano-acao.js:421` — o cabeçalho do tema era um `<div>` com `click` e **nenhum**
-  `keydown`. Como o corpo fechado é `display: none`, os chips de ODS, os indicadores,
-  os planos, os projetos e o formulário de edição do tema ficavam fora da ordem de
-  tabulação **e** da árvore de acessibilidade: quem navegava por teclado via uma lista
-  de cabeçalhos inertes. Virou `<button type="button">`, que traz foco, Enter e Espaço
-  sem handler próprio, com `aria-expanded` sincronizado no toggle e `aria-controls`
-  apontando para um `id` novo no corpo. `plano-acao.css:87` ganhou o reset que desfaz
-  o que o navegador põe de fábrica em `button` — borda, fundo, fonte e centralização.
+| Critério WCAG | Situação Atual | Evidência no Código |
+|---|---|---|
+| **1.4.3** Contraste de texto | **Exceção aceita.** Quatro tokens de `:root` sobre `--color-bg: #fafafa` ficam abaixo de 4,5:1 (`--color-info: #1976D2`, `--color-warning: #d97706`, `--color-text-muted: #9e9e9e`, `--color-placeholder: #ababab`). O modo de alto contraste sobrescreve todos os textos para `#fff` sobre `#000`. | `public/assets/css/style-global.css:48-63` |
+| **1.4.11** Contraste de borda de campo | **Exceção aceita.** Campos `.input`, `input`, `select` e `textarea` usam `background: var(--color-bg)` e `border: 1px solid var(--color-border-light)` (`#efefef` sobre `#fafafa`; no tema escuro `#2D2D2D` sobre `#1E1E1E`) com `appearance: none` na regra base. | `public/assets/css/style-global.css:264-270, 608-614` |
+| **2.4.3** Foco em painel e vazamento de listener | Ao abrir o painel lateral de pedido (`#cp-painel`) em `orcamento.js:1034-1112`, o foco não é movido para dentro do painel. Em `pedidos/pedido-novo.js:2871-2875`, o listener de `Escape` em `document` só é removido dentro do próprio ramo `ev.key === 'Escape'`, permanecendo registrado quando o modal é fechado por clique no overlay ou botão. | `public/assets/js/controllers/orcamento.js:1034-1112`, `public/assets/js/pedidos/pedido-novo.js:2871-2875` |
+| **1.1.1** Ícones decorativos sem `aria-hidden` | Nos HTMLs, **69 de 77** ícones `<i class="fi ...">` têm `aria-hidden="true"`; **7** ícones ainda não possuem o atributo (`relatorios/index.html:150,157,166,200,207` e `plano-acao/index.html:120,123`). Nos arquivos JS, **259 de 266** ícones possuem `aria-hidden="true"`. | `public/redes/relatorios/index.html`, `public/redes/plano-acao/index.html` |
+| **1.2.2** Legenda de vídeo | Vídeo do hero depende de trilha/legenda externa do conteúdo publicado. | `public/assets/js/controllers/hero-widget.js` |
 
-  Medido no navegador depois: `display: grid` preservado (`508px 110px 28px`), largura
-  cheia, `text-align: left`, foco com `outline: 2px solid rgb(46,125,50)` em
-  `:focus-visible`, corpo `display:none` → `block` na ativação, `aria-expanded` virando
-  `true`, e o botão de dentro do corpo passando a receber foco.
+---
 
-- `capes-pedidos/index.html`, `diagnostico/index.html`, `meus-dados.js:55` — mais três
-  regiões de status mudas, achadas pelo verificador novo (não pela auditoria).
+## Como Conferir
 
-### Quatro checagens novas no verificador
-
-Sem elas, esses defeitos voltam no próximo componente copiado — foi exatamente assim
-que `membros-ui.js` e `form-cadastro.js` divergiram de `configuracoes.js` e
-`plataforma.js`, que já estavam certos.
-
-| checagem | regra |
-|---|---|
-| caixa de status vazia sem região viva | dura |
-| `outline: none` em `:focus`/`:focus-visible` sem repor indicador | dura |
-| `role="dialog"` sem ninguém chamar `focus()` | sinal |
-| `role="button"` sem `tabindex` | dura |
-
-As três nasceram dando **falso positivo** e precisaram de refino, o que vale registrar:
-a de status acusava `cp-pedido-dot--${DOT[p.status]}` porque a palavra estava na
-*expressão*, não na classe; a de foco acusava `.pl-url input`, cujo anel é do grupo via
-`:focus-within`, e dois campos que compensam com `border-color`. Análise estática desta
-base erra por padrão — todo checador novo aqui precisa ser testado contra os arquivos
-que fazem *certo*, não só contra os que fazem errado.
-
-### Rótulos: resolvido, e o número real era outro
-
-O levantamento inicial estimou "~117 campos sem rótulo". **Era falso.** Medido campo
-a campo, o sistema já estava quase todo certo, e o que faltava eram **3 campos**:
-
-- `beneficiarios/index.html` — busca só com `placeholder` → ganhou `aria-label`
-- `capes-pedidos.js` — 2 `<textarea>` de justificativa só com `placeholder` → ganharam
-  `aria-label`
-
-O que inflou a estimativa foram três erros de contagem que vale registrar, porque
-qualquer auditoria futura vai tropeçar nos mesmos:
-
-1. **`<label>` envolvente não tem `for=`.** `form-cadastro.js:240` embrulha todo
-   controle num `<label>` com `<span class="fc-rot">`, e `membros-ui.js` faz igual.
-   Contar só `for=` os dá por irregulares — estão certos.
-2. **Helper conta uma vez no fonte e N vezes em execução.** `pedido-novo.js:448`
-   emite `<label for>` para cada campo que cria, a partir de uma linha só.
-3. **Comentário não é marcação.** Este projeto explica muito, e vários comentários
-   citam `<select>` ao justificar a decisão. Três dos cinco "campos" do
-   `capes-pedidos.js` eram menções em comentário.
-
-O `conferir-acessibilidade.js` desconta os três casos. Por isso ele trata a parte
-gerada em JS como **sinal, não veredito**, e só afirma irregularidade quando o
-arquivo gera campo e não escreve `<label>` nem `aria-label` em lugar nenhum.
-
-### Ícones decorativos
-
-O sistema desenha com fonte de ícone (`<i class="fi ...">`), não com `<img>`. O glifo
-mora na área de uso privado do Unicode, e o leitor de tela lê lixo. **140 ícones
-ganharam `aria-hidden="true"`** (114 inseridos; 27 já tinham), e o conferidor trava
-regressão com regra dura.
-
-Antes da inserção em massa foi preciso confirmar que nenhum controle ficaria mudo:
-ícone dentro de botão sem texto e sem `aria-label` é o único caso em que esconder
-piora. Havia **dois**, e ganharam nome antes:
-
-- `capes-pedidos.js` — o X de fechar o painel
-- `relatorios.js` — o botão de expandir, cujo título fica fora do botão
-
-## Como conferir
-
-1. `npm run test:e2e` — suíte Playwright E2E (o antigo script estático
-   `conferir-acessibilidade.js` / `npm run acessibilidade` foi removido na
-   reestruturação para FastAPI/Docker).
-2. **Teclado**: carregar, apertar Tab uma vez. O link de pular tem de ser o
-   primeiro foco e tem de ser visível. Percorrer a página inteira e confirmar
-   que nenhum foco cai em elemento invisível.
-3. **Leitor de tela**: NVDA sobre `redes/index.html`,
-   `institucional/privacidade.html`, `institucional/termos.html` e uma tela de
-   formulário (`cadastro.html` ou `meus-dados`). É o único teste que prova
-   rótulo; nenhuma ferramenta automática substitui.
-4. **VLibras**: avatar aparece e não cobre o botão de suporte nem a faixa de
-   cookies em 360px, 768px e 1440px.
-5. **Alto contraste** ligado: percorrer as telas (incluindo `cadastro.html`,
-   `meus-dados`, `estrutura` e `orcamento`) procurando texto que sumiu — é onde
-   as regras `html.darkmode` com cor literal vão vazar.
-6. **ASES** (`asesweb.governoeletronico.gov.br`) sobre o domínio publicado. É a
-   ferramenta que uma auditoria federal usa.
-
-O que o conferidor **não** vê, e só um navegador veria: ordem de foco, contraste
-na tela pintada, ARIA que só nasce depois do JS, armadilha de teclado. Para isso
-o caminho é `pa11y`/`axe` sobre DOM renderizado — que exige dependência e ainda
-não foi adotado.
+1. **Suíte Playwright E2E (`npm run test:e2e`)**:
+   - `tests/e2e/sistema_completo.spec.ts` (testes `6.1` a `6.4`) valida automaticamente em viewports desktop (`1440×900`) e mobile (`390×844`), nos temas claro e escuro: ausência de overflow horizontal, `font-size >= 11px`, `font-family` (`Inter` / `JetBrains Mono`), limites e ausência de sobreposição na topbar, comportamento de `acessibilidade.js` (`html.style.fontSize` para `A+`/`A-`/`A`), isolamento da folha A4 (`/redes/cadastro.html`) e ocultação do widget em `@media print`.
+   - `tests/e2e/i18n.spec.ts` valida tradução de textos e atributos `lang` nos 5 idiomas (`pt-BR`, `en`, `es`, `fr`, `zh`).
+2. **Navegação por teclado**: carregar a página, pressionar `Tab` (o primeiro foco deve abrir o link `#qg-pular` visível no topo esquerdo) e percorrer controles verificando foco visível (`:focus-visible`) e ausência de foco em elementos ocultos.
+3. **Leitor de tela (NVDA / VoiceOver)**: testar páginas públicas (`/`, `/acessibilidade`, `/privacidade`, `/termos`) e formulários (`/redes/cadastro.html`, `/redes/meus-dados/`).
+4. **Alto contraste e escala de texto**: ativar `Alto contraste` e `A+` até `150%` nas telas internas para verificar legibilidade sobre regras `html.darkmode` e tabelas.
+5. **ASES (`asesweb.governoeletronico.gov.br`)**: validação automática externa sobre as rotas publicadas para conformidade com e-MAG 3.1.

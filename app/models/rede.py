@@ -25,6 +25,26 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from app.models.base import Base, agora_utc
 
 
+class Rede(Base):
+    """
+    Tenant provisionado na plataforma (tabela física `redes`).
+
+    Mapeada em ORM na Onda 1.1 (ID **T-01**) para que `config` deixe de ser um
+    JSONB opaco lido por SQL cru: o router de redes passa a serializar a rede
+    por schema Pydantic tipado, com allowlist de chaves, impedindo que dados de
+    execução (orçamento, dirigentes, e-mails, bolsistas) vazem pela resposta.
+    """
+
+    __tablename__ = "redes"
+
+    id = Column(String(64), primary_key=True)
+    nome = Column(String(255), nullable=False)
+    ativa = Column(Boolean, nullable=True, default=True, server_default=text("true"))
+    config = Column(JSONB, nullable=True, default=dict, server_default=text("'{}'::jsonb"))
+    criado_em = Column(DateTime(timezone=True), default=agora_utc)
+    atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
+
+
 class PainelConfig(Base):
     """Configuração e cabeçalho do painel da rede (marco zero, vigência, técnico CAPES)."""
 
@@ -35,7 +55,6 @@ class PainelConfig(Base):
     periodo_fim = Column(Date, nullable=True)
     atualizado_em = Column(Date)
     rede_nome = Column(String)
-    tecnico_capes = Column(JSONB)
     data_assinatura_termo_outorga = Column(Date)
     data_ata_primeira_reuniao = Column(Date)
     numero_processo_capes = Column(String(32), nullable=True)
@@ -47,6 +66,12 @@ class PainelConfig(Base):
     )
     tecnico_capes_nome = Column(String(255), nullable=True)
     tecnico_capes_email = Column(String(255), nullable=True)
+    # Onda 2.6 / D-01: nota de mérito e parecer consubstanciado do julgamento
+    # da proposta (Edital 21.4.2 e 21.4.3).
+    nota_merito = Column(Numeric(5, 2), nullable=True)
+    parecer_merito_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
 
 
 class DiagnosticoIes(Base):
@@ -84,21 +109,21 @@ class DiagnosticoIes(Base):
     data_envio = Column(Date)
     base = Column(ARRAY(Integer))
     atual = Column(ARRAY(Integer))
-    anuencia_proposta = Column(JSONB)
-    apoio_fap = Column(JSONB)
     cnpj = Column(String(14))
-    contrapartidas = Column(JSONB)
-    cotutela_dupla_titulacao = Column(JSONB)
-    curriculo_lingua_estrangeira = Column(JSONB)
-    dirigente_maximo = Column(JSONB)
     endereco_sede = Column(String)
     instrumento_repasse = Column(JSONB)
-    integracao_sociedade_civil = Column(JSONB)
     natureza_juridica = Column(String)
     nome_completo = Column(String)
     outras_iniciativas = Column(Text)
-    outras_redes = Column(JSONB)
-    pdi = Column(JSONB)
+    # Onda 2.8 (Seção 3.4): os 9 JSONB legados desta tabela foram removidos.
+    # `anuencia_proposta`, `apoio_fap`, `contrapartidas`,
+    # `cotutela_dupla_titulacao`, `curriculo_lingua_estrangeira`,
+    # `dirigente_maximo`, `integracao_sociedade_civil` e `pdi` já tinham
+    # substituto relacional (`termos`, `faps`, `contrapartidas`,
+    # `cotutelas_dupla_titulacao`, `disciplinas_ioc` + `iniciativas_ioc`,
+    # `dirigente_nome`/`dirigente_cargo`/`dirigente_inicio_mandato`,
+    # `parceiros_nao_academicos` e `plano_acao_pei`); `outras_redes` passou a
+    # `ies_outra_rede`. O conteúdo anterior está em `migracao_jsonb_legado`.
     periodos_apurados = Column(ARRAY(String))
     regiao = Column(String(12), nullable=True)
     uf_sede = Column(String(2), nullable=True)

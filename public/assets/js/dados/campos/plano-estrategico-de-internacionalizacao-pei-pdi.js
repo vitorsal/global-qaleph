@@ -29,7 +29,8 @@
             },
             {
               "valor": "Em elaboração",
-              "label": "Em elaboração"
+              "label": "Em elaboração",
+              "oculto": true
             },
             {
               "valor": "Não possui",
@@ -275,6 +276,63 @@
           "colSpan": 12,
           "maxlength": 1000,
           "rows": 5
+        },
+        {
+          "nome": "ano_referencia",
+          "label": "Ano de Referência",
+          "tipo": "numero",
+          "min": 2020,
+          "max": 2035,
+          "colSpan": 4
+        },
+        {
+          "nome": "pdi_inicio",
+          "label": "PDI — Ano de Início",
+          "tipo": "numero",
+          "min": 2015,
+          "max": 2035,
+          "colSpan": 4
+        },
+        {
+          "nome": "pdi_fim",
+          "label": "PDI — Ano de Término",
+          "tipo": "numero",
+          "min": 2015,
+          "max": 2040,
+          "colSpan": 4
+        },
+        {
+          "nome": "pdi_link",
+          "label": "Link do PDI Institucional",
+          "tipo": "url",
+          "colSpan": 12,
+          "placeholder": "https://..."
+        },
+        {
+          "nome": "anuencia_responsavel_nome",
+          "label": "Anuência Institucional — Nome do Responsável",
+          "tipo": "texto",
+          "secao": "ANUÊNCIA DA REITORIA / PRÓ-REITORIA",
+          "colSpan": 6
+        },
+        {
+          "nome": "anuencia_cargo",
+          "label": "Cargo do Responsável pela Anuência",
+          "tipo": "texto",
+          "colSpan": 6
+        },
+        {
+          "nome": "anuencia_data",
+          "label": "Data da Anuência",
+          "tipo": "data",
+          "colSpan": 6
+        },
+        {
+          "nome": "anuencia_arquivo_id",
+          "label": "Termo de Anuência Assinado (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "colSpan": 6
         }
       ]
     }

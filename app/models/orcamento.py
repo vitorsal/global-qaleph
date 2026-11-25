@@ -303,7 +303,12 @@ class OrcamentoEnvelope(Base):
     __tablename__ = "orcamento_envelopes"
 
     id = Column(String(64), primary_key=True)
-    rede_id = Column(String(64), nullable=False, index=True)
+    rede_id = Column(
+        String(64),
+        ForeignKey("painel_config.rede_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
     agencia_financiadora = Column(String(128), nullable=False)
     fonte = Column(String(32), nullable=True)
     fonte_nome = Column(String(128), nullable=True)

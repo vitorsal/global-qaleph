@@ -161,21 +161,12 @@ class DiagnosticoIesBase(BaseModel):
     status: str | None = Field(None, description="'rascunho', 'enviado', 'validado'")
     base: list[int] | None = Field(None, description="Notas CAPES base dos PPGs")
     atual: list[int] | None = Field(None, description="Notas CAPES atuais dos PPGs")
-    anuencia_proposta: dict[str, Any] | None = None
-    apoio_fap: dict[str, Any] | None = None
     cnpj: str | None = Field(None, max_length=14)
-    contrapartidas: dict[str, Any] | None = None
-    cotutela_dupla_titulacao: dict[str, Any] | None = None
-    curriculo_lingua_estrangeira: dict[str, Any] | None = None
-    dirigente_maximo: dict[str, Any] | None = None
     endereco_sede: str | None = None
     instrumento_repasse: dict[str, Any] | None = None
-    integracao_sociedade_civil: dict[str, Any] | None = None
     natureza_juridica: str | None = None
     nome_completo: str | None = None
     outras_iniciativas: str | None = None
-    outras_redes: dict[str, Any] | None = None
-    pdi: dict[str, Any] | None = None
     periodos_apurados: list[str] | None = None
     ppgs: list[dict[str, Any]] | None = None
     ppgs_temas: list[dict[str, Any]] | None = None
@@ -210,16 +201,7 @@ class DiagnosticoIesUpdate(BaseModel):
     status: str | None = None
     base: list[int] | None = None
     atual: list[int] | None = None
-    anuencia_proposta: dict[str, Any] | None = None
-    apoio_fap: dict[str, Any] | None = None
-    contrapartidas: dict[str, Any] | None = None
-    cotutela_dupla_titulacao: dict[str, Any] | None = None
-    curriculo_lingua_estrangeira: dict[str, Any] | None = None
-    dirigente_maximo: dict[str, Any] | None = None
     instrumento_repasse: dict[str, Any] | None = None
-    integracao_sociedade_civil: dict[str, Any] | None = None
-    outras_redes: dict[str, Any] | None = None
-    pdi: dict[str, Any] | None = None
     periodos_apurados: list[str] | None = None
     ppgs: list[dict[str, Any]] | None = None
     ppgs_temas: list[dict[str, Any]] | None = None
@@ -279,6 +261,8 @@ class GovernancaIesBase(BaseModel):
     recursos: list[str] | None = None
     recursos_descricao: str | None = None
     sem_recursos: bool | None = Field(False)
+    ppgs_nota_3: int | None = Field(0, ge=0)
+    ppgs_nota_4: int | None = Field(0, ge=0)
     ppgs_nota_5: int | None = Field(0, ge=0)
     ppgs_nota_6: int | None = Field(0, ge=0)
     ppgs_nota_7: int | None = Field(0, ge=0)
@@ -291,7 +275,7 @@ class GovernancaIesBase(BaseModel):
     @classmethod
     def normalizar_ppgs_vazios(cls, data: Any):
         if isinstance(data, dict):
-            for k in ("ppgs_nota_5", "ppgs_nota_6", "ppgs_nota_7"):
+            for k in ("ppgs_nota_3", "ppgs_nota_4", "ppgs_nota_5", "ppgs_nota_6", "ppgs_nota_7"):
                 if data.get(k) == "":
                     data[k] = None
             data = _arquivos_governanca_com_id(data)
@@ -333,6 +317,8 @@ class GovernancaIesUpdate(BaseModel):
     recursos: list[str] | None = None
     recursos_descricao: str | None = None
     sem_recursos: bool | None = None
+    ppgs_nota_3: int | None = Field(None, ge=0)
+    ppgs_nota_4: int | None = Field(None, ge=0)
     ppgs_nota_5: int | None = Field(None, ge=0)
     ppgs_nota_6: int | None = Field(None, ge=0)
     ppgs_nota_7: int | None = Field(None, ge=0)
@@ -346,7 +332,7 @@ class GovernancaIesUpdate(BaseModel):
     @classmethod
     def normalizar_ppgs_vazios_upd(cls, data: Any):
         if isinstance(data, dict):
-            for k in ("ppgs_nota_5", "ppgs_nota_6", "ppgs_nota_7"):
+            for k in ("ppgs_nota_3", "ppgs_nota_4", "ppgs_nota_5", "ppgs_nota_6", "ppgs_nota_7"):
                 if data.get(k) == "":
                     data[k] = None
             data = _arquivos_governanca_com_id(data)
@@ -359,6 +345,7 @@ class GovernancaIesResponse(GovernancaIesBase):
     id: UUID
     rede_id: str
     ies: str
+    ppgs_total_porte: int | None = None
     semeado_de: str | None = None
 
     model_config = ConfigDict(from_attributes=True)

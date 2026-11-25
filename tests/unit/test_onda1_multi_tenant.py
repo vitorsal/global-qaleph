@@ -81,11 +81,14 @@ def _headers_usuario(rede: str = "rede_a", plataforma: bool = False) -> dict[str
         # TEN-16: relatorios.py
         ("POST", "/api/relatorios/rede_b", {"json": {}}),
         ("PUT", "/api/relatorios/rede_b/RELATORIO_ANUAL", {"json": {}}),
-        # TEN-17: uploads.py (rota legada)
+        # TEN-17: uploads.py (rota padronizada)
         (
             "POST",
-            "/api/rede_b/upload/termos",
-            {"files": {"file": ("doc.pdf", io.BytesIO(b"%PDF-1.4"), "application/pdf")}},
+            "/api/upload",
+            {
+                "data": {"rede": "rede_b", "categoria": "termos"},
+                "files": {"file": ("doc.pdf", io.BytesIO(b"%PDF-1.4"), "application/pdf")},
+            },
         ),
         # TEN-18: colecoes_relacionais.py (coleções além de pedidos)
         ("POST", "/api/rede_b/despesas", {"json": {"valor": 100}}),

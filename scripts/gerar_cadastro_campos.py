@@ -64,6 +64,7 @@ def renderizar_bundle(catalogo: dict[str, dict]) -> str:
         f"  window.CGT_CAMPOS = {indented};\n\n"
         "  const ALIASES_SSOT = {\n"
         "    governanca: 'plano_governanca_rede',\n"
+        "    dimensoes_baseline: 'dimensao_baseline_item',\n"
         "  };\n\n"
         "  window.CGT_CAMPOS_DE = function (colecao, variante) {\n"
         "    const chave = ALIASES_SSOT[colecao] || colecao;\n"

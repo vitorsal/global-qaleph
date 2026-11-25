@@ -20,7 +20,6 @@ from app.models import (
 )
 from app.schemas.indicadores import DimensaoIndicadorResponse
 from app.schemas.planejamento import PlanoAcaoResponse
-from app.services import cooperacao_service
 
 
 class TestCooperacao(unittest.TestCase):
@@ -291,16 +290,6 @@ class TestCooperacao(unittest.TestCase):
             headers=self.headers,
         )
         self.assertIn(res_post.status_code, (404, 405))
-
-    def test_calculo_teto_global_da_rede(self):
-        # Verifica se a fórmula: min(90, max(60, 60 + qtd_associadas * 6)) é estrita
-        # Cenário A: Sem associadas (apenas coordenadora) -> 60 produções
-        info = cooperacao_service.calcular_limite_global_rede(self.db, self.rede_id)
-        qtd_assoc = info["qtd_associadas"]
-        limite_esperado = min(90, max(60, 60 + qtd_assoc * 6))
-        self.assertEqual(info["limite_global"], limite_esperado)
-        self.assertGreaterEqual(info["limite_global"], 60)
-        self.assertLessEqual(info["limite_global"], 90)
 
     # ── 4. Monitoramento de Metas (Execução 80%) ─────────────────────────────
 

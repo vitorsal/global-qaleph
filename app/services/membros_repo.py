@@ -10,7 +10,6 @@ negócio, os hooks e o frontend continuem lendo os mesmos campos.
 from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.acesso import MembroRede
@@ -167,15 +166,6 @@ def papel_ativo(db: Session, rede: str, email: str) -> str | None:
     return m.papel
 
 
-def redes_do_email(db: Session, email: str) -> list[MembroRede]:
-    return (
-        db.query(MembroRede)
-        .filter(func.lower(MembroRede.email) == _norm_email(email))
-        .order_by(MembroRede.rede_id)
-        .all()
-    )
-
-
 __all__ = [
     "para_dict",
     "obter",
@@ -184,5 +174,4 @@ __all__ = [
     "listar_dicts",
     "salvar",
     "papel_ativo",
-    "redes_do_email",
 ]

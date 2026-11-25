@@ -24,8 +24,10 @@ from app.models import (
     BolsaCota,
     CatalogoContrapartidaObrigatoria,
     CatalogoSubrubricaAuxpe,
+    CatalogoVedacao,
     Contrapartida,
     DespesaRede,
+    DespesaVedacaoChecklist,
     Devolucao,
     DiagnosticoIes,
     Fap,
@@ -76,15 +78,25 @@ FORMAS_PAGAMENTO = [
     "ted_convenio",
 ]
 MAPA_MEIO_PAGAMENTO_AUXPE: dict[str, str] = {
-    "compra_credito": "cartao_pesquisador_credito",
-    "cartao_pesquisador_credito": "cartao_pesquisador_credito",
-    "saque": "saque_bb_autorizado",
-    "saque_bb_autorizado": "saque_bb_autorizado",
-    "boleto_gru": "gru_devolucao",
-    "gru_devolucao": "gru_devolucao",
-    "ted": "ted_convenio",
-    "ted_convenio": "ted_convenio",
+    "compra_credito": "CARTAO_CREDITO",
+    "cartao_pesquisador_credito": "CARTAO_CREDITO",
+    "saque": "SAQUE_TAA_BB",
+    "saque_bb_autorizado": "SAQUE_TAA_BB",
+    "boleto_gru": "BOLETO_GRU_TAA",
+    "gru_devolucao": "BOLETO_GRU_TAA",
+    "ted": "TED_TAA_BB",
+    "ted_convenio": "TED_TAA_BB",
 }
+MEIOS_PAGAMENTO_AUXPE_VALIDOS = frozenset(
+    {
+        "CARTAO_CREDITO",
+        "SAQUE_TAA_BB",
+        "SAQUE_VISA_PLUS_EXTERIOR",
+        "BOLETO_GRU_TAA",
+        "BOLETO_GRU_CAIXA",
+        "TED_TAA_BB",
+    }
+)
 SUBTIPOS_VEDADOS_AUXPE = {
     "obras",
     "reforma_predial",
@@ -814,6 +826,7 @@ def criar_orcamento(
             papel=dados.papel,
             aprovado=dados.aprovado or 0.0,
             executado=dados.executado or 0.0,
+            devolvido=dados.devolvido or 0.0,
             solicitado=dados.solicitado or 0.0,
             valor_empenhado=dados.valor_empenhado or 0.0,
             instrumento_repasse=dados.instrumento_repasse,
@@ -826,7 +839,11 @@ def criar_orcamento(
             ies=ies_val,
             tipo_recurso_auxpe=dados.tipo_recurso_auxpe,
             vedacao_verificada=bool(dados.vedacao_verificada),
-            missao_parametros=dados.missao_parametros,
+            **(
+                {"missao_parametros": dados.missao_parametros}
+                if dados.missao_parametros is not None
+                else {}
+            ),
         )
         db.add(orcamento)
     else:
@@ -834,6 +851,7 @@ def criar_orcamento(
         orcamento.exercicio = ex
         orcamento.aprovado = dados.aprovado or 0.0
         orcamento.executado = dados.executado or 0.0
+        orcamento.devolvido = dados.devolvido or 0.0
         orcamento.solicitado = dados.solicitado or 0.0
         orcamento.valor_empenhado = dados.valor_empenhado or 0.0
         orcamento.nivel = nivel_efetivo
@@ -1414,7 +1432,34 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
             "Despesa vedada pelo Manual AUXPE/Edital 13/2025: capital, obras, taxa de administração "
             "ou material rotineiro não são financiáveis com recurso CAPES.",
         )
-    meio_pagamento_auxpe = MAPA_MEIO_PAGAMENTO_AUXPE.get(forma_pagamento, forma_pagamento)
+
+    # F-01 (Onda 3.1): valida checklist de vedações contra catalogo_vedacao WHERE ativo = TRUE
+    vedacoes_in = payload.get("vedacoes_verificadas")
+    codigos_vedacao_ativos: set[str] = set()
+    if vedacoes_in is not None:
+        from app.schemas.orcamento import _VEDACOES_MANUAL_22
+
+        ativos_db = {
+            r[0]
+            for r in db.query(CatalogoVedacao.codigo).filter(CatalogoVedacao.ativo.is_(True)).all()
+        }
+        esperados = ativos_db or set(_VEDACOES_MANUAL_22)
+        codigos_vedacao_ativos = ativos_db
+        informadas = {str(v).strip().upper() for v in vedacoes_in if str(v).strip()}
+        faltantes = sorted(esperados - informadas)
+        if faltantes:
+            raise HTTPException(
+                422,
+                "Checklist de vedações do Manual AUXPE incompleto. "
+                f"Itens faltantes ({len(faltantes)}): {', '.join(faltantes)}.",
+            )
+
+    meio_in = str(payload.get("meio_pagamento_auxpe") or "").strip().upper()
+    meio_pagamento_auxpe = (
+        meio_in
+        if meio_in in MEIOS_PAGAMENTO_AUXPE_VALIDOS
+        else MAPA_MEIO_PAGAMENTO_AUXPE.get(forma_pagamento, "CARTAO_CREDITO")
+    )
 
     orcamento_id = str(payload.get("orcamento_id") or "").strip()
     if not orcamento_id:
@@ -1455,6 +1500,22 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         raise HTTPException(
             400, f'Não existe linha orçamentária "{orcamento_id}" (exercício {exercicio}).'
         )
+
+    # F-04 (Onda 3.10): vedação de remanejamento entre exercícios sem autorização prévia + justificativa
+    exercicio_divergente = orc.exercicio is not None and int(orc.exercicio) != int(exercicio)
+    if exercicio_divergente:
+        autorizado_remanejamento = bool(
+            getattr(orc, "permitir_remanejamento", False)
+            and getattr(orc, "autorizacao_previa_capes_numero", None)
+        )
+        justificativa_ex = str(payload.get("justificativa_exercicio") or "").strip()
+        if not (autorizado_remanejamento and justificativa_ex):
+            raise HTTPException(
+                422,
+                f"Despesa do exercício {exercicio} não pode ser lançada na dotação do exercício "
+                f"{orc.exercicio} sem autorização prévia da CAPES e justificativa_exercicio "
+                "(FAQ III item 24 / Anexo X XVII / F-04).",
+            )
 
     irmas = _listar_despesas_da_linha(db, rede, orcamento_id)
     atual = _somar_execucao(irmas)
@@ -1504,9 +1565,9 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         "cancelada": False,
         "estoura_saldo": estoura,
         "justificativa_estouro": str(payload["justificativa_estouro"]).strip() if estoura else None,
-        "exercicio_divergente": payload.get("exercicio_divergente", False),
-        "justificativa_exercicio": str(payload["justificativa_exercicio"]).strip()
-        if payload.get("exercicio_divergente")
+        "exercicio_divergente": exercicio_divergente or bool(payload.get("exercicio_divergente")),
+        "justificativa_exercicio": str(payload.get("justificativa_exercicio") or "").strip() or None
+        if (exercicio_divergente or payload.get("exercicio_divergente"))
         else None,
         "analise": {
             "status": "pendente" if pendencias else "aprovado",
@@ -1595,7 +1656,7 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
             f"Valor acumulado das despesas excede o valor repassado ({rep_rel.valor_repassado}) para o repasse {repasse_id} (FIN-007).",
         )
 
-    _upsert_doc(db, rede, "despesas", desp_id, desp_dados)
+    desp_rel = _salvar_despesa(db, rede, desp_id, desp_dados)
 
     arquivo_uuid = None
     try:
@@ -1611,32 +1672,71 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
     ):
         projeto_id_rel = desp_dados["projeto_id"]
 
-    # Espelha na tabela relacional despesas (Onda 3)
-    desp_rel = DespesaRede(
-        id=uuid.uuid4(),
-        rede_id=rede,
-        ies=orc.ies or orc.instituicao_id,
-        tema=orc.tema or orc.tema_id,
-        projeto_id=projeto_id_rel,
-        pedido_id=desp_dados["pedido_id"],
-        data_despesa=datetime.strptime(data_despesa, "%Y-%m-%d").date(),
-        tipo_despesa=tipo_despesa,
-        subtipo_despesa=desp_dados["subtipo_despesa"],
-        forma_pagamento=forma_pagamento,
-        numero_comprovante=numero_comprovante,
-        declaracao_ausencia_parentesco=desp_dados["declaracao_ausencia_parentesco"],
-        valor=valor,
-        orcamento_id=orcamento_id,
-        repasse_id=rep_rel.id,
-        instituicao_id=orc.instituicao_id,
-        tema_id=orc.tema_id,
-        exercicio=exercicio,
-        rubrica=orc.rubrica,
-        meio_pagamento_auxpe=meio_pagamento_auxpe,
-        vedacao_verificada=True,
-        arquivo_id=arquivo_uuid,
+    mapa_tipo_doc_rel = {
+        "cpf": "CPF",
+        "cnpj": "CNPJ",
+        "passaporte": "PASSAPORTE",
+        "outro": "ESTRANGEIRO",
+        "estrangeiro": "ESTRANGEIRO",
+    }
+    fav_tipo_rel = mapa_tipo_doc_rel.get(favorecido["tipo_documento"].lower())
+    subrubrica_cod = str(payload.get("subrubrica_codigo") or "").strip().upper() or None
+    subrubrica_cod_fk = subrubrica_cod
+
+    beneficiario_uuid = None
+    if payload.get("beneficiario_id"):
+        try:
+            beneficiario_uuid = uuid.UUID(str(payload["beneficiario_id"]))
+        except ValueError:
+            beneficiario_uuid = None
+
+    plano_trab_uuid = None
+    if payload.get("plano_trabalho_id"):
+        try:
+            plano_trab_uuid = uuid.UUID(str(payload["plano_trabalho_id"]))
+        except ValueError:
+            plano_trab_uuid = None
+
+    desp_rel.ies = orc.ies or orc.instituicao_id
+    desp_rel.tema = orc.tema or orc.tema_id
+    desp_rel.projeto_id = projeto_id_rel
+    desp_rel.pedido_id = (
+        uuid.UUID(str(desp_dados["pedido_id"])) if desp_dados.get("pedido_id") else None
     )
-    db.add(desp_rel)
+    desp_rel.repasse_id = rep_rel.id
+    desp_rel.instituicao_id = orc.instituicao_id
+    desp_rel.tema_id = orc.tema_id
+    desp_rel.rubrica = orc.rubrica
+    desp_rel.subrubrica_codigo = subrubrica_cod_fk
+    desp_rel.justificativa_necessidade = (
+        str(payload.get("justificativa_necessidade") or "").strip() or None
+    )
+    desp_rel.meio_pagamento_auxpe = meio_pagamento_auxpe
+    desp_rel.favorecido_nome = favorecido["nome"]
+    desp_rel.favorecido_documento = favorecido["documento"]
+    desp_rel.favorecido_tipo_documento = fav_tipo_rel
+    desp_rel.favorecido_socios_declarados = bool(payload.get("favorecido_socios_declarados"))
+    desp_rel.moeda = str(payload.get("moeda") or "BRL").strip().upper()[:8]
+    desp_rel.valor_moeda_original = payload.get("valor_moeda_original")
+    desp_rel.taxa_conversao = payload.get("taxa_conversao")
+    desp_rel.fonte_taxa = payload.get("fonte_taxa")
+    desp_rel.plano_trabalho_id = plano_trab_uuid
+    desp_rel.beneficiario_id = beneficiario_uuid
+    desp_rel.vedacao_verificada = True
+    desp_rel.arquivo_id = arquivo_uuid
+    if vedacoes_in is not None and codigos_vedacao_ativos:
+        db.flush()
+        verificador = user.get("email") or user.get("sub")
+        for cod in sorted({str(v).strip().upper() for v in vedacoes_in if str(v).strip()}):
+            if cod in codigos_vedacao_ativos:
+                db.add(
+                    DespesaVedacaoChecklist(
+                        despesa_id=desp_rel.id,
+                        vedacao_codigo=cod,
+                        verificado=True,
+                        verificado_por=verificador,
+                    )
+                )
     db.commit()
 
     from app.core.events import dispatch
@@ -1724,12 +1824,31 @@ def corrigir_lancamento(db: Session, rede: str, payload: dict, user: dict) -> di
         orc_final = str(patch.get("orcamento_id", atual.get("orcamento_id")) or "")
 
         if "orcamento_id" in patch:
-            ex_atual = str(atual.get("orcamento_id") or "").split("__")[0]
-            ex_novo = orc_final.split("__")[0]
-            if ex_atual and ex_novo and ex_atual != ex_novo:
-                raise HTTPException(
-                    400, f"A nova linha é do exercício {ex_novo} e a atual é de {ex_atual}. Vedado."
+            orc_alvo = (
+                db.query(Orcamento)
+                .filter(Orcamento.rede_id == rede, Orcamento.id == orc_final)
+                .first()
+            )
+            if not orc_alvo:
+                raise HTTPException(400, f'Linha orçamentária "{orc_final}" não existe.')
+            ex_desp = atual.get("exercicio") or (
+                int(data_final[:4]) if data_final[:4].isdigit() else None
+            )
+            if (
+                orc_alvo.exercicio is not None
+                and ex_desp is not None
+                and int(orc_alvo.exercicio) != int(ex_desp)
+            ):
+                autorizado = bool(
+                    getattr(orc_alvo, "permitir_remanejamento", False)
+                    and getattr(orc_alvo, "autorizacao_previa_capes_numero", None)
                 )
+                if not autorizado:
+                    raise HTTPException(
+                        422,
+                        f"A nova linha é do exercício {orc_alvo.exercicio} e a despesa é de {ex_desp}. "
+                        "Remanejamento entre exercícios vedado sem autorização prévia da CAPES (FAQ III 24 / F-04).",
+                    )
 
         if repasse_final:
             rep = _obter_doc(db, rede, "repasses", repasse_final)
@@ -2210,6 +2329,13 @@ def listar_faps(
     return query.order_by(Fap.exercicio.desc(), Fap.fap.asc()).all()
 
 
+def obter_fap(db: Session, rede_id: str, fap_id: uuid.UUID) -> Fap:
+    reg = db.query(Fap).filter(Fap.id == fap_id, Fap.rede_id == rede_id).first()
+    if not reg:
+        raise HTTPException(status_code=404, detail="Aporte de FAP não encontrado.")
+    return reg
+
+
 def criar_fap(db: Session, rede_id: str, dados: FapCreate) -> Fap:
     reg = Fap(
         id=uuid.uuid4(),
@@ -2232,9 +2358,7 @@ def criar_fap(db: Session, rede_id: str, dados: FapCreate) -> Fap:
 
 
 def atualizar_fap(db: Session, rede_id: str, fap_id: uuid.UUID, dados: FapCreate) -> Fap:
-    reg = db.query(Fap).filter(Fap.id == fap_id, Fap.rede_id == rede_id).first()
-    if not reg:
-        raise HTTPException(status_code=404, detail="Aporte de FAP não encontrado.")
+    reg = obter_fap(db=db, rede_id=rede_id, fap_id=fap_id)
     reg.fap = dados.fap
     reg.ies_beneficiaria = dados.ies_beneficiaria
     reg.itens_fomentados = dados.itens_fomentados or []
@@ -2250,9 +2374,7 @@ def atualizar_fap(db: Session, rede_id: str, fap_id: uuid.UUID, dados: FapCreate
 
 
 def deletar_fap(db: Session, rede_id: str, fap_id: uuid.UUID) -> None:
-    reg = db.query(Fap).filter(Fap.id == fap_id, Fap.rede_id == rede_id).first()
-    if not reg:
-        raise HTTPException(status_code=404, detail="Aporte de FAP não encontrado.")
+    reg = obter_fap(db=db, rede_id=rede_id, fap_id=fap_id)
     db.delete(reg)
     db.commit()
 
@@ -2313,6 +2435,44 @@ def remover_bolsa_cota(db: Session, rede_id: str, cota_id: uuid.UUID) -> None:
 # ── Listagens filtradas de Despesas e Repasses ─────────────────────────────────
 
 
+def _serializar_despesa_item(d: DespesaRede) -> dict:
+    return {
+        "id": str(d.id),
+        "rede_id": d.rede_id,
+        "repasse_id": str(d.repasse_id) if d.repasse_id else None,
+        "orcamento_id": str(d.orcamento_id) if d.orcamento_id else None,
+        "exercicio": d.exercicio,
+        "rubrica": d.rubrica,
+        "ies": d.ies,
+        "tema": getattr(d, "tema", None),
+        "projeto_id": getattr(d, "projeto_id", None),
+        "valor": float(d.valor) if d.valor is not None else 0.0,
+        "data_despesa": d.data_despesa.isoformat() if d.data_despesa else None,
+        "tipo_despesa": d.tipo_despesa,
+        "subtipo_despesa": d.subtipo_despesa,
+        "forma_pagamento": d.forma_pagamento,
+        "meio_pagamento_auxpe": getattr(d, "meio_pagamento_auxpe", None),
+        "vedacao_verificada": getattr(d, "vedacao_verificada", None),
+        "numero_comprovante": d.numero_comprovante,
+        "arquivo_id": str(d.arquivo_id) if getattr(d, "arquivo_id", None) else None,
+        "moeda": getattr(d, "moeda", None),
+        "valor_moeda_original": (
+            float(d.valor_moeda_original)
+            if getattr(d, "valor_moeda_original", None) is not None
+            else None
+        ),
+        "taxa_conversao": (
+            float(d.taxa_conversao) if getattr(d, "taxa_conversao", None) is not None else None
+        ),
+        "favorecido_socios_declarados": getattr(d, "favorecido_socios_declarados", None),
+        "plano_trabalho_id": (
+            str(d.plano_trabalho_id) if getattr(d, "plano_trabalho_id", None) else None
+        ),
+        "subrubrica_codigo": getattr(d, "subrubrica_codigo", None),
+        "declaracao_ausencia_parentesco": getattr(d, "declaracao_ausencia_parentesco", None),
+    }
+
+
 def listar_despesas_rede(
     db: Session,
     rede_id: str,
@@ -2328,29 +2488,19 @@ def listar_despesas_rede(
     itens = query.order_by(
         DespesaRede.data_despesa.desc().nullslast(), DespesaRede.criado_em.desc()
     ).all()
-    return [
-        {
-            "id": str(d.id),
-            "rede_id": d.rede_id,
-            "repasse_id": str(d.repasse_id) if d.repasse_id else None,
-            "orcamento_id": str(d.orcamento_id) if d.orcamento_id else None,
-            "exercicio": d.exercicio,
-            "rubrica": d.rubrica,
-            "ies": d.ies,
-            "tema": getattr(d, "tema", None),
-            "projeto_id": getattr(d, "projeto_id", None),
-            "valor": float(d.valor) if d.valor is not None else 0.0,
-            "data_despesa": d.data_despesa.isoformat() if d.data_despesa else None,
-            "tipo_despesa": d.tipo_despesa,
-            "subtipo_despesa": d.subtipo_despesa,
-            "forma_pagamento": d.forma_pagamento,
-            "meio_pagamento_auxpe": getattr(d, "meio_pagamento_auxpe", None),
-            "vedacao_verificada": getattr(d, "vedacao_verificada", None),
-            "numero_comprovante": d.numero_comprovante,
-            "arquivo_id": str(d.arquivo_id) if getattr(d, "arquivo_id", None) else None,
-        }
-        for d in itens
-    ]
+    return [_serializar_despesa_item(d) for d in itens]
+
+
+def obter_despesa_rede(db: Session, rede_id: str, despesa_id: uuid.UUID) -> dict:
+    """Obtém detalhes de uma despesa específica da rede."""
+    item = (
+        db.query(DespesaRede)
+        .filter(DespesaRede.rede_id == rede_id, DespesaRede.id == despesa_id)
+        .first()
+    )
+    if not item:
+        raise HTTPException(status_code=404, detail="Despesa não encontrada.")
+    return _serializar_despesa_item(item)
 
 
 def listar_repasses_rede(

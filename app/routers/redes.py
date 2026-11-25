@@ -6,16 +6,18 @@ redes.py — Router para governança de redes e vigência.
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import obter_usuario_logado, obter_usuario_opcional
+from app.core.security import exigir_membro_da_rede, obter_usuario_logado
+from app.models.rede import Rede
 from app.schemas.redes import (
     CriarRedePayload,
     CriarRedeResponse,
     DefinirVigenciaPayload,
     DefinirVigenciaResponse,
+    RedeConfigResponse,
+    RedePublicaResponse,
 )
 from app.services import redes_service
 
@@ -36,26 +38,81 @@ def listar_redes_plataforma(
     return redes_service.listar_redes(db=db, user=user)
 
 
-@router.get("/{rede_id}", summary="Obtém os dados de configuração de uma rede")
+def _buscar_rede(db: Session, rede_id: str) -> Rede:
+    """Carrega a rede pelo slug normalizado ou devolve 404."""
+    rede = db.get(Rede, (rede_id or "").strip().lower())
+    if rede is None:
+        raise HTTPException(status_code=404, detail=f"Rede '{rede_id}' não encontrada.")
+    return rede
+
+
+@router.get(
+    "/{rede_id}/publica",
+    response_model=RedePublicaResponse,
+    summary="Verifica a existência de uma rede (allowlist pública)",
+)
+def obter_rede_publica(
+    rede_id: str,
+    db: Session = Depends(get_db),
+) -> RedePublicaResponse:
+    """
+    Retorna apenas `{id, nome, ativa}` — sem autenticação.
+
+    Existe para o portão de entrada distinguir "rede inexistente" (404) de
+    "sessão ausente" antes do login. Onda 1.1 / ID T-01: a configuração da
+    rede saiu daqui e só é servida a membros, por `GET /api/redes/{rede_id}`.
+    """
+    rede = _buscar_rede(db, rede_id)
+    return RedePublicaResponse(id=rede.id, nome=rede.nome, ativa=rede.ativa is not False)
+
+
+@router.get(
+    "/{rede_id}",
+    response_model=RedeConfigResponse,
+    summary="Obtém os dados de configuração de uma rede (exige pertencimento)",
+)
 def obter_rede(
     rede_id: str,
-    user: dict = Depends(obter_usuario_opcional),
+    user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
-) -> dict[str, Any]:
-    """Retorna os dados cadastrais e de configuração da rede."""
-    row = db.execute(
-        text("SELECT id, nome, ativa, config FROM redes WHERE id = :r"),
-        {"r": rede_id.strip().lower()},
-    ).fetchone()
-    if not row:
-        raise HTTPException(status_code=404, detail=f"Rede '{rede_id}' não encontrada.")
-    config = row[3] if isinstance(row[3], dict) else {}
-    return {
-        "id": row[0],
-        "nome": row[1],
-        "ativa": bool(row[2]),
-        **config,
-    }
+) -> RedeConfigResponse:
+    """
+    Retorna os dados cadastrais e de configuração da rede ao membro da rede.
+
+    Onda 1.1 / ID T-01: antes aceitava acesso anônimo (`obter_usuario_opcional`)
+    e devolvia `**config` cru. Agora exige autenticação e pertencimento ativo
+    (`exigir_membro_da_rede`) e serializa por allowlist tipada
+    (`RedeConfigResponse`), em conformidade com o art. 30.3 do Edital e a LGPD.
+    """
+    rede = _buscar_rede(db, rede_id)
+    config = rede.config if isinstance(rede.config, dict) else {}
+
+    def _texto(chave: str) -> str | None:
+        valor = config.get(chave)
+        return str(valor) if valor not in (None, "") else None
+
+    def _mapa(chave: str) -> dict[str, str]:
+        valor = config.get(chave)
+        if not isinstance(valor, dict):
+            return {}
+        return {str(k): str(v) for k, v in valor.items() if v not in (None, "")}
+
+    modulos = config.get("modulos")
+    return RedeConfigResponse(
+        id=rede.id,
+        nome=rede.nome,
+        ativa=rede.ativa is not False,
+        sigla=_texto("sigla"),
+        descricao=_texto("descricao"),
+        ies_coordenadora=_texto("ies_coordenadora"),
+        vigencia=_mapa("vigencia"),
+        contrato=_mapa("contrato"),
+        contrato_fim=_texto("contrato_fim"),
+        plano=_texto("plano"),
+        modulos=[str(m) for m in modulos if m not in (None, "")]
+        if isinstance(modulos, list)
+        else [],
+    )
 
 
 @router.post(

@@ -5,10 +5,21 @@ da Onda 0 (substituindo gravações genéricas por dict em colecoes_relacionais.
 """
 
 from datetime import date
+from enum import StrEnum
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+class ParteTipoTermoEnum(StrEnum):
+    """Partes admitidas para termos de adesão, outorga e instrumento de repasse (D-02)."""
+
+    IES = "ies"
+    BENEFICIARIO = "beneficiario"
+    PROJETO = "projeto"
+    COMITE = "comite"
+    REDE = "rede"
 
 
 class _ColecaoBase(BaseModel):
@@ -30,7 +41,9 @@ class TermoPayload(_ColecaoBase):
         | None
     ) = None
     numero_processo: str | None = None
-    parte_tipo: Literal["ies", "projeto", "beneficiario", "comite_gestor"] | None = None
+    parte_tipo: (
+        Literal["ies", "projeto", "beneficiario", "comite", "rede", "comite_gestor"] | None
+    ) = None
     parte_id: str | None = None
     projeto_id: str | None = None
     beneficiario_id: UUID | None = None
@@ -85,17 +98,27 @@ class RepassePayload(_ColecaoBase):
     vigencia_inicio: date | None = None
     vigencia_fim: date | None = None
     prazo_prestacao_contas: date | None = None
+    cronograma_desembolso: list[dict[str, Any]] | None = None
+    fonte: str | None = None
     situacao: str | None = None
     arquivo_id: UUID | None = None
     chave: str | None = None
 
 
 class BeneficiarioPayload(_ColecaoBase):
+    """
+    Cadastro nominal de beneficiário feito pelo gestor.
+
+    Onda 1.3 (parte de P-04): `genero`, `raca_cor` e `situacao_migratoria` são
+    dados pessoais sensíveis (LGPD) e passaram a ter domínio fechado aqui,
+    espelhando `MeusDadosPayload` e os CheckConstraints de `beneficiarios`.
+    """
+
     nome: str | None = None
     vinculo: str | None = None
     ies: str | None = None
     ppg: str | None = None
-    genero: str | None = None
+    genero: Literal["feminino", "masculino", "nao_binario", "outro", "nao_informado"] | None = None
     pcd: str | None = None
     faixa_socioeconomica: str | None = None
     ordem: int | None = None
@@ -119,15 +142,26 @@ class BeneficiarioPayload(_ColecaoBase):
     orcid_id: str | None = None
     pais_residencia: str | None = None
     passaporte: str | None = None
-    raca_cor: str | None = None
+    raca_cor: Literal["branca", "preta", "parda", "amarela", "indigena", "nao_declarado"] | None = (
+        None
+    )
     regime_vinculo: str | None = None
-    situacao_migratoria: str | None = None
+    situacao_migratoria: (
+        Literal[
+            "brasileiro_nato_naturalizado",
+            "residencia_permanente_brasil",
+            "visto_temporario_compativel",
+            "residente_exterior_sem_visto",
+            "nao_aplicavel",
+        ]
+        | None
+    ) = None
     servidor_publico: bool | None = None
     afastamento_dou_publicado: bool | None = None
     aceite_domicilio_eletronico: bool | None = None
     lattes_id: str | None = None
     codigo_sucupira_ppg: str | None = None
-    data_titulacao_doutorado: str | None = None
+    data_titulacao_doutorado: date | None = None
     banco: str | None = None
     agencia: str | None = None
     conta: str | None = None
@@ -143,6 +177,15 @@ class BeneficiarioPayload(_ColecaoBase):
     tema_id: str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
+
+    @field_validator("genero", "raca_cor", "situacao_migratoria", mode="before")
+    @classmethod
+    def _normalizar_dominios_sensiveis(cls, v: Any) -> Any:
+        """Normaliza caixa e trata string vazia como ausência de declaração."""
+        if isinstance(v, str):
+            limpo = v.strip().lower()
+            return limpo or None
+        return v
 
 
 class DocumentoPayload(_ColecaoBase):
@@ -163,6 +206,7 @@ class DocumentoPayload(_ColecaoBase):
 
 class ReuniaoPayload(_ColecaoBase):
     titulo: str | None = None
+    ies: str | None = None
     instancia: str | None = None
     data: date | None = None
     # Sem este campo o schema (extra="ignore") descartava a data de envio em silêncio.
@@ -345,14 +389,55 @@ class EditalInternoPayload(_ColecaoBase):
     titulo: str | None = None
     tipo_fluxo: Literal["IN", "OUT", "AMBOS"] | None = None
     publico_alvo: str | None = None
+    vagas: int | None = Field(None, ge=0)
     data_publicacao: date | None = None
+    data_resultado: date | None = None
+    link: str | None = None
     prazo_inscricoes: date | None = None
     criterios_merito: str | None = None
     criterios_inelegibilidade: str | None = None
+    prazo_recurso_dias: int | None = Field(None, gt=0)
+    data_limite_recurso: date | None = None
+    qtd_recursos_interpostos: int | None = Field(None, ge=0)
+    data_resposta_recursos: date | None = None
+    arquivo_decisao_recursos_id: UUID | None = None
+    meios_divulgacao: list[str] | None = None
     declaracao_lei_15124: bool | None = None
     tema_id: str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalizar_campos_edital(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        from app.schemas.mobilidade import (
+            _normalizar_lista_meios,
+            _normalizar_publico_alvo_edital,
+        )
+
+        out = dict(data)
+        if "publico_alvo" in out:
+            out["publico_alvo"] = _normalizar_publico_alvo_edital(out["publico_alvo"])
+        if "meios_divulgacao" in out:
+            out["meios_divulgacao"] = _normalizar_lista_meios(out["meios_divulgacao"])
+        if isinstance(out.get("tipo_fluxo"), str):
+            fluxo = out["tipo_fluxo"].strip().upper()
+            out["tipo_fluxo"] = fluxo or None
+        return out
+
+    @model_validator(mode="after")
+    def _validar_regras_edital(self) -> "EditalInternoPayload":
+        from app.schemas.mobilidade import _validar_requisitos_edital_item_16
+
+        _validar_requisitos_edital_item_16(self)
+        if self.declaracao_lei_15124 is False:
+            raise ValueError(
+                "É obrigatória a conformidade com a vedação de discriminação por gestação, parto, "
+                "nascimento, adoção ou guarda judicial (item 16.2; Lei nº 15.124/2025)."
+            )
+        return self
 
 
 class BolsaCotaPayload(_ColecaoBase):
@@ -381,6 +466,7 @@ class DiagnosticoSwotPayload(_ColecaoBase):
     sintese: str | None = None
     tema_id: str | None = None
     ano: int | None = None
+    ano_referencia: int | None = Field(None, ge=2025, le=2035)
     arquivo_id: UUID | None = None
 
 
@@ -482,10 +568,19 @@ class PedidoPayload(BaseModel):
             and self.data_volta < self.data_ida
         ):
             raise ValueError("A data de volta não pode ser anterior à data de ida.")
-        if self.rubrica == "bolsas":
-            from app.schemas.pedidos import validar_payload_pedido_bolsa
+        dados_dict = self.model_dump(exclude_none=True)
+        from app.schemas.pedidos import (
+            identificar_modalidade_bolsa,
+            validar_payload_pedido_bolsa,
+        )
 
-            validar_payload_pedido_bolsa(self.model_dump(exclude_none=True))
+        modalidade_identificada = identificar_modalidade_bolsa(
+            self.item,
+            self.rubrica,
+            dados_dict.get("calculo"),
+        )
+        if self.rubrica == "bolsas" or modalidade_identificada is not None:
+            validar_payload_pedido_bolsa(dados_dict)
         return self
 
 

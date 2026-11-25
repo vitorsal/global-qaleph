@@ -1,170 +1,184 @@
-# Especificação do Qaleph Global
+# Especificação do QAleph Global
 
-Este arquivo responde **o quê**: que telas existem, que coleções existem, quem
-alcança o quê, por que estados um pedido passa e como o backend está organizado.
-Ele **não** responde *por quê*: a razão de cada decisão mora nos comentários do
-código e nas mensagens de commit.
+Este documento descreve o que o **QAleph Global (CAPES-Global.edu)** expõe hoje: infraestrutura, páginas e rotas HTTP, controle de acesso por papel (RBAC), máquina de estados de pedidos, endpoints REST da API, event hooks pós-escrita, tarefas agendadas e catálogos de referência.
 
-Para o conteúdo campo a campo de cada coleção, com a norma que o exige, veja
-[`SCHEMA.md`](SCHEMA.md).
-
-## Arquitetura e Stack
-
-O sistema opera de forma autônoma e autocontida via Docker Compose:
-
-1. **Proxy Reverso / Web Server:** Nginx (`qaleph_nginx`), servindo o frontend estático, arquivos de upload e roteando o tráfego da API.
-2. **Backend API & Automação:** Python FastAPI + SQLAlchemy 2.0 + APScheduler (`qaleph_app`), responsável pela autenticação JWT, regras de negócio, webhooks/eventos e rotinas cronometradas.
-3. **Banco de Dados:** PostgreSQL 17 (`qaleph_postgres`), com 91 tabelas relacionais fortemente tipadas, auditoria de acesso/mutação e integridade referencial nativa (tendo superado e removido o antigo armazém JSONB `colecoes_documentos`).
-4. **Armazenamento de Arquivos:** Volume local montado em `/app/uploads` e servido diretamente pelo Nginx em `/uploads/{rede}/{categoria}/`.
+Para a estrutura campo a campo das tabelas, views, schemas Pydantic e esquemas de formulário, consulte [`SCHEMA.md`](SCHEMA.md).
 
 ---
 
-## Telas
+## 1. Arquitetura e Stack
 
-Uma rede é o primeiro segmento do endereço: `global.qaleph.com/{rede}/{módulo}` (resolvida dinamicamente via `rotas.js` e Nginx).
+O sistema executa em ambiente Docker Compose (`docker-compose.yml`) com 3 serviços:
 
-| rota | arquivo | descrição |
+1. **Proxy Reverso & Servidor Web (`qaleph_nginx`, `nginx:alpine`, porta 80)**: serve os arquivos estáticos de `public/`, realiza roteamento multi-rede e proxy reverso para `/api/*`, `/health` e `/uploads/*`.
+2. **Backend API & Agendador (`qaleph_app`, Python 3.12, FastAPI + Uvicorn + SQLAlchemy 2.0 + APScheduler, porta 8000)**: autenticação Google OAuth2 / login administrativo dev, emissão e validação de JWT (Bearer ou cookie HttpOnly `cgt_session`), regras de negócio, event hooks em memória e tarefas agendadas.
+3. **Banco de Dados (`qaleph_postgres`, PostgreSQL 17, porta 5432)**: **92 tabelas relacionais** (1.555 colunas) e **12 views**, com auditoria automática de mutação (`auditoria_mutacao`) e de leitura de dados pessoais (`auditoria_acesso_dados`).
+4. **Armazenamento de Arquivos (`qaleph_uploads_data` -> `/app/uploads`)**: arquivos gravados com UUIDv4 e entregues via `GET /api/files/{id}` ou via Nginx `X-Accel-Redirect` em `/_protected_uploads/` após validação de JWT e vínculo com a rede em `GET /api/uploads-protegido/{rede}/{categoria}/{filename}`.
+
+---
+
+## 2. Telas, Páginas HTML e Roteamento Nginx
+
+Uma rede é identificada pelo primeiro segmento da URL: `/{rede}/{modulo}` (resolvida por `public/assets/js/core/rotas.js` e `docker/nginx.conf`). Ao todo existem **21 arquivos HTML** em `public/`.
+
+### 2.1 Páginas ativas
+
+| Rota HTTP | Arquivo em `public/` | Descrição funcional |
 |---|---|---|
-| `/{rede}/painel` | `/redes/painel/index.html` | Dashboard Executivo Direto (sem cards genéricos de KPI): Grid 50/50 superior com Radar de Maturidade da Internacionalização D1-D7 (média global 99%) à esquerda e Orçamento Consolidado (R$ 55.111.284,44 com rubricas e teto anual) à direita; Navegação por 3 Abas Executivas: Aba 1 (Temas Estratégicos & Orçamento Consolidado), Aba 2 (Cooperação & Produção Científica integrada) e Aba 3 (Checklist de Conformidade Anexo II - 14/26 preenchidos). |
-| `/{rede}/meus-dados` | `/redes/meus-dados/index.html` | Perfil e dados cadastrais do membro autenticado em layout A4 (upsert via `GET/PUT /api/membros/{rede}/meus-dados`, acessível pelo avatar no cabeçalho) |
-| `/{rede}/cadastro` | `/redes/cadastro.html` | Página dedicada de cadastro e edição de registros em folha A4 (`cadastro-page.js` + `a4-style.css`), com fluxos especializados para PEI (`pei-a4.js`), Governança por IES (`gov-ies-a4.js`) e Orçamento (`orcamento-painel.js`), utilizada pelos módulos de dimensões, estrutura, plano de ação, comunicação e orçamento |
-| `/{rede}/dimensoes/{slug}` | `/redes/dimensoes/{slug}/index.html` | Páginas individuais das 7 dimensões do Anexo III (`governanca`, `cooperacao`, `curriculo`, `casa`, `mobilidade`, `producao`, `setor-nao-academico`).<br>• **D1 (Governança)**: Dashboard (`governanca-dashboard.js` + `governanca-dashboard.css`) com Matriz de Riscos consolidada, Composição das Instâncias, Infraestrutura das IES e controle de deliberações.<br>• **D2 (Cooperação)**: Dashboard (`mapa-cooperacao.js` + `cooperacao.css`) com mapa D3 interativo (Países vs. Blocos Regionais), evolução temporal por IES, distribuição por instrumento e programas conjuntos de Dupla Titulação / Cotutela.<br>• **D5 (Mobilidade)**: Dashboard (`mobilidade-dashboard.js` + `mobilidade.css`) com Pirâmide de Mobilidade (In/Out), distribuição por modalidade de bolsa (Doutorado Sanduíche, Professor Visitante, etc.), IES participantes e países parceiros.<br>• **D6 (Produção Científica)**: Dashboard (`producao-dashboard.js` + `producao.css`) com métricas de produção internacionalizada, acesso aberto, DOI, vínculo CAPES e propriedade intelectual.<br>• **D7 (Setor Não Acadêmico)**: Dashboard (`setor-nao-academico-dashboard.js` + `setor-nao-academico.css`) com distribuição por setor de parceiros, estágios/desafios tecnológicos e ativos de transferência tecnológica (`producoes_impacto_sociedade`). |
-| `/{rede}/dimensao/{slug}` | `/redes/dimensoes/{slug}/index.html` | Rota retrocompatível no singular para as 7 dimensões |
-| `/{rede}/diagnostico` | `/redes/diagnostico/index.html` | Matriz SWOT e diagnóstico institucional |
-| `/{rede}/plano-acao` | `/redes/plano-acao/index.html` | Painel Estratégico com 4 KPIs CAPES (Execução de Metas 0/197, Redução de Assimetrias 14/38, Impacto ODS 17/38, Prontidão PEI/PDI 6/6), barra de filtros globais centralizada e Accordion dos 4 Temas Estratégicos com sub-abas internas (Ações da Rede vs. Projetos & Metas) e card compacto de ação com truncamento em 3 linhas e modal de justificativa completa. |
-| `/{rede}/estrutura` | `/redes/estrutura/index.html` | Hub de Cadastros Iniciais com abas integradas no cabeçalho: Aba 1 (Instituições & Temas), Aba 2 (Orçamento & Plano de Ação) e Aba 3 (Instrumentos Jurídicos, Governança & Equipe/Membros). Unifica a rota legada `/configuracoes/` e `/estrutura-da-rede/`. |
-| `/{rede}/orcamento` | `/redes/orcamento/index.html` | Painel Financeiro Integrado com botão `+ Novo Pedido de Gasto` no topo e 2 Abas: Aba 1 (Painel Executivo & Rubricas - teto aprovado, gráfico de execução por IES e progresso por rubrica) e Aba 2 (Central de Pedidos & Validações - pedidos pendentes com aprovação/rejeição para gestores e histórico processado). Unifica a rota legada `/capes-pedidos/`. |
-| `/{rede}/relatorios` | `/redes/relatorios/index.html` | Dashboard de Compliance e Entregas CAPES: Topo com progresso global (38%) e próximo marco obrigatório; 3 Abas: Aba 1 (Marcos de Avaliação da Rede CAPES - Anuais, Intermediário e Final), Aba 2 (Projetos e Prestações de Contas Financeiras) e Aba 3 (Comprovação de Entregas - pendências com prazo e repositório de comprobatórios unificados da rota legada `/instrumentos/`). |
-| `/{rede}/convenios` | *Redireciona (HTTP 302)* | Unificado na Dimensão 2 (`/{rede}/dimensoes/cooperacao/`) |
-| `/{rede}/curriculo-internacional` | *Redireciona (HTTP 302)* | Unificado na Dimensão 3 (`/{rede}/dimensoes/curriculo/`) |
-| `/{rede}/mobilidade` | *Redireciona (HTTP 302)* | Unificado na Dimensão 5 (`/{rede}/dimensoes/mobilidade/`) |
-| `/{rede}/producao-cientifica` | *Redireciona (HTTP 302)* | Unificado na Dimensão 6 (`/{rede}/dimensoes/producao/`) |
-| `/{rede}/beneficiarios` | `/redes/beneficiarios/index.html` | Cadastro e fichas de bolsistas e participantes |
-| `/{rede}/comunicacao` | `/redes/comunicacao/index.html` | Ações de visibilidade, tradução e sites dos PPGs |
-| `/{rede}/riscos` | *Redireciona (HTTP 302)* | Unificado na Dimensão 1 (`/{rede}/dimensoes/governanca/`) |
-| `/{rede}/governanca` | *Redireciona (HTTP 302)* | Unificado na Dimensão 1 (`/{rede}/dimensoes/governanca/`) |
-| `/{rede}/capes-pedidos` | *Redireciona (HTTP 301)* | Unificado na Aba 2 da tela de Orçamento (`/{rede}/orcamento/`) |
-| `/{rede}/instrumentos` | *Redireciona (HTTP 301)* | Unificado na Aba 3 de Estrutura da Rede e Aba 3 de Relatórios (`/{rede}/relatorios/`) |
-| `/{rede}/configuracoes` | *Redireciona (HTTP 301)* | Unificado na tela de Estrutura da Rede (`/{rede}/estrutura/`) |
-| `/{rede}/comite-gestor` | `/redes/comite-gestor/index.html` | Formulário público de solicitação de indicação |
-| `/plataforma` | `/redes/plataforma/index.html` | Console do operador da plataforma (criação de redes) |
-| `/acessibilidade`, `/privacidade`, `/termos`, `/tutorial-assinatura-externa` | `/institucional/*.html` | Páginas institucionais públicas e tutorial de assinatura externa (`/ajuda` redireciona com HTTP 301 para `/tutorial-assinatura-externa.html`) |
+| `/` ou `/index.html` | `/redes/index.html` | Portal público de entrada (`controllers/index.js` + `controllers/hero-widget.js`), seleção/entrada em rede e login. |
+| `/plataforma` | `/redes/plataforma/index.html` | Console do administrador da plataforma (`controllers/plataforma.js`): listagem e criação de redes (`POST /api/redes/`), acompanhamento de chamados e disparo de coletores. |
+| `/{rede}/painel` | `/redes/painel/index.html` | Painel de acompanhamento (`controllers/painel-inicio.js`): faixa de identidade da rede com régua de marcos CAPES, roteiro inicial quando a base está vazia, lista de pendências/atenção, checklist de conformidade com o Edital, resumo das 7 dimensões com radar D1–D6 + D7 e blocos de Temas Estratégicos e Orçamento. |
+| `/{rede}/meus-dados` | `/redes/meus-dados/index.html` | Perfil e ficha cadastral do usuário autenticado na rede em folha A4 (`controllers/meus-dados.js`, endpoints `GET/PUT /api/membros/{rede}/meus-dados`), acessível pelo menu do avatar no cabeçalho. |
+| `/{rede}/cadastro` | `/redes/cadastro.html` | Página de cadastro e edição em folha A4 (`controllers/cadastro-page.js` + `a4-style.css`), carregando dinamicamente qualquer um dos 38 esquemas de `CGT_CAMPOS` e 24 especializadores A4 (PEI/PDI, Governança por IES, Plano de Governança, Orçamento, Planos de Ação, Projetos, Riscos, Dimensões, etc.). |
+| `/{rede}/dimensoes/{slug}` (e alias `/{rede}/dimensao/{slug}`) | `/redes/dimensoes/{slug}/index.html` | 7 páginas individuais das dimensões do Anexo III (`governanca`, `cooperacao`, `curriculo`, `casa`, `mobilidade`, `producao`, `setor-nao-academico`), cada uma combinando `dimensoes/*-dashboard.js` (ou `mapa-cooperacao.js`) e `controllers/dimensao.js`. |
+| `/{rede}/diagnostico` | `/redes/diagnostico/index.html` | Matriz de maturidade D1–D7 por IES (`controllers/diagnostico.js`), 4 KPIs, validação normativa da composição da rede (4–6 IES & regiões) e regras de PPGs (itens 4.7–4.7.3), progresso dos 10 blocos, radar comparativo Base × Atual, tabela de PPGs por IDH-M, SWOT e infraestrutura. |
+| `/{rede}/plano-acao` | `/redes/plano-acao/index.html` | Plano de Ação da Rede (`controllers/plano-acao.js`): barra de filtros (Tema, ODS, Políticas, Tipo, Status), painel de metas do Plano de Ação, acordeão por Tema Estratégico e modal de justificativa completa / não execução. |
+| `/{rede}/estrutura` | `/redes/estrutura/index.html` | Hub de configuração da rede (`controllers/configuracoes.js`) com 3 abas: `Instituições e temas`, `Rateio orçamentário` e `Governança e comitês` (inclui gestão de membros via `cadastrarMembro`, `alterarMembro`, `desativarMembro` e `reenviarConvite`). |
+| `/{rede}/orcamento` | `/redes/orcamento/index.html` | Painel Financeiro e Central de Pedidos (`controllers/orcamento.js`) com 3 abas: `Rubricas` (aviso de corte e duplicidades, funil do aprovado ao executado, execução por IFES e visão plurianual por Rede/Comitê/Temas), `Pedidos` (fila aguardando aprovação, histórico, fluxo de aprovação/devolução/rejeição/prestação de contas e painel lateral `#cp-painel`) e `Contrapartidas & FAPs`. |
+| `/{rede}/relatorios` | `/redes/relatorios/index.html` | Relatórios e Prestação de Contas (`controllers/relatorios.js`): calendário e prontidão das 8 peças CAPES (`CGT_RELATORIOS`), documentos comprobatórios e seção `Solicitações Individuais` (dossiê individual e em lote de pedidos em PDF/XLSX/CSV). |
+| `/{rede}/beneficiarios` | `/redes/beneficiarios/index.html` | Painel de Beneficiários (`controllers/beneficiarios.js`): 5 painéis analíticos (Prontidão Cadastral, Cobertura por IES, Situação das Bolsas, Diversidade/Ações Afirmativas e Integração Acadêmica ORCID/Lattes/OpenAlex), filtros múltiplos, tabela nominal e modal de ficha detalhada. |
+| `/acessibilidade`, `/privacidade`, `/termos` (ou `/institucional/*.html`) | `/institucional/{acessibilidade,privacidade,termos}.html` | Páginas institucionais públicas com suporte a i18n (`pt-BR`, `en`, `es`, `fr`, `zh`). |
 
-*Nota: na tela de Configurações, o card de revisão de indicações públicas (`solicitacoes_comite_gestor`) foi retirado da interface visual, mantendo-se o cadastro manual via "Cadastrar membro".*
+### 2.2 Redirecionamentos configurados no Nginx (`docker/nginx.conf`)
 
-*Diretrizes de UX/UI Corporativo e Gestão Pública:*
-1. **Linguagem Sóbria e Tom Institucional**: Erradicação total de emojis em botões, tabelas, headers, modais e menus laterais. Rótulos diretos e formais (ex.: "Indicadores de Execução", "Central de Pedidos", "Marcos Regulatórios").
-2. **Empty States Padronizados**: Eliminação de mensagens didáticas ou informais (ex.: "Nada cadastrado ainda..."). Substituição por avisos institucionais padronizados ("Nenhum registro cadastrado", "Nenhum pedido pendente") acompanhados apenas dos botões de ação formais aplicáveis.
-3. **Máscaras e Entradas Fluidas**: Os campos de data utilizam input de texto com máscara fluida no formato brasileiro `DD/MM/AAAA` (com suporte total a Backspace sem travar nas barras e atalho de calendário nativo), com conversão transparente para `AAAA-MM-DD`. Dropdowns controlados para seleção de IES e anos formatados numericamente sem separador de milhar.
-4. **Padronização de Botões e Ações**: Cores institucionais sem gradientes excessivos (`.btn-primario`, `.btn-secundario`, `.btn-sucesso`, `.btn-perigo`), alinhamentos uniformes à direita e cabeçalhos fixos com ações rápidas.
-
----
-
-## Entidades e Governança de Dados
-
-Todas as entidades persistem em tabelas relacionais dedicadas do PostgreSQL com particionamento lógico
-estrito por `rede_id`. O controle de acesso e autorização é validado pelo token JWT Bearer e serviços
-de segurança em Python (`app/core/security.py`).
-
-**Faixa da rede** — todo membro ativo lê (11 entidades):
-`redes`, `painel_config`, `plano_governanca`, `tema`, `plano_acao`, `riscos`, `projeto`, `cotutelas_dupla_titulacao`, `projetos_cooperacao_academica`, `governanca_ies`
-
-**Faixa restrita** — Comitê Administrativo e Comitê Gestor (5 entidades):
-`beneficiarios`, `membros_rede`, `repasses`, `presencas_estrangeiros`, `solicitacoes_comite_gestor`
-
-**Recortadas por projeto** — o Coord. de Projeto lê só o que carrega o seu `projeto_id` (10 entidades):
-`bolsas_mobilidade`, `bolsas_cotas`, `missoes_trabalho`, `despesas`, `orcamento`, `producoes_intelectuais`, `editais_internos`, `propriedade_intelectual`, `pedidos`
-
----
-
-## Estados de um pedido de gasto
-
-| valor no banco | rótulo na tela |
-|---|---|
-| `rascunho` | Rascunho — não enviado |
-| `enviado` | Aguardando aprovação |
-| `em_analise` | Aguardando aprovação |
-| `aprovado` | Aprovado |
-| `devolvido` | Devolvido |
-| `rejeitado` | Rejeitado |
-| `prest_pendente` | Prestação pendente |
-| `prest_em_analise` | Prestação em análise |
-| `prest_pendencia` | Doc rejeitado |
-| `prest_aprovada` | Concluído |
-
----
-
-## Servidor (FastAPI & APScheduler)
-
-### 1. Rotas REST (`app/routers/`)
-- `auth.py`: Autenticação Google OAuth2 nativa (com promoção automática via `ADMIN_EMAILS`), fallback para login administrativo/avaliação (`/api/auth/login-admin`), resolução de perfil (`/api/auth/me`), seletor de simulação de papel em dev (`/api/auth/dev-simular-papel`), listagem multi-rede (`/api/auth/minhas-redes`) e hash LGPD (`/api/auth/hash-cpf`).
-- `redes.py`: Criação e governança de redes (`/api/redes`), dados cadastrais (`/api/redes/{rede_id}`) e alteração de vigência (`/api/redes/definir-vigencia`).
-- `membros.py`: Cadastro, edição, desativação, reenvio de convites, feed de notificações (`/api/membros/...`) e perfil próprio do membro (`GET/PUT /api/membros/{rede}/meus-dados`).
-- `configuracoes.py`: Gestão de configurações de rede, vigência e PPGs.
-- `governanca.py`: Comitês, marcos de avaliação e deliberações.
-- `cooperacao.py`: Convênios, acordos internacionais e projetos de cooperação.
-- `curriculo.py`: Dimensão 3 (IoC) — disciplinas em língua estrangeira e currículos internacionais.
-- `casa.py`: Dimensão 4 (Internacionalização em Casa) — eventos, cursos, acolhimento e presença internacional.
-- `mobilidade.py`: Dimensão 5 — missões, bolsas e movimentações de pessoas.
-- `producoes.py`: Dimensão 6 — produção científica e propriedade intelectual.
-- `impacto.py`: Produções de impacto na sociedade e transferência tecnológica (Dimensão 7).
-- `indicadores.py`: Leitura e atualização dos indicadores das 7 dimensões do Anexo III.
-- `orcamento.py`: Registro de orçamento, envelopes orçamentários por rede (`/api/orcamento/envelopes`), repasses e despesas com validações contábeis.
-- `relatorios.py`: Envio de relatórios parciais/finais, pareceres e devoluções com controle da regra dos 80%.
-- `planejamento.py` & `diagnostico.py`: Metas dimensionais, matriz SWOT e diagnósticos.
-- `coletores.py`: Endpoints de disparo e status de coletores automáticos (OpenAlex, Scopus, PTAX, ORCID).
-- `uploads.py`: Upload seguro multipart/form-data e entrega autenticada de arquivos (`/api/upload`, `/api/files/{id}`, `/api/uploads/{rede}/{categoria}`, `/api/uploads-protegido/{rede}/{categoria}/{filename}` via `X-Accel-Redirect`).
-- `lgpd.py`: Endpoints de conformidade LGPD e auditoria de logs de acesso e exportação de dados.
-- `colecoes_relacionais.py`: CRUD REST relacional de compatibilidade para requisições de coleções (`/api/{rede}/{colecao}`). Mapeia coleções lógicas para os modelos SQLAlchemy correspondentes, convertendo e persistindo dados diretamente nas tabelas tipadas do banco com validação de schemas Pydantic v2 e integridade referencial.
-- `functions.py`: Rota de compatibilidade para callables do frontend (`/api/functions/{name}`). Mensagens de erro são tratadas com instruções orientadas ao gestor e opções de retry.
-
-### 2. Event Hooks pós-escrita (`app/services/hooks/`)
-Disparados automaticamente no ciclo de gravação (`app/core/events.py`):
-- `chamados` (`chamado_hooks.py`): Notifica quando um chamado de suporte é resolvido.
-- `despesas` (`despesa_hooks.py`): Repercute lançamentos na execução financeira.
-- `pedidos` (`pedido_hooks.py`): Valida fluxo de aprovação e solicitações de compra/diárias/bolsas.
-- `usuarios` / `membros` (`membro_hooks.py`): Acompanha vínculos, notifica o Comitê Gestor e monitora pendência documental da regra dos 3 dias.
-- `comunicacao_ppgs` (`ppg_hooks.py`): Monitora cadastro de links traduzidos das IES.
-- `beneficiarios` (`beneficiario_hooks.py`): Verifica preenchimento de identificadores acadêmicos (Lattes/ORCID).
-- `producao_cientifica` (`producao_hooks.py`): Processa efeitos pós-gravação de produções científicas.
-
-### 3. Agendamentos em Segundo Plano (`app/tasks/`)
-Executados via APScheduler integrado à aplicação:
-- `cobrar_documento`: Verifica prazos expirados de documentos de membros.
-- `prestacao_pendente`: Monitora pedidos aprovados sem prestação de contas no prazo.
-- `contrato_vencer`: Alerta sobre o vencimento de vigência da rede (60/30/15 dias).
-- `notificar_prazos`: Varredura periódica de compromissos e metas.
-- `monitoramento_prazos` (`app/tasks/monitoring/`): Monitoramento proativo de prazos e pendências CAPES (30, 15, 7 dias).
-- `prazos_bolsa`: Acompanhamento de término de vigência de bolsistas.
-- `cadastro_incompleto`: Notifica membros com pendências de ficha cadastral.
-- `dados_rede`: Consolidação periódica de dados estatísticos da rede.
-- `beneficiario_ficha`: Disparo de links mágicos para coleta de dados de beneficiários.
-- `resumo_cadastros`: Resumo consolidado de cadastros para a coordenação.
-- `diario` (coletores): Ciclo diário de coleta automática (OpenAlex, ROR, ORCID, PTAX, Sucupira, DOU Cooperação, Comunicação) e cálculo consolidado das dimensões (`dimensoes_calcular.py`).
-
----
-
-## Armazenamento de Arquivos (Uploads)
-
-Armazenamento via volume compartilhado no Docker:
-- Caminho em disco: `/app/uploads/{rede}/{categoria}/{filename}`
-- URL de acesso autenticado: `/uploads/{rede}/{categoria}/{filename}` (protegida por JWT e pertencimento à rede via FastAPI + Nginx `X-Accel-Redirect` em `/_protected_uploads/`)
-- Categorias protegidas: `membros`, `solicitacoes_comite_gestor`, `termos`, `cotutelas`, `setor_nao_academico`, `governanca_ies`, `pedidos`
-
----
-
-## Listas de referência
-
-Servidas diretamente em `/assets/dados/`, com `max-age=3600`.
-
-| arquivo | registros | fonte |
+| Rota | Tipo | Destino |
 |---|---|---|
-| `estados.json` | 27 | IBGE — Serviço de Dados Abertos (servicodados.ibge.gov.br) |
-| `instituicoes.json` | 112 | Edital CAPES nº 13/2025 — Resultado Final (SEI 2787736), 7 páginas |
-| `moedas.json` | 145 | IBGE — Serviço de Dados Abertos (servicodados.ibge.gov.br) |
-| `municipios.json` | 5571 | IBGE — Serviço de Dados Abertos (servicodados.ibge.gov.br) |
-| `ods.json` | 17 | Organização das Nações Unidas (ODS 2030) |
-| `paises-regiao.json` | 4 | Agrupamento por continente das 193 nações da lista do IBGE |
-| `paises.json` | 193 | IBGE — Serviço de Dados Abertos (servicodados.ibge.gov.br) |
-| `politicas.json` | 49 | Catálogo de políticas institucionais |
-| `world-110m.json` | TopoJSON | Geometria mundial (110m) para mapas D3 de Cooperação e Mobilidade |
+| `/{rede}/dimensoes/?$` e `/{rede}/dimensao/?$` | HTTP 302 | `/{rede}/painel/` |
+| `/{rede}/convenios`, `/{rede}/cooperacao`, `/redes/convenios` | HTTP 302 | `.../dimensoes/cooperacao/` |
+| `/{rede}/mobilidade`, `/redes/mobilidade` | HTTP 302 | `.../dimensoes/mobilidade/` |
+| `/{rede}/curriculo-internacional`, `/redes/curriculo-internacional` | HTTP 302 | `.../dimensoes/curriculo/` |
+| `/{rede}/producao-cientifica`, `/redes/producao-cientifica` | HTTP 302 | `.../dimensoes/producao/` |
+| `/{rede}/riscos`, `/{rede}/governanca`, `/redes/riscos` | HTTP 302 | `.../dimensoes/governanca/` |
+| `/{rede}/comunicacao` | HTTP 301 | `/{rede}/dimensoes/governanca/` |
+| `/{rede}/capes-pedidos` | HTTP 301 | `/{rede}/orcamento/` |
+| `/{rede}/instrumentos` | HTTP 301 | `/{rede}/relatorios/` |
+| `/{rede}/estrutura-da-rede`, `/{rede}/configuracoes` | HTTP 301 | `/{rede}/estrutura/` |
+
+---
+
+## 3. Papéis de Acesso (RBAC) e Governança de Coleções
+
+O controle de acesso é aplicado no backend por `app/core/security.py` (JWT Bearer ou cookie HttpOnly `cgt_session`, consulta a `membros_rede`, `verificar_pertencimento_rede`, `verificar_papeis` e `exigir_escopo_ies`) e espelhado na interface por `public/assets/js/ui/nav.js` e `public/assets/js/core/db.js`.
+
+### 3.1 Papéis vigentes
+
+- **`plataforma`** (`usuarios.plataforma = true`): acesso irrestrito de administração da plataforma (criação de redes, chamados, disparo de coletores); em desenvolvimento (`ENVIRONMENT != production` ou `DEBUG = true`), pode simular qualquer papel via `POST /api/auth/dev-simular-papel`.
+- **`comite_administrativo`**: gestão administrativa, aprovação/rejeição/devolução de pedidos, gestão de membros, orçamento, termos, relatórios e todas as dimensões (com seletor de escopo `Somente {IES}` / `Toda a rede` no frontend quando vinculado à IES coordenadora).
+- **`comite_gestor`** (funções `comite_gestor_prpg` e `comite_gestor_ri`): gestão estratégica e financeira da rede, acompanhamento e deliberação de orçamento, planos, relatórios e pedidos.
+- **`coord_tema`**: atuação focada no tema estratégico atribuído (`tema_id`), dimensões operacionais, plano de ação, orçamento e pedidos.
+- **`representante_programa`**: operação restrita à sua IES (`ies_origem`, validado por `exigir_escopo_ies`) nas dimensões operacionais (`cooperacao`, `curriculo`, `casa`, `mobilidade`, `producao`, `setor-nao-academico`), `orcamento` e `relatorios` (dossiê de pedidos).
+- **`responsavel_plano_acao`**: atuação restrita ao módulo `plano-acao` (bloqueado em `pedidos`, `beneficiarios` e `repasses`).
+- **`beneficiario`**: acesso a `meus-dados`, leitura/criação/edição/exclusão (em rascunho) apenas dos próprios `pedidos` e visualização dos próprios dossiês em `relatorios` (bloqueado em `beneficiarios` e `repasses`).
+
+### 3.2 Faixas de controle em `colecoes_relacionais.py` e `db.js`
+
+- **Coleções exclusivas de plataforma (leitura/edição/exclusão; criação livre para usuário logado)**: `chamados`.
+- **Submissão pública sem login**: `POST /api/{rede}/solicitacoes_comite_gestor` (leitura/exclusão restritas a `comite_administrativo` e `comite_gestor`).
+- **Escrita administrativa em `colecoes_relacionais.py` (`comite_administrativo`, `comite_gestor`)**: `riscos`, `reunioes`, `termos`, `repasses`, `bolsas_cotas`, `beneficiarios`, `diagnostico_swot`.
+- **Escrita operacional com escopo por IES (`comite_administrativo`, `comite_gestor`, `coord_tema`, `representante_programa`)**: `acolhimento_iah`, `propriedade_intelectual`, `documentos`, `comunicacao_ppgs`, `editais_internos`.
+- **Escrita bloqueada na rota genérica `despesas`**: `POST/PUT /api/{rede}/despesas` retorna `HTTP 410 Gone`; o lançamento de despesas ocorre via `POST /api/orcamento/{rede_id}/registrar-despesa` (ou automaticamente pelo hook `fluxo_do_pedido` ao aprovar um pedido).
+
+---
+
+## 4. Máquina de Estados de um Pedido de Gasto
+
+Os pedidos persistem na tabela `pedidos` (`app/models/acesso.py`, validados por `PedidoPayload` em `app/schemas/colecoes_onda0.py` e `app/schemas/pedidos.py`). Apenas `comite_administrativo`, `comite_gestor` e `plataforma` podem gravar estados de decisão (`STATUS_DECISAO_PEDIDO`: `aprovado`, `rejeitado`, `devolvido`, `prest_aprovada`, `prest_pendencia`, `em_execucao`, `executado`).
+
+| Valor no banco | Rótulo na interface (`relatorios.js`) | Transições / Comportamento |
+|---|---|---|
+| `rascunho` | Rascunho — não enviado | Salvo pelo solicitante sem enviar para análise; pode ser excluído pelo próprio `beneficiario`. |
+| `enviado` | Enviado — aguardando análise | Submetido para fila de análise; dispara criação/vínculo automático de `beneficiarios` e notificação ao comitê. |
+| `em_analise` | Em análise pelo Comitê Administrativo | Em conferência pelo comitê decisor. |
+| `aprovado` | Aprovado | Gera despesa automática (`PED-{pedido_id}`) em `despesas` via `fluxo_do_pedido` e calcula `prazo_prestacao` (`fim_do_uso + 5 dias`). |
+| `devolvido` | Devolvido para correção | Retorna ao solicitante com `motivoDevolucao` para ajuste e reenvio. |
+| `rejeitado` | Rejeitado | Encerrado negativamente com `motivoRejeicao`. |
+| `prest_pendente` | Aprovado — prestação de contas pendente | Atribuído automaticamente pelo job diário `prestacao_pendente` quando `hoje >= prazo_prestacao`. |
+| `prest_em_analise` | Prestação de contas em análise | Solicitante enviou os comprovantes via modal de prestação de contas. |
+| `prest_pendencia` | Prestação de contas com pendência | Um ou mais comprovantes rejeitados pelo comitê; aguarda reenvio. |
+| `prest_aprovada` | Prestação de contas aprovada | Prestação de contas conferida e concluída. |
+
+---
+
+## 5. Backend FastAPI: Routers, Hooks e Agendamentos
+
+### 5.1 Routers REST (`app/routers/` — 22 módulos, 377 endpoints no OpenAPI)
+
+| Router (`app/routers/`) | Prefixo principal | Qtd. endpoints | Escopo |
+|---|---|---|---|
+| `auth.py` | `/api/auth` | 9 | `config`, `csrf-token`, `google`, `login-admin`, `dev-simular-papel`, `logout`, `me`, `minhas-redes`, `hash-cpf`. |
+| `redes.py` | `/api/redes` | 4 | Listagem (plataforma), leitura, criação de rede e definição de vigência. |
+| `configuracoes.py` | `/api/configuracoes` | 2 | Leitura e atualização de `painel_config`. |
+| `membros.py` | `/api/membros` | 13 | Cadastro, alteração, desativação, reenvio de convite, descarte de solicitação, hash CPF, solicitação pública CG, notificações, lembretes e `meus-dados`. |
+| `governanca.py` | `/api/governanca` | 25 | Comitês e paridade, membros de comitê, compartilhamento de infraestrutura, ações de comunicação, marcos de governança, plano de governança e riscos. |
+| `diagnostico.py` | `/api/diagnostico` | 16 | Diagnóstico por IES, blocos, submissão, progresso, resumo IDH-M, validação de composição/notas PPG, governança por IES (`semear`) e SWOT. |
+| `planejamento.py` | `/api/planejamento` e `/api/rede` | 30 | Temas estratégicos, vínculo e validação de PPGs (`tema_ppg`), ações do plano de ação (`planos`) + sincronização de indicadores, PEI (`plano_acao_pei`), projetos da rede e porte agregado. |
+| `indicadores.py` | `/api/indicadores` | 22 | Indicadores D1–D7 (`dimensao_indicador`), baselines (`dimensao_baseline_item`), alertas de metas 80%, assimetrias regionais, cobertura item 14.5, equidade PPG, visões por ODS/política/tema e `painel-consolidado`. |
+| `cooperacao.py` | `/api/cooperacao` | 35 | Acordos de cooperação + estatísticas, bancas internacionais, cotutelas/dupla titulação + resumo PPG, projetos de cooperação, redes internacionais e visibilidade internacional. |
+| `curriculo.py` | `/api/curriculo` | 12 | Dimensão 3 (IoC): disciplinas em língua estrangeira (com média de matriculados) e iniciativas curriculares. |
+| `casa.py` | `/api/casa` | 17 | Dimensão 4 (IaH): ações de acolhimento, presença de estrangeiros (com contagem excluindo mobilidade) e eventos no campus. |
+| `mobilidade.py` | `/api/mobilidade` | 24 | Dimensão 5: bolsas de mobilidade, diagnóstico de mobilidade (2017–2024), editais internos, missões de trabalho e execução. |
+| `producoes.py` | `/api/producoes` | 15 | Dimensão 6: produções intelectuais, artigos, estatísticas, evolução anual, consolidado diagnóstico, resumo painel e propriedade intelectual. |
+| `impacto.py` | `/api/impacto` | 11 | Dimensão 7: parceiros não acadêmicos, produções de impacto na sociedade e consolidado. |
+| `orcamento.py` | `/api/orcamento` e `/api/rede` | 38 | Orçamento anual, catálogo de subrubricas, bolsas-cotas, contrapartidas (+ pré-carregamento e resumo), FAPs, despesas, repasses, parâmetros orçamentários, correções/estornos, resumo e teto. |
+| `relatorios.py` | `/api/relatorios` | 10 | CRUD de registros de relatórios, status/completude das 5 peças, cumprimento de metas por IES (`vw_cumprimento_metas_ies`), envio com trava dos 80% e exportação (`json`/`csv`/`xlsx`/`pdf`). |
+| `uploads.py` | `/api` | 5 | `POST /api/upload`, `GET /api/files/{id}` e 3 rotas legadas marcadas como `deprecated` (além da rota interna `/api/uploads-protegido/{rede}/{categoria}/{filename}`). |
+| `lgpd.py` | `/api/lgpd` | 2 | Portabilidade (`GET .../portabilidade`) e eliminação/anonimização (`DELETE .../eliminacao`) de titular em `beneficiarios` com auditoria. |
+| `coletores.py` | `/api/coletores` | 1 | `POST /api/coletores/executar` (disparo assíncrono restrito a `plataforma`). |
+| `metadados.py` | `/api/metadados` | 3 | `GET /enums` (32 enums canônicos), `GET /politicas-publicas` e `GET /grandes-areas`. |
+| `functions.py` | `/api/functions` | 1 | `POST /api/functions/{nome}` (`deprecated=True`), despachando 22 callables nomeados em `CALLABLE_REGISTRY`. |
+| `colecoes_relacionais.py` | `/api/{rede}/{colecao}` | 80 | CRUD genérico (GET list, GET item, POST, PUT, DELETE) sobre 16 coleções relacionais (`riscos`, `reunioes`, `termos`, `despesas`, `repasses`, `comunicacao_ppgs`, `acolhimento_iah`, `propriedade_intelectual`, `documentos`, `editais_internos`, `bolsas_cotas`, `beneficiarios`, `diagnostico_swot`, `pedidos`, `chamados`, `solicitacoes_comite_gestor`). |
+| `main.py` | `/` e `/health` | 2 | Metadados da API e healthcheck do PostgreSQL. |
+
+### 5.2 Event Hooks Pós-Escrita (`app/services/hooks/hooks_init.py`)
+
+Registrados no `lifespan` em `app/core/events.py` (9 handlers em 8 coleções):
+
+- `chamados` → `on_chamado_resolvido` (`chamado_hooks.py`): notifica quando um chamado de suporte é resolvido.
+- `despesas` → `on_despesa_escrita` (`despesa_hooks.py`): recalcula o valor `executado` na linha orçamentária correspondente.
+- `pedidos` → `fluxo_do_pedido` e `notificar_pedido` (`pedido_hooks.py`): vincula/cria ficha em `beneficiarios`, garante acesso do beneficiário na rede ao sair de `rascunho`, calcula `prazo_prestacao`, cria despesa `PED-{id}` na aprovação e dispara notificações no sino e por e-mail em cada transição.
+- `usuarios` → `notificar_cg` (`membro_hooks.py`): deriva atributos de autorização e notifica o Comitê Gestor quando um coordenador de tema é vinculado.
+- `membros` → `avisar_cg_coord_tema_membro` (`membro_hooks.py`): notifica o Comitê Gestor sobre vínculo de coordenação de tema via cadastro de membro.
+- `comunicacao_ppgs` → `on_link_ppg_cadastrado` (`ppg_hooks.py`): agrupa novos domínios de URLs de PPGs em `fila_receitas_dominio` / `fila_receita_ppg`.
+- `beneficiarios` → `on_beneficiario_write` (`beneficiario_hooks.py`): avalia pendências de `orcid_id` e `lattes_id`.
+- `producao_cientifica` → `on_producao_write` (`producao_hooks.py`): enriquece metadados por DOI consultando OpenAlex e Crossref.
+
+### 5.3 Agendamentos (`app/tasks/scheduler.py`) e Coletores (`app/tasks/coletores/`)
+
+O `APScheduler` registra **10 jobs** em horário UTC (referência BRT = UTC-3):
+
+| Job ID | Módulo | Agendamento | Função |
+|---|---|---|---|
+| `ciclo_diario_coletores` | `app.tasks.cron.diario` | Diário às `SCHEDULE_HOUR:00` (padrão `05:00`) | Orquestrador dos coletores automáticos. |
+| `cobrar_documento_membro` | `app.tasks.cron.cobrar_documento` | Diário `09:00 UTC` (06:00 BRT) | Cobra documento comprobatório de membro (regra dos 3 dias) e suspende/reativa acesso. |
+| `marcar_prestacao_pendente` | `app.tasks.cron.prestacao_pendente` | Diário `09:30 UTC` (06:30 BRT) | Move pedidos `aprovado` com `prazo_prestacao` vencido para `prest_pendente`. |
+| `avisar_contrato_a_vencer` | `app.tasks.cron.contrato_vencer` | Diário `10:00 UTC` (07:00 BRT) | Alerta vencimento do contrato da rede (30, 15, 7, 1 dia e suspensão). |
+| `monitoramento_prazos_capes` | `app.tasks.monitoring.monitoramento_prazos` | Diário `10:45 UTC` (07:45 BRT) | Varre marcos, relatórios, bolsas e FAPs a 30, 15 e 7 dias do vencimento. |
+| `prazos_da_bolsa` | `app.tasks.cron.prazos_bolsa` | Diário `11:00 UTC` (08:00 BRT) | Monitora prazo de seguro-saúde (30 dias) e retorno antes da defesa (6m doutorado / 4m mestrado). |
+| `lembrar_cadastro_incompleto` | `app.tasks.cron.cadastro_incompleto` | Segunda `12:00 UTC` (09:00 BRT) | Lembra membros com pendência cadastral. |
+| `lembrar_beneficiario_da_ficha` | `app.tasks.cron.beneficiario_ficha` | Terça `13:00 UTC` (10:00 BRT) | Envia lembrete por e-mail a beneficiários com ficha incompleta. |
+| `lembrar_dados_da_rede` | `app.tasks.cron.dados_rede` | Quarta `12:00 UTC` (09:00 BRT) | Verifica etapas de implantação e dimensões do Anexo III sem registros. |
+| `resumo_de_cadastros` | `app.tasks.cron.resumo_cadastros` | Seg–Sex `21:00 UTC` (18:00 BRT) | Envia resumo consolidado de cadastros das últimas 24h. |
+
+Coletores existentes em `app/tasks/coletores/` (13 módulos, dos quais 10 estão listados em `app/tasks/cron/diario.py`):
+- **Diários em `diario.py`**: `cambio_ptax.py`, `producao_openalex.py`, `producao_acesso_aberto.py`, `dimensoes_calcular.py`.
+- **Semanais em `diario.py` (segundas-feiras)**: `beneficiarios_orcid.py`, `comunicacao_link.py`, `instituicoes_ror.py`, `ppgs_traducao.py`, `ppgs_urls.py`.
+- **Manual em `diario.py`**: `ppgs_sucupira.py` (depende de `CGT_URL_CURSOS_CAPES`).
+- **Execução avulsa / sob demanda**: `cooperacao_dou.py`, `producao_comparativo_bases.py`, `producao_veiculo_openalex.py`.
+
+---
+
+## 6. Listas de Referência Estáticas (`public/assets/dados/`)
+
+Servidas pelo Nginx em `/assets/dados/`:
+
+| Arquivo | Quantidade / Conteúdo | Fonte |
+|---|---|---|
+| `estados.json` | 27 estados | IBGE — Serviço de Dados Abertos |
+| `instituicoes.json` | 112 instituições | Edital CAPES nº 13/2025 — Resultado Final |
+| `moedas.json` | 145 moedas | IBGE — Serviço de Dados Abertos |
+| `municipios.json` | 5.571 municípios | IBGE — Serviço de Dados Abertos |
+| `ods.json` | 17 Objetivos de Desenvolvimento Sustentável | ONU (ODS 2030) |
+| `paises.json` | 196 países | IBGE — Serviço de Dados Abertos |
+| `paises-regiao.json` | 6 regiões (`africa`: 54, `america_norte`: 2, `america_latina_caribe`: 33, `asia`: 42, `europa`: 48, `oceania`: 14) + 11 países BRICS | Agrupamento geográfico de referência |
+| `politicas.json` | 49 políticas públicas | Catálogo de políticas institucionais (Anexo IV) |
+| `world-110m.json` | TopoJSON mundial (110m) | Geometria para mapas D3 |

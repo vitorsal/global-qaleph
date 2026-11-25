@@ -361,7 +361,7 @@
       else if (c === 'contrapartidas') endpoint = `/api/orcamento/${rEnc}/contrapartidas${qs}`;
       else if (c === 'faps') endpoint = `/api/orcamento/${rEnc}/faps${qs}`;
       else if (c === 'dimensoes') endpoint = `/api/indicadores/${rEnc}${qs}`;
-      else if (c === 'dimensoes_baseline') endpoint = `/api/indicadores/${rEnc}/baselines${qs}`;
+      else if (c === 'dimensoes_baseline' || c === 'dimensao_baseline_item') endpoint = `/api/indicadores/${rEnc}/baseline-items${qs}`;
       else if (c === 'setor_nao_academico' || c === 'parceiros_nao_academicos') endpoint = `/api/impacto/${rEnc}/parceiros${qs}`;
       else if (c === 'producoes_impacto' || c === 'producoes_impacto_sociedade') endpoint = `/api/impacto/${rEnc}/producoes${qs}`;
       else if (c === 'diagnostico_mobilidade') endpoint = `/api/mobilidade/${rEnc}/diagnostico${qs}`;

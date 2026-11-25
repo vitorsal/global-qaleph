@@ -37,6 +37,11 @@ class TipoMarcoEnum(StrEnum):
     RELATORIO_ANO_3 = "RELATORIO_ANO_3"
     AVALIACAO_FINAL_ANO_5 = "AVALIACAO_FINAL_ANO_5"
     INDICADORES_EVOLUCAO = "INDICADORES_EVOLUCAO"
+    PRESTACAO_CONTAS_ANUAL = "PRESTACAO_CONTAS_ANUAL"
+    PRESTACAO_CONTAS_FINAL = "PRESTACAO_CONTAS_FINAL"
+    RELATORIO_FINAL_PROJETO_30_DIAS = "RELATORIO_FINAL_PROJETO_30_DIAS"
+    RELATORIO_PARCIAL_PROJETO = "RELATORIO_PARCIAL_PROJETO"
+    DESISTENCIA_30_DIAS = "DESISTENCIA_30_DIAS"
 
 
 class StatusEntregaEnum(StrEnum):
@@ -274,6 +279,14 @@ class MarcoGovernancaBase(BaseModel):
     )
     ies: str | None = Field(None, description="Sigla da IES vinculada ao marco (opcional)")
     tema_id: str | None = Field(None, description="Tema Estratégico vinculado (opcional)")
+    ano_referencia: int | None = Field(
+        None, ge=2026, le=2031, description="Exercício de referência"
+    )
+    projeto_id: str | None = Field(None, description="Projeto vinculado ao marco")
+    reuniao_id: UUID | None = Field(None, description="Reunião do CG vinculada")
+    liberacao_recursos_suspensa: bool = Field(
+        False, description="Indica suspensão cautelar de liberação de recursos"
+    )
 
     @field_validator("tipo_marco", mode="before")
     @classmethod
@@ -327,6 +340,10 @@ class MarcoGovernancaUpdate(BaseModel):
     percentual_cumprimento_metas: float | None = None
     arquivo_comprobatorio_id: UUID | None = None
     observacoes: str | None = None
+    ano_referencia: int | None = Field(None, ge=2026, le=2031)
+    projeto_id: str | None = None
+    reuniao_id: UUID | None = None
+    liberacao_recursos_suspensa: bool | None = None
 
     @field_validator("tipo_marco", mode="before")
     @classmethod
@@ -378,6 +395,12 @@ class MarcoGovernancaResponse(BaseModel):
     percentual_cumprimento_metas: float | None = None
     arquivo_comprobatorio_id: UUID | None = None
     observacoes: str | None = None
+    ies: str | None = None
+    tema_id: str | None = None
+    ano_referencia: int | None = None
+    projeto_id: str | None = None
+    reuniao_id: UUID | None = None
+    liberacao_recursos_suspensa: bool = False
     dias_restantes: int | None = None
     atrasado: bool = False
     alerta_prazo: str | None = None

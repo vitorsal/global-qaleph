@@ -535,11 +535,105 @@ class AdaptadorColetores(Adaptador):
         )
 
 
+class AdaptadorBaselineItem(Adaptador):
+    """Mapeia a coleção lógica `dimensoes_baseline` sobre `dimensao_baseline_item` (DIM-02)."""
+
+    SUBDIMENSAO_LEGADO = "BASELINE_LEGADO"
+    ANO_BASELINE = 2024
+    FONTE_PADRAO = "diagnostico.base"
+
+    def __init__(self, modelo):
+        self.modelo = modelo
+
+    def _agrupar(self, itens) -> dict[str, dict[str, Any]]:
+        por_ies: dict[str, list[int]] = {}
+        for it in itens:
+            if it.ies not in por_ies:
+                por_ies[it.ies] = [0] * 7
+            if 1 <= int(it.dimensao) <= 7 and it.valor is not None:
+                por_ies[it.ies][int(it.dimensao) - 1] = int(round(float(it.valor)))
+        return {
+            ies: {
+                "ies": ies,
+                "label": ies,
+                "vals": vals,
+                "ordem": idx,
+            }
+            for idx, (ies, vals) in enumerate(sorted(por_ies.items()), start=1)
+        }
+
+    def ler(self, s: Session, rede: str) -> Iterator[Linha]:
+        itens = (
+            s.query(self.modelo)
+            .filter(
+                self.modelo.rede_id == rede,
+                self.modelo.subdimensao_codigo == self.SUBDIMENSAO_LEGADO,
+            )
+            .order_by(self.modelo.ies, self.modelo.dimensao)
+            .all()
+        )
+        yield from self._agrupar(itens).items()
+
+    def obter(self, s: Session, rede: str, doc_id: str) -> dict | None:
+        itens = (
+            s.query(self.modelo)
+            .filter(
+                self.modelo.rede_id == rede,
+                self.modelo.ies == doc_id,
+                self.modelo.subdimensao_codigo == self.SUBDIMENSAO_LEGADO,
+            )
+            .order_by(self.modelo.dimensao)
+            .all()
+        )
+        if not itens:
+            return None
+        return self._agrupar(itens).get(doc_id)
+
+    def gravar(self, s: Session, rede: str, doc_id: str, dados: dict) -> None:
+        vals = list(dados.get("vals") or [])
+        if not vals:
+            return
+        ies = str(dados.get("ies") or doc_id)
+        fonte = str(dados.get("fonte") or self.FONTE_PADRAO)[:64]
+        existentes = {
+            int(it.dimensao): it
+            for it in s.query(self.modelo)
+            .filter(
+                self.modelo.rede_id == rede,
+                self.modelo.ies == ies,
+                self.modelo.subdimensao_codigo == self.SUBDIMENSAO_LEGADO,
+            )
+            .all()
+        }
+        for idx in range(7):
+            dim = idx + 1
+            if idx >= len(vals) or vals[idx] is None:
+                continue
+            valor = int(vals[idx])
+            atual = existentes.get(dim)
+            if atual:
+                atual.valor = valor
+                atual.fonte = fonte
+            else:
+                s.add(
+                    self.modelo(
+                        id=uuid.uuid4(),
+                        rede_id=rede,
+                        ies=ies,
+                        dimensao=dim,
+                        subdimensao_codigo=self.SUBDIMENSAO_LEGADO,
+                        ano_referencia=self.ANO_BASELINE,
+                        valor=valor,
+                        fonte=fonte,
+                    )
+                )
+
+
 def _registro() -> dict[str, Adaptador]:
     from app.models.cooperacao import AcordoCooperacao
     from app.models.governanca import AcaoComunicacao
     from app.models.impacto import ParceiroNaoAcademico
-    from app.models.indicadores import DimensaoBaseline, DimensaoIndicador
+    from app.models.indicadores import DimensaoBaselineItem, DimensaoIndicador
     from app.models.onda0_entidades import BeneficiarioRede, ComunicacaoPpg
     from app.models.plataforma import ConfigColetaIes, FilaReceitasDominio, ReceitaScraping
 
@@ -661,6 +755,8 @@ def _registro() -> dict[str, Adaptador]:
                 "meta": "meta",
                 "fonte_auto": "fonte_auto",
                 "periodo_referencia": "periodo_referencia",
+                "ano_referencia": "ano_referencia",
+                "fase_projeto": "fase_projeto",
                 "atualizado_por": "atualizado_por",
                 "observacao": "observacao",
                 "formula": "formula",
@@ -670,12 +766,7 @@ def _registro() -> dict[str, Adaptador]:
             },
             criar=True,
         ),
-        "dimensoes_baseline": AdaptadorORM(
-            DimensaoBaseline,
-            "ies",
-            {"ies": "ies", "label": "label", "vals": "vals", "ordem": "ordem"},
-            criar=True,
-        ),
+        "dimensoes_baseline": AdaptadorBaselineItem(DimensaoBaselineItem),
         "cambio": AdaptadorCambio(),
         "coletores": AdaptadorColetores(),
         "diagnosticos_comparativos": AdaptadorComparativo(),

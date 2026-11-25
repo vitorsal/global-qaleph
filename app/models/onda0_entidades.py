@@ -13,6 +13,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -166,7 +167,7 @@ class TermoOutorga(Base):
     nome_pro_reitor = Column(String(160), nullable=True)
     data_assinatura_pro_reitor = Column(Date, nullable=True)
     data_envio_pela_capes = Column(Date, nullable=True)
-    projeto_id = Column(String(128), nullable=True)
+    projeto_id = Column(String(128), ForeignKey("projeto.id", ondelete="SET NULL"), nullable=True)
     beneficiario_id = Column(
         UUID(as_uuid=True), ForeignKey("beneficiarios.id", ondelete="SET NULL"), nullable=True
     )
@@ -186,7 +187,9 @@ class PlanoTrabalhoAnual(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(String(64), nullable=False)
+    rede_id = Column(
+        String(64), ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+    )
     nivel = Column(String(32), nullable=False)
     referencia_id = Column(String(128), nullable=True)
     exercicio = Column(Integer, nullable=False)
@@ -212,8 +215,8 @@ class DespesaRede(Base):
         ),
         CheckConstraint(
             "meio_pagamento_auxpe IS NULL OR meio_pagamento_auxpe IN ("
-            "'CARTAO_CREDITO', 'SAQUE_TAA_BB', 'BOLETO_GRU_TAA', 'BOLETO_GRU_CAIXA', 'TED_TAA_BB', "
-            "'cartao_pesquisador_credito', 'saque_bb_autorizado', 'gru_devolucao', 'ted_convenio')",
+            "'CARTAO_CREDITO', 'SAQUE_TAA_BB', 'SAQUE_VISA_PLUS_EXTERIOR', "
+            "'BOLETO_GRU_TAA', 'BOLETO_GRU_CAIXA', 'TED_TAA_BB')",
             name="ck_despesas_meio_pagamento",
         ),
         CheckConstraint(
@@ -242,7 +245,9 @@ class DespesaRede(Base):
     ies = Column(String, nullable=True)
     tema = Column(String, nullable=True)
     projeto_id = Column(String, ForeignKey("projeto.id", ondelete="SET NULL"), nullable=True)
-    pedido_id = Column(String, nullable=True)
+    pedido_id = Column(
+        UUID(as_uuid=True), ForeignKey("pedidos.id", ondelete="SET NULL"), nullable=True
+    )
     data_despesa = Column(Date, nullable=True)
     tipo_despesa = Column(String, nullable=True)
     subtipo_despesa = Column(Text, nullable=True)
@@ -286,11 +291,16 @@ class DespesaRede(Base):
     descricao = Column(Text, nullable=True)
     fonte = Column(String(32), nullable=True)
     natureza_despesa = Column(String(32), nullable=True)
-    beneficiario_id = Column(String(128), nullable=True)
+    beneficiario_id = Column(
+        UUID(as_uuid=True), ForeignKey("beneficiarios.id", ondelete="SET NULL"), nullable=True
+    )
     cancelada = Column(Boolean, nullable=True, default=False)
     moeda = Column(String(8), nullable=True, default="BRL")
     valor_moeda_original = Column(Numeric(15, 2), nullable=True)
     taxa_conversao = Column(Numeric(12, 6), nullable=True)
+    # Onda 2.6 / F-09: o Manual AUXPE Seção 4 prevê o dólar turismo do BB e o
+    # sistema converte por PTAX/BCB; a fonte declarada torna a divergência auditável.
+    fonte_taxa = Column(String(32), nullable=True)
     favorecido_socios_declarados = Column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
@@ -342,7 +352,7 @@ class RepasseRecurso(Base):
     # Campos do instrumento que antes viviam só no JSONB legado (registrarRepasse).
     chave = Column(String(128), nullable=True)  # nº do processo/AUXPE normalizado
     fonte = Column(String(32), nullable=True)
-    projeto_id = Column(String, nullable=True)
+    projeto_id = Column(String, ForeignKey("projeto.id", ondelete="SET NULL"), nullable=True)
     vigencia_inicio = Column(Date, nullable=True)
     vigencia_fim = Column(Date, nullable=True)
     prazo_prestacao_contas = Column(Date, nullable=True)
@@ -654,6 +664,31 @@ class BeneficiarioRede(Base):
             "tipo_conta_bancaria IS NULL OR tipo_conta_bancaria IN ('conta_corrente_individual')",
             name="ck_beneficiarios_tipo_conta",
         ),
+        # Onda 1.3 (parte de P-04): domínios de dados pessoais sensíveis.
+        # Edital 12.1.13 (inclusão/diversidade), Anexo XII (situação migratória)
+        # e Edital 28.3 / Portaria 289/2018 art. 22 (prestação de contas).
+        # Espelham `app/schemas/membros.py`, fechando a trava dupla ORM + banco.
+        CheckConstraint(
+            "genero IS NULL OR genero IN "
+            "('feminino', 'masculino', 'nao_binario', 'outro', 'nao_informado')",
+            name="ck_beneficiarios_genero",
+        ),
+        CheckConstraint(
+            "raca_cor IS NULL OR raca_cor IN "
+            "('branca', 'preta', 'parda', 'amarela', 'indigena', 'nao_declarado')",
+            name="ck_beneficiarios_raca_cor",
+        ),
+        CheckConstraint(
+            "situacao_migratoria IS NULL OR situacao_migratoria IN ("
+            "'brasileiro_nato_naturalizado', 'residencia_permanente_brasil', "
+            "'visto_temporario_compativel', 'residente_exterior_sem_visto', 'nao_aplicavel')",
+            name="ck_beneficiarios_situacao_migratoria",
+        ),
+        CheckConstraint(
+            "situacao_prestacao_contas IS NULL OR situacao_prestacao_contas IN "
+            "('adimplente', 'pendente', 'inadimplente')",
+            name="ck_beneficiarios_situacao_prestacao_contas",
+        ),
     )
 
     id = Column(
@@ -741,7 +776,7 @@ class BeneficiarioRede(Base):
     orcid_nome = Column(String(255), nullable=True)
     orcid_afiliacao_atual = Column(String(512), nullable=True)
     orcid_divergencias = Column(ARRAY(Text), nullable=True)
-    data_titulacao_doutorado = Column(String(10), nullable=True)
+    data_titulacao_doutorado = Column(Date, nullable=True)
     has_pendencia_orcid = Column(Boolean, nullable=True)
     has_pendencia_lattes = Column(Boolean, nullable=True)
 
@@ -816,6 +851,97 @@ class DespesaVedacaoChecklist(Base):
     verificado_em = Column(DateTime(timezone=True), default=agora_utc, server_default=text("now()"))
 
 
+class RepasseParcela(Base):
+    """
+    Cronograma de desembolso e parcelas de um repasse (Edital 12.1.19 e 26.1).
+
+    Onda 2.8 / **J-01**: a tabela física existe desde `32c8f7e8f9a0` e nunca
+    teve modelo ORM, de modo que o cronograma vivia em JSONB livre
+    (`repasses.cronograma_desembolso` e `repasses.parcelas`). `tipo` separa as
+    duas naturezas: `cronograma` é a previsão por exercício e `parcela` é a
+    parcela numerada efetivamente liberada.
+    """
+
+    __tablename__ = "repasse_parcelas"
+    __table_args__ = (
+        CheckConstraint("tipo IN ('cronograma', 'parcela')", name="ck_repasse_parcelas_tipo"),
+        Index(
+            "uq_repasse_parcelas_cronograma",
+            "repasse_id",
+            "exercicio",
+            unique=True,
+            postgresql_where=text("tipo = 'cronograma'"),
+        ),
+        Index(
+            "uq_repasse_parcelas_ordem",
+            "repasse_id",
+            "ordem",
+            unique=True,
+            postgresql_where=text("tipo = 'parcela'"),
+        ),
+    )
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    repasse_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("repasses.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    tipo = Column(String(16), nullable=False, default="cronograma", server_default="cronograma")
+    exercicio = Column(Integer, nullable=False)
+    ordem = Column(Integer, nullable=True)
+    valor_previsto = Column(Numeric(15, 2), nullable=False, default=0, server_default=text("0"))
+    valor_liberado = Column(Numeric(15, 2), nullable=False, default=0, server_default=text("0"))
+    data_prevista = Column(Date, nullable=True)
+    data_liberacao = Column(Date, nullable=True)
+    liberada = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    quantidade_dias = Column(Integer, nullable=True)
+    extrato_bancario_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    relatorio_execucao_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    criado_em = Column(DateTime(timezone=True), nullable=False, default=agora_utc)
+
+
+class IesOutraRede(Base):
+    """
+    Participação de uma IES da rede em outras redes (item 5 do Edital).
+
+    Onda 2.8 (Seção 3.4 item 13): substitui o JSONB
+    `diagnostico_ies.outras_redes`, o único dos 14 JSONB indocumentados que não
+    tinha equivalente relacional.
+    """
+
+    __tablename__ = "ies_outra_rede"
+    __table_args__ = (Index("ix_ies_outra_rede_rede_ies", "rede_id", "ies"),)
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String(64),
+        ForeignKey("painel_config.rede_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    ies = Column(String(64), nullable=False)
+    rede_externa = Column(String(255), nullable=False)
+    papel = Column(String(64), nullable=True)
+    tema = Column(String(255), nullable=True)
+    ppg = Column(String(255), nullable=True)
+    criado_em = Column(DateTime(timezone=True), nullable=False, default=agora_utc)
+
+
 __all__ = [
     "RiscoInstitucional",
     "ReuniaoRede",
@@ -833,4 +959,6 @@ __all__ = [
     "CatalogoSubrubricaAuxpe",
     "CatalogoVedacao",
     "DespesaVedacaoChecklist",
+    "RepasseParcela",
+    "IesOutraRede",
 ]

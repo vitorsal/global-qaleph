@@ -57,6 +57,12 @@ class NaturezaPpgEnum(StrEnum):
     PROFISSIONAL = "PROFISSIONAL"
 
 
+class RegimeVinculoTemaEnum(StrEnum):
+    """Regime de vínculo admitido para coordenador de tema (Manual 7.1.1)."""
+
+    EFETIVO_PERMANENTE = "efetivo_permanente"
+
+
 # ── 1. Temas Estratégicos ───────────────────────────────────────────────────
 class TemaBase(BaseModel):
     numero: int | None = Field(None, description="Número ordinal do tema para ordenação")
@@ -93,6 +99,19 @@ class TemaBase(BaseModel):
     coordenador_aposentado: bool | None = Field(
         False, description="Indica se o coordenador está aposentado (vedado pelo Manual 7.1.1)"
     )
+    indicado_por_reuniao_id: UUID | None = Field(
+        None, description="Reunião do Comitê Gestor que indicou a coordenação"
+    )
+    coordenador_data_titulacao: date | None = Field(
+        None, description="Data da titulação de doutorado do coordenador"
+    )
+    coordenador_declaracao_cadin: bool | None = Field(
+        None, description="Declaração de regularidade perante o CADIN"
+    )
+    coordenador_adimplente_capes: bool | None = Field(
+        None, description="Declaração de adimplência junto à CAPES"
+    )
+    numero_auxpe: str | None = Field(None, description="Número do instrumento AUXPE associado")
     ano_referencia: int | None = Field(None, description="Ano de referência")
     arquivo_id: UUID | None = Field(None, description="ID do arquivo comprobatório")
 
@@ -177,6 +196,11 @@ class TemaUpdate(BaseModel):
     coordenador_regime_vinculo: str | None = None
     coordenador_ppg: str | None = None
     coordenador_aposentado: bool | None = None
+    indicado_por_reuniao_id: UUID | None = None
+    coordenador_data_titulacao: date | None = None
+    coordenador_declaracao_cadin: bool | None = None
+    coordenador_adimplente_capes: bool | None = None
+    numero_auxpe: str | None = None
 
     @field_validator("coordenador_cpf")
     @classmethod
@@ -653,6 +677,14 @@ class PlanoAcaoPeiBase(BaseModel):
     )
     anuencia: dict[str, Any] | None = Field(None, description="Registro formal de 'De acordo'")
     pdi_referencia: dict[str, Any] | None = Field(None, description="Vigência e link do PDI")
+    ano_referencia: int | None = Field(None, ge=2017, le=2035)
+    pdi_inicio: int | None = Field(None, ge=2015, le=2035)
+    pdi_fim: int | None = Field(None, ge=2015, le=2040)
+    pdi_link: str | None = Field(None, max_length=512)
+    anuencia_responsavel_nome: str | None = Field(None, max_length=255)
+    anuencia_cargo: str | None = Field(None, max_length=128)
+    anuencia_data: date | None = None
+    anuencia_arquivo_id: UUID | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -662,7 +694,7 @@ class PlanoAcaoPeiBase(BaseModel):
             data["arquivo_id"] = data["arquivo"]
         return data
 
-    @field_validator("data_envio", mode="before")
+    @field_validator("data_envio", "anuencia_data", mode="before")
     @classmethod
     def normalizar_data_envio(cls, v: Any):
         return None if v == "" else v
@@ -690,8 +722,16 @@ class PlanoAcaoPeiUpdate(BaseModel):
     alinhamento_pdi: dict[str, Any] | None = None
     anuencia: dict[str, Any] | None = None
     pdi_referencia: dict[str, Any] | None = None
+    ano_referencia: int | None = Field(None, ge=2017, le=2035)
+    pdi_inicio: int | None = Field(None, ge=2015, le=2035)
+    pdi_fim: int | None = Field(None, ge=2015, le=2040)
+    pdi_link: str | None = Field(None, max_length=512)
+    anuencia_responsavel_nome: str | None = Field(None, max_length=255)
+    anuencia_cargo: str | None = Field(None, max_length=128)
+    anuencia_data: date | None = None
+    anuencia_arquivo_id: UUID | None = None
 
-    @field_validator("data_envio", mode="before")
+    @field_validator("data_envio", "anuencia_data", mode="before")
     @classmethod
     def normalizar_data_envio_upd(cls, v: Any):
         return None if v == "" else v

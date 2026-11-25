@@ -173,6 +173,19 @@ def listar_membros(
             for m in membros
             if str(m.get("tema_id") or m.get("tema") or "").strip().lower() == tema_low
         ]
+    if ano is not None:
+        filtrados_ano = []
+        for m in membros:
+            ano_val = m.get("ano")
+            if ano_val is None:
+                dt = m.get("criado_em") or m.get("cadastrado_em") or m.get("data_inicio")
+                if hasattr(dt, "year"):
+                    ano_val = dt.year
+                elif isinstance(dt, str) and len(dt) >= 4 and dt[:4].isdigit():
+                    ano_val = int(dt[:4])
+            if ano_val is None or int(ano_val) == ano:
+                filtrados_ano.append(m)
+        membros = filtrados_ano
     return membros
 
 

@@ -34,6 +34,15 @@
           "label": "Meio de Pagamento (Cartão BB / AUXPE)",
           "tipo": "select",
           "obrigatorio": true,
+          "enum": "MeioPagamentoAuxpeEnum",
+          "enumLabels": {
+            "CARTAO_CREDITO": "Cartão BB Pesquisa/CAPES — Função Crédito",
+            "SAQUE_TAA_BB": "Saque em TAA BB (limite R$ 1.000,00)",
+            "SAQUE_VISA_PLUS_EXTERIOR": "Saque em Rede Visa Plus no Exterior (TAA exterior)",
+            "BOLETO_GRU_TAA": "Boleto / GRU em TAA BB (limite R$ 20.000,00)",
+            "BOLETO_GRU_CAIXA": "Boleto / GRU no Caixa BB",
+            "TED_TAA_BB": "TED em TAA BB (limite R$ 20.000,00)"
+          },
           "opcoes": [
             {
               "valor": "CARTAO_CREDITO",
@@ -42,6 +51,10 @@
             {
               "valor": "SAQUE_TAA_BB",
               "label": "Saque em TAA BB (limite R$ 1.000,00)"
+            },
+            {
+              "valor": "SAQUE_VISA_PLUS_EXTERIOR",
+              "label": "Saque em Rede Visa Plus no Exterior (TAA exterior)"
             },
             {
               "valor": "BOLETO_GRU_TAA",

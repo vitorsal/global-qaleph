@@ -20,6 +20,7 @@ from sqlalchemy import (
     Column,
     Date,
     DateTime,
+    ForeignKey,
     Index,
     Integer,
     Numeric,
@@ -61,7 +62,12 @@ class MembroRede(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(String(64), nullable=False, index=True)
+    rede_id = Column(
+        String(64),
+        ForeignKey("painel_config.rede_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
     email = Column(String(255), nullable=False, index=True)
     nome = Column(String(255), nullable=True)
     papel = Column(String(32), nullable=False)
@@ -69,7 +75,7 @@ class MembroRede(Base):
     cargo = Column(String(255), nullable=True)
     ies_origem = Column(String(64), nullable=True)
     tema_id = Column(String(255), nullable=True)
-    projeto_id = Column(String(255), nullable=True)
+    projeto_id = Column(String(255), ForeignKey("projeto.id", ondelete="SET NULL"), nullable=True)
     ppg = Column(String(255), nullable=True)
     lattes = Column(String(512), nullable=True)
     orcid = Column(String(64), nullable=True)
@@ -109,7 +115,9 @@ class Notificacao(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(String(64), nullable=False)
+    rede_id = Column(
+        String(64), ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+    )
     destinatario = Column(String(255), nullable=False)
     tipo = Column(String(64), nullable=True)
     titulo = Column(String(512), nullable=True)
@@ -133,12 +141,17 @@ class Pedido(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(String(64), nullable=False, index=True)
+    rede_id = Column(
+        String(64),
+        ForeignKey("painel_config.rede_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
     status = Column(String(32), nullable=False, default="rascunho", server_default="rascunho")
     ies = Column(String(64), nullable=True)
     tema = Column(String(255), nullable=True)
     tema_id = Column(String(255), nullable=True)
-    projeto_id = Column(String(255), nullable=True)
+    projeto_id = Column(String(255), ForeignKey("projeto.id", ondelete="SET NULL"), nullable=True)
     rubrica = Column(String(64), nullable=True)
     item = Column(String(255), nullable=True)
     item_id = Column(String(128), nullable=True)
@@ -156,13 +169,14 @@ class Pedido(Base):
     beneficiario = Column(String(255), nullable=True)
     beneficiario_email = Column(String(255), nullable=True)
     beneficiario_vinculo = Column(String(64), nullable=True)
-    beneficiario_id = Column(String(128), nullable=True)
+    beneficiario_id = Column(
+        UUID(as_uuid=True), ForeignKey("beneficiarios.id", ondelete="SET NULL"), nullable=True
+    )
     solicitante_uid = Column(String(255), nullable=True)
     solicitante_nome = Column(String(255), nullable=True)
     solicitante_email = Column(String(255), nullable=True)
     # Estruturas aninhadas do fluxo (prestação, histórico, anexos, cálculo) e
     # demais campos do formulário, que variam por rubrica.
-    prestacao = Column(JSONB, nullable=True)
     historico = Column(JSONB, nullable=True)
     dados_extras = Column(JSONB, nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)

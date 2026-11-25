@@ -32,8 +32,14 @@ class PainelConfigBase(BaseModel):
         None, description="Início da vigência (AAAA-MM ou AAAA-MM-DD)"
     )
     periodo_fim: date | None = Field(None, description="Fim da vigência (AAAA-MM ou AAAA-MM-DD)")
-    tecnico_capes: dict[str, Any] | None = Field(
-        None, description="Dados do técnico CAPES vinculado"
+    # Onda 2.8 (Seção 3.4 item 5): o JSONB `painel_config.tecnico_capes` foi
+    # removido; as duas colunas dedicadas, que já existiam no banco, passam a
+    # ser os campos expostos — antes não havia como preenchê-las pela API.
+    tecnico_capes_nome: str | None = Field(
+        None, max_length=255, description="Nome do técnico CAPES vinculado à rede"
+    )
+    tecnico_capes_email: str | None = Field(
+        None, max_length=255, description="E-mail do técnico CAPES vinculado à rede"
     )
     data_assinatura_termo_outorga: date | None = Field(
         None, description="Data de assinatura do Termo de Outorga"
@@ -54,7 +60,8 @@ class PainelConfigUpdate(BaseModel):
     rede_nome: str | None = None
     periodo_inicio: date | None = None
     periodo_fim: date | None = None
-    tecnico_capes: dict[str, Any] | None = None
+    tecnico_capes_nome: str | None = Field(None, max_length=255)
+    tecnico_capes_email: str | None = Field(None, max_length=255)
     data_assinatura_termo_outorga: date | None = None
     data_ata_primeira_reuniao: date | None = None
 

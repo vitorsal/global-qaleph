@@ -36,6 +36,7 @@ from app.schemas.mobilidade import (
     PainelExecucaoMobilidadeResponse,
     ResumoDiagnosticoMobilidadeResponse,
 )
+from app.schemas.pedidos import PedidoGenericoPayload, SolicitacaoBolsaPayload
 from app.services import mobilidade_service
 
 
@@ -269,6 +270,20 @@ def criar_bolsa(
     )
     nova = mobilidade_service.criar_bolsa(db=db, rede_id=rede_id, dados=dados)
     return BolsaMobilidadeResponse.model_validate(nova)
+
+
+@router.get(
+    "/{rede_id}/bolsas/{bolsa_id}/duracao-acumulada",
+    summary="Recalcula duração acumulada de bolsa pela cadeia de renovações (F-23)",
+)
+def obter_duracao_acumulada_bolsa(
+    rede_id: str,
+    bolsa_id: UUID,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+):
+    mobilidade_service.obter_bolsa(db=db, rede_id=rede_id, bolsa_id=bolsa_id)
+    return mobilidade_service.recalcular_duracao_acumulada(db=db, bolsa_id=bolsa_id)
 
 
 @router.get(
@@ -547,3 +562,34 @@ def remover_edital_interno(
     db: Session = Depends(get_db),
 ) -> None:
     mobilidade_service.remover_edital_interno(db=db, rede_id=rede_id, edital_id=edital_id)
+
+
+@router.post(
+    "/{rede_id}/pedidos-bolsa",
+    status_code=status.HTTP_201_CREATED,
+    summary="Solicita bolsa pelo fluxo estruturado de pedidos (O-01 / CAPES)",
+)
+def criar_pedido_bolsa(
+    rede_id: str,
+    dados: SolicitacaoBolsaPayload,
+    user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_MOBILIDADE)),
+    db: Session = Depends(get_db),
+) -> dict:
+    return mobilidade_service.criar_pedido_bolsa(db=db, rede_id=rede_id, dados=dados, user=user)
+
+
+@router.post(
+    "/{rede_id}/pedidos/validar",
+    summary="Valida payload genérico de pedido conforme rubrica e duração CAPES (O-01)",
+)
+def validar_pedido_generico(
+    rede_id: str,
+    dados: PedidoGenericoPayload,
+    user: dict = Depends(exigir_membro_da_rede),
+) -> dict:
+    return {
+        "rede_id": rede_id,
+        "valido": True,
+        "rubrica": dados.rubrica,
+        "item": dados.item,
+    }

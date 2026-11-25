@@ -161,7 +161,7 @@ class MembroComite(Base):
     comite_id = Column(
         UUID(as_uuid=True), ForeignKey("comites.id", ondelete="CASCADE"), nullable=False
     )
-    rede_id = Column(String, nullable=True)
+    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=True)
     instituicao_id = Column(String, nullable=False)  # IES de origem
     nome_representante = Column(String, nullable=False)
     cargo_institucional = Column(String, nullable=True)
@@ -243,6 +243,12 @@ class MarcoGovernanca(Base):
             "percentual_cumprimento_metas IS NULL OR percentual_cumprimento_metas BETWEEN 0 AND 100",
             name="ck_marcos_percentual",
         ),
+        # Onda 2.6 / M-05: exercício do marco, dentro da vigência do Edital.
+        CheckConstraint(
+            "ano_referencia IS NULL OR ano_referencia BETWEEN 2026 AND 2031",
+            name="ck_marcos_governanca_ano_ref",
+        ),
+        Index("ix_marcos_governanca_rede_ano", "rede_id", "ano_referencia"),
     )
 
     id = Column(
@@ -255,6 +261,7 @@ class MarcoGovernanca(Base):
         String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
     )
     tipo_marco = Column(String, nullable=False)
+    ano_referencia = Column(Integer, nullable=True)
     data_limite_capes = Column(Date, nullable=False)
     data_entrega_efetiva = Column(Date, nullable=True)
     status_entrega = Column(String, default="PENDENTE", nullable=False)

@@ -259,7 +259,7 @@
     btn.setAttribute('aria-expanded', 'false');
 
     btn.setAttribute('aria-label',
-      t('Idioma: %{idioma}. Escolher outro idioma', { idioma: NOME[LANG] }));
+      SIGLA[LANG] + ' — ' + t('Idioma: %{idioma}. Escolher outro idioma', { idioma: NOME[LANG] }));
 
     btn.innerHTML = BANDEIRA[LANG]
       + '<span class="qg-idioma-sigla" aria-hidden="true">' + SIGLA[LANG] + '</span>';

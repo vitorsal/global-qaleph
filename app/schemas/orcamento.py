@@ -94,6 +94,17 @@ class ItemFomentoFapEnum(StrEnum):
     OUTROS = "OUTROS"
 
 
+class MeioPagamentoAuxpeEnum(StrEnum):
+    """Meios de pagamento oficiais do Cartão BB Pesquisa/CAPES (Manual AUXPE)."""
+
+    CARTAO_CREDITO = "CARTAO_CREDITO"
+    SAQUE_TAA_BB = "SAQUE_TAA_BB"
+    SAQUE_VISA_PLUS_EXTERIOR = "SAQUE_VISA_PLUS_EXTERIOR"
+    BOLETO_GRU_TAA = "BOLETO_GRU_TAA"
+    BOLETO_GRU_CAIXA = "BOLETO_GRU_CAIXA"
+    TED_TAA_BB = "TED_TAA_BB"
+
+
 class OrcamentoBase(BaseModel):
     """Atributos fundamentais de uma linha orçamentária."""
 
@@ -111,6 +122,7 @@ class OrcamentoBase(BaseModel):
     papel: str | None = Field(None, description="'Coordenadora' ou 'Associada'")
     aprovado: float | None = Field(0.0, description="Valor aprovado em reais")
     executado: float | None = Field(0.0, description="Valor efetivamente executado")
+    devolvido: float | None = Field(0.0, ge=0, description="Valor devolvido à CAPES em reais")
     solicitado: float | None = Field(0.0, description="Valor originalmente solicitado")
     valor_empenhado: float | None = Field(0.0, description="Valor empenhado aguardando liquidação")
     instrumento_repasse: str | None = Field(
@@ -143,7 +155,7 @@ class OrcamentoBase(BaseModel):
     @classmethod
     def normalizar_orcamento(cls, data: Any):
         if isinstance(data, dict):
-            for campo in ("aprovado", "executado", "solicitado", "valor_empenhado"):
+            for campo in ("aprovado", "executado", "devolvido", "solicitado", "valor_empenhado"):
                 if data.get(campo) is None:
                     data[campo] = 0.0
             if not data.get("fonte"):
@@ -262,11 +274,13 @@ class OrcamentoUpdate(BaseModel):
     rubrica: str | None = None
     aprovado: float | None = None
     executado: float | None = None
+    devolvido: float | None = Field(None, ge=0)
     solicitado: float | None = None
     valor_empenhado: float | None = None
     fonte_nome: str | None = None
     instrumento_repasse: str | None = None
     natureza_despesa: str | None = None
+    tipo_recurso_auxpe: str | None = None
     coordenador: str | None = None
     papel: str | None = None
     nivel: str | None = None
@@ -429,7 +443,46 @@ _SUBRUBRICAS_EXIGEM_JUSTIFICATIVA = frozenset(
     }
 )
 
-_VEDACOES_AUXPE_19 = frozenset(f"VED_{i:02d}" for i in range(1, 20))
+_VEDACOES_MANUAL_22 = frozenset(
+    {
+        *(
+            f"MAN_{r}"
+            for r in (
+                "I",
+                "II",
+                "III",
+                "IV",
+                "V",
+                "VI",
+                "VII",
+                "VIII",
+                "IX",
+                "X",
+                "XI",
+                "XII",
+                "XIII",
+                "XIV",
+                "XV",
+                "XVI",
+                "XVII",
+                "XVIII",
+                "XIX",
+            )
+        ),
+        "NEPOTISMO",
+        "REMARCACAO_BAGAGEM",
+        "TAXA_GERENCIAMENTO",
+    }
+)
+
+_MAPA_MEIO_PARA_FORMA_PAGAMENTO = {
+    "CARTAO_CREDITO": "compra_credito",
+    "SAQUE_TAA_BB": "saque",
+    "SAQUE_VISA_PLUS_EXTERIOR": "saque",
+    "BOLETO_GRU_TAA": "boleto_gru",
+    "BOLETO_GRU_CAIXA": "boleto_gru",
+    "TED_TAA_BB": "ted",
+}
 
 _MEIOS_PAGAMENTO_DEBITO_VEDADOS = frozenset(
     {"debito", "cartao_debito", "funcao_debito", "débito", "cartão_débito"}
@@ -437,7 +490,7 @@ _MEIOS_PAGAMENTO_DEBITO_VEDADOS = frozenset(
 
 
 class RegistrarDespesaPayload(BaseModel):
-    rede: str
+    rede: str | None = None
     repasse_id: str
     orcamento_id: str | None = None
     exercicio: int | None = None
@@ -452,6 +505,7 @@ class RegistrarDespesaPayload(BaseModel):
     favorecido: FavorecidoPayload
     numero_comprovante: str
     forma_pagamento: str
+    meio_pagamento_auxpe: str | None = None
     tipo_despesa: str
     subtipo_despesa: str | None = None
     subrubrica_codigo: str | None = None
@@ -462,16 +516,69 @@ class RegistrarDespesaPayload(BaseModel):
     descricao: str | None = None
     comprovante_despesa: ComprovantePayload | UUID | list[UUID] | None = None
     comprovante_despesa_id: UUID | list[UUID] | None = None
+    arquivo_id: UUID | None = None
     comprovante_viagem: dict[str, Any] | UUID | list[UUID] | None = None
     pesquisa_preco: dict[str, Any] | UUID | list[UUID] | None = None
     declaracao_ausencia_parentesco: bool | None = None
+    favorecido_socios_declarados: bool | None = None
+    moeda: str | None = "BRL"
+    valor_moeda_original: float | None = Field(None, ge=0)
+    taxa_conversao: float | None = Field(None, gt=0)
+    fonte_taxa: str | None = None
+    plano_trabalho_id: UUID | None = None
+    beneficiario_id: UUID | None = None
 
     projeto_id: str | None = None
     pedido_id: str | None = None
     sequencia: str | None = None
+    exercicio_divergente: bool | None = False
     justificativa_exercicio: str | None = None
     permitir_estouro: bool | None = False
     justificativa_estouro: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalizar_contrato_formulario(cls, data: Any) -> Any:
+        """Aceita tanto o formato aninhado legado quanto os campos planos do formulário `despesas`."""
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        if not out.get("rede") and out.get("rede_id"):
+            out["rede"] = out["rede_id"]
+
+        if not out.get("favorecido"):
+            fav_nome = out.get("favorecido_nome")
+            fav_doc = out.get("favorecido_documento")
+            fav_tipo = out.get("favorecido_tipo_documento")
+            if fav_nome or fav_doc or fav_tipo:
+                tipo_norm = str(fav_tipo or "").strip().lower()
+                if tipo_norm == "estrangeiro":
+                    tipo_norm = "outro"
+                out["favorecido"] = {
+                    "tipo_documento": tipo_norm or "cpf",
+                    "documento": str(fav_doc or "").strip(),
+                    "nome": str(fav_nome or "").strip(),
+                }
+
+        meio = out.get("meio_pagamento_auxpe")
+        if not out.get("forma_pagamento") and meio:
+            meio_str = str(meio).strip()
+            meio_upper = meio_str.upper()
+            if meio_str.lower() in _MEIOS_PAGAMENTO_DEBITO_VEDADOS:
+                out["forma_pagamento"] = meio_str.lower()
+            else:
+                out["forma_pagamento"] = _MAPA_MEIO_PARA_FORMA_PAGAMENTO.get(
+                    meio_upper, meio_str.lower()
+                )
+
+        if (
+            not out.get("comprovante_despesa_id")
+            and not out.get("comprovante_despesa")
+            and out.get("arquivo_id")
+        ):
+            out["comprovante_despesa_id"] = out["arquivo_id"]
+
+        return out
 
     @model_validator(mode="after")
     def vedar_capital_e_bolsa_em_custeio(self):
@@ -512,7 +619,7 @@ class RegistrarDespesaPayload(BaseModel):
             informadas = {
                 str(v).strip().upper() for v in self.vedacoes_verificadas if str(v).strip()
             }
-            faltantes = sorted(_VEDACOES_AUXPE_19 - informadas)
+            faltantes = sorted(_VEDACOES_MANUAL_22 - informadas)
             if faltantes:
                 raise ValueError(
                     "Checklist de vedações do Manual AUXPE incompleto. "
@@ -523,7 +630,8 @@ class RegistrarDespesaPayload(BaseModel):
     @model_validator(mode="after")
     def vedar_transferencia_mesmo_titular(self):
         forma = (self.forma_pagamento or "").strip().lower()
-        if forma in _MEIOS_PAGAMENTO_DEBITO_VEDADOS:
+        meio_raw = (self.meio_pagamento_auxpe or "").strip().lower()
+        if forma in _MEIOS_PAGAMENTO_DEBITO_VEDADOS or meio_raw in _MEIOS_PAGAMENTO_DEBITO_VEDADOS:
             raise ValueError(
                 "Função débito é vedada no Cartão BB Pesquisa/CAPES (Manual AUXPE Seções 2 e 4)."
             )

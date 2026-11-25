@@ -297,13 +297,13 @@ class TestGovernanca(unittest.TestCase):
     # ── 3. Marcos e Entregas (Checklist dos 5 Anos) ─────────────────────────
 
     def test_inicializar_e_listar_marcos(self):
-        """Testa geração automática dos 6 marcos obrigatórios do Edital CAPES."""
+        """Testa geração automática dos marcos obrigatórios do Edital CAPES (6 base + 5 PC anuais + PC final)."""
         res_init = self.client.post(
             f"/api/governanca/{self.rede_id}/marcos/inicializar", headers=self.headers
         )
         self.assertEqual(res_init.status_code, 200)
         marcos = res_init.json()
-        self.assertEqual(len(marcos), 6)
+        self.assertEqual(len(marcos), 12)
 
         tipos_esperados = {
             "ATA_INICIAL_60_DIAS",
@@ -312,6 +312,8 @@ class TestGovernanca(unittest.TestCase):
             "RELATORIO_ANO_3",
             "AVALIACAO_FINAL_ANO_5",
             "INDICADORES_EVOLUCAO",
+            "PRESTACAO_CONTAS_ANUAL",
+            "PRESTACAO_CONTAS_FINAL",
         }
         tipos_obtidos = {m["tipo_marco"] for m in marcos}
         self.assertEqual(tipos_esperados, tipos_obtidos)

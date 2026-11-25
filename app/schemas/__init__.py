@@ -13,6 +13,7 @@ from app.schemas.auth import (
     SessaoMembroResponse,
     UsuarioResponse,
 )
+from app.schemas.colecoes_onda0 import ParteTipoTermoEnum
 from app.schemas.cooperacao import (
     AcordoCooperacaoCreate,
     AcordoCooperacaoResponse,
@@ -64,6 +65,7 @@ from app.schemas.impacto import (
 )
 from app.schemas.mobilidade import (
     CategoriaBeneficiarioEnum,
+    CategoriaMembroMissaoEnum,
     FonteRecursoEnum,
     FormatoMobilidadeEnum,
     GrupoPaisPortaria132Enum,
@@ -74,6 +76,7 @@ from app.schemas.orcamento import (
     CodigoContrapartidaEnum,
     InstrumentoRepasseEnum,
     ItemFomentoFapEnum,
+    MeioPagamentoAuxpeEnum,
     OrcamentoCreate,
     OrcamentoResponse,
     OrcamentoResumo,
@@ -94,6 +97,7 @@ from app.schemas.planejamento import (
     PlanoAcaoPeiUpdate,
     PlanoAcaoResponse,
     PlanoAcaoUpdate,
+    RegimeVinculoTemaEnum,
     SituacaoPpgEnum,
     TemaComPlanosResponse,
     TemaCreate,
@@ -230,4 +234,8 @@ __all__ = [
     "NivelAbrangenciaEnum",
     "SituacaoPpgEnum",
     "NaturezaPpgEnum",
+    "ParteTipoTermoEnum",
+    "MeioPagamentoAuxpeEnum",
+    "RegimeVinculoTemaEnum",
+    "CategoriaMembroMissaoEnum",
 ]

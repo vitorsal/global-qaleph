@@ -1,7 +1,7 @@
 # PROTOCOLO DE AUDITORIA NORMATIVA E DE CONFORMIDADE — SISTEMA qaleph × CAPES-GLOBAL.EDU
 
 ## CONTEXTO DE EXECUÇÃO
-O sistema qaleph apoia a **fase de execução** do Edital nº 13/2025 — a Rede GAIA (UFG coordenadora + IF Goiano, UFRRJ, UNIFESP, UNISC, URCA) já foi aprovada no Resultado Final (20/03/2026). A proposta foi submetida e aceita; os Termos de Outorga e Adesão estão sendo ou já foram assinados. O foco desta auditoria **não é** verificar se a rede seria aprovada hoje, mas sim se o sistema suporta corretamente a **execução, o monitoramento e a prestação de contas** do programa. Regras de elegibilidade de composição (item 4) devem ser auditadas apenas sob a ótica de **registro histórico e conformidade documental**, não como trava de inscrição.
+O sistema qaleph apoia a **fase de execução** do Edital nº 13/2025 —  O foco desta auditoria **não é** verificar se a rede seria aprovada hoje, mas sim se o sistema suporta corretamente a **execução, o monitoramento e a prestação de contas** do programa. Regras de elegibilidade de composição (item 4) devem ser auditadas apenas sob a ótica de **registro histórico e conformidade documental**, não como trava de inscrição.
 
 ---
 

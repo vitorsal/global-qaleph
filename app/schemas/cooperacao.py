@@ -244,6 +244,25 @@ class AcordoCooperacaoUpdate(BaseModel):
     # Sem este campo, trocar o PDF na edição era descartado.
     arquivo_id: UUID | None = None
 
+    @model_validator(mode="before")
+    @classmethod
+    def mapear_checkbox_nao_academico_update(cls, data: Any):
+        if (
+            isinstance(data, dict)
+            and data.get("is_parceiro_nao_academico") is not None
+            and not data.get("tipo_parceria")
+        ):
+            out = dict(data)
+            val = out["is_parceiro_nao_academico"]
+            marcado = (
+                val
+                if isinstance(val, bool)
+                else str(val).strip().lower() in ("true", "1", "sim", "on")
+            )
+            out["tipo_parceria"] = "MULTISSETORIAL_INOVACAO" if marcado else "ACADEMICA_CIENTIFICA"
+            return out
+        return data
+
     @field_validator(
         "data_inicio",
         "data_fim",

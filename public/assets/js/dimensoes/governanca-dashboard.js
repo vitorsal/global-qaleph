@@ -1074,8 +1074,11 @@
     async function carregarParidade() {
         const r = rede();
         if (!r) return;
+        const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+            ? window.CGT_FILTROS_GLOBAIS.queryString()
+            : '';
         try {
-            estado.paridade = await api('/api/governanca/' + encodeURIComponent(r) + '/comites/paridade');
+            estado.paridade = await api('/api/governanca/' + encodeURIComponent(r) + '/comites/paridade' + qs);
         } catch (e) {
             estado.paridade = null;
             return;

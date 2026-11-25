@@ -104,7 +104,7 @@ TABELA_DA_COLECAO = {
     "termos": "termos",
     "reunioes": "reunioes",
     "comunicacao_ppgs": "comunicacao_ppgs",
-    "dimensoes_baseline": "dimensao_baseline",
+    "dimensoes_baseline": "dimensao_baseline_item",
     "governanca_ies": "governanca_ies",
     "governanca": "plano_governanca",
     "plano_acao_pei": "plano_acao_pei",

@@ -5,6 +5,15 @@
     "variantes": {
       "": [
         {
+          "nome": "ano_referencia",
+          "label": "Ano de Referência",
+          "tipo": "numero",
+          "min": 2025,
+          "max": 2035,
+          "frente": true,
+          "dica": "Exercício de atualização da análise SWOT da Rede."
+        },
+        {
           "nome": "forcas",
           "label": "Forcas",
           "tipo": "area",

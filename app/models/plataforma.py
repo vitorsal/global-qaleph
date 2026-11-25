@@ -10,7 +10,18 @@ raspagem, filas de PPG, domínios das IES e o comparativo Scopus × OpenAlex.
 
 import uuid
 
-from sqlalchemy import Boolean, Column, Date, DateTime, Integer, Numeric, String, Text, text
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 
 from app.models.base import Base, agora_utc
@@ -31,7 +42,12 @@ class SolicitacaoComiteGestor(Base):
     __tablename__ = "solicitacoes_comite_gestor"
 
     id = _uuid_pk()
-    rede_id = Column(String(64), nullable=False, index=True)
+    rede_id = Column(
+        String(64),
+        ForeignKey("painel_config.rede_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
     email = Column(String(255), nullable=False)
     nome = Column(String(255), nullable=False)
     ies = Column(String(64), nullable=True)

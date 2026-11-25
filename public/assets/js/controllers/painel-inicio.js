@@ -157,16 +157,19 @@
 
     async function carregarTudo() {
         const r = encodeURIComponent(rede());
+        const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+            ? window.CGT_FILTROS_GLOBAIS.queryString()
+            : '';
         const [
             redeInfo, consolidado, resumoProd, paridade, baselineItems,
             temas, planos, orcamento, convenios, benef, diagnostico, riscos, mobilidade,
             curriculo, comunicacao, paginasPpg, membros, marcos, govIES, pei, temaPpg, dimensoesInds,
         ] = await Promise.all([
             api('/api/redes/' + r),
-            api('/api/indicadores/' + r + '/painel-consolidado'),
-            api('/api/producoes/' + r + '/resumo-painel'),
-            api('/api/governanca/' + r + '/comites/paridade'),
-            api('/api/indicadores/' + r + '/baseline-items'),
+            api('/api/indicadores/' + r + '/painel-consolidado' + qs),
+            api('/api/producoes/' + r + '/resumo-painel' + qs),
+            api('/api/governanca/' + r + '/comites/paridade' + qs),
+            api('/api/indicadores/' + r + '/baseline-items' + qs),
             carregar('temas'), carregar('planos'), carregar('orcamento'), carregar('convenios'),
             carregar('beneficiarios'), carregar('diagnostico'), carregar('riscos'), carregar('mobilidade'),
             carregar('curriculo_internacional'), carregar('comunicacao'), carregar('comunicacao_ppgs'),

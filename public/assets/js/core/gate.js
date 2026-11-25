@@ -439,7 +439,10 @@
 
     if (REDE) {
       try {
-        const r = await fetch('/api/redes/' + encodeURIComponent(REDE), { credentials: 'same-origin' });
+        // Onda 1.1 (T-01): a configuracao da rede exige sessao e pertencimento.
+        // A checagem de existencia antes do login usa a allowlist publica
+        // {id, nome, ativa}, que nao expoe dados de execucao.
+        const r = await fetch('/api/redes/' + encodeURIComponent(REDE) + '/publica', { credentials: 'same-origin' });
         if (r.status === 404) {
           aviso(t('Rede não encontrada'),
             t('A rede <strong>%{rede}</strong> não existe nesta plataforma. '

@@ -312,7 +312,7 @@ def calcular_cadastro_completo(
         and (getattr(ben, "situacao_migratoria", None) or "").strip()
     ):
         return False
-    return not (tem_pv and not (ben.data_titulacao_doutorado or "").strip())
+    return not (tem_pv and ben.data_titulacao_doutorado is None)
 
 
 def _resumir_modalidade(mod: str | None) -> str:

@@ -1471,7 +1471,7 @@
     grupoNum3.className = 'a4f-num3';
     grupo.appendChild(grupoRot);
     grupo.appendChild(grupoNum3);
-    ['ppgs_nota_5', 'ppgs_nota_6', 'ppgs_nota_7'].forEach((n) => mover(grupoNum3, n));
+    ['ppgs_nota_3', 'ppgs_nota_4', 'ppgs_nota_5', 'ppgs_nota_6', 'ppgs_nota_7'].forEach((n) => mover(grupoNum3, n));
     const totalPpg = dica(grupo, '');
     f5.appendChild(grupo);
 
@@ -1517,7 +1517,7 @@
       });
       const sem = form.elements.sem_recursos;
       if (sem) { sem.checked = !!rec.sem_recursos; disparar(sem); }
-      ['recursos_descricao', 'ppgs_nota_5', 'ppgs_nota_6', 'ppgs_nota_7', 'observacoes'].forEach((n) => {
+      ['recursos_descricao', 'ppgs_nota_3', 'ppgs_nota_4', 'ppgs_nota_5', 'ppgs_nota_6', 'ppgs_nota_7', 'observacoes'].forEach((n) => {
         const el = form.elements[n];
         if (el) { el.value = rec[n] == null ? '' : rec[n]; disparar(el, 'input'); }
       });
@@ -1561,13 +1561,13 @@
         }
       }
 
-      const n = ['ppgs_nota_5', 'ppgs_nota_6', 'ppgs_nota_7'].map((k) => Number(form.elements[k] && form.elements[k].value) || 0);
+      const n = ['ppgs_nota_3', 'ppgs_nota_4', 'ppgs_nota_5', 'ppgs_nota_6', 'ppgs_nota_7'].map((k) => Number(form.elements[k] && form.elements[k].value) || 0);
       const total = n.reduce((a, b) => a + b, 0);
       totalPpg.textContent = total === 0
         ? tr('todos os da instituição, não só os vinculados à rede.')
         : (total === 1
-          ? tr('%{total} PPG nota 5 a 7 · todos os da instituição, não só os vinculados à rede.', { total: total })
-          : tr('%{total} PPGs nota 5 a 7 · todos os da instituição, não só os vinculados à rede.', { total: total }));
+          ? tr('%{total} PPG nota 3 a 7 · todos os da instituição, não só os vinculados à rede.', { total: total })
+          : tr('%{total} PPGs nota 3 a 7 · todos os da instituição, não só os vinculados à rede.', { total: total }));
 
       if (btn) btn.disabled = bloqueia;
       resumo.textContent = bloqueia ? tr('Esse ano já tem registro: abra-o para alterar.') : '';
@@ -7701,10 +7701,20 @@
       ? window.CGT_FORM.resolverEndpointRelacional
       : null;
     const cfgResolver = variante ? { variante: variante, fixos: { registro: variante } } : null;
+    const resolverItem = window.CGT_FORM && typeof window.CGT_FORM.resolverUrlItemRelacional === 'function'
+      ? window.CGT_FORM.resolverUrlItemRelacional
+      : null;
+    const resolver = window.CGT_FORM && typeof window.CGT_FORM.resolverEndpointRelacional === 'function'
+      ? window.CGT_FORM.resolverEndpointRelacional
+      : null;
     const base = resolver
       ? resolver(colecao, rede, null, cfgResolver)
       : ('/api/' + encodeURIComponent(rede) + '/' + encodeURIComponent(colecao));
-    const url = colecao === 'governanca' ? base : (base + '/' + encodeURIComponent(id));
+    const url = resolverItem
+      ? resolverItem(colecao, rede, id, null, cfgResolver)
+      : ((colecao === 'governanca' || colecao === 'plano_governanca_rede')
+          ? base
+          : (colecao === 'diagnostico' ? (base + '/ies/' + encodeURIComponent(id)) : (base + '/' + encodeURIComponent(id))));
     const res = await fetch(url, {
       method: 'GET',
       headers: token ? { 'Authorization': 'Bearer ' + token } : {}

@@ -916,6 +916,13 @@
 
     async function init() {
         bindFiltros();
+        const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+            ? window.CGT_FILTROS_GLOBAIS.queryString()
+            : '';
+        if (qs && window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.obter === 'function') {
+            const fg = window.CGT_FILTROS_GLOBAIS.obter();
+            if (fg && fg.ies !== undefined && estado.filtros) estado.filtros.ies = fg.ies || '';
+        }
         renderAll();
 
         const [itens, diag] = await Promise.all([
@@ -942,6 +949,10 @@
 
         popularSelectIes();
         renderAll();
+    }
+
+    if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {
+        window.CGT_FILTROS_GLOBAIS.aoMudar(() => init());
     }
 
     if (document.readyState === 'loading') {

@@ -225,6 +225,10 @@
         "valor": "COORDENADOR_TEMA"
       },
       {
+        "nome": "REPRESENTANTE_PROGRAMA",
+        "valor": "REPRESENTANTE_PROGRAMA"
+      },
+      {
         "nome": "REPRESENTANTE_PPG",
         "valor": "REPRESENTANTE_PPG"
       }
@@ -253,6 +257,26 @@
       {
         "nome": "INDICADORES_EVOLUCAO",
         "valor": "INDICADORES_EVOLUCAO"
+      },
+      {
+        "nome": "PRESTACAO_CONTAS_ANUAL",
+        "valor": "PRESTACAO_CONTAS_ANUAL"
+      },
+      {
+        "nome": "PRESTACAO_CONTAS_FINAL",
+        "valor": "PRESTACAO_CONTAS_FINAL"
+      },
+      {
+        "nome": "RELATORIO_FINAL_PROJETO_30_DIAS",
+        "valor": "RELATORIO_FINAL_PROJETO_30_DIAS"
+      },
+      {
+        "nome": "RELATORIO_PARCIAL_PROJETO",
+        "valor": "RELATORIO_PARCIAL_PROJETO"
+      },
+      {
+        "nome": "DESISTENCIA_30_DIAS",
+        "valor": "DESISTENCIA_30_DIAS"
       }
     ],
     "StatusEntregaEnum": [
@@ -314,6 +338,14 @@
       }
     ],
     "TipoRelatorioPrestacaoEnum": [
+      {
+        "nome": "PRESTACAO_CONTAS_ANUAL",
+        "valor": "PRESTACAO_CONTAS_ANUAL"
+      },
+      {
+        "nome": "PRESTACAO_CONTAS_FINAL",
+        "valor": "PRESTACAO_CONTAS_FINAL"
+      },
       {
         "nome": "PRESTACAO_CONTAS_FINANCEIRA",
         "valor": "PRESTACAO_CONTAS_FINANCEIRA"
@@ -441,6 +473,10 @@
       {
         "nome": "POLO_INOVACAO",
         "valor": "POLO_INOVACAO"
+      },
+      {
+        "nome": "POLO_DESENVOLVIMENTO",
+        "valor": "POLO_DESENVOLVIMENTO"
       },
       {
         "nome": "INSTITUICAO_CULTURAL",
@@ -867,6 +903,78 @@
       {
         "nome": "PROFISSIONAL",
         "valor": "PROFISSIONAL"
+      }
+    ],
+    "ParteTipoTermoEnum": [
+      {
+        "nome": "IES",
+        "valor": "ies"
+      },
+      {
+        "nome": "BENEFICIARIO",
+        "valor": "beneficiario"
+      },
+      {
+        "nome": "PROJETO",
+        "valor": "projeto"
+      },
+      {
+        "nome": "COMITE",
+        "valor": "comite"
+      },
+      {
+        "nome": "REDE",
+        "valor": "rede"
+      }
+    ],
+    "MeioPagamentoAuxpeEnum": [
+      {
+        "nome": "CARTAO_CREDITO",
+        "valor": "CARTAO_CREDITO"
+      },
+      {
+        "nome": "SAQUE_TAA_BB",
+        "valor": "SAQUE_TAA_BB"
+      },
+      {
+        "nome": "SAQUE_VISA_PLUS_EXTERIOR",
+        "valor": "SAQUE_VISA_PLUS_EXTERIOR"
+      },
+      {
+        "nome": "BOLETO_GRU_TAA",
+        "valor": "BOLETO_GRU_TAA"
+      },
+      {
+        "nome": "BOLETO_GRU_CAIXA",
+        "valor": "BOLETO_GRU_CAIXA"
+      },
+      {
+        "nome": "TED_TAA_BB",
+        "valor": "TED_TAA_BB"
+      }
+    ],
+    "RegimeVinculoTemaEnum": [
+      {
+        "nome": "EFETIVO_PERMANENTE",
+        "valor": "efetivo_permanente"
+      }
+    ],
+    "CategoriaMembroMissaoEnum": [
+      {
+        "nome": "DOCENTE",
+        "valor": "docente"
+      },
+      {
+        "nome": "PESQUISADOR",
+        "valor": "pesquisador"
+      },
+      {
+        "nome": "TECNICO",
+        "valor": "tecnico"
+      },
+      {
+        "nome": "GESTOR",
+        "valor": "gestor"
       }
     ]
   };

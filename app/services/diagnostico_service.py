@@ -239,6 +239,13 @@ def obter_governanca(db: Session, rede_id: str, governanca_id: str) -> Governanc
     return gov
 
 
+def _calcular_porte_ppgs(gov: GovernancaIes) -> int:
+    return sum(
+        int(getattr(gov, col, 0) or 0)
+        for col in ("ppgs_nota_3", "ppgs_nota_4", "ppgs_nota_5", "ppgs_nota_6", "ppgs_nota_7")
+    )
+
+
 def salvar_governanca(db: Session, rede_id: str, dados: GovernancaIesCreate) -> GovernancaIes:
     """Cria ou atualiza um registro de governança para IES/ano."""
     existente = (
@@ -256,6 +263,7 @@ def salvar_governanca(db: Session, rede_id: str, dados: GovernancaIesCreate) -> 
         for campo, valor in update_dict.items():
             if hasattr(existente, campo):
                 setattr(existente, campo, valor)
+        existente.ppgs_total_porte = _calcular_porte_ppgs(existente)
         db.commit()
         db.refresh(existente)
         return existente
@@ -270,6 +278,7 @@ def salvar_governanca(db: Session, rede_id: str, dados: GovernancaIesCreate) -> 
     for campo, valor in dados.model_dump(exclude={"ies", "ano", "semeado_de"}).items():
         if hasattr(gov, campo) and valor is not None:
             setattr(gov, campo, valor)
+    gov.ppgs_total_porte = _calcular_porte_ppgs(gov)
 
     db.add(gov)
     db.commit()
@@ -286,6 +295,7 @@ def atualizar_governanca(
     for campo, valor in update_dict.items():
         if hasattr(gov, campo):
             setattr(gov, campo, valor)
+    gov.ppgs_total_porte = _calcular_porte_ppgs(gov)
     db.commit()
     db.refresh(gov)
     return gov
@@ -336,9 +346,12 @@ def semear_governanca(
             recursos=fonte.recursos,
             recursos_descricao=fonte.recursos_descricao,
             sem_recursos=fonte.sem_recursos,
+            ppgs_nota_3=fonte.ppgs_nota_3,
+            ppgs_nota_4=fonte.ppgs_nota_4,
             ppgs_nota_5=fonte.ppgs_nota_5,
             ppgs_nota_6=fonte.ppgs_nota_6,
             ppgs_nota_7=fonte.ppgs_nota_7,
+            ppgs_total_porte=_calcular_porte_ppgs(fonte),
             observacoes=fonte.observacoes,
             semeado_de=fonte.ies,
         )

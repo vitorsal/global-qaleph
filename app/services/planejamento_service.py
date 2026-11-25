@@ -72,6 +72,17 @@ def serializar_tema(t: Tema, progresso_medio: float = 0.0, total_acoes: int = 0)
         "justificativa": t.justificativa,
         "objetivos": t.objetivos,
         "ppgs": deserializar_campo(t.ppgs, None),
+        "coordenador_cpf": getattr(t, "coordenador_cpf", None),
+        "coordenador_regime_vinculo": getattr(t, "coordenador_regime_vinculo", None),
+        "coordenador_ppg": getattr(t, "coordenador_ppg", None),
+        "coordenador_aposentado": getattr(t, "coordenador_aposentado", False),
+        "ano_referencia": getattr(t, "ano_referencia", None),
+        "arquivo_id": getattr(t, "arquivo_id", None),
+        "indicado_por_reuniao_id": getattr(t, "indicado_por_reuniao_id", None),
+        "coordenador_data_titulacao": getattr(t, "coordenador_data_titulacao", None),
+        "coordenador_declaracao_cadin": getattr(t, "coordenador_declaracao_cadin", None),
+        "coordenador_adimplente_capes": getattr(t, "coordenador_adimplente_capes", None),
+        "numero_auxpe": getattr(t, "numero_auxpe", None),
         "progresso_medio": round(progresso_medio, 1),
         "total_acoes": total_acoes,
     }
@@ -149,14 +160,56 @@ def serializar_pei(pei: PlanoAcaoPei) -> dict[str, Any]:
         "papel": pei.papel,
         "status": pei.status,
         "data_envio": pei.data_envio,
+        "ano_inicio": getattr(pei, "ano_inicio", None),
+        "ano_fim": getattr(pei, "ano_fim", None),
+        "ato_normativo": getattr(pei, "ato_normativo", None),
+        "link_publico": getattr(pei, "link_publico", None),
+        "eixos": deserializar_campo(getattr(pei, "eixos", None), None),
+        "metas_resumo": getattr(pei, "metas_resumo", None),
         "arquivo_id": pei.arquivo_id,
         "alinhamento_pdi": deserializar_campo(pei.alinhamento_pdi, None),
         "anuencia": deserializar_campo(pei.anuencia, None),
         "pdi_referencia": deserializar_campo(pei.pdi_referencia, None),
+        "ano_referencia": getattr(pei, "ano_referencia", None),
+        "pdi_inicio": getattr(pei, "pdi_inicio", None),
+        "pdi_fim": getattr(pei, "pdi_fim", None),
+        "pdi_link": getattr(pei, "pdi_link", None),
+        "anuencia_responsavel_nome": getattr(pei, "anuencia_responsavel_nome", None),
+        "anuencia_cargo": getattr(pei, "anuencia_cargo", None),
+        "anuencia_data": getattr(pei, "anuencia_data", None),
+        "anuencia_arquivo_id": getattr(pei, "anuencia_arquivo_id", None),
     }
 
 
 # ── 1. Temas Estratégicos ───────────────────────────────────────────────────
+def obter_ies_do_tema(db: Session, rede_id: str, tema_id: str) -> set[str]:
+    """Retorna siglas em minúsculas das IES vinculadas a um tema via Tema ou TemaPpg."""
+    tema = _buscar_tema_por_nome(db, rede_id, tema_id)
+    siglas: set[str] = set()
+    if tema:
+        for ies_val in deserializar_campo(tema.ies_participantes, []) or []:
+            if isinstance(ies_val, str) and ies_val.strip():
+                siglas.add(ies_val.strip().lower())
+        ppgs_tema = (
+            db.query(TemaPpg)
+            .filter(TemaPpg.rede_id == rede_id, TemaPpg.tema_nome == tema.nome)
+            .all()
+        )
+    else:
+        ppgs_tema = (
+            db.query(TemaPpg)
+            .filter(
+                TemaPpg.rede_id == rede_id,
+                func.lower(func.trim(TemaPpg.tema_nome)) == tema_id.strip().lower(),
+            )
+            .all()
+        )
+    for tp in ppgs_tema:
+        if tp.ies and tp.ies.strip():
+            siglas.add(tp.ies.strip().lower())
+    return siglas
+
+
 def listar_temas(db: Session, rede_id: str) -> list[dict[str, Any]]:
     """Lista todos os temas estratégicos da rede calculando o progresso percentual agregado."""
     temas = db.query(Tema).filter(Tema.rede_id == rede_id).order_by(Tema.numero.asc()).all()
@@ -269,6 +322,19 @@ def criar_tema(db: Session, rede_id: str, dados: TemaCreate) -> dict[str, Any]:
         justificativa=dados.justificativa,
         objetivos=dados.objetivos,
         ppgs=dados.ppgs,
+        coordenador_cpf=dados.coordenador_cpf,
+        coordenador_regime_vinculo=dados.coordenador_regime_vinculo,
+        coordenador_ppg=dados.coordenador_ppg,
+        coordenador_aposentado=bool(dados.coordenador_aposentado)
+        if dados.coordenador_aposentado is not None
+        else False,
+        ano_referencia=dados.ano_referencia,
+        arquivo_id=dados.arquivo_id,
+        indicado_por_reuniao_id=dados.indicado_por_reuniao_id,
+        coordenador_data_titulacao=dados.coordenador_data_titulacao,
+        coordenador_declaracao_cadin=dados.coordenador_declaracao_cadin,
+        coordenador_adimplente_capes=dados.coordenador_adimplente_capes,
+        numero_auxpe=dados.numero_auxpe,
     )
     db.add(novo_tema)
     db.flush()
@@ -691,6 +757,16 @@ def salvar_pei(db: Session, rede_id: str, dados: PlanoAcaoPeiCreate) -> dict[str
     )
 
     if not pei:
+        json_opcionais = {
+            k: v
+            for k, v in (
+                ("eixos", dados.eixos),
+                ("alinhamento_pdi", dados.alinhamento_pdi),
+                ("anuencia", dados.anuencia),
+                ("pdi_referencia", dados.pdi_referencia),
+            )
+            if v is not None
+        }
         pei = PlanoAcaoPei(
             id=uuid.uuid4(),
             rede_id=rede_id,
@@ -698,16 +774,48 @@ def salvar_pei(db: Session, rede_id: str, dados: PlanoAcaoPeiCreate) -> dict[str
             papel=dados.papel,
             status=dados.status,
             data_envio=dados.data_envio,
+            ato_normativo=dados.ato_normativo,
+            ano_inicio=int(dados.ano_inicio) if dados.ano_inicio not in (None, "") else None,
+            ano_fim=int(dados.ano_fim) if dados.ano_fim not in (None, "") else None,
+            link_publico=dados.link_publico,
+            metas_resumo=dados.metas_resumo,
             arquivo_id=dados.arquivo_id,
-            alinhamento_pdi=dados.alinhamento_pdi,
-            anuencia=dados.anuencia,
-            pdi_referencia=dados.pdi_referencia,
+            ano_referencia=dados.ano_referencia,
+            pdi_inicio=dados.pdi_inicio,
+            pdi_fim=dados.pdi_fim,
+            pdi_link=dados.pdi_link,
+            anuencia_responsavel_nome=dados.anuencia_responsavel_nome,
+            anuencia_cargo=dados.anuencia_cargo,
+            anuencia_data=dados.anuencia_data,
+            anuencia_arquivo_id=dados.anuencia_arquivo_id,
+            **json_opcionais,
         )
         db.add(pei)
     else:
         pei.papel = dados.papel
         pei.status = dados.status
         pei.data_envio = dados.data_envio
+        for attr in (
+            "ato_normativo",
+            "link_publico",
+            "eixos",
+            "metas_resumo",
+            "ano_referencia",
+            "pdi_inicio",
+            "pdi_fim",
+            "pdi_link",
+            "anuencia_responsavel_nome",
+            "anuencia_cargo",
+            "anuencia_data",
+            "anuencia_arquivo_id",
+        ):
+            val = getattr(dados, attr, None)
+            if val is not None:
+                setattr(pei, attr, val)
+        if dados.ano_inicio not in (None, ""):
+            pei.ano_inicio = int(dados.ano_inicio)
+        if dados.ano_fim not in (None, ""):
+            pei.ano_fim = int(dados.ano_fim)
         if dados.arquivo_id is not None:
             pei.arquivo_id = dados.arquivo_id
         if dados.alinhamento_pdi:
@@ -957,11 +1065,85 @@ def obter_projeto(db: Session, rede_id: str, projeto_id: str) -> Projeto:
     return proj
 
 
+def _validar_elegibilidade_coordenador_projeto(
+    db: Session,
+    rede_id: str,
+    coordenador_beneficiario_id: UUID | None,
+    coordenador_cpf: str | None,
+    status_proj: str | None,
+    exclude_projeto_id: str | None = None,
+) -> None:
+    """Valida D-12 (aposentado não coordena) e D-05 (1 projeto ativo por coordenador)."""
+    from app.models.onda0_entidades import BeneficiarioRede
+
+    cpf_limpo = "".join(c for c in str(coordenador_cpf) if c.isdigit()) if coordenador_cpf else None
+    ben = None
+    if coordenador_beneficiario_id is not None:
+        ben = (
+            db.query(BeneficiarioRede)
+            .filter(BeneficiarioRede.id == coordenador_beneficiario_id)
+            .first()
+        )
+    elif cpf_limpo:
+        ben = (
+            db.query(BeneficiarioRede)
+            .filter(
+                BeneficiarioRede.rede_id == rede_id,
+                BeneficiarioRede.cpf == cpf_limpo,
+            )
+            .first()
+        )
+
+    if ben and getattr(ben, "aposentado", False):
+        raise HTTPException(
+            status_code=422,
+            detail="Pesquisador aposentado não pode coordenar projeto (Edital CAPES Global / D-12).",
+        )
+
+    status_norm = (status_proj or "ativo").strip().lower()
+    if status_norm in ("concluido", "cancelado"):
+        return
+
+    filtros_coord = []
+    if coordenador_beneficiario_id is not None:
+        filtros_coord.append(Projeto.coordenador_beneficiario_id == coordenador_beneficiario_id)
+    if cpf_limpo:
+        filtros_coord.append(
+            func.regexp_replace(func.coalesce(Projeto.coordenador_cpf, ""), r"\D", "", "g")
+            == cpf_limpo
+        )
+    if not filtros_coord:
+        return
+
+    from sqlalchemy import or_
+
+    q = db.query(Projeto).filter(
+        Projeto.rede_id == rede_id,
+        or_(*filtros_coord),
+        or_(Projeto.status.is_(None), ~func.lower(Projeto.status).in_(("concluido", "cancelado"))),
+    )
+    if exclude_projeto_id:
+        q = q.filter(Projeto.id != exclude_projeto_id)
+    if q.first():
+        raise HTTPException(
+            status_code=422,
+            detail="Coordenador já possui projeto ativo na rede (limite de 1 projeto por coordenador — D-05).",
+        )
+
+
 def criar_projeto(db: Session, rede_id: str, dados: ProjetoCreate) -> Projeto:
     proj_id = (dados.id or "").strip() or str(uuid.uuid4())
     existente = db.query(Projeto).filter(Projeto.rede_id == rede_id, Projeto.id == proj_id).first()
     if existente:
         raise HTTPException(status_code=409, detail=f"Projeto '{proj_id}' já existe nesta rede.")
+
+    _validar_elegibilidade_coordenador_projeto(
+        db,
+        rede_id=rede_id,
+        coordenador_beneficiario_id=dados.coordenador_beneficiario_id,
+        coordenador_cpf=dados.coordenador_cpf,
+        status_proj=dados.status,
+    )
 
     proj = Projeto(
         id=proj_id,
@@ -1017,7 +1199,18 @@ def criar_projeto(db: Session, rede_id: str, dados: ProjetoCreate) -> Projeto:
 
 def atualizar_projeto(db: Session, rede_id: str, projeto_id: str, dados: ProjetoUpdate) -> Projeto:
     proj = obter_projeto(db, rede_id, projeto_id)
-    for campo, valor in dados.model_dump(exclude_unset=True).items():
+    upd = dados.model_dump(exclude_unset=True)
+    _validar_elegibilidade_coordenador_projeto(
+        db,
+        rede_id=rede_id,
+        coordenador_beneficiario_id=upd.get(
+            "coordenador_beneficiario_id", proj.coordenador_beneficiario_id
+        ),
+        coordenador_cpf=upd.get("coordenador_cpf", proj.coordenador_cpf),
+        status_proj=upd.get("status", proj.status),
+        exclude_projeto_id=proj.id,
+    )
+    for campo, valor in upd.items():
         setattr(proj, campo, valor)
     try:
         db.commit()

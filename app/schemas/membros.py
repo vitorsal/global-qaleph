@@ -302,7 +302,7 @@ class MeusDadosPayload(BaseModel):
     uf_brasil: str | None = Field(None, max_length=2)
     endereco_exterior: str | None = None
     endereco_profissional: str | None = None
-    data_titulacao_doutorado: str | None = Field(None, max_length=10)
+    data_titulacao_doutorado: date | None = None
     vinculo: str | None = None
     regime_vinculo: str | None = None
     aposentado: bool | None = None
@@ -381,12 +381,18 @@ class MeusDadosPayload(BaseModel):
 
     @field_validator("data_titulacao_doutorado", mode="before")
     @classmethod
-    def _normalizar_data_titulacao(cls, v: Any) -> str | None:
+    def _normalizar_data_titulacao(cls, v: Any) -> date | None:
+        """Onda 2.5 (P-08): a coluna virou `DATE`; aceita ISO, DD/MM/AAAA e ano isolado."""
         if v is None or (isinstance(v, str) and not v.strip()):
             return None
-        dt = _parse_data_br_ou_iso(v)
+        if isinstance(v, date):
+            return v
+        texto = str(v).strip()
+        if re.fullmatch(r"\d{4}", texto):
+            return date(int(texto), 1, 1)
+        dt = _parse_data_br_ou_iso(texto)
         if isinstance(dt, date):
-            return dt.isoformat()
+            return dt
         raise ValueError("Data de titulação de doutorado inválida (use AAAA-MM-DD ou DD/MM/AAAA).")
 
     @field_validator("cep_brasil")

@@ -1,164 +1,145 @@
-# Especificação e Padronização de Scripts Frontend (QAleph)
+# Especificação e Padronização de Scripts Frontend — QAleph Global
 
-> **Documento de Referência Arquitetural — Frontend MPA**
-> Data de emissão: Novembro de 2026 | Sistema: QAleph Global (CAPES-Global.edu)
+> **Documento de Referência — Frontend MPA**
+> Sistema: QAleph Global (CAPES-Global.edu)
 
 ---
 
 ## 1. Visão Geral da Arquitetura Frontend
 
-O frontend do **QAleph Global** é estruturado como uma **MPA estática (Multi-Page Application)** de alta performance, servida diretamente pelo Nginx e consumindo uma API REST FastAPI em Python conteinerizada.
+O frontend do **QAleph Global** é uma **MPA estática (Multi-Page Application)** composta por **21 páginas HTML** (18 em `public/redes/` e 3 em `public/institucional/`), servida diretamente pelo Nginx (`docker/nginx.conf`) e integrada à API REST FastAPI em `/api/*`.
 
-Cada rota de módulo (ex: `/redes/dimensoes/governanca/`, `/redes/painel/`, `/redes/relatorios/`) possui seu arquivo `index.html` independente. Para garantir consistência visual, internacionalização, acessibilidade e autenticação unificada, as páginas compartilham uma suíte de scripts em `public/assets/js/`.
+Os scripts em `public/assets/js/` são organizados em 7 subdiretórios funcionais, e as folhas de estilo em `public/assets/css/` somam 23 arquivos CSS. As referências de `/assets/js/*` e `/assets/css/*` nos arquivos HTML utilizam query string de cache-busting (`?v=<hash>`), gerenciada por `scripts/unificar_cache_busting.py`.
 
 ```mermaid
 flowchart TD
-    subgraph PreRender["1. Pré-Renderização Crítica (Síncrono / Head)"]
-        T["theme.js (Dark/Light sem FOUC)"]
-        I["i18n.js (Idioma & lang no DOM)"]
-        A["acessibilidade.js (VLibras, contraste, fonte)"]
-        R["rotas.js (Parsing de rede e URLs)"]
+    subgraph PreRender["1. Pré-Renderização Crítica (Síncrono no <head>)"]
+        T["core/theme.js (Dark/Light sem FOUC — páginas de rede)"]
+        I["core/i18n.js (Idioma PT base + i18n/{en,es,fr,zh}.js)"]
+        C["ui/aviso-cookies.js (Banner de armazenamento local — defer no head)"]
+        A["ui/acessibilidade.js (Escala fontSize, contraste, links, voz, VLibras, atalhos)"]
+        R["core/rotas.js (Resolução de rede e estilos dinâmicos data-style-*)"]
     end
 
-    subgraph CoreSecurity["2. Segurança, Auth & Navegação (defer)"]
-        G["gate.js (Sessão JWT & Proteção de Rota)"]
-        N["nav.js (Header unificado, Menu & Link Perfil)"]
-        Sino["sino-rede.js (Notificações da Rede)"]
-        Inat["inatividade.js (Timer de inatividade - 1h)"]
-        DB["db.js (Cliente REST API & interceptor JWT)"]
+    subgraph CoreSecurity["2. Segurança, Auth & Navegação (defer no <head>)"]
+        N["ui/nav.js (Topbar, sidebar por papel, avatar, menu idioma, injeta ui/sino-rede.js)"]
+        G["core/gate.js (Sessão JWT/cookie via /api/auth/me, login Google/admin)"]
+        Inat["core/inatividade.js (Timeout de inatividade de 60 minutos)"]
+        DB["core/db.js (Cliente REST CGT.carregar/carregarDoc/configRede e abertura autenticada de arquivos)"]
     end
 
-    subgraph Componentes["3. Taxonomia, Form, Pedidos & Tabelas (defer)"]
-        L["listas.js (ODS, Áreas CAPES)"]
-        Tax["dimensoes-taxonomia.js (7 Dimensões)"]
-        Campos["cadastro-campos.js (Schemas de formulários)"]
-        Form["form-cadastro.js (Gerador dinâmico de formulário)"]
-        Tab["tabela.js (Renderizador de tabelas com busca/ordenação)"]
-        Ped["pedido-novo / bolsa-novo / pedido-dossie"]
+    subgraph DadosComponentes["3. Dados, Tabelas, Formulários & Pedidos (defer no <head>)"]
+        Flt["ui/filtros-globais.js"]
+        Xlsx["ui/xlsx.js & ui/tabela.js"]
+        Campos["dados/cadastro-campos.js (38 formulários) & dados/listas.js"]
+        Form["ui/form-cadastro.js & dados/dimensoes-taxonomia.js"]
+        Call["core/callables.js & ui/suporte.js & core/clarity.js"]
+        Ped["pedidos/pedido-itens.js, pedidos/pedido-novo.js, pedidos/bolsa-novo.js"]
     end
 
-    subgraph Modulo["4. Controlador Específico da Tela (defer)"]
-        Mod["dimensao.js / painel.js / relatorios.js / cadastro-page.js / meus-dados.js"]
+    subgraph Modulo["4. Dashboards & Controladores Específicos (defer no fim do <body>)"]
+        Dim["dimensoes/*-dashboard.js / mapa-cooperacao.js / convenios-mapa.js"]
+        Ctrl["controllers/*.js (painel-inicio, dimensao, orcamento, relatorios, cadastro-page, etc.)"]
     end
 
     PreRender --> CoreSecurity
-    CoreSecurity --> Componentes
-    Componentes --> Modulo
+    CoreSecurity --> DadosComponentes
+    DadosComponentes --> Modulo
 ```
 
 ---
 
-## 2. Ordem Canônica de Carregamento
+## 2. Organização de Diretórios (`public/assets/js/`)
 
-Para evitar erros de referência global (`Uncaught ReferenceError: CGT is not defined`), telas em branco ou quebra de contraste (*FOUC*), a ordem de injeção no `<head>` deve obedecer estritamente aos blocos abaixo:
-
-### Bloco 1: Pré-Renderização Crítica (Síncrono, **sem** `defer`)
-Devem executar antes da primeira pintura gráfica da tela pelo navegador:
-```html
-<script src="/assets/js/theme.js"></script>
-<script src="/assets/js/i18n.js"></script>
-<script src="/assets/js/aviso-cookies.js" defer></script>
-<script src="/assets/js/acessibilidade.js"></script>
-<script src="/assets/js/rotas.js"></script>
-```
-
-### Bloco 2: Folhas de Estilo (CSS)
-```html
-<link rel="stylesheet" href="/assets/css/style-global.css">
-<link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
-<link rel="stylesheet" href="/assets/css/componentes-globais.css">
-<!-- CSS específicos por contexto/módulo quando aplicável:
-     /assets/css/relatorios.css, /assets/css/painel.css,
-     /assets/css/plano-acao.css, /assets/css/pedido.css,
-     /assets/css/plataforma.css, /assets/css/estrutura.css, /assets/css/orcamento.css,
-     /assets/css/a4-style.css,
-     /assets/css/governanca-dashboard.css, /assets/css/cooperacao.css,
-     /assets/css/curriculo.css, /assets/css/casa.css, /assets/css/mobilidade.css,
-     /assets/css/producao.css, /assets/css/setor-nao-academico.css -->
-```
-
-### Bloco 3: Núcleo de Segurança, Auth e Sessão (com `defer`)
-```html
-<script defer src="/assets/js/nav.js"></script>
-<script defer src="/assets/js/gate.js"></script>
-<script defer src="/assets/js/inatividade.js"></script>
-<script defer src="/assets/js/db.js"></script>
-```
-
-### Bloco 4: Dados Compartilhados, Tabelas e Formulários (com `defer`)
-```html
-<script defer src="/assets/js/xlsx.js"></script>
-<script defer src="/assets/js/tabela.js"></script>
-<script defer src="/assets/js/cadastro-campos.js"></script>
-<script defer src="/assets/js/callables.js"></script>
-<script defer src="/assets/js/listas.js"></script>
-<script defer src="/assets/js/form-cadastro.js"></script>
-<script defer src="/assets/js/dimensoes-taxonomia.js"></script>
-<script defer src="/assets/js/suporte.js"></script>
-```
-
-### Bloco 5: Inicializador do Módulo da Página (final do `<body>`)
-```html
-<script>window.CGT_DIM_SLUG = 'governanca';</script>
-<script defer src="/assets/js/controllers/dimensao.js"></script>
-```
+| Subdiretório | Arquivos atuais |
+|---|---|
+| `core/` | `callables.js`, `clarity.js`, `db.js`, `gate.js`, `i18n.js`, `inatividade.js`, `rotas.js`, `theme.js` |
+| `ui/` | `acessibilidade.js`, `aviso-cookies.js`, `filtros-globais.js`, `form-cadastro.js`, `nav.js`, `sino-rede.js`, `suporte.js`, `tabela.js`, `xlsx.js` |
+| `dados/` | `cadastro-campos.js`, `dimensoes-taxonomia.js`, `listas.js`, além de 38 arquivos modulares em `dados/campos/*.js` |
+| `pedidos/` | `bolsa-novo.js`, `pedido-itens.js`, `pedido-novo.js` |
+| `dimensoes/` | `casa-dashboard.js`, `convenios-mapa.js`, `curriculo-dashboard.js`, `governanca-dashboard.js`, `mapa-cooperacao.js`, `mobilidade-dashboard.js`, `producao-dashboard.js`, `setor-nao-academico-dashboard.js` |
+| `controllers/` | `beneficiarios.js`, `cadastro-page.js`, `configuracoes.js`, `diagnostico.js`, `dimensao.js`, `hero-widget.js`, `index.js`, `meus-dados.js`, `orcamento.js`, `painel-inicio.js`, `plano-acao.js`, `plataforma.js`, `relatorios.js` |
+| `i18n/` | `en.js`, `es.js`, `fr.js`, `zh.js` |
 
 ---
 
-## 3. Matriz de Scripts e Dependências
+## 3. Ordem Canônica de Carregamento por Tipo de Página
 
-| Arquivo (`public/assets/js/`) | Responsabilidade Principal | Dependências | Modo |
-| :--- | :--- | :--- | :--- |
-| `theme.js` | Detecção e alternância de tema escuro/claro; manipula classes no `<html>`. | Nenhuma | Síncrono |
-| `i18n.js` | Tradução dinâmica (PT base; EN, ES, FR, ZH via `i18n/*.js`); define atributo `lang` e traduz textos com `data-t`. | Nenhuma | Síncrono |
-| `acessibilidade.js` | Injeção da barra de acessibilidade (VLibras, contraste, fonte, leitor de voz). | `theme.js`, `i18n.js` | Síncrono |
-| `rotas.js` | Parser de URL do QAleph, extração de rede/tenant e lista de rotas reservadas. | Nenhuma | Síncrono |
-| `gate.js` | Gatekeeper de autenticação: validação de token JWT, sessão ativa e perfil de rede. | `rotas.js` | `defer` |
-| `nav.js` | Renderização da barra superior de navegação, breadcrumbs, abas integradas e link do avatar para `/{rede}/meus-dados/`. | `gate.js`, `rotas.js`, `theme.js` | `defer` |
-| `sino-rede.js` | Sino de notificações e pendências da rede no cabeçalho. | `nav.js`, `db.js` | `defer` |
-| `inatividade.js` | Encerramento automático de sessão por inatividade (timeout de 60 minutos). | `gate.js` | `defer` |
-| `db.js` | Camada de abstração HTTP/REST com o backend FastAPI; anexa token Bearer e expõe `carregar`/`gravar`/`atualizar`/`remover` e endpoints de `meus-dados`. | `gate.js` | `defer` |
-| `callables.js` | Camada de compatibilidade para chamadas `/api/functions/{name}`. | `db.js` | `defer` |
-| `listas.js` | Cache local e carregamento de listas padronizadas (ODS, IES, Países). | `db.js` | `defer` |
-| `dimensoes-taxonomia.js` | Metadados e taxonomias completas das 7 dimensões do Anexo III da CAPES. | Nenhuma | `defer` |
-| `cadastro-campos.js` | Schemas de campos e regras de validação para os formulários de cadastro. | `dimensoes-taxonomia.js` | `defer` |
-| `form-cadastro.js` | Construtor dinâmico de formulários (modais ou página A4) para inserção e edição de dados. | `cadastro-campos.js`, `db.js` | `defer` |
-| `cadastro-page.js` | Controlador da página dedicada em folha A4 (`/redes/cadastro.html`), sincronizado com os schemas Pydantic v2. | `form-cadastro.js`, `cadastro-campos.js`, `db.js` | `defer` (controller) |
-| `pei-a4.js` | Renderização e validação em folha A4 do Plano Estratégico de Internacionalização (`plano_acao_pei`). | `cadastro-page.js`, `db.js` | `defer` |
-| `gov-ies-a4.js` | Renderização e fluxo A4 de Governança por IES (`governanca_ies`), incluindo anexos comprobatórios. | `cadastro-page.js`, `db.js` | `defer` |
-| `orcamento-painel.js` | Painel executivo de orçamento, distribuição por rubrica/IES e gestão de pedidos (`orcamento` e `cadastro.html`). | `db.js`, `cadastro-campos.js` | `defer` |
-| `filtros-globais.js` | Barra de filtros globais (`ies`, `tema_id`, `ano`) sincronizada entre módulos. | `db.js` | `defer` |
-| `membros-ui.js` | Interface de gestão de membros, convites e equipe (Aba 3 de Estrutura). | `db.js`, `form-cadastro.js` | `defer` |
-| `tabela.js` | Componente de grid/tabela interativa com busca, paginação e ordenação. | `db.js` | `defer` |
-| `xlsx.js` | Utilitário de exportação de dados tabulares para planilhas `.xlsx`. | Nenhuma | `defer` |
-| `suporte.js` | Botão e modal flutuante de abertura de chamados de suporte técnico. | `db.js`, `gate.js` | `defer` |
-| `aviso-cookies.js` | Banner LGPD de consentimento de cookies essenciais. | Nenhuma | `defer` |
-| `clarity.js` | Telemetria de uso (Microsoft Clarity). | Nenhuma | `defer` |
-| `painel-visuais.js` | Componentes de visualização do painel executivo (radar D1-D7, gráficos de orçamento, checklist Anexo II). | `db.js`, `dimensoes-taxonomia.js` | `defer` (controller) |
-| `governanca-dashboard.js`, `casa-dashboard.js`, `curriculo-dashboard.js`, `mobilidade-dashboard.js`, `producao-dashboard.js`, `setor-nao-academico-dashboard.js`, `mapa-cooperacao.js`, `convenios-mapa.js` | Dashboards analíticos e mapas D3 específicos das 7 Dimensões. | `db.js`, `dimensoes-taxonomia.js` | `defer` |
-| `pedido-itens.js`, `pedido-catalogo.js`, `pedido-tabelas.js`, `pedido-novo.js`, `bolsa-novo.js`, `pedido-dossie.js` | Suíte modular de criação de pedidos de custeio/bolsas, tabelas auxiliares e montagem do dossiê de impressão. | `db.js`, `cadastro-campos.js` | `defer` |
-| `relatorios-catalogo.js` | Catálogo das peças CAPES, cálculo de completude e mapeamento de pendências. | `db.js` | `defer` |
+### Páginas internas autenticadas de rede (16 HTMLs)
 
----
+Inclui `painel/index.html`, `meus-dados/index.html`, `cadastro.html`, `diagnostico/index.html`, `plano-acao/index.html`, `estrutura/index.html`, `orcamento/index.html`, `relatorios/index.html`, `beneficiarios/index.html` e as 7 páginas em `dimensoes/{slug}/index.html` (todas carregando `nav.js`; `plataforma/index.html` e `redes/index.html` não carregam `nav.js`).
 
-## 4. Problemas Identificados no Modelo Atual
+1. **Bloco 1 — Pré-renderização no `<head>`** (síncrono, exceto `aviso-cookies.js`):
+   - `core/theme.js`
+   - `core/i18n.js`
+   - `ui/aviso-cookies.js` (`defer`)
+   - `ui/acessibilidade.js`
+2. **Bloco 2 — Folhas de estilo no `<head>`**:
+   - `/assets/css/style-global.css`
+   - `/assets/css/widgets-globais.css`
+   - Flaticon UIcons (`https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css` com `integrity` SRI e `crossorigin="anonymous"`)
+   - `/assets/css/componentes-globais.css`
+   - CSS específicos do módulo (entre `governanca-dashboard.css`, `painel.css`, `a4-style.css`, `pedido.css`, `diagnostico.css`, `plano-acao.css`, `estrutura.css`, `orcamento.css`, `relatorios.css`, `beneficiarios.css`, `cooperacao.css`, `curriculo.css`, `casa.css`, `mobilidade.css`, `producao.css`, `setor-nao-academico.css`)
+3. **Bloco 3 — Roteamento crítico e núcleo de sessão/navegação no `<head>`**:
+   - `core/rotas.js` (síncrono)
+   - `defer`: `ui/nav.js`, `core/gate.js`, `core/inatividade.js`, `core/db.js`
+4. **Bloco 4 — Componentes compartilhados necessários na tela (`defer` no `<head>`)**:
+   - Conforme a tela: `ui/filtros-globais.js`, `ui/xlsx.js`, `ui/tabela.js`, `dados/cadastro-campos.js`, `core/callables.js`, `dados/listas.js`, `ui/form-cadastro.js`, `dados/dimensoes-taxonomia.js`, `pedidos/pedido-itens.js`, `pedidos/pedido-novo.js`, `pedidos/bolsa-novo.js`, `ui/suporte.js`, `core/clarity.js`.
+   - `ui/sino-rede.js` é injetado dinamicamente por `ui/nav.js` quando ausente no DOM.
+5. **Bloco 5 — Controlador e dashboard da página (final do `<body>`, `defer`)**:
+   - Nas 7 páginas de `dimensoes/{slug}/index.html`: `dimensoes/{slug}-dashboard.js` (ou `mapa-cooperacao.js`) seguido de `controllers/dimensao.js` com atributo `data-dim-slug="{slug}"`.
+   - Nas demais páginas: o respectivo arquivo em `controllers/*.js`.
 
-1. **Repetição de Boilerplate**: Cerca de 30 a 40 linhas idênticas de tags `<script>` e `<link>` são replicadas em cada uma das ~25 telas em `public/redes/` e `public/institucional/`.
-2. **Poluição de Escopo Global**: O ecossistema depende de namespaces globais anexados a `window` (`window.CGT`, `window.CGT_DB`, `window.CGT_ROTAS`, etc.).
-3. **Ausência de Cache-Busting Automatizado**: Atualizações de scripts dependem de cache do navegador ou parâmetros manuais (`?v=2.0`), aumentando risco de cache stale em clientes.
+### Páginas públicas e console da plataforma
+
+- **Portal inicial (`public/redes/index.html`)**: carrega `theme.js`, `i18n.js`, `aviso-cookies.js` (`defer`), `acessibilidade.js`; CSS `style-global.css`, `widgets-globais.css`, `componentes-globais.css`, `redes.css`; JS `defer`: `rotas.js`, `controllers/index.js`, `core/gate.js`, `core/inatividade.js`, `core/callables.js`, `core/clarity.js` (sem `nav.js` e sem `db.js`).
+- **Console da plataforma (`public/redes/plataforma/index.html`)**: carrega `theme.js`, `i18n.js`, `aviso-cookies.js` (`defer`), `acessibilidade.js`, `rotas.js` (síncrono); JS `defer`: `inatividade.js`, `callables.js`, `db.js`, `form-cadastro.js`, `controllers/plataforma.js` (sem `nav.js` e sem `gate.js`, gerindo autenticação própria).
+- **Páginas institucionais (`public/institucional/{acessibilidade,privacidade,termos}.html`)**: carregam apenas `institucional.css`, `widgets-globais.css`, `core/i18n.js`, `ui/aviso-cookies.js` (`defer`) e `ui/acessibilidade.js`.
 
 ---
 
-## 5. Proposta de Evolução e Roadmap
+## 4. Matriz de Scripts e Dependências
 
-### Curto Prazo: Canonical Script Loader (`cgt-loader.js`)
-Para reduzir a duplicação imediata sem introduzir ferramentas de build:
-- Criar um script unificado `<script src="/assets/js/cgt-loader.js"></script>` que injeta programaticamente todos os scripts de núcleo na ordem canônica correta com `defer`.
-- Mantém a compatibilidade total com o modelo estático do Nginx.
+| Arquivo (`public/assets/js/`) | Responsabilidade Principal | Dependências Principais | Carregamento |
+|---|---|---|---|
+| `core/theme.js` | Detecção e alternância de tema escuro/claro (`html.darkmode`, chave `daf-theme`). | Nenhuma | Síncrono |
+| `core/i18n.js` | Tradução dinâmica (`PT-BR` base; `EN`, `ES`, `FR`, `ZH` via `i18n/*.js`), `document.documentElement.lang` e menu `.qg-idioma-btn`. | Nenhuma | Síncrono |
+| `ui/aviso-cookies.js` | Banner LGPD de consentimento de armazenamento local (`#cgt-aviso-cookies`). | `core/i18n.js` | `defer` |
+| `ui/acessibilidade.js` | Barra de acessibilidade (alto contraste `qg-alto-contraste`, escala de texto via `fontSize` em `%`, destaque de links, leitura em voz alta, VLibras, link de pular e atalhos). | `core/i18n.js` | Síncrono |
+| `core/rotas.js` | Parser de rede na URL (`window.CGT_ROTAS`), lista de rotas reservadas, correção de links estáticos `/redes/*` e aplicador de atributos `data-style-*` (compatível com CSP sem `style-src 'unsafe-inline'`). | Nenhuma | Síncrono |
+| `core/gate.js` | Validação de rede (`GET /api/redes/{rede}`) e sessão (`GET /api/auth/me`), fluxo Google Identity Services / login administrativo fallback e estados de bloqueio. | `core/rotas.js`, `core/inatividade.js` | `defer` |
+| `core/inatividade.js` | Encerramento automático de sessão após 60 minutos de ociosidade, com aviso aos 58 minutos (`#cgt-ocioso`). | `core/gate.js`, `core/rotas.js` | `defer` |
+| `core/db.js` | Camada HTTP/REST (`window.CGT`), mapeamento de coleções para `/api/*`, normalização relacional, cálculos de metas (`metasDoPlano`), filtros de escopo e download autenticado de `/api/files/*` e `/uploads/*`. | `core/rotas.js`, `core/gate.js` | `defer` |
+| `core/callables.js` | Cliente de compatibilidade para `POST /api/functions/{nome}` (`window.CGT_CALL`). | `core/db.js` | `defer` |
+| `core/clarity.js` | Carregamento do script de telemetria Microsoft Clarity. | Nenhuma | `defer` |
+| `ui/nav.js` | Renderização de topbar e sidebar filtrada por papel, seletor de escopo, seletor dev de perfil, avatar com link para `meus-dados`, sino de avisos e injeção de `ui/sino-rede.js`. | `core/rotas.js`, `core/gate.js`, `core/db.js`, `core/i18n.js` | `defer` |
+| `ui/sino-rede.js` | Fluxo progressivo do sino de pendências da rede (etapas de configuração inicial e avisos). | `ui/nav.js`, `core/db.js` | Dinâmico (`defer`) |
+| `ui/filtros-globais.js` | Barra de filtros globais (`ies`, `tema_id`, `ano`) sincronizada entre módulos. | `core/db.js` | `defer` |
+| `ui/tabela.js` | Renderizador de tabelas interativas com busca, ordenação, paginação e exportação. | `core/db.js`, `ui/xlsx.js` | `defer` |
+| `ui/xlsx.js` | Exportação tabular para planilhas `.xlsx`. | Nenhuma | `defer` |
+| `ui/form-cadastro.js` | Construtor dinâmico de formulários (modal e folha A4) a partir de `CGT_CAMPOS`. | `dados/cadastro-campos.js`, `core/db.js` | `defer` |
+| `ui/suporte.js` | Botão e painel flutuante de abertura de chamados de suporte (`POST /api/{rede}/chamados`). | `core/db.js`, `core/gate.js` | `defer` |
+| `dados/dimensoes-taxonomia.js` | Taxonomia e metadados das 7 dimensões do Anexo III da CAPES. | Nenhuma | `defer` |
+| `dados/cadastro-campos.js` | Bundle gerado com os 38 esquemas de formulário de `dados/campos/*.js`. | Nenhuma | `defer` |
+| `dados/listas.js` | Catálogos JSON (`/assets/dados/*.json`) e bloco gerado de enums canônicos de `app/schemas/__init__.py`. | Nenhuma | `defer` |
+| `pedidos/pedido-itens.js` | Catálogo de itens financiáveis, diárias, rubricas e obrigações para pedidos. | Nenhuma | `defer` |
+| `pedidos/pedido-novo.js` | Modal e fluxo de criação, edição e prestação de contas de pedidos de custeio. | `pedidos/pedido-itens.js`, `core/db.js` | `defer` |
+| `pedidos/bolsa-novo.js` | Fluxo especializado de solicitação e edição de bolsas de mobilidade. | `pedidos/pedido-itens.js`, `core/db.js` | `defer` |
+| `dimensoes/*.js` | Painéis analíticos e mapas D3 específicos das 7 Dimensões (inclui `mapa-cooperacao.js`, `convenios-mapa.js` e 6 `*-dashboard.js`). | `core/db.js`, `dados/dimensoes-taxonomia.js` | `defer` |
+| `controllers/cadastro-page.js` | Controlador da folha A4 (`cadastro.html`) reunindo 24 especializadores A4 (PEI, Governança por IES, Orçamento, Riscos, Planos, Projetos, Dimensões, etc.). | `ui/form-cadastro.js`, `dados/cadastro-campos.js`, `core/db.js` | `defer` |
+| `controllers/relatorios.js` | Catálogo `CGT_RELATORIOS` (8 peças), cálculo de prazos/completude, comprovações, gerador de dossiês de pedidos (`dossie()`) e exportações PDF/XLSX/CSV. | `core/db.js`, `ui/tabela.js`, `ui/xlsx.js`, `pedidos/pedido-itens.js` | `defer` |
+| `controllers/painel-inicio.js`, `dimensao.js`, `orcamento.js`, `plano-acao.js`, `configuracoes.js`, `diagnostico.js`, `beneficiarios.js`, `meus-dados.js`, `plataforma.js`, `index.js`, `hero-widget.js` | Controladores específicos de cada rota/tela. | `core/db.js` e módulos da tela | `defer` |
 
-### Médio Prazo (Recomendado): Migração para Bundler Leve (Vite)
-Migrar a camada frontend para **Vite**:
-1. **ESModules Nativos**: Substituir variáveis globais em `window` por `import` e `export` explícitos.
-2. **Minificação & Bundling Automático**: Geração de bundles otimizados por rota (*code-splitting*).
-3. **HMR (Hot Module Replacement)**: Recarregamento instantâneo em ambiente de desenvolvimento sem reiniciar o Nginx.
-4. **Cache Busting**: Hashing automático de assets (`app.[hash].js`), eliminando problemas de cache em produção.
+---
+
+## 5. Automação de Sincronia e Cache-Busting (`scripts/`)
+
+O repositório mantém três scripts Python para manter o frontend sincronizado sem etapa de bundler JS:
+
+| Script | Finalidade | Verificação |
+|---|---|---|
+| `scripts/gerar_cadastro_campos.py` | Consolida os 38 arquivos de `public/assets/js/dados/campos/*.js` em `public/assets/js/dados/cadastro-campos.js`. | `python3 scripts/gerar_cadastro_campos.py --check` |
+| `scripts/gerar_listas_enums.py` | Extrai os enums canônicos de `app/schemas/__init__.py` e atualiza o bloco `BEGIN/END GENERATED ENUMS` em `public/assets/js/dados/listas.js`. | `python3 scripts/gerar_listas_enums.py --check` |
+| `scripts/unificar_cache_busting.py` | Calcula o hash SHA-256 (8 hex) do conteúdo dos arquivos CSS/JS e aplica `?v=<hash>` nas 21 páginas HTML e em 4 arquivos JS (`mapa-cooperacao.js`, `nav.js`, `sino-rede.js`, `index.js`). | `python3 scripts/unificar_cache_busting.py --check` |
+
+*Observação do estado atual do repositório*: `gerar_cadastro_campos.py --check` passa com 38 formulários sincronizados; `gerar_listas_enums.py --check` reporta `listas.js` desatualizado frente a `app/schemas/` (32 enums exportados por `GET /api/metadados/enums`); `unificar_cache_busting.py --check` aponta que as páginas ainda referenciam `?v=b611b8c1` enquanto o hash atual calculado dos assets é `d8ac41a6`.

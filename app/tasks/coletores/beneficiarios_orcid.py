@@ -95,7 +95,10 @@ def main():
         dados = {"orcid_valido": True, "orcid_nome": nome, "orcid_afiliacao_atual": afil}
 
         if titulacao and not d.get("data_titulacao_doutorado"):
-            dados["data_titulacao_doutorado"] = titulacao
+            # Onda 2.5 (P-08): a coluna virou DATE. O ORCID só informa o ano de
+            # conclusão, então grava-se 1º de janeiro — mesma convenção usada
+            # pela migration ao converter o histórico.
+            dados["data_titulacao_doutorado"] = f"{titulacao}-01-01"
 
         div = []
         cad = (d.get("nome") or "").strip().lower()

@@ -32,7 +32,10 @@ class EventoIaH(Base):
             name="ck_eventos_iah_tipo_evento",
         ),
         CheckConstraint("publico_estimado >= 0", name="ck_eventos_iah_publico_estimado"),
-        CheckConstraint("publico_internacional >= 0", name="ck_eventos_iah_publico_internacional"),
+        CheckConstraint(
+            "publico_internacional >= 0 AND (publico_estimado = 0 OR publico_internacional <= publico_estimado)",
+            name="ck_eventos_iah_publico_internacional",
+        ),
     )
 
     id = Column(

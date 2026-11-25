@@ -254,6 +254,18 @@ class BolsaMobilidade(Base):
     valor_adicional_dependente_instalacao = Column(Numeric(14, 2), nullable=True)
     valor_adicional_dependente_seguro = Column(Numeric(14, 2), nullable=True)
     data_retorno_previsto = Column(Date, Computed("data_fim + 60", persisted=True), nullable=True)
+    # Onda 2.6: prazos derivados das datas da bolsa (Portaria 289/2018).
+    # F-15 — 60 meses para integralizar o interstício (arts. 100-101).
+    intersticio_prazo_limite = Column(
+        Date,
+        Computed("(intersticio_inicio + INTERVAL '60 months')::date", persisted=True),
+        nullable=True,
+    )
+    # F-17 — prestação de contas de chegada (30 d, arts. 21/96) e de retorno
+    # (60 d, arts. 22/97). `prazo_pc_retorno` repete `data_retorno_previsto`,
+    # mantida por compatibilidade com os jobs de prazo.
+    prazo_pc_chegada = Column(Date, Computed("data_inicio + 30", persisted=True), nullable=True)
+    prazo_pc_retorno = Column(Date, Computed("data_fim + 60", persisted=True), nullable=True)
     situacao_retorno = Column(String(32), nullable=True)
     intersticio_adiado_ate = Column(Date, nullable=True)
     criado_por = Column(String(255), nullable=True)

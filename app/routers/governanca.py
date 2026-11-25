@@ -61,14 +61,32 @@ def listar_comites(
         comites = [
             c for c in comites if getattr(c, "criado_em", None) is None or c.criado_em.year == ano
         ]
-    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
-        ies_low = ies.strip().lower()
+    ies_low = (
+        ies.strip().lower()
+        if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas")
+        else None
+    )
+    tema_low = (
+        tema_id.strip().lower()
+        if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas")
+        else None
+    )
+    if ies_low or tema_low:
         filtrados = []
         for c in comites:
             membros = [
                 m
                 for m in (getattr(c, "membros", None) or [])
-                if str(getattr(m, "ies", "") or "").strip().lower() == ies_low
+                if (
+                    not ies_low
+                    or str(getattr(m, "instituicao_id", None) or getattr(m, "ies", "") or "")
+                    .strip()
+                    .lower()
+                    == ies_low
+                )
+                and (
+                    not tema_low or str(getattr(m, "tema_id", "") or "").strip().lower() == tema_low
+                )
             ]
             if membros:
                 filtrados.append(c)
@@ -330,6 +348,20 @@ def criar_marco_com_rede(
     return governanca_service.criar_marco(db=db, rede_id=rede_id, dados=dados)
 
 
+@router.get(
+    "/{rede_id}/marcos/{marco_id}",
+    response_model=MarcoGovernancaResponse,
+    summary="Obtém marco de governança por ID (S-13)",
+)
+def obter_marco_com_rede(
+    rede_id: str,
+    marco_id: UUID,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> MarcoGovernancaResponse:
+    return governanca_service.obter_marco(db=db, marco_id=marco_id, rede_id=rede_id)
+
+
 @router.put(
     "/{rede_id}/marcos/{marco_id}",
     response_model=MarcoGovernancaResponse,
@@ -485,6 +517,20 @@ def criar_compartilhamento(
     db: Session = Depends(get_db),
 ) -> CompartilhamentoInfraestruturaResponse:
     return governanca_service.criar_compartilhamento(db=db, rede_id=rede_id, dados=dados)
+
+
+@router.get(
+    "/{rede_id}/compartilhamentos/{item_id}",
+    response_model=CompartilhamentoInfraestruturaResponse,
+    summary="Obtém registro de compartilhamento de infraestrutura por ID",
+)
+def obter_compartilhamento(
+    rede_id: str,
+    item_id: UUID,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> CompartilhamentoInfraestruturaResponse:
+    return governanca_service.obter_compartilhamento(db=db, rede_id=rede_id, item_id=item_id)
 
 
 @router.put(

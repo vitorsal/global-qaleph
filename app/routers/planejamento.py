@@ -65,6 +65,8 @@ def listar_temas(
             for t in temas
             if any(str(i).strip().lower() == ies_low for i in (t.get("ies_participantes") or []))
         ]
+    if ano is not None:
+        temas = [t for t in temas if t.get("ano_referencia") == ano]
     return [TemaResponse(**t) for t in temas]
 
 
@@ -279,6 +281,9 @@ def listar_peis(
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
         ies_low = ies.strip().lower()
         peis = [p for p in peis if str(p.get("ies") or "").strip().lower() == ies_low]
+    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        ies_tema = planejamento_service.obter_ies_do_tema(db=db, rede_id=rede_id, tema_id=tema_id)
+        peis = [p for p in peis if str(p.get("ies") or "").strip().lower() in ies_tema]
     if ano is not None:
         peis = [
             p
@@ -368,6 +373,17 @@ def listar_ppgs_tema(
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
         ies_low = ies.strip().lower()
         ppgs = [p for p in ppgs if str(p.get("ies") or "").strip().lower() == ies_low]
+    if ano is not None:
+        ppgs = [
+            p
+            for p in ppgs
+            if str(ano) in str(p.get("quadrienio_referencia") or "")
+            or (
+                getattr(p.get("criado_em"), "year", None) == ano
+                if p.get("criado_em") is not None
+                else False
+            )
+        ]
     return [TemaPpgResponse(**p) for p in ppgs]
 
 
@@ -405,6 +421,34 @@ def desvincular_ppg_tema(
     return {"ok": True, "mensagem": "Vínculo de PPG removido com sucesso."}
 
 
+def _obter_tema_ppg_or_404(db: Session, rede_id: str, vinculo_id: UUID):
+    from app.models.rede import TemaPpg
+
+    v = db.query(TemaPpg).filter(TemaPpg.rede_id == rede_id, TemaPpg.id == vinculo_id).first()
+    if not v:
+        raise HTTPException(status_code=404, detail="Vínculo PPG não encontrado.")
+    return v
+
+
+@router.get(
+    "/{rede_id}/temas/ppgs/{vinculo_id}",
+    response_model=TemaPpgResponse,
+    summary="Obtém vínculo de PPG com tema por ID",
+)
+@rede_router.get(
+    "/{rede_id}/tema_ppgs/{vinculo_id}",
+    response_model=TemaPpgResponse,
+    summary="Obtém vínculo de PPG com tema por ID",
+)
+def obter_ppg_tema(
+    rede_id: str,
+    vinculo_id: UUID,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> TemaPpgResponse:
+    return TemaPpgResponse.model_validate(_obter_tema_ppg_or_404(db, rede_id, vinculo_id))
+
+
 @router.put(
     "/{rede_id}/temas/ppgs/{vinculo_id}",
     response_model=TemaPpgResponse,
@@ -422,11 +466,7 @@ def atualizar_ppg_tema(
     user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ) -> TemaPpgResponse:
-    from app.models.rede import TemaPpg
-
-    v = db.query(TemaPpg).filter(TemaPpg.rede_id == rede_id, TemaPpg.id == vinculo_id).first()
-    if not v:
-        raise HTTPException(status_code=404, detail="Vínculo PPG não encontrado.")
+    v = _obter_tema_ppg_or_404(db, rede_id, vinculo_id)
     for campo, valor in payload.model_dump(exclude_unset=True).items():
         if hasattr(v, campo):
             setattr(v, campo, valor)
@@ -571,6 +611,17 @@ def listar_tema_ppgs(
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
         ies_low = ies.strip().lower()
         ppgs = [p for p in ppgs if str(p.get("ies") or "").strip().lower() == ies_low]
+    if ano is not None:
+        ppgs = [
+            p
+            for p in ppgs
+            if str(ano) in str(p.get("quadrienio_referencia") or "")
+            or (
+                getattr(p.get("criado_em"), "year", None) == ano
+                if p.get("criado_em") is not None
+                else False
+            )
+        ]
     return [TemaPpgResponse(**p) for p in ppgs]
 
 

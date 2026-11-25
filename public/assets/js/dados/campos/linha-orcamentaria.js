@@ -146,6 +146,27 @@
           "dica": "Apenas custeio, missões ou bolsas (capital é vedado pelo item 13.5 I)."
         },
         {
+          "nome": "tipo_recurso_auxpe",
+          "label": "Tipo de Recurso AUXPE / TED",
+          "tipo": "select",
+          "opcoes": [
+            {
+              "valor": "custeio_auxpe",
+              "label": "Custeio AUXPE"
+            },
+            {
+              "valor": "bolsas",
+              "label": "Bolsas"
+            },
+            {
+              "valor": "ted_convenio",
+              "label": "TED / Convênio"
+            }
+          ],
+          "frente": true,
+          "dica": "Enquadramento financeiro CAPES para controle por rubrica e instrumento."
+        },
+        {
           "nome": "solicitado",
           "label": "Solicitado (R$)",
           "tipo": "moeda",
@@ -168,6 +189,13 @@
           "label": "Executado (R$)",
           "tipo": "moeda",
           "frente": true
+        },
+        {
+          "nome": "devolvido",
+          "label": "Devolvido à CAPES (R$)",
+          "tipo": "moeda",
+          "frente": true,
+          "dica": "Valor devolvido / recolhido via GRU ao erário (saldo não utilizado ou glosado)."
         },
         {
           "nome": "coordenador",

@@ -72,6 +72,15 @@ class FonteRecursoEnum(StrEnum):
     OUTRA = "outra"
 
 
+class CategoriaMembroMissaoEnum(StrEnum):
+    """Categorias oficiais admitidas para participantes de missão (ck_missoes_categoria_membro)."""
+
+    DOCENTE = "docente"
+    PESQUISADOR = "pesquisador"
+    TECNICO = "tecnico"
+    GESTOR = "gestor"
+
+
 # ── 1. Diagnóstico de Mobilidade (Linha de Base 2017-2024) ──────────────────────
 
 # Exatamente os 6 continentes. BRICS é classificação transversal (is_brics), nunca continente.
@@ -436,21 +445,97 @@ def validar_regras_duracao_bolsa(
         )
 
 
+def calcular_total_concessao_anexos_vi_vii(
+    *,
+    duracao_meses: float | None = None,
+    duracao_dias: int | None = None,
+    valor_mensalidade: float | None = None,
+    valor_auxilio_deslocamento: float | None = None,
+    valor_auxilio_instalacao: float | None = None,
+    valor_seguro_saude: float | None = None,
+    valor_adicional_localidade: float | None = None,
+    valor_adicional_dependente_mensal: float | None = None,
+    valor_adicional_dependente_deslocamento: float | None = None,
+    valor_adicional_dependente_instalacao: float | None = None,
+    valor_adicional_dependente_seguro: float | None = None,
+    taxa_conversao: float | None = None,
+) -> float:
+    """Calcula o total da concessão conforme Anexos VI e VII e Portarias 1/2020 e 315/2024.
+
+    Fórmula normativa:
+      total = ((mensalidade + seguro_saude + adicional_localidade
+                + dep_mensal + dep_seguro) * meses
+               + deslocamento + instalacao + dep_deslocamento + dep_instalacao) * taxa
+    """
+    taxa = float(taxa_conversao if taxa_conversao is not None else 1.0)
+    if taxa <= 0:
+        raise ValueError("Taxa de conversão cambial deve ser maior que zero.")
+
+    if duracao_meses is not None:
+        fator_meses = float(duracao_meses)
+    elif duracao_dias is not None:
+        fator_meses = float(duracao_dias) / 30.0
+    else:
+        fator_meses = 1.0
+
+    mensais = sum(
+        float(v or 0.0)
+        for v in (
+            valor_mensalidade,
+            valor_seguro_saude,
+            valor_adicional_localidade,
+            valor_adicional_dependente_mensal,
+            valor_adicional_dependente_seguro,
+        )
+    )
+    parcelas_unicas = sum(
+        float(v or 0.0)
+        for v in (
+            valor_auxilio_deslocamento,
+            valor_auxilio_instalacao,
+            valor_adicional_dependente_deslocamento,
+            valor_adicional_dependente_instalacao,
+        )
+    )
+    return round((mensais * fator_meses + parcelas_unicas) * taxa, 2)
+
+
 def _aplicar_regras_anexos_vi_vii_bolsa(instancia: Any) -> None:
-    """Aplica cálculos e travas dos Anexos VI e VII (BOL-003) em criação e atualização."""
+    """Aplica cálculos e travas dos Anexos VI e VII (F-13) em criação e atualização."""
     beneficios = (
         getattr(instancia, "valor_mensalidade", None),
         getattr(instancia, "valor_auxilio_deslocamento", None),
         getattr(instancia, "valor_auxilio_instalacao", None),
         getattr(instancia, "valor_seguro_saude", None),
         getattr(instancia, "valor_adicional_localidade", None),
+        getattr(instancia, "valor_adicional_dependente_mensal", None),
+        getattr(instancia, "valor_adicional_dependente_deslocamento", None),
+        getattr(instancia, "valor_adicional_dependente_instalacao", None),
+        getattr(instancia, "valor_adicional_dependente_seguro", None),
     )
     if any(b is not None for b in beneficios):
-        soma = sum(float(b or 0.0) for b in beneficios)
-        taxa = float(getattr(instancia, "taxa_conversao", None) or 1.0)
-        if taxa <= 0:
-            raise ValueError("Taxa de conversão cambial deve ser maior que zero.")
-        instancia.valor_total_concessao = round(soma * taxa, 2)
+        instancia.valor_total_concessao = calcular_total_concessao_anexos_vi_vii(
+            duracao_meses=getattr(instancia, "duracao_meses", None),
+            duracao_dias=getattr(instancia, "duracao_dias", None),
+            valor_mensalidade=getattr(instancia, "valor_mensalidade", None),
+            valor_auxilio_deslocamento=getattr(instancia, "valor_auxilio_deslocamento", None),
+            valor_auxilio_instalacao=getattr(instancia, "valor_auxilio_instalacao", None),
+            valor_seguro_saude=getattr(instancia, "valor_seguro_saude", None),
+            valor_adicional_localidade=getattr(instancia, "valor_adicional_localidade", None),
+            valor_adicional_dependente_mensal=getattr(
+                instancia, "valor_adicional_dependente_mensal", None
+            ),
+            valor_adicional_dependente_deslocamento=getattr(
+                instancia, "valor_adicional_dependente_deslocamento", None
+            ),
+            valor_adicional_dependente_instalacao=getattr(
+                instancia, "valor_adicional_dependente_instalacao", None
+            ),
+            valor_adicional_dependente_seguro=getattr(
+                instancia, "valor_adicional_dependente_seguro", None
+            ),
+            taxa_conversao=getattr(instancia, "taxa_conversao", None),
+        )
 
     qtd_frac = getattr(instancia, "qtd_periodos_fracionamento", None)
     mod = getattr(instancia, "modalidade", None)
@@ -507,6 +592,9 @@ class BolsaMobilidadeBase(BaseModel):
     tipo_fluxo: str = Field(..., description="'IN' ou 'OUT'")
     pais_destino: str | None = Field(None, description="País de destino (OUT) ou de origem (IN)")
     pais_origem: str | None = Field(None, description="País de origem (para fluxos IN)")
+    cidade_destino: str | None = Field(
+        None, description="Cidade de destino (para verificação na Portaria 315/2024)"
+    )
     continente: str | None = Field(
         None, description="Derivado automaticamente de pais_destino/pais_origem"
     )
@@ -537,6 +625,11 @@ class BolsaMobilidadeBase(BaseModel):
     valor_auxilio_instalacao: float | None = Field(None, ge=0)
     valor_seguro_saude: float | None = Field(None, ge=0)
     valor_adicional_localidade: float | None = Field(None, ge=0)
+    qtd_dependentes: int = Field(0, ge=0, le=2)
+    valor_adicional_dependente_mensal: float | None = Field(None, ge=0)
+    valor_adicional_dependente_deslocamento: float | None = Field(None, ge=0)
+    valor_adicional_dependente_instalacao: float | None = Field(None, ge=0)
+    valor_adicional_dependente_seguro: float | None = Field(None, ge=0)
     is_cidade_alto_custo: bool | None = False
     moeda: str | None = Field("BRL", max_length=8)
     taxa_conversao: float | None = Field(None, gt=0)
@@ -545,8 +638,12 @@ class BolsaMobilidadeBase(BaseModel):
     duracao_acumulada_meses: float | None = Field(None, ge=0)
     bolsa_origem_id: UUID | None = None
     data_retorno_brasil: date | None = None
+    data_retorno_previsto: date | None = None
+    situacao_retorno: str | None = None
     intersticio_inicio: date | None = None
     intersticio_fim: date | None = None
+    intersticio_adiado_ate: date | None = None
+    finalidade_capacitacao: str | None = None
     declaracao_nao_acumulacao: bool | None = None
     declaracao_ausencia_parentesco: bool | None = False
     data_suspensao: date | None = None
@@ -806,6 +903,7 @@ class BolsaMobilidadeUpdate(BaseModel):
     tipo_fluxo: str | None = None
     pais_destino: str | None = None
     pais_origem: str | None = None
+    cidade_destino: str | None = None
     com_acordo: bool | None = None
     acordo_id: UUID | None = None
     categoria_beneficiario: str | None = None
@@ -823,6 +921,11 @@ class BolsaMobilidadeUpdate(BaseModel):
     valor_auxilio_instalacao: float | None = Field(None, ge=0)
     valor_seguro_saude: float | None = Field(None, ge=0)
     valor_adicional_localidade: float | None = Field(None, ge=0)
+    qtd_dependentes: int | None = Field(None, ge=0, le=2)
+    valor_adicional_dependente_mensal: float | None = Field(None, ge=0)
+    valor_adicional_dependente_deslocamento: float | None = Field(None, ge=0)
+    valor_adicional_dependente_instalacao: float | None = Field(None, ge=0)
+    valor_adicional_dependente_seguro: float | None = Field(None, ge=0)
     is_cidade_alto_custo: bool | None = None
     moeda: str | None = None
     taxa_conversao: float | None = Field(None, gt=0)
@@ -831,8 +934,12 @@ class BolsaMobilidadeUpdate(BaseModel):
     duracao_acumulada_meses: float | None = Field(None, ge=0)
     bolsa_origem_id: UUID | None = None
     data_retorno_brasil: date | None = None
+    data_retorno_previsto: date | None = None
+    situacao_retorno: str | None = None
     intersticio_inicio: date | None = None
     intersticio_fim: date | None = None
+    intersticio_adiado_ate: date | None = None
+    finalidade_capacitacao: str | None = None
     declaracao_nao_acumulacao: bool | None = None
     declaracao_ausencia_parentesco: bool | None = False
     data_suspensao: date | None = None
@@ -953,6 +1060,8 @@ class BolsaMobilidadeResponse(BolsaMobilidadeBase):
 
     id: UUID
     rede_id: str
+    divergencias_catalogo: list[dict[str, Any]] = Field(default_factory=list)
+    alerta_renovacao: str | None = None
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
 
@@ -1019,7 +1128,10 @@ def _validar_regras_bol_004_missao(instancia: Any) -> None:
             "(Portaria 132/2016 Art. 1º §1º e §2º)."
         )
 
-    if getattr(instancia, "declaracao_ausencia_parentesco", None) is False:
+    if (
+        not isinstance(instancia, MissaoTrabalhoResponse)
+        and getattr(instancia, "declaracao_ausencia_parentesco", None) is False
+    ):
         raise ValueError(
             "Declaração de ausência de parentesco é obrigatória em missões de trabalho (Decreto 7.203/2010)."
         )
@@ -1040,7 +1152,7 @@ class MissaoTrabalhoBase(BaseModel):
     is_brics: bool | None = Field(None, description="Derivado automaticamente de pais_destino")
     duracao_dias: int = Field(
         ...,
-        description="Duração da missão em dias (estritamente de 7 a 20 dias conforme Portaria 132/2016 e Anexo V)",
+        description="Duração da missão em dias (estritamente de 7 a 20 dias conforme Edital 13.2 e Manual AUXPE 3.1)",
     )
     auxilio_deslocamento: bool = Field(False, description="Concessão de auxílio deslocamento")
     seguro_viagem: bool = Field(False, description="Contratação de seguro de viagem internacional")
@@ -1086,6 +1198,17 @@ class MissaoTrabalhoBase(BaseModel):
         False, description="Vedado pela Portaria 132/2016 Art. 1º §1º e §2º"
     )
     membro_comite_id: UUID | None = None
+    afastamento_arquivo_id: UUID | None = Field(
+        None, description="Portaria/ato formal de afastamento (obrigatório para capes)"
+    )
+    seguro_cortesia: bool = Field(False, description="Seguro-cortesia é vedado; deve ser False")
+    taxa_conversao_bc: float | None = Field(
+        None, gt=0, description="Taxa de conversão Banco Central / BB"
+    )
+    data_pagamento_diaria: date | None = None
+    formato: Literal["presencial", "virtual", "hibrido"] = Field(
+        "presencial", description="Formato da missão: presencial, virtual ou hibrido"
+    )
     beneficiario_id: UUID | None = None
     declaracao_ausencia_parentesco: bool | None = None
     origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] = Field(
@@ -1093,12 +1216,20 @@ class MissaoTrabalhoBase(BaseModel):
         description="Origem do registro: 'SISTEMA_PEDIDOS' (fluxo automático) ou 'MANUAL_EXTERNO' (lançamento excepcional)",
     )
 
+    @model_validator(mode="after")
+    def validar_seguro_cortesia_f06(self):
+        if self.seguro_cortesia:
+            raise ValueError(
+                "Seguro-viagem cortesia é vedado pela CAPES (seguro_cortesia deve ser false)."
+            )
+        return self
+
     @field_validator("duracao_dias")
     @classmethod
     def validar_duracao_missao(cls, v: int) -> int:
         if v < 7 or v > 20:
             raise ValueError(
-                f"A duração da missão internacional deve ser estritamente entre 7 e 20 dias (Portaria 132/2016 e Anexo V da CAPES). Informado: {v} dias."
+                f"A duração da missão internacional deve ser estritamente entre 7 e 20 dias (Edital 13.2 e Manual AUXPE 3.1). Informado: {v} dias."
             )
         return v
 
@@ -1164,7 +1295,10 @@ class MissaoTrabalhoBase(BaseModel):
 
     @model_validator(mode="after")
     def validar_beneficiario_e_membro_comite(self):
-        if self.declaracao_ausencia_parentesco is False:
+        if (
+            not isinstance(self, MissaoTrabalhoResponse)
+            and self.declaracao_ausencia_parentesco is False
+        ):
             raise ValueError(
                 "Declaração de ausência de parentesco é obrigatória em missões de trabalho (Decreto 7.203/2010)."
             )
@@ -1218,6 +1352,12 @@ class MissaoTrabalhoUpdate(BaseModel):
     diarias_equivalentes_auxpe: float | None = None
     ano: int | None = Field(None, ge=2020, le=2040)
     arquivo_id: UUID | None = None
+    afastamento_arquivo_id: UUID | None = None
+    seguro_cortesia: bool | None = None
+    taxa_conversao_bc: float | None = Field(None, gt=0)
+    data_pagamento_diaria: date | None = None
+    continente: str | None = None
+    formato: Literal["presencial", "virtual", "hibrido"] | None = None
     origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] | None = None
 
     @field_validator("duracao_dias")

@@ -73,6 +73,63 @@
           "dica": "Compromissos institucionais e aportes das IES consorciadas (Compromissos I a V do Edital)."
         },
         {
+          "nome": "justificativa_composicao_rede",
+          "label": "Justificativa da Composição da Rede",
+          "tipo": "area",
+          "colSpan": 12,
+          "largo": true,
+          "rows": 4,
+          "dica": "Fundamentação da complementaridade científica e regional entre as IES da Rede."
+        },
+        {
+          "nome": "responsabilidades_comite_gestor",
+          "label": "Responsabilidades do Comitê Gestor",
+          "tipo": "area",
+          "colSpan": 12,
+          "largo": true,
+          "rows": 4
+        },
+        {
+          "nome": "responsabilidades_comite_administrativo",
+          "label": "Responsabilidades do Comitê Administrativo",
+          "tipo": "area",
+          "colSpan": 12,
+          "largo": true,
+          "rows": 4
+        },
+        {
+          "nome": "responsabilidades_coordenadores_tema",
+          "label": "Responsabilidades dos Coordenadores de Temas",
+          "tipo": "area",
+          "colSpan": 12,
+          "largo": true,
+          "rows": 4
+        },
+        {
+          "nome": "controle_monitoramento",
+          "label": "Controle e Monitoramento de Metas",
+          "tipo": "area",
+          "colSpan": 12,
+          "largo": true,
+          "rows": 4
+        },
+        {
+          "nome": "compartilhamento_conhecimento_sociedade",
+          "label": "Compartilhamento de Conhecimento com a Sociedade",
+          "tipo": "area",
+          "colSpan": 12,
+          "largo": true,
+          "rows": 4
+        },
+        {
+          "nome": "compartilhamento_praticas_gestao",
+          "label": "Compartilhamento de Práticas de Gestão entre IES",
+          "tipo": "area",
+          "colSpan": 12,
+          "largo": true,
+          "rows": 4
+        },
+        {
           "nome": "ano_vigencia",
           "label": "Ano de Vigência",
           "tipo": "numero",

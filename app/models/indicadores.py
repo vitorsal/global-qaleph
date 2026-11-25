@@ -18,7 +18,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, UUID
+from sqlalchemy.dialects.postgresql import UUID
 
 from app.models.base import Base, agora_utc
 
@@ -132,21 +132,7 @@ class DimensaoBaselineItem(Base):
     criado_em = Column(DateTime(timezone=True), default=agora_utc, server_default=text("now()"))
 
 
-class DimensaoBaseline(Base):
-    """DEPRECATED (M4 / DIM-12): tabela migrada para dimensao_baseline_item."""
-
-    __tablename__ = "dimensao_baseline"
-
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
-    ies = Column(String, nullable=False)
-    label = Column(String)
-    vals = Column(ARRAY(Integer))
-    ordem = Column(Integer)
-
-
 __all__ = [
     "DimensaoIndicador",
     "DimensaoBaselineItem",
-    "DimensaoBaseline",
 ]

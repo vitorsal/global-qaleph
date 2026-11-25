@@ -3,6 +3,8 @@
 indicadores.py — Router para Indicadores de Dimensão e Baselines (Anexo III CAPES).
 """
 
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
@@ -16,6 +18,9 @@ from app.schemas.indicadores import (
     CumprimentoMetasMarcoResponse,
     DefinirMetaPayload,
     DimensaoBaselineCreate,
+    DimensaoBaselineItemCreate,
+    DimensaoBaselineItemResponse,
+    DimensaoBaselineItemUpdate,
     DimensaoBaselineResponse,
     DimensaoBaselineUpdate,
     DimensaoIndicadorCreate,
@@ -238,20 +243,67 @@ def listar_baseline_items(
         DimensaoBaselineItem.dimensao,
         DimensaoBaselineItem.ano_referencia,
     ).all()
-    return [
-        {
-            "id": str(it.id),
-            "ies": it.ies,
-            "dimensao": it.dimensao,
-            "subdimensao_codigo": it.subdimensao_codigo,
-            "ano_referencia": it.ano_referencia,
-            "valor": float(it.valor) if it.valor is not None else None,
-            "unidade": it.unidade,
-            "fonte": it.fonte,
-            "arquivo_id": str(it.arquivo_id) if it.arquivo_id else None,
-        }
-        for it in itens
-    ]
+    return [indicadores_service._serializar_baseline_item(it) for it in itens]
+
+
+@router.get(
+    "/{rede_id}/baseline-items/{item_id}",
+    response_model=DimensaoBaselineItemResponse,
+    summary="Obtém um item normalizado de linha de base (S-06)",
+)
+def obter_baseline_item(
+    rede_id: str,
+    item_id: UUID,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+):
+    return indicadores_service.obter_baseline_item(db=db, rede_id=rede_id, item_id=item_id)
+
+
+@router.post(
+    "/{rede_id}/baseline-items",
+    response_model=DimensaoBaselineItemResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cadastra item normalizado de linha de base (S-06)",
+)
+def criar_baseline_item(
+    rede_id: str,
+    payload: DimensaoBaselineItemCreate,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+):
+    return indicadores_service.criar_baseline_item(db=db, rede_id=rede_id, dados=payload)
+
+
+@router.put(
+    "/{rede_id}/baseline-items/{item_id}",
+    response_model=DimensaoBaselineItemResponse,
+    summary="Atualiza item normalizado de linha de base (S-06)",
+)
+def atualizar_baseline_item(
+    rede_id: str,
+    item_id: UUID,
+    payload: DimensaoBaselineItemUpdate,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+):
+    return indicadores_service.atualizar_baseline_item(
+        db=db, rede_id=rede_id, item_id=item_id, dados=payload
+    )
+
+
+@router.delete(
+    "/{rede_id}/baseline-items/{item_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove item normalizado de linha de base (S-06)",
+)
+def deletar_baseline_item(
+    rede_id: str,
+    item_id: UUID,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+):
+    indicadores_service.deletar_baseline_item(db=db, rede_id=rede_id, item_id=item_id)
 
 
 @router.get(

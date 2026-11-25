@@ -16,7 +16,7 @@ from sqlalchemy import text
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.core.database import SessionLocal
-from app.core.security import decodificar_jwt
+from app.core.security import _extrair_token_requisicao, decodificar_jwt
 from app.models.auditoria import AuditoriaAcessoDados
 
 
@@ -78,6 +78,15 @@ _ROTAS_DADOS_PESSOAIS: tuple[tuple[re.Pattern[str], str, int, int | None], ...] 
         1,
         2,
     ),
+    # Onda 1.3: os termos de outorga/adesão (Anexos VIII a XII) carregam nome de
+    # dirigentes e pró-reitores e o vínculo com o beneficiário outorgado, logo a
+    # leitura é acesso a dado pessoal para o Edital 30.3 / Anexo VIII 2.1-d/e.
+    (
+        re.compile(r"^/api/(?P<rede>[^/]+)/termos(?:/(?P<reg>[^/]+))?$"),
+        "termos",
+        1,
+        2,
+    ),
 )
 
 
@@ -91,11 +100,20 @@ def _extrair_ip(request: Request) -> str | None:
 
 
 def _extrair_usuario_uuid(request: Request) -> uuid.UUID | None:
-    auth = request.headers.get("authorization")
-    if not auth or not auth.startswith("Bearer "):
+    """
+    Identifica o autor da leitura a partir da sessão da requisição.
+
+    Onda 1.3: antes só lia o header `Authorization: Bearer`, mas a sessão da
+    plataforma trafega em cookie HttpOnly — a trilha de acesso a dados pessoais
+    gravava `usuario_id = NULL` em praticamente toda leitura real, esvaziando a
+    prestação de contas exigida pelo Edital 30.3 e pelo Anexo VIII 2.1-d/e.
+    Passa a usar o mesmo extrator das dependências de segurança.
+    """
+    token = _extrair_token_requisicao(request, request.headers.get("authorization"))
+    if not token:
         return None
     try:
-        payload = decodificar_jwt(auth.split(" ", 1)[1])
+        payload = decodificar_jwt(token)
         sub = payload.get("sub")
         if not sub:
             return None

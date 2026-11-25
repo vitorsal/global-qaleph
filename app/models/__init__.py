@@ -48,7 +48,6 @@ from app.models.impacto import (
     ProducaoImpactoSociedade,
 )
 from app.models.indicadores import (
-    DimensaoBaseline,
     DimensaoBaselineItem,
     DimensaoIndicador,
 )
@@ -76,7 +75,9 @@ from app.models.onda0_entidades import (
     DiagnosticoSwot,
     DocumentoRede,
     EditalInterno,
+    IesOutraRede,
     PropriedadeIntelectual,
+    RepasseParcela,
     RepasseRecurso,
     ReuniaoRede,
     RiscoInstitucional,
@@ -119,6 +120,7 @@ from app.models.rede import (
     PainelConfig,
     PlanoAcao,
     Projeto,
+    Rede,
     Tema,
     TemaPpg,
 )
@@ -136,6 +138,7 @@ __all__ = [
     "AuditoriaAcessoDados",
     "Usuario",
     "PainelConfig",
+    "Rede",
     "DiagnosticoIes",
     "InstituicaoRede",
     "Projeto",
@@ -157,7 +160,6 @@ __all__ = [
     "GovernancaIes",
     "DimensaoIndicador",
     "DimensaoBaselineItem",
-    "DimensaoBaseline",
     "DisciplinaIoc",
     "IniciativaIoc",
     "EventoIaH",
@@ -201,6 +203,8 @@ __all__ = [
     "CatalogoSubrubricaAuxpe",
     "CatalogoVedacao",
     "DespesaVedacaoChecklist",
+    "RepasseParcela",
+    "IesOutraRede",
     "ComunicacaoPpg",
     "AcolhimentoIah",
     "PropriedadeIntelectual",

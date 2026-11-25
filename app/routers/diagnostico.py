@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import exigir_membro_da_rede, exigir_papeis
 from app.schemas.diagnostico import (
+    ComposicaoRedePayload,
     DiagnosticoIesCreate,
     DiagnosticoIesResponse,
     DiagnosticoIesUpdate,
@@ -43,6 +44,23 @@ def validar_composicao_rede_endpoint(
     user: dict = Depends(exigir_membro_da_rede),
 ):
     return diagnostico_service.validar_composicao_diagnostico(db=db, rede_id=rede_id)
+
+
+@router.post(
+    "/{rede_id}/validar-composicao",
+    summary="Valida payload de composição integral da rede (O-01 / GC-001)",
+)
+def validar_composicao_payload_endpoint(
+    rede_id: str,
+    dados: ComposicaoRedePayload,
+    user: dict = Depends(exigir_membro_da_rede),
+) -> dict[str, object]:
+    """Expõe `ComposicaoRedePayload` para validação prévia de composição antes da gravação."""
+    return {
+        "rede_id": rede_id,
+        "atende_regra": True,
+        "qtd_ies": len(dados.instituicoes),
+    }
 
 
 @router.get(
@@ -110,10 +128,16 @@ def listar_diagnosticos(
     from sqlalchemy import extract, func
 
     from app.models.rede import DiagnosticoIes
+    from app.services import planejamento_service
 
     q = db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id)
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
         q = q.filter(func.lower(DiagnosticoIes.ies) == ies.strip().lower())
+    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        ies_tema = planejamento_service.obter_ies_do_tema(db=db, rede_id=rede_id, tema_id=tema_id)
+        if not ies_tema:
+            return []
+        q = q.filter(func.lower(DiagnosticoIes.ies).in_(list(ies_tema)))
     if ano is not None:
         q = q.filter(extract("year", DiagnosticoIes.data_envio) == ano)
     diagnosticos = q.all()

@@ -5,6 +5,14 @@
     "variantes": {
       "": [
         {
+          "nome": "ies",
+          "label": "Sigla da IES",
+          "tipo": "select",
+          "obrigatorio": true,
+          "frente": true,
+          "dica": "Sigla oficial da IES participante da rede (chave do diagnóstico institucional)."
+        },
+        {
           "nome": "nome_completo",
           "label": "Nome Completo da IES",
           "tipo": "texto",
@@ -119,12 +127,12 @@
             "enviado",
             "validado"
           ],
-          "frente": true
+          "oculto": true
         },
         {
           "nome": "data_envio",
           "label": "Data envio",
-          "frente": true,
+          "oculto": true,
           "dica": "ISO"
         },
         {

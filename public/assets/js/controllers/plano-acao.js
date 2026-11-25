@@ -1265,6 +1265,14 @@
             ? await window.CGT_GATE.pronta.catch(() => null)
             : null;
 
+        const fgQs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+            ? window.CGT_FILTROS_GLOBAIS.queryString()
+            : '';
+        if (fgQs && window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.obter === 'function') {
+            const fg = window.CGT_FILTROS_GLOBAIS.obter();
+            if (fg && fg.tema_id && !estado.filtros.tema) estado.filtros.tema = fg.tema_id;
+        }
+
         const [temas, planos, projetos] = await Promise.all([
             carregar('temas'),
             carregar('planos'),

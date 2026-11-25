@@ -16,6 +16,11 @@
             "AVALIACAO_INTERMEDIARIA_ANO_2",
             "RELATORIO_ANO_3",
             "AVALIACAO_FINAL_ANO_5",
+            "PRESTACAO_CONTAS_ANUAL",
+            "PRESTACAO_CONTAS_FINAL",
+            "RELATORIO_FINAL_PROJETO_30_DIAS",
+            "RELATORIO_PARCIAL_PROJETO",
+            "DESISTENCIA_30_DIAS",
             "INDICADORES_EVOLUCAO"
           ],
           "enum": "TipoMarcoEnum"

@@ -10,7 +10,8 @@
     "test:e2e:report": "playwright show-report",
     "test:lighthouse": "CHROME_PATH=$(node -e \"console.log(require('playwright').chromium.executablePath())\") lighthouse http://localhost:80 --output=html --output=json --output-path=./lighthouse-report --chrome-flags='--headless=new --no-sandbox'",
     "test:zap": "docker run --rm --network host -v $(pwd):/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://localhost:80 -r zap-report.html",
-    "provas": "cd functions && npm test"
+    "build:enums": "python3 scripts/gerar_listas_enums.py && python3 scripts/gerar_cadastro_campos.py",
+    "check:enums": "python3 scripts/gerar_listas_enums.py --check && python3 scripts/gerar_cadastro_campos.py --check"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",

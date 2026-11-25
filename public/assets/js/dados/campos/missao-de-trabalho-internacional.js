@@ -24,11 +24,12 @@
           "nome": "categoria_membro",
           "label": "Categoria do Participante",
           "tipo": "select",
+          "enum": "CategoriaMembroMissaoEnum",
           "opcoes": [
             "docente",
             "pesquisador",
             "tecnico",
-            "gestor_comite"
+            "gestor"
           ],
           "frente": true
         },
@@ -328,6 +329,74 @@
           "label": "Relatório / Comprovantes da Missão (PDF)",
           "tipo": "arquivo",
           "accept": "application/pdf",
+          "frente": true
+        },
+        {
+          "nome": "afastamento_arquivo_id",
+          "label": "Portaria / Ato de Afastamento com Ônus CAPES (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "frente": true,
+          "obrigatorioQuando": {
+            "campo": "fonte_recurso",
+            "valor": "capes"
+          },
+          "dica": "Obrigatório para missões custeadas pela CAPES (Portaria 8/2018 art. 16 §1º)."
+        },
+        {
+          "nome": "seguro_cortesia",
+          "label": "Seguro Viagem Cortesia? (vedado — deve ser Não)",
+          "tipo": "booleano",
+          "semVazio": true,
+          "dica": "Declara que não foi contratado seguro-cortesia vedado (ck_missoes_sem_seguro_cortesia)."
+        },
+        {
+          "nome": "moeda_diaria",
+          "label": "Moeda da Diária",
+          "tipo": "select",
+          "opcoes": [
+            "USD",
+            "EUR",
+            "GBP",
+            "CHF",
+            "CAD",
+            "AUD",
+            "JPY",
+            "BRL"
+          ]
+        },
+        {
+          "nome": "taxa_conversao_bc",
+          "label": "Taxa de Conversão (Banco Central / BB)",
+          "tipo": "numero",
+          "step": 0.0001,
+          "min": 0
+        },
+        {
+          "nome": "continente",
+          "label": "Continente",
+          "tipo": "select",
+          "enum": "RegiaoGeograficaEnum",
+          "opcoes": [
+            "AFRICA",
+            "AMERICA_NORTE",
+            "AMERICA_LATINA_CARIBE",
+            "ASIA",
+            "EUROPA",
+            "OCEANIA"
+          ],
+          "dica": "Derivado automaticamente do país quando omitido."
+        },
+        {
+          "nome": "formato",
+          "label": "Formato da Missão",
+          "tipo": "select",
+          "enum": "FormatoMobilidadeEnum",
+          "opcoes": [
+            "presencial",
+            "virtual",
+            "hibrido"
+          ],
           "frente": true
         }
       ]

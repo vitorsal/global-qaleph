@@ -39,7 +39,11 @@
           "label": "Nota CAPES",
           "tipo": "select",
           "opcoes": [
-            "A",
+            {
+              "valor": "A",
+              "label": "A",
+              "oculto": true
+            },
             "3",
             "4",
             "5",
@@ -119,7 +123,8 @@
         {
           "nome": "elegivel_fomento",
           "label": "Elegível ao Fomento CAPES?",
-          "tipo": "booleano"
+          "tipo": "booleano",
+          "oculto": true
         },
         {
           "nome": "declaracao_sem_sombreamento",

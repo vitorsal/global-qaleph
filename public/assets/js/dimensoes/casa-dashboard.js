@@ -518,6 +518,14 @@
 
     window.CGT_ATUALIZAR_CASA = function (dados, opcoes) {
         const d = dados || {};
+        const _fgQs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+            ? window.CGT_FILTROS_GLOBAIS.queryString()
+            : '';
+        if (_fgQs && window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.obter === 'function') {
+            const fg = window.CGT_FILTROS_GLOBAIS.obter();
+            if (fg.ies && !estado.filtros.ies) estado.filtros.ies = fg.ies;
+            if (fg.ano && !estado.filtros.ano) estado.filtros.ano = fg.ano;
+        }
         const curr = Array.isArray(d.curriculo_internacional) ? d.curriculo_internacional : [];
         estado.eventos = curr.filter(x => dd(x).registro === 'evento');
         estado.acolhimentos = curr.filter(x => dd(x).registro === 'acolhimento');

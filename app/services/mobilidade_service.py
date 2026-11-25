@@ -5,9 +5,11 @@ Gerencia Diagnóstico de Mobilidade Agregado (2017-2024), Bolsas Futuras e Miss�
 """
 
 import logging
+import unicodedata
 import uuid
 from collections import defaultdict
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -18,6 +20,9 @@ from app.core.geografia import derivar_continente_por_pais, is_pais_brics
 from app.models import (
     BolsaAnexo,
     BolsaMobilidade,
+    CatalogoCidadeAltoCusto,
+    CatalogoPaisMoeda,
+    CatalogoValorBeneficio,
     DiagnosticoMobilidade,
     EditalInterno,
     MissaoTrabalho,
@@ -37,6 +42,7 @@ from app.schemas.mobilidade import (
     MissaoTrabalhoUpdate,
     PainelExecucaoMobilidadeResponse,
     ResumoDiagnosticoMobilidadeResponse,
+    calcular_total_concessao_anexos_vi_vii,
 )
 from app.schemas.pedidos import (
     MODALIDADE_POS_DOC_IN,
@@ -509,6 +515,354 @@ def obter_bolsa(db: Session, rede_id: str, bolsa_id: UUID) -> BolsaMobilidade:
     return bolsa
 
 
+_MAPA_MODALIDADE_CATALOGO = {
+    "DOUTORADO_SANDUICHE": "DOUTORADO_SANDUICHE_EXTERIOR",
+    "CAPACITACAO_CURTA": "CAPACITACAO_CURTA_DURACAO",
+    "PROFESSOR_VISITANTE_OUT": "PROFESSOR_VISITANTE_SENIOR",
+    "PROFESSOR_VISITANTE_IN": "PROFESSOR_VISITANTE_BRASIL",
+    "JOVEM_TALENTO": "JOVEM_TALENTO_BRASIL",
+    "POS_DOC_IN": "POS_DOUTORADO_BRASIL",
+}
+
+_PAISES_AMERICA_CENTRAL_CARIBE = frozenset(
+    {"cuba", "mexico", "costa rica", "panama", "republica dominicana", "porto rico", "guatemala"}
+)
+
+
+def _norm_catalogo(texto: str | None) -> str:
+    nfkd = unicodedata.normalize("NFKD", str(texto or ""))
+    sem_acento = "".join(c for c in nfkd if not unicodedata.combining(c))
+    return " ".join(sem_acento.lower().split())
+
+
+def _regiao_catalogo_por_pais(pais: str | None, regiao_pais_moeda: str | None) -> str | None:
+    reg = (regiao_pais_moeda or "").strip().upper() or None
+    if not reg and pais:
+        reg = derivar_continente_por_pais(pais)
+    if reg == "AMERICA_LATINA_CARIBE":
+        if _norm_catalogo(pais) in _PAISES_AMERICA_CENTRAL_CARIBE:
+            return "AMERICA_CENTRAL"
+        return "AMERICA_SUL"
+    return reg
+
+
+def _buscar_item_catalogo_beneficio(
+    db: Session,
+    *,
+    beneficio: str,
+    moeda: str,
+    modalidade: str | None = None,
+    regiao: str | None = None,
+    condicao_familiar: str | None = None,
+) -> CatalogoValorBeneficio | None:
+    itens = (
+        db.query(CatalogoValorBeneficio)
+        .filter(
+            CatalogoValorBeneficio.ativo.is_(True),
+            CatalogoValorBeneficio.beneficio == beneficio,
+            CatalogoValorBeneficio.moeda == moeda,
+        )
+        .order_by(CatalogoValorBeneficio.vigencia_inicio.desc())
+        .all()
+    )
+    if not itens:
+        return None
+
+    def _pontuacao(it: CatalogoValorBeneficio) -> int | None:
+        if it.modalidade is not None and it.modalidade != modalidade:
+            return None
+        if it.regiao is not None and it.regiao != regiao:
+            return None
+        if it.condicao_familiar is not None and it.condicao_familiar != condicao_familiar:
+            return None
+        return (
+            (4 if it.modalidade == modalidade and modalidade is not None else 0)
+            + (2 if it.regiao == regiao and regiao is not None else 0)
+            + (
+                1
+                if it.condicao_familiar == condicao_familiar and condicao_familiar is not None
+                else 0
+            )
+        )
+
+    candidatos = [(_pontuacao(it), it) for it in itens]
+    validos = [(p, it) for p, it in candidatos if p is not None]
+    if not validos:
+        return None
+    validos.sort(key=lambda par: par[0], reverse=True)
+    return validos[0][1]
+
+
+def resolver_valores_catalogo_bolsa(
+    db: Session,
+    *,
+    modalidade: str,
+    tipo_fluxo: str,
+    pais_destino: str | None = None,
+    pais_origem: str | None = None,
+    cidade_destino: str | None = None,
+    duracao_meses: float | None = None,
+    duracao_dias: int | None = None,
+    qtd_dependentes: int = 0,
+    moeda_informada: str | None = None,
+    is_cidade_alto_custo_informado: bool | None = None,
+    taxa_conversao: float | None = None,
+    valores_informados: dict[str, float | None] | None = None,
+) -> dict[str, Any]:
+    """Consulta `catalogo_pais_moeda`, `catalogo_cidade_alto_custo` e `catalogo_valor_beneficio`
+    para derivar moeda, flag de alto custo, sugerir valores das Portarias 1/2020 e 315/2024
+    e registrar divergências quando o usuário informar valor diferente do catálogo (F-13)."""
+    fluxo = (tipo_fluxo or "OUT").strip().upper()
+    pais_ref = pais_origem if (fluxo == "IN" and pais_origem) else pais_destino
+    pais_norm = _norm_catalogo(pais_ref)
+
+    pais_row = None
+    if pais_norm:
+        for row in db.query(CatalogoPaisMoeda).all():
+            if _norm_catalogo(row.pais) == pais_norm:
+                pais_row = row
+                break
+
+    if fluxo == "IN":
+        moeda_efetiva = "BRL"
+    elif moeda_informada and moeda_informada.strip().upper() != "BRL":
+        moeda_efetiva = moeda_informada.strip().upper()
+    elif pais_row is not None:
+        moeda_efetiva = pais_row.moeda
+    else:
+        moeda_efetiva = (moeda_informada or "BRL").strip().upper()
+
+    is_alto_custo = bool(is_cidade_alto_custo_informado)
+    if cidade_destino and cidade_destino.strip():
+        cid_norm = _norm_catalogo(cidade_destino)
+        q_cid = db.query(CatalogoCidadeAltoCusto).filter(
+            CatalogoCidadeAltoCusto.ativo.is_(True),
+            CatalogoCidadeAltoCusto.cidade_normalizada == cid_norm,
+        )
+        if pais_norm:
+            q_cid = q_cid.filter(CatalogoCidadeAltoCusto.pais_normalizado == pais_norm)
+        if q_cid.first() is not None:
+            is_alto_custo = True
+
+    mod_cat = _MAPA_MODALIDADE_CATALOGO.get(modalidade, modalidade)
+    regiao_viagem = _regiao_catalogo_por_pais(
+        pais_ref, pais_row.regiao if pais_row is not None else None
+    )
+    regiao_local = "BRASIL" if fluxo == "IN" else None
+    dep_cond = (
+        f"{int(qtd_dependentes)}_dependente{'s' if int(qtd_dependentes) > 1 else ''}"
+        if qtd_dependentes > 0
+        else None
+    )
+
+    consultas: list[tuple[str, str, str | None, str | None, str | None]] = [
+        ("valor_mensalidade", "mensalidade", mod_cat, regiao_local, None),
+        ("valor_auxilio_deslocamento", "auxilio_deslocamento", None, regiao_viagem, None),
+        (
+            "valor_auxilio_instalacao",
+            "auxilio_instalacao",
+            None if fluxo == "IN" else mod_cat,
+            regiao_local,
+            None,
+        ),
+        ("valor_seguro_saude", "seguro_saude", None, regiao_local, "solteiro"),
+    ]
+    if is_alto_custo and fluxo == "OUT":
+        consultas.append(("valor_adicional_localidade", "adicional_localidade", None, None, None))
+    if qtd_dependentes > 0:
+        consultas.extend(
+            [
+                (
+                    "valor_adicional_dependente_mensal",
+                    "adicional_dependente_mensalidade",
+                    None,
+                    None,
+                    dep_cond,
+                ),
+                (
+                    "valor_adicional_dependente_deslocamento",
+                    "adicional_dependente_deslocamento",
+                    None,
+                    regiao_viagem,
+                    dep_cond,
+                ),
+                (
+                    "valor_adicional_dependente_instalacao",
+                    "adicional_dependente_instalacao",
+                    None,
+                    None,
+                    dep_cond,
+                ),
+                (
+                    "valor_adicional_dependente_seguro",
+                    "adicional_dependente_seguro",
+                    None,
+                    None,
+                    dep_cond,
+                ),
+            ]
+        )
+
+    informados = dict(valores_informados or {})
+    valores_resolvidos: dict[str, float | None] = {k: informados.get(k) for k in informados}
+    valores_catalogo: dict[str, float] = {}
+    divergencias: list[dict[str, Any]] = []
+
+    for campo, beneficio, mod_q, reg_q, cond_q in consultas:
+        item = _buscar_item_catalogo_beneficio(
+            db,
+            beneficio=beneficio,
+            moeda=moeda_efetiva,
+            modalidade=mod_q,
+            regiao=reg_q,
+            condicao_familiar=cond_q,
+        )
+        if item is None:
+            continue
+        val_cat = float(item.valor)
+        valores_catalogo[campo] = val_cat
+        val_inf = informados.get(campo)
+        if val_inf is None:
+            valores_resolvidos[campo] = val_cat
+        elif abs(float(val_inf) - val_cat) > 0.01:
+            divergencias.append(
+                {
+                    "campo": campo,
+                    "informado": float(val_inf),
+                    "catalogo": val_cat,
+                    "moeda": moeda_efetiva,
+                    "portaria": item.portaria,
+                    "mensagem": (
+                        f"{campo}: valor informado ({val_inf:.2f} {moeda_efetiva}) difere do "
+                        f"catálogo vigente ({val_cat:.2f} {moeda_efetiva} — {item.portaria})."
+                    ),
+                }
+            )
+
+    total = None
+    if any(
+        valores_resolvidos.get(k) is not None
+        for k in (
+            "valor_mensalidade",
+            "valor_auxilio_deslocamento",
+            "valor_auxilio_instalacao",
+            "valor_seguro_saude",
+            "valor_adicional_localidade",
+            "valor_adicional_dependente_mensal",
+            "valor_adicional_dependente_deslocamento",
+            "valor_adicional_dependente_instalacao",
+            "valor_adicional_dependente_seguro",
+        )
+    ):
+        total = calcular_total_concessao_anexos_vi_vii(
+            duracao_meses=duracao_meses,
+            duracao_dias=duracao_dias,
+            valor_mensalidade=valores_resolvidos.get("valor_mensalidade"),
+            valor_auxilio_deslocamento=valores_resolvidos.get("valor_auxilio_deslocamento"),
+            valor_auxilio_instalacao=valores_resolvidos.get("valor_auxilio_instalacao"),
+            valor_seguro_saude=valores_resolvidos.get("valor_seguro_saude"),
+            valor_adicional_localidade=valores_resolvidos.get("valor_adicional_localidade"),
+            valor_adicional_dependente_mensal=valores_resolvidos.get(
+                "valor_adicional_dependente_mensal"
+            ),
+            valor_adicional_dependente_deslocamento=valores_resolvidos.get(
+                "valor_adicional_dependente_deslocamento"
+            ),
+            valor_adicional_dependente_instalacao=valores_resolvidos.get(
+                "valor_adicional_dependente_instalacao"
+            ),
+            valor_adicional_dependente_seguro=valores_resolvidos.get(
+                "valor_adicional_dependente_seguro"
+            ),
+            taxa_conversao=taxa_conversao,
+        )
+
+    return {
+        "moeda": moeda_efetiva,
+        "is_cidade_alto_custo": is_alto_custo,
+        "valores_resolvidos": valores_resolvidos,
+        "valores_catalogo": valores_catalogo,
+        "divergencias_catalogo": divergencias,
+        "valor_total_concessao": total,
+    }
+
+
+def _duracao_em_meses_bolsa(duracao_meses: Any, duracao_dias: Any) -> float:
+    if duracao_meses is not None:
+        return float(duracao_meses)
+    if duracao_dias is not None:
+        return round(float(duracao_dias) / 30.0, 2)
+    return 0.0
+
+
+def recalcular_duracao_acumulada(
+    db: Session,
+    *,
+    bolsa_id: UUID | None = None,
+    bolsa_origem_id: UUID | None = None,
+    duracao_meses: float | None = None,
+    duracao_dias: int | None = None,
+) -> dict[str, Any]:
+    """Percorre a cadeia `bolsa_origem_id` e recalcula a duração acumulada (F-23 / Edital 13.4-II/III)."""
+    total = 0.0
+    cadeia: list[str] = []
+    visitados: set[UUID] = set()
+
+    if bolsa_id is not None:
+        visitados.add(bolsa_id)
+        if duracao_meses is None and duracao_dias is None:
+            atual = db.query(BolsaMobilidade).filter(BolsaMobilidade.id == bolsa_id).first()
+            if not atual:
+                raise HTTPException(status_code=404, detail=f"Bolsa '{bolsa_id}' não encontrada.")
+            total += _duracao_em_meses_bolsa(atual.duracao_meses, atual.duracao_dias)
+            cadeia.append(str(atual.id))
+            if bolsa_origem_id is None:
+                bolsa_origem_id = atual.bolsa_origem_id
+        else:
+            total += _duracao_em_meses_bolsa(duracao_meses, duracao_dias)
+            cadeia.append(str(bolsa_id))
+    else:
+        total += _duracao_em_meses_bolsa(duracao_meses, duracao_dias)
+
+    cursor_id = bolsa_origem_id
+    while cursor_id is not None:
+        if cursor_id in visitados:
+            raise HTTPException(
+                status_code=422,
+                detail="Ciclo detectado na cadeia de renovações (bolsa_origem_id).",
+            )
+        visitados.add(cursor_id)
+        anterior = db.query(BolsaMobilidade).filter(BolsaMobilidade.id == cursor_id).first()
+        if not anterior:
+            break
+        total += _duracao_em_meses_bolsa(anterior.duracao_meses, anterior.duracao_dias)
+        cadeia.append(str(anterior.id))
+        cursor_id = anterior.bolsa_origem_id
+
+    total = round(total, 1)
+    if total > 36.0:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"Renovação excede o teto máximo de 36 meses acumulados ({total:.1f} meses; "
+                "Edital 13.4-II/III / F-23)."
+            ),
+        )
+
+    alerta = None
+    if bolsa_origem_id is not None and total >= 30.0:
+        alerta = (
+            f"Alerta preventivo: duração acumulada na cadeia de renovações atingiu "
+            f"{total:.1f} de 36.0 meses permitidos (restam {max(0.0, round(36.0 - total, 1)):.1f} meses)."
+        )
+
+    return {
+        "duracao_acumulada_meses": total,
+        "cadeia_ids": cadeia,
+        "alerta_renovacao": alerta,
+    }
+
+
 def _validar_ppg_rede(db: Session, rede_id: str, ppg_id: str | None) -> None:
     """Garante que `ppg_id`, quando informado, pertence a `ppg_rede` da rede."""
     if not ppg_id:
@@ -549,6 +903,183 @@ def _vincular_ou_criar_beneficiario_indicacao(
         origem="manual",
     )
     return ben
+
+
+def _validar_elegibilidade_beneficiario_bolsa(
+    db: Session,
+    rede_id: str,
+    ben: Any | None,
+    beneficiario_id: UUID | None,
+    modalidade: str,
+    tipo_fluxo: str | None,
+    projeto_id: str | None,
+    duracao_meses: Any,
+    duracao_dias: Any,
+    status_efetivo: str,
+    data_inicio: date | None,
+    data_fim: date | None,
+    indicacao_minima: bool = False,
+    bolsa_origem_id: UUID | None = None,
+    bolsa_atual_id: UUID | None = None,
+) -> None:
+    """Valida travas normativas da bolsa: D-12, DOC-18, FIN-28, F-20, D-08, D-14 e F-26."""
+    from datetime import date as date_cls
+
+    from fastapi import HTTPException
+
+    from app.models.governanca import Comite, MembroComite
+    from app.models.rede import Projeto
+
+    if not beneficiario_id:
+        return
+
+    if ben:
+        # D-12: Vedado pesquisador aposentado
+        if getattr(ben, "aposentado", False):
+            raise HTTPException(
+                status_code=422,
+                detail="Bolsista aposentado é vedado pelas normas do Edital CAPES Global (D-12).",
+            )
+        # DOC-18: Pró-Reitor ativo ou coordenador de projeto não pode ser bolsista
+        pr_ativo = (
+            db.query(MembroComite)
+            .join(Comite, Comite.id == MembroComite.comite_id)
+            .filter(
+                Comite.rede_id == rede_id,
+                MembroComite.status == "ativo",
+                MembroComite.papel_comite.in_(("PRESIDENTE", "MEMBRO_PRO_REITORIA")),
+                MembroComite.nome_representante == ben.nome,
+            )
+            .first()
+        )
+        if pr_ativo:
+            raise HTTPException(
+                status_code=422,
+                detail="Pró-Reitor ativo no Comitê Gestor não pode ser bolsista (Edital 17.7 / DOC-18).",
+            )
+        if projeto_id:
+            proj = db.query(Projeto).filter(Projeto.id == projeto_id).first()
+            if proj and proj.coordenador_beneficiario_id == ben.id:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Coordenador de projeto não pode ser bolsista do próprio projeto (DOC-18).",
+                )
+        # FIN-28: Na indicação inicial (rascunho/planejada) o estrangeiro ainda completará em Meus dados;
+        # exige ficha completa ao implementar/conceder ou quando beneficiário já vinculado manualmente.
+        exigir_ficha_in = tipo_fluxo == "IN" and (
+            status_efetivo not in ("rascunho", "planejada") or not indicacao_minima
+        )
+        if exigir_ficha_in:
+            if not ben.pais_residencia or ben.pais_residencia.strip().lower() in (
+                "brasil",
+                "br",
+            ):
+                raise HTTPException(
+                    status_code=422,
+                    detail="Bolsista no Brasil (Anexo XII) exige país de residência no exterior (FIN-28).",
+                )
+            if not ben.data_nascimento or not ben.instituicao_exterior:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Bolsista no Brasil (Anexo XII) exige data_nascimento e instituicao_exterior (FIN-28).",
+                )
+
+    excluir_ids = [uid for uid in (bolsa_atual_id, bolsa_origem_id) if uid is not None]
+
+    # F-20 / MET-18: Vedada nova bolsa na mesma modalidade (Portaria 1/2020 Art. 7º), exceto renovação direta via bolsa_origem_id
+    if status_efetivo != "rascunho":
+        q_mesma = db.query(BolsaMobilidade).filter(
+            BolsaMobilidade.beneficiario_id == beneficiario_id,
+            BolsaMobilidade.modalidade == modalidade,
+            BolsaMobilidade.status.notin_(("cancelada", "desistencia", "rascunho")),
+        )
+        if excluir_ids:
+            q_mesma = q_mesma.filter(BolsaMobilidade.id.notin_(excluir_ids))
+        if q_mesma.first():
+            raise HTTPException(
+                status_code=422,
+                detail=f"Vedada nova concessão na mesma modalidade '{modalidade}' (Portaria 1/2020 Art. 7º / F-20).",
+            )
+
+    # D-08 / FIN-30: Vedado acúmulo simultâneo ou períodos sobrepostos para o mesmo beneficiário
+    statuses_inativos = (
+        "cancelada",
+        "desistencia",
+        "concluida",
+        "finalizada",
+        "em_intersticio",
+        "rascunho",
+    )
+    if status_efetivo not in statuses_inativos:
+        q_outras = db.query(BolsaMobilidade).filter(
+            BolsaMobilidade.beneficiario_id == beneficiario_id,
+            BolsaMobilidade.status.notin_(statuses_inativos),
+        )
+        if excluir_ids:
+            q_outras = q_outras.filter(BolsaMobilidade.id.notin_(excluir_ids))
+        outras = q_outras.all()
+        for outra in outras:
+            sobrepoe_datas = bool(
+                data_inicio
+                and data_fim
+                and outra.data_inicio
+                and outra.data_fim
+                and outra.data_inicio <= data_fim
+                and data_inicio <= outra.data_fim
+            )
+            if sobrepoe_datas or (
+                status_efetivo in ("implementada", "em_andamento", "em_curso")
+                and outra.status in ("implementada", "em_andamento", "em_curso")
+            ):
+                raise HTTPException(
+                    status_code=422,
+                    detail="Vedado acúmulo simultâneo ou sobreposto de bolsas para o mesmo beneficiário (D-08 / Portaria CAPES nº 23/2017).",
+                )
+
+    # D-14: Tetos acumulados de 24 meses (Mestrado) e 48 meses (Doutorado)
+    mod_up = (modalidade or "").upper()
+    dur_atual = _duracao_em_meses_bolsa(duracao_meses, duracao_dias)
+    for nivel_key, teto_meses, rotulo in (
+        ("DOUTORADO", 48.0, "doutorado"),
+        ("MESTRADO", 24.0, "mestrado"),
+    ):
+        if nivel_key in mod_up:
+            q_nivel = db.query(BolsaMobilidade).filter(
+                BolsaMobilidade.beneficiario_id == beneficiario_id,
+                BolsaMobilidade.modalidade.ilike(f"%{nivel_key}%"),
+                BolsaMobilidade.status.notin_(("cancelada", "desistencia", "rascunho")),
+            )
+            if bolsa_atual_id is not None:
+                q_nivel = q_nivel.filter(BolsaMobilidade.id != bolsa_atual_id)
+            total_nivel = sum(
+                _duracao_em_meses_bolsa(b.duracao_meses, b.duracao_dias) for b in q_nivel.all()
+            )
+            if total_nivel + dur_atual > teto_meses:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Duração total de bolsas de {rotulo} excede o limite de {int(teto_meses)} meses (Portaria 23/2017 / D-14).",
+                )
+
+    # F-26: Interstício cumprido antes de iniciar nova bolsa (não se aplica a renovação via bolsa_origem_id)
+    if bolsa_origem_id is None and status_efetivo != "rascunho":
+        q_inter = db.query(BolsaMobilidade).filter(
+            BolsaMobilidade.beneficiario_id == beneficiario_id,
+            BolsaMobilidade.status.notin_(("cancelada", "desistencia", "rascunho")),
+        )
+        if bolsa_atual_id is not None:
+            q_inter = q_inter.filter(BolsaMobilidade.id != bolsa_atual_id)
+        data_ref = data_inicio or date_cls.today()
+        for prev in q_inter.all():
+            if prev.intersticio_fim is not None and data_ref < prev.intersticio_fim:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Beneficiário ainda em período de interstício obrigatório até {prev.intersticio_fim} antes de nova bolsa (F-26).",
+                )
+            if prev.status == "em_intersticio" and prev.intersticio_fim is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Beneficiário possui bolsa em interstício pendente de conclusão antes de nova bolsa (F-26).",
+                )
 
 
 def _enviar_email_indicacao_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> bool:
@@ -601,9 +1132,7 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
             detail="O nome do beneficiário é obrigatório para cadastro nominal na execução.",
         )
 
-    from app.models.governanca import Comite, MembroComite
     from app.models.onda0_entidades import BeneficiarioRede
-    from app.models.rede import Projeto
 
     beneficiario_id_resolvido: UUID | None = None
     if dados.beneficiario_id:
@@ -631,100 +1160,66 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
         beneficiario_id_resolvido = ben.id
 
     status_efetivo = dados.status or "planejada"
-    if beneficiario_id_resolvido:
-        if ben:
-            # DOC-18: Pró-Reitor ativo ou coordenador de projeto não pode ser bolsista
-            pr_ativo = (
-                db.query(MembroComite)
-                .join(Comite, Comite.id == MembroComite.comite_id)
-                .filter(
-                    Comite.rede_id == rede_id,
-                    MembroComite.status == "ativo",
-                    MembroComite.papel_comite.in_(("PRESIDENTE", "MEMBRO_PRO_REITORIA")),
-                    MembroComite.nome_representante == ben.nome,
-                )
-                .first()
-            )
-            if pr_ativo:
-                raise HTTPException(
-                    status_code=422,
-                    detail="Pró-Reitor ativo no Comitê Gestor não pode ser bolsista (Edital 17.7 / DOC-18).",
-                )
-            if dados.projeto_id:
-                proj = db.query(Projeto).filter(Projeto.id == dados.projeto_id).first()
-                if proj and proj.coordenador_beneficiario_id == ben.id:
-                    raise HTTPException(
-                        status_code=422,
-                        detail="Coordenador de projeto não pode ser bolsista do próprio projeto (DOC-18).",
-                    )
-            # FIN-28: Na indicação inicial (rascunho/planejada) o estrangeiro ainda completará em Meus dados;
-            # exige ficha completa ao implementar/conceder ou quando beneficiário já vinculado manualmente.
-            exigir_ficha_in = dados.tipo_fluxo == "IN" and (
-                status_efetivo not in ("rascunho", "planejada") or not indicacao_minima
-            )
-            if exigir_ficha_in:
-                if not ben.pais_residencia or ben.pais_residencia.strip().lower() in (
-                    "brasil",
-                    "br",
-                ):
-                    raise HTTPException(
-                        status_code=422,
-                        detail="Bolsista no Brasil (Anexo XII) exige país de residência no exterior (FIN-28).",
-                    )
-                if not ben.data_nascimento or not ben.instituicao_exterior:
-                    raise HTTPException(
-                        status_code=422,
-                        detail="Bolsista no Brasil (Anexo XII) exige data_nascimento e instituicao_exterior (FIN-28).",
-                    )
-
-        # MET-18: Vedada nova bolsa na mesma modalidade (Portaria 1/2020 Art. 7º)
-        mesma_mod = (
-            db.query(BolsaMobilidade)
-            .filter(
-                BolsaMobilidade.beneficiario_id == beneficiario_id_resolvido,
-                BolsaMobilidade.modalidade == dados.modalidade,
-                BolsaMobilidade.status.notin_(("cancelada", "desistencia", "rascunho")),
-            )
-            .first()
-        )
-        if mesma_mod and status_efetivo != "rascunho":
-            raise HTTPException(
-                status_code=422,
-                detail=f"Vedada nova concessão na mesma modalidade '{dados.modalidade}' (Portaria 1/2020 Art. 7º / MET-18).",
-            )
-
-        # FIN-30: Vedado acúmulo simultâneo e limite de 48 meses de doutorado (Portaria 23/2017)
-        ativas = (
-            db.query(BolsaMobilidade)
-            .filter(
-                BolsaMobilidade.beneficiario_id == beneficiario_id_resolvido,
-                BolsaMobilidade.status.in_(("implementada", "em_andamento", "em_curso")),
-            )
-            .all()
-        )
-        if ativas and status_efetivo in ("implementada", "em_andamento", "em_curso"):
-            raise HTTPException(
-                status_code=422,
-                detail="Vedado acúmulo simultâneo de bolsas (Portaria CAPES nº 23/2017 / FIN-30).",
-            )
-        if "DOUTORADO" in (dados.modalidade or "").upper():
-            total_doc = sum(
-                float(b.duracao_meses or 0)
-                for b in db.query(BolsaMobilidade)
-                .filter(
-                    BolsaMobilidade.beneficiario_id == beneficiario_id_resolvido,
-                    BolsaMobilidade.modalidade.ilike("%DOUTORADO%"),
-                    BolsaMobilidade.status.notin_(("cancelada", "desistencia")),
-                )
-                .all()
-            )
-            if total_doc + float(dados.duracao_meses or 0) > 48:
-                raise HTTPException(
-                    status_code=422,
-                    detail="Duração total de bolsas de doutorado excede o limite de 48 meses (Portaria 23/2017 / FIN-30).",
-                )
+    _validar_elegibilidade_beneficiario_bolsa(
+        db,
+        rede_id=rede_id,
+        ben=ben,
+        beneficiario_id=beneficiario_id_resolvido,
+        modalidade=dados.modalidade,
+        tipo_fluxo=dados.tipo_fluxo,
+        projeto_id=dados.projeto_id,
+        duracao_meses=dados.duracao_meses,
+        duracao_dias=dados.duracao_dias,
+        status_efetivo=status_efetivo,
+        data_inicio=dados.data_inicio,
+        data_fim=dados.data_fim,
+        indicacao_minima=indicacao_minima,
+        bolsa_origem_id=dados.bolsa_origem_id,
+    )
 
     _validar_ppg_rede(db, rede_id, dados.ppg_id)
+
+    # F-23: recalcula a duração acumulada pela cadeia bolsa_origem_id
+    alerta_renovacao = None
+    dur_acum_recalc = dados.duracao_acumulada_meses
+    if dados.bolsa_origem_id is not None:
+        info_renov = recalcular_duracao_acumulada(
+            db,
+            bolsa_origem_id=dados.bolsa_origem_id,
+            duracao_meses=dados.duracao_meses,
+            duracao_dias=dados.duracao_dias,
+        )
+        dur_acum_recalc = info_renov["duracao_acumulada_meses"]
+        alerta_renovacao = info_renov["alerta_renovacao"]
+
+    # F-13: consulta catálogos normativos (moeda, alto custo, valores Portaria 1/2020 e 315/2024)
+    campos_beneficio = (
+        "valor_mensalidade",
+        "valor_auxilio_deslocamento",
+        "valor_auxilio_instalacao",
+        "valor_seguro_saude",
+        "valor_adicional_localidade",
+        "valor_adicional_dependente_mensal",
+        "valor_adicional_dependente_deslocamento",
+        "valor_adicional_dependente_instalacao",
+        "valor_adicional_dependente_seguro",
+    )
+    info_cat = resolver_valores_catalogo_bolsa(
+        db,
+        modalidade=dados.modalidade,
+        tipo_fluxo=dados.tipo_fluxo,
+        pais_destino=dados.pais_destino,
+        pais_origem=dados.pais_origem,
+        cidade_destino=getattr(dados, "cidade_destino", None),
+        duracao_meses=dados.duracao_meses,
+        duracao_dias=dados.duracao_dias,
+        qtd_dependentes=int(getattr(dados, "qtd_dependentes", 0) or 0),
+        moeda_informada=dados.moeda,
+        is_cidade_alto_custo_informado=dados.is_cidade_alto_custo,
+        taxa_conversao=dados.taxa_conversao,
+        valores_informados={k: getattr(dados, k, None) for k in campos_beneficio},
+    )
+    vals_ben = info_cat["valores_resolvidos"]
 
     origem = dados.origem_registro or "MANUAL_EXTERNO"
     nova = BolsaMobilidade(
@@ -752,6 +1247,33 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
         janela=getattr(dados, "janela", None),
         situacao_selecao=getattr(dados, "situacao_selecao", None),
         valor_mensal=dados.valor_mensal,
+        valor_mensalidade=vals_ben.get("valor_mensalidade"),
+        valor_auxilio_deslocamento=vals_ben.get("valor_auxilio_deslocamento"),
+        valor_auxilio_instalacao=vals_ben.get("valor_auxilio_instalacao"),
+        valor_seguro_saude=vals_ben.get("valor_seguro_saude"),
+        valor_adicional_localidade=vals_ben.get("valor_adicional_localidade"),
+        qtd_dependentes=int(getattr(dados, "qtd_dependentes", 0) or 0),
+        valor_adicional_dependente_mensal=vals_ben.get("valor_adicional_dependente_mensal"),
+        valor_adicional_dependente_deslocamento=vals_ben.get(
+            "valor_adicional_dependente_deslocamento"
+        ),
+        valor_adicional_dependente_instalacao=vals_ben.get("valor_adicional_dependente_instalacao"),
+        valor_adicional_dependente_seguro=vals_ben.get("valor_adicional_dependente_seguro"),
+        is_cidade_alto_custo=info_cat["is_cidade_alto_custo"],
+        moeda=info_cat["moeda"],
+        taxa_conversao=dados.taxa_conversao,
+        valor_total_concessao=info_cat["valor_total_concessao"],
+        qtd_periodos_fracionamento=int(dados.qtd_periodos_fracionamento or 1),
+        duracao_acumulada_meses=dur_acum_recalc,
+        bolsa_origem_id=dados.bolsa_origem_id,
+        data_retorno_brasil=dados.data_retorno_brasil,
+        intersticio_inicio=dados.intersticio_inicio,
+        intersticio_fim=dados.intersticio_fim,
+        intersticio_adiado_ate=getattr(dados, "intersticio_adiado_ate", None),
+        finalidade_capacitacao=getattr(dados, "finalidade_capacitacao", None),
+        declaracao_nao_acumulacao=bool(dados.declaracao_nao_acumulacao),
+        declaracao_ausencia_parentesco=bool(dados.declaracao_ausencia_parentesco),
+        edital_interno_id=dados.edital_interno_id,
         tema_id=dados.tema_id,
         projeto_id=dados.projeto_id,
         ano=dados.ano,
@@ -802,6 +1324,8 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
 
     db.commit()
     db.refresh(nova)
+    nova.divergencias_catalogo = info_cat["divergencias_catalogo"]
+    nova.alerta_renovacao = alerta_renovacao
 
     if email_indicacao and status_efetivo != "rascunho":
         _enviar_email_indicacao_bolsa(db, rede_id, dados)
@@ -873,10 +1397,12 @@ def atualizar_bolsa(
         _validar_ppg_rede(db, rede_id, update_data["ppg_id"])
 
     anexos_upd = update_data.pop("anexos", None)
+    cidade_destino_upd = update_data.pop("cidade_destino", None)
     for campo, valor in update_data.items():
         if campo == "beneficiario_nome" and isinstance(valor, str):
             valor = valor.strip()
-        setattr(bolsa, campo, valor)
+        if hasattr(bolsa, campo):
+            setattr(bolsa, campo, valor)
 
     for item in anexos_upd or []:
         arq_uuid = None
@@ -919,6 +1445,30 @@ def atualizar_bolsa(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    if bolsa.beneficiario_id:
+        from app.models.onda0_entidades import BeneficiarioRede
+
+        ben_atual = (
+            db.query(BeneficiarioRede).filter(BeneficiarioRede.id == bolsa.beneficiario_id).first()
+        )
+        _validar_elegibilidade_beneficiario_bolsa(
+            db,
+            rede_id=rede_id,
+            ben=ben_atual,
+            beneficiario_id=bolsa.beneficiario_id,
+            modalidade=bolsa.modalidade,
+            tipo_fluxo=bolsa.tipo_fluxo,
+            projeto_id=bolsa.projeto_id,
+            duracao_meses=bolsa.duracao_meses,
+            duracao_dias=bolsa.duracao_dias,
+            status_efetivo=bolsa.status or "planejada",
+            data_inicio=bolsa.data_inicio,
+            data_fim=bolsa.data_fim,
+            indicacao_minima=False,
+            bolsa_origem_id=bolsa.bolsa_origem_id,
+            bolsa_atual_id=bolsa.id,
+        )
+
     if any(k in update_data for k in ("tipo_fluxo", "pais_destino", "pais_origem")):
         pais_ref = (
             bolsa.pais_origem
@@ -932,9 +1482,59 @@ def atualizar_bolsa(
     if "data_inicio" in update_data and "ano" not in update_data and bolsa.data_inicio:
         bolsa.ano = bolsa.data_inicio.year if 2026 <= bolsa.data_inicio.year <= 2030 else None
 
+    alerta_renovacao = None
+    if bolsa.bolsa_origem_id is not None and any(
+        k in update_data for k in ("bolsa_origem_id", "duracao_meses", "duracao_dias")
+    ):
+        info_renov = recalcular_duracao_acumulada(
+            db,
+            bolsa_id=bolsa.id,
+            bolsa_origem_id=bolsa.bolsa_origem_id,
+            duracao_meses=float(bolsa.duracao_meses) if bolsa.duracao_meses is not None else None,
+            duracao_dias=bolsa.duracao_dias,
+        )
+        bolsa.duracao_acumulada_meses = info_renov["duracao_acumulada_meses"]
+        alerta_renovacao = info_renov["alerta_renovacao"]
+
+    campos_beneficio = (
+        "valor_mensalidade",
+        "valor_auxilio_deslocamento",
+        "valor_auxilio_instalacao",
+        "valor_seguro_saude",
+        "valor_adicional_localidade",
+        "valor_adicional_dependente_mensal",
+        "valor_adicional_dependente_deslocamento",
+        "valor_adicional_dependente_instalacao",
+        "valor_adicional_dependente_seguro",
+    )
+    info_cat = resolver_valores_catalogo_bolsa(
+        db,
+        modalidade=bolsa.modalidade,
+        tipo_fluxo=bolsa.tipo_fluxo,
+        pais_destino=bolsa.pais_destino,
+        pais_origem=bolsa.pais_origem,
+        cidade_destino=cidade_destino_upd,
+        duracao_meses=float(bolsa.duracao_meses) if bolsa.duracao_meses is not None else None,
+        duracao_dias=bolsa.duracao_dias,
+        qtd_dependentes=int(bolsa.qtd_dependentes or 0),
+        moeda_informada=bolsa.moeda,
+        is_cidade_alto_custo_informado=bolsa.is_cidade_alto_custo,
+        taxa_conversao=float(bolsa.taxa_conversao) if bolsa.taxa_conversao is not None else None,
+        valores_informados={
+            k: (float(getattr(bolsa, k)) if getattr(bolsa, k) is not None else None)
+            for k in campos_beneficio
+        },
+    )
+    if info_cat["valor_total_concessao"] is not None:
+        bolsa.valor_total_concessao = info_cat["valor_total_concessao"]
+    bolsa.is_cidade_alto_custo = info_cat["is_cidade_alto_custo"]
+    bolsa.moeda = info_cat["moeda"]
+
     bolsa.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(bolsa)
+    bolsa.divergencias_catalogo = info_cat["divergencias_catalogo"]
+    bolsa.alerta_renovacao = alerta_renovacao
     return bolsa
 
 
@@ -1008,11 +1608,208 @@ def formatar_missao_response(missao: MissaoTrabalho) -> MissaoTrabalhoResponse:
         diarias_equivalentes_auxpe=float(missao.duracao_dias - 1)
         if missao.duracao_dias and missao.duracao_dias >= 2
         else None,
+        ano=getattr(missao, "ano", None),
+        arquivo_id=getattr(missao, "arquivo_id", None),
+        tipo_fluxo=getattr(missao, "tipo_fluxo", None) or "OUT",
+        pais_origem=getattr(missao, "pais_origem", None),
+        grupo_pais_portaria_132=getattr(missao, "grupo_pais_portaria_132", None),
+        valor_diaria_unitario=float(missao.valor_diaria_unitario)
+        if getattr(missao, "valor_diaria_unitario", None) is not None
+        else None,
+        moeda_diaria=getattr(missao, "moeda_diaria", None),
+        qtd_diarias=float(missao.qtd_diarias)
+        if getattr(missao, "qtd_diarias", None) is not None
+        else None,
+        fonte_recurso=getattr(missao, "fonte_recurso", None),
+        recebe_diaria_outra_fonte=bool(getattr(missao, "recebe_diaria_outra_fonte", False)),
+        membro_comite_id=getattr(missao, "membro_comite_id", None),
+        declaracao_ausencia_parentesco=getattr(missao, "declaracao_ausencia_parentesco", None),
+        continente=getattr(missao, "continente", None),
+        is_brics=getattr(missao, "is_brics", None),
         nivel_alocacao=nivel,
         origem_registro=getattr(missao, "origem_registro", "MANUAL_EXTERNO") or "MANUAL_EXTERNO",
         criado_em=missao.criado_em,
         atualizado_em=missao.atualizado_em,
     )
+
+
+def _eh_coordenador_missao(
+    db: Session,
+    rede_id: str,
+    membro_comite_id: UUID | None,
+    membro_nome: str | None,
+    categoria_membro: str | None,
+) -> bool:
+    """Identifica se o participante da missão exerce papel de coordenação (exceção D-07 / teto D-06)."""
+    from sqlalchemy import func
+
+    from app.models.governanca import Comite, MembroComite
+    from app.models.rede import Projeto, Tema
+
+    if (categoria_membro or "").strip().lower() in ("coordenador", "gestor", "gestor_comite"):
+        return True
+    if membro_comite_id is not None:
+        m = (
+            db.query(MembroComite)
+            .join(Comite, Comite.id == MembroComite.comite_id)
+            .filter(
+                Comite.rede_id == rede_id,
+                MembroComite.id == membro_comite_id,
+                MembroComite.papel_comite.in_(
+                    ("PRESIDENTE", "COORDENADOR_TEMA", "COORDENADOR_PROJETO")
+                ),
+            )
+            .first()
+        )
+        if m:
+            return True
+    nome_limpo = (membro_nome or "").strip().lower()
+    if nome_limpo:
+        if (
+            db.query(Projeto)
+            .filter(
+                Projeto.rede_id == rede_id, func.lower(func.trim(Projeto.coordenador)) == nome_limpo
+            )
+            .first()
+        ):
+            return True
+        if (
+            db.query(Tema)
+            .filter(Tema.rede_id == rede_id, func.lower(func.trim(Tema.coordenador)) == nome_limpo)
+            .first()
+        ):
+            return True
+        if (
+            db.query(MembroComite)
+            .join(Comite, Comite.id == MembroComite.comite_id)
+            .filter(
+                Comite.rede_id == rede_id,
+                func.lower(func.trim(MembroComite.nome_representante)) == nome_limpo,
+                MembroComite.papel_comite.in_(
+                    ("PRESIDENTE", "COORDENADOR_TEMA", "COORDENADOR_PROJETO")
+                ),
+            )
+            .first()
+        ):
+            return True
+    return False
+
+
+def _validar_regras_acumulo_missao(
+    db: Session,
+    rede_id: str,
+    membro_comite_id: UUID | None,
+    membro_nome: str | None,
+    categoria_membro: str | None,
+    ano_ref: int | None,
+    duracao_dias: int | None,
+    exclude_missao_id: UUID | None = None,
+) -> None:
+    """Valida D-07 (1 missão/ano para não-coordenador) e D-06 (<= 180 dias para coordenador)."""
+    from fastapi import HTTPException
+    from sqlalchemy import func, or_
+
+    nome_limpo = (membro_nome or "").strip()
+    eh_coord = _eh_coordenador_missao(
+        db,
+        rede_id=rede_id,
+        membro_comite_id=membro_comite_id,
+        membro_nome=nome_limpo or None,
+        categoria_membro=categoria_membro,
+    )
+
+    filtros_pessoa = []
+    if membro_comite_id is not None:
+        filtros_pessoa.append(MissaoTrabalho.membro_comite_id == membro_comite_id)
+    if nome_limpo:
+        filtros_pessoa.append(
+            func.lower(func.trim(MissaoTrabalho.membro_nome)) == nome_limpo.lower()
+        )
+
+    if not filtros_pessoa:
+        return
+
+    # D-07 / FIN-18: 1 missão/ano por membro da equipe (exceção para coordenador)
+    if ano_ref and not eh_coord:
+        q_anual = db.query(MissaoTrabalho).filter(
+            MissaoTrabalho.rede_id == rede_id,
+            MissaoTrabalho.ano == ano_ref,
+            or_(*filtros_pessoa),
+        )
+        if exclude_missao_id is not None:
+            q_anual = q_anual.filter(MissaoTrabalho.id != exclude_missao_id)
+        if q_anual.first():
+            raise HTTPException(
+                status_code=422,
+                detail=f"Membro já possui missão registrada em {ano_ref} (limite de 1 missão/ano — Portaria 8/2018 Art. 9º-III / D-07).",
+            )
+
+    # D-06: Teto de 180 dias de afastamento em missões para coordenador
+    if eh_coord and duracao_dias:
+        q_dias = db.query(MissaoTrabalho).filter(
+            MissaoTrabalho.rede_id == rede_id,
+            or_(*filtros_pessoa),
+        )
+        if exclude_missao_id is not None:
+            q_dias = q_dias.filter(MissaoTrabalho.id != exclude_missao_id)
+        dias_existentes = sum(int(m.duracao_dias or 0) for m in q_dias.all())
+        if dias_existentes + int(duracao_dias) > 180:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Afastamento acumulado do coordenador em missões ({dias_existentes + int(duracao_dias)} dias) excede o limite de 180 dias (D-06).",
+            )
+
+
+def criar_pedido_bolsa(
+    db: Session,
+    rede_id: str,
+    dados: Any,
+    user: dict | None = None,
+) -> dict[str, Any]:
+    """Cria pedido formal de bolsa usando `SolicitacaoBolsaPayload` (Onda 3.5)."""
+    from app.models.onda0_entidades import Pedido
+    from app.schemas.pedidos import identificar_modalidade_bolsa
+
+    modalidade_canonica = (
+        identificar_modalidade_bolsa(dados.modalidade, rubrica="bolsas") or dados.modalidade
+    )
+    novo = Pedido(
+        id=f"P{uuid.uuid4().hex[:8].upper()}",
+        rede_id=rede_id,
+        status="solicitada",
+        rubrica="bolsas",
+        item=modalidade_canonica,
+        meses=dados.duracao_meses,
+        valor=0.0,
+        destino_pais=dados.pais_destino,
+        beneficiario=dados.beneficiario_nome,
+        solicitante_uid=(user or {}).get("sub"),
+        solicitante_email=(user or {}).get("email"),
+        solicitante_nome=(user or {}).get("nome"),
+        dados_extras={
+            "modalidade": modalidade_canonica,
+            "duracao_meses": dados.duracao_meses,
+            "duracao_dias": dados.duracao_dias,
+            "instituicao_destino": dados.instituicao_destino,
+            "pais_destino": dados.pais_destino,
+        },
+        criado_em=datetime.now(UTC),
+        atualizado_em=datetime.now(UTC),
+    )
+    db.add(novo)
+    db.commit()
+    db.refresh(novo)
+    return {
+        "id": novo.id,
+        "rede_id": novo.rede_id,
+        "status": novo.status,
+        "rubrica": novo.rubrica,
+        "modalidade": modalidade_canonica,
+        "duracao_meses": novo.meses,
+        "duracao_dias": dados.duracao_dias,
+        "pais_destino": novo.destino_pais,
+        "beneficiario": novo.beneficiario,
+    }
 
 
 def listar_missoes(
@@ -1066,27 +1863,23 @@ def criar_missao(db: Session, rede_id: str, dados: MissaoTrabalhoCreate) -> Miss
     """Cadastra nova missão de trabalho internacional."""
     membro_id = getattr(dados, "membro_comite_id", None)
     ano_ref = getattr(dados, "ano", None) or (dados.data_inicio.year if dados.data_inicio else None)
-    if membro_id and ano_ref:
-        existente = (
-            db.query(MissaoTrabalho)
-            .filter(
-                MissaoTrabalho.rede_id == rede_id,
-                MissaoTrabalho.membro_comite_id == membro_id,
-                MissaoTrabalho.ano == ano_ref,
-            )
-            .first()
-        )
-        if existente:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Membro já possui missão registrada em {ano_ref} (limite de 1 missão/ano — Portaria 8/2018 Art. 9º-III / FIN-18).",
-            )
+    _validar_regras_acumulo_missao(
+        db,
+        rede_id=rede_id,
+        membro_comite_id=membro_id,
+        membro_nome=dados.membro_nome,
+        categoria_membro=dados.categoria_membro,
+        ano_ref=ano_ref,
+        duracao_dias=dados.duracao_dias,
+    )
     nova = MissaoTrabalho(
         rede_id=rede_id,
         titulo=dados.titulo,
         descricao=dados.descricao,
         membro_nome=dados.membro_nome,
         pais_destino=dados.pais_destino,
+        continente=dados.continente,
+        is_brics=bool(dados.is_brics) if dados.is_brics is not None else False,
         duracao_dias=dados.duracao_dias,
         auxilio_deslocamento=dados.auxilio_deslocamento,
         seguro_viagem=dados.seguro_viagem,
@@ -1103,6 +1896,24 @@ def criar_missao(db: Session, rede_id: str, dados: MissaoTrabalhoCreate) -> Miss
         valor_passagens=dados.valor_passagens,
         valor_diarias=dados.valor_diarias,
         valor_seguro=dados.valor_seguro,
+        diarias_equivalentes_auxpe=dados.diarias_equivalentes_auxpe,
+        ano=ano_ref,
+        arquivo_id=getattr(dados, "arquivo_id", None),
+        afastamento_arquivo_id=getattr(dados, "afastamento_arquivo_id", None),
+        seguro_cortesia=bool(getattr(dados, "seguro_cortesia", False)),
+        taxa_conversao_bc=getattr(dados, "taxa_conversao_bc", None),
+        data_pagamento_diaria=getattr(dados, "data_pagamento_diaria", None),
+        formato=getattr(dados, "formato", None) or "presencial",
+        tipo_fluxo=getattr(dados, "tipo_fluxo", None) or "OUT",
+        pais_origem=getattr(dados, "pais_origem", None),
+        grupo_pais_portaria_132=getattr(dados, "grupo_pais_portaria_132", None),
+        valor_diaria_unitario=getattr(dados, "valor_diaria_unitario", None),
+        moeda_diaria=getattr(dados, "moeda_diaria", None),
+        qtd_diarias=getattr(dados, "qtd_diarias", None),
+        fonte_recurso=getattr(dados, "fonte_recurso", None),
+        recebe_diaria_outra_fonte=bool(getattr(dados, "recebe_diaria_outra_fonte", False)),
+        membro_comite_id=membro_id,
+        declaracao_ausencia_parentesco=getattr(dados, "declaracao_ausencia_parentesco", None),
         origem_registro=dados.origem_registro or "MANUAL_EXTERNO",
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
@@ -1124,7 +1935,8 @@ def atualizar_missao(
     update_data = dados.model_dump(exclude_unset=True)
 
     for campo, valor in update_data.items():
-        setattr(missao, campo, valor)
+        if hasattr(missao, campo):
+            setattr(missao, campo, valor)
 
     # Validação do nível exclusivo se algum foi modificado
     niveis = [
@@ -1138,6 +1950,18 @@ def atualizar_missao(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="A missão deve estar vinculada a EXATAMENTE UM nível: 'instituicao_id', 'tema_id' ou 'projeto_id'.",
         )
+
+    ano_eff = missao.ano or (missao.data_inicio.year if missao.data_inicio else None)
+    _validar_regras_acumulo_missao(
+        db,
+        rede_id=rede_id,
+        membro_comite_id=missao.membro_comite_id,
+        membro_nome=missao.membro_nome,
+        categoria_membro=missao.categoria_membro,
+        ano_ref=ano_eff,
+        duracao_dias=missao.duracao_dias,
+        exclude_missao_id=missao.id,
+    )
 
     missao.atualizado_em = datetime.now(UTC)
     db.commit()

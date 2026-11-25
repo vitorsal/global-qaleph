@@ -1205,6 +1205,14 @@
 
     window.CGT_ATUALIZAR_SETOR_NAO_ACADEMICO = function (dados, opcoes) {
         estado.dadosBrutos = dados || {};
+        const _fgQs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+            ? window.CGT_FILTROS_GLOBAIS.queryString()
+            : '';
+        if (_fgQs && window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.obter === 'function') {
+            const fg = window.CGT_FILTROS_GLOBAIS.obter();
+            if (fg.ies && !estado.filtroIES) estado.filtroIES = fg.ies;
+            if (fg.tema_id && !estado.filtroTema) estado.filtroTema = fg.tema_id;
+        }
         if (opcoes && typeof opcoes.atualizarBlocos === 'function') {
             estado.atualizarBlocos = opcoes.atualizarBlocos;
         }
