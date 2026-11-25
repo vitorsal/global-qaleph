@@ -22,6 +22,7 @@ from app.services.notificacao_service import (
     get_rede_info,
     notificar,
 )
+from app.tasks.lib.contexto_db import hoje_sp
 
 
 logger = logging.getLogger(__name__)
@@ -46,15 +47,9 @@ def _dias_de_contrato(config: dict, hoje: str) -> int | None:
         return None
 
 
-def _hoje_sp() -> str:
-    from zoneinfo import ZoneInfo
-
-    return datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%Y-%m-%d")
-
-
 def executar():
     """Entry point chamado pelo scheduler."""
-    hoje = _hoje_sp()
+    hoje = hoje_sp()
     db = SessionLocal()
     try:
         rows = db.execute(text("SELECT id, config FROM redes")).fetchall()

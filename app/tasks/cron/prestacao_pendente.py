@@ -6,7 +6,7 @@ Equivalente a marcarPrestacaoPendente (onSchedule) em fluxoDoPedido.ts.
 Horário: diário 06:30 BRT (09:30 UTC).
 
 Cinco dias depois do fim do uso, 'aprovado' vira 'prest_pendente'.
-Roda antes de notificarPrazos para que os estados do dia já estejam certos.
+Roda antes do monitoramento de prazos para que os estados do dia já estejam certos.
 """
 
 import logging
@@ -18,21 +18,15 @@ from app.services.hooks.pedido_hooks import (
     deve_passar_a_prestacao_pendente,
     prazo_da_prestacao,
 )
-from app.tasks.lib.contexto_db import redes_ativas
+from app.tasks.lib.contexto_db import hoje_sp, redes_ativas
 
 
 logger = logging.getLogger(__name__)
 
 
-def _hoje_sp() -> str:
-    from zoneinfo import ZoneInfo
-
-    return datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%Y-%m-%d")
-
-
 def executar():
     """Entry point chamado pelo scheduler."""
-    hoje = _hoje_sp()
+    hoje = hoje_sp()
     db = SessionLocal()
     try:
         for rede in redes_ativas():

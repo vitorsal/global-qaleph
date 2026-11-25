@@ -58,7 +58,8 @@ def get_audit_context() -> dict[str, Any]:
     return _audit_context.get() or {}
 
 
-def _serializar_valor(valor: Any) -> Any:
+def serializar_valor(valor: Any) -> Any:
+    """Serializa tipos Python/SQLAlchemy (UUID, datas, Decimal, Enum) para JSON."""
     if valor is None:
         return None
     if isinstance(valor, uuid.UUID):
@@ -70,9 +71,9 @@ def _serializar_valor(valor: Any) -> Any:
     if isinstance(valor, Enum):
         return valor.value
     if isinstance(valor, list | tuple):
-        return [_serializar_valor(v) for v in valor]
+        return [serializar_valor(v) for v in valor]
     if isinstance(valor, dict):
-        return {str(k): _serializar_valor(v) for k, v in valor.items()}
+        return {str(k): serializar_valor(v) for k, v in valor.items()}
     return valor
 
 
@@ -90,7 +91,7 @@ def _extrair_pk(obj: Any) -> str | None:
 
 def _snapshot_colunas(obj: Any) -> dict[str, Any]:
     mapper = inspect(type(obj))
-    return {col.key: _serializar_valor(getattr(obj, col.key, None)) for col in mapper.column_attrs}
+    return {col.key: serializar_valor(getattr(obj, col.key, None)) for col in mapper.column_attrs}
 
 
 def _registrar_auditoria(
@@ -158,11 +159,11 @@ def registrar_auditoria_before_flush(session: Session, flush_context: Any, insta
                 continue
             hist = attr.history
             if hist.has_changes():
-                anterior[attr.key] = _serializar_valor(hist.deleted[0]) if hist.deleted else None
+                anterior[attr.key] = serializar_valor(hist.deleted[0]) if hist.deleted else None
                 novo[attr.key] = (
-                    _serializar_valor(hist.added[0])
+                    serializar_valor(hist.added[0])
                     if hist.added
-                    else _serializar_valor(getattr(obj, attr.key, None))
+                    else serializar_valor(getattr(obj, attr.key, None))
                 )
 
         if not anterior and not novo:

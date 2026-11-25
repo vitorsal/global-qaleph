@@ -27,7 +27,7 @@ from app.services.notificacao_service import (
     enviar_notificacao,
     get_rede_info,
 )
-from app.tasks.lib.contexto_db import redes_ativas
+from app.tasks.lib.contexto_db import hoje_sp, redes_ativas
 
 
 logger = logging.getLogger(__name__)
@@ -53,15 +53,9 @@ def pendencia_do_documento(m: dict, hoje: str) -> dict | None:
     return {"dias": dias, "suspender": dias < 0, "avisar": dias in MARCOS}
 
 
-def _hoje_sp() -> str:
-    from zoneinfo import ZoneInfo
-
-    return datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%Y-%m-%d")
-
-
 def executar():
     """Entry point chamado pelo scheduler."""
-    hoje = _hoje_sp()
+    hoje = hoje_sp()
     db = SessionLocal()
     try:
         for rede in redes_ativas():

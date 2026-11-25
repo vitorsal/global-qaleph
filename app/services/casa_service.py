@@ -2,7 +2,7 @@
 """
 casa_service.py — Serviços e regras de negócio para a Dimensão 4: Internacionalização em Casa (IaH).
 Gerencia Eventos Internacionais no Campus, Presença de Estrangeiros (com exclusão estrita de mobilidade formal)
-e Projetos de Cooperação Internacional na Pós-Graduação.
+e Acolhimento Institucional em Casa.
 """
 
 from collections import defaultdict
@@ -17,7 +17,6 @@ from app.models import (
     BolsaMobilidade,
     EventoIaH,
     PresencaEstrangeiro,
-    ProjetoCooperacaoAcademica,
 )
 from app.schemas.casa import (
     CAMPOS_EXTRAS_ACOLHIMENTO,
@@ -25,16 +24,12 @@ from app.schemas.casa import (
     AcolhimentoIahUpdate,
     ContagemEstrangeirosResponse,
     EstatisticasEventosIaHResponse,
-    EstatisticasProjetosCooperacaoResponse,
     EventoIaHCreate,
     EventoIaHResponse,
     EventoIaHUpdate,
     PresencaEstrangeiroCreate,
     PresencaEstrangeiroResponse,
     PresencaEstrangeiroUpdate,
-    ProjetoCooperacaoAcademicaCreate,
-    ProjetoCooperacaoAcademicaResponse,
-    ProjetoCooperacaoAcademicaUpdate,
 )
 from app.services.filtros_service import aplicar_filtros_cruzados
 
@@ -507,199 +502,7 @@ def contabilizar_estrangeiros(
     )
 
 
-# ── 3. Projetos de Cooperação na Pós-Graduação (Anexo III 6.2.4) ──────────────
-
-
-def formatar_projeto_cooperacao_response(
-    proj: ProjetoCooperacaoAcademica,
-) -> ProjetoCooperacaoAcademicaResponse:
-    """Converte ORM para response determinando data de referência e cortes temporais."""
-    data_ref = proj.data_inicio or proj.data_assinatura
-    ano = data_ref.year if data_ref else 0
-
-    return ProjetoCooperacaoAcademicaResponse(
-        id=proj.id,
-        rede_id=proj.rede_id,
-        instituicao_id=proj.instituicao_id,
-        ppg_id=proj.ppg_id,
-        nome_projeto=proj.nome_projeto,
-        fomento=proj.fomento,
-        ies_estrangeira_parceira=proj.ies_estrangeira_parceira,
-        pais_parceiro=proj.pais_parceiro,
-        regiao_geografica=proj.regiao_geografica,
-        is_brics=bool(proj.is_brics),
-        data_inicio=proj.data_inicio,
-        data_assinatura=proj.data_assinatura,
-        data_fim=proj.data_fim,
-        descricao=proj.descricao,
-        data_referencia=data_ref,
-        is_periodo_historico=2017 <= ano <= 2024,
-        is_vigencia_edital=ano >= 2026,
-        criado_em=proj.criado_em,
-        atualizado_em=proj.atualizado_em,
-    )
-
-
-def listar_projetos_cooperacao(
-    db: Session,
-    rede_id: str,
-    instituicao_id: str | None = None,
-    fomento: str | None = None,
-    ies: str | None = None,
-    tema_id: str | None = None,
-    ano: int | None = None,
-) -> list[ProjetoCooperacaoAcademicaResponse]:
-    """Lista projetos de cooperação internacional na pós-graduação."""
-    query = db.query(ProjetoCooperacaoAcademica).filter(
-        ProjetoCooperacaoAcademica.rede_id == rede_id
-    )
-    if fomento:
-        query = query.filter(ProjetoCooperacaoAcademica.fomento == fomento)
-    query = aplicar_filtros_cruzados(
-        query,
-        db,
-        rede_id,
-        ProjetoCooperacaoAcademica,
-        ies=ies or instituicao_id,
-        tema_id=tema_id,
-        ano=ano,
-    )
-
-    projetos = query.order_by(
-        ProjetoCooperacaoAcademica.data_inicio.desc().nullslast(),
-        ProjetoCooperacaoAcademica.data_assinatura.desc().nullslast(),
-        ProjetoCooperacaoAcademica.nome_projeto,
-    ).all()
-    return [formatar_projeto_cooperacao_response(p) for p in projetos]
-
-
-def obter_projeto_cooperacao(
-    db: Session, rede_id: str, projeto_id: UUID
-) -> ProjetoCooperacaoAcademica:
-    """Busca projeto de cooperação acadêmica por UUID ou lança 404."""
-    projeto = (
-        db.query(ProjetoCooperacaoAcademica)
-        .filter(
-            ProjetoCooperacaoAcademica.id == projeto_id,
-            ProjetoCooperacaoAcademica.rede_id == rede_id,
-        )
-        .first()
-    )
-    if not projeto:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Projeto de cooperação acadêmica '{projeto_id}' não encontrado na rede '{rede_id}'.",
-        )
-    return projeto
-
-
-def criar_projeto_cooperacao(
-    db: Session,
-    rede_id: str,
-    dados: ProjetoCooperacaoAcademicaCreate,
-) -> ProjetoCooperacaoAcademicaResponse:
-    """Cadastra novo projeto de cooperação acadêmica internacional na pós-graduação."""
-    novo = ProjetoCooperacaoAcademica(
-        rede_id=rede_id,
-        instituicao_id=dados.instituicao_id,
-        ppg_id=dados.ppg_id,
-        nome_projeto=dados.nome_projeto,
-        fomento=dados.fomento,
-        ies_estrangeira_parceira=dados.ies_estrangeira_parceira,
-        pais_parceiro=dados.pais_parceiro,
-        regiao_geografica=dados.regiao_geografica,
-        is_brics=bool(dados.is_brics),
-        data_inicio=dados.data_inicio,
-        data_assinatura=dados.data_assinatura,
-        data_fim=dados.data_fim,
-        descricao=dados.descricao,
-        criado_em=datetime.now(UTC),
-        atualizado_em=datetime.now(UTC),
-    )
-    db.add(novo)
-    db.commit()
-    db.refresh(novo)
-    return formatar_projeto_cooperacao_response(novo)
-
-
-def atualizar_projeto_cooperacao(
-    db: Session,
-    rede_id: str,
-    projeto_id: UUID,
-    dados: ProjetoCooperacaoAcademicaUpdate,
-) -> ProjetoCooperacaoAcademicaResponse:
-    """Atualização parcial de dados do projeto de cooperação acadêmica."""
-    projeto = obter_projeto_cooperacao(db, rede_id, projeto_id)
-    update_data = dados.model_dump(exclude_unset=True)
-
-    for campo, valor in update_data.items():
-        setattr(projeto, campo, valor)
-
-    if not projeto.data_inicio and not projeto.data_assinatura:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="O projeto de cooperação deve possuir ao menos 'data_inicio' ou 'data_assinatura'.",
-        )
-
-    projeto.atualizado_em = datetime.now(UTC)
-    db.commit()
-    db.refresh(projeto)
-    return formatar_projeto_cooperacao_response(projeto)
-
-
-def remover_projeto_cooperacao(db: Session, rede_id: str, projeto_id: UUID) -> bool:
-    """Remove projeto de cooperação acadêmica."""
-    projeto = obter_projeto_cooperacao(db, rede_id, projeto_id)
-    db.delete(projeto)
-    db.commit()
-    return True
-
-
-def obter_estatisticas_projetos_cooperacao(
-    db: Session,
-    rede_id: str,
-    ies: str | None = None,
-    tema_id: str | None = None,
-    ano: int | None = None,
-) -> EstatisticasProjetosCooperacaoResponse:
-    """Consolida métricas de projetos de cooperação por fomento e parceiros."""
-    query = db.query(ProjetoCooperacaoAcademica).filter(
-        ProjetoCooperacaoAcademica.rede_id == rede_id
-    )
-    query = aplicar_filtros_cruzados(
-        query, db, rede_id, ProjetoCooperacaoAcademica, ies=ies, tema_id=tema_id, ano=ano
-    )
-    projetos = query.all()
-
-    por_fomento = defaultdict(int)
-    por_periodo = {"historico_2017_2024": 0, "vigencia_2026_mais": 0, "outros": 0}
-    ies_parceiras = set()
-
-    for p in projetos:
-        por_fomento[p.fomento] += 1
-        data_ref = p.data_inicio or p.data_assinatura
-        if data_ref:
-            ano = data_ref.year
-            if 2017 <= ano <= 2024:
-                por_periodo["historico_2017_2024"] += 1
-            elif ano >= 2026:
-                por_periodo["vigencia_2026_mais"] += 1
-            else:
-                por_periodo["outros"] += 1
-
-        if p.ies_estrangeira_parceira:
-            ies_parceiras.add(p.ies_estrangeira_parceira.strip().lower())
-
-    return EstatisticasProjetosCooperacaoResponse(
-        rede_id=rede_id,
-        total_projetos=len(projetos),
-        por_fomento=dict(por_fomento),
-        por_periodo=por_periodo,
-        ies_parceiras_distintas=len(ies_parceiras),
-    )
-
-
-# ── 4. Acolhimento Institucional em Casa (acolhimento_iah) ─────────────────────
+# ── 3. Acolhimento Institucional em Casa (acolhimento_iah) ─────────────────────
 
 
 def listar_acolhimento(

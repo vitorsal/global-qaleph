@@ -50,10 +50,6 @@ EXECUCAO_FINANCEIRA = ["comite_administrativo", "comite_gestor"]
 ANALISE_PRESTACAO = ["comite_administrativo", "comite_gestor"]
 
 
-def _id_do_email(email: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "_", email.strip().lower())[:120]
-
-
 def _somar_meses(iso: str, n: int) -> str:
     a, m, d = int(iso[:4]), int(iso[5:7]), int(iso[8:10])
     from calendar import monthrange

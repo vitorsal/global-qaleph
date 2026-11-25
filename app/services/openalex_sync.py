@@ -11,17 +11,13 @@ import re
 import threading
 import unicodedata
 from difflib import SequenceMatcher
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import requests
 from sqlalchemy import text
 
 from app.core.database import SessionLocal
 from app.models.producao import ProducaoIntelectual
-
-
-if TYPE_CHECKING:
-    from sqlalchemy.orm import Session
 
 
 logger = logging.getLogger(__name__)
@@ -127,118 +123,6 @@ def _extrair_metadados_work(w: dict[str, Any]) -> dict[str, Any]:
         ),
         "subtipo": subtipo,
     }
-
-
-def _buscar_work_openalex_por_doi(doi: str) -> dict[str, Any] | None:
-    try:
-        r = requests.get(
-            f"{OPENALEX_WORKS_URL}/https://doi.org/{doi}",
-            headers=HEADERS,
-            timeout=10,
-        )
-        if r.status_code == 200:
-            return r.json()
-    except Exception as exc:
-        logger.warning("OpenAlex DOI lookup falhou (%s): %s", doi, exc)
-    return None
-
-
-def _buscar_work_openalex_por_titulo(titulo: str) -> dict[str, Any] | None:
-    # Remove prefixo de citação bibliográfica se houver (ex.: "AUTOR. Título...")
-    norm_alvo = _normalizar_texto(titulo)
-    if len(norm_alvo) < 20:
-        return None
-    # Tenta busca com trecho limpo (até 180 chars)
-    query = re.sub(r"https?://\S+", "", titulo)
-    query = re.sub(r"\bDOI:\s*\S+", "", query, flags=re.I).strip()[:180]
-    try:
-        r = requests.get(
-            OPENALEX_WORKS_URL,
-            params={"search": query, "per-page": 3},
-            headers=HEADERS,
-            timeout=10,
-        )
-        if r.status_code != 200:
-            return None
-        results = (r.json() or {}).get("results") or []
-        melhor = None
-        melhor_score = 0.0
-        for w in results:
-            cand = _normalizar_texto(w.get("title") or w.get("display_name") or "")
-            if not cand:
-                continue
-            # Compara título completo e também substring (para citações ABNT que contêm autores + título + revista)
-            score_full = SequenceMatcher(None, norm_alvo, cand).ratio()
-            score_sub = 0.95 if (len(cand) >= 25 and cand in norm_alvo) else 0.0
-            score = max(score_full, score_sub)
-            if score > melhor_score:
-                melhor_score = score
-                melhor = w
-        if melhor is not None and melhor_score >= 0.80:
-            return melhor
-    except Exception as exc:
-        logger.warning("OpenAlex title lookup falhou: %s", exc)
-    return None
-
-
-def enriquecer_producoes_existentes(db: Session, rede_id: str) -> dict[str, int]:
-    """Enriquece via OpenAlex as produções já cadastradas em `producoes_intelectuais`."""
-    rows = db.query(ProducaoIntelectual).filter(ProducaoIntelectual.rede_id == rede_id).all()
-    stats = {"total": len(rows), "enriquecidas": 0, "sem_match": 0, "ja_completas": 0}
-
-    for row in rows:
-        if row.veiculo and row.issn_isbn and row.doi and row.paises_coautores:
-            stats["ja_completas"] += 1
-            continue
-
-        work = None
-        doi = _extrair_doi(row.doi) or _extrair_doi(row.titulo)
-        if doi:
-            work = _buscar_work_openalex_por_doi(doi)
-        if not work and row.titulo:
-            work = _buscar_work_openalex_por_titulo(row.titulo)
-
-        if not work:
-            stats["sem_match"] += 1
-            continue
-
-        meta = _extrair_metadados_work(work)
-        alterado = False
-        if not row.doi and meta["doi"]:
-            row.doi = meta["doi"]
-            alterado = True
-        if not row.ano and meta["ano"]:
-            row.ano = meta["ano"]
-            alterado = True
-        if not row.veiculo and meta["veiculo"]:
-            row.veiculo = meta["veiculo"]
-            alterado = True
-        if not row.issn_isbn and meta["issn_isbn"]:
-            row.issn_isbn = meta["issn_isbn"]
-            alterado = True
-        if not row.pais_veiculo and meta["pais_veiculo"]:
-            row.pais_veiculo = meta["pais_veiculo"]
-            alterado = True
-        if not row.is_veiculo_internacional and meta["is_veiculo_internacional"]:
-            row.is_veiculo_internacional = True
-            alterado = True
-        if not row.paises_coautores and meta["paises_coautores"]:
-            row.paises_coautores = meta["paises_coautores"]
-            alterado = True
-        if meta["coautores_estrangeiros"] and (
-            not row.coautores_estrangeiros
-            or row.coautores_estrangeiros.startswith("Colaboração internacional (PDF")
-        ):
-            row.coautores_estrangeiros = meta["coautores_estrangeiros"]
-            alterado = True
-
-        if alterado:
-            db.commit()
-            stats["enriquecidas"] += 1
-        else:
-            stats["ja_completas"] += 1
-
-    return stats
 
 
 def _openalex_id_por_ies(rede_id: str, ies: str) -> str | None:

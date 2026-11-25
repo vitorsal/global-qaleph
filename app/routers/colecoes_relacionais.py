@@ -1,14 +1,13 @@
 # -*- coding: utf-8 -*-
 """
 colecoes_relacionais.py — Router relacional unificado para as entidades da Onda 0.
-Rotas genéricas (listar/obter/criar/atualizar/excluir) sobre tabelas PostgreSQL tipadas,
-registrado antes de legacy_genericos.router em app/main.py.
+Rotas genéricas (listar/obter/criar/atualizar/excluir) sobre tabelas PostgreSQL tipadas.
 """
 
 import json
 import re
 import uuid
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -30,6 +29,7 @@ from app.core.security import (
     verificar_papeis,
     verificar_pertencimento_rede,
 )
+from app.db.session import serializar_valor
 from app.models.acesso import Pedido
 from app.models.onda0_entidades import (
     AcolhimentoIah,
@@ -212,16 +212,6 @@ def _pedido_pertence_ao_usuario(obj_ou_dict: Any, email_u: str) -> bool:
     return any(str(c or "").strip().lower() == email_low for c in candidatos)
 
 
-def _serializar_valor(v: Any) -> Any:
-    if isinstance(v, uuid.UUID):
-        return str(v)
-    if isinstance(v, date | datetime):
-        return v.isoformat()
-    if isinstance(v, Decimal):
-        return float(v)
-    return v
-
-
 def _serializar_linha(obj: Any) -> dict[str, Any]:
     out: dict[str, Any] = {}
     achatar = isinstance(obj, MODELOS_EXTRAS_ACHATADOS)
@@ -230,7 +220,7 @@ def _serializar_linha(obj: Any) -> dict[str, Any]:
     for col in obj.__table__.columns:
         if achatar and col.name == "dados_extras":
             continue
-        out[col.name] = _serializar_valor(getattr(obj, col.name))
+        out[col.name] = serializar_valor(getattr(obj, col.name))
     return out
 
 
@@ -668,7 +658,7 @@ def excluir_relacional(
 
 
 def _registrar_rotas_colecao(colecao_nome: str) -> None:
-    """Registra rotas explícitas apenas para coleções migradas, evitando sombrear legacy_genericos."""
+    """Registra rotas explícitas por coleção relacional."""
     dep_escrita = (
         obter_usuario_logado if colecao_nome in COLECOES_SO_PLATAFORMA else exigir_membro_da_rede
     )

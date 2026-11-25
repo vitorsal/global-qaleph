@@ -208,5 +208,5 @@ app.include_router(functions.router)
 app.include_router(metadados.router)
 app.include_router(lgpd.router)
 
-# Router relacional Onda 0 (substitui legacy_genericos.py, desativado na Onda 2.10)
+# Router relacional unificado (Onda 0)
 app.include_router(colecoes_relacionais.router)

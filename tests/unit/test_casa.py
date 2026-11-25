@@ -23,10 +23,10 @@ from app.schemas.casa import (
     EventoIaHUpdate,
     PresencaEstrangeiroCreate,
     PresencaEstrangeiroUpdate,
-    ProjetoCooperacaoAcademicaCreate,
 )
+from app.schemas.cooperacao import ProjetoCooperacaoAcademicaCreate
 from app.schemas.diagnostico import DiagnosticoIesUpdate
-from app.services import casa_service, diagnostico_service
+from app.services import casa_service, cooperacao_service, diagnostico_service
 
 
 class TestInternacionalizacaoEmCasa(unittest.TestCase):
@@ -238,7 +238,7 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
     def test_projetos_cooperacao_pos_graduacao(self):
         """Valida cadastro de projetos de cooperação acadêmica com membro estrangeiro (Anexo III 6.2.4)."""
         # Projeto 1: Fomento internacional com data_inicio
-        p1 = casa_service.criar_projeto_cooperacao(
+        p1 = cooperacao_service.criar_projeto_cooperacao(
             self.db,
             self.rede_id,
             ProjetoCooperacaoAcademicaCreate(
@@ -257,7 +257,7 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
         self.assertFalse(p1.is_vigencia_edital)
 
         # Projeto 2: Fomento ambos com data_assinatura
-        p2 = casa_service.criar_projeto_cooperacao(
+        p2 = cooperacao_service.criar_projeto_cooperacao(
             self.db,
             self.rede_id,
             ProjetoCooperacaoAcademicaCreate(
@@ -276,7 +276,7 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
         self.assertTrue(p2.is_vigencia_edital)
 
         # Estatísticas
-        est = casa_service.obter_estatisticas_projetos_cooperacao(self.db, self.rede_id)
+        est = cooperacao_service.obter_estatisticas_projetos_cooperacao(self.db, self.rede_id)
         self.assertEqual(est.total_projetos, 2)
         self.assertEqual(est.por_fomento["internacional"], 1)
         self.assertEqual(est.por_fomento["ambos"], 1)

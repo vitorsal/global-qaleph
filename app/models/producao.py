@@ -105,7 +105,6 @@ class ProducaoIntelectual(Base):
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     pais_veiculo = Column(String(128), nullable=True)
-    texto_credito_capes = Column(Text, nullable=True)
     idioma_credito = Column(String(16), nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True

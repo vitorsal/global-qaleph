@@ -2,8 +2,7 @@
 """
 receitas.py — como raspar cada dominio.
 
-Versão migrada de _lib/receitas.py para app/jobs/lib/.
-Usa contexto_db.db_collection() para acessar receitas_scraping (colecao global).
+Usa contexto_db.db_collection() para acessar receitas_scraping (coleção global).
 """
 
 import re

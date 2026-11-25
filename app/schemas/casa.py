@@ -409,19 +409,7 @@ class ContagemEstrangeirosResponse(BaseModel):
     nota_auditoria: str
 
 
-# ── 3. Projetos de Cooperação na Pós-Graduação (Anexo III 6.2.4) ──────────────
-# Definições canônicas em app/schemas/cooperacao.py; re-exportadas aqui para compatibilidade.
-
-from app.schemas.cooperacao import (  # noqa: E402, F401
-    EstatisticasProjetosCooperacaoResponse,
-    ProjetoCooperacaoAcademicaBase,
-    ProjetoCooperacaoAcademicaCreate,
-    ProjetoCooperacaoAcademicaResponse,
-    ProjetoCooperacaoAcademicaUpdate,
-)
-
-
-# ── 4. Acolhimento Institucional em Casa (acolhimento_iah) ─────────────────────
+# ── 3. Acolhimento Institucional em Casa (acolhimento_iah) ─────────────────────
 
 
 CAMPOS_EXTRAS_ACOLHIMENTO = ("periodicidade", "equipe_responsavel", "paises_representados")

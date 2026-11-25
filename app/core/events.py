@@ -49,24 +49,3 @@ def dispatch(
                 doc_id,
                 exc_info=True,
             )
-
-
-def dispatch_global(
-    db: Session,
-    colecao: str,
-    doc_id: str,
-    antes: dict[str, Any] | None,
-    depois: dict[str, Any] | None,
-) -> None:
-    """Dispatch para coleções globais (sem rede), como 'chamados' e 'usuarios'."""
-    for handler in _handlers.get(colecao, []):
-        try:
-            handler(db, "", doc_id, antes, depois)
-        except Exception:
-            logger.error(
-                "[events] handler %s falhou para %s/%s",
-                handler.__name__,
-                colecao,
-                doc_id,
-                exc_info=True,
-            )

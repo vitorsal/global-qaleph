@@ -6,11 +6,13 @@ Pacote routers — Controladores HTTP e declaração de rotas modulares da API.
 from app.routers import (
     auth,
     casa,
+    colecoes_relacionais,
     coletores,
     configuracoes,
     cooperacao,
     curriculo,
     diagnostico,
+    functions,
     governanca,
     impacto,
     indicadores,
@@ -46,6 +48,8 @@ __all__ = [
     "membros",
     "relatorios",
     "coletores",
+    "functions",
     "metadados",
     "lgpd",
+    "colecoes_relacionais",
 ]

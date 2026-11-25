@@ -12,6 +12,8 @@ relacional por um adaptador (app/tasks/lib/adaptadores.py).
 """
 
 import os
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from app.core.config import settings
 from app.core.database import SessionLocal
@@ -35,8 +37,9 @@ def definir_rede(rede):
     return _REDE
 
 
-def rede_atual():
-    return _REDE
+def hoje_sp() -> str:
+    """Retorna a data atual no fuso horário America/Sao_Paulo no formato YYYY-MM-DD."""
+    return datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%Y-%m-%d")
 
 
 # Cada coleção lógica é servida por um adaptador relacional (adaptadores.py).
@@ -138,15 +141,6 @@ def redes_ativas():
         rows = session.execute(text("SELECT id FROM redes WHERE ativa = TRUE")).fetchall()
         ativas = [r[0] for r in rows]
         return ativas or ([_REDE] if _REDE else ["demo"])
-
-
-def config_rede(rede=None):
-    from sqlalchemy import text
-
-    r = rede or _REDE
-    with SessionLocal() as session:
-        row = session.execute(text("SELECT config FROM redes WHERE id = :r"), {"r": r}).fetchone()
-        return row[0] if row and row[0] else {}
 
 
 def db_collection(nome):

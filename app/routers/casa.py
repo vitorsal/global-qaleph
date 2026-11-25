@@ -2,7 +2,7 @@
 """
 casa.py — Router FastAPI para a Dimensão 4: Internacionalização em Casa (IaH).
 Endpoints para Eventos Internacionais no Campus, Presença de Estrangeiros (Não-Mobilidade)
-e Projetos de Cooperação Internacional na Pós-Graduação (Anexo III 6.2.4).
+e Acolhimento Institucional em Casa.
 """
 
 from uuid import UUID
