@@ -69,7 +69,6 @@
         renderVisualizacoesMan93();
     }
 
-    // ── Lançamentos repetidos no rateio ───────────────────────────────────
     // Mesma linha (exercício, escopo, tema/IES, rubrica, fonte) com o mesmo valor
     // lançada mais de uma vez — em geral um "salvar" que criou registro novo.
     function duplicidades() {
@@ -128,7 +127,6 @@
             + '<a class="gv-btn" href="' + esc(base) + 'estrutura/?aba=2">' + esc(tr('Revisar lançamentos')) + '</a>';
     }
 
-    // ── Do aprovado ao executado ──────────────────────────────────────────
     function anoDoRepasse(r) {
         return String(r.ano || String(r.data_repasse || r.vigencia_inicio || '').slice(0, 4) || '');
     }
@@ -388,7 +386,6 @@
     const nomeRubrica = (r) => RUBRICA_NOME[String(r || '')]
         || String(r || '').replace(/_/g, ' ') || tr('Sem rubrica');
 
-    // ── "Onde está o dinheiro": uma tabela, por IES, por tema ou por rubrica ──
     // Cada vista reparte o MESMO total (o do cartão-resumo):
     //   • Por IES   — Comitê Gestor (sem tema nem IES) + cada IES (inclusive a
     //                 parte de tema que ela executa) + temas sem IES definida;
@@ -666,28 +663,11 @@
     }
 
     function injetarBotaoToggle() {
-        if (document.getElementById('orc-filtros-toggle')) return;
-        const topbarAcoes = document.querySelector('.cgt-topbar-acoes');
-        if (!topbarAcoes) return;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.id = 'orc-filtros-toggle';
-        btn.className = 'cg-filtros-toggle-btn';
-        btn.setAttribute('aria-controls', 'orc-filtros-bar');
-        btn.setAttribute('aria-expanded', 'false');
-        btn.setAttribute('title', tr('Mostrar ou ocultar filtros'));
-        btn.innerHTML =
-            '<svg class="cg-filtros-toggle-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor"'
-            + ' stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'
-            + '<path d="M2 4h12"/><path d="M5 8h6"/><path d="M7 12h2"/>'
-            + '</svg>'
-            + '<span>' + esc(tr('Filtros')) + '</span>'
-            + '<span class="cg-filtros-badge" hidden role="status" aria-atomic="true"></span>';
-        btn.addEventListener('click', () => {
-            estado.filtroAberto = !estado.filtroAberto;
-            atualizarBotaoFiltros();
+        window.CGT_FILTROS_GLOBAIS?.criarBotaoToggle({
+            id: 'orc-filtros-toggle',
+            controls: 'orc-filtros-bar',
+            onClick: () => { estado.filtroAberto = !estado.filtroAberto; atualizarBotaoFiltros(); },
         });
-        topbarAcoes.prepend(btn);
     }
 
     function renderFiltro() {
@@ -1437,7 +1417,6 @@
         return 'R$ ' + (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    // ── Contrapartidas & FAPs ───────────────────────────────────────────────
     const COMPROMISSOS = [
         { cod: 'I_ATIVIDADES_LETIVAS_INT', num: 'I', rot: tr('Atividades letivas internacionais') },
         { cod: 'II_PAGINAS_PPG_IDIOMAS', num: 'II', rot: tr('Páginas dos PPGs em outros idiomas') },
@@ -1565,7 +1544,6 @@
         if (secCp) secCp.hidden = false;
         if (secFap) secFap.hidden = false;
 
-        // ── Contrapartidas ──
         const cCount = document.getElementById('orc-contrapartidas-count');
         if (cCount) cCount.textContent = cList.length === 1 ? tr('1 registro') : tr('%{n} registros', { n: cList.length });
         const meta = iesRede.length * OBRIGATORIAS.length;
@@ -1727,7 +1705,6 @@
             }
         }
 
-        // ── FAPs ──
         const fCount = document.getElementById('orc-faps-count');
         if (fCount) fCount.textContent = fList.length === 1 ? tr('1 registro') : tr('%{n} registros', { n: fList.length });
 

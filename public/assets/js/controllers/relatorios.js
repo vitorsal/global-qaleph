@@ -1,3 +1,3097 @@
+window.CGT_RELATORIOS = [
+  {
+    "id": "relatorio_anual",
+    "titulo": "Relatório Anual de Monitoramento",
+    "nivel": "rede",
+    "quando": "ao término do 1º e do 3º ano de financiamento",
+    "base": "Edital 13/2025, item 27.3-I",
+    "herda": null,
+    "efeito": "",
+    "secoes": [
+      {
+        "secao": "1. Identificação",
+        "colecao": "redes",
+        "campos": [
+          "nome",
+          "sigla",
+          "ies_coordenadora",
+          "vigencia"
+        ],
+        "porque": "capa e qualificação da rede",
+        "herdada_de": null
+      },
+      {
+        "secao": "1. Identificação",
+        "colecao": "painel",
+        "campos": [
+          "periodo_inicio",
+          "periodo_fim",
+          "atualizado_em",
+          "rede_nome",
+          "tecnico_capes"
+        ],
+        "porque": "período coberto e data de corte",
+        "herdada_de": null
+      },
+      {
+        "secao": "1. Identificação",
+        "colecao": "termos",
+        "campos": [
+          "tipo",
+          "data_assinatura",
+          "vigencia_inicio",
+          "vigencia_fim",
+          "numero_processo"
+        ],
+        "porque": "marco zero dos prazos",
+        "herdada_de": null
+      },
+      {
+        "secao": "1. Identificação",
+        "colecao": "diagnostico",
+        "campos": [
+          "sigla",
+          "papel",
+          "nome_completo",
+          "cnpj",
+          "municipio",
+          "uf"
+        ],
+        "porque": "composição da rede",
+        "herdada_de": null
+      },
+      {
+        "secao": "2. Governança",
+        "colecao": "governanca",
+        "campos": [
+          "justificativa_composicao_rede",
+          "responsabilidades_comite_gestor",
+          "responsabilidades_comite_administrativo",
+          "estrategias",
+          "controle_monitoramento"
+        ],
+        "porque": "como a rede se organiza",
+        "herdada_de": null
+      },
+      {
+        "secao": "2. Governança",
+        "colecao": "membros",
+        "campos": [
+          "nome",
+          "cargo",
+          "ies",
+          "papeis",
+          "titularidade",
+          "mandato",
+          "data_indicacao"
+        ],
+        "porque": "composição das instâncias",
+        "herdada_de": null
+      },
+      {
+        "secao": "2. Governança",
+        "colecao": "reunioes",
+        "campos": [
+          "instancia",
+          "data",
+          "primeira_reuniao",
+          "pauta",
+          "deliberacoes",
+          "arquivo_ata"
+        ],
+        "porque": "prova de funcionamento do Comitê",
+        "herdada_de": null
+      },
+      {
+        "secao": "3. Plano de Ação",
+        "colecao": "temas",
+        "campos": [
+          "numero",
+          "nome",
+          "objetivos",
+          "justificativa",
+          "coordenador",
+          "ods",
+          "politicas",
+          "ies_participantes",
+          "grandes_areas"
+        ],
+        "porque": "os temas estratégicos",
+        "herdada_de": null
+      },
+      {
+        "secao": "3. Plano de Ação",
+        "colecao": "planos",
+        "campos": [
+          "tema",
+          "numero",
+          "titulo",
+          "descricao",
+          "ies",
+          "data_inicio",
+          "data_fim",
+          "prazo",
+          "status",
+          "progresso",
+          "reduz_assimetrias",
+          "justificativa_nao_execucao",
+          "indicadores[].nome",
+          "indicadores[].natureza",
+          "indicadores[].unidade",
+          "indicadores[].situacao_atual",
+          "indicadores[].meta_intermediaria",
+          "indicadores[].meta_final",
+          "indicadores[].valor"
+        ],
+        "porque": "execução ação a ação, e a regra dos 80%",
+        "herdada_de": null
+      },
+      {
+        "secao": "3. Plano de Ação",
+        "colecao": "plano_acao_pei",
+        "campos": [
+          "ies",
+          "status",
+          "data_envio"
+        ],
+        "porque": "PEI de cada IES",
+        "herdada_de": null
+      },
+      {
+        "secao": "4. Indicadores (Anexo III)",
+        "colecao": "dimensoes",
+        "campos": [
+          "dim",
+          "nome",
+          "valor",
+          "meta",
+          "periodo_referencia",
+          "ies",
+          "ppg",
+          "fonte_auto",
+          "atualizado_em"
+        ],
+        "porque": "as 7 dimensões, medidas no período",
+        "herdada_de": null
+      },
+      {
+        "secao": "4. Indicadores (Anexo III)",
+        "colecao": "dimensoes_baseline",
+        "campos": [
+          "ies",
+          "vals"
+        ],
+        "porque": "linha de base para medir evolução",
+        "herdada_de": null
+      },
+      {
+        "secao": "4. Indicadores (Anexo III)",
+        "colecao": "diagnostico",
+        "campos": [
+          "base",
+          "atual"
+        ],
+        "porque": "evolução por IES",
+        "herdada_de": null
+      },
+      {
+        "secao": "5. Cooperação",
+        "colecao": "convenios",
+        "campos": [
+          "titulo",
+          "instituicao",
+          "pais",
+          "regiao",
+          "tipo",
+          "status",
+          "inicio",
+          "fim",
+          "ies",
+          "tema",
+          "resultados",
+          "beneficiados_cotutela",
+          "beneficiados_dupla_titulacao"
+        ],
+        "porque": "acordos e o que produziram",
+        "herdada_de": null
+      },
+      {
+        "secao": "5. Cooperação",
+        "colecao": "curriculo_internacional",
+        "campos": [
+          "registro",
+          "nome",
+          "idioma",
+          "ies",
+          "periodo",
+          "discentes_matriculados",
+          "publico_internacional",
+          "paises_representados"
+        ],
+        "porque": "Dimensões 3 e 4",
+        "herdada_de": null
+      },
+      {
+        "secao": "5. Cooperação",
+        "colecao": "setor_nao_academico",
+        "campos": [
+          "nome_organizacao",
+          "tipo_parceiro",
+          "pais",
+          "ies",
+          "tema",
+          "foco",
+          "resultado",
+          "destaque_impacto"
+        ],
+        "porque": "Dimensão 7",
+        "herdada_de": null
+      },
+      {
+        "secao": "6. Mobilidade e bolsas",
+        "colecao": "mobilidade",
+        "campos": [
+          "sentido",
+          "ambito",
+          "modalidade",
+          "vinculo",
+          "pais",
+          "regiao",
+          "ies",
+          "data_inicio",
+          "data_fim",
+          "dias",
+          "formato",
+          "finalidade",
+          "custo",
+          "fonte_recurso"
+        ],
+        "porque": "Dimensão 5 e item 14.5 (todas as IES contempladas)",
+        "herdada_de": null
+      },
+      {
+        "secao": "6. Mobilidade e bolsas",
+        "colecao": "bolsas",
+        "campos": [
+          "tipo",
+          "destino",
+          "nivel_formacao",
+          "data_inicio",
+          "data_fim",
+          "situacao",
+          "unidade_alocacao",
+          "ies_anfitria",
+          "instituicao_destino",
+          "pais_destino",
+          "exercicio",
+          "valor_mensal",
+          "moeda"
+        ],
+        "porque": "concessões do período",
+        "herdada_de": null
+      },
+      {
+        "secao": "6. Mobilidade e bolsas",
+        "colecao": "bolsas_cotas",
+        "campos": [
+          "ano",
+          "modalidade",
+          "quantidade",
+          "valor_total",
+          "valor_original_aprovado",
+          "alocacao_instancia"
+        ],
+        "porque": "concedido contra aprovado",
+        "herdada_de": null
+      },
+      {
+        "secao": "6. Mobilidade e bolsas",
+        "colecao": "beneficiarios",
+        "campos": [
+          "genero",
+          "pcd",
+          "faixa_socioeconomica",
+          "raca_cor",
+          "ies",
+          "ppg",
+          "vinculo"
+        ],
+        "porque": "inclusão e redução de assimetrias",
+        "herdada_de": null
+      },
+      {
+        "secao": "6. Mobilidade e bolsas",
+        "colecao": "editais_internos",
+        "campos": [
+          "numero",
+          "titulo",
+          "ies_emissora",
+          "criterios_merito",
+          "criterios_inelegibilidade",
+          "canais_divulgacao",
+          "data_publicacao",
+          "recursos"
+        ],
+        "porque": "prova da seleção por edital (item 16.1)",
+        "herdada_de": null
+      },
+      {
+        "secao": "7. Produção",
+        "colecao": "producao_cientifica",
+        "campos": [
+          "titulo",
+          "tipo",
+          "subtipo",
+          "veiculo_internacional",
+          "coautoria",
+          "acesso_aberto",
+          "doi",
+          "data",
+          "tema",
+          "ies",
+          "cita_capes",
+          "ods"
+        ],
+        "porque": "Dimensão 6",
+        "herdada_de": null
+      },
+      {
+        "secao": "7. Produção",
+        "colecao": "propriedade_intelectual",
+        "campos": [
+          "tipo",
+          "titulo",
+          "numero_deposito",
+          "data_deposito",
+          "titulares",
+          "data_comunicacao_capes",
+          "licenciamento"
+        ],
+        "porque": "as duas comunicações obrigatórias",
+        "herdada_de": null
+      },
+      {
+        "secao": "8. Orçamento",
+        "colecao": "orcamento",
+        "campos": [
+          "exercicio",
+          "nivel",
+          "rubrica",
+          "natureza_despesa",
+          "escopo",
+          "nome",
+          "ies_tema",
+          "solicitado",
+          "aprovado",
+          "valor_empenhado",
+          "executado",
+          "fonte"
+        ],
+        "porque": "execução por ano e rubrica",
+        "herdada_de": null
+      },
+      {
+        "secao": "8. Orçamento",
+        "colecao": "despesas",
+        "campos": [
+          "tipo_despesa",
+          "subtipo_despesa",
+          "data_despesa",
+          "favorecido",
+          "numero_comprovante",
+          "analise"
+        ],
+        "porque": "o gasto lançado",
+        "herdada_de": null
+      },
+      {
+        "secao": "8. Orçamento",
+        "colecao": "contrapartidas",
+        "campos": [
+          "ies",
+          "tipo",
+          "descricao",
+          "valor_estimado",
+          "exercicio",
+          "comprovacao"
+        ],
+        "porque": "item 12.1.12",
+        "herdada_de": null
+      },
+      {
+        "secao": "8. Orçamento",
+        "colecao": "faps",
+        "campos": [
+          "fap",
+          "uf",
+          "ies_beneficiaria",
+          "itens_fomentados",
+          "valor_repassado",
+          "valor_executado"
+        ],
+        "porque": "outras fontes (item 3168 do edital)",
+        "herdada_de": null
+      },
+      {
+        "secao": "9. Riscos e comunicação",
+        "colecao": "riscos",
+        "campos": [
+          "titulo",
+          "probabilidade",
+          "impacto",
+          "mitigacao",
+          "responsavel",
+          "status",
+          "revisado_em"
+        ],
+        "porque": "gestão de riscos",
+        "herdada_de": null
+      },
+      {
+        "secao": "9. Riscos e comunicação",
+        "colecao": "comunicacao",
+        "campos": [
+          "titulo",
+          "tipo",
+          "canal",
+          "data",
+          "link",
+          "cita_capes"
+        ],
+        "porque": "item 17.4 — referência ao financiamento",
+        "herdada_de": null
+      },
+      {
+        "secao": "9. Riscos e comunicação",
+        "colecao": "comunicacao_ppgs",
+        "campos": [
+          "ppg",
+          "ies",
+          "traduzido",
+          "idiomas",
+          "link"
+        ],
+        "porque": "páginas dos PPGs em outros idiomas",
+        "herdada_de": null
+      },
+      {
+        "secao": "Anexos",
+        "colecao": "documentos",
+        "campos": [
+          "escopo",
+          "tipo",
+          "etapa",
+          "prazo",
+          "data_envio",
+          "status",
+          "arquivo"
+        ],
+        "porque": "lista dos comprobatórios do período",
+        "herdada_de": null
+      },
+      {
+        "secao": "Anexos",
+        "colecao": "relatorios",
+        "campos": [
+          "tipo",
+          "ano_referencia",
+          "prazo",
+          "data_envio",
+          "protocolo_sei",
+          "status",
+          "parecer_capes"
+        ],
+        "porque": "a própria trilha de entregas",
+        "herdada_de": null
+      }
+    ]
+  },
+  {
+    "id": "avaliacao_intermediaria",
+    "titulo": "Avaliação Intermediária",
+    "nivel": "rede",
+    "quando": "ao final do 2º ano",
+    "base": "Edital 13/2025, item 27.3-II",
+    "herda": "relatorio_anual",
+    "efeito": "decide a continuidade do financiamento (27.6)",
+    "secoes": [
+      {
+        "secao": "1. Identificação",
+        "colecao": "redes",
+        "campos": [
+          "nome",
+          "sigla",
+          "ies_coordenadora",
+          "vigencia"
+        ],
+        "porque": "capa e qualificação da rede",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "1. Identificação",
+        "colecao": "painel",
+        "campos": [
+          "periodo_inicio",
+          "periodo_fim",
+          "atualizado_em",
+          "rede_nome",
+          "tecnico_capes"
+        ],
+        "porque": "período coberto e data de corte",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "1. Identificação",
+        "colecao": "termos",
+        "campos": [
+          "tipo",
+          "data_assinatura",
+          "vigencia_inicio",
+          "vigencia_fim",
+          "numero_processo"
+        ],
+        "porque": "marco zero dos prazos",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "1. Identificação",
+        "colecao": "diagnostico",
+        "campos": [
+          "sigla",
+          "papel",
+          "nome_completo",
+          "cnpj",
+          "municipio",
+          "uf"
+        ],
+        "porque": "composição da rede",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "2. Governança",
+        "colecao": "governanca",
+        "campos": [
+          "justificativa_composicao_rede",
+          "responsabilidades_comite_gestor",
+          "responsabilidades_comite_administrativo",
+          "estrategias",
+          "controle_monitoramento"
+        ],
+        "porque": "como a rede se organiza",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "2. Governança",
+        "colecao": "membros",
+        "campos": [
+          "nome",
+          "cargo",
+          "ies",
+          "papeis",
+          "titularidade",
+          "mandato",
+          "data_indicacao"
+        ],
+        "porque": "composição das instâncias",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "2. Governança",
+        "colecao": "reunioes",
+        "campos": [
+          "instancia",
+          "data",
+          "primeira_reuniao",
+          "pauta",
+          "deliberacoes",
+          "arquivo_ata"
+        ],
+        "porque": "prova de funcionamento do Comitê",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "3. Plano de Ação",
+        "colecao": "temas",
+        "campos": [
+          "numero",
+          "nome",
+          "objetivos",
+          "justificativa",
+          "coordenador",
+          "ods",
+          "politicas",
+          "ies_participantes",
+          "grandes_areas"
+        ],
+        "porque": "os temas estratégicos",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "3. Plano de Ação",
+        "colecao": "planos",
+        "campos": [
+          "tema",
+          "numero",
+          "titulo",
+          "descricao",
+          "ies",
+          "data_inicio",
+          "data_fim",
+          "prazo",
+          "status",
+          "progresso",
+          "reduz_assimetrias",
+          "justificativa_nao_execucao",
+          "indicadores[].nome",
+          "indicadores[].natureza",
+          "indicadores[].unidade",
+          "indicadores[].situacao_atual",
+          "indicadores[].meta_intermediaria",
+          "indicadores[].meta_final",
+          "indicadores[].valor"
+        ],
+        "porque": "execução ação a ação, e a regra dos 80%",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "3. Plano de Ação",
+        "colecao": "plano_acao_pei",
+        "campos": [
+          "ies",
+          "status",
+          "data_envio"
+        ],
+        "porque": "PEI de cada IES",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "4. Indicadores (Anexo III)",
+        "colecao": "dimensoes",
+        "campos": [
+          "dim",
+          "nome",
+          "valor",
+          "meta",
+          "periodo_referencia",
+          "ies",
+          "ppg",
+          "fonte_auto",
+          "atualizado_em"
+        ],
+        "porque": "as 7 dimensões, medidas no período",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "4. Indicadores (Anexo III)",
+        "colecao": "dimensoes_baseline",
+        "campos": [
+          "ies",
+          "vals"
+        ],
+        "porque": "linha de base para medir evolução",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "4. Indicadores (Anexo III)",
+        "colecao": "diagnostico",
+        "campos": [
+          "base",
+          "atual"
+        ],
+        "porque": "evolução por IES",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "5. Cooperação",
+        "colecao": "convenios",
+        "campos": [
+          "titulo",
+          "instituicao",
+          "pais",
+          "regiao",
+          "tipo",
+          "status",
+          "inicio",
+          "fim",
+          "ies",
+          "tema",
+          "resultados",
+          "beneficiados_cotutela",
+          "beneficiados_dupla_titulacao"
+        ],
+        "porque": "acordos e o que produziram",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "5. Cooperação",
+        "colecao": "curriculo_internacional",
+        "campos": [
+          "registro",
+          "nome",
+          "idioma",
+          "ies",
+          "periodo",
+          "discentes_matriculados",
+          "publico_internacional",
+          "paises_representados"
+        ],
+        "porque": "Dimensões 3 e 4",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "5. Cooperação",
+        "colecao": "setor_nao_academico",
+        "campos": [
+          "nome_organizacao",
+          "tipo_parceiro",
+          "pais",
+          "ies",
+          "tema",
+          "foco",
+          "resultado",
+          "destaque_impacto"
+        ],
+        "porque": "Dimensão 7",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "6. Mobilidade e bolsas",
+        "colecao": "mobilidade",
+        "campos": [
+          "sentido",
+          "ambito",
+          "modalidade",
+          "vinculo",
+          "pais",
+          "regiao",
+          "ies",
+          "data_inicio",
+          "data_fim",
+          "dias",
+          "formato",
+          "finalidade",
+          "custo",
+          "fonte_recurso"
+        ],
+        "porque": "Dimensão 5 e item 14.5 (todas as IES contempladas)",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "6. Mobilidade e bolsas",
+        "colecao": "bolsas",
+        "campos": [
+          "tipo",
+          "destino",
+          "nivel_formacao",
+          "data_inicio",
+          "data_fim",
+          "situacao",
+          "unidade_alocacao",
+          "ies_anfitria",
+          "instituicao_destino",
+          "pais_destino",
+          "exercicio",
+          "valor_mensal",
+          "moeda"
+        ],
+        "porque": "concessões do período",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "6. Mobilidade e bolsas",
+        "colecao": "bolsas_cotas",
+        "campos": [
+          "ano",
+          "modalidade",
+          "quantidade",
+          "valor_total",
+          "valor_original_aprovado",
+          "alocacao_instancia"
+        ],
+        "porque": "concedido contra aprovado",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "6. Mobilidade e bolsas",
+        "colecao": "beneficiarios",
+        "campos": [
+          "genero",
+          "pcd",
+          "faixa_socioeconomica",
+          "raca_cor",
+          "ies",
+          "ppg",
+          "vinculo"
+        ],
+        "porque": "inclusão e redução de assimetrias",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "6. Mobilidade e bolsas",
+        "colecao": "editais_internos",
+        "campos": [
+          "numero",
+          "titulo",
+          "ies_emissora",
+          "criterios_merito",
+          "criterios_inelegibilidade",
+          "canais_divulgacao",
+          "data_publicacao",
+          "recursos"
+        ],
+        "porque": "prova da seleção por edital (item 16.1)",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "7. Produção",
+        "colecao": "producao_cientifica",
+        "campos": [
+          "titulo",
+          "tipo",
+          "subtipo",
+          "veiculo_internacional",
+          "coautoria",
+          "acesso_aberto",
+          "doi",
+          "data",
+          "tema",
+          "ies",
+          "cita_capes",
+          "ods"
+        ],
+        "porque": "Dimensão 6",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "7. Produção",
+        "colecao": "propriedade_intelectual",
+        "campos": [
+          "tipo",
+          "titulo",
+          "numero_deposito",
+          "data_deposito",
+          "titulares",
+          "data_comunicacao_capes",
+          "licenciamento"
+        ],
+        "porque": "as duas comunicações obrigatórias",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "8. Orçamento",
+        "colecao": "orcamento",
+        "campos": [
+          "exercicio",
+          "nivel",
+          "rubrica",
+          "natureza_despesa",
+          "escopo",
+          "nome",
+          "ies_tema",
+          "solicitado",
+          "aprovado",
+          "valor_empenhado",
+          "executado",
+          "fonte"
+        ],
+        "porque": "execução por ano e rubrica",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "8. Orçamento",
+        "colecao": "despesas",
+        "campos": [
+          "tipo_despesa",
+          "subtipo_despesa",
+          "data_despesa",
+          "favorecido",
+          "numero_comprovante",
+          "analise"
+        ],
+        "porque": "o gasto lançado",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "8. Orçamento",
+        "colecao": "contrapartidas",
+        "campos": [
+          "ies",
+          "tipo",
+          "descricao",
+          "valor_estimado",
+          "exercicio",
+          "comprovacao"
+        ],
+        "porque": "item 12.1.12",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "8. Orçamento",
+        "colecao": "faps",
+        "campos": [
+          "fap",
+          "uf",
+          "ies_beneficiaria",
+          "itens_fomentados",
+          "valor_repassado",
+          "valor_executado"
+        ],
+        "porque": "outras fontes (item 3168 do edital)",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "9. Riscos e comunicação",
+        "colecao": "riscos",
+        "campos": [
+          "titulo",
+          "probabilidade",
+          "impacto",
+          "mitigacao",
+          "responsavel",
+          "status",
+          "revisado_em"
+        ],
+        "porque": "gestão de riscos",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "9. Riscos e comunicação",
+        "colecao": "comunicacao",
+        "campos": [
+          "titulo",
+          "tipo",
+          "canal",
+          "data",
+          "link",
+          "cita_capes"
+        ],
+        "porque": "item 17.4 — referência ao financiamento",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "9. Riscos e comunicação",
+        "colecao": "comunicacao_ppgs",
+        "campos": [
+          "ppg",
+          "ies",
+          "traduzido",
+          "idiomas",
+          "link"
+        ],
+        "porque": "páginas dos PPGs em outros idiomas",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "Anexos",
+        "colecao": "documentos",
+        "campos": [
+          "escopo",
+          "tipo",
+          "etapa",
+          "prazo",
+          "data_envio",
+          "status",
+          "arquivo"
+        ],
+        "porque": "lista dos comprobatórios do período",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "Anexos",
+        "colecao": "relatorios",
+        "campos": [
+          "tipo",
+          "ano_referencia",
+          "prazo",
+          "data_envio",
+          "protocolo_sei",
+          "status",
+          "parecer_capes"
+        ],
+        "porque": "a própria trilha de entregas",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "0. Veredito",
+        "colecao": "planos",
+        "campos": [
+          "indicadores[].meta_intermediaria",
+          "indicadores[].valor",
+          "indicadores[].natureza",
+          "justificativa_nao_execucao"
+        ],
+        "porque": "metas dos dois primeiros anos",
+        "herdada_de": null
+      },
+      {
+        "secao": "0. Veredito",
+        "colecao": "relatorios",
+        "campos": [
+          "percentual_metas_cumpridas",
+          "justificativa_nao_execucao"
+        ],
+        "porque": "o número que a CAPES vai ler primeiro",
+        "herdada_de": null
+      },
+      {
+        "secao": "0. Veredito",
+        "colecao": "dimensoes",
+        "campos": [
+          "valor",
+          "meta",
+          "periodo_referencia"
+        ],
+        "porque": "evolução medida contra a linha de base",
+        "herdada_de": null
+      }
+    ]
+  },
+  {
+    "id": "avaliacao_final",
+    "titulo": "Avaliação Final",
+    "nivel": "rede",
+    "quando": "90 dias após o fim da vigência dos projetos",
+    "base": "Edital 13/2025, item 27.3-III",
+    "herda": "avaliacao_intermediaria",
+    "efeito": "",
+    "secoes": [
+      {
+        "secao": "1. Identificação",
+        "colecao": "redes",
+        "campos": [
+          "nome",
+          "sigla",
+          "ies_coordenadora",
+          "vigencia"
+        ],
+        "porque": "capa e qualificação da rede",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "1. Identificação",
+        "colecao": "painel",
+        "campos": [
+          "periodo_inicio",
+          "periodo_fim",
+          "atualizado_em",
+          "rede_nome",
+          "tecnico_capes"
+        ],
+        "porque": "período coberto e data de corte",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "1. Identificação",
+        "colecao": "termos",
+        "campos": [
+          "tipo",
+          "data_assinatura",
+          "vigencia_inicio",
+          "vigencia_fim",
+          "numero_processo"
+        ],
+        "porque": "marco zero dos prazos",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "1. Identificação",
+        "colecao": "diagnostico",
+        "campos": [
+          "sigla",
+          "papel",
+          "nome_completo",
+          "cnpj",
+          "municipio",
+          "uf"
+        ],
+        "porque": "composição da rede",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "2. Governança",
+        "colecao": "governanca",
+        "campos": [
+          "justificativa_composicao_rede",
+          "responsabilidades_comite_gestor",
+          "responsabilidades_comite_administrativo",
+          "estrategias",
+          "controle_monitoramento"
+        ],
+        "porque": "como a rede se organiza",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "2. Governança",
+        "colecao": "membros",
+        "campos": [
+          "nome",
+          "cargo",
+          "ies",
+          "papeis",
+          "titularidade",
+          "mandato",
+          "data_indicacao"
+        ],
+        "porque": "composição das instâncias",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "2. Governança",
+        "colecao": "reunioes",
+        "campos": [
+          "instancia",
+          "data",
+          "primeira_reuniao",
+          "pauta",
+          "deliberacoes",
+          "arquivo_ata"
+        ],
+        "porque": "prova de funcionamento do Comitê",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "3. Plano de Ação",
+        "colecao": "temas",
+        "campos": [
+          "numero",
+          "nome",
+          "objetivos",
+          "justificativa",
+          "coordenador",
+          "ods",
+          "politicas",
+          "ies_participantes",
+          "grandes_areas"
+        ],
+        "porque": "os temas estratégicos",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "3. Plano de Ação",
+        "colecao": "planos",
+        "campos": [
+          "tema",
+          "numero",
+          "titulo",
+          "descricao",
+          "ies",
+          "data_inicio",
+          "data_fim",
+          "prazo",
+          "status",
+          "progresso",
+          "reduz_assimetrias",
+          "justificativa_nao_execucao",
+          "indicadores[].nome",
+          "indicadores[].natureza",
+          "indicadores[].unidade",
+          "indicadores[].situacao_atual",
+          "indicadores[].meta_intermediaria",
+          "indicadores[].meta_final",
+          "indicadores[].valor"
+        ],
+        "porque": "execução ação a ação, e a regra dos 80%",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "3. Plano de Ação",
+        "colecao": "plano_acao_pei",
+        "campos": [
+          "ies",
+          "status",
+          "data_envio"
+        ],
+        "porque": "PEI de cada IES",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "4. Indicadores (Anexo III)",
+        "colecao": "dimensoes",
+        "campos": [
+          "dim",
+          "nome",
+          "valor",
+          "meta",
+          "periodo_referencia",
+          "ies",
+          "ppg",
+          "fonte_auto",
+          "atualizado_em"
+        ],
+        "porque": "as 7 dimensões, medidas no período",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "4. Indicadores (Anexo III)",
+        "colecao": "dimensoes_baseline",
+        "campos": [
+          "ies",
+          "vals"
+        ],
+        "porque": "linha de base para medir evolução",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "4. Indicadores (Anexo III)",
+        "colecao": "diagnostico",
+        "campos": [
+          "base",
+          "atual"
+        ],
+        "porque": "evolução por IES",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "5. Cooperação",
+        "colecao": "convenios",
+        "campos": [
+          "titulo",
+          "instituicao",
+          "pais",
+          "regiao",
+          "tipo",
+          "status",
+          "inicio",
+          "fim",
+          "ies",
+          "tema",
+          "resultados",
+          "beneficiados_cotutela",
+          "beneficiados_dupla_titulacao"
+        ],
+        "porque": "acordos e o que produziram",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "5. Cooperação",
+        "colecao": "curriculo_internacional",
+        "campos": [
+          "registro",
+          "nome",
+          "idioma",
+          "ies",
+          "periodo",
+          "discentes_matriculados",
+          "publico_internacional",
+          "paises_representados"
+        ],
+        "porque": "Dimensões 3 e 4",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "5. Cooperação",
+        "colecao": "setor_nao_academico",
+        "campos": [
+          "nome_organizacao",
+          "tipo_parceiro",
+          "pais",
+          "ies",
+          "tema",
+          "foco",
+          "resultado",
+          "destaque_impacto"
+        ],
+        "porque": "Dimensão 7",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "6. Mobilidade e bolsas",
+        "colecao": "mobilidade",
+        "campos": [
+          "sentido",
+          "ambito",
+          "modalidade",
+          "vinculo",
+          "pais",
+          "regiao",
+          "ies",
+          "data_inicio",
+          "data_fim",
+          "dias",
+          "formato",
+          "finalidade",
+          "custo",
+          "fonte_recurso"
+        ],
+        "porque": "Dimensão 5 e item 14.5 (todas as IES contempladas)",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "6. Mobilidade e bolsas",
+        "colecao": "bolsas",
+        "campos": [
+          "tipo",
+          "destino",
+          "nivel_formacao",
+          "data_inicio",
+          "data_fim",
+          "situacao",
+          "unidade_alocacao",
+          "ies_anfitria",
+          "instituicao_destino",
+          "pais_destino",
+          "exercicio",
+          "valor_mensal",
+          "moeda"
+        ],
+        "porque": "concessões do período",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "6. Mobilidade e bolsas",
+        "colecao": "bolsas_cotas",
+        "campos": [
+          "ano",
+          "modalidade",
+          "quantidade",
+          "valor_total",
+          "valor_original_aprovado",
+          "alocacao_instancia"
+        ],
+        "porque": "concedido contra aprovado",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "6. Mobilidade e bolsas",
+        "colecao": "beneficiarios",
+        "campos": [
+          "genero",
+          "pcd",
+          "faixa_socioeconomica",
+          "raca_cor",
+          "ies",
+          "ppg",
+          "vinculo"
+        ],
+        "porque": "inclusão e redução de assimetrias",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "6. Mobilidade e bolsas",
+        "colecao": "editais_internos",
+        "campos": [
+          "numero",
+          "titulo",
+          "ies_emissora",
+          "criterios_merito",
+          "criterios_inelegibilidade",
+          "canais_divulgacao",
+          "data_publicacao",
+          "recursos"
+        ],
+        "porque": "prova da seleção por edital (item 16.1)",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "7. Produção",
+        "colecao": "producao_cientifica",
+        "campos": [
+          "titulo",
+          "tipo",
+          "subtipo",
+          "veiculo_internacional",
+          "coautoria",
+          "acesso_aberto",
+          "doi",
+          "data",
+          "tema",
+          "ies",
+          "cita_capes",
+          "ods"
+        ],
+        "porque": "Dimensão 6",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "7. Produção",
+        "colecao": "propriedade_intelectual",
+        "campos": [
+          "tipo",
+          "titulo",
+          "numero_deposito",
+          "data_deposito",
+          "titulares",
+          "data_comunicacao_capes",
+          "licenciamento"
+        ],
+        "porque": "as duas comunicações obrigatórias",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "8. Orçamento",
+        "colecao": "orcamento",
+        "campos": [
+          "exercicio",
+          "nivel",
+          "rubrica",
+          "natureza_despesa",
+          "escopo",
+          "nome",
+          "ies_tema",
+          "solicitado",
+          "aprovado",
+          "valor_empenhado",
+          "executado",
+          "fonte"
+        ],
+        "porque": "execução por ano e rubrica",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "8. Orçamento",
+        "colecao": "despesas",
+        "campos": [
+          "tipo_despesa",
+          "subtipo_despesa",
+          "data_despesa",
+          "favorecido",
+          "numero_comprovante",
+          "analise"
+        ],
+        "porque": "o gasto lançado",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "8. Orçamento",
+        "colecao": "contrapartidas",
+        "campos": [
+          "ies",
+          "tipo",
+          "descricao",
+          "valor_estimado",
+          "exercicio",
+          "comprovacao"
+        ],
+        "porque": "item 12.1.12",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "8. Orçamento",
+        "colecao": "faps",
+        "campos": [
+          "fap",
+          "uf",
+          "ies_beneficiaria",
+          "itens_fomentados",
+          "valor_repassado",
+          "valor_executado"
+        ],
+        "porque": "outras fontes (item 3168 do edital)",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "9. Riscos e comunicação",
+        "colecao": "riscos",
+        "campos": [
+          "titulo",
+          "probabilidade",
+          "impacto",
+          "mitigacao",
+          "responsavel",
+          "status",
+          "revisado_em"
+        ],
+        "porque": "gestão de riscos",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "9. Riscos e comunicação",
+        "colecao": "comunicacao",
+        "campos": [
+          "titulo",
+          "tipo",
+          "canal",
+          "data",
+          "link",
+          "cita_capes"
+        ],
+        "porque": "item 17.4 — referência ao financiamento",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "9. Riscos e comunicação",
+        "colecao": "comunicacao_ppgs",
+        "campos": [
+          "ppg",
+          "ies",
+          "traduzido",
+          "idiomas",
+          "link"
+        ],
+        "porque": "páginas dos PPGs em outros idiomas",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "Anexos",
+        "colecao": "documentos",
+        "campos": [
+          "escopo",
+          "tipo",
+          "etapa",
+          "prazo",
+          "data_envio",
+          "status",
+          "arquivo"
+        ],
+        "porque": "lista dos comprobatórios do período",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "Anexos",
+        "colecao": "relatorios",
+        "campos": [
+          "tipo",
+          "ano_referencia",
+          "prazo",
+          "data_envio",
+          "protocolo_sei",
+          "status",
+          "parecer_capes"
+        ],
+        "porque": "a própria trilha de entregas",
+        "herdada_de": "relatorio_anual"
+      },
+      {
+        "secao": "0. Veredito",
+        "colecao": "planos",
+        "campos": [
+          "indicadores[].meta_intermediaria",
+          "indicadores[].valor",
+          "indicadores[].natureza",
+          "justificativa_nao_execucao"
+        ],
+        "porque": "metas dos dois primeiros anos",
+        "herdada_de": "avaliacao_intermediaria"
+      },
+      {
+        "secao": "0. Veredito",
+        "colecao": "relatorios",
+        "campos": [
+          "percentual_metas_cumpridas",
+          "justificativa_nao_execucao"
+        ],
+        "porque": "o número que a CAPES vai ler primeiro",
+        "herdada_de": "avaliacao_intermediaria"
+      },
+      {
+        "secao": "0. Veredito",
+        "colecao": "dimensoes",
+        "campos": [
+          "valor",
+          "meta",
+          "periodo_referencia"
+        ],
+        "porque": "evolução medida contra a linha de base",
+        "herdada_de": "avaliacao_intermediaria"
+      },
+      {
+        "secao": "10. Resultados",
+        "colecao": "producao_cientifica",
+        "campos": [
+          "impactos_obtidos_esperados",
+          "resultados_obtidos_esperados",
+          "destaque_impacto_sociedade"
+        ],
+        "porque": "o que a produção gerou",
+        "herdada_de": null
+      },
+      {
+        "secao": "10. Resultados",
+        "colecao": "convenios",
+        "campos": [
+          "resultados"
+        ],
+        "porque": "o que cada acordo entregou",
+        "herdada_de": null
+      },
+      {
+        "secao": "10. Resultados",
+        "colecao": "setor_nao_academico",
+        "campos": [
+          "resultado",
+          "destaque_impacto",
+          "evidencia"
+        ],
+        "porque": "Dimensão 7 ao fim",
+        "herdada_de": null
+      },
+      {
+        "secao": "10. Resultados",
+        "colecao": "propriedade_intelectual",
+        "campos": [
+          "vantagens_auferidas",
+          "licenciamento"
+        ],
+        "porque": "retorno da proteção intelectual",
+        "herdada_de": null
+      },
+      {
+        "secao": "11. Encerramento",
+        "colecao": "bolsas",
+        "campos": [
+          "encerramento",
+          "entregaveis_previstos",
+          "intersticio",
+          "data_retorno_brasil"
+        ],
+        "porque": "fechamento de cada concessão",
+        "herdada_de": null
+      },
+      {
+        "secao": "11. Encerramento",
+        "colecao": "termos",
+        "campos": [
+          "status",
+          "vigencia_fim",
+          "data_envio_capes"
+        ],
+        "porque": "instrumentos encerrados",
+        "herdada_de": null
+      }
+    ]
+  },
+  {
+    "id": "indicadores_evolucao",
+    "titulo": "Formulário de indicadores de evolução",
+    "nivel": "rede",
+    "quando": "desde a implementação, continuamente",
+    "base": "Edital 13/2025, item 27.4 e Anexo III",
+    "herda": null,
+    "efeito": "",
+    "secoes": [
+      {
+        "secao": "Medição",
+        "colecao": "dimensoes",
+        "campos": [
+          "dim",
+          "nome",
+          "valor",
+          "meta",
+          "label",
+          "ies",
+          "ppg",
+          "periodo_referencia",
+          "atualizado_em",
+          "fonte_auto"
+        ],
+        "porque": "um indicador por documento, dentro de uma das 7 dimensões",
+        "herdada_de": null
+      },
+      {
+        "secao": "Medição",
+        "colecao": "dimensoes_baseline",
+        "campos": [
+          "ies",
+          "vals"
+        ],
+        "porque": "linha de base contra a qual se mede evolução",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 1 — Governança",
+        "colecao": "diagnostico",
+        "campos": [
+          "governanca_institucional",
+          "infraestrutura",
+          "pdi"
+        ],
+        "porque": "normativos, equipe e estrutura de RI",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 1 — Governança",
+        "colecao": "plano_acao_pei",
+        "campos": [
+          "ies",
+          "status",
+          "data_envio"
+        ],
+        "porque": "PEI institucionalizado",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 1 — Governança",
+        "colecao": "riscos",
+        "campos": [
+          "titulo",
+          "categoria",
+          "probabilidade",
+          "impacto",
+          "status"
+        ],
+        "porque": "gestão preventiva de riscos",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 1 — Governança",
+        "colecao": "comunicacao",
+        "campos": [
+          "titulo",
+          "idioma",
+          "cita_capes",
+          "canal"
+        ],
+        "porque": "comunicação e divulgação multilíngue",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 2 — Cooperação",
+        "colecao": "convenios",
+        "campos": [
+          "titulo",
+          "instituicao",
+          "pais",
+          "tipo",
+          "status",
+          "presenca_permanente",
+          "resultados"
+        ],
+        "porque": "acordos formalizados",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 2 — Cooperação",
+        "colecao": "projetos",
+        "campos": [
+          "contraparte",
+          "fomento",
+          "ppgs"
+        ],
+        "porque": "projetos conjuntos",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 3 — Currículo (IoC)",
+        "colecao": "curriculo_internacional",
+        "campos": [
+          "registro",
+          "nome",
+          "idioma",
+          "carga_horaria",
+          "discentes_matriculados",
+          "ementa_resumo",
+          "modalidade"
+        ],
+        "porque": "disciplinas e cursos em língua estrangeira",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 3 — Currículo (IoC)",
+        "colecao": "diagnostico",
+        "campos": [
+          "curriculo_lingua_estrangeira",
+          "periodos_apurados"
+        ],
+        "porque": "média declarada dos 4 períodos",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 4 — Internac. em casa",
+        "colecao": "curriculo_internacional",
+        "campos": [
+          "titulo",
+          "tipo",
+          "data_inicio",
+          "publico_estimado",
+          "publico_internacional",
+          "paises_representados",
+          "transmissao_online"
+        ],
+        "porque": "eventos no campus",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 4 — Internac. em casa",
+        "colecao": "diagnostico",
+        "campos": [
+          "presenca_internacional"
+        ],
+        "porque": "estrangeiros na IES, exceto mobilidade",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 5 — Mobilidade",
+        "colecao": "mobilidade",
+        "campos": [
+          "sentido",
+          "ambito",
+          "formato",
+          "modalidade",
+          "vinculo",
+          "pais",
+          "regiao",
+          "ies",
+          "ano"
+        ],
+        "porque": "circulação de pessoas, presencial e virtual",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 5 — Mobilidade",
+        "colecao": "bolsas",
+        "campos": [
+          "tipo",
+          "destino",
+          "nivel_formacao",
+          "pais_destino",
+          "situacao"
+        ],
+        "porque": "mobilidade financiada pelo programa",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 6 — Produção",
+        "colecao": "producao_cientifica",
+        "campos": [
+          "tipo_manual",
+          "subtipo",
+          "is_veiculo_internacional",
+          "paises_coautores",
+          "possui_credito_capes",
+          "registrado_lattes_inpi",
+          "doi",
+          "data"
+        ],
+        "porque": "produção internacionalizada e conformidade CAPES",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 6 — Produção",
+        "colecao": "propriedade_intelectual",
+        "campos": [
+          "tipo",
+          "data_deposito",
+          "pais",
+          "titulares"
+        ],
+        "porque": "produção técnica protegida",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 7 — Setor não acadêmico",
+        "colecao": "setor_nao_academico",
+        "campos": [
+          "nome_organizacao",
+          "tipo_parceiro",
+          "pais",
+          "foco",
+          "situacao"
+        ],
+        "porque": "colaboração fora da academia",
+        "herdada_de": null
+      },
+      {
+        "secao": "Dim. 7 — Setor não acadêmico",
+        "colecao": "diagnostico",
+        "campos": [
+          "integracao_sociedade_civil"
+        ],
+        "porque": "entidades da sociedade civil",
+        "herdada_de": null
+      }
+    ]
+  },
+  {
+    "id": "relatorio_tecnico_parcial",
+    "titulo": "Relatório parcial de atividades do projeto",
+    "nivel": "projeto",
+    "quando": "data-limite fixada na documentação de concessão",
+    "base": "Portaria 08/2018, art. 59; Anexo X, Cláusula Quarta, XXII",
+    "herda": null,
+    "efeito": "subsidia a decisão de renovação (art. 60)",
+    "secoes": [
+      {
+        "secao": "Identificação",
+        "colecao": "projetos",
+        "campos": [
+          "nome",
+          "descricao",
+          "tema",
+          "ies",
+          "ppgs",
+          "data_inicio",
+          "data_fim",
+          "coordenador_id",
+          "auxilio",
+          "contraparte"
+        ],
+        "porque": "qualificação do projeto",
+        "herdada_de": null
+      },
+      {
+        "secao": "Equipe",
+        "colecao": "projetos",
+        "campos": [
+          "beneficiarios"
+        ],
+        "porque": "quem participa",
+        "herdada_de": null
+      },
+      {
+        "secao": "Equipe",
+        "colecao": "beneficiarios",
+        "campos": [
+          "nome",
+          "vinculo",
+          "ies",
+          "ppg",
+          "lattes_id",
+          "orcid_id"
+        ],
+        "porque": "currículo da equipe",
+        "herdada_de": null
+      },
+      {
+        "secao": "Execução",
+        "colecao": "mobilidade",
+        "campos": [
+          "projeto_id",
+          "modalidade",
+          "pais",
+          "dias",
+          "custo"
+        ],
+        "porque": "missões do projeto",
+        "herdada_de": null
+      },
+      {
+        "secao": "Execução",
+        "colecao": "bolsas",
+        "campos": [
+          "projeto_id",
+          "tipo",
+          "situacao",
+          "data_inicio",
+          "data_fim",
+          "entregaveis_previstos"
+        ],
+        "porque": "bolsas do projeto",
+        "herdada_de": null
+      },
+      {
+        "secao": "Execução",
+        "colecao": "afastamentos",
+        "campos": [
+          "vinculo_tipo",
+          "vinculo_id",
+          "motivo",
+          "data_inicio",
+          "data_fim"
+        ],
+        "porque": "tetos de afastamento",
+        "herdada_de": null
+      },
+      {
+        "secao": "Execução",
+        "colecao": "projetos",
+        "campos": [
+          "afastamentos_coordenador"
+        ],
+        "porque": "teto de 180 dias do coordenador",
+        "herdada_de": null
+      },
+      {
+        "secao": "Resultados",
+        "colecao": "producao_cientifica",
+        "campos": [
+          "projeto_id",
+          "titulo",
+          "tipo",
+          "doi",
+          "coautoria",
+          "resultados_obtidos_esperados"
+        ],
+        "porque": "produção do projeto",
+        "herdada_de": null
+      },
+      {
+        "secao": "Resultados",
+        "colecao": "propriedade_intelectual",
+        "campos": [
+          "projeto_id",
+          "tipo",
+          "numero_deposito"
+        ],
+        "porque": "proteção gerada",
+        "herdada_de": null
+      },
+      {
+        "secao": "Financeiro",
+        "colecao": "despesas",
+        "campos": [
+          "tipo_despesa",
+          "data_despesa",
+          "favorecido",
+          "analise"
+        ],
+        "porque": "o gasto do projeto",
+        "herdada_de": null
+      },
+      {
+        "secao": "Próxima etapa",
+        "colecao": "projetos",
+        "campos": [
+          "relatorios",
+          "prestacao_contas"
+        ],
+        "porque": "justificativa e planejamento",
+        "herdada_de": null
+      }
+    ]
+  },
+  {
+    "id": "relatorio_tecnico_final",
+    "titulo": "Relatório final de atividades do projeto",
+    "nivel": "projeto",
+    "quando": "até 30 dias após o encerramento da vigência",
+    "base": "Portaria 08/2018, art. 61",
+    "herda": "relatorio_tecnico_parcial",
+    "efeito": "",
+    "secoes": [
+      {
+        "secao": "Identificação",
+        "colecao": "projetos",
+        "campos": [
+          "nome",
+          "descricao",
+          "tema",
+          "ies",
+          "ppgs",
+          "data_inicio",
+          "data_fim",
+          "coordenador_id",
+          "auxilio",
+          "contraparte"
+        ],
+        "porque": "qualificação do projeto",
+        "herdada_de": "relatorio_tecnico_parcial"
+      },
+      {
+        "secao": "Equipe",
+        "colecao": "projetos",
+        "campos": [
+          "beneficiarios"
+        ],
+        "porque": "quem participa",
+        "herdada_de": "relatorio_tecnico_parcial"
+      },
+      {
+        "secao": "Equipe",
+        "colecao": "beneficiarios",
+        "campos": [
+          "nome",
+          "vinculo",
+          "ies",
+          "ppg",
+          "lattes_id",
+          "orcid_id"
+        ],
+        "porque": "currículo da equipe",
+        "herdada_de": "relatorio_tecnico_parcial"
+      },
+      {
+        "secao": "Execução",
+        "colecao": "mobilidade",
+        "campos": [
+          "projeto_id",
+          "modalidade",
+          "pais",
+          "dias",
+          "custo"
+        ],
+        "porque": "missões do projeto",
+        "herdada_de": "relatorio_tecnico_parcial"
+      },
+      {
+        "secao": "Execução",
+        "colecao": "bolsas",
+        "campos": [
+          "projeto_id",
+          "tipo",
+          "situacao",
+          "data_inicio",
+          "data_fim",
+          "entregaveis_previstos"
+        ],
+        "porque": "bolsas do projeto",
+        "herdada_de": "relatorio_tecnico_parcial"
+      },
+      {
+        "secao": "Execução",
+        "colecao": "afastamentos",
+        "campos": [
+          "vinculo_tipo",
+          "vinculo_id",
+          "motivo",
+          "data_inicio",
+          "data_fim"
+        ],
+        "porque": "tetos de afastamento",
+        "herdada_de": "relatorio_tecnico_parcial"
+      },
+      {
+        "secao": "Execução",
+        "colecao": "projetos",
+        "campos": [
+          "afastamentos_coordenador"
+        ],
+        "porque": "teto de 180 dias do coordenador",
+        "herdada_de": "relatorio_tecnico_parcial"
+      },
+      {
+        "secao": "Resultados",
+        "colecao": "producao_cientifica",
+        "campos": [
+          "projeto_id",
+          "titulo",
+          "tipo",
+          "doi",
+          "coautoria",
+          "resultados_obtidos_esperados"
+        ],
+        "porque": "produção do projeto",
+        "herdada_de": "relatorio_tecnico_parcial"
+      },
+      {
+        "secao": "Resultados",
+        "colecao": "propriedade_intelectual",
+        "campos": [
+          "projeto_id",
+          "tipo",
+          "numero_deposito"
+        ],
+        "porque": "proteção gerada",
+        "herdada_de": "relatorio_tecnico_parcial"
+      },
+      {
+        "secao": "Financeiro",
+        "colecao": "despesas",
+        "campos": [
+          "tipo_despesa",
+          "data_despesa",
+          "favorecido",
+          "analise"
+        ],
+        "porque": "o gasto do projeto",
+        "herdada_de": "relatorio_tecnico_parcial"
+      },
+      {
+        "secao": "Encerramento",
+        "colecao": "projetos",
+        "campos": [
+          "evento_coordenacao",
+          "status",
+          "data_fim"
+        ],
+        "porque": "substituição de coordenação, se houve",
+        "herdada_de": null
+      },
+      {
+        "secao": "Encerramento",
+        "colecao": "bolsas",
+        "campos": [
+          "encerramento",
+          "data_retorno_brasil",
+          "entregaveis_previstos"
+        ],
+        "porque": "fechamento das concessões do projeto",
+        "herdada_de": null
+      },
+      {
+        "secao": "Encerramento",
+        "colecao": "projetos",
+        "campos": [
+          "relatorios",
+          "prestacao_contas"
+        ],
+        "porque": "trilha das entregas do projeto",
+        "herdada_de": null
+      }
+    ]
+  },
+  {
+    "id": "prestacao_contas_anual",
+    "titulo": "Prestação de contas anual",
+    "nivel": "instrumento de repasse",
+    "quando": "até 60 dias após o fim de cada ano de vigência do auxílio",
+    "base": "Portaria 08/2018, art. 70; Portaria 59/2013; Edital 28",
+    "herda": null,
+    "efeito": "",
+    "secoes": [
+      {
+        "secao": "Instrumento",
+        "colecao": "repasses",
+        "campos": [
+          "tipo_instrumento",
+          "numero_processo",
+          "numero_auxpe",
+          "vigencia",
+          "situacao",
+          "cronograma_desembolso",
+          "parcelas"
+        ],
+        "porque": "qualificação do processo",
+        "herdada_de": null
+      },
+      {
+        "secao": "Instrumento",
+        "colecao": "diagnostico",
+        "campos": [
+          "natureza_juridica",
+          "instrumento_repasse"
+        ],
+        "porque": "qual regra se aplica",
+        "herdada_de": null
+      },
+      {
+        "secao": "Recursos",
+        "colecao": "orcamento",
+        "campos": [
+          "exercicio",
+          "rubrica",
+          "natureza_despesa",
+          "aprovado",
+          "valor_empenhado",
+          "executado",
+          "fonte"
+        ],
+        "porque": "o que foi previsto",
+        "herdada_de": null
+      },
+      {
+        "secao": "Despesas",
+        "colecao": "despesas",
+        "campos": [
+          "data_despesa",
+          "tipo_despesa",
+          "subtipo_despesa",
+          "favorecido",
+          "numero_comprovante",
+          "comprovante_despesa",
+          "comprovante_viagem",
+          "forma_pagamento",
+          "pesquisa_preco",
+          "declaracao_ausencia_parentesco"
+        ],
+        "porque": "lançamento a lançamento",
+        "herdada_de": null
+      },
+      {
+        "secao": "Despesas",
+        "colecao": "pedidos",
+        "campos": [
+          "rubrica",
+          "natureza_despesa",
+          "valor",
+          "ies",
+          "tema",
+          "prestacao",
+          "prazo_prestacao"
+        ],
+        "porque": "origem interna do lançamento — o pedido que virou despesa",
+        "herdada_de": null
+      },
+      {
+        "secao": "Bolsas",
+        "colecao": "bolsas",
+        "campos": [
+          "exercicio",
+          "valor_mensal",
+          "moeda",
+          "beneficios",
+          "situacao"
+        ],
+        "porque": "o pago a bolsista",
+        "herdada_de": null
+      },
+      {
+        "secao": "Devoluções",
+        "colecao": "despesas",
+        "campos": [
+          "devolucao_gru"
+        ],
+        "porque": "saldo devolvido",
+        "herdada_de": null
+      },
+      {
+        "secao": "Devoluções",
+        "colecao": "repasses",
+        "campos": [
+          "rendimentos_aplicacao"
+        ],
+        "porque": "rendimento de aplicação (TED)",
+        "herdada_de": null
+      },
+      {
+        "secao": "Cartão",
+        "colecao": "repasses",
+        "campos": [
+          "cartao_pesquisa"
+        ],
+        "porque": "Cartão BB Pesquisa, quando AUXPE",
+        "herdada_de": null
+      },
+      {
+        "secao": "Diligências",
+        "colecao": "repasses",
+        "campos": [
+          "diligencias",
+          "prorrogacao",
+          "prazo_prestacao_contas",
+          "declaracao_veracidade"
+        ],
+        "porque": "trilha com a CAPES",
+        "herdada_de": null
+      },
+      {
+        "secao": "Anexos",
+        "colecao": "documentos",
+        "campos": [
+          "escopo",
+          "tipo",
+          "prazo",
+          "data_envio",
+          "status",
+          "arquivo"
+        ],
+        "porque": "comprobatórios",
+        "herdada_de": null
+      }
+    ]
+  },
+  {
+    "id": "prestacao_contas_final",
+    "titulo": "Prestação de contas final",
+    "nivel": "instrumento de repasse",
+    "quando": "ao encerramento do instrumento",
+    "base": "Edital 28; Portaria 59/2013",
+    "herda": "prestacao_contas_anual",
+    "efeito": "",
+    "secoes": [
+      {
+        "secao": "Instrumento",
+        "colecao": "repasses",
+        "campos": [
+          "tipo_instrumento",
+          "numero_processo",
+          "numero_auxpe",
+          "vigencia",
+          "situacao",
+          "cronograma_desembolso",
+          "parcelas"
+        ],
+        "porque": "qualificação do processo",
+        "herdada_de": "prestacao_contas_anual"
+      },
+      {
+        "secao": "Instrumento",
+        "colecao": "diagnostico",
+        "campos": [
+          "natureza_juridica",
+          "instrumento_repasse"
+        ],
+        "porque": "qual regra se aplica",
+        "herdada_de": "prestacao_contas_anual"
+      },
+      {
+        "secao": "Recursos",
+        "colecao": "orcamento",
+        "campos": [
+          "exercicio",
+          "rubrica",
+          "natureza_despesa",
+          "aprovado",
+          "valor_empenhado",
+          "executado",
+          "fonte"
+        ],
+        "porque": "o que foi previsto",
+        "herdada_de": "prestacao_contas_anual"
+      },
+      {
+        "secao": "Despesas",
+        "colecao": "despesas",
+        "campos": [
+          "data_despesa",
+          "tipo_despesa",
+          "subtipo_despesa",
+          "favorecido",
+          "numero_comprovante",
+          "comprovante_despesa",
+          "comprovante_viagem",
+          "forma_pagamento",
+          "pesquisa_preco",
+          "declaracao_ausencia_parentesco"
+        ],
+        "porque": "lançamento a lançamento",
+        "herdada_de": "prestacao_contas_anual"
+      },
+      {
+        "secao": "Despesas",
+        "colecao": "pedidos",
+        "campos": [
+          "rubrica",
+          "natureza_despesa",
+          "valor",
+          "ies",
+          "tema",
+          "prestacao",
+          "prazo_prestacao"
+        ],
+        "porque": "origem interna do lançamento — o pedido que virou despesa",
+        "herdada_de": "prestacao_contas_anual"
+      },
+      {
+        "secao": "Bolsas",
+        "colecao": "bolsas",
+        "campos": [
+          "exercicio",
+          "valor_mensal",
+          "moeda",
+          "beneficios",
+          "situacao"
+        ],
+        "porque": "o pago a bolsista",
+        "herdada_de": "prestacao_contas_anual"
+      },
+      {
+        "secao": "Devoluções",
+        "colecao": "despesas",
+        "campos": [
+          "devolucao_gru"
+        ],
+        "porque": "saldo devolvido",
+        "herdada_de": "prestacao_contas_anual"
+      },
+      {
+        "secao": "Devoluções",
+        "colecao": "repasses",
+        "campos": [
+          "rendimentos_aplicacao"
+        ],
+        "porque": "rendimento de aplicação (TED)",
+        "herdada_de": "prestacao_contas_anual"
+      },
+      {
+        "secao": "Cartão",
+        "colecao": "repasses",
+        "campos": [
+          "cartao_pesquisa"
+        ],
+        "porque": "Cartão BB Pesquisa, quando AUXPE",
+        "herdada_de": "prestacao_contas_anual"
+      },
+      {
+        "secao": "Diligências",
+        "colecao": "repasses",
+        "campos": [
+          "diligencias",
+          "prorrogacao",
+          "prazo_prestacao_contas",
+          "declaracao_veracidade"
+        ],
+        "porque": "trilha com a CAPES",
+        "herdada_de": "prestacao_contas_anual"
+      },
+      {
+        "secao": "Anexos",
+        "colecao": "documentos",
+        "campos": [
+          "escopo",
+          "tipo",
+          "prazo",
+          "data_envio",
+          "status",
+          "arquivo"
+        ],
+        "porque": "comprobatórios",
+        "herdada_de": "prestacao_contas_anual"
+      },
+      {
+        "secao": "Encerramento",
+        "colecao": "repasses",
+        "campos": [
+          "cartao_pesquisa",
+          "situacao",
+          "vigencia"
+        ],
+        "porque": "cartão encerrado e comprovante",
+        "herdada_de": null
+      },
+      {
+        "secao": "Encerramento",
+        "colecao": "despesas",
+        "campos": [
+          "devolucao_gru"
+        ],
+        "porque": "saldo devolvido aos cofres públicos",
+        "herdada_de": null
+      },
+      {
+        "secao": "Encerramento",
+        "colecao": "termos",
+        "campos": [
+          "status",
+          "data_envio_capes"
+        ],
+        "porque": "instrumento encerrado",
+        "herdada_de": null
+      }
+    ]
+  }
+];
+
+(() => {
+    'use strict';
+
+    const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+    const esc = (s) => window.CGT.esc(s);
+    const fmtMoeda = (v) => window.CGT.fmtMoeda(v);
+
+    const arr = (v) => (Array.isArray(v) ? v : []);
+    const txt = (v) => (v === null || v === undefined ? '' : String(v));
+    const norm = (s) => txt(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+    function ms(v) {
+        if (!v) return 0;
+        if (typeof v.toDate === 'function') { const d = v.toDate(); return isNaN(d) ? 0 : d.getTime(); }
+        if (typeof v === 'object' && typeof v.seconds === 'number') return v.seconds * 1000;
+        const d = new Date(v);
+        return isNaN(d) ? 0 : d.getTime();
+    }
+
+    function dataHora(v) {
+        const t = ms(v);
+        if (!t) return '—';
+        return new Date(t).toLocaleString('pt-BR', {
+            timeZone: 'America/Sao_Paulo',
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit',
+        });
+    }
+
+    function dataCurta(v) {
+        const t = ms(v);
+        return t ? new Date(t).toLocaleDateString('pt-BR') : '—';
+    }
+
+    function dataIso(v) {
+        const t = ms(v);
+        if (!t) return '';
+        const d = new Date(t);
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+             + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function dataBR(v) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(txt(v).trim());
+        return m ? m[3] + '/' + m[2] + '/' + m[1] : txt(v);
+    }
+
+    function codigo(p) {
+        const id = (p && p.id) || '';
+        return /^RASC-/.test(id) ? tr('(sem número — rascunho)') : id;
+    }
+
+    function mapaSituacao() {
+        return {
+            rascunho:         tr('Rascunho — não enviado'),
+            enviado:          tr('Enviado — aguardando análise'),
+            em_analise:       tr('Em análise pelo Comitê Administrativo'),
+            aprovado:         tr('Aprovado'),
+            devolvido:        tr('Devolvido para correção'),
+            rejeitado:        tr('Rejeitado'),
+            prest_pendente:   tr('Aprovado — prestação de contas pendente'),
+            prest_em_analise: tr('Prestação de contas em análise'),
+            prest_pendencia:  tr('Prestação de contas com pendência'),
+            prest_aprovada:   tr('Prestação de contas aprovada'),
+        };
+    }
+
+    function situacao(p) {
+        const k = txt(p && p.status);
+        return mapaSituacao()[k] || k || '—';
+    }
+
+    function rotuloRubrica(r) {
+        return (window.CGT_PEDIDO_RUBRICAS || {})[txt(r)] || txt(r).replace(/_/g, ' ');
+    }
+
+    function rotuloCampo(n) {
+        return txt(n).replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
+    }
+
+    function mapaNivel() {
+        return {
+            comite_gestor: tr('Comitê Gestor (institucional)'),
+            tema: tr('Tema estratégico'),
+            projeto: tr('Projeto'),
+        };
+    }
+
+    function mapaSitDoc() {
+        return {
+            pendente:  tr('aguardando decisão'),
+            aprovado:  tr('aprovado'),
+            rejeitado: tr('recusado'),
+        };
+    }
+
+    function isCampoMonetario(nome) {
+        return /valor|diaria|passag|seguro|mensal|adicional|auxilio|instalac|total|bolsa/.test(norm(nome));
+    }
+
+    function totalDoPedido(p) {
+        let total = 0;
+        arr(p && p.campos_valores).forEach(c => {
+            if (!c) return;
+            if (typeof c.valor === 'number' && c.valor > 0 &&
+                /valor|diaria|passag|seguro|mensal|adicional|auxilio|instalac|total/.test(norm(c.nome))) {
+                total += c.valor;
+            }
+        });
+        return total || Number(p && p.valor) || 0;
+    }
+
+    function nomeProjeto(p, ctx) {
+        const id = txt(p && p.projeto_id);
+        if (!id) return '';
+        const hit = arr(ctx && ctx.projetos).find(x => x && x.id === id);
+        const nome = hit && (hit.titulo || hit.nome);
+        return nome ? txt(nome) : id;
+    }
+
+    function secao(titulo, corpo) {
+        if (!corpo) return '';
+        return '<section class="pd-secao"><h2>' + esc(titulo) + '</h2>' + corpo + '</section>';
+    }
+
+    function pares(lista) {
+        const linhas = lista.filter(l => l && l[1] !== '' && l[1] !== null && l[1] !== undefined);
+        if (!linhas.length) return '';
+        return '<table class="pd-pares"><tbody>'
+            + linhas.map(l => '<tr><th>' + esc(l[0]) + '</th><td>' + esc(l[1]) + '</td></tr>').join('')
+            + '</tbody></table>';
+    }
+
+    function tabela(cabs, linhas, classe) {
+        if (!linhas.length) return '';
+        return '<table class="pd-tabela' + (classe ? ' ' + classe : '') + '">'
+            + '<thead><tr>' + cabs.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead>'
+            + '<tbody>' + linhas.map(l => '<tr>'
+                + l.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('')
+            + '</tbody></table>';
+    }
+
+    function cabecalho(p, ctx) {
+        const rede = (ctx && ctx.rede) || {};
+        const onde = [txt(p.ies), txt(rede.nome) || (window.CGT.REDE || '')]
+            .filter(Boolean).join(' · ');
+        return '<header class="pd-cab">'
+            + '<div class="pd-cab-linha">'
+              + '<span class="pd-codigo">' + esc(codigo(p)) + '</span>'
+              + '<span class="pd-situacao">' + esc(situacao(p)) + '</span>'
+            + '</div>'
+            + '<h1>' + esc(txt(p.item) || rotuloRubrica(p.rubrica) || tr('Pedido de gasto')) + '</h1>'
+            + '<p class="pd-cab-sub">' + esc(onde) + ' · ' + esc(fmtMoeda(totalDoPedido(p))) + '</p>'
+            + '<p class="pd-cab-meta">' + esc(tr('Aberto em %{data}', { data: dataHora(p.criadoEm) }))
+              + (p.ano ? ' · ' + esc(tr('exercício %{ano}', { ano: txt(p.ano) })) : '')
+              + ' · ' + esc(tr('rubrica %{rubrica}', { rubrica: rotuloRubrica(p.rubrica) })) + '</p>'
+            + '</header>';
+    }
+
+    function identificacao(p, ctx) {
+        const niveis = mapaNivel();
+        return secao(tr('Identificação'), pares([
+            [tr('Solicitante'), txt(p.clientName)],
+            [tr('E-mail do solicitante'), txt(p.clientContact)],
+            [tr('Beneficiário'), txt(p.beneficiario)],
+            [tr('E-mail do beneficiário'), txt(p.beneficiario_email)],
+            [tr('Vínculo do beneficiário'), rotuloCampo(p.beneficiario_vinculo)],
+            [tr('Instituição'), txt(p.ies)],
+            [tr('Tema estratégico'), txt(p.tema)],
+            [tr('Projeto'), nomeProjeto(p, ctx)],
+            [tr('Envelope orçamentário'), niveis[txt(p.nivel)] || rotuloCampo(p.nivel)],
+        ]));
+    }
+
+    function oQueFoiPedido(p) {
+        const corpo = pares([
+            [tr('Rubrica'), rotuloRubrica(p.rubrica)],
+            [tr('Item do edital'), txt(p.item)],
+            [tr('Exercício'), txt(p.ano)],
+            [tr('Natureza da despesa'), rotuloCampo(p.natureza_despesa)],
+            [tr('Valor total'), fmtMoeda(totalDoPedido(p))],
+        ]) + (p.descricao
+            ? '<div class="pd-prosa"><h3>' + esc(tr('Descrição')) + '</h3><p>' + esc(txt(p.descricao)) + '</p></div>' : '')
+          + (p.observacoes
+            ? '<div class="pd-prosa"><h3>' + esc(tr('Observações')) + '</h3><p>' + esc(txt(p.observacoes)) + '</p></div>' : '');
+        return secao(tr('O que foi pedido'), corpo);
+    }
+
+    function destino(p) {
+        return secao(tr('Destino e período'), pares([
+            [tr('País'), txt(p.destino_pais)],
+            [tr('Cidade'), txt(p.destino_cidade)],
+            [tr('UF'), txt(p.destino_uf)],
+            [tr('Ida'), dataBR(p.data_ida)],
+            [tr('Volta'), dataBR(p.data_volta)],
+            [tr('Início'), dataBR(p.data_inicio)],
+            [tr('Duração (meses)'), p.meses ? txt(p.meses) : ''],
+            [tr('Participantes'), p.participantes ? txt(p.participantes) : ''],
+        ]));
+    }
+
+    function formulario(p) {
+        const linhas = arr(p.campos_valores)
+            .filter(c => c && typeof c.valor !== 'object' && txt(c.nome) !== 'rubrica')
+            .map(c => {
+                const v = c.valor;
+                let saida;
+                if (typeof v === 'number') {
+                    saida = isCampoMonetario(c.nome) && v > 0
+                        ? fmtMoeda(v)
+                        : v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 !== 0 ? 2 : 0 });
+                } else if (typeof v === 'boolean') {
+                    saida = v ? tr('sim') : tr('não');
+                } else {
+                    saida = dataBR(v);
+                }
+                return [rotuloCampo(c.nome), saida];
+            })
+            .filter(l => l[1] !== '');
+        return secao(tr('Formulário preenchido'), tabela([tr('Campo'), tr('Valor')], linhas, 'pd-tabela-campos'));
+    }
+
+    function memoria(p) {
+        const m = p && p.memoria_calculo;
+        if (!m || typeof m !== 'object') return '';
+        const linhas = arr(m.linhas).filter(l => l && (l.rotulo || l.valor));
+        if (!linhas.length) return '';
+
+        const corpo = linhas.map(l => [txt(l.rotulo), txt(l.detalhe), fmtMoeda(l.valor)]);
+        const pessoas = Number(p.participantes) || 1;
+        if (pessoas > 1 && m.por_pessoa) {
+            corpo.push([tr('Por pessoa'), '', fmtMoeda(m.por_pessoa)]);
+            corpo.push([tr('%{n} pessoas', { n: pessoas }), '', fmtMoeda(m.total)]);
+        } else if (m.total) {
+            corpo.push([tr('Total da conta'), '', fmtMoeda(m.total)]);
+        }
+
+        let html = tabela([tr('Parcela'), tr('Detalhe'), tr('Valor')], corpo, 'pd-tabela-num');
+
+        const cambio = Number(m.cambio) || Number(p.cambio) || 0;
+        if (cambio) {
+            const taxa = cambio.toLocaleString('pt-BR',
+                { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+            const fonte = txt(m.cambio_fonte || p.cambio_fonte);
+            const dia = txt(m.cambio_data || p.cambio_data);
+            const origemTxt = fonte === 'ptax'
+                ? (dia
+                    ? tr('cotação de fechamento do Banco Central em %{data}.', { data: esc(dataBR(dia)) })
+                    : tr('cotação de fechamento do Banco Central.'))
+                : (fonte === 'edital'
+                    ? tr('premissa do edital, e não a taxa do dia.')
+                    : tr('origem não registrada — pedido montado antes de o sistema gravar a procedência.'));
+            html += '<p class="pd-nota">' + tr('Convertido a <strong>R$ %{taxa}</strong> por dólar — %{origem}', { taxa: esc(taxa), origem: origemTxt }) + '</p>';
+        }
+        return secao(tr('Memória de cálculo'), html);
+    }
+
+    function norma(p) {
+        const cat = window.CGT_PEDIDO_CATALOGO;
+        if (!cat) return '';
+        const it = cat.achar(txt(p.rubrica), p);
+        if (!it) return '';
+
+        const linha = (rot, v) => v
+            ? '<div class="pd-prosa"><h3>' + esc(rot) + '</h3><p>' + esc(v) + '</p></div>' : '';
+        let html = linha(tr('Quem pode receber'), it.quem)
+                 + linha(tr('O que paga'), it.paga)
+                 + linha(tr('Valor'), it.valor)
+                 + linha(tr('Prazo'), it.prazo)
+                 + linha(tr('Atenção'), it.alerta);
+
+        const exigidos = arr(it.docs);
+        if (exigidos.length) {
+            const anexados = arr(p.attachments).map(a => norm((a && (a.label || a.name)) || ''));
+            html += '<h3 class="pd-h3">' + esc(tr('Documentos que o edital exige')) + '</h3><ul class="pd-lista">'
+                + exigidos.map(d => {
+                    const veio = anexados.some(a => a.includes(norm(d).slice(0, 24)));
+                    return '<li>' + esc(veio ? tr('[anexado]') : tr('[não localizado]')) + ' ' + esc(d) + '</li>';
+                }).join('')
+                + '</ul><p class="pd-nota">' + esc(tr('A conferência é pelo rótulo do anexo, não pelo conteúdo do arquivo.')) + '</p>';
+        }
+        if (!html) return '';
+        return secao(tr('A norma deste item'), html
+            + '<p class="pd-nota">' + esc(tr('Texto do catálogo do edital na data desta emissão. Uma retificação posterior ao pedido muda o que se lê aqui, e não o que valia quando ele foi feito.')) + '</p>');
+    }
+
+    function obrigacoes(p) {
+        const lista = arr(p.obrigacoes).map(txt).filter(Boolean);
+        if (!lista.length) return '';
+        return secao(tr('Obrigações do beneficiário'),
+            '<ul class="pd-lista">' + lista.map(o => '<li>' + esc(o) + '</li>').join('') + '</ul>'
+            + '<p class="pd-nota">' + esc(tr('Copiadas do item do edital no momento do envio: é esta redação, e não a de hoje, que vale para este pedido.')) + '</p>');
+    }
+
+    function docs(titulo, lista, campoNome) {
+        const itens = arr(lista).filter(Boolean);
+        if (!itens.length) return '';
+        const sitDocs = mapaSitDoc();
+        return secao(titulo, '<table class="pd-tabela"><thead><tr>'
+            + '<th>' + esc(tr('Documento')) + '</th><th>' + esc(tr('Arquivo enviado')) + '</th><th>' + esc(tr('Situação')) + '</th><th>' + esc(tr('Motivo da recusa')) + '</th>'
+            + '</tr></thead><tbody>'
+            + itens.map(d => {
+                const isStr = typeof d === 'string';
+                const idArq = isStr ? d : (d.id || d.arquivo_id || d.arquivo);
+                const urlArq = (!isStr && d.url) || (idArq ? '/api/files/' + idArq : '');
+                const nome = isStr ? idArq : txt(d[campoNome] || d.label || d.name || idArq);
+                const sit = (!isStr && (sitDocs[txt(d.status)] || txt(d.status))) || tr('sem decisão registrada');
+                const quem = isStr ? '' : txt(d.avaliado_nome);
+                const rot = urlArq
+                    ? '<a href="' + esc(urlArq) + '">' + esc(nome) + '</a>'
+                    : esc(nome);
+                return '<tr><td>' + rot + '</td><td>' + esc(isStr ? idArq : txt(d.nome_original || idArq)) + '</td>'
+                     + '<td>' + esc(sit + (quem ? ' ' + tr('(por %{nome})', { nome: quem }) : '')) + '</td>'
+                     + '<td>' + esc(isStr ? '' : txt(d.justificativaRejeicao)) + '</td></tr>';
+            }).join('')
+            + '</tbody></table>');
+    }
+
+    function prestacao(p) {
+        const pr = (p && p.prestacao) || {};
+        const sitDocs = mapaSitDoc();
+        const resumo = pares([
+            [tr('Prazo de entrega'), dataBR(p.prazo_prestacao)],
+            [tr('Entregue em'), pr.enviado_em ? dataHora(pr.enviado_em) : ''],
+            [tr('Situação da entrega'), sitDocs[txt(pr.status)] || rotuloCampo(pr.status)],
+        ]);
+        return (resumo ? secao(tr('Prestação de contas'), resumo) : '')
+            + docs(tr('Documentos da prestação de contas'), pr.documentos, 'nome');
+    }
+
+    function decisao(p) {
+        const motivo = txt(p.motivoDevolucao || p.motivoRejeicao);
+        return secao(tr('Decisão'), pares([
+            [tr('Aprovado por'), txt(p.aprovadoPor_nome)],
+            [tr('Última gravação'), p.atualizadoEm ? dataHora(p.atualizadoEm) : ''],
+            [txt(p.status) === 'rejeitado' ? tr('Motivo da rejeição') : tr('Motivo da devolução'), motivo],
+        ]));
+    }
+
+    function mapaAcao() {
+        return {
+            pedido_enviado: tr('Pedido enviado'),
+            pedido_reenviado: tr('Pedido corrigido e reenviado'),
+            enviado: tr('Pedido enviado'),
+            rascunho_criado: tr('Rascunho criado'),
+            rascunho_salvo: tr('Rascunho salvo'),
+            formulario_preenchido: tr('Formulário preenchido'),
+            pedido_aprovado: tr('Pedido aprovado'),
+            pedido_devolvido: tr('Pedido devolvido'),
+            pedido_rejeitado: tr('Pedido rejeitado'),
+            prestacao_enviada: tr('Prestação de contas enviada'),
+            doc_pedido_aprovado: tr('Documento do pedido aprovado'),
+            doc_pedido_rejeitado: tr('Documento do pedido rejeitado'),
+            doc_pedido_avaliacao_desfeita: tr('Avaliação de documento desfeita'),
+            doc_aprovado: tr('Documento de prestação aprovado'),
+            doc_rejeitado: tr('Documento de prestação recusado'),
+        };
+    }
+
+    function quemAgiu(h) {
+        const nome = txt(h && (h.por_nome || h.por)).trim();
+
+        return !nome || nome === 'teste' ? '' : nome;
+    }
+
+    function historico(p) {
+        const acoes = mapaAcao();
+        const linhas = arr(p.historico).filter(Boolean).map(h => [
+            dataHora(h.em),
+            acoes[txt(h.acao)] || rotuloCampo(h.acao),
+            quemAgiu(h),
+            txt(h.documento || h.motivo || h.observacao),
+        ]);
+        return secao(tr('Histórico'), tabela([tr('Quando'), tr('O que aconteceu'), tr('Quem'), tr('Detalhe')], linhas));
+    }
+
+    function html(p, ctx) {
+        if (!p) return '';
+        return '<article class="pd-doc">'
+            + cabecalho(p, ctx)
+            + identificacao(p, ctx)
+            + oQueFoiPedido(p)
+            + destino(p)
+            + memoria(p)
+            + formulario(p)
+            + norma(p)
+            + obrigacoes(p)
+            + docs(tr('Documentos do pedido'), p.attachments, 'label')
+            + decisao(p)
+            + prestacao(p)
+            + historico(p)
+            + '<footer class="pd-rodape">' + esc(codigo(p))
+              + ' · ' + esc(tr('emitido pelo sistema da rede em %{data}. Reproduz o que está gravado no sistema; não substitui a submissão pelo Sistema Global da CAPES.', { data: dataHora(new Date()) }))
+              + '</footer>'
+            + '</article>';
+    }
+
+    function capa(lista, ctx) {
+        const itens = arr(lista);
+        const rede = (ctx && ctx.rede) || {};
+        const pessoa = (ctx && ctx.pessoa) || {};
+        const total = itens.reduce((s, p) => s + totalDoPedido(p), 0);
+        const datas = itens.map(p => ms(p && p.criadoEm)).filter(Boolean).sort((a, b) => a - b);
+        const periodo = datas.length
+            ? tr('%{inicio} a %{fim}', {
+                inicio: new Date(datas[0]).toLocaleDateString('pt-BR'),
+                fim: new Date(datas[datas.length - 1]).toLocaleDateString('pt-BR'),
+              })
+            : '—';
+
+        const porSituacao = new Map();
+        itens.forEach(p => {
+            const k = situacao(p);
+            porSituacao.set(k, (porSituacao.get(k) || 0) + 1);
+        });
+
+        return '<article class="pd-doc pd-capa">'
+            + '<header class="pd-cab">'
+              + '<div class="pd-cab-linha"><span class="pd-codigo">' + esc(tr('Relatório de pedidos')) + '</span></div>'
+              + '<h1>' + esc(txt(pessoa.nome) || tr('Meus pedidos')) + '</h1>'
+              + '<p class="pd-cab-sub">' + esc(txt(rede.nome) || tr('rede %{nome}', { nome: window.CGT.REDE || '—' })) + '</p>'
+              + '<p class="pd-cab-meta">' + esc(tr('Emitido em %{data}', { data: dataHora(new Date()) })) + '</p>'
+            + '</header>'
+            + secao(tr('O que este documento reúne'), pares([
+                [tr('Solicitante'), txt(pessoa.nome)],
+                [tr('E-mail'), txt(pessoa.email)],
+                [tr('Pedidos'), String(itens.length)],
+                [tr('Período de abertura'), periodo],
+                [tr('Soma dos valores pedidos'), fmtMoeda(total)],
+            ]) + '<p class="pd-nota">' + esc(tr('Os pedidos vêm na ordem em que foram abertos, do mais antigo para o mais recente. A soma é do que foi PEDIDO, e não do que foi pago: pedido devolvido, rejeitado ou ainda em análise entra nela do mesmo jeito.')) + '</p>')
+            + secao(tr('Por situação'), tabela([tr('Situação'), tr('Pedidos')],
+                [...porSituacao.entries()].map(par => [par[0], String(par[1])])))
+            + secao(tr('Sumário'), tabela(['#', tr('Código'), tr('Aberto em'), tr('Item'), tr('Valor'), tr('Situação')],
+                itens.map((p, i) => [String(i + 1), codigo(p), dataCurta(p.criadoEm),
+                                     txt(p.item) || rotuloRubrica(p.rubrica),
+                                     fmtMoeda(totalDoPedido(p)), situacao(p)])))
+            + '</article>';
+    }
+
+    function colunasExport() {
+        const niveis = mapaNivel();
+        return [
+            [tr('Código'),                  (p) => codigo(p)],
+            [tr('Aberto em'),               (p) => dataIso(p.criadoEm)],
+            [tr('Situação'),                (p) => situacao(p)],
+            [tr('Rubrica'),                 (p) => rotuloRubrica(p.rubrica)],
+            [tr('Item'),                    (p) => txt(p.item)],
+            [tr('Exercício'),               (p) => txt(p.ano)],
+            [tr('Valor pedido'),            (p) => totalDoPedido(p)],
+            [tr('Instituição'),             (p) => txt(p.ies)],
+            [tr('Tema'),                    (p) => txt(p.tema)],
+            [tr('Projeto'),                 (p, ctx) => nomeProjeto(p, ctx)],
+            [tr('Envelope'),                (p) => niveis[txt(p.nivel)] || txt(p.nivel)],
+            [tr('Natureza da despesa'),     (p) => txt(p.natureza_despesa)],
+            [tr('Beneficiário'),            (p) => txt(p.beneficiario)],
+            [tr('E-mail do beneficiário'),  (p) => txt(p.beneficiario_email)],
+            [tr('Vínculo'),                 (p) => txt(p.beneficiario_vinculo)],
+            [tr('País'),                    (p) => txt(p.destino_pais)],
+            [tr('Cidade'),                  (p) => txt(p.destino_cidade)],
+            [tr('UF'),                      (p) => txt(p.destino_uf)],
+            [tr('Ida'),                     (p) => txt(p.data_ida)],
+            [tr('Volta'),                   (p) => txt(p.data_volta)],
+            [tr('Início da bolsa'),         (p) => txt(p.data_inicio)],
+            [tr('Meses'),                   (p) => (p.meses === undefined ? '' : p.meses)],
+            [tr('Participantes'),           (p) => (p.participantes === undefined ? '' : p.participantes)],
+            [tr('Câmbio'),                  (p) => (p.cambio === undefined ? '' : p.cambio)],
+            [tr('Fonte do câmbio'),         (p) => txt(p.cambio_fonte)],
+            [tr('Descrição'),               (p) => txt(p.descricao)],
+            [tr('Observações'),             (p) => txt(p.observacoes)],
+            [tr('Motivo da devolução'),     (p) => txt(p.motivoDevolucao || p.motivoRejeicao)],
+            [tr('Aprovado por'),            (p) => txt(p.aprovadoPor_nome)],
+            [tr('Prazo da prestação'),      (p) => txt(p.prazo_prestacao)],
+            [tr('Documentos anexados'),     (p) => arr(p.attachments).length],
+            [tr('Documentos da prestação'), (p) => arr(p.prestacao && p.prestacao.documentos).length],
+        ];
+    }
+
+    function linhasCsv(lista, ctx) {
+        const cols = colunasExport();
+        const linhas = [cols.map(c => c[0])];
+        arr(lista).forEach(p => linhas.push(cols.map(c => c[1](p, ctx))));
+        return linhas;
+    }
+
+    function abasXlsx(lista, ctx) {
+        const itens = arr(lista);
+        const abas = [{ nome: tr('Pedidos'), linhas: linhasCsv(itens, ctx) }];
+        const sitDocs = mapaSitDoc();
+        const acoes = mapaAcao();
+
+        const conta = [[tr('Código'), tr('Parcela'), tr('Detalhe'), tr('Valor')]];
+        const campos = [[tr('Código'), tr('Campo'), tr('Valor')]];
+        const anexos = [[tr('Código'), tr('Documento'), tr('Arquivo enviado'), tr('Situação'), tr('Motivo da recusa'), tr('Endereço')]];
+        const prest = [[tr('Código'), tr('Documento'), tr('Arquivo enviado'), tr('Situação'), tr('Avaliado por'), tr('Endereço')]];
+        const trilha = [[tr('Código'), tr('Quando'), tr('O que aconteceu'), tr('Quem'), tr('Detalhe')]];
+
+        itens.forEach(p => {
+            const cod = codigo(p);
+            const m = p.memoria_calculo;
+            if (m && typeof m === 'object') {
+                arr(m.linhas).filter(l => l && (l.rotulo || l.valor))
+                    .forEach(l => conta.push([cod, txt(l.rotulo), txt(l.detalhe), Number(l.valor) || 0]));
+                if (m.total) conta.push([cod, tr('Total da conta'), '', Number(m.total) || 0]);
+            }
+            arr(p.campos_valores).filter(c => c && typeof c.valor !== 'object')
+                .forEach(c => campos.push([cod, rotuloCampo(c.nome),
+                    typeof c.valor === 'number' ? c.valor : txt(c.valor)]));
+            arr(p.attachments).filter(Boolean).forEach(a => anexos.push([
+                cod, txt(a.label || a.name), txt(a.nome_original),
+                sitDocs[txt(a.status)] || txt(a.status) || tr('sem decisão registrada'),
+                txt(a.justificativaRejeicao), txt(a.url),
+            ]));
+            arr(p.prestacao && p.prestacao.documentos).filter(Boolean).forEach(d => prest.push([
+                cod, txt(d.nome || d.name), txt(d.nome_original),
+                sitDocs[txt(d.status)] || txt(d.status) || tr('sem decisão registrada'),
+                txt(d.avaliado_nome), txt(d.url),
+            ]));
+            arr(p.historico).filter(Boolean).forEach(h => trilha.push([
+                cod, dataHora(h.em), acoes[txt(h.acao)] || rotuloCampo(h.acao),
+                quemAgiu(h), txt(h.documento || h.motivo || h.observacao),
+            ]));
+        });
+
+        [[tr('Memória de cálculo'), conta], [tr('Formulário'), campos], [tr('Documentos'), anexos],
+         [tr('Prestação de contas'), prest], [tr('Histórico'), trilha]]
+            .forEach(par => { if (par[1].length > 1) abas.push({ nome: par[0], linhas: par[1] }); });
+        return abas;
+    }
+
+    function ordenar(lista) {
+        return arr(lista).slice().sort((a, b) => {
+            const ta = ms(a && a.criadoEm);
+            const tb = ms(b && b.criadoEm);
+            if (!ta && !tb) return 0;
+            if (!ta) return 1;
+            if (!tb) return -1;
+            return ta - tb;
+        });
+    }
+
+    function nomeArquivo(p, ext) {
+        const base = txt(p && p.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        return 'pedido-' + (base || 'sem-codigo') + '.' + ext;
+    }
+
+    window.CGT_PEDIDO_DOSSIE = {
+        html, capa, linhasCsv, abasXlsx, ordenar, nomeArquivo,
+
+        codigo, situacao, totalDoPedido, rotuloRubrica, dataCurta, ms,
+    };
+})();
 
 (() => {
     'use strict';
@@ -548,52 +3642,6 @@
         return { estado: 'sem_ata', assinatura, limite, dias: diasAte(limite) };
     }
 
-    function avisoDoInicio() {
-        const p = prazoDoInicio();
-        const caixa = (classe, icone, txt) =>
-            '<div class="in-alerta ' + classe + '">'
-            + '<i class="fi ' + icone + '" aria-hidden="true"></i> ' + txt + '</div>';
-
-        if (p.estado === 'sem_termo') {
-            return caixa('in-alerta--nota', 'fi-rr-info',
-                tr('O prazo de 60 dias para iniciar as atividades começa a contar da assinatura do <strong>Termo de Outorga da Rede</strong>. Ele ainda não foi registrado aqui.'));
-        }
-
-        const ate = fmtDataBR(p.limite);
-
-        if (p.estado === 'comprovado') {
-            return p.dentro
-                ? caixa('in-alerta--ok', 'fi-rr-check',
-                    tr('Início das atividades comprovado: a ata da primeira reunião do Comitê Gestor foi enviada em %{envio}, dentro do prazo de %{ate}.', {
-                        envio: esc(fmtDataBR(p.envio)), ate: esc(ate),
-                    }))
-                : caixa('in-alerta--aviso', 'fi-rr-triangle-warning',
-                    tr('A ata da primeira reunião do Comitê Gestor foi enviada em %{envio}, <strong>depois</strong> do prazo de %{ate}.', {
-                        envio: esc(fmtDataBR(p.envio)), ate: esc(ate),
-                    }));
-        }
-
-        const oQueFalta = p.estado === 'ata_sem_envio'
-            ? tr('A primeira reunião do Comitê Gestor está registrada, mas a cópia da ata ainda <strong>não foi enviada</strong> à CAPES')
-            : tr('A primeira reunião do Comitê Gestor ainda não foi registrada');
-
-        if (p.dias !== null && p.dias < 0) {
-            return caixa('in-alerta--vencido', 'fi-rr-triangle-warning',
-                tr('%{falta}. O prazo venceu em %{ate}, há %{dias}. <strong>A liberação dos recursos pode ser suspensa</strong> (Edital 13/2025, item 25.3).', {
-                    falta: oQueFalta,
-                    ate: esc(ate),
-                    dias: dias2(Math.abs(p.dias)),
-                }));
-        }
-
-        return caixa('in-alerta--aviso', 'fi-rr-triangle-warning',
-            tr('%{falta}. É a comprovação formal do início das atividades da Rede, e o prazo vence em %{ate} — %{restante}. Sem o envio, a liberação dos recursos pode ser suspensa (Edital 13/2025, item 25.3).', {
-                falta: oQueFalta,
-                ate: esc(ate),
-                restante: p.dias === 0 ? tr('hoje') : tr('faltam %{dias}', { dias: dias2(p.dias) }),
-            }));
-    }
-
     const DOCS_ORDEM_MODAL = ['escopo', 'vinculo_id', 'tipo', 'etapa', 'obrigatorio_para', 'prazo', 'data_envio', 'status', 'ies', 'arquivo'];
 
     function abrirModalDocumento(doc, cadastro) {
@@ -729,150 +3777,6 @@
                 + '<tbody>' + linhas + '</tbody></table></div>';
         }
     }
-
-    const LABEL_CAMPO = {
-        acesso_aberto: 'Acesso Aberto', afastamentos: 'Afastamentos',
-        afastamentos_coordenador: 'Afastamentos do Coordenador',
-        alocacao_instancia: 'Alocação na Instância', ambito: 'Âmbito',
-        analise: 'Análise', ano: 'Ano', ano_referencia: 'Ano de Referência',
-        aprovado: 'Aprovado', arquivo: 'Arquivo', arquivo_ata: 'Arquivo da Ata',
-        atualizado_em: 'Atualizado em', auxilio: 'Auxílio',
-        beneficiados_cotutela: 'Beneficiados — Cotutela',
-        beneficiados_dupla_titulacao: 'Beneficiados — Dupla Titulação',
-        beneficiarios: 'Beneficiários', beneficios: 'Benefícios',
-        bolsas: 'Bolsas', bolsas_cotas: 'Bolsas — Cotas',
-        canais_divulgacao: 'Canais de Divulgação', canal: 'Canal',
-        carga_horaria: 'Carga Horária', cargo: 'Cargo',
-        cartao_pesquisa: 'Cartão de Pesquisa', cita_capes: 'Cita CAPES',
-        cnpj: 'CNPJ', coautoria: 'Coautoria', comprovacao: 'Comprovação',
-        comprovante_despesa: 'Comprovante de Despesa',
-        comprovante_viagem: 'Comprovante de Viagem',
-        comunicacao: 'Comunicação', comunicacao_ppgs: 'Comunicação com PPGs',
-        contraparte: 'Contraparte', contrapartidas: 'Contrapartidas',
-        controle_monitoramento: 'Controle e Monitoramento',
-        convenios: 'Convênios', coordenador: 'Coordenador',
-        criterios_inelegibilidade: 'Critérios de Inelegibilidade',
-        criterios_merito: 'Critérios de Mérito',
-        cronograma_desembolso: 'Cronograma de Desembolso',
-        curriculo_internacional: 'Currículo Internacional',
-        curriculo_lingua_estrangeira: 'Currículo em Língua Estrangeira',
-        custo: 'Custo', data: 'Data', data_assinatura: 'Data de Assinatura',
-        data_comunicacao_capes: 'Data de Comunicação à CAPES',
-        data_deposito: 'Data de Depósito', data_despesa: 'Data da Despesa',
-        data_envio: 'Data de Envio', data_envio_capes: 'Data de Envio à CAPES',
-        data_fim: 'Data de Fim', data_indicacao: 'Data de Indicação',
-        data_inicio: 'Data de Início', data_publicacao: 'Data de Publicação',
-        data_retorno_brasil: 'Data de Retorno ao Brasil',
-        declaracao_ausencia_parentesco: 'Declaração de Ausência de Parentesco',
-        declaracao_veracidade: 'Declaração de Veracidade',
-        deliberacoes: 'Deliberações', descricao: 'Descrição',
-        despesas: 'Despesas', destaque_impacto: 'Destaque de Impacto',
-        destaque_impacto_sociedade: 'Destaque de Impacto na Sociedade',
-        destino: 'Destino', devolucao_gru: 'Devolução via GRU',
-        dias: 'Dias', diligencias: 'Diligências',
-        dimensoes: 'Dimensões', dimensoes_baseline: 'Dimensões — Linha de Base',
-        discentes_matriculados: 'Discentes Matriculados',
-        documentos: 'Documentos', doi: 'DOI',
-        editais_internos: 'Editais Internos', ementa_resumo: 'Ementa / Resumo',
-        encerramento: 'Encerramento', entregaveis_previstos: 'Entregáveis Previstos',
-        escopo: 'Escopo', estrategias: 'Estratégias', etapa: 'Etapa',
-        evento_coordenacao: 'Evento de Coordenação', evidencia: 'Evidência',
-        executado: 'Executado', exercicio: 'Exercício',
-        faixa_socioeconomica: 'Faixa Socioeconômica', fap: 'FAP', faps: 'FAPs',
-        favorecido: 'Favorecido', fim: 'Fim',
-        finalidade: 'Finalidade', foco: 'Foco', fomento: 'Fomento',
-        fonte: 'Fonte', fonte_recurso: 'Fonte do Recurso',
-        forma_pagamento: 'Forma de Pagamento', formato: 'Formato',
-        genero: 'Gênero', governanca_institucional: 'Governança Institucional',
-        grandes_areas: 'Grandes Áreas',
-        idioma: 'Idioma', idiomas: 'Idiomas', ies: 'IES',
-        ies_anfitria: 'IES Anfitriã', ies_beneficiaria: 'IES Beneficiária',
-        ies_coordenadora: 'IES Coordenadora', ies_emissora: 'IES Emissora',
-        ies_participantes: 'IES Participantes', ies_tema: 'IES do Tema',
-        impacto: 'Impacto', impactos_obtidos_esperados: 'Impactos Obtidos / Esperados',
-        indicadores_evolucao: 'Evolução dos Indicadores',
-        infraestrutura: 'Infraestrutura', inicio: 'Início',
-        instancia: 'Instância', instituicao: 'Instituição',
-        instituicao_destino: 'Instituição de Destino',
-        instrumento_repasse: 'Instrumento de Repasse',
-        integracao_sociedade_civil: 'Integração com a Sociedade Civil',
-        intersticio: 'Interstício', itens_fomentados: 'Itens Fomentados',
-        justificativa: 'Justificativa',
-        justificativa_composicao_rede: 'Justificativa da Composição da Rede',
-        justificativa_nao_execucao: 'Justificativa de Não Execução',
-        lattes_id: 'ID Lattes', licenciamento: 'Licenciamento', link: 'Link',
-        mandato: 'Mandato', meta: 'Meta', mitigacao: 'Mitigação',
-        modalidade: 'Modalidade', moeda: 'Moeda', motivo: 'Motivo',
-        municipio: 'Município', natureza_despesa: 'Natureza da Despesa',
-        natureza_juridica: 'Natureza Jurídica', nivel: 'Nível',
-        nivel_formacao: 'Nível de Formação', nome: 'Nome',
-        nome_completo: 'Nome Completo', nome_organizacao: 'Nome da Organização',
-        numero: 'Número', numero_auxpe: 'Número AUXPE',
-        numero_comprovante: 'Número do Comprovante',
-        numero_deposito: 'Número de Depósito',
-        numero_processo: 'Número do Processo',
-        objetivos: 'Objetivos', ods: 'ODS', orcamento: 'Orçamento',
-        orcid_id: 'ORCID', pais: 'País', pais_destino: 'País de Destino',
-        paises_representados: 'Países Representados',
-        papeis: 'Papéis', papel: 'Papel', parcelas: 'Parcelas',
-        parecer_capes: 'Parecer CAPES', pauta: 'Pauta', pcd: 'PCD', pdi: 'PDI',
-        percentual_metas_cumpridas: 'Percentual de Metas Cumpridas',
-        periodo: 'Período', periodo_fim: 'Fim do Período',
-        periodo_inicio: 'Início do Período',
-        periodo_referencia: 'Período de Referência',
-        periodos_apurados: 'Períodos Apurados',
-        pesquisa_preco: 'Pesquisa de Preço',
-        plano_acao_pei: 'Plano de Ação (PEI)', planos: 'Planos',
-        politicas: 'Políticas', ppg: 'PPG', ppgs: 'PPGs',
-        prazo: 'Prazo', prazo_prestacao: 'Prazo de Prestação',
-        prazo_prestacao_contas: 'Prazo de Prestação de Contas',
-        presenca_internacional: 'Presença Internacional',
-        presenca_permanente: 'Presença Permanente',
-        prestacao: 'Prestação', prestacao_contas: 'Prestação de Contas',
-        prestacao_contas_anual: 'Prestação de Contas Anual',
-        prestacao_contas_final: 'Prestação de Contas Final',
-        primeira_reuniao: 'Primeira Reunião', probabilidade: 'Probabilidade',
-        producao_cientifica: 'Produção Científica', progresso: 'Progresso',
-        projeto: 'Projeto', projetos: 'Projetos',
-        propriedade_intelectual: 'Propriedade Intelectual',
-        prorrogacao: 'Prorrogação', protocolo_sei: 'Protocolo SEI',
-        publico_estimado: 'Público Estimado', publico_internacional: 'Público Internacional',
-        quantidade: 'Quantidade', raca_cor: 'Raça / Cor',
-        recursos: 'Recursos', rede_nome: 'Nome da Rede',
-        reduz_assimetrias: 'Reduz Assimetrias', regiao: 'Região',
-        registro: 'Registro', rendimentos_aplicacao: 'Rendimentos de Aplicação',
-        repasses: 'Repasses',
-        responsabilidades_comite_administrativo: 'Responsabilidades do Comitê Administrativo',
-        responsabilidades_comite_gestor: 'Responsabilidades do Comitê Gestor',
-        responsavel: 'Responsável', resultado: 'Resultado', resultados: 'Resultados',
-        resultados_obtidos_esperados: 'Resultados Obtidos / Esperados',
-        revisado_em: 'Revisado em', riscos: 'Riscos', rubrica: 'Rubrica',
-        sentido: 'Sentido', sigla: 'Sigla', situacao: 'Situação',
-        solicitado: 'Solicitado', status: 'Status', subtipo: 'Subtipo',
-        subtipo_despesa: 'Subtipo de Despesa',
-        tecnico_capes: 'Técnico CAPES', tema: 'Tema', tipo: 'Tipo',
-        tipo_despesa: 'Tipo de Despesa', tipo_instrumento: 'Tipo de Instrumento',
-        tipo_parceiro: 'Tipo de Parceiro', titulares: 'Titulares',
-        titularidade: 'Titularidade', titulo: 'Título', traduzido: 'Traduzido',
-        transmissao_online: 'Transmissão Online', uf: 'UF',
-        unidade_alocacao: 'Unidade de Alocação', valor: 'Valor',
-        valor_empenhado: 'Valor Empenhado', valor_estimado: 'Valor Estimado',
-        valor_executado: 'Valor Executado', valor_mensal: 'Valor Mensal',
-        valor_original_aprovado: 'Valor Original Aprovado',
-        valor_repassado: 'Valor Repassado', valor_total: 'Valor Total',
-        vantagens_auferidas: 'Vantagens Auferidas',
-        veiculo_internacional: 'Veículo Internacional',
-        vigencia: 'Vigência', vigencia_fim: 'Data de Fim da Vigência',
-        vigencia_inicio: 'Data de Início da Vigência',
-        vinculo: 'Vínculo', vinculo_tipo: 'Tipo de Vínculo',
-    };
-
-    function labelCampo(chave) {
-        if (LABEL_CAMPO[chave]) return LABEL_CAMPO[chave];
-        return chave.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-    }
-
-    // ── Novo layout (nov/2026) ─────────────────────────────────────────────
 
     function dot(classe) {
         const c = classe === 'ok' ? 'ok' : (classe === 'aviso' ? 'aviso' : 'neutro');

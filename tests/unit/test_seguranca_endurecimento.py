@@ -219,7 +219,7 @@ def test_validacao_segredos_producao():
 
 def test_frontend_sem_senha_hardcoded_nem_token_localstorage():
     raiz = Path(__file__).resolve().parents[2]
-    gate = (raiz / "public/assets/js/gate.js").read_text(encoding="utf-8")
+    gate = (raiz / "public/assets/js/core/gate.js").read_text(encoding="utf-8")
     plat_html = (raiz / "public/redes/plataforma/index.html").read_text(encoding="utf-8")
 
     assert "admin_temporario_2026" not in gate

@@ -1,13 +1,3 @@
-/*
- * painel-inicio.js — Página inicial da rede (/painel/).
- *
- * É o "cartão de visita": quem entra vê primeiro que rede é esta, depois o que
- * precisa de atenção e a conformidade com o edital, as 7 dimensões, os temas
- * e o orçamento. Seções em faixas alternadas (branco / cinza), um número
- * principal por seção e detalhes recolhidos.
- *
- * Substitui controllers/painel.js e painel-visuais.js nesta página.
- */
 (() => {
     'use strict';
 
@@ -63,7 +53,6 @@
 
     const estado = { criteriosAbertos: false, d: null };
 
-    // ── Utilidades ──────────────────────────────────────────────────────────
 
     function esc(v) {
         return String(v == null ? '' : v)
@@ -107,7 +96,6 @@
         return window.CGT.carregar(colecao).then(x => (Array.isArray(x) ? x : [])).catch(() => []);
     }
 
-    // ── Checklist do edital (Anexo III) ─────────────────────────────────────
 
     const temTodos = (lista, fn) => lista.length > 0 && lista.every(fn);
     const temAlgum = (lista, fn) => lista.some(fn);
@@ -160,7 +148,6 @@
         });
     }
 
-    // ── Montagem dos dados ──────────────────────────────────────────────────
 
     function situacaoTexto(v, parcial) {
         const s = semAcento(v);
@@ -234,7 +221,6 @@
         };
     }
 
-    // ── Seções ──────────────────────────────────────────────────────────────
 
     function renderIdentidade(s) {
         const nome = s.rede.nome || s.rede.sigla || rede().toUpperCase();
@@ -577,7 +563,6 @@
             + '<a class="pi-link" href="' + esc(rota('orcamento')) + '">' + tr('Ver orçamento completo') + '</a>';
     }
 
-    // ── PDF ─────────────────────────────────────────────────────────────────
 
     function injetarTopbar() {
         if (el('pi-topbar')) return;
@@ -626,7 +611,6 @@
         }
     }
 
-    // ── Orquestração ────────────────────────────────────────────────────────
 
     function baseVazia(s) {
         const dimConts = s.consolidado && s.consolidado.dimensoes ? s.consolidado.dimensoes : {};

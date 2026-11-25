@@ -21,7 +21,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent.parent
-LISTAS_JS = ROOT / "public" / "assets" / "js" / "listas.js"
+LISTAS_JS = ROOT / "public" / "assets" / "js" / "dados" / "listas.js"
 SCHEMAS_DIR = ROOT / "app" / "schemas"
 
 BEGIN_MARKER = "  // === BEGIN GENERATED ENUMS (GET /api/metadados/enums) ==="

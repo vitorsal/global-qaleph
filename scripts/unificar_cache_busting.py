@@ -49,7 +49,12 @@ def calcular_hash_build() -> str:
 
 def _arquivos_alvo() -> list[Path]:
     alvos = sorted(PUBLIC_DIR.rglob("*.html"))
-    for extra in (ASSETS_DIR / "js" / "mapa-cooperacao.js", ASSETS_DIR / "js" / "nav.js"):
+    for extra in (
+        ASSETS_DIR / "js" / "dimensoes" / "mapa-cooperacao.js",
+        ASSETS_DIR / "js" / "ui" / "nav.js",
+        ASSETS_DIR / "js" / "ui" / "sino-rede.js",
+        ASSETS_DIR / "js" / "controllers" / "index.js",
+    ):
         if extra.exists():
             alvos.append(extra)
     return alvos

@@ -1,0 +1,336 @@
+// Missão de Trabalho Internacional (coleção: missoes_trabalho)
+(function (C) {
+  C['missoes_trabalho'] = {
+    "titulo": "Missão de Trabalho Internacional",
+    "variantes": {
+      "": [
+        {
+          "nome": "titulo",
+          "label": "Título da Missão",
+          "tipo": "texto",
+          "obrigatorio": true,
+          "frente": true,
+          "dica": "Objeto ou título resumido da missão internacional."
+        },
+        {
+          "nome": "membro_nome",
+          "label": "Nome do Participante",
+          "tipo": "texto",
+          "obrigatorio": true,
+          "frente": true,
+          "dica": "Nome completo do docente, pesquisador ou gestor participante."
+        },
+        {
+          "nome": "categoria_membro",
+          "label": "Categoria do Participante",
+          "tipo": "select",
+          "opcoes": [
+            "docente",
+            "pesquisador",
+            "tecnico",
+            "gestor_comite"
+          ],
+          "frente": true
+        },
+        {
+          "nome": "tipo_missao",
+          "label": "Tipo de Missão",
+          "tipo": "select",
+          "opcoes": [
+            "prospecao_parceria",
+            "pesquisa_campo",
+            "reuniao_rede",
+            "evento_cientifico"
+          ],
+          "frente": true
+        },
+        {
+          "nome": "nivel",
+          "label": "Nível de Alocação (Exclusivo)",
+          "tipo": "select",
+          "obrigatorio": true,
+          "opcoes": [
+            {
+              "valor": "comite_gestor",
+              "label": "Comitê Gestor / IES"
+            },
+            {
+              "valor": "tema",
+              "label": "Tema Estratégico"
+            },
+            {
+              "valor": "projeto",
+              "label": "Projeto de Cooperação"
+            }
+          ],
+          "frente": true,
+          "dica": "Exige exatamente um vínculo exclusivo: IES (Comitê Gestor) OU Tema OU Projeto."
+        },
+        {
+          "nome": "instituicao_id",
+          "label": "IES (Comitê Gestor)",
+          "tipo": "select",
+          "opcoes": [],
+          "visivelQuando": {
+            "campo": "nivel",
+            "valor": "comite_gestor"
+          },
+          "obrigatorioQuando": {
+            "campo": "nivel",
+            "valor": "comite_gestor"
+          },
+          "frente": true
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "visivelQuando": {
+            "campo": "nivel",
+            "valor": "tema"
+          },
+          "obrigatorioQuando": {
+            "campo": "nivel",
+            "valor": "tema"
+          },
+          "frente": true
+        },
+        {
+          "nome": "projeto_id",
+          "label": "Projeto de Cooperação (ID)",
+          "tipo": "texto",
+          "visivelQuando": {
+            "campo": "nivel",
+            "valor": "projeto"
+          },
+          "obrigatorioQuando": {
+            "campo": "nivel",
+            "valor": "projeto"
+          },
+          "frente": true
+        },
+        {
+          "nome": "tipo_fluxo",
+          "label": "Sentido da Missão",
+          "tipo": "select",
+          "obrigatorio": true,
+          "valorPadrao": "OUT",
+          "opcoes": [
+            {
+              "valor": "OUT",
+              "label": "OUT — Saída (Brasil ao exterior)"
+            },
+            {
+              "valor": "IN",
+              "label": "IN — Entrada (estrangeiro no Brasil)"
+            }
+          ],
+          "frente": true,
+          "dica": "Missões OUT (brasileiro ao exterior) ou IN (pesquisador estrangeiro no Brasil)."
+        },
+        {
+          "nome": "pais_destino",
+          "label": "País de Destino",
+          "tipo": "texto",
+          "visivelQuando": {
+            "campo": "tipo_fluxo",
+            "valor": "OUT"
+          },
+          "obrigatorioQuando": {
+            "campo": "tipo_fluxo",
+            "valor": "OUT"
+          },
+          "frente": true
+        },
+        {
+          "nome": "pais_origem",
+          "label": "País de Origem",
+          "tipo": "texto",
+          "visivelQuando": {
+            "campo": "tipo_fluxo",
+            "valor": "IN"
+          },
+          "obrigatorioQuando": {
+            "campo": "tipo_fluxo",
+            "valor": "IN"
+          },
+          "frente": true,
+          "dica": "Obrigatório para missões de entrada (IN — pesquisador estrangeiro no Brasil)."
+        },
+        {
+          "nome": "grupo_pais_portaria_132",
+          "label": "Grupo do País (Portaria 132/2016)",
+          "tipo": "select",
+          "opcoes": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "enum": "GrupoPaisPortaria132Enum",
+          "readonly": true,
+          "frente": true,
+          "dica": "Derivado automaticamente do país pela tabela do Anexo I da Portaria 132/2016."
+        },
+        {
+          "nome": "duracao_dias",
+          "label": "Duração (dias — 7 a 20)",
+          "tipo": "numero",
+          "min": 7,
+          "max": 20,
+          "obrigatorio": true,
+          "frente": true,
+          "dica": "Regra normativa CAPES (Portaria 132/2016 e Anexo V): estritamente entre 7 e 20 dias."
+        },
+        {
+          "nome": "fonte_recurso",
+          "label": "Fonte de Recurso",
+          "tipo": "select",
+          "opcoes": [
+            "capes",
+            "fap",
+            "contrapartida_ies",
+            "internacional",
+            "outra"
+          ],
+          "enum": "FonteRecursoEnum",
+          "obrigatorio": true,
+          "frente": true
+        },
+        {
+          "nome": "valor_diaria_unitario",
+          "label": "Valor Unitário da Diária",
+          "tipo": "moeda",
+          "frente": true,
+          "dica": "Teto conforme Grupo A/B/C/D da Portaria 132/2016."
+        },
+        {
+          "nome": "qtd_diarias",
+          "label": "Quantidade de Diárias",
+          "tipo": "numero",
+          "min": 0,
+          "step": 0.5,
+          "frente": true
+        },
+        {
+          "nome": "diarias_equivalentes_auxpe",
+          "label": "Diárias Equivalentes AUXPE",
+          "tipo": "numero",
+          "step": 0.5,
+          "readonly": true,
+          "frente": true,
+          "dica": "Calculado automaticamente (meia diária na ida e na volta = duração - 1)."
+        },
+        {
+          "nome": "recebe_diaria_outra_fonte",
+          "label": "Recebe Diária de Outra Fonte?",
+          "tipo": "booleano",
+          "frente": true,
+          "dica": "Vedado acumular diárias de outra fonte (Portaria 132/2016 Art. 1º §1º e §2º)."
+        },
+        {
+          "nome": "membro_comite_id",
+          "label": "Membro do Comitê Gestor (UUID)",
+          "tipo": "texto",
+          "dica": "UUID do membro em membros_comite, quando aplicável."
+        },
+        {
+          "nome": "declaracao_ausencia_parentesco",
+          "label": "Declaração de Ausência de Parentesco (Decreto 7.203/2010)",
+          "tipo": "booleano",
+          "obrigatorio": true,
+          "frente": true
+        },
+        {
+          "nome": "ano",
+          "label": "Ano de Referência",
+          "tipo": "numero",
+          "min": 2020,
+          "max": 2040,
+          "obrigatorio": true,
+          "frente": true
+        },
+        {
+          "nome": "data_inicio",
+          "label": "Data de Início",
+          "tipo": "data",
+          "frente": true
+        },
+        {
+          "nome": "data_fim",
+          "label": "Data de Fim",
+          "tipo": "data",
+          "frente": true
+        },
+        {
+          "nome": "auxilio_deslocamento",
+          "label": "Auxílio Deslocamento?",
+          "tipo": "booleano"
+        },
+        {
+          "nome": "seguro_viagem",
+          "label": "Seguro Viagem?",
+          "tipo": "booleano"
+        },
+        {
+          "nome": "valor_passagens",
+          "label": "Valor Passagens (R$)",
+          "tipo": "moeda"
+        },
+        {
+          "nome": "valor_diarias",
+          "label": "Valor Diárias (R$)",
+          "tipo": "moeda"
+        },
+        {
+          "nome": "valor_seguro",
+          "label": "Valor Seguro Viagem (R$)",
+          "tipo": "moeda"
+        },
+        {
+          "nome": "valor_total",
+          "label": "Valor Total (R$)",
+          "tipo": "moeda",
+          "frente": true
+        },
+        {
+          "nome": "com_acordo",
+          "label": "Vinculada a Acordo Formal?",
+          "tipo": "booleano"
+        },
+        {
+          "nome": "acordo_id",
+          "label": "Acordo Vinculado (UUID)",
+          "tipo": "texto",
+          "visivelQuando": {
+            "campo": "com_acordo",
+            "valor": "true"
+          }
+        },
+        {
+          "nome": "descricao",
+          "label": "Objetivos e Atividades da Missão",
+          "tipo": "area",
+          "largo": true
+        },
+        {
+          "nome": "origem_registro",
+          "label": "Origem do Registro",
+          "tipo": "select",
+          "opcoes": [
+            "MANUAL_EXTERNO",
+            "SISTEMA_PEDIDOS"
+          ]
+        },
+        {
+          "nome": "arquivo_id",
+          "label": "Relatório / Comprovantes da Missão (PDF)",
+          "tipo": "arquivo",
+          "accept": "application/pdf",
+          "frente": true
+        }
+      ]
+    }
+  };
+})(window.CGT_CAMPOS = window.CGT_CAMPOS || {});

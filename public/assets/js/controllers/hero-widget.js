@@ -652,9 +652,10 @@
     const posAttr = pGeom.attributes.position;
     let rafId = null;
     let destroyed = false;
+    let emTela = true;
 
     function animate() {
-      if (destroyed) return;
+      if (destroyed || !emTela) { rafId = null; return; }
       rafId = requestAnimationFrame(animate);
       tt += 0.016;
 
@@ -732,9 +733,19 @@
     resize();
     animate();
 
+    let visObs = null;
+    if ('IntersectionObserver' in window) {
+      visObs = new IntersectionObserver(function (entries) {
+        emTela = !!(entries[0] && entries[0].isIntersecting);
+        if (emTela && !rafId && !destroyed) animate();
+      }, { threshold: 0.05 });
+      visObs.observe(root);
+    }
+
     return {
       destroy: function () {
         destroyed = true;
+        if (visObs) visObs.disconnect();
         if (rafId) cancelAnimationFrame(rafId);
         clearTimeout(autoTimer); clearTimeout(hintTimer);
         canvas.removeEventListener('mousedown', onDown);
@@ -917,8 +928,28 @@
     let videoApi  = { destroy: function () {} };
     let navApi    = { destroy: function () {} };
 
-    const ehHeadless = /HeadlessChrome|Lighthouse/i.test(navigator.userAgent || '');
+    function webglPorSoftware() {
+      try {
+        const c = document.createElement('canvas');
+        const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+        if (!gl) return true;
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        const rend = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+        return /SwiftShader|llvmpipe|Softpipe|Software/i.test(rend);
+      } catch (_) {
+        return true;
+      }
+    }
+
+    const reduzAnimacao = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const ehHeadless = !!(navigator.webdriver || /HeadlessChrome|Lighthouse/i.test(navigator.userAgent || ''));
     const iniciarGlobo = function () {
+      if (webglPorSoftware()) {
+        audioApi = initAudio(container, opts);
+        videoApi = initVideo(container, opts);
+        navApi   = initNavbarSwap(container, opts);
+        return;
+      }
       ensureDependencies()
         .then(function () {
           globeApi = initGlobe(container, opts);
@@ -928,7 +959,7 @@
         })
         .catch(function (err) { console.error('[CapesHeroGlobo]', err); });
     };
-    if (ehHeadless) {
+    if (ehHeadless || reduzAnimacao) {
       audioApi = initAudio(container, opts);
       videoApi = initVideo(container, opts);
       navApi   = initNavbarSwap(container, opts);

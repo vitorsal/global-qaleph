@@ -99,17 +99,6 @@ window.CGT_GATE_MANUAL = true;
         window.location.replace(BASE + 'painel/');
     }
 
-    function loginIndisponivel(heroEl) {
-        let p = document.getElementById('lp-falha');
-        if (!p) {
-            p = document.createElement('p');
-            p.id = 'lp-falha';
-            p.className = 'lp-falha';
-            if (heroEl) heroEl.appendChild(p);
-        }
-        p.textContent = tr('O login não carregou. Recarregue a página — se continuar assim, avise %{email}.', { email: CONTATO });
-    }
-
     function abrirLoginAdmin() {
         const modal = document.getElementById('login-admin-modal');
         if (!modal) return;
@@ -259,11 +248,18 @@ window.CGT_GATE_MANUAL = true;
     }
 
     function init() {
+        const uicons = document.createElement('link');
+        uicons.rel = 'stylesheet';
+        uicons.href = 'https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css';
+        uicons.integrity = 'sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb';
+        uicons.crossOrigin = 'anonymous';
+        document.head.appendChild(uicons);
+
         const hero = document.getElementById('hero');
         if (!hero) return;
 
         const s = document.createElement('script');
-        s.src = '/assets/js/controllers/hero-widget.js';
+        s.src = '/assets/js/controllers/hero-widget.js?v=b611b8c1';
         s.onload = function () {
             if (window.CapesHeroGlobo && window.CapesHeroGlobo.mount) {
                 window.CapesHeroGlobo.mount(hero, {
@@ -443,7 +439,6 @@ window.CGT_GATE_MANUAL = true;
             if (redes.length > 1) { escolher(redes); return; }
             semCadastro(quem);
         }
-        window.__cgtSeguirParaRede = seguirParaRede;
     }
 
     if (document.readyState === 'loading') {

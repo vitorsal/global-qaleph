@@ -136,7 +136,7 @@ body {
     font-weight: 700;
     letter-spacing: .1em;
     text-transform: uppercase;
-    color: #7a8ba6;
+    color: #4f607a;
 }
 
 .lp-pilar h3 {
@@ -211,7 +211,7 @@ body {
 .lp-orc-rubricas { margin-top: 2px; display: flex; flex-direction: column; gap: 5px; }
 .lp-orc-rubrica { display: flex; justify-content: space-between; font-size: var(--fs-sm); color: #46566c; }
 
-.lp-exemplo { font-size: var(--fs-xs); color: #9aa8bf; font-style: italic; margin: 0; }
+.lp-exemplo { font-size: var(--fs-xs); color: #576780; font-style: italic; margin: 0; }
 
 /* faixa de prestação de contas */
 .lp-prestacao {

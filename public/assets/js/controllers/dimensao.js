@@ -33,11 +33,6 @@
         document.title = tr('%{nome} · CAPES Global · teste', { nome: nomeDim });
     }
 
-    function secaoVazia(host, cabecalho, colecao, oQue) {
-        host.innerHTML = cabecalho + '<div class="dm-vazio"></div>';
-        window.CGT.vazio(host.querySelector('.dm-vazio'), colecao, oQue);
-    }
-
     function ocultarIndicadores() {
         const host = document.getElementById('dm-indicadores');
         if (!host) return;
@@ -2501,7 +2496,6 @@
             if (btnLimpar) btnLimpar.classList.toggle('is-hidden', !temFiltro);
         }
 
-        // ── Topo: nota da dimensão em pontos (barra única 60 + 40) ──────────
         function textoCoautoria(r, sujeito) {
             const T = r.totalGeral;
             const C = r.totalCoaut;
@@ -2581,7 +2575,6 @@
                 + '</div>';
         }
 
-        // ── Topo: situação da rede (não acompanha filtros) ──────────────────
         function irParaTabelaD6(idx) {
             const btn = host.querySelector('#d6-tab-btn-' + idx);
             if (btn) btn.click();
@@ -2675,7 +2668,6 @@
             });
         }
 
-        // ── Evolução anual: colunas empilhadas (com × sem o critério) ───────
         function renderGraficoEvolucao() {
             const body = host.querySelector('#d6-evolucao-body');
             const sub = host.querySelector('#d6-evolucao-sub');
@@ -2762,7 +2754,6 @@
             }
         }
 
-        // ── Aba "Desempenho por IES" ────────────────────────────────────────
         function barraIesHTML(qtd, pct, meta) {
             return '<div class="d6-ies-barra">'
                 + '<span class="d6-ies-trilho" aria-hidden="true">'
@@ -2969,7 +2960,6 @@
             carregarPagina(1);
         }
 
-        // ── Fila de revisão: produções sem evidência de internacionalização ──
         const SUBTIPO_D6 = { artigo: 'Artigo', livro: 'Livro ou capítulo', anais: 'Trabalho em anais', tese: 'Tese', patente: 'Patente', outro: 'Outro' };
         const nomePaisD6 = (cod) => {
             try { return new Intl.DisplayNames([idiomaAtual()], { type: 'region' }).of(String(cod).toUpperCase()) || cod; } catch (e) { return cod; }
@@ -3602,7 +3592,6 @@
         if (DIM.slug === 'cooperacao') montarAbasCooperacao(contagensBlocos);
     }
 
-    // ── Cooperação: abas unificadas no lugar dos acordeões ──────────────────
     const ROTULOS_ABAS_COOP = {
         convenios: 'Parcerias',
         bancas_internacionais: 'Bancas',

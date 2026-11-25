@@ -83,33 +83,6 @@
         host.hidden = false;
     }
 
-    function barrar(titulo, texto, opcoes) {
-        const o = opcoes || {};
-        const botoes = [];
-        if (o.recarregar) {
-            botoes.push('<button type="button" class="mb-btn" id="pl-recarregar">' + tr('Tentar de novo') + '</button>');
-        }
-
-        document.getElementById('pl-conteudo').innerHTML =
-            '<div class="pl-bloqueio"><div class="cf-restrito"><i class="fi fi-rr-lock" aria-hidden="true"></i><div>'
-            + '<strong>' + esc(titulo) + '</strong>'
-            + (texto ? '<p>' + texto + '</p>' : '')
-            + (botoes.length ? '<div class="mb-acoes">' + botoes.join('') + '</div>' : '')
-            + '</div></div></div>';
-
-        const rec = document.getElementById('pl-recarregar');
-        if (rec) rec.addEventListener('click', () => window.location.reload());
-    }
-
-    function expulsar() {
-        localStorage.removeItem('cgt_token');
-        localStorage.removeItem('cgt_sessao_ativa');
-        localStorage.removeItem('cgt_usuario');
-        localStorage.removeItem('cgt_sessao');
-        fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
-        exibirLogin();
-    }
-
     async function carregarRedes() {
         try {
             const res = await fetch('/api/redes/', {
