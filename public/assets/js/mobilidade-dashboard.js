@@ -343,11 +343,40 @@
         topbarAcoes.prepend(btn);
     }
 
+    function sincronizarLinkBeneficiarios() {
+        const host = document.querySelector('#mob-secao-execucao .mob2-exec-acoes');
+        if (!host) return;
+        const s = (window.CGT_GATE && window.CGT_GATE.sessao) || null;
+        const podeVerBenef = Boolean(s && (s.plataforma || s.papel === 'comite_administrativo' || s.papel === 'comite_gestor'));
+        let link = document.getElementById('mob-link-beneficiarios');
+        if (!podeVerBenef) {
+            if (link) link.remove();
+            return;
+        }
+        const baseRede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.base === 'function')
+            ? window.CGT_ROTAS.base()
+            : '../../';
+        if (!link) {
+            link = document.createElement('a');
+            link.id = 'mob-link-beneficiarios';
+            link.className = 'gv-btn';
+            host.appendChild(link);
+        }
+        link.href = baseRede + 'beneficiarios/';
+        link.title = tr('Beneficiários');
+        link.innerHTML = '<i class="fi fi-rr-users" aria-hidden="true"></i> ' + esc(tr('Beneficiários'));
+    }
+
     function ligarEventosUI() {
         if (estado.inicializado) return;
         estado.inicializado = true;
 
         injetarBotaoToggle();
+        sincronizarLinkBeneficiarios();
+        document.addEventListener('cgt-sessao', sincronizarLinkBeneficiarios);
+        if (window.CGT_GATE && window.CGT_GATE.pronta) {
+            window.CGT_GATE.pronta.then(sincronizarLinkBeneficiarios).catch(() => {});
+        }
 
         const selIES = document.getElementById('mob-filtro-ies');
         const selFl = document.getElementById('mob-filtro-fluxo');

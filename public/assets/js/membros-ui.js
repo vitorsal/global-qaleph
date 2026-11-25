@@ -1087,6 +1087,10 @@
     const s = ctx.sessao;
     const iesFixa = (s && s.papel === 'comite_administrativo'
       && s.coordenadora !== true && s.ies_origem) ? s.ies_origem : null;
+    const podeVerBenef = Boolean(s && (s.plataforma || s.papel === 'comite_administrativo' || s.papel === 'comite_gestor'));
+    const baseRede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.base === 'function')
+      ? window.CGT_ROTAS.base()
+      : '../';
 
     const membros = ctx.membros || [];
     const iesCatalogo = ctx.ies || [];
@@ -1099,6 +1103,11 @@
           + '<span class="tb-contagem" id="mb-contagem-visiveis">' + esc(visiveisCount === 1 ? tr('%{n} vínculo', { n: visiveisCount }) : tr('%{n} vínculos', { n: visiveisCount })) + '</span>'
         + '</div>'
         + '<div class="tb-cab-acoes">'
+          + (podeVerBenef
+            ? '<a class="tb-btn" id="mb-link-beneficiarios" href="' + esc(baseRede + 'beneficiarios/') + '" title="' + esc(tr('Beneficiários')) + '">'
+                + '<i class="fi fi-rr-users" aria-hidden="true"></i> ' + esc(tr('Beneficiários'))
+              + '</a>'
+            : '')
           + (membros.length
             ? '<details class="tb-export-menu">'
                 + '<summary class="tb-btn tb-export-btn" title="' + esc(tr('Exportar lista de membros')) + '">'

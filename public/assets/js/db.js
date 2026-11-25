@@ -320,6 +320,22 @@
         papel: d.papel || (d.is_coordenadora ? 'coordenadora' : 'associada'),
       });
     }
+    if (c === 'beneficiarios') {
+      const bolsas = Array.isArray(d.bolsas) ? d.bolsas : [];
+      const pedidos = Array.isArray(d.pedidos) ? d.pedidos : [];
+      const projetos = Array.isArray(d.projetos) ? d.projetos : (d.projeto ? [d.projeto] : []);
+      return Object.assign({}, d, {
+        orcid: d.orcid || d.orcid_id || '',
+        lattes: d.lattes || d.lattes_id || '',
+        bolsas,
+        pedidos,
+        projetos,
+        projeto: d.projeto || projetos[0] || '',
+        bolsa: d.bolsa || '',
+        bolsa_status: d.bolsa_status || 'sem',
+        cadastro_completo: Boolean(d.cadastro_completo),
+      });
+    }
     return d;
   }
 

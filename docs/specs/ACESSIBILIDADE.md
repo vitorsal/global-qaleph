@@ -100,7 +100,7 @@ não pode desligar um recurso de acessibilidade.
 - `<main id="conteudo">` nas 26 páginas com `acessibilidade.js` (incluindo as
   páginas em folha A4 `cadastro.html` e `meus-dados/index.html`). O `id` é o
   destino do link de pular; a landing **não tinha `<main>` nenhum** e passou a ter.
-- `.sr-only` está em `style-global.css` **e** em `documento.css`, não no JS: as
+- `.sr-only` está em `style-global.css` **e** em `institucional.css` *(ex-`documento.css`)*, não no JS: as
   duas páginas jurídicas não carregam o `style-global.css`, e um
   `<h1 class="sr-only">` definido só por JS aparece na tela até o script rodar.
 - `plataforma/index.html` ganhou `<h1 class="sr-only">Plataforma</h1>` — era a
@@ -169,7 +169,7 @@ Em `style-global.css:490-491` o preenchimento do campo é `var(--color-bg)` — 
 tinta do `body` — e a borda dá **1,10:1**. No escuro é pior: `--color-border` (`#3E3E42`)
 sobre campo `#3C3C3C`, ~1,01:1. Soma-se `appearance: none` na linha 495 sem repor a
 seta, e o `<select>` fica indistinguível de um rótulo de texto. Mesmo padrão em
-`telas.css:22` e `:306`, e `style-coordenador.css:13,48`.
+`telas.css:22` e `:306`, e `style-coordenador.css:13,48` *(posteriormente unificado em `pedido.css`)*.
 
 **Decisão de projeto em 19/08/2026: não corrigir.** O modo de alto contraste cobre,
 mas é opt-in — e conformidade se julga no estado padrão. Registrado em

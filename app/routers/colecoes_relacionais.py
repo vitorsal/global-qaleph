@@ -376,6 +376,10 @@ def listar_relacional(
         q = q.order_by(modelo.criado_em.desc())
 
     linhas = [_serializar_linha(row) for row in q.all()]
+    if colecao == "beneficiarios":
+        from app.services.beneficiarios_service import enriquecer_beneficiarios
+
+        linhas = enriquecer_beneficiarios(db, rede, linhas)
     if colecao == "pedidos" and ctx.get("papel") == "beneficiario":
         email_u = ctx.get("email") or ""
         linhas = [linha for linha in linhas if _pedido_pertence_ao_usuario(linha, email_u)]
@@ -400,6 +404,10 @@ def obter_relacional(
     if not row:
         raise HTTPException(status_code=404, detail="Registro não encontrado.")
     item = _serializar_linha(row)
+    if colecao == "beneficiarios":
+        from app.services.beneficiarios_service import enriquecer_beneficiarios
+
+        item = enriquecer_beneficiarios(db, rede, [item])[0]
     if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
         ies_item = item.get("ies") or item.get("instituicao_id") or item.get("ies_emissora")
         if ies_item:
@@ -499,6 +507,10 @@ def criar_relacional(
         _recalcular_prazos_da_rede(db, rede)
     depois = _serializar_linha(obj)
     dispatch(db, rede, colecao, str(obj.id), None, depois)
+    if colecao == "pedidos":
+        db.expire(obj)
+        db.refresh(obj)
+        depois = _serializar_linha(obj)
     return depois
 
 
@@ -611,6 +623,10 @@ def atualizar_relacional(
         _recalcular_prazos_da_rede(db, rede)
     depois = _serializar_linha(obj)
     dispatch(db, rede, colecao, str(obj.id), antes, depois)
+    if colecao == "pedidos":
+        db.expire(obj)
+        db.refresh(obj)
+        depois = _serializar_linha(obj)
     return depois
 
 

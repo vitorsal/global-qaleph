@@ -76,7 +76,7 @@
     border-radius: 0;
     overflow-x: auto;
     overflow-y: auto;
-    
+
     max-height: calc(100vh - 320px);
 }
 
@@ -93,7 +93,7 @@
     background: var(--color-bg-alt, #fafafa);
     position: sticky;
     top: 0;
-    z-index: 3; 
+    z-index: 3;
 }
 
 .rl-tabela td {
@@ -207,7 +207,7 @@
 #rl-impressao { display: none; }
 
 @media print {
-    
+
     body.rl-imprimindo > *:not(#rl-impressao) { display: none !important; }
     body.rl-imprimindo #rl-impressao {
         display: block;
@@ -255,7 +255,7 @@
         color: #666;
     }
 
-    
+
     #rl-impressao .pd-doc + .pd-doc { break-before: page; }
 
     .pd-cab { border-bottom: 2px solid #2E7D32; padding-bottom: 8px; margin-bottom: 14px; }
@@ -285,7 +285,7 @@
     .pd-prosa h3, .pd-h3 { font-size: 9pt; margin: 0 0 1px; color: #444; }
     .pd-prosa p { margin: 0; font-size: 9pt; white-space: pre-wrap; }
 
-    
+
     .pd-pares { width: 100%; border-collapse: collapse; font-size: 9pt; }
     .pd-pares th {
         text-align: left;
@@ -308,7 +308,7 @@
     }
     .pd-tabela th { background: #f0f0f0; font-weight: 600; }
     .pd-tabela tr { break-inside: avoid; }
-    
+
     .pd-tabela a { color: #000; text-decoration: underline; }
     .pd-tabela-campos th:first-child, .pd-tabela-campos td:first-child { width: 40%; }
     .pd-tabela-num th:last-child, .pd-tabela-num td:last-child {
@@ -771,3 +771,84 @@ a.rl2-sec-link:hover { color: var(--gv-ink); text-decoration: underline; }
 }
 .rl2-pecas .rl-btn-cad-docs:hover { background: var(--gv-surface) !important; }
 .rl2-modal[open] { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: 90vh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+
+/* ── Regras de relatórios e instrumentos consolidadas de telas.css ── */
+.in-alerta {
+    background: var(--cgt-erro-bg, #FDECEA); color: var(--cgt-erro-fg, #C62828);
+    border: 1px solid var(--cgt-erro-borda, #F5C6C2);
+    border-radius: 9px; padding: 11px 14px; font-size: var(--fs-body); margin-bottom: 14px;
+    line-height: 1.55;
+}
+.in-alerta--nota {
+    background: var(--color-surface, #f5f5f5);
+    color: var(--color-text, #1a1a1a);
+    border-color: var(--color-border, #e3e3e3);
+}
+.in-alerta--ok {
+    background: var(--cgt-ok-bg, #E8F5E9);
+    color: var(--cgt-ok-fg, #2E7D32);
+    border-color: var(--cgt-ok-borda, #C8E6C9);
+}
+.in-alerta--aviso {
+    background: var(--cgt-alerta-bg, #FFF6E5);
+    color: var(--color-text, #1a1a1a);
+    border-color: var(--cgt-alerta-borda, #FFE0A3);
+}
+.in-alerta--aviso > i { color: var(--cgt-alerta-fg, #B26A00); }
+.in-alerta--nota > i  { color: var(--color-text-mid, #6b6b6b); }
+
+.rl-tabela th {
+    font-size: var(--fs-xs) !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    color: var(--color-text-secondary, #64748b) !important;
+    padding: 10px 12px !important;
+    background: var(--color-background-secondary, #f8fafc) !important;
+    border-bottom: 1px solid var(--color-border, #e2e8f0) !important;
+    vertical-align: middle !important;
+}
+html.darkmode .rl-tabela th {
+    background: rgba(255, 255, 255, 0.03) !important;
+    color: #94a3b8 !important;
+    border-bottom-color: var(--color-border, #334155) !important;
+}
+.rl-tabela td {
+    padding: 10px 12px;
+    font-size: var(--fs-body);
+    line-height: 1.45;
+    border-bottom: 1px solid var(--color-border, #f1f5f9);
+    vertical-align: middle;
+}
+html.darkmode .rl-tabela td {
+    border-bottom-color: rgba(255, 255, 255, 0.05);
+}
+
+.rl-btn {
+    font-family: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    border-radius: 6px;
+    padding: 6px 14px;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+    box-shadow: none;
+}
+
+.rl-vazio {
+    padding: 24px 16px;
+    text-align: center;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--color-text-secondary, #64748b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+}

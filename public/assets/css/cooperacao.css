@@ -1883,3 +1883,115 @@ html.darkmode .tb-chevron-colapso {
 html.darkmode .tb-cab-tit-colapsavel:hover .tb-chevron-colapso {
     color: #38bdf8;
 }
+
+/*
+ * cooperacao-painel.css — Dimensão 2 (nov/2026).
+ * Sóbrio (gv-*): formalização em escala de cinza (mais escuro = mais formal);
+ * cor só nos pontos de situação.
+ */
+
+/* === Regras migradas de curriculo-internacional.css (Cooperação · D2) === */
+
+#coop-secao-tabelas { margin-top: 16px; min-width: 0; max-width: 100%; }
+
+#coop-secao-tabelas .ioc-tabs-header { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 0; max-width: 100%; }
+
+#coop-secao-tabelas .ioc-tabs-nav { overflow-x: auto; flex-wrap: nowrap; max-width: 100%; min-width: 0; box-sizing: border-box; }
+
+#coop-secao-tabelas .ioc-tab-btn { white-space: nowrap; }
+
+#coop-secao-tabelas .dm-bloco .tb-cab-tit { display: none; }
+
+#coop-secao-tabelas .dm-bloco .tb-cab { justify-content: flex-end; margin: 12px 0; }
+
+.coop2-pagina { --coop-formal: var(--gv-ink, #1a1a1a); --coop-projeto: #6b6b68; --coop-colab: #c9c9c4; --coop-prosp: #b8b8b3; }
+html.darkmode .coop2-pagina { --coop-projeto: #9a9a96; --coop-colab: #55554f; }
+.coop2-pagina [hidden] { display: none !important; }
+
+/* Topo */
+.coop2-topo { margin-bottom: 20px; }
+.coop2-resumo { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 32px; align-items: start; }
+.coop2-total { display: flex; flex-direction: column; gap: 4px; }
+.coop2-total-n { font-size: var(--fs-display); font-weight: 600; letter-spacing: -.02em; line-height: 1.05; color: var(--gv-ink); }
+.coop2-form { display: flex; flex-direction: column; gap: 10px; padding-top: 2px; }
+.coop2-barra { display: flex; gap: 2px; height: 12px; border-radius: 100px; overflow: hidden; min-width: 4px; }
+.coop2-tab .coop2-barra { height: 10px; border-radius: 3px; }
+.coop2-seg, .coop2-sw { display: block; }
+.coop2-seg.is-formal, .coop2-sw.is-formal { background: var(--coop-formal); }
+.coop2-seg.is-projeto, .coop2-sw.is-projeto { background: var(--coop-projeto); }
+.coop2-seg.is-colab, .coop2-sw.is-colab { background: var(--coop-colab); }
+.coop2-seg.is-prosp, .coop2-sw.is-prosp { background: transparent; box-shadow: inset 0 0 0 1.5px var(--coop-prosp); }
+.coop2-leg { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, auto); gap: 6px 24px; justify-content: start; font-size: var(--fs-body); color: var(--gv-mid); }
+.coop2-leg li { display: flex; align-items: center; gap: 6px; }
+.coop2-leg strong { color: var(--gv-ink); }
+.coop2-sw { width: 10px; height: 8px; border-radius: 2px; flex: none; }
+.coop2-nota { margin: 0 0 10px; font-size: var(--fs-sm); color: var(--gv-mid); }
+.coop2-form .coop2-nota { margin: 2px 0 0; }
+.coop2-rodape { margin: 12px 0 0; font-size: var(--fs-sm); color: var(--gv-mid); }
+.coop2-sub { font-size: var(--fs-body); color: var(--gv-mid); }
+
+/* Situação */
+.coop2-pagina .sna-pend-item { align-items: center; }
+.coop2-pagina .sna-pend-item.is-info { color: var(--gv-mid); }
+.coop2-pagina .sna-pend-acao { background: none !important; border: 0 !important; padding: 0 !important; text-decoration: underline; color: var(--gv-mid) !important; font-size: var(--fs-body); cursor: pointer; box-shadow: none !important; }
+.coop2-pagina .sna-pend-acao:hover { color: var(--gv-ink) !important; }
+.coop2-pagina .sna-pend-cont { background: transparent !important; border: 0 !important; color: var(--gv-mid) !important; }
+
+/* Mapa + países */
+.coop2-pagina .coop-grid-linha1 { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+.coop2-paises { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.coop2-pais { width: 100%; display: grid; grid-template-columns: 130px minmax(0, 1fr) 34px; gap: 12px; align-items: center; padding: 5px 6px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: var(--fs-body); color: var(--gv-ink); text-align: left; cursor: pointer; }
+.coop2-pais:hover, .coop2-pais.is-sel { background: var(--gv-surface, #f7f7f5); }
+.coop2-pais strong { text-align: right; font-variant-numeric: tabular-nums; }
+.coop2-pais-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coop2-trilho { height: 6px; border-radius: 100px; background: var(--gv-line-soft, #ececea); overflow: hidden; }
+.coop2-trilho span { display: block; height: 100%; background: var(--gv-ink); }
+.coop2-pais:focus-visible, .coop2-link-ies:focus-visible, .coop2-link:focus-visible { outline: 2px solid var(--gv-ink); outline-offset: 1px; }
+
+/* Controles segmentados */
+.coop2-pagina .coop-modo-toggle, .coop2-pagina #coop-tabs-nav { display: inline-flex; gap: 2px; padding: 3px; background: #ececea; border: 1px solid var(--gv-line-soft); border-radius: 9px; }
+.coop2-pagina .coop-modo-toggle .coop-btn-modo, .coop2-pagina #coop-tabs-nav .ioc-tab-btn { min-height: 30px; padding: 0 12px; border: 0 !important; border-radius: 6px; background: none !important; color: #6b6b68 !important; font-weight: 500; box-shadow: none; }
+.coop2-pagina .coop-modo-toggle .coop-btn-modo.ativo, .coop2-pagina #coop-tabs-nav .ioc-tab-btn.active { background: var(--color-bg-card, #fff) !important; color: var(--gv-ink) !important; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.07); }
+.coop2-pagina #coop-tabs-nav .ioc-tab-count { background: transparent !important; border: 0 !important; color: inherit !important; padding: 0 !important; min-width: 0 !important; opacity: .75; }
+.coop2-pagina #coop-tabs-nav .ioc-tab-count::before { content: "· "; }
+html.darkmode .coop2-pagina .coop-modo-toggle, html.darkmode .coop2-pagina #coop-tabs-nav { background: rgba(255,255,255,.05); }
+
+/* Cards em coluna única */
+.coop2-coluna { display: flex; flex-direction: column; gap: 20px; margin: 20px 0; }
+.coop2-coluna > .coop-card { margin: 0 !important; }
+.coop2-tab-wrap { overflow-x: auto; }
+.coop2-tab { width: 100%; min-width: 760px; border-collapse: collapse; font-size: var(--fs-body); font-variant-numeric: tabular-nums; }
+.coop2-tab thead th { padding: 8px; border-bottom: 1px solid var(--gv-line); text-align: left; font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gv-mid); white-space: nowrap; }
+.coop2-tab td, .coop2-tab tbody th { padding: 10px 8px; border-bottom: 1px solid var(--gv-line-soft); text-align: left; font-weight: 400; vertical-align: middle; }
+.coop2-tab .tb-num { text-align: right; white-space: nowrap; }
+.coop2-tab .coop2-c-bar { width: 45%; }
+.coop2-tab tr.is-sel { background: var(--gv-surface, #f7f7f5); }
+.coop2-total-linha th, .coop2-total-linha td { font-weight: 600 !important; border-bottom: 0 !important; }
+.coop2-zero { color: var(--gv-mid); }
+.coop2-link-ies { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--gv-ink); cursor: pointer; }
+.coop2-link-ies:hover { text-decoration: underline; }
+.coop2-link { padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-body); color: var(--gv-mid); text-decoration: underline; cursor: pointer; }
+.coop2-link:hover { color: var(--gv-ink); }
+.coop2-leg-linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; font-size: var(--fs-sm); color: var(--gv-mid); }
+.coop2-leg-linha .coop2-leg { display: flex; gap: 18px; }
+
+/* Ainda sem registro */
+.coop2-sem-registro { margin: 0 0 20px !important; }
+.coop2-sem-registro .gv-head { margin-bottom: 12px; }
+.coop2-vazios { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--gv-line); border-radius: 12px; overflow: hidden; }
+.coop2-vazios li { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border-right: 1px solid var(--gv-line-soft); background: var(--gv-surface, #fafaf8); }
+.coop2-vazios li:last-child { border-right: 0; }
+.coop2-vazios .coop2-link { align-self: flex-start; }
+.coop2-vazio-n { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gv-mid); }
+.coop2-vazio-d { flex: 1; font-size: var(--fs-sm); line-height: 1.45; color: var(--gv-mid); }
+
+@media (max-width: 1000px) {
+  .coop2-pagina .coop-grid-linha1 { grid-template-columns: minmax(0, 1fr); }
+  .coop2-resumo { grid-template-columns: minmax(0, 1fr); }
+  .coop2-vazios { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
+}
+@media (max-width: 600px) {
+  .coop2-vazios { grid-template-columns: minmax(0, 1fr) !important; }
+}
+.coop2-pagina #coop-chart-instrumentos, .coop2-pagina #coop-chart-cotutelas, .coop2-pagina #coop-chart-paises { display: block !important; height: auto !important; min-height: 0 !important; }
+.coop2-pagina .coop-card-instrumentos, .coop2-pagina .coop-card-cotutelas { height: auto !important; }

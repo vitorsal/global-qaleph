@@ -746,6 +746,49 @@
         return '<span class="tb-badge tb-neutro orc-badge-rubrica">' + esc(label) + '</span>';
     }
 
+    function podeVerBeneficiarios() {
+        const s = estado.sessao;
+        return Boolean(s && (s.plataforma || s.papel === 'comite_administrativo' || s.papel === 'comite_gestor'));
+    }
+
+    function urlBeneficiarios() {
+        const baseRede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.base === 'function')
+            ? window.CGT_ROTAS.base()
+            : '../';
+        return baseRede + 'beneficiarios/';
+    }
+
+    function sincronizarLinkBeneficiarios(secHist) {
+        if (!secHist) return;
+        const cab = secHist.querySelector('.tb-cab');
+        if (!cab) return;
+        const existente = document.getElementById('orc-link-beneficiarios');
+        if (!podeVerBeneficiarios()) {
+            if (existente && existente.parentElement && existente.parentElement.classList.contains('tb-cab-acoes')) {
+                existente.parentElement.remove();
+            } else if (existente) {
+                existente.remove();
+            }
+            return;
+        }
+        let acoes = cab.querySelector('.tb-cab-acoes');
+        if (!acoes) {
+            acoes = document.createElement('div');
+            acoes.className = 'tb-cab-acoes';
+            cab.appendChild(acoes);
+        }
+        let link = existente;
+        if (!link) {
+            link = document.createElement('a');
+            link.id = 'orc-link-beneficiarios';
+            link.className = 'tb-btn';
+            acoes.appendChild(link);
+        }
+        link.href = urlBeneficiarios();
+        link.title = tr('Beneficiários');
+        link.innerHTML = '<i class="fi fi-rr-users" aria-hidden="true"></i> ' + esc(tr('Beneficiários'));
+    }
+
     function renderCentralPedidos() {
         const hostAguardando = document.getElementById('orc-ped-aguardando-conteudo');
         const hostHistorico = document.getElementById('orc-ped-historico-conteudo');
@@ -756,6 +799,8 @@
         const roteiroPed = document.getElementById('orc-ped-roteiro');
         if (!hostAguardando || !hostHistorico) return;
 
+        sincronizarLinkBeneficiarios(secHist);
+
         const todos = estado.dados.pedidos || [];
         if (countAba) countAba.textContent = todos.length;
 
@@ -763,6 +808,7 @@
             if (secAg) secAg.hidden = true;
             if (secHist) secHist.hidden = true;
             if (roteiroPed) {
+                const podeBenef = podeVerBeneficiarios();
                 roteiroPed.hidden = false;
                 roteiroPed.innerHTML = '<div class="gv-onb">'
                     + '<h3 class="gv-onb-tit" id="orc-ped-rot-tit">' + esc(tr('Ainda não há pedidos cadastrados')) + '</h3>'
@@ -778,6 +824,9 @@
                         + '<span class="gv-etapa-num" aria-hidden="true">2</span>'
                         + '<div class="gv-etapa-txt"><strong>' + esc(tr('Indicação de bolsas')) + '</strong>'
                           + '<span>' + esc(tr('Indique bolsistas no Brasil ou no exterior vinculados à rubrica de bolsas de mobilidade.')) + '</span></div>'
+                        + (podeBenef
+                          ? '<a class="gv-btn" id="orc-link-beneficiarios-rot" href="' + esc(urlBeneficiarios()) + '" title="' + esc(tr('Beneficiários')) + '"><i class="fi fi-rr-users" aria-hidden="true"></i> ' + esc(tr('Beneficiários')) + '</a>'
+                          : '')
                         + '<button type="button" class="gv-btn" data-orc-ped-rot="bolsa">' + esc(tr('Indicar bolsista')) + '</button>'
                       + '</li>'
                     + '</ol></div>';

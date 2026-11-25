@@ -86,7 +86,7 @@
 }
 
 .d6-card-evolucao {
-    min-height: 520px !important; 
+    min-height: 520px !important;
 }
 
 .d6-card-evolucao .d6-evolucao-body {
@@ -94,8 +94,8 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    margin-top: 24px; 
-    margin-bottom: 24px; 
+    margin-top: 24px;
+    margin-bottom: 24px;
 }
 
 .d6-card-evolucao .coop-card-head {
@@ -149,7 +149,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin-top: 24px; 
+    margin-top: 24px;
     padding-top: 20px;
     border-top: 1px solid var(--color-border-light, #e2e8f0);
     font-size: var(--fs-sm);
@@ -336,7 +336,7 @@ html.darkmode .d6-art-btn-filtrar:hover {
     color: var(--color-text, #334155);
     display: flex;
     flex-direction: column;
-    gap: 26px; 
+    gap: 26px;
     flex: 1 1 auto;
 }
 
@@ -419,7 +419,7 @@ html.darkmode .d6-art-btn-filtrar:hover {
     background: var(--color-surface, #ffffff);
     border: 1px solid var(--color-border-light, #e2e8f0);
     border-radius: 12px;
-    padding: 18px 20px; 
+    padding: 18px 20px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -483,7 +483,7 @@ html.darkmode .d6-art-btn-filtrar:hover {
     background: rgba(27, 107, 58, 0.05);
     border: 1px solid rgba(27, 107, 58, 0.2);
     border-radius: 12px;
-    padding: 16px 18px; 
+    padding: 16px 18px;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -526,12 +526,12 @@ html.darkmode .d6-art-btn-filtrar:hover {
     font-size: var(--fs-xs);
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    padding: 12px 16px; 
+    padding: 12px 16px;
     border-bottom: 1px solid var(--color-border, #cbd5e1);
 }
 
 .d6-calc-tabela td {
-    padding: 13px 16px; 
+    padding: 13px 16px;
     border-bottom: 1px solid var(--color-border-light, #f1f5f9);
     color: var(--color-text, #334155);
     vertical-align: middle;

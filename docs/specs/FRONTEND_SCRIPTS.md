@@ -68,12 +68,13 @@ Devem executar antes da primeira pintura gráfica da tela pelo navegador:
 <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
 <link rel="stylesheet" href="/assets/css/teste.css">
 <!-- CSS específicos por contexto/módulo quando aplicável:
-     /assets/css/telas.css, /assets/css/relatorios.css, /assets/css/relatorios-painel.css,
-     /assets/css/painel.css, /assets/css/orcamento-painel.css, /assets/css/plano-acao-painel.css,
-     /assets/css/a4-document.css, /assets/css/a4-familias.css, /assets/css/pei-a4.css,
-     /assets/css/curriculo-internacional.css, /assets/css/governanca-dashboard.css,
-     /assets/css/cooperacao-painel.css, /assets/css/mobilidade-painel.css,
-     /assets/css/producao-painel.css, /assets/css/setor-nao-academico-painel.css -->
+     /assets/css/relatorios.css, /assets/css/painel.css,
+     /assets/css/plano-acao.css, /assets/css/pedido.css,
+     /assets/css/plataforma.css, /assets/css/estrutura.css, /assets/css/orcamento.css,
+     /assets/css/a4-style.css,
+     /assets/css/governanca-dashboard.css, /assets/css/cooperacao.css,
+     /assets/css/curriculo.css, /assets/css/casa.css, /assets/css/mobilidade.css,
+     /assets/css/producao.css, /assets/css/setor-nao-academico.css -->
 ```
 
 ### Bloco 3: Núcleo de Segurança, Auth e Sessão (com `defer`)

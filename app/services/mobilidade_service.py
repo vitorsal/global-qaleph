@@ -5,18 +5,16 @@ Gerencia Diagnóstico de Mobilidade Agregado (2017-2024), Bolsas Futuras e Miss�
 """
 
 import logging
-import re
 import uuid
 from collections import defaultdict
 from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, text
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.geografia import derivar_continente_por_pais, is_pais_brics
-from app.core.security import gerar_hash_cpf
 from app.models import (
     BolsaAnexo,
     BolsaMobilidade,
@@ -24,7 +22,6 @@ from app.models import (
     EditalInterno,
     MissaoTrabalho,
 )
-from app.schemas.membros import extrair_lattes_id, extrair_orcid_id, validar_cpf
 from app.schemas.mobilidade import (
     BolsaMobilidadeCreate,
     BolsaMobilidadeUpdate,
@@ -48,6 +45,10 @@ from app.schemas.pedidos import (
     extrair_meses_do_payload,
     identificar_modalidade_bolsa,
     remover_acentos,
+)
+from app.services.beneficiarios_service import (
+    garantir_acesso_beneficiario_rede as _garantir_acesso_beneficiario_rede,
+    localizar_ou_criar_beneficiario,
 )
 from app.services.filtros_service import _norm, aplicar_filtros_cruzados
 
@@ -526,151 +527,28 @@ def _validar_ppg_rede(db: Session, rede_id: str, ppg_id: str | None) -> None:
         )
 
 
-def _separar_documento_beneficiario(doc: str | None) -> tuple[str | None, str | None]:
-    """Classifica documento em (cpf_hash, passaporte). Rejeita CPF numérico de 11 dígitos inválido."""
-    if not doc or not doc.strip():
-        return None, None
-    bruto = doc.strip()
-    digitos = re.sub(r"\D", "", bruto)
-    if digitos and not re.search(r"[A-Za-z]", bruto):
-        cpf_norm = validar_cpf(digitos)
-        return (gerar_hash_cpf(cpf_norm) if cpf_norm else None), None
-    return None, bruto[:64]
-
-
 def _vincular_ou_criar_beneficiario_indicacao(
     db: Session, rede_id: str, dados: BolsaMobilidadeCreate
 ):
     """Localiza ou cria ficha mínima do beneficiário indicado na bolsa."""
-    from app.models.onda0_entidades import BeneficiarioRede
-
-    email = (getattr(dados, "beneficiario_email", None) or "").strip().lower() or None
-    cpf_hash, passaporte = _separar_documento_beneficiario(
-        getattr(dados, "beneficiario_documento", None)
-    )
-
-    ben = None
-    if cpf_hash:
-        ben = (
-            db.query(BeneficiarioRede)
-            .filter(BeneficiarioRede.rede_id == rede_id, BeneficiarioRede.cpf_hash == cpf_hash)
-            .first()
-        )
-    if not ben and email:
-        ben = (
-            db.query(BeneficiarioRede)
-            .filter(
-                BeneficiarioRede.rede_id == rede_id,
-                func.lower(BeneficiarioRede.email) == email,
-            )
-            .first()
-        )
-    if not ben and passaporte:
-        ben = (
-            db.query(BeneficiarioRede)
-            .filter(BeneficiarioRede.rede_id == rede_id, BeneficiarioRede.passaporte == passaporte)
-            .first()
-        )
-
     pais_res = dados.pais_origem if dados.tipo_fluxo == "IN" and dados.pais_origem else "Brasil"
-    lattes = extrair_lattes_id(getattr(dados, "beneficiario_lattes", None))
-    orcid = extrair_orcid_id(getattr(dados, "beneficiario_orcid", None))
-    if not ben:
-        ben = BeneficiarioRede(
-            id=uuid.uuid4(),
-            rede_id=rede_id,
-            nome=dados.beneficiario_nome.strip(),
-            email=email,
-            cpf_hash=cpf_hash,
-            passaporte=passaporte,
-            ies=dados.instituicao_id,
-            ppg=dados.ppg_id,
-            codigo_sucupira_ppg=dados.ppg_id,
-            vinculo=dados.categoria_beneficiario,
-            pais_residencia=pais_res,
-            lattes_id=lattes,
-            orcid_id=orcid,
-            tema_id=dados.tema_id,
-            ano=dados.ano,
-            has_pendencia_orcid=not bool(orcid),
-            has_pendencia_lattes=not bool(lattes),
-            cadastro_completo=False,
-            origem="manual",
-        )
-        db.add(ben)
-        db.flush()
-    else:
-        if email and not ben.email:
-            ben.email = email
-        if cpf_hash and not ben.cpf_hash:
-            ben.cpf_hash = cpf_hash
-        if passaporte and not ben.passaporte:
-            ben.passaporte = passaporte
-        if dados.instituicao_id and not ben.ies:
-            ben.ies = dados.instituicao_id
-        if dados.ppg_id and not ben.ppg:
-            ben.ppg = dados.ppg_id
-            ben.codigo_sucupira_ppg = ben.codigo_sucupira_ppg or dados.ppg_id
-        if lattes and not ben.lattes_id:
-            ben.lattes_id = lattes
-            ben.has_pendencia_lattes = False
-        if orcid and not ben.orcid_id:
-            ben.orcid_id = orcid
-            ben.has_pendencia_orcid = False
-
-    return ben
-
-
-def _garantir_acesso_beneficiario_rede(
-    db: Session,
-    rede_id: str,
-    email: str,
-    nome: str,
-    ies_origem: str | None,
-    tema_id: str | None,
-    projeto_id: str | None,
-    ppg: str | None,
-) -> None:
-    """Garante usuário e vínculo ativo com papel `beneficiario` se ainda não for membro da rede."""
-    from app.services import membros_repo
-
-    db.execute(
-        text(
-            """
-            INSERT INTO usuarios (id, email, nome, criado_em, atualizado_em)
-            VALUES (gen_random_uuid(), LOWER(:email), :nome, NOW(), NOW())
-            ON CONFLICT (email) DO UPDATE SET nome = COALESCE(usuarios.nome, EXCLUDED.nome);
-            """
-        ),
-        {"email": email, "nome": nome},
+    ben, _criado = localizar_ou_criar_beneficiario(
+        db,
+        rede_id=rede_id,
+        nome=dados.beneficiario_nome.strip(),
+        email=getattr(dados, "beneficiario_email", None),
+        documento=getattr(dados, "beneficiario_documento", None),
+        vinculo=dados.categoria_beneficiario,
+        ies=dados.instituicao_id,
+        ppg=dados.ppg_id,
+        pais_residencia=pais_res,
+        lattes=getattr(dados, "beneficiario_lattes", None),
+        orcid=getattr(dados, "beneficiario_orcid", None),
+        tema_id=dados.tema_id,
+        ano=dados.ano,
+        origem="manual",
     )
-
-    existente = membros_repo.obter_dict(db, rede_id, email)
-    if existente:
-        return
-
-    membro_dados = {
-        "email": email,
-        "nome": nome,
-        "papel": "beneficiario",
-        "funcao_rede": "beneficiario",
-        "ies_origem": ies_origem,
-        "tema_id": tema_id,
-        "projeto_id": projeto_id,
-        "ppg": ppg,
-        "data_inicio": datetime.now(UTC).strftime("%Y-%m-%d"),
-        "ativo": True,
-        "cadastrado_por": "indicacao_bolsa",
-        "cadastrado_em": datetime.now(UTC).isoformat(),
-        "historico": [
-            {
-                "acao": "indicacao_bolsa",
-                "em": datetime.now(UTC).isoformat(),
-                "papel": "beneficiario",
-            }
-        ],
-    }
-    membros_repo.salvar(db, rede_id, membro_dados, commit=False)
+    return ben
 
 
 def _enviar_email_indicacao_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> bool:

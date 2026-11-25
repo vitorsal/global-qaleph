@@ -646,6 +646,14 @@ class BeneficiarioRede(Base):
             "pcd IS NULL OR pcd IN ('nao_declarado', 'nao_possui', 'fisica', 'visual', 'auditiva', 'intelectual', 'multipla')",
             name="ck_beneficiarios_pcd",
         ),
+        CheckConstraint(
+            "uf_brasil IS NULL OR uf_brasil ~ '^[A-Z]{2}$'",
+            name="ck_beneficiarios_uf_brasil",
+        ),
+        CheckConstraint(
+            "tipo_conta_bancaria IS NULL OR tipo_conta_bancaria IN ('conta_corrente_individual')",
+            name="ck_beneficiarios_tipo_conta",
+        ),
     )
 
     id = Column(
@@ -679,6 +687,10 @@ class BeneficiarioRede(Base):
     data_nascimento = Column(Date, nullable=True)
     email = Column(String, nullable=True)
     endereco_brasil = Column(Text, nullable=True)
+    cep_brasil = Column(String(16), nullable=True)
+    cidade_brasil = Column(String(120), nullable=True)
+    uf_brasil = Column(String(2), nullable=True)
+    endereco_exterior = Column(Text, nullable=True)
     instituicao_exterior = Column(String, nullable=True)
     nacionalidade = Column(String, nullable=True)
     orcid_id = Column(String, nullable=True)
@@ -686,6 +698,12 @@ class BeneficiarioRede(Base):
     passaporte = Column(String, nullable=True)
     raca_cor = Column(String, nullable=True)
     regime_vinculo = Column(String, nullable=True)
+    situacao_migratoria = Column(String(64), nullable=True)
+    servidor_publico = Column(Boolean, nullable=True)
+    afastamento_dou_publicado = Column(Boolean, nullable=True)
+    aceite_domicilio_eletronico = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     lattes_id = Column(String, nullable=True)
     codigo_sucupira_ppg = Column(String, nullable=True)
     cadastro_completo = Column(Boolean, default=False)
@@ -707,6 +725,7 @@ class BeneficiarioRede(Base):
     banco = Column(String(120), nullable=True)
     agencia = Column(String(32), nullable=True)
     conta = Column(String(32), nullable=True)
+    tipo_conta_bancaria = Column(String(32), nullable=True)
     beneficiario_acoes_afirmativas = Column(Boolean, nullable=True)
     carta_anuencia_brasil_arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True

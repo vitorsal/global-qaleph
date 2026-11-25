@@ -108,6 +108,10 @@ class BeneficiarioPayload(_ColecaoBase):
     data_nascimento: date | None = None
     email: str | None = None
     endereco_brasil: str | None = None
+    cep_brasil: str | None = None
+    cidade_brasil: str | None = None
+    uf_brasil: str | None = None
+    endereco_exterior: str | None = None
     endereco_profissional: str | None = None
     telefone: str | None = None
     instituicao_exterior: str | None = None
@@ -117,12 +121,17 @@ class BeneficiarioPayload(_ColecaoBase):
     passaporte: str | None = None
     raca_cor: str | None = None
     regime_vinculo: str | None = None
+    situacao_migratoria: str | None = None
+    servidor_publico: bool | None = None
+    afastamento_dou_publicado: bool | None = None
+    aceite_domicilio_eletronico: bool | None = None
     lattes_id: str | None = None
     codigo_sucupira_ppg: str | None = None
     data_titulacao_doutorado: str | None = None
     banco: str | None = None
     agencia: str | None = None
     conta: str | None = None
+    tipo_conta_bancaria: str | None = None
     beneficiario_acoes_afirmativas: bool | None = None
     carta_anuencia_brasil_arquivo_id: UUID | None = None
     carta_anuencia_exterior_arquivo_id: UUID | None = None
@@ -395,6 +404,7 @@ class PedidoPayload(BaseModel):
     data_ida: date | None = None
     data_volta: date | None = None
     beneficiario: str | None = None
+    beneficiario_documento: str | None = None
     beneficiario_email: str | None = None
     beneficiario_vinculo: str | None = None
     arquivo_id: UUID | None = None
@@ -417,6 +427,7 @@ class PedidoPayload(BaseModel):
             "descricao",
             "status",
             "beneficiario",
+            "beneficiario_documento",
             "beneficiario_email",
             "beneficiario_vinculo",
             "arquivo_id",
@@ -444,6 +455,21 @@ class PedidoPayload(BaseModel):
             out["tema_id"] = out["tema"]
         if isinstance(out.get("beneficiario_email"), str):
             out["beneficiario_email"] = out["beneficiario_email"].strip().lower()
+        doc_ben = out.get("beneficiario_documento")
+        if isinstance(doc_ben, str):
+            import re
+
+            bruto = doc_ben.strip()
+            if "*" in bruto:
+                out["beneficiario_documento"] = bruto[:64]
+            else:
+                digitos = re.sub(r"\D", "", bruto)
+                if digitos and not re.search(r"[A-Za-z]", bruto):
+                    from app.schemas.membros import validar_cpf
+
+                    out["beneficiario_documento"] = validar_cpf(digitos)
+                else:
+                    out["beneficiario_documento"] = bruto[:64]
         return out
 
     @model_validator(mode="after")

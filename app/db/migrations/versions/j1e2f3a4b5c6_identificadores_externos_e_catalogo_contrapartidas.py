@@ -100,16 +100,21 @@ def upgrade() -> None:
         """
     )
 
-    for codigo, tipo, descricao, ordem in _CONTRAPARTIDAS_GAIA:
-        conn.execute(
-            text(
-                "INSERT INTO catalogo_contrapartida_obrigatoria "
-                "(rede_id, codigo, tipo, descricao, ordem) "
-                "VALUES ('gaia', :codigo, :tipo, :descricao, :ordem) "
-                "ON CONFLICT (rede_id, codigo) DO NOTHING"
-            ),
-            {"codigo": codigo, "tipo": tipo, "descricao": descricao, "ordem": ordem},
-        )
+    existe_gaia = conn.execute(
+        text("SELECT 1 FROM painel_config WHERE rede_id = 'gaia'")
+    ).first()
+
+    if existe_gaia:
+        for codigo, tipo, descricao, ordem in _CONTRAPARTIDAS_GAIA:
+            conn.execute(
+                text(
+                    "INSERT INTO catalogo_contrapartida_obrigatoria "
+                    "(rede_id, codigo, tipo, descricao, ordem) "
+                    "VALUES ('gaia', :codigo, :tipo, :descricao, :ordem) "
+                    "ON CONFLICT (rede_id, codigo) DO NOTHING"
+                ),
+                {"codigo": codigo, "tipo": tipo, "descricao": descricao, "ordem": ordem},
+            )
 
 
 def downgrade() -> None:

@@ -179,10 +179,10 @@ def listar_membros(
 @router.get("/{rede}/meus-dados", summary="Obtém os dados do próprio membro na rede")
 def obter_meus_dados(
     rede: str,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Retorna a ficha do membro autenticado na rede."""
+    """Retorna a ficha do membro ou beneficiário autenticado na rede."""
     return membros_service.obter_meus_dados(db=db, rede=rede, user=user)
 
 
@@ -195,3 +195,23 @@ def atualizar_meus_dados(
 ) -> dict[str, Any]:
     """Permite ao membro convidado completar nome, cargo na IES, PPG, Lattes e ORCID."""
     return membros_service.atualizar_meus_dados(db=db, rede=rede, dados=payload, user=user)
+
+
+@router.post(
+    "/{rede}/beneficiarios/{beneficiario_id}/lembrete",
+    response_model=MembroResponse,
+    summary="Reenvia lembrete de complementação cadastral em Meus dados",
+)
+def reenviar_lembrete_beneficiario(
+    rede: str,
+    beneficiario_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> MembroResponse:
+    """Envia lembrete por e-mail ao beneficiário com link direto para /{rede}/meus-dados."""
+    from app.services import beneficiarios_service
+
+    resultado = beneficiarios_service.enviar_lembrete_meus_dados(
+        db=db, rede_id=rede, beneficiario_id=beneficiario_id, user=user
+    )
+    return MembroResponse(**resultado)

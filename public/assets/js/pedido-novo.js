@@ -31,6 +31,8 @@
 
     { chave: 'beneficiario', label: 'Nome completo do viajante / beneficiário', tipo: 'texto',
       obrigatorio: false },
+    { chave: 'beneficiario_documento', label: 'CPF ou passaporte do beneficiário', tipo: 'texto',
+      obrigatorio: false },
     { chave: 'beneficiario_email', label: 'E-mail do beneficiário', tipo: 'texto',
       obrigatorio: false },
     { chave: 'beneficiario_vinculo', label: 'Vínculo com a instituição',
@@ -74,6 +76,60 @@
     return window.CGT_PEDIDO_CATALOGO.acharPorId(i.value)
 
       || window.CGT_PEDIDO_CATALOGO.achar(r.value, i.value);
+  }
+
+  function cpfBeneficiarioValido(cpfStr) {
+    const dig = String(cpfStr || '').replace(/\D/g, '');
+    if (dig.length !== 11 || /^(\d)\1{10}$/.test(dig)) return false;
+    for (let t = 9; t < 11; t++) {
+      let soma = 0;
+      for (let i = 0; i < t; i++) soma += Number(dig[i]) * (t + 1 - i);
+      const dv = ((10 * soma) % 11) % 10;
+      if (Number(dig[t]) !== dv) return false;
+    }
+    return true;
+  }
+
+  function validarDocBeneficiario(raw) {
+    const bruto = String(raw || '').trim();
+    if (!bruto || /\*/.test(bruto)) return { valido: true, vazio: !bruto };
+    const dig = bruto.replace(/\D/g, '');
+    if (dig && !/[A-Za-z]/.test(bruto) && !cpfBeneficiarioValido(dig)) {
+      return { valido: false, vazio: false };
+    }
+    return { valido: true, vazio: false };
+  }
+
+  const ITENS_PF_OBRIGATORIO = new Set([
+    'ai_traducao_simultanea_e_libras_no_evento_pessoa_fisica_pago',
+    'ai_servicos_de_terceiros_pessoa_fisica_pf',
+    'mp_servico_de_terceiros_pessoa_fisica_pf',
+    'mp_suplementacao_de_item_de_missao_de_trabalho_com_recurso_de',
+  ]);
+
+  const ITENS_PF_SUGERIDO = new Set([
+    'ai_servicos_administrativos_para_organizacao_e_logistica_do_evento',
+    'ai_organizacao_de_evento_seminario_ou_congresso_servicos_pj_e_pf',
+    'mp_servicos_de_traducao_e_revisao_de_textos_pj_ou_pf',
+  ]);
+
+  function classificacaoBeneficiarioItem(rubrica, item) {
+    if (rubrica === 'missoes_trabalho') {
+      return { obrigatorio: true, sugerido: true, mostrarToggle: false };
+    }
+    if (rubrica === 'manutencao_projetos' || rubrica === 'acoes_institucionais') {
+      const id = item && item.id ? String(item.id) : '';
+      const texto = [item && item.item, item && item.quem].filter(Boolean).join(' ');
+      const ehPfEstrito = ITENS_PF_OBRIGATORIO.has(id)
+        || (/pessoa\s*f[ií]sica\s*\(pf\)|pago diretamente ao tradutor/i.test(texto) && !/\bpj\b/i.test(texto));
+      if (ehPfEstrito) {
+        return { obrigatorio: true, sugerido: true, mostrarToggle: true };
+      }
+      const ehSugerido = ITENS_PF_SUGERIDO.has(id)
+        || /pessoa\s*f[ií]sica|\(pf\)|palestrante|conferencista|tradutor|convidado/i.test(texto);
+      return { obrigatorio: false, sugerido: ehSugerido, mostrarToggle: true };
+    }
+    return { obrigatorio: false, sugerido: false, mostrarToggle: false };
   }
 
   const MAX_BYTES = 10 * 1024 * 1024;
@@ -886,7 +942,7 @@
 
     const fRubrica = campos.find(c => c.chave === 'rubrica');
     const MISSAO_CHAVES = ['nome_viajante','pais_destino','cidade_destino','data_ida','data_volta','passagem_valor','diarias_total','seguro_saude'];
-    const BENEF_CHAVES  = ['beneficiario','beneficiario_email','beneficiario_vinculo'];
+    const BENEF_CHAVES  = ['beneficiario','beneficiario_documento','beneficiario_email','beneficiario_vinculo'];
     const fBenef   = campos.filter(c => BENEF_CHAVES.includes(c.chave));
     const fOthers  = campos.filter(c => !['ies','rubrica','item','ano','valor','descricao','tema','plano_acao',...MISSAO_CHAVES,...BENEF_CHAVES].includes(c.chave));
 
@@ -1022,17 +1078,28 @@
                 + '</div>'
                 + '<small class="a4f-dica" id="pn-valor-dica" hidden>' + esc(tr('Calculado automaticamente pela memória acima; ajuste apenas se necessário.')) + '</small>'
               + '</label>'
+              + '<label class="pn-check" id="pn-wrap-tem-beneficiario" hidden>'
+                + '<input type="checkbox" id="pn-tem-beneficiario">'
+                + '<span>' + esc(tr('Este pedido envolve beneficiário ou prestador pessoa física nominal (ex.: serviço técnico PF, tradução/revisão PF ou palestrante/convidado)')) + '</span>'
+              + '</label>'
             + '</div>'
 
-            // Família 3 — Viajante / Beneficiário (missões)
+            // Família 3 — Viajante / Beneficiário (missões e custeio PF nominal)
             + '<div class="a4f-familia" data-familia="3" id="pn-sec-beneficiario" hidden>'
-              + '<label data-campo="beneficiario">'
-                + '<span class="fc-rot">' + esc(tr('Nome completo do viajante / beneficiário')) + '</span>'
-                + '<input type="text" name="beneficiario" id="pn-beneficiario" placeholder="' + esc(tr('Nome completo')) + '">'
-              + '</label>'
+              + '<div class="a4f-par a4f-par--bolsa-pessoa">'
+                + '<label data-campo="beneficiario">'
+                  + '<span class="fc-rot">' + esc(tr('Nome completo do viajante / beneficiário')) + '</span>'
+                  + '<input type="text" name="beneficiario" id="pn-beneficiario" placeholder="' + esc(tr('Nome completo')) + '">'
+                + '</label>'
+                + '<label data-campo="beneficiario_documento">'
+                  + '<span class="fc-rot">' + esc(tr('CPF ou passaporte')) + '</span>'
+                  + '<input type="text" name="beneficiario_documento" id="pn-beneficiario_documento" placeholder="' + esc(ctx.beneficiarioInicial ? tr('Preencha apenas para alterar') : tr('000.000.000-00 ou passaporte')) + '">'
+                + '</label>'
+              + '</div>'
+              + '<div class="a4f-erro" id="pn-erro-benef-doc" hidden></div>'
               + '<div class="a4f-par a4f-par--ped-benef">'
-                + '<label class="a4f-opcional" data-campo="beneficiario_email">'
-                  + '<span class="fc-rot">' + esc(tr('E-mail do beneficiário')) + '</span>'
+                + '<label data-campo="beneficiario_email">'
+                  + '<span class="fc-rot">' + esc(tr('E-mail institucional / Google do beneficiário')) + '</span>'
                   + '<input type="text" name="beneficiario_email" id="pn-beneficiario_email" placeholder="nome@instituicao.br">'
                 + '</label>'
                 + '<label class="a4f-opcional" data-campo="beneficiario_vinculo">'
@@ -1042,7 +1109,9 @@
                   + '</select>'
                 + '</label>'
               + '</div>'
-              + '<small class="a4f-dica">' + esc(tr('Quando o e-mail é informado, a ficha do beneficiário é criada ou vinculada automaticamente na rede.')) + '</small>'
+              + '<div class="a4f-aviso">'
+                + tr('<strong>Comunicação automática:</strong> ao enviar o pedido, o beneficiário receberá um e-mail com link direto para entrar na plataforma e completar seu cadastro em <strong>Meus dados</strong>.')
+              + '</div>'
             + '</div>'
 
             // Família 4 — Documentação e observações
@@ -1187,7 +1256,10 @@
     + '</div>';
 
     const corpo3 = fOthers.map(c => campoHTML(c)).join('');
-    const corpo5 = fBenef.map(c => campoHTML(c)).join('');
+    const corpo5 = fBenef.map(c => campoHTML(c)).join('')
+      + '<div class="a4f-aviso">'
+        + tr('<strong>Comunicação automática:</strong> ao enviar o pedido, o beneficiário receberá um e-mail com link direto para completar seu cadastro em <strong>Meus dados</strong>.')
+      + '</div>';
 
     const lblFechar = tr('Fechar');
     return ''
@@ -1333,11 +1405,23 @@
       }
     }
 
-    if (eMissao) {
-      if (ehA4) {
+    const sBenefEl = modal.querySelector('#pn-sec-beneficiario');
+    const benefVisivel = Boolean(sBenefEl && !sBenefEl.hidden);
+    if (eMissao || benefVisivel) {
+      if (ehA4 || benefVisivel) {
         if (!dados.beneficiario) faltando.push(tr('Nome do viajante / beneficiário'));
-        else dados.nome_viajante = dados.beneficiario;
-      } else {
+        else if (eMissao) dados.nome_viajante = dados.beneficiario;
+        const chkDoc = validarDocBeneficiario(dados.beneficiario_documento);
+        if (!ctx.beneficiarioInicial && chkDoc.vazio) {
+          faltando.push(tr('CPF ou passaporte do beneficiário'));
+        } else if (!chkDoc.valido) {
+          ilegiveis.push(tr('CPF ou passaporte do beneficiário'));
+        }
+        if (!ctx.beneficiarioInicial && !dados.beneficiario_email) {
+          faltando.push(tr('E-mail do beneficiário'));
+        }
+      }
+      if (eMissao && !ehA4) {
         const reqMissao = [
           ['nome_viajante', tr('Nome do Viajante')],
           ['pais_destino', tr('País de Destino')],
@@ -1440,7 +1524,12 @@
     };
 
     if (ilegiveis.length) {
-      setStatus(tr('Não entendi o valor em: %{campos}. Escreva como 40.000,00.', { campos: ilegiveis.join(', ') }), 'erro');
+      setStatus(tr('Confira o preenchimento de: %{campos}.', { campos: ilegiveis.join(', ') }), 'erro');
+      return false;
+    }
+    const chkDocBenef = validarDocBeneficiario(dados.beneficiario_documento);
+    if (!chkDocBenef.valido) {
+      setStatus(tr('CPF do beneficiário inválido — verifique os 11 dígitos ou informe o passaporte.'), 'erro');
       return false;
     }
     if (dados.beneficiario_email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(dados.beneficiario_email)) {
@@ -1563,6 +1652,7 @@
           diarias_total: dados.diarias_total || 0,
           seguro_saude: dados.seguro_saude || 0,
           beneficiario: dados.beneficiario || dados.nome_viajante || '',
+          beneficiario_documento: (dados.beneficiario_documento || '').trim() || null,
           beneficiario_email: (dados.beneficiario_email || '').trim().toLowerCase() || null,
           beneficiario_vinculo: dados.beneficiario_vinculo || null,
           obrigacoes: (itemEscolhido(modal) || {}).contas || [],
@@ -1729,6 +1819,7 @@
             }
           }
         }
+        if (typeof modal._pnAtualizarSecBenef === 'function') modal._pnAtualizarSecBenef();
         if (typeof modal._pnAtualizarPendencias === 'function') modal._pnAtualizarPendencias();
       }
     }
@@ -1851,8 +1942,14 @@
     if (segVal !== undefined) põe('pn-seguro_saude', typeof segVal === 'number' ? numBR(segVal) : segVal);
 
     põe('pn-beneficiario', p.beneficiario || ler('nome_viajante'));
+    põe('pn-beneficiario_documento', p.beneficiario_documento || ler('beneficiario_documento'));
     põe('pn-beneficiario_email', p.beneficiario_email);
     põe('pn-beneficiario_vinculo', p.beneficiario_vinculo);
+    const chkTemBen = modal.querySelector('#pn-tem-beneficiario');
+    if (chkTemBen && (p.beneficiario || p.beneficiario_email || p.beneficiario_documento)) {
+      chkTemBen.checked = true;
+    }
+    if (typeof modal._pnAtualizarSecBenef === 'function') modal._pnAtualizarSecBenef();
     põe('pn-observacoes', p.observacoes);
 
     const c = p.calculo_campos || {};
@@ -2235,6 +2332,7 @@
         if (nomeEl) nomeEl.textContent = tr('Nenhum arquivo selecionado');
         if (box) box.classList.remove('tem-arquivo');
         btnLimpar.classList.add('is-hidden');
+        if (typeof modal._pnAtualizarSecBenef === 'function') modal._pnAtualizarSecBenef();
         if (typeof modal._pnAtualizarPendencias === 'function') modal._pnAtualizarPendencias();
       }
     });
@@ -2277,6 +2375,14 @@
       const { dados, faltando, ilegiveis } = coletar(modal, ctx);
       const pend = faltando.slice();
       ilegiveis.forEach(lbl => pend.push(tr('%{campo} válido', { campo: lbl.toLowerCase() })));
+      const chkDoc = validarDocBeneficiario(dados.beneficiario_documento);
+      const docLbl = modal.querySelector('label[data-campo="beneficiario_documento"]');
+      const errDoc = modal.querySelector('#pn-erro-benef-doc');
+      if (docLbl) docLbl.classList.toggle('a4f-invalido', !chkDoc.valido);
+      if (errDoc) {
+        errDoc.hidden = chkDoc.valido;
+        errDoc.textContent = chkDoc.valido ? '' : tr('CPF inválido — verifique os 11 dígitos ou informe o número do passaporte.');
+      }
       if (dados.beneficiario_email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(dados.beneficiario_email)) {
         pend.push(tr('e-mail do beneficiário válido'));
       }
@@ -2325,10 +2431,37 @@
       const dManu  = modal.querySelector('#pn-docs-manutencao');
       const dAviso = modal.querySelector('#pn-docs-aviso');
       const sBenef = modal.querySelector('#pn-sec-beneficiario');
+      const wrapToggleBen = modal.querySelector('#pn-wrap-tem-beneficiario');
+      const chkToggleBen = modal.querySelector('#pn-tem-beneficiario');
       if (!sel) return;
 
       if (hostA4 && window.CGT_FORM && typeof window.CGT_FORM.segmentado === 'function') {
         window.CGT_FORM.segmentado(sel);
+      }
+
+      function atualizarSecBenef() {
+        const val = sel.value;
+        const itemAtual = itemEscolhido(modal);
+        const cls = classificacaoBeneficiarioItem(val, itemAtual);
+        if (wrapToggleBen) wrapToggleBen.hidden = !cls.mostrarToggle;
+        if (chkToggleBen && cls.obrigatorio && cls.mostrarToggle) {
+          chkToggleBen.checked = true;
+        }
+        const mostrarSec = cls.obrigatorio
+          || (cls.mostrarToggle && chkToggleBen && chkToggleBen.checked)
+          || ctx.beneficiarioInicial;
+        if (sBenef) sBenef.hidden = !mostrarSec;
+        const lblDoc = modal.querySelector('label[data-campo="beneficiario_documento"]');
+        const lblEmail = modal.querySelector('label[data-campo="beneficiario_email"]');
+        if (lblDoc) lblDoc.classList.toggle('a4f-opcional', Boolean(ctx.beneficiarioInicial));
+        if (lblEmail) lblEmail.classList.toggle('a4f-opcional', Boolean(ctx.beneficiarioInicial));
+      }
+      modal._pnAtualizarSecBenef = atualizarSecBenef;
+      if (chkToggleBen) {
+        chkToggleBen.addEventListener('change', () => {
+          atualizarSecBenef();
+          atualizarPendencias();
+        });
       }
 
       function atualizarBlocos(val) {
@@ -2339,7 +2472,7 @@
         if (dMiss)  dMiss.hidden  = !eMissao;
         if (dManu)  dManu.hidden  = !eManut;
         if (dAviso) dAviso.hidden = !!(eMissao || eManut);
-        if (sBenef) sBenef.hidden = !eMissao && !ctx.beneficiarioInicial;
+        atualizarSecBenef();
       }
 
       modal.querySelectorAll('.pn-rub-radio').forEach(function(r) {

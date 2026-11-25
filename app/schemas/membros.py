@@ -235,6 +235,33 @@ class HashCpfResponse(BaseModel):
 _PCD_VALIDOS = frozenset(
     {"nao_declarado", "nao_possui", "fisica", "visual", "auditiva", "intelectual", "multipla"}
 )
+_GENERO_VALIDOS = frozenset({"feminino", "masculino", "nao_binario", "outro", "nao_informado"})
+_RACA_COR_VALIDOS = frozenset({"branca", "preta", "parda", "amarela", "indigena", "nao_declarado"})
+_FAIXA_SOCIO_VALIDOS = frozenset({"A", "B", "C", "D-E"})
+_REGIME_VINCULO_VALIDOS = frozenset(
+    {
+        "efetivo_permanente",
+        "substituto",
+        "visitante",
+        "voluntario",
+        "temporario",
+        "aposentado",
+        "discente",
+        "pos_doc",
+        "sem_vinculo",
+    }
+)
+_VINCULO_VALIDOS = frozenset({"docente", "discente", "tecnico", "pesquisador", "externo"})
+_TIPO_CONTA_VALIDOS = frozenset({"conta_corrente_individual"})
+_SITUACAO_MIGRATORIA_VALIDOS = frozenset(
+    {
+        "brasileiro_nato_naturalizado",
+        "residencia_permanente_brasil",
+        "visto_temporario_compativel",
+        "residente_exterior_sem_visto",
+        "nao_aplicavel",
+    }
+)
 
 
 def _parse_data_br_ou_iso(valor: Any) -> date | None:
@@ -270,9 +297,21 @@ class MeusDadosPayload(BaseModel):
     pais_residencia: str | None = None
     instituicao_exterior: str | None = None
     endereco_brasil: str | None = None
+    cep_brasil: str | None = Field(None, max_length=16)
+    cidade_brasil: str | None = Field(None, max_length=120)
+    uf_brasil: str | None = Field(None, max_length=2)
+    endereco_exterior: str | None = None
     endereco_profissional: str | None = None
     data_titulacao_doutorado: str | None = Field(None, max_length=10)
     vinculo: str | None = None
+    regime_vinculo: str | None = None
+    aposentado: bool | None = None
+    situacao_migratoria: str | None = None
+    servidor_publico: bool | None = None
+    afastamento_dou_publicado: bool | None = None
+    procurador_nome: str | None = Field(None, max_length=255)
+    procurador_documento: str | None = Field(None, max_length=64)
+    procuracao_arquivo_id: UUID | None = None
     genero: str | None = None
     raca_cor: str | None = None
     pcd: str | None = None
@@ -280,9 +319,12 @@ class MeusDadosPayload(BaseModel):
     banco: str | None = Field(None, max_length=120)
     agencia: str | None = Field(None, max_length=32)
     conta: str | None = Field(None, max_length=32)
+    tipo_conta_bancaria: str | None = None
     beneficiario_acoes_afirmativas: bool | None = None
     carta_anuencia_brasil_arquivo_id: UUID | None = None
     carta_anuencia_exterior_arquivo_id: UUID | None = None
+    aceite_domicilio_eletronico: bool | None = None
+    consentimento_lgpd: bool | None = None
 
     @field_validator("data_nascimento", mode="before")
     @classmethod
@@ -300,9 +342,18 @@ class MeusDadosPayload(BaseModel):
         "pais_residencia",
         "instituicao_exterior",
         "endereco_brasil",
+        "cep_brasil",
+        "cidade_brasil",
+        "uf_brasil",
+        "endereco_exterior",
         "endereco_profissional",
         "data_titulacao_doutorado",
         "vinculo",
+        "regime_vinculo",
+        "situacao_migratoria",
+        "procurador_nome",
+        "procurador_documento",
+        "procuracao_arquivo_id",
         "genero",
         "raca_cor",
         "pcd",
@@ -310,6 +361,7 @@ class MeusDadosPayload(BaseModel):
         "banco",
         "agencia",
         "conta",
+        "tipo_conta_bancaria",
         "carta_anuencia_brasil_arquivo_id",
         "carta_anuencia_exterior_arquivo_id",
         mode="before",
@@ -326,6 +378,106 @@ class MeusDadosPayload(BaseModel):
         if v is None or (isinstance(v, str) and ("*" in v or not v.strip())):
             return None
         return validar_cpf(v)
+
+    @field_validator("data_titulacao_doutorado", mode="before")
+    @classmethod
+    def _normalizar_data_titulacao(cls, v: Any) -> str | None:
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return None
+        dt = _parse_data_br_ou_iso(v)
+        if isinstance(dt, date):
+            return dt.isoformat()
+        raise ValueError("Data de titulação de doutorado inválida (use AAAA-MM-DD ou DD/MM/AAAA).")
+
+    @field_validator("cep_brasil")
+    @classmethod
+    def _normalizar_cep(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        dig = re.sub(r"\D", "", v)
+        if len(dig) != 8:
+            raise ValueError("CEP no Brasil inválido (informe 8 dígitos).")
+        return f"{dig[:5]}-{dig[5:]}"
+
+    @field_validator("uf_brasil")
+    @classmethod
+    def _normalizar_uf(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        uf = v.strip().upper()
+        if not re.match(r"^[A-Z]{2}$", uf):
+            raise ValueError("UF no Brasil inválida (use 2 letras, ex.: GO).")
+        return uf
+
+    @field_validator("vinculo")
+    @classmethod
+    def _validar_vinculo(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        norm = v.strip().lower()
+        if norm not in _VINCULO_VALIDOS:
+            raise ValueError(f"Vínculo inválido '{v}'.")
+        return norm
+
+    @field_validator("regime_vinculo")
+    @classmethod
+    def _validar_regime_vinculo(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        norm = v.strip().lower()
+        if norm not in _REGIME_VINCULO_VALIDOS:
+            raise ValueError(f"Regime de vínculo inválido '{v}'.")
+        return norm
+
+    @field_validator("genero")
+    @classmethod
+    def _validar_genero(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        norm = v.strip().lower()
+        if norm not in _GENERO_VALIDOS:
+            raise ValueError(f"Gênero inválido '{v}'.")
+        return norm
+
+    @field_validator("raca_cor")
+    @classmethod
+    def _validar_raca_cor(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        norm = v.strip().lower()
+        if norm not in _RACA_COR_VALIDOS:
+            raise ValueError(f"Raça/Cor inválida '{v}'.")
+        return norm
+
+    @field_validator("faixa_socioeconomica")
+    @classmethod
+    def _validar_faixa_socio(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        norm = v.strip().upper()
+        if norm not in _FAIXA_SOCIO_VALIDOS:
+            raise ValueError(f"Faixa socioeconômica inválida '{v}'.")
+        return norm
+
+    @field_validator("tipo_conta_bancaria")
+    @classmethod
+    def _validar_tipo_conta(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        norm = v.strip().lower()
+        if norm not in _TIPO_CONTA_VALIDOS:
+            raise ValueError("SIAFI aceita exclusivamente conta corrente individual no Brasil.")
+        return norm
+
+    @field_validator("situacao_migratoria")
+    @classmethod
+    def _validar_situacao_migratoria(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        norm = v.strip().lower()
+        if norm not in _SITUACAO_MIGRATORIA_VALIDOS:
+            raise ValueError(f"Situação migratória inválida '{v}'.")
+        return norm
 
     @field_validator("pcd")
     @classmethod

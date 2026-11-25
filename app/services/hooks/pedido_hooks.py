@@ -8,7 +8,6 @@ coleção pedidos de uma rede.
 
 import logging
 import re
-import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
@@ -120,33 +119,80 @@ def fluxo_do_pedido(
     if not depois:
         return
 
-    # 1. Ficha do beneficiário (tabela relacional `beneficiarios`)
-    nome = str(depois.get("beneficiario", "")).strip()
-    email = str(depois.get("beneficiario_email", "")).strip().lower()
-    if nome and email and not depois.get("beneficiario_id"):
-        try:
-            from app.models.onda0_entidades import BeneficiarioRede
+    # 1. Ficha do beneficiário (tabela relacional `beneficiarios`) + acesso na rede
+    nome = str(depois.get("beneficiario") or depois.get("nome_viajante") or "").strip()
+    email = str(depois.get("beneficiario_email") or "").strip().lower()
+    doc_bruto = str(depois.get("beneficiario_documento") or "").strip() or None
+    status_atual = str(depois.get("status") or "").strip().lower()
 
-            benef = (
-                db.query(BeneficiarioRede)
-                .filter(BeneficiarioRede.rede_id == rede, BeneficiarioRede.email == email)
-                .first()
+    if nome and (email or doc_bruto) and not depois.get("beneficiario_id"):
+        try:
+            from app.core.events import dispatch
+            from app.services.beneficiarios_service import (
+                localizar_ou_criar_beneficiario,
+                mascarar_cpf_se_numerico,
             )
-            if benef is None:
-                benef = BeneficiarioRede(
-                    id=uuid.uuid4(),
-                    rede_id=rede,
-                    nome=nome,
-                    email=email,
-                    vinculo=depois.get("beneficiario_vinculo"),
-                    ies=depois.get("ies"),
+
+            ben, criado = localizar_ou_criar_beneficiario(
+                db,
+                rede_id=rede,
+                nome=nome,
+                email=email or None,
+                documento=doc_bruto,
+                vinculo=depois.get("beneficiario_vinculo"),
+                ies=depois.get("ies"),
+                tema_id=depois.get("tema_id") or depois.get("tema"),
+                ano=depois.get("ano"),
+                origem="pedido",
+                criado_por_pedido=str(pedido_id),
+            )
+            patch_ped: dict = {"beneficiario_id": str(ben.id)}
+            doc_masc = mascarar_cpf_se_numerico(doc_bruto)
+            if doc_masc and doc_masc != doc_bruto:
+                patch_ped["beneficiario_documento"] = doc_masc
+                depois["beneficiario_documento"] = doc_masc
+            pedidos_repo.atualizar(db, rede, pedido_id, patch_ped)
+            depois["beneficiario_id"] = str(ben.id)
+            if criado:
+                dispatch(
+                    db,
+                    rede,
+                    "beneficiarios",
+                    str(ben.id),
+                    None,
+                    {
+                        "id": str(ben.id),
+                        "nome": ben.nome,
+                        "email": ben.email,
+                        "ies": ben.ies,
+                        "orcid_id": ben.orcid_id,
+                        "lattes_id": ben.lattes_id,
+                        "has_pendencia_orcid": ben.has_pendencia_orcid,
+                        "has_pendencia_lattes": ben.has_pendencia_lattes,
+                    },
                 )
-                db.add(benef)
-                db.flush()
-            pedidos_repo.atualizar(db, rede, pedido_id, {"beneficiario_id": str(benef.id)})
-            depois["beneficiario_id"] = str(benef.id)
         except Exception:
             logger.error("[pedido] beneficiario não criado em %s", rede, exc_info=True)
+            db.rollback()
+
+    # Garante acesso do beneficiário na rede quando o pedido sair de rascunho
+    if email and status_atual and status_atual != "rascunho":
+        try:
+            from app.services.beneficiarios_service import garantir_acesso_beneficiario_rede
+
+            garantir_acesso_beneficiario_rede(
+                db,
+                rede_id=rede,
+                email=email,
+                nome=nome or email,
+                ies_origem=depois.get("ies"),
+                tema_id=depois.get("tema_id") or depois.get("tema"),
+                projeto_id=depois.get("projeto_id"),
+                origem_acao="pedido_custeio",
+            )
+            db.commit()
+        except Exception:
+            logger.error("[pedido] acesso beneficiario não criado em %s", rede, exc_info=True)
             db.rollback()
 
     # 1b. Prazo de prestação de contas
@@ -498,3 +544,56 @@ def notificar_pedido(
 
     for alvo, msg in envios:
         notificar(db, alvo, msg)
+
+    # Comunica ao beneficiário indicado no pedido de custeio com link direto para Meus dados
+    if momento == "criado":
+        benef_email = str(depois.get("beneficiario_email") or "").strip().lower()
+        if benef_email:
+            try:
+                from app.models.acesso import Notificacao
+                from app.services.email_service import send_email
+                from app.services.email_templates import build_indicacao_custeio
+
+                benef_nome = str(
+                    depois.get("beneficiario") or depois.get("nome_viajante") or ""
+                ).strip()
+                ida = fmt_data(depois.get("data_ida") or depois.get("data_inicio"))
+                volta = fmt_data(depois.get("data_volta"))
+                periodo = f"{ida} a {volta}" if (ida and volta) else (ida or "")
+                assunto_b, tit_b, corpo_b = build_indicacao_custeio(
+                    email=benef_email,
+                    nome=benef_nome,
+                    rede=rede,
+                    rede_nome=info.get("nome") or sigla,
+                    pedido_id=pedido_id,
+                    ies=str(depois.get("ies") or ""),
+                    rubrica=str(depois.get("rubrica") or ""),
+                    item=str(depois.get("item") or ""),
+                    tema=str(depois.get("tema") or depois.get("tema_id") or ""),
+                    valor=depois.get("valor"),
+                    periodo=periodo,
+                )
+                link_meus_dados = url_modulo(rede, "meus-dados")
+                db.add(
+                    Notificacao(
+                        rede_id=rede,
+                        destinatario=benef_email,
+                        tipo="pedido_indicacao_beneficiario",
+                        titulo=tit_b,
+                        mensagem=f"Pedido #{pedido_id} registrado em seu nome. Complete seus dados em Meus dados.",
+                        link=link_meus_dados,
+                        meta={"pedido_id": pedido_id, "rede": rede},
+                        lida=False,
+                        criado_em=datetime.now(UTC),
+                    )
+                )
+                db.commit()
+                send_email(benef_email, assunto_b, corpo_b)
+            except Exception:
+                logger.warning(
+                    "[pedido] falha ao notificar beneficiario %s em %s",
+                    benef_email,
+                    rede,
+                    exc_info=True,
+                )
+                db.rollback()

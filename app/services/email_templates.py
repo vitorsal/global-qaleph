@@ -471,6 +471,98 @@ def build_indicacao_bolsa(
     return assunto, titulo, build_html(titulo, corpo, link_meus_dados)
 
 
+def build_indicacao_custeio(
+    *,
+    email: str,
+    nome: str = "",
+    rede: str,
+    rede_nome: str = "",
+    pedido_id: str = "",
+    ies: str = "",
+    rubrica: str = "",
+    item: str = "",
+    tema: str = "",
+    valor: Any = None,
+    periodo: str = "",
+) -> tuple[str, str, str]:
+    """Monta assunto, titulo e corpo do e-mail de indicação em pedido de custeio/missão."""
+    url = settings.SITE_URL
+    rede_display = rede_nome or rede
+    rub_labels = {
+        "missoes_trabalho": "Missões de trabalho",
+        "manutencao_projetos": "Manutenção de projetos",
+        "acoes_institucionais": "Ações institucionais",
+    }
+    linhas: list[tuple[str, Any]] = [
+        ("Rede", rede_display),
+        ("Pedido", pedido_id or None),
+        ("Rubrica", rub_labels.get(rubrica, rubrica or "Custeio / Missão")),
+    ]
+    if item:
+        linhas.append(("Categoria", item))
+    if ies:
+        linhas.append(("IES", ies))
+    if tema:
+        linhas.append(("Tema estratégico", tema))
+    if periodo:
+        linhas.append(("Período previsto", periodo))
+    if valor is not None:
+        linhas.append(("Valor solicitado", fmt_valor(valor)))
+
+    saudacao = f"{esc(nome)}, v" if nome else "V"
+    link_meus_dados = f"{url.rstrip('/')}/{esc(rede)}/meus-dados"
+    corpo = (
+        paragrafo(
+            f"{saudacao}ocê foi indicado(a) como beneficiário(a) em uma solicitação de "
+            f"custeio/missão no âmbito da {com_rede(rede_display)} (programa CAPES-Global.edu)."
+        )
+        + tabela(linhas)
+        + destaque(
+            "Complete seus dados em Meus dados",
+            f'<p style="{_PROSA_BLOCO}">Entre na plataforma com sua conta <strong>Google</strong> '
+            f"usando este mesmo e-mail (<strong>{esc(email)}</strong>) e complete seus dados "
+            "cadastrais, de endereço, acadêmicos e de prestação de contas em <strong>Meus dados</strong>.</p>"
+            + _botao(link_meus_dados, "Completar meus dados"),
+            "info",
+        )
+        + _nota(
+            "O acesso é feito diretamente com o e-mail indicado acima. "
+            "Mantenha seu cadastro atualizado para agilizar a análise e a prestação de contas."
+        )
+    )
+    assunto = f"Solicitação em seu nome na {com_rede(rede_display)} — Complete seu cadastro"
+    titulo = "Você foi indicado(a) em um pedido de custeio"
+    return assunto, titulo, build_html(titulo, corpo, link_meus_dados)
+
+
+def build_lembrete_meus_dados(
+    *,
+    email: str,
+    nome: str = "",
+    rede: str,
+    rede_nome: str = "",
+) -> tuple[str, str, str]:
+    """Monta lembrete para beneficiário com pendência cadastral em Meus dados."""
+    url = settings.SITE_URL
+    rede_display = rede_nome or rede
+    saudacao = f"{esc(nome)}, v" if nome else "V"
+    link_meus_dados = f"{url.rstrip('/')}/{esc(rede)}/meus-dados"
+    corpo = paragrafo(
+        f"{saudacao}ocê possui dados cadastrais pendentes de complementação na "
+        f"{com_rede(rede_display)} (programa CAPES-Global.edu)."
+    ) + destaque(
+        "Acesse Meus dados para concluir sua ficha",
+        f'<p style="{_PROSA_BLOCO}">Entre com este endereço de e-mail '
+        f"(<strong>{esc(email)}</strong>), revise seus dados pessoais, acadêmicos, "
+        "bancários e aceite de domicílio eletrônico e clique em <strong>Salvar meus dados</strong>.</p>"
+        + _botao(link_meus_dados, "Abrir Meus dados"),
+        "aviso",
+    )
+    assunto = f"Lembrete: complete seu cadastro na {com_rede(rede_display)}"
+    titulo = "Complementação cadastral pendente"
+    return assunto, titulo, build_html(titulo, corpo, link_meus_dados)
+
+
 # ═══════════════════════════════════════════════════════════════
 # Motor de Templates Jinja2 (com herança de base.html)
 # ═══════════════════════════════════════════════════════════════

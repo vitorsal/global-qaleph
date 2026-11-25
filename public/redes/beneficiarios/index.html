@@ -3,102 +3,205 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Beneficiários · CAPES Global · teste</title>
+    <title>Beneficiários · CAPES Global</title>
     <meta name="robots" content="noindex, nofollow">
-    <script src="/assets/js/theme.js?v=661cea44"></script>
+    <script src="/assets/js/theme.js?v=e82285b7"></script>
 
-    <script src="/assets/js/i18n.js?v=661cea44"></script>
-    <script src="/assets/js/aviso-cookies.js?v=661cea44" defer></script>
-    <script src="/assets/js/acessibilidade.js?v=661cea44"></script>
-    <link rel="stylesheet" href="/assets/css/style-global.css?v=661cea44">
-    <link rel="stylesheet" href="/assets/css/widgets-globais.css?v=661cea44">
+    <script src="/assets/js/i18n.js?v=e82285b7"></script>
+    <script src="/assets/js/aviso-cookies.js?v=e82285b7" defer></script>
+    <script src="/assets/js/acessibilidade.js?v=e82285b7"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css?v=e82285b7">
+    <link rel="stylesheet" href="/assets/css/widgets-globais.css?v=e82285b7">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
-    <link rel="stylesheet" href="/assets/css/beneficiarios.css?v=661cea44">
-    <link rel="stylesheet" href="/assets/css/teste.css?v=661cea44">
-    <script src="/assets/js/rotas.js?v=661cea44"></script>
-    <script defer src="/assets/js/nav.js?v=661cea44"></script>
-    <script defer src="/assets/js/gate.js?v=661cea44"></script>
-    <script defer src="/assets/js/inatividade.js?v=661cea44"></script>
-    <script defer src="/assets/js/db.js?v=661cea44"></script>
-    <script defer src="/assets/js/suporte.js?v=661cea44"></script>
+    <link rel="stylesheet" href="/assets/css/teste.css?v=e82285b7">
+    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=e82285b7">
+    <link rel="stylesheet" href="/assets/css/beneficiarios.css?v=e82285b7">
+    <script src="/assets/js/rotas.js?v=e82285b7"></script>
+    <script defer src="/assets/js/nav.js?v=e82285b7"></script>
+    <script defer src="/assets/js/gate.js?v=e82285b7"></script>
+    <script defer src="/assets/js/inatividade.js?v=e82285b7"></script>
+    <script defer src="/assets/js/db.js?v=e82285b7"></script>
+    <script defer src="/assets/js/suporte.js?v=e82285b7"></script>
 </head>
 <body>
 
-<main id="conteudo" class="bn-main">
-    <div class="bn-header-row">
-        <div class="bn-header">
+<main id="conteudo" class="tl-main cg-main-amplo gv-pagina bn-pagina">
+
+    <!-- Base ainda vazia: roteiro de primeiros passos -->
+    <section class="tl-secao tl-card coop-card gv-card" id="bn-roteiro" aria-labelledby="bn-rot-tit" hidden></section>
+
+    <!-- Painéis analíticos agregados (ocultos quando total === 0) -->
+    <div id="bn-paineis" hidden>
+        <div class="gv-row">
+            <section class="tl-secao tl-card gv-card" id="bn-painel-prontidao" aria-labelledby="bn-tit-prontidao">
+                <div class="gv-head">
+                    <div>
+                        <h2 class="gv-tit" id="bn-tit-prontidao" data-t>Prontidão Cadastral e Conformidade</h2>
+                        <p class="gv-sub" id="bn-sub-prontidao" data-t>Complementação em Meus dados e requisitos normativos</p>
+                    </div>
+                    <span class="gv-pill" id="bn-badge-prontidao">—</span>
+                </div>
+                <div id="bn-body-prontidao"></div>
+            </section>
+
+            <section class="tl-secao tl-card gv-card" id="bn-painel-cobertura" aria-labelledby="bn-tit-cobertura">
+                <div class="gv-head">
+                    <div>
+                        <h2 class="gv-tit" id="bn-tit-cobertura" data-t>Cobertura por IES, Vínculo e Participação</h2>
+                        <p class="gv-sub" id="bn-sub-cobertura" data-t>Distribuição institucional e atendimento ao item 14.5 do Edital 13/2025</p>
+                    </div>
+                    <span class="gv-pill" id="bn-badge-cobertura">—</span>
+                </div>
+                <div id="bn-body-cobertura"></div>
+            </section>
         </div>
+
+        <div class="gv-row">
+            <section class="tl-secao tl-card gv-card" id="bn-painel-bolsas" aria-labelledby="bn-tit-bolsas">
+                <div class="gv-head">
+                    <div>
+                        <h2 class="gv-tit" id="bn-tit-bolsas" data-t>Situação das Bolsas, Prazos e Obrigações CAPES</h2>
+                        <p class="gv-sub" id="bn-sub-bolsas" data-t>Vigências, retornos em 60 dias, licença parental e prestação de contas</p>
+                    </div>
+                    <span class="gv-pill" id="bn-badge-bolsas">—</span>
+                </div>
+                <div id="bn-body-bolsas"></div>
+            </section>
+
+            <section class="tl-secao tl-card gv-card" id="bn-painel-diversidade" aria-labelledby="bn-tit-diversidade">
+                <div class="gv-head">
+                    <div>
+                        <h2 class="gv-tit" id="bn-tit-diversidade" data-t>Diversidade, Inclusão e Ações Afirmativas</h2>
+                        <p class="gv-sub" id="bn-sub-diversidade" data-t>Anexo III e itens 6.12 e 14.5 do Edital 13/2025</p>
+                    </div>
+                    <span class="gv-pill" id="bn-badge-diversidade">—</span>
+                </div>
+                <div id="bn-body-diversidade"></div>
+            </section>
+        </div>
+
+        <section class="tl-secao tl-card gv-card" id="bn-painel-academico" aria-labelledby="bn-tit-academico">
+            <div class="gv-head">
+                <div>
+                    <h2 class="gv-tit" id="bn-tit-academico" data-t>Integração Acadêmica (ORCID / Lattes / OpenAlex)</h2>
+                    <p class="gv-sub" id="bn-sub-academico" data-t>Cobertura de identificadores e divergências de afiliação para revisão do Comitê Administrativo</p>
+                </div>
+                <span class="gv-pill" id="bn-badge-academico">—</span>
+            </div>
+            <div id="bn-body-academico"></div>
+        </section>
     </div>
 
-    <div class="bn-kpis" id="bn-kpis">
-        <div class="bn-kpi"><div class="label" data-t>Total</div><div class="val" id="kpi-total">—</div><div class="sub" data-t>beneficiários cadastrados</div></div>
-        <div class="bn-kpi" id="kpi-pend-wrap"><div class="label" data-t>Pendências</div><div class="val" id="kpi-pendencias">—</div><div class="sub" data-t>sem ORCID ou Lattes</div></div>
-        <div class="bn-kpi"><div class="label" data-t>Bolsistas ativos</div><div class="val" id="kpi-bolsistas">—</div><div class="sub" data-t>com vigência corrente</div></div>
-        <div class="bn-kpi"><div class="label" data-t>IES distintas</div><div class="val" id="kpi-ies">—</div><div class="sub" data-t>representadas</div></div>
-        <div class="bn-kpi"><div class="label" data-t>Diversidade</div><div class="val" id="kpi-diversidade">—</div><div class="sub" id="kpi-diversidade-sub" data-t>feminino + PcD + D-E</div></div>
-    </div>
+    <!-- Tabela nominal de beneficiários -->
+    <section class="tl-secao tl-card" id="bn-secao-tabela" aria-labelledby="bn-tab-tit">
+        <div class="tb-cab">
+            <div class="tb-cab-tit">
+                <h2 id="bn-tab-tit" data-t>Beneficiários cadastrados</h2>
+                <span class="tb-contagem" id="bn-contagem" data-t>Carregando…</span>
+            </div>
+            <div class="tb-cab-acoes">
+                <button type="button" class="gv-btn is-hidden" id="bn-limpar-filtros">
+                    <i class="fi fi-rr-refresh" aria-hidden="true"></i>
+                    <span data-t>Limpar filtros</span>
+                </button>
+            </div>
+        </div>
 
-    <div class="bn-filtros">
-        <input type="search" id="bn-busca" placeholder="Buscar por nome…" class="bn-busca" autocomplete="off"
-               aria-label="Buscar beneficiario por nome" data-t-attr="placeholder|aria-label">
-        <select id="filtro-vinculo" aria-label="Filtrar por tipo de vínculo" data-t-attr="aria-label">
-            <option value="" data-t>Todos os vínculos</option>
-            <option value="docente" data-t>Docente</option>
-            <option value="discente" data-t>Discente</option>
-            <option value="tecnico" data-t>Técnico</option>
-            <option value="externo" data-t>Externo</option>
-        </select>
+        <div class="tb-barra-linha">
+            <input type="search" id="bn-busca" placeholder="Buscar por nome, e-mail ou projeto…" class="tb-busca" autocomplete="off"
+                   aria-label="Buscar beneficiário por nome" data-t-attr="placeholder|aria-label">
+            <select id="filtro-vinculo" class="tb-filtro-select" aria-label="Filtrar por tipo de vínculo" data-t-attr="aria-label">
+                <option value="" data-t>Todos os vínculos</option>
+                <option value="docente" data-t>Docente</option>
+                <option value="discente" data-t>Discente</option>
+                <option value="tecnico" data-t>Técnico</option>
+                <option value="pesquisador" data-t>Pesquisador</option>
+                <option value="externo" data-t>Externo</option>
+            </select>
+            <select id="filtro-ies" class="tb-filtro-select" aria-label="Filtrar por IES" data-t-attr="aria-label">
+                <option value="" data-t>Todas as IES</option>
+            </select>
+            <select id="filtro-bolsa" class="tb-filtro-select" aria-label="Filtrar por status da bolsa" data-t-attr="aria-label">
+                <option value="" data-t>Todas as bolsas</option>
+                <option value="ativa" data-t>Bolsa ativa / planejada</option>
+                <option value="expirada" data-t>Bolsa concluída / encerrada</option>
+                <option value="sem" data-t>Sem bolsa (custeio / missão)</option>
+            </select>
+            <select id="filtro-status-cad" class="tb-filtro-select" aria-label="Filtrar por status cadastral" data-t-attr="aria-label">
+                <option value="" data-t>Todos os cadastros</option>
+                <option value="completo" data-t>Cadastro completo</option>
+                <option value="pendente" data-t>Pendente em Meus dados</option>
+            </select>
+            <select id="filtro-pendencia" class="tb-filtro-select" aria-label="Filtrar por pendência" data-t-attr="aria-label">
+                <option value="" data-t>Todas as pendências</option>
+                <option value="cadastro_incompleto" data-t>Ficha incompleta em Meus dados</option>
+                <option value="orcid" data-t>Sem ORCID</option>
+                <option value="lattes" data-t>Sem Lattes</option>
+                <option value="ambos" data-t>Sem ORCID nem Lattes</option>
+                <option value="doc_nasc" data-t>Sem documento ou nascimento</option>
+                <option value="bancarios" data-t>Sem dados bancários</option>
+                <option value="domicilio" data-t>Sem aceite de domicílio eletrônico</option>
+                <option value="divergencia_orcid" data-t>Divergência de afiliação ORCID</option>
+            </select>
+            <select id="filtro-genero" class="tb-filtro-select" aria-label="Filtrar por gênero" data-t-attr="aria-label">
+                <option value="" data-t>Todos os gêneros</option>
+                <option value="feminino" data-t>Feminino</option>
+                <option value="masculino" data-t>Masculino</option>
+                <option value="nao_binario" data-t>Não binário</option>
+                <option value="outro" data-t>Outro</option>
+                <option value="nao_informado" data-t>Não informado</option>
+            </select>
+            <select id="filtro-pcd" class="tb-filtro-select" aria-label="Filtrar por PcD" data-t-attr="aria-label">
+                <option value="" data-t>PcD — Todos</option>
+                <option value="sim" data-t>PcD — Sim</option>
+                <option value="nao" data-t>PcD — Não</option>
+            </select>
+        </div>
 
-        <select id="filtro-ies" aria-label="Filtrar por IES" data-t-attr="aria-label">
-            <option value="" data-t>Todas as IES</option>
-        </select>
-        <select id="filtro-bolsa" aria-label="Filtrar por status da bolsa" data-t-attr="aria-label">
-            <option value="" data-t>Todas as bolsas</option>
-            <option value="ativa" data-t>Bolsa ativa</option>
-            <option value="expirada" data-t>Bolsa expirada</option>
-            <option value="sem" data-t>Sem bolsa</option>
-        </select>
-        <select id="filtro-pendencia" aria-label="Filtrar por pendência" data-t-attr="aria-label">
-            <option value="" data-t>Todas as pendências</option>
-            <option value="orcid" data-t>Sem ORCID</option>
-            <option value="lattes" data-t>Sem Lattes</option>
-            <option value="ambos" data-t>Sem ORCID nem Lattes</option>
-        </select>
-        <select id="filtro-genero" aria-label="Filtrar por gênero" data-t-attr="aria-label">
-            <option value="" data-t>Todos os gêneros</option>
-            <option value="masculino" data-t>Masculino</option>
-            <option value="feminino" data-t>Feminino</option>
-            <option value="outro" data-t>Outro</option>
-            <option value="nao_informado" data-t>Não informado</option>
-        </select>
-        <select id="filtro-pcd" aria-label="Filtrar por PcD" data-t-attr="aria-label">
-            <option value="" data-t>Todos</option>
-            <option value="sim" data-t>PcD — Sim</option>
-            <option value="nao" data-t>PcD — Não</option>
-        </select>
-    </div>
+        <div id="bn-tabela-estado" hidden></div>
 
-    <div class="bn-tabela-wrap">
-        <table class="bn-tabela" id="bn-tabela">
-            <thead>
-                <tr>
-                    <th data-t>Nome</th>
-                    <th data-t>Vínculo</th>
-                    <th>IES</th>
-                    <th data-t>Projetos</th>
-                    <th>ORCID</th>
-                    <th>Lattes</th>
-                    <th data-t>Bolsa</th>
-                    <th data-t>Diversidade</th>
-                </tr>
-            </thead>
-            <tbody id="bn-tabela-body">
-                <tr><td colspan="8" class="bn-vazio" data-t>Carregando beneficiários…</td></tr>
-            </tbody>
-        </table>
-    </div>
+        <div class="tb-wrap" id="bn-tabela-wrap">
+            <table class="tb-tabela bn-tabela" id="bn-tabela">
+                <thead>
+                    <tr>
+                        <th data-t>Nome</th>
+                        <th data-t>Vínculo</th>
+                        <th>IES</th>
+                        <th data-t>Projetos</th>
+                        <th>ORCID</th>
+                        <th>Lattes</th>
+                        <th data-t>Bolsa / Participação</th>
+                        <th data-t>Status cadastral</th>
+                        <th data-t>Diversidade</th>
+                    </tr>
+                </thead>
+                <tbody id="bn-tabela-body">
+                    <tr><td colspan="9" class="bn-vazio" data-t>Carregando beneficiários…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Modal de detalhes da ficha do beneficiário -->
+    <dialog class="ioc-modal bn-detalhe-modal" id="bn-detalhe-dialog" aria-labelledby="bn-det-titulo">
+        <div class="cv-modal-header">
+            <div class="cv-modal-header-tit">
+                <i class="fi fi-rr-id-badge" aria-hidden="true"></i>
+                <div>
+                    <h3 id="bn-det-titulo" data-t>Ficha do Beneficiário</h3>
+                    <p class="bn-det-sub" id="bn-det-sub"></p>
+                </div>
+            </div>
+            <button type="button" class="cv-modal-fechar" id="bn-det-fechar" aria-label="Fechar" data-t-attr="aria-label">
+                <i class="fi fi-rr-cross" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="cv-modal-body" id="bn-det-body"></div>
+        <div class="bn-det-footer" id="bn-det-footer"></div>
+    </dialog>
+
 </main>
 
-<script defer src="/assets/js/controllers/beneficiarios.js?v=661cea44"></script>
+<script defer src="/assets/js/controllers/beneficiarios.js?v=e82285b7"></script>
 </body>
 </html>

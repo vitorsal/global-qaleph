@@ -731,10 +731,28 @@ def marcar_notificacao_lida(db: Session, rede: str, uid: str, notif_id: str) -> 
     return {"ok": True, "id": str(n.id), "dados": _notificacao_para_dict(n)}
 
 
+def _snapshot_beneficiario(ben: Any) -> dict[str, Any]:
+    """Snapshot serializável de BeneficiarioRede para auditoria e hooks pós-escrita."""
+    return {
+        "id": str(ben.id),
+        "nome": ben.nome,
+        "email": ben.email,
+        "ies": ben.ies,
+        "ppg": ben.ppg,
+        "vinculo": ben.vinculo,
+        "orcid_id": ben.orcid_id,
+        "lattes_id": ben.lattes_id,
+        "has_pendencia_orcid": ben.has_pendencia_orcid,
+        "has_pendencia_lattes": ben.has_pendencia_lattes,
+        "cadastro_completo": bool(ben.cadastro_completo),
+    }
+
+
 def _ficha_beneficiario_dict(
     db: Session, rede_limpa: str, email: str
-) -> tuple[Any, list[dict[str, Any]]]:
-    """Localiza o registro de beneficiário e suas bolsas na rede pelo e-mail."""
+) -> tuple[Any, list[dict[str, Any]], list[dict[str, Any]]]:
+    """Localiza o registro de beneficiário, bolsas e pedidos na rede pelo e-mail."""
+    from app.models.acesso import Pedido
     from app.models.mobilidade import BolsaMobilidade
     from app.models.onda0_entidades import BeneficiarioRede
 
@@ -747,6 +765,7 @@ def _ficha_beneficiario_dict(
         .first()
     )
     bolsas: list[dict[str, Any]] = []
+    pedidos: list[dict[str, Any]] = []
     if ben:
         rows = (
             db.query(BolsaMobilidade)
@@ -771,18 +790,58 @@ def _ficha_beneficiario_dict(
             }
             for b in rows
         ]
-    return ben, bolsas
+        ped_rows = (
+            db.query(Pedido)
+            .filter(
+                Pedido.rede_id == rede_limpa,
+                (Pedido.beneficiario_id == str(ben.id))
+                | (func.lower(Pedido.beneficiario_email) == email),
+            )
+            .order_by(Pedido.criado_em.desc())
+            .all()
+        )
+        pedidos = [
+            {
+                "id": str(p.id),
+                "rubrica": p.rubrica,
+                "item": p.item,
+                "status": p.status,
+                "valor": float(p.valor) if p.valor is not None else None,
+                "ano": p.ano,
+            }
+            for p in ped_rows
+        ]
+    return ben, bolsas, pedidos
 
 
 def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
     """Retorna os dados do vínculo (e eventual ficha de beneficiário) do usuário autenticado."""
+    from app.core.security import verificar_pertencimento_rede
+    from app.services.beneficiarios_service import garantir_acesso_beneficiario_rede
+
     rede_limpa = rede.strip().lower()
     email = (user.get("email") or "").strip().lower()
     if not email:
         raise HTTPException(status_code=401, detail="Usuário sem e-mail autenticado.")
 
     membro_atual = membros_repo.obter_dict(db, rede_limpa, email)
-    ben, bolsas = _ficha_beneficiario_dict(db, rede_limpa, email)
+    ben, bolsas, pedidos = _ficha_beneficiario_dict(db, rede_limpa, email)
+    if not membro_atual and ben:
+        garantir_acesso_beneficiario_rede(
+            db,
+            rede_id=rede_limpa,
+            email=email,
+            nome=ben.nome or user.get("nome") or email,
+            ies_origem=ben.ies,
+            tema_id=ben.tema_id,
+            ppg=ben.ppg,
+            origem_acao="reconciliacao_meus_dados",
+        )
+        db.commit()
+        membro_atual = membros_repo.obter_dict(db, rede_limpa, email)
+    elif not membro_atual:
+        verificar_pertencimento_rede(db=db, user=user, rede_id=rede_limpa)
+
     rede_row = db.execute(
         text("SELECT nome FROM redes WHERE id = :r"), {"r": rede_limpa}
     ).fetchone()
@@ -804,6 +863,7 @@ def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
             "eh_beneficiario": bool(ben),
             "beneficiario": None,
             "bolsas": bolsas,
+            "pedidos": pedidos,
             "perfil_completo": False,
             "novo_registro": True,
         }
@@ -814,6 +874,7 @@ def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
     eh_ben = bool(ben) or membro.get("papel") == "beneficiario"
     membro["eh_beneficiario"] = eh_ben
     membro["bolsas"] = bolsas
+    membro["pedidos"] = pedidos
 
     if ben:
         if not membro.get("ppg") and ben.ppg:
@@ -842,9 +903,30 @@ def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
             "pais_residencia": ben.pais_residencia or "",
             "instituicao_exterior": ben.instituicao_exterior or "",
             "endereco_brasil": ben.endereco_brasil or "",
+            "cep_brasil": ben.cep_brasil or "",
+            "cidade_brasil": ben.cidade_brasil or "",
+            "uf_brasil": ben.uf_brasil or "",
+            "endereco_exterior": ben.endereco_exterior or "",
             "endereco_profissional": ben.endereco_profissional or "",
             "data_titulacao_doutorado": ben.data_titulacao_doutorado or "",
             "vinculo": ben.vinculo or "",
+            "regime_vinculo": ben.regime_vinculo or "",
+            "aposentado": bool(ben.aposentado) if ben.aposentado is not None else False,
+            "situacao_migratoria": ben.situacao_migratoria or "",
+            "servidor_publico": (
+                bool(ben.servidor_publico) if ben.servidor_publico is not None else False
+            ),
+            "afastamento_dou_publicado": (
+                bool(ben.afastamento_dou_publicado)
+                if ben.afastamento_dou_publicado is not None
+                else False
+            ),
+            "procurador_nome": ben.procurador_nome or "",
+            "procurador_documento": ben.procurador_documento or "",
+            "procuracao_arquivo_id": (
+                str(ben.procuracao_arquivo_id) if ben.procuracao_arquivo_id else ""
+            ),
+            "procuracao_nome": _nome_arq(ben.procuracao_arquivo_id),
             "genero": ben.genero or "",
             "raca_cor": ben.raca_cor or "",
             "pcd": ben.pcd or "",
@@ -852,6 +934,7 @@ def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
             "banco": ben.banco or "",
             "agencia": ben.agencia or "",
             "conta": ben.conta or "",
+            "tipo_conta_bancaria": ben.tipo_conta_bancaria or "",
             "beneficiario_acoes_afirmativas": ben.beneficiario_acoes_afirmativas,
             "carta_anuencia_brasil_arquivo_id": str(ben.carta_anuencia_brasil_arquivo_id)
             if ben.carta_anuencia_brasil_arquivo_id
@@ -861,6 +944,12 @@ def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
             if ben.carta_anuencia_exterior_arquivo_id
             else "",
             "carta_anuencia_exterior_nome": _nome_arq(ben.carta_anuencia_exterior_arquivo_id),
+            "aceite_domicilio_eletronico": bool(ben.aceite_domicilio_eletronico),
+            "base_legal_tratamento": ben.base_legal_tratamento or "",
+            "finalidade_tratamento": ben.finalidade_tratamento or "",
+            "data_consentimento": (
+                ben.data_consentimento.isoformat() if ben.data_consentimento else ""
+            ),
             "cadastro_completo": bool(ben.cadastro_completo),
         }
         membro["cadastro_completo"] = bool(ben.cadastro_completo)
@@ -876,12 +965,32 @@ def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
 
 def atualizar_meus_dados(db: Session, rede: str, dados: Any, user: dict) -> dict[str, Any]:
     """Permite ao membro/beneficiário completar e atualizar seus dados cadastrais e acadêmicos."""
+    from app.services.beneficiarios_service import (
+        calcular_cadastro_completo,
+        garantir_acesso_beneficiario_rede,
+    )
+
     rede_limpa = rede.strip().lower()
     email = (user.get("email") or "").strip().lower()
     if not email:
         raise HTTPException(status_code=401, detail="Usuário sem e-mail autenticado.")
 
+    ben, bolsas, _pedidos = _ficha_beneficiario_dict(db, rede_limpa, email)
     atual = membros_repo.obter_dict(db, rede_limpa, email)
+    if not atual and ben:
+        garantir_acesso_beneficiario_rede(
+            db,
+            rede_id=rede_limpa,
+            email=email,
+            nome=ben.nome or dados.nome or email,
+            ies_origem=ben.ies,
+            tema_id=ben.tema_id,
+            ppg=ben.ppg,
+            origem_acao="reconciliacao_meus_dados",
+        )
+        db.flush()
+        atual = membros_repo.obter_dict(db, rede_limpa, email)
+
     if not atual:
         raise HTTPException(
             status_code=403,
@@ -936,7 +1045,8 @@ def atualizar_meus_dados(db: Session, rede: str, dados: Any, user: dict) -> dict
         {"nome": nome, "email": email},
     )
 
-    ben, _bolsas = _ficha_beneficiario_dict(db, rede_limpa, email)
+    antes_ben = _snapshot_beneficiario(ben) if ben else None
+    depois_ben = None
     if ben:
         ben.nome = nome
         if ppg is not None:
@@ -945,9 +1055,13 @@ def atualizar_meus_dados(db: Session, rede: str, dados: Any, user: dict) -> dict
         lattes_cod = extrair_lattes_id(lattes)
         if lattes_cod is not None:
             ben.lattes_id = lattes_cod
+        elif "lattes" in getattr(dados, "model_fields_set", set()) and not lattes:
+            ben.lattes_id = None
         orcid_cod = extrair_orcid_id(orcid)
         if orcid_cod is not None:
             ben.orcid_id = orcid_cod
+        elif "orcid" in getattr(dados, "model_fields_set", set()) and not orcid:
+            ben.orcid_id = None
         if len(cpf_limpo) == 11:
             ben.cpf_hash = gerar_hash_cpf(cpf_limpo)
         fields_set = getattr(dados, "model_fields_set", set())
@@ -959,9 +1073,21 @@ def atualizar_meus_dados(db: Session, rede: str, dados: Any, user: dict) -> dict
             "pais_residencia",
             "instituicao_exterior",
             "endereco_brasil",
+            "cep_brasil",
+            "cidade_brasil",
+            "uf_brasil",
+            "endereco_exterior",
             "endereco_profissional",
             "data_titulacao_doutorado",
             "vinculo",
+            "regime_vinculo",
+            "aposentado",
+            "situacao_migratoria",
+            "servidor_publico",
+            "afastamento_dou_publicado",
+            "procurador_nome",
+            "procurador_documento",
+            "procuracao_arquivo_id",
             "genero",
             "raca_cor",
             "pcd",
@@ -969,27 +1095,52 @@ def atualizar_meus_dados(db: Session, rede: str, dados: Any, user: dict) -> dict
             "banco",
             "agencia",
             "conta",
+            "tipo_conta_bancaria",
             "beneficiario_acoes_afirmativas",
             "carta_anuencia_brasil_arquivo_id",
             "carta_anuencia_exterior_arquivo_id",
+            "aceite_domicilio_eletronico",
         ):
             val_b = getattr(dados, campo_ben, None)
             if val_b is not None or campo_ben in fields_set:
-                setattr(ben, campo_ben, val_b)
+                if campo_ben in (
+                    "aposentado",
+                    "servidor_publico",
+                    "afastamento_dou_publicado",
+                    "aceite_domicilio_eletronico",
+                ):
+                    setattr(ben, campo_ben, bool(val_b) if val_b is not None else False)
+                else:
+                    setattr(ben, campo_ben, val_b)
+
+        if getattr(dados, "consentimento_lgpd", None) is True:
+            ben.base_legal_tratamento = ben.base_legal_tratamento or "consentimento"
+            ben.finalidade_tratamento = (
+                ben.finalidade_tratamento
+                or "Gestão de bolsas, auxílios e prestação de contas no âmbito do programa CAPES-Global.edu."
+            )
+            ben.data_consentimento = ben.data_consentimento or date.today()
+        elif getattr(dados, "consentimento_lgpd", None) is False:
+            ben.data_consentimento = None
+
         ben.has_pendencia_orcid = not bool((ben.orcid_id or "").strip())
         ben.has_pendencia_lattes = not bool((ben.lattes_id or "").strip())
-        ben.cadastro_completo = bool(
-            (ben.nome or "").strip()
-            and (ben.cpf_hash or ben.passaporte)
-            and ben.data_nascimento is not None
-        )
+        ben.cadastro_completo = calcular_cadastro_completo(ben, bolsas)
+        depois_ben = _snapshot_beneficiario(ben)
 
     db.commit()
     membro_dados["perfil_completo"] = bool(not ben or ben.cadastro_completo)
+    membro_dados["cadastro_completo"] = bool(ben.cadastro_completo) if ben else False
 
     try:
         dispatch(db, rede_limpa, "membros", email, dados_anteriores, membro_dados)
     except Exception as e:
         logger.error("[membros] Falha ao despachar evento de meus_dados: %s", e)
+
+    if ben and depois_ben is not None:
+        try:
+            dispatch(db, rede_limpa, "beneficiarios", str(ben.id), antes_ben, depois_ben)
+        except Exception as e:
+            logger.error("[membros] Falha ao despachar evento de beneficiarios: %s", e)
 
     return {"ok": True, "mensagem": "Dados atualizados com sucesso.", "dados": membro_dados}

@@ -24,7 +24,8 @@ _handlers: dict[str, list[EventHandler]] = defaultdict(list)
 
 def on(colecao: str, handler: EventHandler) -> None:
     """Registra um handler para escritas numa coleção."""
-    _handlers[colecao].append(handler)
+    if handler not in _handlers[colecao]:
+        _handlers[colecao].append(handler)
 
 
 def dispatch(

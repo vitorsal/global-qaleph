@@ -324,7 +324,7 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
         await page.setViewportSize({ width: vp.width, height: vp.height });
 
         for (const tema of temas) {
-          if (r.institucional && tema.dark) continue; // documento.css não usa theme.js de propósito
+          if (r.institucional && tema.dark) continue; // institucional.css não usa theme.js de propósito
 
           await page.goto(r.rota, { waitUntil: 'domcontentloaded' });
           await page.waitForTimeout(250);
@@ -387,7 +387,7 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
                   problemasFontFamily.push(`mono ${el.tagName}.${el.className}: fontFamily=${ff}`);
                 }
               } else if (institucional) {
-                // Em documento.css, prosa usa --doc-serifa (Georgia) e camada de sistema usa --doc-sans (Inter)
+                // Em institucional.css, prosa usa --doc-serifa (Georgia) e camada de sistema usa --doc-sans (Inter)
                 const ehCamadaSistema = Boolean(el.closest('.doc-topo, .doc-data, .doc-aviso-traducao, .doc-sumario h2, .doc-secao h3, .doc-tabela th, .doc-rodape, .qg-idioma-wrap, .qg-raiz, #cgt-aviso-cookies'));
                 if (ehCamadaSistema && !/Inter/i.test(ff)) {
                   problemasFontFamily.push(`doc-sans ${el.tagName}.${el.className}: fontFamily=${ff}`);

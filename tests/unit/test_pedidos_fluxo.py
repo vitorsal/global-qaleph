@@ -150,3 +150,127 @@ def test_post_pedido_missao_persiste_em_pedidos_e_preenche_solicitante():
         db.query(Usuario).filter(Usuario.id == uid).delete()
         db.commit()
         db.close()
+
+
+def test_post_pedido_custeio_provisiona_beneficiario_e_envia_email():
+    from unittest.mock import patch
+
+    from sqlalchemy import text as sql_text
+
+    from app.models.onda0_entidades import BeneficiarioRede
+    from app.services.hooks.hooks_init import registrar_hooks
+
+    registrar_hooks()
+    db = SessionLocal()
+    rede_id = "demo"
+    sufixo = uuid.uuid4().hex[:8]
+    coord_email = f"coord_custeio_{sufixo}@ufg.br"
+    ben_email = f"pesq.custeio.{sufixo}@ufg.br"
+    uid = uuid.uuid4()
+    membro_id = uuid.uuid4()
+    pedido_id = None
+    try:
+        db.add(
+            Usuario(
+                id=uid,
+                email=coord_email,
+                nome="Profa. Coord Custeio",
+                plataforma=False,
+            )
+        )
+        db.add(
+            MembroRede(
+                id=membro_id,
+                email=coord_email,
+                nome="Profa. Coord Custeio",
+                rede_id=rede_id,
+                papel="representante_programa",
+                ies_origem="UFG",
+                ativo=True,
+            )
+        )
+        db.commit()
+
+        with patch("app.services.email_service.send_email", return_value=True) as mock_email:
+            resp = client.post(
+                f"/api/{rede_id}/pedidos",
+                headers=_headers(coord_email, nome="Profa. Coord Custeio"),
+                json={
+                    "status": "enviado",
+                    "rubrica": "missoes_trabalho",
+                    "ies": "UFG",
+                    "tema": "Biodiversidade",
+                    "ano": 2026,
+                    "valor": 6200.00,
+                    "descricao": "Missão científica para coleta em campo internacional",
+                    "nome_viajante": "Dr. Marcos Pesquisador",
+                    "pais_destino": "França",
+                    "cidade_destino": "Paris",
+                    "data_ida": "2026-10-01",
+                    "data_volta": "2026-10-12",
+                    "beneficiario": "Dr. Marcos Pesquisador",
+                    "beneficiario_documento": "52998224725",
+                    "beneficiario_email": ben_email,
+                    "beneficiario_vinculo": "docente",
+                },
+            )
+        assert resp.status_code == 201, resp.text
+        body = resp.json()
+        pedido_id = body["id"]
+        # CPF em claro não deve permanecer exposto no registro do pedido
+        assert body["beneficiario_documento"] == "***.***.***-25"
+        assert body["beneficiario_email"] == ben_email
+
+        # Verifica BeneficiarioRede criado/vinculado e acesso provisionado
+        db.expire_all()
+        ben = (
+            db.query(BeneficiarioRede)
+            .filter(BeneficiarioRede.rede_id == rede_id, BeneficiarioRede.email == ben_email)
+            .first()
+        )
+        assert ben is not None
+        assert ben.cpf_hash is not None
+        assert ben.origem == "pedido"
+        assert str(ben.criado_por_pedido) == str(pedido_id)
+        assert ben.vinculo == "docente"
+
+        # Verifica envio de e-mail de indicação ao custeio com link para /meus-dados
+        destinos_email = [call.args[0] for call in mock_email.call_args_list if call.args]
+        assert ben_email in destinos_email
+        chamada_ben = [c for c in mock_email.call_args_list if c.args and c.args[0] == ben_email][0]
+        assert f"/{rede_id}/meus-dados" in chamada_ben.args[2]
+
+        # Beneficiário recém-provisionado consegue acessar GET /meus-dados sem 403
+        resp_md = client.get(
+            f"/api/membros/{rede_id}/meus-dados",
+            headers=_headers(ben_email, nome="Dr. Marcos Pesquisador"),
+        )
+        assert resp_md.status_code == 200, resp_md.text
+        md_body = resp_md.json()
+        assert md_body["eh_beneficiario"] is True
+        assert md_body["papel"] == "beneficiario"
+        assert any(str(p.get("id")) == str(pedido_id) for p in md_body["pedidos"])
+    finally:
+        db.rollback()
+        if pedido_id:
+            db.query(Pedido).filter(Pedido.id == uuid.UUID(pedido_id)).delete()
+        db.execute(
+            sql_text("DELETE FROM notificacoes WHERE rede_id = :r AND LOWER(destinatario) = :e"),
+            {"r": rede_id, "e": ben_email},
+        )
+        db.execute(
+            sql_text("DELETE FROM beneficiarios WHERE rede_id = :r AND LOWER(email) = :e"),
+            {"r": rede_id, "e": ben_email},
+        )
+        db.execute(
+            sql_text("DELETE FROM membros_rede WHERE rede_id = :r AND LOWER(email) = :e"),
+            {"r": rede_id, "e": ben_email},
+        )
+        db.execute(
+            sql_text("DELETE FROM usuarios WHERE LOWER(email) = :e"),
+            {"e": ben_email},
+        )
+        db.query(MembroRede).filter(MembroRede.id == membro_id).delete()
+        db.query(Usuario).filter(Usuario.id == uid).delete()
+        db.commit()
+        db.close()

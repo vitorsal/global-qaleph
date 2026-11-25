@@ -36,6 +36,9 @@ def _uuid_teste(chave: str):
 class TestMobilidadeInOut(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        from app.services.hooks.hooks_init import registrar_hooks
+
+        registrar_hooks()
         cls.db = SessionLocal()
         cls.rede_id = "demo"
 
@@ -57,6 +60,13 @@ class TestMobilidadeInOut(unittest.TestCase):
         ).delete(synchronize_session=False)
         from sqlalchemy import text as sql_text
 
+        self.db.execute(
+            sql_text(
+                "INSERT INTO diagnostico_ies (ies, rede_id) "
+                "VALUES ('UFG', :r) ON CONFLICT DO NOTHING"
+            ),
+            {"r": self.rede_id},
+        )
         self.db.execute(
             sql_text(
                 "INSERT INTO tema (nome, rede_id, coordenador_aposentado) "
@@ -922,17 +932,32 @@ class TestMobilidadeInOut(unittest.TestCase):
                 json={
                     "nome": "Maria Bolsista Completa",
                     "cargo": "Doutoranda",
+                    "vinculo": "discente",
+                    "regime_vinculo": "discente",
                     "orcid": "0000-0002-1825-0097",
                     "lattes": "https://lattes.cnpq.br/1234567890123456",
                     "data_nascimento": "1995-07-12",
                     "telefone": "+55 62 99999-0000",
                     "nacionalidade": "Brasileira",
                     "pais_residencia": "Brasil",
+                    "situacao_migratoria": "brasileiro_nato_naturalizado",
+                    "cep_brasil": "74690-900",
+                    "cidade_brasil": "Goiânia",
+                    "uf_brasil": "GO",
                     "endereco_brasil": "Rua Teste, 100 - Goiânia/GO",
+                    "endereco_profissional": "Av. Esperança, s/n - Campus Samambaia, UFG",
                     "banco": "Banco do Brasil",
                     "agencia": "1234-5",
                     "conta": "98765-0",
+                    "tipo_conta_bancaria": "conta_corrente_individual",
+                    "procurador_nome": "Carlos Procurador Teste",
+                    "procurador_documento": "111.444.777-35",
+                    "genero": "feminino",
+                    "raca_cor": "parda",
+                    "faixa_socioeconomica": "C",
                     "beneficiario_acoes_afirmativas": True,
+                    "aceite_domicilio_eletronico": True,
+                    "consentimento_lgpd": True,
                 },
             )
             self.assertEqual(r_put.status_code, 200, r_put.text)
@@ -949,6 +974,15 @@ class TestMobilidadeInOut(unittest.TestCase):
             self.assertEqual(ben_apos.banco, "Banco do Brasil")
             self.assertEqual(ben_apos.agencia, "1234-5")
             self.assertEqual(ben_apos.conta, "98765-0")
+            self.assertEqual(ben_apos.tipo_conta_bancaria, "conta_corrente_individual")
+            self.assertEqual(ben_apos.cep_brasil, "74690-900")
+            self.assertEqual(ben_apos.cidade_brasil, "Goiânia")
+            self.assertEqual(ben_apos.uf_brasil, "GO")
+            self.assertEqual(ben_apos.procurador_nome, "Carlos Procurador Teste")
+            self.assertEqual(ben_apos.raca_cor, "parda")
+            self.assertEqual(ben_apos.faixa_socioeconomica, "C")
+            self.assertTrue(ben_apos.aceite_domicilio_eletronico)
+            self.assertIsNotNone(ben_apos.data_consentimento)
             self.assertTrue(ben_apos.beneficiario_acoes_afirmativas)
             self.assertFalse(ben_apos.has_pendencia_orcid)
             self.assertFalse(ben_apos.has_pendencia_lattes)
