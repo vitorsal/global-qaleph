@@ -50,18 +50,29 @@ def _rodar_job(modulo: str):
 
 
 def iniciar_scheduler():
-    """Registra os jobs e inicia o scheduler."""
+    """Registra os jobs periódicos de coletores e notificações e inicia o scheduler."""
     if not _HAS_APSCHEDULER:
         print("[Scheduler] APScheduler não instalado — agendamento desabilitado.")
         return
 
-    hora_coletores = settings.SCHEDULE_HOUR
+    horarios = (settings.COLETA_HORARIOS_UTC or "").strip() or str(settings.SCHEDULE_HOUR)
     scheduler.add_job(
         executar_ciclo_coletores,
         "cron",
-        hour=hora_coletores,
+        hour=horarios,
         minute=0,
-        id="ciclo_diario_coletores",
+        id="ciclo_coletores_multidiario",
+    )
+
+    # Monitoramento das páginas cadastradas dos PPGs a cada 3 dias (06:15 BRT = 09:15 UTC)
+    scheduler.add_job(
+        executar_ciclo_coletores,
+        "cron",
+        kwargs={"so": "ppgs_divulgacao"},
+        day="*/3",
+        hour=9,
+        minute=15,
+        id="monitorar_paginas_ppg_3dias",
     )
 
     # ── Jobs migrados das Cloud Functions ──

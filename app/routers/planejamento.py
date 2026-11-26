@@ -496,8 +496,10 @@ def atualizar_ppg_tema(
     db: Session = Depends(get_db),
 ) -> TemaPpgResponse:
     from app.services.filtros_service import resolver_tema
+    from app.tasks.lib.ingestao import reclassificar_ppg_ingestao
 
     v = _obter_tema_ppg_or_404(db, rede_id, vinculo_id)
+    cod_antigo = v.codigo_ppg
     upd = payload.model_dump(exclude_unset=True)
     if "tema_id" in upd or "tema_nome" in upd:
         ref = upd.pop("tema_id", None) or upd.pop("tema_nome", None)
@@ -508,6 +510,10 @@ def atualizar_ppg_tema(
     for campo, valor in upd.items():
         if hasattr(v, campo):
             setattr(v, campo, valor)
+    db.commit()
+    for cod in {cod_antigo, v.codigo_ppg}:
+        if cod:
+            reclassificar_ppg_ingestao(db, rede_id=rede_id, codigo_ppg=cod)
     db.commit()
     db.refresh(v)
     return TemaPpgResponse.model_validate(v)

@@ -66,7 +66,10 @@ class Settings(BaseSettings):
     SMTP_USE_SSL: bool = False
 
     # Agendamento e Coletores
+    ENABLE_SCHEDULER: bool = False
     SCHEDULE_HOUR: int = 5
+    COLETA_HORARIOS_UTC: str = "5,11,17,23"
+    WORKER_POLL_SECONDS: int = 10
     CGT_REDE: str = "demo"
     CGT_CONTATO_EMAIL: str = "global@qaleph.com"
     CGT_INTERVALO_DOMINIO_S: float = 2.0

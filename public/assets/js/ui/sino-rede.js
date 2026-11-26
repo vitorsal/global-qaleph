@@ -82,7 +82,10 @@
     const temTermo = (d.termos || []).some(
       t => t && (t.tipo === 'outorga_rede' || t.tipo === 'adesao_coordenadora') && t.data_assinatura);
     const ata = (d.reunioes || []).find(
-      r => r && (r.primeira_reuniao || !r.instancia || r.instancia === 'comite_gestor'));
+      r => r && (r.primeira_reuniao || (
+        (!r.tipo_reuniao || r.tipo_reuniao === 'ordinaria' || r.tipo_reuniao === 'extraordinaria')
+        && (!r.instancia || r.instancia === 'comite_gestor')
+      )));
     const comPlano = (d.temas || []).filter(t => t && (t.planos || []).length).length;
     const dimComRegistro = Object.keys(d.dimDocs).filter(c => (d.dimDocs[c] || []).length).length;
     return [
@@ -91,7 +94,7 @@
         feito: temTermo, href: BASE + 'estrutura/' },
       { rot: tr('Enviar a ata da primeira reunião do Comitê Gestor'),
         dica: tr('é a única comprovação de que a Rede iniciou (Edital 13/2025, 25.3)'),
-        feito: !!(ata && (ata.data_envio_capes || ata.arquivo_ata || ata.data)), href: BASE + 'estrutura/' },
+        feito: !!(ata && (ata.data_envio_capes || ata.arquivo_ata || ata.arquivo_id || ata.data || (Array.isArray(ata.anexos) && ata.anexos.length > 0))), href: BASE + 'estrutura/' },
       { rot: tr('Cadastrar as IES participantes'),
         dica: tr('coordenadora e associadas, com o papel de cada uma'),
         feito: (d.ies || []).length > 0, href: BASE + 'estrutura/' },

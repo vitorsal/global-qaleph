@@ -97,6 +97,15 @@
     'conferencia': 'Conferência',
     'reuniao_rede': 'Reunião da Rede',
     'reuniao': 'Reunião',
+    'ordinaria': 'Reunião Ordinária',
+    'extraordinaria': 'Reunião Extraordinária',
+    'checkpoint_semestral': 'Checkpoint Semestral',
+    'checkpoint_trimestral_tema': 'Checkpoint Trimestral de Tema',
+    'comite_internacionalizacao': 'Comitê de Internacionalização',
+    'comite_gestor': 'Comitê Gestor',
+    'comite_administrativo': 'Comitê Administrativo',
+    'coordenacao_tema': 'Coordenação de Tema',
+    'assembleia_rede': 'Assembleia da Rede',
     'aula_magna': 'Aula Magna',
     'coloquio': 'Colóquio',
     'workshop': 'Workshop',
@@ -1128,9 +1137,14 @@
           const mb = (f.size / (1024 * 1024)).toFixed(1).replace('.', ',');
           throw erroUsuario(tr('O arquivo tem %{mb} MB; o limite é %{limite} MB.', { mb: mb, limite: limiteMb }));
         }
-        const aceito = (c.accept || 'application/pdf').split(',').map(s => s.trim());
-        if (!aceito.some(a => a === '*/*' || (a.endsWith('/*')
-            ? f.type.startsWith(a.slice(0, -1)) : f.type === a))) {
+        const aceito = (c.accept || 'application/pdf').split(',').map(s => s.trim()).filter(Boolean);
+        const nomeLow = String(f.name || '').toLowerCase();
+        if (!aceito.some(a => {
+          if (a === '*/*') return true;
+          if (a.startsWith('.')) return nomeLow.endsWith(a.toLowerCase());
+          if (a.endsWith('/*')) return f.type && f.type.startsWith(a.slice(0, -1));
+          return f.type === a;
+        })) {
           throw erroUsuario(tr('"%{nome}" não é do tipo aceito.', { nome: f.name }));
         }
         const formData = new FormData();
@@ -1849,12 +1863,15 @@
         if (!el) continue;
         if (c.tipo === 'arquivo') {
           el.required = false;
-          if (v) {
+          if (v && (!Array.isArray(v) || v.length > 0)) {
             const inpCustom = form.querySelector('.fc-arquivo-nativo[name="' + c.nome + '"]');
             if (inpCustom) {
               const nomeEl = document.getElementById(inpCustom.id + '-nome');
               if (nomeEl) {
-                nomeEl.innerHTML = '<span class="fc-arquivo-existente"><i class="fi fi-rr-file-pdf" aria-hidden="true"></i> ' + esc(tr('Arquivo cadastrado (%{tam})', { tam: cfg.valores.tamanho || tr('PDF anexado') })) + '</span>';
+                const txtArq = Array.isArray(v)
+                  ? tr('%{n} comprovante(s) anexado(s)', { n: v.length })
+                  : tr('Arquivo cadastrado (%{tam})', { tam: cfg.valores.tamanho || tr('PDF anexado') });
+                nomeEl.innerHTML = '<span class="fc-arquivo-existente"><i class="fi fi-rr-file-pdf" aria-hidden="true"></i> ' + esc(txtArq) + '</span>';
                 nomeEl.classList.add('fc-arquivo-selecionado');
               }
             }
@@ -1939,11 +1956,19 @@
         const nomeEl = document.getElementById(inp.id + '-nome');
         const limparEl = document.getElementById(inp.id + '-limpar');
         if (inp.files && inp.files.length) {
-          const f = inp.files[0];
-          const mb = (f.size / (1024 * 1024)).toFixed(1);
-          const tamTxt = f.size >= 1048576 ? mb + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
           if (nomeEl) {
-            nomeEl.textContent = f.name + ' (' + tamTxt + ')';
+            if (inp.files.length === 1) {
+              const f = inp.files[0];
+              const mb = (f.size / (1024 * 1024)).toFixed(1);
+              const tamTxt = f.size >= 1048576 ? mb + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
+              nomeEl.textContent = f.name + ' (' + tamTxt + ')';
+            } else {
+              const nomes = Array.from(inp.files).map(x => x.name).slice(0, 3).join(', ');
+              nomeEl.textContent = tr('%{n} arquivos selecionados (%{nomes})', {
+                n: inp.files.length,
+                nomes: inp.files.length > 3 ? nomes + '…' : nomes,
+              });
+            }
             nomeEl.classList.add('fc-arquivo-selecionado');
           }
           if (limparEl) limparEl.classList.remove('is-hidden');
@@ -2813,6 +2838,19 @@
         const arqs = await subirArquivos(form, cfg.campos || [], cfg.colecao);
         if (Object.keys(arqs).length) {
           status.textContent = tr('Enviando arquivo…');
+          if (
+            cfg.colecao === 'reunioes'
+            && Array.isArray(arqs.anexos)
+            && cfg.valores
+            && Array.isArray(cfg.valores.anexos)
+            && cfg.valores.anexos.length
+          ) {
+            const existentes = cfg.valores.anexos
+              .filter(a => a && a.arquivo_id)
+              .map(a => ({ arquivo_id: a.arquivo_id, tipo_anexo: a.tipo_anexo || 'outro', descricao: a.descricao || null }));
+            const novos = arqs.anexos.map(id => ({ arquivo_id: id, tipo_anexo: 'outro' }));
+            arqs.anexos = existentes.concat(novos);
+          }
           Object.assign(dados, arqs);
         }
 

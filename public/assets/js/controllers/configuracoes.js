@@ -1411,20 +1411,31 @@
             porque: tr('A data de assinatura é o que faz o sistema calcular TODOS os prazos da Rede.'),
         },
         {
-            colecao: 'reunioes', titulo: tr('Ata de reunião do Comitê Gestor'),
-            singular: tr('ata'), plural: tr('atas'), acao: tr('ata'), rotulo: 'data',
-            campos: ['data', 'data_envio_capes', 'pauta', 'arquivo_id'],
-            obrigatorios: ['data', 'arquivo_id'],
+            colecao: 'reunioes', titulo: tr('Reuniões, Atas e Checkpoints'),
+            singular: tr('reunião / checkpoint'), plural: tr('reuniões'), acao: tr('reunião / checkpoint'), rotulo: 'data',
+            campos: [
+                'tipo_reuniao', 'periodo_referencia', 'instancia', 'tema_id',
+                'data', 'data_envio_capes', 'pauta', 'deliberacoes',
+                'url_gravacao', 'arquivo_id', 'anexos',
+            ],
+            obrigatorios: ['data'],
             labels: {
+                tipo_reuniao: tr('Tipo de Reunião / Checkpoint'),
+                periodo_referencia: tr('Período de Referência'),
+                instancia: tr('Instância'),
+                tema_id: tr('Tema Estratégico'),
                 data: tr('Data da reunião'),
                 data_envio_capes: tr('Envio à CAPES'),
-                pauta: tr('Pauta e deliberações'),
+                pauta: tr('Pauta'),
+                deliberacoes: tr('Deliberações'),
+                url_gravacao: tr('Link da gravação'),
                 arquivo_id: tr('PDF da ata assinada'),
+                anexos: tr('Comprovantes complementares (lista, slides, painel)'),
             },
             // A dica do envio vai abaixo do par de datas (ajustarModalAta).
             dicas: { data: '', data_envio_capes: '', pauta: '' },
-            placeholders: { pauta: tr('Principais assuntos e decisões da reunião') },
-            porque: tr('A ata da primeira reunião do Comitê Gestor comprova o início das atividades da Rede (Edital 13/2025, item 25.3).'),
+            placeholders: { pauta: tr('Principais assuntos e decisões da reunião ou checkpoint') },
+            porque: tr('Registra as atas do Comitê Gestor (Edital 13/2025, item 25.3) e os checkpoints semestrais/trimestrais com seus comprovantes.'),
         },
     ];
 
@@ -1620,12 +1631,21 @@
         if (b.colecao === 'reunioes') {
             return (dados) => {
                 if (!dados) return null;
+                const tipoReuniao = dados.tipo_reuniao || (docEdicao && docEdicao.tipo_reuniao) || 'ordinaria';
+                const ehCheckpoint = tipoReuniao === 'checkpoint_semestral' || tipoReuniao === 'checkpoint_trimestral_tema';
+                const inst = dados.instancia
+                    || (tipoReuniao === 'checkpoint_trimestral_tema' ? 'coordenacao_tema' : ((docEdicao && docEdicao.instancia) || 'comite_gestor'));
                 const extra = {
-                    instancia: dados.instancia || (docEdicao && docEdicao.instancia) || 'comite_gestor',
+                    tipo_reuniao: tipoReuniao,
+                    instancia: inst,
                     data_envio_capes: dados.data_envio_capes || dados.data || '',
                 };
-                // 1ª reunião: só a primeira ata da rede. Na edição, mantém o que está gravado.
-                if (!docEdicao) extra.primeira_reuniao = !temPrimeiraReuniao();
+                // 1ª reunião: só a primeira ata ordinária do Comitê Gestor. Checkpoints nunca marcam 1ª reunião.
+                if (!docEdicao && !ehCheckpoint && inst === 'comite_gestor') {
+                    extra.primeira_reuniao = !temPrimeiraReuniao();
+                } else if (ehCheckpoint) {
+                    extra.primeira_reuniao = false;
+                }
                 return extra;
             };
         }
@@ -2130,8 +2150,8 @@
         }
         if (b.colecao === 'reunioes') {
             return {
-                titulo: tr('Cadastrar ata de reunião'),
-                subt: tr('Comitê Gestor · PDF da ata assinada.'),
+                titulo: tr('Cadastrar reunião ou checkpoint'),
+                subt: tr('Atas, checkpoints semestrais/trimestrais e comprovantes.'),
             };
         }
         return {
@@ -3186,20 +3206,31 @@
         comite_gestor: tr('Comitê Gestor'),
         comite_administrativo: tr('Comitê Administrativo'),
         coordenacao_tema: tr('Coordenação de Tema'),
+        assembleia_rede: tr('Assembleia da Rede'),
+        outro: tr('Outra Instância'),
+    };
+
+    const MAPA_TIPOS_REUNIAO = {
+        ordinaria: tr('Ordinária'),
+        extraordinaria: tr('Extraordinária'),
+        checkpoint_semestral: tr('Checkpoint Semestral'),
+        checkpoint_trimestral_tema: tr('Checkpoint Trimestral'),
+        comite_internacionalizacao: tr('Comitê de Internacionalização'),
     };
 
     function renderListaReunioesHTML(itens, porque) {
         if (!itens || !itens.length) {
             return porque ? '<p class="cf-implant-vazio">' + esc(porque) + '</p>' : '';
         }
+        const hojeIso = new Date().toISOString().slice(0, 10);
         return '<div class="tb-wrap cf-reunioes-tabela-wrap">'
             + '<table class="tb-tabela cf-reunioes-tabela">'
               + '<thead><tr>'
                 + '<th class="th-w-170">' + esc(tr('Data da reunião')) + '</th>'
-                + '<th class="th-w-180">' + esc(tr('Instância')) + '</th>'
+                + '<th class="th-w-180">' + esc(tr('Tipo / Instância')) + '</th>'
                 + '<th>' + esc(tr('Pauta / Deliberações')) + '</th>'
                 + '<th class="th-w-130">' + esc(tr('Envio à CAPES')) + '</th>'
-                + '<th class="th-w-130">' + esc(tr('Arquivo')) + '</th>'
+                + '<th class="th-w-130">' + esc(tr('Comprovantes')) + '</th>'
                 + '<th class="th-w-44" aria-label="' + esc(tr('Ações')) + '"></th>'
               + '</tr></thead>'
               + '<tbody>'
@@ -3211,21 +3242,35 @@
                         : '—';
                     const pautaTxt = String(r.pauta || r.deliberacoes || '').trim();
                     const instTxt = MAPA_INSTANCIAS_REUNIAO[r.instancia] || r.instancia || tr('Comitê Gestor');
+                    const tipoTxt = MAPA_TIPOS_REUNIAO[r.tipo_reuniao] || tr('Ordinária');
+                    const periodoTxt = r.periodo_referencia ? ' · ' + r.periodo_referencia : '';
+                    const temaTxt = r.tema_nome ? ' · ' + r.tema_nome : '';
                     const badgePrimeira = r.primeira_reuniao
                         ? '<span class="cf-sec cf-reuniao-badge">' + esc(tr('1ª reunião')) + '</span>'
                         : '';
+                    const anexos = Array.isArray(r.anexos) ? r.anexos : [];
                     const url = urlArquivoTermo(r.arquivo_id || r.arquivo_ata || r.arquivo);
+                    const semComprovante = !url && anexos.length === 0 && r.data && String(r.data).slice(0, 10) < hojeIso;
+                    const badgeSemComp = semComprovante
+                        ? ' <span class="tb-badge tb-aviso">' + esc(tr('Falta comprovante')) + '</span>'
+                        : '';
+                    const extraAnexos = anexos.length
+                        ? '<div class="cf-sec">' + esc(tr('%{n} anexo(s) extra(s)', { n: anexos.length })) + '</div>'
+                        : '';
+                    const linkGrav = r.url_gravacao
+                        ? '<div><a href="' + esc(r.url_gravacao) + '" target="_blank" rel="noopener">' + esc(tr('Gravação')) + '</a></div>'
+                        : '';
                     return '<tr>'
                         + '<td class="cf-reuniao-data-celula">'
                           + '<div class="cf-reuniao-data-wrap">'
                             + '<strong class="cf-reuniao-data-txt">' + esc(dataFmt) + '</strong>'
-                            + badgePrimeira
+                            + badgePrimeira + badgeSemComp
                           + '</div>'
                         + '</td>'
-                        + '<td>' + esc(instTxt) + '</td>'
+                        + '<td><div><strong>' + esc(tipoTxt + periodoTxt) + '</strong></div><div class="cf-sec">' + esc(instTxt + temaTxt) + '</div></td>'
                         + '<td>' + (pautaTxt ? esc(pautaTxt) : '<span class="cf-sec">' + esc(tr('Pauta não registrada')) + '</span>') + '</td>'
                         + '<td>' + (r.data_envio_capes ? esc(envioFmt) : '<span class="cf-sec">' + esc(tr('Não enviada')) + '</span>') + '</td>'
-                        + '<td>' + arquivoHTML(url, id, 'reuniao') + '</td>'
+                        + '<td>' + arquivoHTML(url, id, 'reuniao') + extraAnexos + linkGrav + '</td>'
                         + '<td class="text-right">'
                           + '<div class="cf-dropdown-wrap">'
                             + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'

@@ -42,6 +42,7 @@ from app.services.filtros_service import (
     mapa_temas_rede,
     resolver_tema_id,
 )
+from app.tasks.lib.ingestao import reclassificar_ppg_ingestao
 
 
 def deserializar_campo(valor: Any, padrao: Any = None) -> Any:
@@ -1080,6 +1081,8 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
             if val is not None:
                 setattr(existente, campo, val)
         db.commit()
+        reclassificar_ppg_ingestao(db, rede_id=rede_id, codigo_ppg=existente.codigo_ppg)
+        db.commit()
         db.refresh(existente)
         return serializar_tema_ppg(existente, tema_nome=tema.nome)
 
@@ -1116,6 +1119,8 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
     novo_vinculo = TemaPpg(**campos_novos)
     db.add(novo_vinculo)
     db.commit()
+    reclassificar_ppg_ingestao(db, rede_id=rede_id, codigo_ppg=novo_vinculo.codigo_ppg)
+    db.commit()
     db.refresh(novo_vinculo)
     return serializar_tema_ppg(novo_vinculo)
 
@@ -1140,8 +1145,12 @@ def desvincular_ppg_tema(db: Session, rede_id: str, vinculo_id: UUID) -> bool:
     vinculo = db.query(TemaPpg).filter(TemaPpg.rede_id == rede_id, TemaPpg.id == vinculo_id).first()
     if not vinculo:
         raise HTTPException(status_code=404, detail="Vínculo de PPG não encontrado.")
+    cod_ppg = vinculo.codigo_ppg
     db.delete(vinculo)
     db.commit()
+    if cod_ppg:
+        reclassificar_ppg_ingestao(db, rede_id=rede_id, codigo_ppg=cod_ppg)
+        db.commit()
     return True
 
 

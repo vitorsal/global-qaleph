@@ -203,6 +203,67 @@ class ComparativoProducaoBases(Base):
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc)
 
 
+class IngestaoInstitucional(Base):
+    """
+    Estadiamento de dados coletados em escala de toda a IES (Sucupira, CKAN CAPES,
+    OpenAlex, DOU, Periódicos CAPES) antes de promoção/triagem para a rede cadastrada no QAleph.
+    """
+
+    __tablename__ = "ingestao_institucional"
+
+    id = _uuid_pk()
+    rede_id = Column(
+        String(64),
+        ForeignKey("painel_config.rede_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    ies = Column(String(64), nullable=False)
+    fonte = Column(
+        String(48), nullable=False
+    )  # sucupira_observatorio, capes_ckan, openalex, dou_secao2, periodicos_capes
+    categoria = Column(
+        String(48), nullable=False
+    )  # ppg, docente, discente, producao, bolsa_dri, projeto_scba, financiador, tecnica, tese, afastamento, catalogo_periodico
+    chave_externa = Column(String(255), nullable=False)
+    ano_referencia = Column(Integer, nullable=True)
+    codigo_ppg = Column(String(64), nullable=True)
+    pertence_rede = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
+    status_triagem = Column(
+        String(32), nullable=False, default="geral_ies"
+    )  # auto_rede | geral_ies | pendente_triagem | promovido | descartado
+    titulo = Column(String(512), nullable=True)
+    dados = Column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    coletado_em = Column(DateTime(timezone=True), default=agora_utc)
+    atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
+
+
+class FilaColetor(Base):
+    """Fila PostgreSQL de execuções de coletores (consumida pelo contêiner `qaleph_coletores`)."""
+
+    __tablename__ = "fila_coletores"
+
+    id = _uuid_pk()
+    rede_id = Column(
+        String(64),
+        ForeignKey("painel_config.rede_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    modulo = Column(String(64), nullable=False)  # nova_ies | ciclo | nome do coletor
+    ies = Column(String(64), nullable=True)
+    parametros = Column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    status = Column(String(24), nullable=False, default="pendente", server_default="pendente")
+    tentativas = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    erro = Column(Text, nullable=True)
+    resultado = Column(JSONB, nullable=True)
+    solicitado_por = Column(String(255), nullable=True)
+    criado_em = Column(DateTime(timezone=True), default=agora_utc, nullable=False)
+    iniciado_em = Column(DateTime(timezone=True), nullable=True)
+    finalizado_em = Column(DateTime(timezone=True), nullable=True)
+
+
 __all__ = [
     "SolicitacaoComiteGestor",
     "Chamado",
@@ -214,4 +275,6 @@ __all__ = [
     "FilaReceitaPpg",
     "ConfigColetaIes",
     "ComparativoProducaoBases",
+    "IngestaoInstitucional",
+    "FilaColetor",
 ]

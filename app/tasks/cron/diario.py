@@ -44,6 +44,42 @@ COLETORES = [
     ),
     ("ppgs_sucupira", "manual", None, "Carga dos PPGs (precisa de CGT_URL_CURSOS_CAPES no .env)"),
     (
+        "sucupira_observatorio",
+        "semanal",
+        None,
+        "Coleta pública Sucupira/Observatório CAPES por IES (PPGs, ROR e produções)",
+    ),
+    (
+        "capes_dados_abertos",
+        "manual",
+        None,
+        "Ingestão ampla por IES via CKAN Datastore CAPES (docentes, discentes, DRI, SCBA, técnica)",
+    ),
+    (
+        "openalex_ies",
+        "semanal",
+        None,
+        "Ingestão ampla de produções científicas por IES via OpenAlex",
+    ),
+    (
+        "dou_inlabs",
+        "manual",
+        None,
+        "Coleta DOU Seção 3 (acordos) e Seção 2 (afastamentos do país)",
+    ),
+    (
+        "periodicos_capes",
+        "manual",
+        None,
+        "Catálogo público A-Z de bases e periódicos do Portal de Periódicos CAPES",
+    ),
+    (
+        "ppgs_divulgacao",
+        "cada_3_dias",
+        None,
+        "Monitora páginas dos PPGs a cada 3 dias buscando menções ao CAPES Global",
+    ),
+    (
         "dimensoes_calcular",
         "diario",
         None,
@@ -103,7 +139,9 @@ def main():
         print()
         return 0
 
-    hoje_segunda = datetime.now().weekday() == 0
+    hoje = datetime.now()
+    hoje_segunda = hoje.weekday() == 0
+    dia_3 = hoje.date().toordinal() % 3 == 0
     escolhidos = []
     for m, f, dep, d in COLETORES:
         if args.so:
@@ -112,9 +150,9 @@ def main():
             continue
         if (
             f == "diario"
+            or (f == "cada_3_dias" and dia_3)
             or (f == "semanal" and hoje_segunda)
-            or f == "manual"
-            and args.incluir_manual
+            or (f == "manual" and args.incluir_manual)
         ):
             escolhidos.append((m, f, dep, d))
 

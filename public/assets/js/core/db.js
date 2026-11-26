@@ -132,10 +132,14 @@
     if (FAIXA_RESTRITA.has(c)) return null;
 
     if (ESCRITA_ADMINISTRATIVA.has(c)) {
-
-      if (s.papel === 'coord_tema' && s.tema_id) {
-        if (c === 'temas')  return { id: s.tema_id };
-        if (c === 'planos') return { tema_id: s.tema_id };
+      if (s.papel === 'coord_tema') {
+        if (c === 'reunioes') {
+          return Object.assign({ instancia: 'coordenacao_tema' }, s.tema_id ? { tema_id: s.tema_id } : {});
+        }
+        if (s.tema_id) {
+          if (c === 'temas') return { id: s.tema_id };
+          if (c === 'planos') return { tema_id: s.tema_id };
+        }
       }
       return null;
     }

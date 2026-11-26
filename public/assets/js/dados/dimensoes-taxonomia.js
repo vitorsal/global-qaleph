@@ -441,6 +441,48 @@
             titulo: 'marco de governança',
           },
         },
+        {
+          colecao: 'reunioes',
+          titulo: 'Reuniões e Checkpoints',
+          singular: 'Reunião / Checkpoint',
+          vazioDica: 'uma ata de reunião ou checkpoint semestral/trimestral com seus comprovantes',
+          campoData: 'data',
+          colunas: [
+            { campo: 'data', label: 'Data', tipo: 'data' },
+            {
+              campo: 'tipo_reuniao',
+              label: 'Tipo',
+              tipo: 'badge',
+              rotulos: {
+                ordinaria: 'Ordinária',
+                extraordinaria: 'Extraordinária',
+                checkpoint_semestral: 'Checkpoint Semestral',
+                checkpoint_trimestral_tema: 'Checkpoint Trimestral',
+                comite_internacionalizacao: 'Comitê Internac.',
+              },
+            },
+            { campo: 'periodo_referencia', label: 'Período' },
+            {
+              campo: 'instancia',
+              label: 'Instância',
+              tipo: 'badge',
+              rotulos: {
+                comite_gestor: 'Comitê Gestor',
+                comite_administrativo: 'Comitê Administrativo',
+                coordenacao_tema: 'Coordenação de Tema',
+                assembleia_rede: 'Assembleia da Rede',
+                outro: 'Outra',
+              },
+            },
+            { campo: 'tema_nome', label: 'Tema' },
+            { campo: 'pauta', label: 'Pauta' },
+            { campo: 'arquivo_id', label: 'Ata (PDF)', tipo: 'link' },
+          ],
+          cadastro: {
+            titulo: 'reunião ou checkpoint',
+            exclusivo: true,
+          },
+        },
       ],
     },
 

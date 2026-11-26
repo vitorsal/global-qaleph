@@ -22,7 +22,7 @@ services:
       retries: 5
 
   # ----------------------------------------------------------------------------
-  # Backend Python: API REST + Agendador de Coletores
+  # Backend Python: API REST FastAPI (scheduler desativado; delegado ao worker)
   # ----------------------------------------------------------------------------
   app:
     build:
@@ -39,6 +39,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-qaleph_user}:${POSTGRES_PASSWORD:-qaleph_secure_pass_2026}@db:5432/${POSTGRES_DB:-qaleph_global}
       UPLOAD_DIR: /app/uploads
+      ENABLE_SCHEDULER: "false"
       CGT_REDE: ${CGT_REDE:-demo}
       CGT_CONTATO_EMAIL: ${CGT_CONTATO_EMAIL:-global@qaleph.com}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
@@ -55,6 +56,49 @@ services:
     networks:
       - backend_net
       - frontend_net
+
+  # ----------------------------------------------------------------------------
+  # Worker de Coletores & Scraping (APScheduler + Fila PostgreSQL)
+  # ----------------------------------------------------------------------------
+  coletores:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: qaleph_coletores
+    command: ["python", "-m", "app.tasks.worker"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-qaleph_user}:${POSTGRES_PASSWORD:-qaleph_secure_pass_2026}@db:5432/${POSTGRES_DB:-qaleph_global}
+      UPLOAD_DIR: /app/uploads
+      ENABLE_SCHEDULER: "true"
+      COLETA_HORARIOS_UTC: ${COLETA_HORARIOS_UTC:-5,11,17,23}
+      WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-10}
+      CGT_REDE: ${CGT_REDE:-demo}
+      CGT_CONTATO_EMAIL: ${CGT_CONTATO_EMAIL:-global@qaleph.com}
+    volumes:
+      - uploads_data:/app/uploads
+      - app_logs:/app/logs
+      - ./app:/app/app
+      - ./tests:/app/tests
+      - ./pyproject.toml:/app/pyproject.toml:ro
+      - ./requirements.txt:/app/requirements.txt:ro
+      - ./alembic.ini:/app/alembic.ini
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import pathlib; assert b'app.tasks.worker' in pathlib.Path('/proc/1/cmdline').read_bytes()\"",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - backend_net
 
   # ----------------------------------------------------------------------------
   # Servidor Web & Proxy Reverso: Nginx

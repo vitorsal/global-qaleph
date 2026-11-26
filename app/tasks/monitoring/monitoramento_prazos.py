@@ -9,6 +9,7 @@ import logging
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -22,16 +23,25 @@ from app.models import (
     PlanoAcao,
     Projeto,
     RelatorioPrestacaoContas,
+    ReuniaoAnexo,
+    ReuniaoRede,
 )
 from app.models.acesso import Notificacao
 from app.services.email_service import (
     gerar_template_alerta_prazo,
     send_email_async,
 )
+from app.services.filtros_service import mapa_temas_rede
 from app.services.governanca_service import (
     GovernancaRepository,
     adicionar_meses,
 )
+from app.services.hooks.reuniao_hooks import (
+    montar_alvo_reuniao,
+    rotulo_reuniao,
+    url_reuniao,
+)
+from app.services.notificacao_service import resolver_destinatarios
 from app.services.relatorios_service import (
     TITULOS_RELATORIOS,
     calcular_completude_relatorio,
@@ -243,6 +253,17 @@ async def verificar_prazos_relatorios_async(
             forcar_disparo=forcar_disparo,
         )
         alertas_gerados.extend(alertas_acoes)
+
+        # 7. Avisos sobre reuniões/checkpoints e pendência de comprovantes (CG e Coord. de Tema)
+        alertas_reunioes = await _verificar_reunioes_e_checkpoints_async(
+            db=db,
+            rede_id=rede_id,
+            nome_rede=nome_rede,
+            hoje_ref=hoje_ref,
+            dry_run=dry_run,
+            forcar_disparo=forcar_disparo,
+        )
+        alertas_gerados.extend(alertas_reunioes)
 
     return alertas_gerados
 
@@ -812,6 +833,237 @@ async def _verificar_acoes_plano_acao_async(
                         dry_run=dry_run,
                     )
                 )
+
+    return alertas
+
+
+_JANELAS_REUNIAO_PROXIMA = {30, 15, 7, 1, 0}
+_JANELAS_REUNIAO_SEM_COMPROVANTE = {1, 3, 7, 15, 30}
+
+
+async def _despachar_aviso_reuniao_async(
+    db: Session,
+    *,
+    rede_id: str,
+    nome_rede: str,
+    reuniao: ReuniaoRede,
+    categoria: str,
+    tipo_notif: str,
+    nome_peca: str,
+    dias_restantes: int,
+    completude_pct: float,
+    itens_pendentes: list[str],
+    link_acesso: str,
+    destinatarios: list[Any],
+    dry_run: bool,
+) -> dict[str, Any]:
+    """Envia alerta por e-mail e grava notificação in-app para CG e Coordenação de Tema."""
+    emails = [d.email for d in destinatarios if getattr(d, "email", None) and "@" in d.email]
+    assunto, corpo_html = gerar_template_alerta_prazo(
+        rede_nome=nome_rede,
+        nome_peca=nome_peca,
+        dias_restantes=dias_restantes,
+        data_limite=reuniao.data,
+        completude_pct=completude_pct,
+        itens_pendentes=itens_pendentes,
+        link_acesso=link_acesso,
+    )
+    enviado = False
+    if not dry_run:
+        if emails:
+            enviado = await send_email_async(
+                to=emails,
+                subject=assunto,
+                html_body=corpo_html,
+            )
+        try:
+            agora = datetime.now(UTC)
+            resumo_prazo = (
+                f"Reunião realizada há {-dias_restantes} dia(s) ({reuniao.data.strftime('%d/%m/%Y')}) sem comprovantes."
+                if dias_restantes < 0
+                else (
+                    f"Reunião/Checkpoint hoje ({reuniao.data.strftime('%d/%m/%Y')})."
+                    if dias_restantes == 0
+                    else f"Faltam {dias_restantes} dia(s) para a reunião/checkpoint ({reuniao.data.strftime('%d/%m/%Y')})."
+                )
+            )
+            msg_texto = f"{resumo_prazo} {itens_pendentes[0] if itens_pendentes else ''}".strip()
+            vistos_uid: set[str] = set()
+            for dest in destinatarios:
+                alvo_uid = (
+                    str(getattr(dest, "uid", None) or getattr(dest, "email", "") or "")
+                    .strip()
+                    .lower()
+                )
+                if not alvo_uid or alvo_uid in vistos_uid:
+                    continue
+                vistos_uid.add(alvo_uid)
+                db.add(
+                    Notificacao(
+                        rede_id=rede_id,
+                        destinatario=alvo_uid,
+                        tipo=tipo_notif,
+                        titulo=nome_peca[:512],
+                        mensagem=msg_texto,
+                        link=link_acesso[:1024],
+                        meta={
+                            "reuniao_id": str(reuniao.id),
+                            "tipo_reuniao": reuniao.tipo_reuniao,
+                            "instancia": reuniao.instancia,
+                            "tema_id": str(reuniao.tema_id) if reuniao.tema_id else None,
+                            "rede": rede_id,
+                        },
+                        lida=False,
+                        criado_em=agora,
+                    )
+                )
+            if vistos_uid:
+                db.commit()
+        except Exception as exc:
+            logger.debug(
+                "[monitoramento_prazos] Falha ao gravar notificação de reunião %s: %s",
+                reuniao.id,
+                exc,
+            )
+            db.rollback()
+
+    return {
+        "rede_id": rede_id,
+        "rede_nome": nome_rede,
+        "categoria": categoria,
+        "tipo_relatorio": categoria,
+        "nome_peca": nome_peca,
+        "data_limite": reuniao.data.isoformat(),
+        "dias_restantes": dias_restantes,
+        "percentual_completude": completude_pct,
+        "itens_pendentes": itens_pendentes,
+        "destinatarios": emails,
+        "assunto": assunto,
+        "email_enviado": enviado,
+        "preview_html": corpo_html,
+    }
+
+
+async def _verificar_reunioes_e_checkpoints_async(
+    db: Session,
+    rede_id: str,
+    nome_rede: str,
+    hoje_ref: date,
+    dry_run: bool = False,
+    forcar_disparo: bool = False,
+) -> list[dict[str, Any]]:
+    """
+    Avisa Comitê Gestor e Coordenadores de Tema sobre:
+      1. Reuniões e checkpoints próximos (30, 15, 7, 1, 0 dias);
+      2. Reuniões/checkpoints já realizados sem comprovantes anexados (ata/anexos).
+    """
+    alertas: list[dict[str, Any]] = []
+    try:
+        reunioes = (
+            db.query(ReuniaoRede)
+            .filter(ReuniaoRede.rede_id == rede_id, ReuniaoRede.data.isnot(None))
+            .all()
+        )
+    except Exception as exc:
+        logger.debug(
+            "[monitoramento_prazos] Ignorando consulta de reunioes em %s: %s", rede_id, exc
+        )
+        return []
+
+    if not reunioes:
+        return []
+
+    try:
+        anexo_counts = dict(
+            db.query(ReuniaoAnexo.reuniao_id, func.count(ReuniaoAnexo.id))
+            .filter(ReuniaoAnexo.rede_id == rede_id)
+            .group_by(ReuniaoAnexo.reuniao_id)
+            .all()
+        )
+    except Exception:
+        anexo_counts = {}
+
+    mapa_temas = mapa_temas_rede(db, rede_id)
+
+    for reuniao in reunioes:
+        if not isinstance(reuniao.data, date):
+            continue
+        dias_rest = (reuniao.data - hoje_ref).days
+        tem_comprovantes = bool(reuniao.arquivo_id) or (anexo_counts.get(reuniao.id, 0) > 0)
+        tema_id_str = str(reuniao.tema_id) if reuniao.tema_id else None
+        tema_nome = mapa_temas.get(reuniao.tema_id, "") if reuniao.tema_id else ""
+        rotulo = rotulo_reuniao(
+            {
+                "tipo_reuniao": reuniao.tipo_reuniao,
+                "periodo_referencia": reuniao.periodo_referencia,
+                "tema_nome": tema_nome,
+            }
+        )
+        destinatarios = resolver_destinatarios(
+            db, montar_alvo_reuniao(db, rede_id, tema_id=tema_id_str)
+        )
+        if not destinatarios:
+            continue
+
+        link_acesso = url_reuniao(rede_id, str(reuniao.id))
+
+        if dias_rest >= 0 and (dias_rest in _JANELAS_REUNIAO_PROXIMA or forcar_disparo):
+            pendencias = []
+            if reuniao.pauta:
+                pendencias.append(f"Pauta prevista: {reuniao.pauta.strip()[:160]}")
+            else:
+                pendencias.append("Confirmar pauta e participantes da reunião/checkpoint")
+            if not tem_comprovantes:
+                pendencias.append(
+                    "Após a realização, anexar ata assinada, lista de presença e slides"
+                )
+            alertas.append(
+                await _despachar_aviso_reuniao_async(
+                    db,
+                    rede_id=rede_id,
+                    nome_rede=nome_rede,
+                    reuniao=reuniao,
+                    categoria="REUNIAO_CHECKPOINT_PROXIMA",
+                    tipo_notif="reuniao_proxima",
+                    nome_peca=f"Reunião / Checkpoint — {rotulo}",
+                    dias_restantes=dias_rest,
+                    completude_pct=100.0 if tem_comprovantes else 50.0,
+                    itens_pendentes=pendencias,
+                    link_acesso=link_acesso,
+                    destinatarios=destinatarios,
+                    dry_run=dry_run,
+                )
+            )
+        elif dias_rest < 0 and not tem_comprovantes:
+            dias_apos = -dias_rest
+            deve_cobrar = (
+                dias_apos in _JANELAS_REUNIAO_SEM_COMPROVANTE
+                or (dias_apos > 30 and dias_apos % 15 == 0)
+                or forcar_disparo
+            )
+            if not deve_cobrar:
+                continue
+            pendencias = [
+                "Falta enviar a ata assinada (PDF) da reunião/checkpoint",
+                "Anexar lista de presença, apresentação/slides e link da gravação (quando houver)",
+            ]
+            alertas.append(
+                await _despachar_aviso_reuniao_async(
+                    db,
+                    rede_id=rede_id,
+                    nome_rede=nome_rede,
+                    reuniao=reuniao,
+                    categoria="REUNIAO_SEM_COMPROVANTES",
+                    tipo_notif="reuniao_sem_comprovantes",
+                    nome_peca=f"Falta enviar comprovantes — {rotulo}",
+                    dias_restantes=dias_rest,
+                    completude_pct=0.0,
+                    itens_pendentes=pendencias,
+                    link_acesso=link_acesso,
+                    destinatarios=destinatarios,
+                    dry_run=dry_run,
+                )
+            )
 
     return alertas
 

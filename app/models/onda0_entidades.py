@@ -58,9 +58,19 @@ class RiscoInstitucional(Base):
 
 
 class ReuniaoRede(Base):
-    """Atas e deliberações de reuniões dos comitês (Dimensão 1)."""
+    """Atas, checkpoints e deliberações de reuniões dos comitês e coordenações de tema (Dimensão 1)."""
 
     __tablename__ = "reunioes"
+    __table_args__ = (
+        CheckConstraint(
+            "instancia IS NULL OR instancia IN ('comite_gestor', 'comite_administrativo', 'coordenacao_tema', 'assembleia_rede', 'outro')",
+            name="ck_reunioes_instancia",
+        ),
+        CheckConstraint(
+            "tipo_reuniao IS NULL OR tipo_reuniao IN ('ordinaria', 'extraordinaria', 'checkpoint_semestral', 'checkpoint_trimestral_tema', 'comite_internacionalizacao')",
+            name="ck_reunioes_tipo",
+        ),
+    )
 
     id = Column(
         UUID(as_uuid=True),
@@ -73,6 +83,8 @@ class ReuniaoRede(Base):
     )
     ies = Column(String, nullable=True)
     instancia = Column(String, nullable=True)
+    tipo_reuniao = Column(String(48), nullable=True, default="ordinaria")
+    periodo_referencia = Column(String(24), nullable=True)
     data = Column(Date, nullable=True)
     primeira_reuniao = Column(Boolean, default=False)
     pauta = Column(Text, nullable=True)
@@ -81,11 +93,44 @@ class ReuniaoRede(Base):
     data_envio_capes = Column(Date, nullable=True)
     tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano = Column(Integer, nullable=True)
+    url_gravacao = Column(String(1024), nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
+
+
+class ReuniaoAnexo(Base):
+    """Múltiplos comprovantes anexados a uma reunião ou checkpoint (ata, lista, slides, painel)."""
+
+    __tablename__ = "reuniao_anexos"
+    __table_args__ = (
+        CheckConstraint(
+            "tipo_anexo IN ('ata_assinada', 'lista_presenca', 'apresentacao', 'painel_previo', 'outro')",
+            name="ck_reuniao_anexos_tipo",
+        ),
+        Index("ix_reuniao_anexos_reuniao", "reuniao_id"),
+    )
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    reuniao_id = Column(
+        UUID(as_uuid=True), ForeignKey("reunioes.id", ondelete="CASCADE"), nullable=False
+    )
+    arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="CASCADE"), nullable=False
+    )
+    tipo_anexo = Column(String(48), nullable=False, default="outro")
+    descricao = Column(String(255), nullable=True)
+    criado_em = Column(DateTime(timezone=True), default=agora_utc)
 
 
 class ReuniaoParticipante(Base):

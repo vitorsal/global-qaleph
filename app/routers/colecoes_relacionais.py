@@ -31,6 +31,7 @@ from app.core.security import (
 )
 from app.db.session import serializar_valor
 from app.models.acesso import Pedido
+from app.models.arquivo import Arquivo
 from app.models.onda0_entidades import (
     AcolhimentoIah,
     BeneficiarioRede,
@@ -42,6 +43,7 @@ from app.models.onda0_entidades import (
     EditalInterno,
     PropriedadeIntelectual,
     RepasseRecurso,
+    ReuniaoAnexo,
     ReuniaoRede,
     RiscoInstitucional,
     TermoOutorga,
@@ -166,6 +168,10 @@ def _exigir_pertencimento(
                     "representante_programa",
                     "beneficiario",
                 ),
+            )
+        if colecao == "reunioes":
+            return verificar_papeis(
+                db, user, rede, ("comite_administrativo", "comite_gestor", "coord_tema")
             )
         if colecao in COLECOES_GESTAO_ESCRITA:
             return verificar_papeis(db, user, rede, ("comite_administrativo", "comite_gestor"))
@@ -349,6 +355,183 @@ def _parse_uuid(doc_id: str) -> uuid.UUID:
         return uuid.uuid5(uuid.NAMESPACE_DNS, str(doc_id))
 
 
+def _validar_escopo_reuniao_coord_tema(
+    db: Session,
+    rede: str,
+    ctx: dict[str, Any],
+    dados: dict[str, Any] | None = None,
+    atual: ReuniaoRede | None = None,
+) -> None:
+    """Restringe Coordenação de Tema a reuniões/checkpoints do próprio Tema."""
+    if ctx.get("plataforma") or ctx.get("papel") != "coord_tema":
+        return
+
+    tema_ctx = str(ctx.get("tema_id") or "").strip()
+    if atual is not None:
+        inst_atual = getattr(atual, "instancia", None)
+        tipo_atual = getattr(atual, "tipo_reuniao", None)
+        if inst_atual != "coordenacao_tema" and tipo_atual != "checkpoint_trimestral_tema":
+            raise HTTPException(
+                status_code=403,
+                detail="Coordenação de Tema só pode gerenciar reuniões ou checkpoints de Tema.",
+            )
+        if tema_ctx and str(getattr(atual, "tema_id", "") or "") != tema_ctx:
+            raise HTTPException(
+                status_code=403,
+                detail="Coordenação de Tema só pode operar reuniões do próprio Tema.",
+            )
+
+    if dados is None:
+        return
+
+    inst_nova = dados.get("instancia")
+    if atual is None and not inst_nova:
+        dados["instancia"] = "coordenacao_tema"
+    elif inst_nova and inst_nova != "coordenacao_tema":
+        raise HTTPException(
+            status_code=403,
+            detail="Coordenação de Tema só pode registrar reuniões na instância 'coordenacao_tema'.",
+        )
+
+    tipo_novo = dados.get("tipo_reuniao")
+    if tipo_novo and tipo_novo not in ("checkpoint_trimestral_tema", "ordinaria", "extraordinaria"):
+        raise HTTPException(
+            status_code=403,
+            detail="Coordenação de Tema só pode registrar reuniões ordinárias, extraordinárias ou checkpoints do Tema.",
+        )
+
+    if tema_ctx:
+        if atual is None and not dados.get("tema_id"):
+            dados["tema_id"] = tema_ctx
+        elif dados.get("tema_id"):
+            from app.services.filtros_service import resolver_tema_id
+
+            tid = resolver_tema_id(db, rede, dados["tema_id"], obrigatorio=False)
+            if str(tid or "") != tema_ctx:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Coordenação de Tema só pode operar reuniões do próprio Tema.",
+                )
+
+
+def _sincronizar_anexos_reuniao(
+    db: Session,
+    rede: str,
+    reuniao: ReuniaoRede,
+    anexos_raw: list[Any] | None,
+) -> None:
+    """Sincroniza `reuniao_anexos` e mantém `arquivo_id` alinhado quando aplicável."""
+    if anexos_raw is None:
+        return
+
+    itens_norm: list[tuple[uuid.UUID, str, str | None]] = []
+    vistos: set[tuple[uuid.UUID, str]] = set()
+    for item in anexos_raw:
+        if isinstance(item, dict):
+            arq_id = _extrair_uuid(item.get("arquivo_id"))
+            tipo_anexo = str(item.get("tipo_anexo") or "outro").strip() or "outro"
+            descricao = str(item.get("descricao") or "").strip()[:255] or None
+        else:
+            arq_id = _extrair_uuid(item)
+            tipo_anexo = "outro"
+            descricao = None
+        if not arq_id:
+            continue
+        chave = (arq_id, tipo_anexo)
+        if chave in vistos:
+            continue
+        vistos.add(chave)
+        itens_norm.append((arq_id, tipo_anexo, descricao))
+
+    ids_unicos = {arq_id for arq_id, _, _ in itens_norm}
+    if ids_unicos:
+        encontrados = {
+            row[0] for row in db.query(Arquivo.id).filter(Arquivo.id.in_(list(ids_unicos))).all()
+        }
+        faltantes = ids_unicos - encontrados
+        if faltantes:
+            raise HTTPException(
+                status_code=422,
+                detail="Um ou mais arquivos informados em 'anexos' não foram encontrados.",
+            )
+
+    db.query(ReuniaoAnexo).filter(ReuniaoAnexo.reuniao_id == reuniao.id).delete(
+        synchronize_session=False
+    )
+    ata_principal: uuid.UUID | None = None
+    for arq_id, tipo_anexo, descricao in itens_norm:
+        db.add(
+            ReuniaoAnexo(
+                id=uuid.uuid4(),
+                rede_id=rede,
+                reuniao_id=reuniao.id,
+                arquivo_id=arq_id,
+                tipo_anexo=tipo_anexo,
+                descricao=descricao,
+            )
+        )
+        if tipo_anexo == "ata_assinada" and ata_principal is None:
+            ata_principal = arq_id
+
+    if reuniao.arquivo_id is None and ata_principal is not None:
+        reuniao.arquivo_id = ata_principal
+
+
+def _enriquecer_reunioes(
+    db: Session,
+    rede: str,
+    linhas: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Adiciona lista de anexos, metadados de arquivo, `tema_nome` e `tem_comprovantes`."""
+    if not linhas:
+        return linhas
+
+    from app.services.filtros_service import mapa_temas_rede, parse_uuid
+
+    reuniao_ids = [_extrair_uuid(linha.get("id")) for linha in linhas]
+    reuniao_ids = [rid for rid in reuniao_ids if rid is not None]
+    por_reuniao: dict[str, list[dict[str, Any]]] = {}
+    if reuniao_ids:
+        rows = (
+            db.query(ReuniaoAnexo, Arquivo)
+            .outerjoin(Arquivo, ReuniaoAnexo.arquivo_id == Arquivo.id)
+            .filter(ReuniaoAnexo.reuniao_id.in_(reuniao_ids))
+            .order_by(ReuniaoAnexo.criado_em.asc())
+            .all()
+        )
+        for anexo, arq in rows:
+            rid_str = str(anexo.reuniao_id)
+            arq_id_str = str(anexo.arquivo_id)
+            por_reuniao.setdefault(rid_str, []).append(
+                {
+                    "id": str(anexo.id),
+                    "arquivo_id": arq_id_str,
+                    "tipo_anexo": anexo.tipo_anexo,
+                    "descricao": anexo.descricao,
+                    "nome_original": arq.nome_original if arq else None,
+                    "mime_type": arq.mime_type if arq else None,
+                    "tamanho_bytes": arq.tamanho_bytes if arq else None,
+                    "url": f"/api/files/{arq_id_str}",
+                }
+            )
+
+    mapa_temas = mapa_temas_rede(db, rede)
+    for linha in linhas:
+        rid_str = str(linha.get("id") or "")
+        anexos = por_reuniao.get(rid_str, [])
+        linha["anexos"] = anexos
+        arq_principal = linha.get("arquivo_id")
+        ids_contados = {a["arquivo_id"] for a in anexos}
+        if arq_principal:
+            ids_contados.add(str(arq_principal))
+        linha["total_anexos"] = len(ids_contados)
+        linha["tem_comprovantes"] = bool(arq_principal or anexos)
+        tid = parse_uuid(linha.get("tema_id"))
+        if tid and tid in mapa_temas:
+            linha.setdefault("tema_nome", mapa_temas[tid])
+    return linhas
+
+
 def listar_relacional(
     rede: str,
     colecao: str,
@@ -405,6 +588,8 @@ def listar_relacional(
             tid = parse_uuid(linha.get("tema_id"))
             if tid and tid in mapa_temas:
                 linha.setdefault("tema_nome", mapa_temas[tid])
+    if colecao == "reunioes":
+        linhas = _enriquecer_reunioes(db, rede, linhas)
     if colecao == "beneficiarios":
         from app.services.beneficiarios_service import enriquecer_beneficiarios
 
@@ -433,6 +618,8 @@ def obter_relacional(
     if not row:
         raise HTTPException(status_code=404, detail="Registro não encontrado.")
     item = _serializar_linha(row)
+    if colecao == "reunioes":
+        item = _enriquecer_reunioes(db, rede, [item])[0]
     if colecao == "beneficiarios":
         from app.services.beneficiarios_service import enriquecer_beneficiarios
 
@@ -501,12 +688,16 @@ def criar_relacional(
                 )
         if ctx.get("papel") == "beneficiario" and ctx.get("email"):
             dados.setdefault("criadoPor", ctx["email"])
+    silenciar = bool(dados.get("silenciar_notificacoes"))
     schema_cls = SCHEMAS_RELACIONAIS.get(colecao)
     if schema_cls is not None:
         try:
             dados = schema_cls.model_validate(dados).model_dump(exclude_unset=True)
         except ValidationError as exc:
             raise HTTPException(status_code=422, detail=json.loads(exc.json())) from exc
+    if colecao == "reunioes":
+        _validar_escopo_reuniao_coord_tema(db, rede, ctx, dados=dados)
+    anexos_reuniao = dados.pop("anexos", None) if colecao == "reunioes" else None
     obj = modelo(id=uuid.uuid4(), rede_id=rede)
     _aplicar_payload(obj, modelo, dados, db=db)
     if colecao == "termos" and getattr(obj, "vigencia_fim", None) is None:
@@ -517,9 +708,17 @@ def criar_relacional(
     if hasattr(modelo, "nome") and not getattr(obj, "nome", None):
         obj.nome = str(dados.get("titulo") or "Beneficiário").strip()
     db.add(obj)
+    if colecao == "reunioes" and anexos_reuniao is not None:
+        db.flush()
+        _sincronizar_anexos_reuniao(db, rede, obj, anexos_reuniao)
     db.commit()
     db.refresh(obj)
-    if colecao == "reunioes" and getattr(obj, "primeira_reuniao", False):
+    if (
+        colecao == "reunioes"
+        and getattr(obj, "primeira_reuniao", False)
+        and getattr(obj, "tipo_reuniao", None)
+        not in ("checkpoint_semestral", "checkpoint_trimestral_tema")
+    ):
         try:
             from app.services import governanca_service
 
@@ -535,7 +734,10 @@ def criar_relacional(
     if colecao == "termos":
         _recalcular_prazos_da_rede(db, rede)
     depois = _serializar_linha(obj)
-    dispatch(db, rede, colecao, str(obj.id), None, depois)
+    if colecao == "reunioes":
+        depois = _enriquecer_reunioes(db, rede, [depois])[0]
+    depois_hook = {**depois, "silenciar_notificacoes": True} if silenciar else depois
+    dispatch(db, rede, colecao, str(obj.id), None, depois_hook)
     if colecao == "pedidos":
         db.expire(obj)
         db.refresh(obj)
@@ -602,15 +804,19 @@ def atualizar_relacional(
                 status_code=403,
                 detail="Apenas Comitê Administrativo ou Comitê Gestor podem aprovar/rejeitar pedidos.",
             )
+    silenciar = bool(dados.get("silenciar_notificacoes"))
     schema_cls = SCHEMAS_RELACIONAIS.get(colecao)
     if schema_cls is not None:
         try:
             dados = schema_cls.model_validate(dados).model_dump(exclude_unset=True)
         except ValidationError as exc:
             raise HTTPException(status_code=422, detail=json.loads(exc.json())) from exc
+    anexos_reuniao = dados.pop("anexos", None) if colecao == "reunioes" else None
     uid = _parse_uuid(doc_id)
     obj = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
     if obj:
+        if colecao == "reunioes":
+            _validar_escopo_reuniao_coord_tema(db, rede, ctx, dados=dados, atual=obj)
         if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
             ies_atual = (
                 getattr(obj, "ies", None)
@@ -626,16 +832,28 @@ def atualizar_relacional(
         ):
             raise HTTPException(status_code=403, detail="Acesso restrito aos próprios pedidos.")
         antes = _serializar_linha(obj)
+        if colecao == "reunioes":
+            antes = _enriquecer_reunioes(db, rede, [antes])[0]
     else:
+        if colecao == "reunioes":
+            _validar_escopo_reuniao_coord_tema(db, rede, ctx, dados=dados)
         antes = None
         obj = modelo(id=uid, rede_id=rede)
         db.add(obj)
     _aplicar_payload(obj, modelo, dados, db=db)
     if colecao == "termos" and getattr(obj, "vigencia_fim", None) is None:
         _derivar_vigencia_fim_termo(db, rede, obj)
+    if colecao == "reunioes" and anexos_reuniao is not None:
+        db.flush()
+        _sincronizar_anexos_reuniao(db, rede, obj, anexos_reuniao)
     db.commit()
     db.refresh(obj)
-    if colecao == "reunioes" and getattr(obj, "primeira_reuniao", False):
+    if (
+        colecao == "reunioes"
+        and getattr(obj, "primeira_reuniao", False)
+        and getattr(obj, "tipo_reuniao", None)
+        not in ("checkpoint_semestral", "checkpoint_trimestral_tema")
+    ):
         try:
             from app.services import governanca_service
 
@@ -651,7 +869,10 @@ def atualizar_relacional(
     if colecao == "termos":
         _recalcular_prazos_da_rede(db, rede)
     depois = _serializar_linha(obj)
-    dispatch(db, rede, colecao, str(obj.id), antes, depois)
+    if colecao == "reunioes":
+        depois = _enriquecer_reunioes(db, rede, [depois])[0]
+    depois_hook = {**depois, "silenciar_notificacoes": True} if silenciar else depois
+    dispatch(db, rede, colecao, str(obj.id), antes, depois_hook)
     if colecao == "pedidos":
         db.expire(obj)
         db.refresh(obj)
@@ -672,6 +893,8 @@ def excluir_relacional(
     obj = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
     if not obj:
         raise HTTPException(status_code=404, detail="Registro não encontrado.")
+    if colecao == "reunioes":
+        _validar_escopo_reuniao_coord_tema(db, rede, ctx, atual=obj)
     if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
         ies_atual = (
             getattr(obj, "ies", None)

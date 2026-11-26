@@ -106,15 +106,17 @@ async def lifespan(app: FastAPI):
     registrar_hooks()
     print(f"[{datetime.now(UTC).isoformat()}] [FastAPI] Event hooks registrados.")
 
-    try:
-        iniciar_scheduler()
-    except Exception as e:
-        print(f"[FastAPI] Aviso: Não foi possível iniciar o scheduler: {e}")
+    if settings.ENABLE_SCHEDULER:
+        try:
+            iniciar_scheduler()
+        except Exception as e:
+            print(f"[FastAPI] Aviso: Não foi possível iniciar o scheduler: {e}")
 
     yield
 
-    with suppress(Exception):
-        parar_scheduler()
+    if settings.ENABLE_SCHEDULER:
+        with suppress(Exception):
+            parar_scheduler()
     print(f"[{datetime.now(UTC).isoformat()}] [FastAPI] Finalizando serviços da aplicação.")
 
 

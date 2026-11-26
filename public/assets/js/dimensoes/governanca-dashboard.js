@@ -70,6 +70,15 @@
         riscos: tr('Riscos'),
         comunicacao: tr('Comunicação'),
         marcos_governanca: tr('Marcos CAPES'),
+        reunioes: tr('Reuniões e Checkpoints'),
+    };
+
+    const ROTULO_TIPO_REUNIAO = {
+        ordinaria: tr('Reunião ordinária'),
+        extraordinaria: tr('Reunião extraordinária'),
+        checkpoint_semestral: tr('Checkpoint semestral'),
+        checkpoint_trimestral_tema: tr('Checkpoint trimestral de tema'),
+        comite_internacionalizacao: tr('Comitê de Internacionalização'),
     };
 
     const PEI_STATUS = {
@@ -338,6 +347,29 @@
             };
         }).filter(m => parseData(m.limite)).sort((a, b) => parseData(a.limite) - parseData(b.limite));
 
+        const reunioes = (D.reunioes || []).map(item => {
+            const d = dd(item);
+            const anexos = Array.isArray(d.anexos) ? d.anexos : [];
+            const temComprovante = !!(d.arquivo_id || d.arquivo_ata || d.arquivo || anexos.length > 0);
+            const tipoCod = d.tipo_reuniao || 'ordinaria';
+            const tipoRotulo = ROTULO_TIPO_REUNIAO[tipoCod] || tr('Reunião');
+            const dias = d.data ? diasAte(d.data) : null;
+            return {
+                id: item.id || d.id || '',
+                ies: d.ies || '',
+                ano: anoDe(d.data, d.ano),
+                data: d.data || '',
+                dias,
+                tipo: tipoCod,
+                tipoRotulo,
+                periodo: d.periodo_referencia || '',
+                instancia: d.instancia || '',
+                temaNome: d.tema_nome || '',
+                temComprovante,
+                _o: item,
+            };
+        }).filter(m => (!m.ies || passaIES(m.ies)) && (!fAno || !m.ano || m.ano === fAno));
+
         const planoDoc = Array.isArray(D.governanca) ? dd(D.governanca[0]) : dd(D.governanca);
         const secoes = SECOES_PLANO.map(g => ({
             grupo: g.grupo,
@@ -359,7 +391,7 @@
 
         return {
             todasIES, iesLista, pei, peiPorIES, govIES, regPorIES, compart, riscos, comunic,
-            marcos, planoDoc, secoes, preenchidas, pessoas,
+            marcos, reunioes, planoDoc, secoes, preenchidas, pessoas,
             passaIES,
         };
     }
@@ -531,6 +563,30 @@
                 acao: botao(tr('Ver ações'), 'aba:comunicacao'),
             });
         }
+
+        (r.reunioes || []).filter(m => m.dias != null && m.dias < 0 && !m.temComprovante).forEach(m => {
+            const tituloReuniao = [m.tipoRotulo, m.periodo, m.temaNome].filter(Boolean).join(' · ');
+            lista.push({
+                nivel: 'critico',
+                rotuloNivel: tr('Sem comprovante'),
+                titulo: tr('Falta enviar comprovantes: %{titulo} (%{data})', { titulo: tituloReuniao, data: fmtData(m.data) }),
+                detalhe: tr('Anexe a ata assinada, lista de presença, slides ou link da gravação desta reunião.'),
+                acao: botao(tr('Enviar comprovantes'), 'aba:reunioes'),
+            });
+        });
+
+        (r.reunioes || []).filter(m => m.dias != null && m.dias >= 0 && m.dias <= 15).forEach(m => {
+            const tituloReuniao = [m.tipoRotulo, m.periodo, m.temaNome].filter(Boolean).join(' · ');
+            lista.push({
+                nivel: 'aviso',
+                rotuloNivel: tr('Reunião'),
+                titulo: m.dias === 0
+                    ? tr('Hoje: %{titulo} (%{data})', { titulo: tituloReuniao, data: fmtData(m.data) })
+                    : tr('Em %{n} dia(s): %{titulo} (%{data})', { n: m.dias, titulo: tituloReuniao, data: fmtData(m.data) }),
+                detalhe: tr('Comitê Gestor e Coordenação de Tema devem revisar a pauta e preparar as atualizações.'),
+                acao: botao(tr('Ver reunião'), 'aba:reunioes'),
+            });
+        });
 
         const peso = { critico: 0, aviso: 1 };
         return lista.sort((a, b) => peso[a.nivel] - peso[b.nivel]);
@@ -800,6 +856,7 @@
             compartilhamento_infraestrutura: r.compart.filter(c => !estado.filtroIES || c.cede === chave(estado.filtroIES) || c.recebe === chave(estado.filtroIES)).map(c => c._o),
             riscos: r.riscos.map(x => x._o),
             comunicacao: r.comunic.map(c => c._o),
+            reunioes: (r.reunioes || []).map(m => m._o),
         };
     }
 
@@ -1090,6 +1147,12 @@
         estado.dados = dados || {};
         if (opcoes && typeof opcoes.atualizarBlocos === 'function') estado.atualizarBlocos = opcoes.atualizarBlocos;
         if (opcoes && Array.isArray(opcoes.colecoesBlocos)) estado.colecoesBlocos = opcoes.colecoesBlocos;
+        try {
+            const abaParam = new URLSearchParams(window.location.search).get('aba');
+            if (abaParam && estado.colecoesBlocos.indexOf(abaParam) >= 0) {
+                estado.abaAtiva = estado.colecoesBlocos.indexOf(abaParam);
+            }
+        } catch (_) {}
         if (estado.abaAtiva >= estado.colecoesBlocos.length) estado.abaAtiva = 0;
         ligarEventos();
         atualizarTudo();

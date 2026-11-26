@@ -204,10 +204,50 @@ class DocumentoPayload(_ColecaoBase):
     arquivo_id: UUID | None = None
 
 
+class ReuniaoAnexoItem(_ColecaoBase):
+    arquivo_id: UUID
+    tipo_anexo: Literal[
+        "ata_assinada",
+        "lista_presenca",
+        "apresentacao",
+        "painel_previo",
+        "outro",
+    ] = "outro"
+    descricao: str | None = None
+
+    @field_validator("descricao", mode="before")
+    @classmethod
+    def _limpar_descricao(cls, v: Any) -> str | None:
+        if v is None:
+            return None
+        s = str(v).strip()
+        return s[:255] if s else None
+
+
 class ReuniaoPayload(_ColecaoBase):
     titulo: str | None = None
     ies: str | None = None
-    instancia: str | None = None
+    instancia: (
+        Literal[
+            "comite_gestor",
+            "comite_administrativo",
+            "coordenacao_tema",
+            "assembleia_rede",
+            "outro",
+        ]
+        | None
+    ) = None
+    tipo_reuniao: (
+        Literal[
+            "ordinaria",
+            "extraordinaria",
+            "checkpoint_semestral",
+            "checkpoint_trimestral_tema",
+            "comite_internacionalizacao",
+        ]
+        | None
+    ) = None
+    periodo_referencia: str | None = None
     data: date | None = None
     # Sem este campo o schema (extra="ignore") descartava a data de envio em silêncio.
     data_envio_capes: date | None = None
@@ -217,12 +257,57 @@ class ReuniaoPayload(_ColecaoBase):
     primeira_reuniao: bool | None = None
     tema_id: UUID | str | None = None
     ano: int | None = None
+    url_gravacao: str | None = None
     arquivo_id: UUID | None = None
+    anexos: list[ReuniaoAnexoItem | UUID | str] | None = None
+
+    @field_validator("periodo_referencia", mode="before")
+    @classmethod
+    def _normalizar_periodo(cls, v: Any) -> str | None:
+        if v is None:
+            return None
+        s = str(v).strip().upper()
+        return s[:24] if s else None
+
+    @field_validator("url_gravacao", mode="before")
+    @classmethod
+    def _validar_url_gravacao(cls, v: Any) -> str | None:
+        if v is None:
+            return None
+        s = str(v).strip()
+        if not s:
+            return None
+        if not (s.startswith("http://") or s.startswith("https://")):
+            raise ValueError("A URL da gravação deve começar com http:// ou https://.")
+        return s[:1024]
+
+    @field_validator("anexos", mode="before")
+    @classmethod
+    def _normalizar_anexos(cls, v: Any) -> list[Any] | None:
+        if v is None or v == "":
+            return None
+        if not isinstance(v, list):
+            v = [v]
+        saida = []
+        for item in v:
+            if item is None or item == "":
+                continue
+            if isinstance(item, dict):
+                saida.append(item)
+            else:
+                saida.append({"arquivo_id": item, "tipo_anexo": "outro"})
+        return saida
 
     @model_validator(mode="after")
     def validar_envio_apos_reuniao(self):
         if self.data and self.data_envio_capes and self.data_envio_capes < self.data:
             raise ValueError("A data de envio à CAPES não pode ser anterior à data da reunião.")
+        if self.tipo_reuniao == "checkpoint_trimestral_tema" and not self.instancia:
+            self.instancia = "coordenacao_tema"
+        elif self.tipo_reuniao == "checkpoint_semestral" and not self.instancia:
+            self.instancia = "comite_gestor"
+        if self.tipo_reuniao in ("checkpoint_semestral", "checkpoint_trimestral_tema"):
+            self.primeira_reuniao = False
         return self
 
 

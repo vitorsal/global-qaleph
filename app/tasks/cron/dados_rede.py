@@ -75,7 +75,7 @@ ETAPAS = [
     {
         "colecao": "reunioes",
         "rotulo": "A ata da primeira reunião do Comitê Gestor",
-        "onde": "instrumentos",
+        "onde": "dimensoes/governanca",
         "porque": "é o que comprova o início das atividades da Rede",
     },
     {
@@ -195,6 +195,91 @@ def _dimensoes_vazias(db, rede: str) -> list[dict]:
     return vazias
 
 
+def _reunioes_sem_comprovantes(db, rede: str, hoje=None) -> list[dict]:
+    """Lista reuniões/checkpoints já realizados sem ata ou anexos comprobatórios."""
+    from datetime import date
+
+    data_ref = hoje or date.today()
+    try:
+        rows = db.execute(
+            text(
+                """
+                SELECT r.id, r.data, r.tipo_reuniao, r.periodo_referencia, r.tema_id, t.nome
+                FROM reunioes r
+                LEFT JOIN tema t ON t.id = r.tema_id
+                WHERE r.rede_id = :r
+                  AND r.data IS NOT NULL
+                  AND r.data < :hoje
+                  AND r.arquivo_id IS NULL
+                  AND NOT EXISTS (
+                      SELECT 1 FROM reuniao_anexos ra WHERE ra.reuniao_id = r.id
+                  )
+                ORDER BY r.data ASC
+                """
+            ),
+            {"r": rede, "hoje": data_ref},
+        ).fetchall()
+    except Exception:
+        db.rollback()
+        return []
+
+    return [
+        {
+            "id": str(row[0]),
+            "data": row[1].strftime("%d/%m/%Y") if hasattr(row[1], "strftime") else str(row[1]),
+            "tipo_reuniao": row[2] or "ordinaria",
+            "periodo_referencia": row[3] or "",
+            "tema_id": str(row[4]) if row[4] else None,
+            "tema_nome": row[5] or "",
+        }
+        for row in rows
+    ]
+
+
+def _notificar_comprovantes_reunioes(db, rede: str, sigla: str, hoje=None) -> None:
+    pendentes = _reunioes_sem_comprovantes(db, rede, hoje=hoje)
+    if not pendentes:
+        return
+
+    from app.services.hooks.reuniao_hooks import (
+        montar_alvo_reuniao,
+        rotulo_reuniao,
+        url_reuniao,
+    )
+
+    por_tema: dict[str | None, list[dict]] = {}
+    for p in pendentes:
+        por_tema.setdefault(p["tema_id"], []).append(p)
+
+    for tema_id, lista_p in por_tema.items():
+        n = len(lista_p)
+        corpo = paragrafo(
+            "As reuniões/checkpoints abaixo já ocorreram, mas ainda não possuem ata ou "
+            "comprovantes anexados no sistema:"
+        ) + lista(
+            [
+                {
+                    "rotulo": f"{rotulo_reuniao(item)} ({item['data']})",
+                    "detalhe": url_reuniao(rede, item["id"]),
+                }
+                for item in lista_p
+            ]
+        )
+        notificar(
+            db,
+            montar_alvo_reuniao(db, rede, tema_id=tema_id),
+            Mensagem(
+                tipo="reuniao_sem_comprovantes",
+                titulo=f"{n} reunião(ões) aguardando comprovantes",
+                assunto=f"Falta enviar comprovantes de {n} reunião(ões) — Rede {sigla}",
+                resumo=f"{n} reunião(ões)/checkpoint(s) já realizados estão sem comprovantes anexados.",
+                corpo_html=corpo,
+                link=url_reuniao(rede, lista_p[0]["id"] if n == 1 else None),
+                meta={"rede": rede, "tema_id": tema_id, "total": n},
+            ),
+        )
+
+
 def executar():
     """Entry point chamado pelo scheduler."""
     db = SessionLocal()
@@ -203,6 +288,8 @@ def executar():
             try:
                 info = get_rede_info(db, rede)
                 sigla = info.get("sigla", rede.upper())
+
+                _notificar_comprovantes_reunioes(db, rede, sigla)
 
                 tem: dict[str, bool] = {}
                 for e in ETAPAS:

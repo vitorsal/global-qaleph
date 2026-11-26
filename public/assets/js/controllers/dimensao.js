@@ -364,6 +364,9 @@
                   + '<button type="button" class="dm-cad-menu-item" data-cad-tab="5" role="menuitem">'
                     + '<i class="fi fi-rr-bullhorn" aria-hidden="true"></i> ' + esc(tr('Ação de Comunicação'))
                   + '</button>'
+                  + '<button type="button" class="dm-cad-menu-item" data-cad-tab="7" role="menuitem">'
+                    + '<i class="fi fi-rr-calendar-check" aria-hidden="true"></i> ' + esc(tr('Reunião / Checkpoint'))
+                  + '</button>'
                 + '</div>'
               + '</details>';
         } else if (DIM.slug === 'producao') {
@@ -1794,8 +1797,8 @@
             idx = DIM.blocos.indexOf(blocoCfg);
         }
 
-        if ((blocoCfg && (blocoCfg.colecao === 'plano_acao_pei' || blocoCfg.colecao === 'governanca_ies' || blocoCfg.colecao === 'governanca' || blocoCfg.colecao === 'riscos' || blocoCfg.colecao === 'comunicacao')) || idx === 0 || idx === 1 || idx === 2 || idx === 3 || idx === 4) {
-            var colecaoDest = (blocoCfg && blocoCfg.colecao) || (idx === 1 ? 'governanca_ies' : (idx === 2 ? 'governanca' : (idx === 3 ? 'riscos' : (idx === 4 ? 'comunicacao' : 'plano_acao_pei'))));
+        if ((blocoCfg && (blocoCfg.colecao === 'plano_acao_pei' || blocoCfg.colecao === 'governanca_ies' || blocoCfg.colecao === 'governanca' || blocoCfg.colecao === 'riscos' || blocoCfg.colecao === 'comunicacao' || blocoCfg.colecao === 'reunioes')) || idx === 0 || idx === 1 || idx === 2 || idx === 3 || idx === 4 || idx === 7) {
+            var colecaoDest = (blocoCfg && blocoCfg.colecao) || (idx === 1 ? 'governanca_ies' : (idx === 2 ? 'governanca' : (idx === 3 ? 'riscos' : (idx === 4 ? 'comunicacao' : (idx === 7 ? 'reunioes' : 'plano_acao_pei')))));
             if (colecaoDest === 'governanca' && !doc) {
                 doc = (blocoCfg && blocoCfg.docs && blocoCfg.docs[0])
                     || (estado.dados && Array.isArray(estado.dados.governanca) && estado.dados.governanca[0])
@@ -3884,6 +3887,7 @@
                 riscos: estado.dados.riscos || [],
                 comunicacao: estado.dados.comunicacao || [],
                 marcos_governanca: estado.dados.marcos_governanca || [],
+                reunioes: estado.dados.reunioes || [],
                 membros: estado.dados.membros || [],
                 diagnostico: diagnosticoDaRede(),
             }, {

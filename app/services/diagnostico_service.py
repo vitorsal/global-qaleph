@@ -33,6 +33,7 @@ from app.schemas.diagnostico import (
     _resolver_regiao_por_uf,
 )
 from app.services.redes_service import exigir_pode_gerir_rede
+from app.tasks.lib.ingestao import agendar_coleta_nova_ies
 
 
 # ── Diagnóstico IES ────────────────────────────────────────────────────────
@@ -140,6 +141,7 @@ def salvar_diagnostico(db: Session, rede_id: str, dados: DiagnosticoIesCreate) -
         )
         .first()
     )
+    eh_nova_ies = diag is None
 
     if not diag:
         diag = DiagnosticoIes(ies=dados.ies, rede_id=rede_id)
@@ -152,6 +154,8 @@ def salvar_diagnostico(db: Session, rede_id: str, dados: DiagnosticoIesCreate) -
 
     db.commit()
     db.refresh(diag)
+    if eh_nova_ies:
+        agendar_coleta_nova_ies(rede_id=rede_id, ies=diag.ies, db=db)
     return diag
 
 
