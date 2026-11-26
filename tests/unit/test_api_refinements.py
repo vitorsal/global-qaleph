@@ -86,3 +86,62 @@ class TestApiRefinements(unittest.TestCase):
         }
         res = self.client.post("/api/auth/login-admin", json=payload)
         self.assertEqual(res.status_code, 401)
+
+    def test_chamado_suporte_global_sem_fk_auditoria(self):
+        """Valida POST/PUT em /api/__global__/chamados sem violar fk_auditoria_mutacao_rede."""
+        from sqlalchemy import text
+
+        from app.core.database import SessionLocal
+        from app.core.security import criar_jwt
+
+        tok_user = criar_jwt(
+            {
+                "sub": "suporte_teste@ufg.br",
+                "email": "suporte_teste@ufg.br",
+                "nome": "Usuário Suporte",
+                "plataforma": False,
+            }
+        )
+        res_post = self.client.post(
+            "/api/__global__/chamados",
+            headers={"Authorization": f"Bearer {tok_user}"},
+            json={
+                "tipo": "erro",
+                "texto": "Erro ao testar suporte global",
+                "situacao": "aberto",
+                "uid": "suporte_teste@ufg.br",
+                "email": "suporte_teste@ufg.br",
+                "nome": "Usuário Suporte",
+                "url": "/demo/",
+            },
+        )
+        self.assertEqual(res_post.status_code, 201, res_post.text)
+        chamado_id = res_post.json()["id"]
+
+        tok_plat = criar_jwt(
+            {
+                "sub": "admin@qaleph.io",
+                "email": "admin@qaleph.io",
+                "nome": "Admin Plataforma",
+                "plataforma": True,
+            }
+        )
+        try:
+            res_put = self.client.put(
+                f"/api/__global__/chamados/{chamado_id}",
+                headers={"Authorization": f"Bearer {tok_plat}"},
+                json={"situacao": "resolvido", "resposta": "Corrigido em teste."},
+            )
+            self.assertEqual(res_put.status_code, 200, res_put.text)
+            self.assertEqual(res_put.json()["situacao"], "resolvido")
+        finally:
+            db = SessionLocal()
+            try:
+                db.execute(text("DELETE FROM chamados WHERE id = :id"), {"id": chamado_id})
+                db.execute(
+                    text("DELETE FROM auditoria_mutacao WHERE registro_id = :id"),
+                    {"id": str(chamado_id)},
+                )
+                db.commit()
+            finally:
+                db.close()

@@ -4,6 +4,7 @@ auth.py — Schemas Pydantic para validação de autenticação, JWT e controle 
 """
 
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -43,7 +44,7 @@ class SessaoMembroResponse(BaseModel):
     plataforma: bool = False
     papel: str | None = None
     funcao_rede: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     projeto_id: str | None = None
     ies_origem: str | None = None
     ies_coordenadora: str | None = None
@@ -62,7 +63,7 @@ class DevSimularPapelPayload(BaseModel):
     papel: str = Field(..., description="'plataforma' ou um dos 6 papéis da rede")
     rede: str | None = Field(None, description="Slug da rede alvo")
     ies_origem: str | None = Field(None, description="Sigla da IES para simular escopo")
-    tema_id: str | None = Field(None, description="Tema estratégico para simular escopo")
+    tema_id: UUID | str | None = Field(None, description="Tema estratégico para simular escopo")
 
 
 class AuthLoginResponse(BaseModel):

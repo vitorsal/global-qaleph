@@ -67,7 +67,7 @@ class MembroComiteBase(BaseModel):
         description="Papel no comitê: PRESIDENTE, MEMBRO_PRO_REITORIA, MEMBRO_RI, MEMBRO_EXTERNO",
     )
     email: str | None = Field(None, description="E-mail de contato institucional")
-    tema_id: str | None = Field(None, description="Tema estratégico (para COORDENADOR_TEMA)")
+    tema_id: UUID | str | None = Field(None, description="Tema estratégico (para COORDENADOR_TEMA)")
     ppg_id: str | None = Field(None, description="PPG vinculado (para REPRESENTANTE_PPG)")
     funcao_rede: str | None = Field(
         None, description="Função na rede (compatível com membros-ui.js)"
@@ -115,7 +115,7 @@ class MembroComiteResponse(BaseModel):
     cargo_institucional: str | None = None
     papel_comite: PapelComiteEnum
     email: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ppg_id: str | None = None
     funcao_rede: str | None = None
     data_inicio: date | None = None
@@ -278,7 +278,7 @@ class MarcoGovernancaBase(BaseModel):
         None, description="Observações do comitê ou parecer técnico da CAPES"
     )
     ies: str | None = Field(None, description="Sigla da IES vinculada ao marco (opcional)")
-    tema_id: str | None = Field(None, description="Tema Estratégico vinculado (opcional)")
+    tema_id: UUID | str | None = Field(None, description="Tema Estratégico vinculado (opcional)")
     ano_referencia: int | None = Field(
         None, ge=2026, le=2031, description="Exercício de referência"
     )
@@ -396,7 +396,7 @@ class MarcoGovernancaResponse(BaseModel):
     arquivo_comprobatorio_id: UUID | None = None
     observacoes: str | None = None
     ies: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano_referencia: int | None = None
     projeto_id: str | None = None
     reuniao_id: UUID | None = None
@@ -447,7 +447,7 @@ class AcaoComunicacaoBase(BaseModel):
         False, description="Menção explícita ao apoio da CAPES (Edital 13/2025)"
     )
     instituicao_id: str | None = Field(None, description="Sigla da IES responsável")
-    tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    tema_id: UUID | str | None = Field(None, description="Tema Estratégico vinculado")
     ano: int | None = Field(None, description="Ano de publicação")
     canal: str | None = Field(None, description="Canal específico de divulgação")
     autor: str | None = Field(None, description="Autor ou responsável pela ação")
@@ -506,7 +506,7 @@ class AcaoComunicacaoUpdate(BaseModel):
     cita_capes: bool | None = None
     instituicao_id: str | None = None
     ies: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
     canal: str | None = None
@@ -682,7 +682,7 @@ class CompartilhamentoInfraestruturaBase(BaseModel):
         ..., min_length=2, description="Sigla da IES que cede a infraestrutura"
     )
     ies_beneficiaria_id: str = Field(..., min_length=2, description="Sigla da IES beneficiária")
-    tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    tema_id: UUID | str | None = Field(None, description="Tema Estratégico vinculado")
     tipo_infraestrutura: str = Field(
         ...,
         description="Tipo: laboratorio_pesquisa, escritorio_ri, centro_idiomas, plataforma_coil, repositorio_dados, acolhimento_estrangeiros",
@@ -730,7 +730,7 @@ class CompartilhamentoInfraestruturaCreate(CompartilhamentoInfraestruturaBase):
 class CompartilhamentoInfraestruturaUpdate(BaseModel):
     ies_cedente_id: str | None = None
     ies_beneficiaria_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     tipo_infraestrutura: str | None = None
     descricao_uso: str | None = None
     qtd_beneficiarios: int | None = Field(None, ge=0)

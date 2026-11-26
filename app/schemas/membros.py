@@ -68,7 +68,7 @@ class MembroRedeItem(BaseModel):
     cargo: str | None = None
     ies: str | None = None
     ies_origem: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     projeto_id: str | None = None
     ppg: str | None = None
     lattes: str | None = None
@@ -105,7 +105,7 @@ class CadastrarMembroPayload(BaseModel):
     lattes: str | None = None
     orcid: str | None = None
     ies_origem: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     projeto_id: str | None = None
     ppg: str | None = None
     data_inicio: str | None = None
@@ -140,7 +140,7 @@ class AlterarMembroPayload(BaseModel):
     lattes: str | None = None
     orcid: str | None = None
     ies_origem: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     projeto_id: str | None = None
     ppg: str | None = None
     data_inicio: str | None = None

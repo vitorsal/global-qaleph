@@ -69,18 +69,25 @@ class TestMobilidadeInOut(unittest.TestCase):
         )
         self.db.execute(
             sql_text(
-                "INSERT INTO tema (nome, rede_id, coordenador_aposentado) "
-                "VALUES ('Tema-Transição-Energética', :r, false) ON CONFLICT DO NOTHING"
+                "INSERT INTO tema (id, nome, rede_id, coordenador_aposentado) "
+                "VALUES (gen_random_uuid(), 'Tema-Transição-Energética', :r, false) "
+                "ON CONFLICT (rede_id, nome) DO NOTHING"
             ),
             {"r": self.rede_id},
         )
+        tema_uuid = self.db.execute(
+            sql_text(
+                "SELECT id FROM tema WHERE rede_id = :r AND nome = 'Tema-Transição-Energética'"
+            ),
+            {"r": self.rede_id},
+        ).scalar()
         self.db.execute(
             sql_text(
                 "INSERT INTO projeto (id, rede_id, tema_id, titulo) "
-                "VALUES ('PROJ-01', :r, 'Tema-Transição-Energética', 'Projeto Teste') "
+                "VALUES ('PROJ-01', :r, :tid, 'Projeto Teste') "
                 "ON CONFLICT DO NOTHING"
             ),
-            {"r": self.rede_id},
+            {"r": self.rede_id, "tid": tema_uuid},
         )
         self.db.execute(
             sql_text(

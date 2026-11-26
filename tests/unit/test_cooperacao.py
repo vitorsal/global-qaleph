@@ -95,7 +95,15 @@ class TestCooperacao(unittest.TestCase):
         self.assertEqual(data["nome_parceiro"], "Université Sorbonne Paris Nord")
         self.assertEqual(data["regiao_geografica"], "EUROPA")
         self.assertEqual(data["tipo_parceria"], "ACADEMICA_CIENTIFICA")
-        self.assertEqual(data["tema_id"], "TEMA-BIOTEC")
+        from app.models.rede import Tema
+
+        tema_biotec = (
+            self.db.query(Tema)
+            .filter(Tema.rede_id == self.rede_id, Tema.nome == "TEMA-BIOTEC")
+            .first()
+        )
+        self.assertIsNotNone(tema_biotec)
+        self.assertEqual(data["tema_id"], str(tema_biotec.id))
         self.assertIn("id", data)
 
     def test_acordo_enum_invalido_rejeitado(self):

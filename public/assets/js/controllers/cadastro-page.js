@@ -51,17 +51,51 @@
 
     const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
 
-    const estado = { dados: { orcamento: [], temas: [], termos: [] }, rede: null, salvou: '' };
+    const estado = { dados: { orcamento: [], temas: [], diagnostico: [], termos: [] }, rede: null, salvou: '' };
     let aoFecharCtx = function () {};
     let aoSalvarCtx = async function () {};
+
+    const RUBRICAS_POR_NIVEL = {
+        comite_gestor: [
+            {
+                codigo: 'missoes_trabalho',
+                label: 'Missões de Trabalho',
+                desc: 'Diárias, passagens e deslocamentos internacionais da gestão.',
+            },
+            {
+                codigo: 'acoes_institucionais',
+                label: 'Ações Institucionais',
+                desc: 'Ações transversais e institucionais da IES no âmbito da rede.',
+            },
+            {
+                codigo: 'bolsas',
+                label: 'Bolsas',
+                desc: 'Cotas de bolsas vinculadas ao Comitê Gestor nesta IES.',
+            },
+        ],
+        tema: [
+            {
+                codigo: 'missoes_trabalho',
+                label: 'Missões de Trabalho',
+                desc: 'Missões científicas, visitas técnicas e articulação do tema.',
+            },
+            {
+                codigo: 'manutencao_projetos',
+                label: 'Manutenção de Projetos',
+                desc: 'Custeio e manutenção das atividades e ações do tema estratégico.',
+            },
+            {
+                codigo: 'bolsas',
+                label: 'Bolsas',
+                desc: 'Cotas de bolsas no país e no exterior alocadas ao tema.',
+            },
+        ],
+    };
 
     function esc(s) {
         return String(s == null ? '' : s)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
-    function suavidade() {
-        return (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth';
     }
     function vigenciaEfetiva() {
         const manual = (estado.rede && estado.rede.vigencia) || {};
@@ -98,52 +132,14 @@
         const fim = parseInt(String(v.fim || '').slice(0, 4), 10);
         if (ini && fim && fim >= ini && fim - ini < 12) {
             const anos = [];
-            for (let a = ini; a <= fim; a++) anos.push(a);
-            return anos;
+            for (let a = Math.max(2026, ini); a <= Math.min(2030, fim); a++) anos.push(a);
+            if (anos.length) return anos;
         }
-
-        const hoje = new Date().getFullYear();
-        return [hoje, hoje + 1, hoje + 2, hoje + 3];
-    }
-
-    function opcoesOrcHTML(lista, vazio, escolhido) {
-        return '<option value="">' + esc(vazio) + '</option>'
-            + lista.map(function (o) {
-                const v = typeof o === 'string' ? o : o.valor;
-                const t = typeof o === 'string' ? o : o.label;
-                return '<option value="' + esc(v) + '"'
-                    + (escolhido && String(escolhido) === String(v) ? ' selected' : '')
-                    + '>' + esc(t) + '</option>';
-            }).join('');
+        return [2026, 2027, 2028, 2029, 2030];
     }
 
     function moeda(el) {
         return (el && window.CGT.moedaParaNumero(el.value)) || 0;
-    }
-
-    function linhaParaDotacao(d, env) {
-        const tema = String(d.tema || '').trim();
-        return {
-            rede: window.CGT.REDE,
-
-            exercicio: Number(d.ano) || env.exercicio,
-            fonte: env.fonte,
-            fonte_nome: env.fonte_nome,
-            nivel: tema ? 'tema' : 'comite_gestor',
-            escopo: 'tema',
-            nome: tema || (estado.rede && estado.rede.sigla) || window.CGT.REDE,
-            rubrica: String(d.rubrica || '').trim(),
-            ies: '',
-            tema: tema,
-            aprovado: d.valor,
-        };
-    }
-
-    function comEscolhido(lista, v) {
-        const valores = lista.map(function (o) {
-            return typeof o === 'string' ? o : o.valor;
-        });
-        return (v && valores.indexOf(v) < 0) ? lista.concat([v]) : lista;
     }
 
     function resolverFonteSelect(fonte, fonteNome) {
@@ -157,327 +153,98 @@
         return 'outra';
     }
 
-    function extrairFonteEnvelope(env) {
-        const select = env.querySelector('.cf-orc-fonte');
-        const inputNome = env.querySelector('.cf-orc-fonte-nome');
+    function extrairFonteForm(form) {
+        const select = form.querySelector('.cf-orc-fonte');
+        const inputNome = form.querySelector('.cf-orc-fonte-nome');
         const valSelect = select ? select.value : 'capes';
         const textoNome = inputNome ? inputNome.value.trim() : '';
 
-        if (valSelect === 'capes') {
-            return { fonte: 'capes', fonte_nome: '' };
-        }
-        if (valSelect === 'cnpq') {
-            return { fonte: 'cnpq', fonte_nome: 'CNPq' };
-        }
-        if (valSelect === 'fapeg') {
-            return { fonte: 'fap', fonte_nome: 'FAPEG' };
-        }
-        if (valSelect === 'fap') {
-            return { fonte: 'fap', fonte_nome: textoNome };
-        }
-        if (valSelect === 'outra') {
-            return { fonte: 'outra', fonte_nome: textoNome };
-        }
+        if (valSelect === 'capes') return { fonte: 'capes', fonte_nome: '' };
+        if (valSelect === 'cnpq') return { fonte: 'cnpq', fonte_nome: 'CNPq' };
+        if (valSelect === 'fapeg') return { fonte: 'fap', fonte_nome: 'FAPEG' };
+        if (valSelect === 'fap') return { fonte: 'fap', fonte_nome: textoNome };
+        if (valSelect === 'outra') return { fonte: 'outra', fonte_nome: textoNome };
         return { fonte: valSelect || 'capes', fonte_nome: textoNome };
     }
 
-    // Rateio agrupado por exercício e rubrica. Cada linha editável continua sendo
-    // um tr.cf-orc-linha com .cf-orc-tema/.cf-orc-ano/.cf-orc-valor/.cf-orc-rubrica,
-    // então a gravação (dotacoesDoEnvelope/envelopePayloadDoForm) não muda.
-    // Linhas de IES (escopo 'ies') aparecem fixas: entram na soma e não são apagadas.
-    function rotuloRubricaOrc(rub) {
-        const mapa = {
-            missoes_trabalho: tr('Missões de trabalho'),
-            acoes_institucionais: tr('Ações institucionais'),
-            manutencao_projetos: tr('Manutenção de projetos'),
-            bolsas: tr('Bolsas'),
-            bolsas_mobilidade: tr('Bolsas de mobilidade'),
-            '': tr('Sem rubrica'),
-        };
-        return Object.prototype.hasOwnProperty.call(mapa, rub) ? mapa[rub] : rub;
-    }
-    const ORDEM_RUBRICA_ORC = ['acoes_institucionais', 'bolsas', 'bolsas_mobilidade', 'manutencao_projetos', 'missoes_trabalho', ''];
-
-    function linhaOrcA4HTML(d, idx) {
-        d = d || {};
-        const temas = comEscolhido((estado.dados.temas || [])
-            .map(function (t) { return t.nome; }).filter(Boolean), d.tema);
-        const valor = (d.valor != null && d.valor !== '') ? window.CGT.numeroParaMoeda(d.valor) : '';
-        const travada = Number(d.executado) > 0;
-        return '<tr class="cf-orc-linha"'
-            + (d.id ? ' data-id="' + esc(d.id) + '"' : '')
-            + (idx != null ? ' data-idx="' + idx + '"' : '')
-            + (travada ? ' data-travada="1"' : '') + '>'
-            + '<td class="cf-orc-c-dot"><span class="gv-dot gv-dot--aviso cf-orc-dup-dot" aria-hidden="true"></span></td>'
-            + '<td><select class="cf-orc-tema" aria-label="' + esc(tr('Destino')) + '">'
-              + opcoesOrcHTML(temas, tr('Selecione o tema…'), d.tema) + '</select>'
-              + '<input type="hidden" class="cf-orc-ano" value="' + esc(d.ano || '') + '">'
-              + '<input type="hidden" class="cf-orc-rubrica" value="' + esc(d.rubrica || '') + '"></td>'
-            + '<td class="cf-orc-c-valor"><span class="fc-moeda"><span class="fc-moeda-simbolo">R$</span>'
-              + '<input type="text" inputmode="decimal" class="fc-moeda-campo cf-orc-valor" placeholder="0,00"'
-              + ' value="' + esc(valor) + '" aria-label="' + esc(tr('Valor')) + '"></span></td>'
-            + '<td class="cf-orc-c-x">' + (travada
-                ? '<span class="cf-orc-travada" title="' + esc(tr('Já tem gasto lançado — altere na tela de Orçamento')) + '"><i class="fi fi-rr-lock" aria-hidden="true"></i></span>'
-                : '<button type="button" class="cf-orc-x" data-orc-tirar aria-label="' + esc(tr('Tirar esta linha')) + '">✕</button>') + '</td>'
-            + '</tr>';
-    }
-
-    function linhaFixaA4HTML(f) {
-        return '<tr class="cf-orc-fixa" data-id="' + esc(f.id) + '" data-valor="' + Number(f.valor || 0) + '"'
-            + ' data-ano="' + esc(f.ano || '') + '" data-rubrica="' + esc(f.rubrica || '') + '" data-destino="ies:' + esc(f.ies) + '">'
-            + '<td class="cf-orc-c-dot"><span class="gv-dot gv-dot--aviso cf-orc-dup-dot" aria-hidden="true"></span></td>'
-            + '<td><span class="cf-orc-fixa-dest">' + esc(f.ies) + ' <span>(IES)</span></span></td>'
-            + '<td class="cf-orc-c-valor"><span class="cf-orc-fixa-valor">' + esc(window.CGT.numeroParaMoeda(f.valor)) + '</span></td>'
-            + '<td class="cf-orc-c-x"><span class="cf-orc-travada" title="' + esc(tr('Linha de IES: altere na tela de Orçamento')) + '"><i class="fi fi-rr-lock" aria-hidden="true"></i></span></td>'
-            + '</tr>';
-    }
-
-    function blocoRubricaA4HTML(ano, rub, linhas, fixas) {
-        const n = linhas.length + fixas.length;
-        return '<details class="cf-orc-rub" data-rubrica="' + esc(rub) + '"' + (n ? '' : '') + '>'
-            + '<summary><span class="cf-orc-car" aria-hidden="true"></span>'
-              + '<span class="cf-orc-rub-nome">' + esc(rotuloRubricaOrc(rub)) + '</span>'
-              + '<span class="cf-orc-n" data-orc-n></span><span class="cf-orc-sub" data-orc-sub></span></summary>'
-            + '<div class="cf-orc-rub-corpo">'
-              + '<table class="cf-orc-tab"><thead><tr><th class="cf-orc-c-dot"></th><th>' + esc(tr('Destino · tema ou IES')) + '</th><th class="cf-orc-c-valor">' + esc(tr('Valor')) + '</th><th class="cf-orc-c-x"></th></tr></thead>'
-              + '<tbody>' + fixas.map(linhaFixaA4HTML).join('') + linhas.map(function (l) { return linhaOrcA4HTML(l, l._idx); }).join('') + '</tbody></table>'
-              + (rub ? '<button type="button" class="cf-orc-mais" data-orc-linha data-ano="' + esc(ano) + '" data-rubrica="' + esc(rub) + '">' + esc(tr('+ Acrescentar linha')) + '</button>' : '')
-            + '</div></details>';
-    }
-
-    function blocoAnoA4HTML(ano, linhas, fixas, aberto) {
-        // Grupos vazios só para as rubricas que o backend aceita (edital 13/2025);
-        // as demais aparecem quando já têm linhas.
-        const ACEITAS = ['bolsas', 'manutencao_projetos', 'missoes_trabalho'];
-        const temLinha = function (r) {
-            return linhas.concat(fixas).some(function (l) { return String(l.rubrica || '') === r; });
-        };
-        const rubs = ORDEM_RUBRICA_ORC.filter(function (r) {
-            return r === '' ? linhas.some(function (l) { return !l.rubrica; }) : (ACEITAS.indexOf(r) >= 0 || temLinha(r));
-        });
-        // rubricas fora da lista (ex.: valores antigos) entram também
-        linhas.concat(fixas).forEach(function (l) { if (l.rubrica && rubs.indexOf(l.rubrica) < 0) rubs.push(l.rubrica); });
-        return '<details class="cf-orc-ano-bloco" data-ano="' + esc(ano) + '"' + (aberto ? ' open' : '') + '>'
-            + '<summary><span class="cf-orc-car" aria-hidden="true"></span><b>' + esc(ano || tr('Sem exercício')) + '</b>'
-              + '<span class="cf-orc-n" data-orc-n></span><span class="cf-orc-sub" data-orc-sub></span></summary>'
-            + rubs.map(function (r) {
-                return blocoRubricaA4HTML(ano, r,
-                    linhas.filter(function (l) { return String(l.rubrica || '') === r; }),
-                    fixas.filter(function (f) { return String(f.rubrica || '') === r; }));
-            }).join('')
-            + '<p class="cf-orc-dup-aviso" hidden><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>'
-              + '<span data-orc-dup-txt></span> <button type="button" class="cf-orc-link" data-orc-dedup>' + esc(tr('Manter uma e remover as outras')) + '</button></p>'
-            + '</details>';
-    }
-
-    function rateioA4HTML(dados) {
-        const linhas = (dados.linhas || []).map(function (l, i) { return Object.assign({}, l, { _idx: i }); });
-        const fixas = dados.fixas || [];
-        const anosSet = new Set(linhas.concat(fixas).map(function (l) { return String(l.ano || ''); }).filter(Boolean));
-        if (!anosSet.size) {
-            const ex = exerciciosDaRede();
-            if (ex.length) anosSet.add(String(ex[0]));
-        }
-        const anos = Array.from(anosSet).sort();
-        const semAno = linhas.filter(function (l) { return !l.ano; });
-        return '<div class="cf-orc-anos">'
-            + anos.map(function (a, i) {
-                return blocoAnoA4HTML(a,
-                    linhas.filter(function (l) { return String(l.ano || '') === a; }),
-                    fixas.filter(function (f) { return String(f.ano || '') === a; }), i === 0);
-            }).join('')
-            + (semAno.length ? blocoAnoA4HTML('', semAno, [], true) : '')
-            + '</div>'
-            + '<button type="button" class="cf-orc-link cf-orc-mais-ano" data-orc-ano>' + esc(tr('+ Acrescentar exercício')) + '</button>';
-    }
-
-    // Subtotais, contagens, repetidas e o resumo do rodapé.
-    function atualizarRateioA4(form) {
-        if (!form) return;
-        const fmt = window.CGT.fmtMoeda;
-        const valorDe = function (tr) {
-            return tr.classList.contains('cf-orc-fixa') ? Number(tr.dataset.valor || 0) : moeda(tr.querySelector('.cf-orc-valor'));
-        };
-        const destinoDe = function (tr) {
-            if (tr.classList.contains('cf-orc-fixa')) return tr.dataset.destino;
-            const s = tr.querySelector('.cf-orc-tema');
-            return 'tema:' + (s ? s.value : '');
-        };
-        let distrib = 0;
-        const porAno = [];
-        form.querySelectorAll('.cf-orc-ano-bloco').forEach(function (ab) {
-            let somaAno = 0, nAno = 0, dups = 0, dupValor = 0;
-            const vistos = {};
-            const nomesDup = {};
-            ab.querySelectorAll('.cf-orc-rub').forEach(function (rb) {
-                let s = 0, n = 0;
-                rb.querySelectorAll('tbody tr').forEach(function (tr) {
-                    const v = valorDe(tr);
-                    tr.classList.remove('is-dup');
-                    if (!v) return;
-                    s += v; n++;
-                    const k = rb.dataset.rubrica + '|' + destinoDe(tr) + '|' + v.toFixed(2);
-                    if (vistos[k]) {
-                        tr.classList.add('is-dup'); dups++; dupValor += v;
-                        const nome = destinoDe(tr).replace(/^(tema|ies):/, '');
-                        nomesDup[nome] = (nomesDup[nome] || 1) + 1;
-                    } else vistos[k] = true;
-                });
-                const nEl = rb.querySelector('[data-orc-n]');
-                const sEl = rb.querySelector('[data-orc-sub]');
-                if (nEl) nEl.textContent = n === 1 ? tr('%{n} linha', { n: n }) : tr('%{n} linhas', { n: n });
-                if (sEl) sEl.textContent = n ? fmt(s) : '—';
-                somaAno += s; nAno += n;
-            });
-            const nEl = ab.querySelector(':scope > summary [data-orc-n]');
-            const sEl = ab.querySelector(':scope > summary [data-orc-sub]');
-            if (nEl) nEl.innerHTML = (dups ? '<span class="gv-dot gv-dot--aviso" aria-hidden="true"></span> ' + esc(dups === 1 ? tr('%{n} linha repetida', { n: dups }) : tr('%{n} linhas repetidas', { n: dups })) + ' · ' : '')
-                + esc(nAno === 1 ? tr('%{n} linha', { n: nAno }) : tr('%{n} linhas', { n: nAno }));
-            if (sEl) sEl.textContent = fmt(somaAno);
-            const av = ab.querySelector('.cf-orc-dup-aviso');
-            if (av) {
-                av.hidden = !dups;
-                const t = av.querySelector('[data-orc-dup-txt]');
-                if (t) t.textContent = Object.keys(nomesDup).map(function (k) { return tr('%{nome} aparece %{n} vezes com o mesmo valor', { nome: k, n: nomesDup[k] }); }).join('; ') + '.';
+    function iesDisponiveis(temaSelId) {
+        const vistas = new Set();
+        const lista = [];
+        const add = (sigla) => {
+            const s = String(sigla || '').trim();
+            if (!s) return;
+            const low = s.toLowerCase();
+            if (low === 'comite_gestor' || low === 'geral' || low === 'rede') return;
+            if (!vistas.has(low)) {
+                vistas.add(low);
+                lista.push(s);
             }
-            distrib += somaAno;
-            if (ab.dataset.ano) porAno.push({ ano: ab.dataset.ano, v: somaAno, dupValor: dupValor });
+        };
+        (estado.dados.diagnostico || []).forEach(function (d) {
+            add(d.sigla || d.ies || d.id);
         });
-        const res = form.querySelector('.cf-orc-resumo');
-        if (!res) return;
-        const total = moeda(form.querySelector('.cf-orc-total'));
-        const dupTot = porAno.reduce(function (a, b) { return a + b.dupValor; }, 0);
-        const dif = total - distrib;
-        const tons = ['#1a1a1a', '#3f3f3d', '#6b6b68', '#9a9a96', '#b8b8b3', '#d6d6d2'];
-        res.innerHTML = '<div class="cf-orc-res-l1"><span>' + tr('Distribuído <strong>%{distrib}</strong> de %{total}', { distrib: esc(fmt(distrib)), total: esc(fmt(total)) })
-            + (Math.abs(dif) > 0.004 ? (dif > 0 ? ' · ' + esc(tr('faltam %{valor}', { valor: fmt(dif) })) : ' · ' + esc(tr('passa em %{valor}', { valor: fmt(-dif) }))) : '') + '</span>'
-            + (dupTot ? '<span class="cf-orc-res-dup"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>' + esc(tr('linhas repetidas somam %{valor}', { valor: fmt(dupTot) })) + '</span>' : '')
-            + '</div>'
-            + (porAno.length ? '<div class="cf-orc-res-barra">' + porAno.map(function (a, i) {
-                return '<span data-style-flex="' + Math.max(a.v, 0.0001) + '" data-style-bg="' + tons[i % tons.length] + '" title="' + esc(a.ano + ' · ' + fmt(a.v)) + '"></span>';
-            }).join('') + '</div><div class="cf-orc-res-anos">' + porAno.map(function (a) {
-                return '<span>' + esc(a.ano) + ' · ' + esc(tr('%{valor} mi', { valor: (a.v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) })) + '</span>';
-            }).join('') + '</div>' : '');
+        if (temaSelId) {
+            const tObj = (estado.dados.temas || []).find(function (t) {
+                return String(t.id || '') === String(temaSelId) || String(t.nome || '') === String(temaSelId);
+            });
+            if (tObj && Array.isArray(tObj.ies_participantes)) {
+                tObj.ies_participantes.forEach(add);
+            }
+        }
+        (estado.dados.orcamento || []).forEach(function (l) {
+            add(l.ies || l.instituicao_id);
+        });
+        return lista.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
     }
 
-    function envelopeOrcHTML(primeiro, dados) {
-        dados = dados || {};
-        const anos = comEscolhido(exerciciosDaRede().map(String),
-                                  dados.exercicio && String(dados.exercicio));
-        const linhas = dados.linhas || [];
-        const total = (dados.total != null && dados.total !== '')
-            ? window.CGT.numeroParaMoeda(dados.total) : '';
-        const ex = dados.exercicio ? String(dados.exercicio) : (anos[0] || '');
+    function normalizarIesLinha(l) {
+        const v = String((l && (l.ies || l.instituicao_id)) || '').trim();
+        const low = v.toLowerCase();
+        if (!v || low === 'comite_gestor' || low === 'geral' || low === 'rede') return '';
+        return v;
+    }
 
-        const fonteSelect = resolverFonteSelect(dados.fonte, dados.fonte_nome);
-        const exibirNome = (fonteSelect === 'outra' || fonteSelect === 'fap');
-        let valorNome = '';
-        if (fonteSelect === 'fap') {
-            valorNome = (dados.fonte_nome && String(dados.fonte_nome).toUpperCase().trim() !== 'FAPEG')
-                ? dados.fonte_nome : '';
-        } else if (fonteSelect === 'outra') {
-            valorNome = dados.fonte_nome || (dados.fonte && dados.fonte !== 'outra' ? dados.fonte : '');
-        }
-        const placeholderNome = fonteSelect === 'fap' ? tr('Ex.: FAPESP, FAPEMIG…') : tr('Digite o nome da agência');
+    function normalizarNivelLinha(l) {
+        const nv = String((l && (l.nivel || l.escopo)) || '').toLowerCase();
+        if (nv === 'tema' || (l && (l.tema_id || l.tema))) return 'tema';
+        return 'comite_gestor';
+    }
 
-        const opcoesFonte = fontesOrc().map(function (f) {
-            return '<option value="' + esc(f.valor) + '"'
-                + (f.valor === fonteSelect ? ' selected' : '')
-                + '>' + esc(f.label) + '</option>';
-        }).join('');
-
-        return '<fieldset class="cf-orc-env">'
-            + '<div class="cf-orc-cab">'
-              + '<label class="cf-orc-label-total">' + esc(tr('Valor total aprovado')) + '<span class="mb-req">*</span>'
-                + '<span class="fc-moeda">'
-                + '<span class="fc-moeda-simbolo">R$</span>'
-                + '<input type="text" inputmode="decimal"'
-                  + ' class="fc-moeda-campo cf-orc-total" placeholder="0,00"'
-                  + ' value="' + esc(total) + '" required>'
-                + '</span></label>'
-              + '<label class="cf-orc-label-fonte">' + esc(tr('Agência financiadora')) + '<span class="mb-req">*</span>'
-                + '<select class="cf-orc-fonte">'
-                  + opcoesFonte
-                + '</select>'
-              + '</label>'
-              + '<label class="cf-orc-label-fonte-nome' + (exibirNome ? '' : ' is-hidden') + '">' + esc(tr('Nome da agência')) + '<span class="mb-req">*</span>'
-                + '<input type="text" class="cf-orc-fonte-nome"'
-                  + ' placeholder="' + esc(placeholderNome) + '"'
-                  + ' value="' + esc(valorNome) + '">'
-              + '</label>'
-              + '<input type="hidden" class="cf-orc-exercicio" value="' + esc(ex) + '">'
-            + '</div>'
-            + '<div class="cf-orc-rateio">'
-              + '<div class="cf-orc-rateio-cab"><h2>' + esc(tr('Rateio por exercício')) + '</h2><span class="cf-orc-n" data-orc-total-linhas></span></div>'
-              + rateioA4HTML(dados)
-            + '</div>'
-            + '</fieldset>';
+    function grupoChaveLinha(l) {
+        const nivel = normalizarNivelLinha(l);
+        const ies = normalizarIesLinha(l);
+        const temaRef = nivel === 'tema' ? String(l.tema_id || l.tema || '') : '';
+        const ex = String(l.exercicio || '');
+        const fSel = resolverFonteSelect(l.fonte, l.fonte_nome);
+        const fNome = String(l.fonte_nome || '').trim().toUpperCase();
+        return [nivel, ies.toUpperCase(), temaRef, ex, fSel, fNome].join('|');
     }
 
     function envelopesDoBanco() {
         const todos = estado.dados.orcamento || [];
-
-        // New-format envelopes (created via POST /api/rede/{id}/orcamentos)
-        const novos = todos
-            .filter(function (l) { return l.envelope === true; })
-            .map(function (l) {
-                return {
-                    id: l.id,
-                    _novoFormato: true,
-                    fonte: l.fonte || 'capes',
-                    fonte_nome: l.fonte_nome || '',
-                    agenciaFinanciadora: l.agenciaFinanciadora || '',
-                    total: Number(l.valorTotalAprovado || l.aprovado) || 0,
-                    exercicio: l.exercicio || null,
-                    vigenciaInicio: l.vigenciaInicio || null,
-                    vigenciaFim: l.vigenciaFim || null,
-                    linhas: (l.linhas || []).map(function (lr) {
-                        return {
-                            id: l.id,
-                            valor: lr.valor,
-                            ano: lr.ano && String(lr.ano),
-                            tema: lr.tema || '',
-                            rubrica: lr.rubrica || '',
-                            executado: 0,
-                        };
-                    }),
-                    ids: [l.id],
-                };
-            });
-
-        // Old-format flat records (legacy, grouped by fonte+fonte_nome)
         const grupos = new Map();
         todos.filter(function (l) { return !l.envelope; }).forEach(function (l) {
-            const fonte = String(l.fonte || 'capes');
-            const nome = String(l.fonte_nome || '');
-            const ch = fonte + '\u0000' + nome;
+            const ch = grupoChaveLinha(l);
             if (!grupos.has(ch)) {
-                grupos.set(ch, { fonte: fonte, fonte_nome: nome, total: 0,
-                                 exercicio: null, linhas: [], fixas: [], ids: [] });
+                grupos.set(ch, {
+                    nivel: normalizarNivelLinha(l),
+                    ies: normalizarIesLinha(l),
+                    tema_id: l.tema_id ? String(l.tema_id) : '',
+                    tema: String(l.tema || l.tema_nome || ''),
+                    exercicio: l.exercicio || 2026,
+                    fonte: l.fonte || 'capes',
+                    fonte_nome: l.fonte_nome || '',
+                    total: 0,
+                    linhas: [],
+                    ids: [],
+                });
             }
             const g = grupos.get(ch);
             g.total += Number(l.aprovado) || 0;
             g.ids.push(l.id);
-            if (l.escopo !== 'ies' && (l.tema || l.rubrica)) {
-                g.linhas.push({
-                    id: l.id, valor: l.aprovado, ano: l.exercicio && String(l.exercicio),
-                    tema: l.tema || (l.escopo === 'tema' ? l.nome : ''),
-                    rubrica: l.rubrica || '', executado: l.executado,
-                });
-            } else if (l.escopo === 'ies' && l.rubrica) {
-                g.fixas.push({
-                    id: l.id, valor: l.aprovado, ano: l.exercicio && String(l.exercicio),
-                    ies: l.ies || l.instituicao_id || l.nome || '', rubrica: l.rubrica,
-                });
-            } else if (!g.exercicio) {
-                g.exercicio = l.exercicio;
-            }
+            g.linhas.push(l);
         });
-
-        const velhos = Array.from(grupos.values());
-        return novos.concat(velhos).sort(function (a, b) {
-            return (a.fonte === 'capes' ? 0 : 1) - (b.fonte === 'capes' ? 0 : 1);
-        });
+        return Array.from(grupos.values());
     }
 
     function formatarCampoMoeda(el) {
@@ -492,8 +259,8 @@
             el.value = '';
             return;
         }
-        const num = Number(limpo) / 100;
-        const formatado = num.toLocaleString('pt-BR', {
+        const n = Number(limpo) / 100;
+        const formatado = n.toLocaleString('pt-BR', {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
         });
@@ -505,229 +272,376 @@
         }
     }
 
-    function conferirEnvelope(env) {
-        const total = moeda(env.querySelector('.cf-orc-total'));
-        let soma = 0;
-        let linhasComValor = 0;
-        env.querySelectorAll('.cf-orc-valor').forEach(function (i) {
-            const v = moeda(i);
-            soma += v;
-            if (v > 0) linhasComValor++;
+    function lerNivel(form) {
+        const ativo = form && form.querySelector('.cf-orc-nivel-seg [data-orc-nivel].on');
+        return (ativo && ativo.getAttribute('data-orc-nivel')) || 'comite_gestor';
+    }
+
+    function registrosDoGrupoAtual(form) {
+        const nivel = lerNivel(form);
+        const iesSel = form.querySelector('.cf-orc-ies-sel');
+        const ies = iesSel ? iesSel.value.trim() : '';
+        const temaSel = form.querySelector('.cf-orc-tema-sel');
+        const temaId = (nivel === 'tema' && temaSel) ? temaSel.value.trim() : '';
+        const ex = Number((form.querySelector('.cf-orc-exercicio') || {}).value) || 0;
+        const fInfo = extrairFonteForm(form);
+        const fSel = resolverFonteSelect(fInfo.fonte, fInfo.fonte_nome);
+        const fNome = String(fInfo.fonte_nome || '').trim().toUpperCase();
+
+        return (estado.dados.orcamento || []).filter(function (l) {
+            if (!l || l.envelope || l.ativa === false) return false;
+            if (normalizarNivelLinha(l) !== nivel) return false;
+            if (normalizarIesLinha(l).toUpperCase() !== ies.toUpperCase()) return false;
+            if (Number(l.exercicio || 0) !== ex) return false;
+            if (resolverFonteSelect(l.fonte, l.fonte_nome) !== fSel) return false;
+            if (String(l.fonte_nome || '').trim().toUpperCase() !== fNome) return false;
+            if (nivel === 'tema') {
+                const lt = String(l.tema_id || l.tema || '');
+                const tOpt = temaSel && temaSel.selectedOptions && temaSel.selectedOptions[0];
+                const temaNome = tOpt ? String(tOpt.dataset.temaNome || '').trim() : '';
+                return lt === temaId || (temaNome && String(l.tema || l.tema_nome || '') === temaNome);
+            }
+            return true;
         });
-        env.querySelectorAll('.cf-orc-fixa').forEach(function (tr) { soma += Number(tr.dataset.valor || 0); linhasComValor++; });
-        const tl = env.querySelector('[data-orc-total-linhas]');
-        if (tl) tl.textContent = linhasComValor === 1 ? tr('%{n} linha', { n: linhasComValor }) : tr('%{n} linhas', { n: linhasComValor });
-        atualizarRateioA4(env.closest('form'));
-        const resto = total - soma;
-        const faixa = env.querySelector('.cf-orc-confere');
-        const badge = env.querySelector('.cf-orc-detalhes-badge');
+    }
+
+    function tabelaRubricasHTML(nivel, valoresPorRubrica, existentesPorRubrica) {
+        const rubricas = RUBRICAS_POR_NIVEL[nivel] || RUBRICAS_POR_NIVEL.comite_gestor;
+        return '<div class="a4f-orc-rubricas">'
+            + rubricas.map(function (r) {
+                const valNum = Number(valoresPorRubrica[r.codigo] || 0);
+                const valStr = valNum > 0 ? window.CGT.numeroParaMoeda(valNum) : '';
+                const exItem = existentesPorRubrica[r.codigo] || null;
+                const executado = exItem ? (Number(exItem.executado) || 0) : 0;
+                return '<div class="cf-orc-linha a4f-orc-rub-linha" data-rubrica="' + esc(r.codigo) + '"'
+                    + (exItem && exItem.id ? ' data-id="' + esc(exItem.id) + '"' : '')
+                    + (executado > 0 ? ' data-executado="' + executado + '"' : '') + '>'
+                    + '<div class="a4f-orc-rub-info">'
+                      + '<span class="fc-rot">' + esc(tr(r.label)) + '</span>'
+                      + '<small class="a4f-dica">' + esc(tr(r.desc))
+                        + (executado > 0
+                            ? ' · ' + esc(tr('Executado: %{v}', { v: window.CGT.fmtMoeda(executado) }))
+                            : '')
+                      + '</small>'
+                    + '</div>'
+                    + '<div class="a4f-orc-rub-ctrl">'
+                      + '<div class="fc-moeda"><span class="fc-moeda-simbolo">R$</span>'
+                        + '<input type="text" inputmode="decimal" class="fc-moeda-campo cf-orc-rub-valor"'
+                          + ' data-rubrica="' + esc(r.codigo) + '" placeholder="0,00"'
+                          + ' value="' + esc(valStr) + '" aria-label="' + esc(tr(r.label)) + '">'
+                      + '</div>'
+                      + '<span class="a4f-orc-rub-pct" data-rub-pct>—</span>'
+                      + '<button type="button" class="a4f-link a4f-orc-completar" data-orc-completar="' + esc(r.codigo) + '"'
+                        + ' title="' + esc(tr('Preencher com o valor restante')) + '" hidden>'
+                        + esc(tr('+ Restante'))
+                      + '</button>'
+                    + '</div>'
+                  + '</div>';
+            }).join('')
+            + '</div>';
+    }
+
+    function atualizarResumoForm(form) {
+        if (!form) return;
         const fmt = window.CGT.fmtMoeda;
-
-        if (badge) {
-            badge.textContent = linhasComValor ? (linhasComValor === 1 ? tr('%{n} linha', { n: linhasComValor }) : tr('%{n} linhas', { n: linhasComValor })) : '';
-            badge.style.display = linhasComValor ? '' : 'none';
-        }
-
-        if (!faixa) return;
-        if (!total && !soma) {
-            faixa.textContent = '';
-            faixa.className = 'cf-orc-confere';
-            return;
-        }
-        if (resto < -0.004) {
-            faixa.className = 'cf-orc-confere cf-orc-passou';
-            faixa.textContent = tr('A distribuição passa do total em %{valor}. Dá para salvar assim — confira o total.', { valor: fmt(-resto) });
-            return;
-        }
-        faixa.className = 'cf-orc-confere';
-        faixa.textContent = resto > 0.004
-            ? tr('Distribuído %{soma} · sem destino %{resto}, que fica como envelope da rede.', { soma: fmt(soma), resto: fmt(resto) })
-            : tr('Distribuído %{soma} · tudo com destino.', { soma: fmt(soma) });
-    }
-
-    function dotacoesDoEnvelope(env) {
-        const fInfo = extrairFonteEnvelope(env);
-        const dados = {
-            exercicio: Number(env.querySelector('.cf-orc-exercicio').value) || 0,
-            fonte: fInfo.fonte,
-            fonte_nome: fInfo.fonte_nome,
-        };
-
-        const fora = [];
+        const total = moeda(form.querySelector('.cf-orc-total'));
         let soma = 0;
-        env.querySelectorAll('.cf-orc-linha').forEach(function (tr) {
-            const valor = moeda(tr.querySelector('.cf-orc-valor'));
-            if (!valor) return;
-            soma += valor;
-            const anoEl = tr.querySelector('.cf-orc-ano');
-            const temaEl = tr.querySelector('.cf-orc-tema');
-            const rubEl = tr.querySelector('.cf-orc-rubrica');
-            fora.push({
-                de: tr.dataset.id || null,
-                d: linhaParaDotacao({
-                    valor: valor,
-                    ano: anoEl ? anoEl.value : '',
-                    tema: temaEl ? temaEl.value : '',
-                    rubrica: rubEl ? rubEl.value : '',
-                }, dados),
+
+        form.querySelectorAll('.cf-orc-linha').forEach(function (rowEl) {
+            const inp = rowEl.querySelector('.cf-orc-rub-valor');
+            const v = moeda(inp);
+            soma += v;
+            const pct = total > 0 ? (v / total) * 100 : 0;
+            const pctEl = rowEl.querySelector('[data-rub-pct]');
+            if (pctEl) {
+                pctEl.textContent = v > 0
+                    ? pct.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'
+                    : '—';
+            }
+        });
+
+        const dif = total - soma;
+        form.querySelectorAll('[data-orc-completar]').forEach(function (btn) {
+            btn.hidden = !(total > 0 && dif > 0.004);
+        });
+
+        const res = form.querySelector('#cf-orc-resumo');
+        if (!res) return;
+        res.classList.remove('a4f-resumo--falta');
+        if (total <= 0 && soma <= 0) {
+            res.textContent = tr('Informe o valor total aprovado e distribua entre as rubricas.');
+            return;
+        }
+        if (Math.abs(dif) <= 0.004 && total > 0) {
+            res.textContent = tr('Distribuído %{distrib} de %{total} (100%)', {
+                distrib: fmt(soma),
+                total: fmt(total),
             });
-        });
-
-        env.querySelectorAll('.cf-orc-fixa').forEach(function (tr) { soma += Number(tr.dataset.valor || 0); });
-        const resto = moeda(env.querySelector('.cf-orc-total')) - soma;
-        if (resto > 0.004) {
-            fora.push({ de: null, d: linhaParaDotacao({ valor: resto }, dados) });
+            return;
         }
-        return fora;
-    }
-
-    function pedacoDeId(v) {
-        return String(v == null ? '' : v)
-            .normalize('NFD').replace(/[̀-ͯ]/g, '')
-            .toLowerCase().replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-+|-+$/g, '').slice(0, 40);
-    }
-
-    function idSemRubrica(d) {
-        const fonteId = d.fonte_nome ? (d.fonte + '-' + pedacoDeId(d.fonte_nome)) : pedacoDeId(d.fonte);
-        return [d.exercicio, fonteId, 'sem-rubrica',
-                pedacoDeId(d.escopo), pedacoDeId(d.nome)]
-            .concat(d.ies && d.ies !== d.nome ? [pedacoDeId(d.ies)] : [])
-            .join('__');
-    }
-
-    async function gravarDotacao(d, novoRegistro) {
-        if (!d.rubrica) {
-            const dados = {};
-            Object.keys(d).forEach(function (k) {
-                if (k !== 'rede' && k !== 'rubrica' && d[k] !== '') dados[k] = d[k];
+        res.classList.add('a4f-resumo--falta');
+        res.textContent = dif > 0
+            ? tr('Distribuído %{distrib} de %{total} — faltam %{valor}', {
+                distrib: fmt(soma),
+                total: fmt(total),
+                valor: fmt(dif),
+            })
+            : tr('Distribuído %{distrib} de %{total} — passa em %{valor}', {
+                distrib: fmt(soma),
+                total: fmt(total),
+                valor: fmt(-dif),
             });
-            const id = novoRegistro ? null : idSemRubrica(d);
-            await window.CGT_FORM.gravar('orcamento', dados, id);
-            return { id: id };
-        }
-        const r = await window.CGT_CALL.registrarOrcamento(d);
-        return r.ok ? { id: r.dados && r.dados.orcamento_id } : { erro: r.erro };
-    }
-
-    function agenciaDaFonte(fonte, fonteNome) {
-        if (fonte === 'capes') return 'CAPES';
-        if (fonte === 'cnpq') return 'CNPq';
-        if (fonte === 'fap' || fonte === 'fapeg') return fonteNome || 'FAP';
-        return fonteNome || fonte || 'Outra';
-    }
-
-    async function gravarEnvelopeAPI(payload, envelopeId) {
-        const token = localStorage.getItem('cgt_token');
-        const headers = { 'Content-Type': 'application/json' };
-        if (token) headers['Authorization'] = 'Bearer ' + token;
-        const url = envelopeId
-            ? '/api/rede/' + window.CGT.REDE + '/orcamentos/' + envelopeId
-            : '/api/rede/' + window.CGT.REDE + '/orcamentos';
-        const resp = await fetch(url, {
-            method: envelopeId ? 'PUT' : 'POST',
-            headers: headers,
-            body: JSON.stringify(payload),
-        });
-        if (!resp.ok) {
-            const err = await resp.json().catch(function () { return {}; });
-            return { erro: (err.detail && (typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail))) || tr('Erro ao salvar') };
-        }
-        const dados = await resp.json().catch(function () { return {}; });
-        return { id: dados.id };
-    }
-
-    function envelopePayloadDoForm(env) {
-        const fInfo = extrairFonteEnvelope(env);
-        const totalValor = moeda(env.querySelector('.cf-orc-total'));
-        const agencia = agenciaDaFonte(fInfo.fonte, fInfo.fonte_nome);
-        const linhasPayload = [];
-        env.querySelectorAll('.cf-orc-linha').forEach(function (tr) {
-            const valor = moeda(tr.querySelector('.cf-orc-valor'));
-            if (!valor) return;
-            const anoEl = tr.querySelector('.cf-orc-ano');
-            const temaEl = tr.querySelector('.cf-orc-tema');
-            const rubEl = tr.querySelector('.cf-orc-rubrica');
-            linhasPayload.push({
-                tema: temaEl ? (temaEl.value.trim() || null) : null,
-                rubrica: rubEl ? (rubEl.value.trim() || null) : null,
-                ano: anoEl ? (Number(anoEl.value) || null) : null,
-                valor: valor,
-            });
-        });
-        return {
-            agenciaFinanciadora: agencia,
-            valorTotalAprovado: totalValor,
-            vigenciaInicio: null,
-            vigenciaFim: null,
-            linhas: linhasPayload,
-        };
-    }
-
-    async function apagarDotacoes(ids) {
-        const porId = {};
-        (estado.dados.orcamento || []).forEach(function (l) { porId[l.id] = l; });
-
-        const poupadas = [];
-        const alvo = [];
-        ids.forEach(function (id) {
-            const l = porId[id];
-            if (l && Number(l.executado) > 0) poupadas.push(l);
-            else alvo.push(id);
-        });
-        if (!alvo.length) return poupadas;
-
-        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
-        const token = localStorage.getItem('cgt_token');
-        for (const id of alvo) {
-            await fetch(`/api/orcamento/${encodeURIComponent(rede)}/${encodeURIComponent(id)}`, {
-                method: 'DELETE',
-                headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-            }).catch(e => console.warn('[configuracoes] falha ao deletar linha orcamento:', e));
-        }
-        return poupadas;
     }
 
     function montarPainelOrcamento(painel, opcoes) {
         opcoes = opcoes || {};
         const modo = opcoes.modo || 'novo';
-        const envelopeEditar = opcoes.envelope || null;
+        const filtroEd = opcoes.filtroEdicao || {};
+        const temas = (estado.dados.temas || []).slice().sort(function (a, b) {
+            return (Number(a.numero || 999) - Number(b.numero || 999))
+                || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR');
+        });
 
-        const idsAbertos = new Set();
-        if (modo === 'edicao' && envelopeEditar && envelopeEditar.ids) {
-            envelopeEditar.ids.forEach(function (id) { idsAbertos.add(id); });
+        let initNivel = (filtroEd.nivel === 'tema' || filtroEd.tema_id) ? 'tema' : 'comite_gestor';
+        let initTemaId = String(filtroEd.tema_id || '');
+        let initIes = String(filtroEd.ies || '');
+        let initExercicio = String(filtroEd.exercicio || '');
+        let initFonte = filtroEd.fonte || 'capes';
+        let initFonteNome = filtroEd.fonte_nome || '';
+
+        const envs = envelopesDoBanco();
+        if (modo === 'edicao' && !filtroEd.nivel && !filtroEd.ies && !filtroEd.tema_id && envs.length) {
+            const g0 = envs[Number(opcoes.envIdx) || 0] || envs[0];
+            initNivel = g0.nivel;
+            initTemaId = g0.tema_id || g0.tema || '';
+            initIes = g0.ies || '';
+            initExercicio = String(g0.exercicio || '');
+            initFonte = g0.fonte || 'capes';
+            initFonteNome = g0.fonte_nome || '';
         }
 
-        const corpo = (modo === 'edicao' && envelopeEditar)
-            ? envelopeOrcHTML(true, envelopeEditar)
-            : envelopeOrcHTML(true, null);
+        const anos = exerciciosDaRede().map(String);
+        if (initExercicio && anos.indexOf(initExercicio) < 0) anos.unshift(initExercicio);
+        if (!initExercicio) initExercicio = anos[0] || '2026';
+
+        if (initTemaId) {
+            const tAchado = temas.find(function (t) {
+                return String(t.id) === initTemaId || String(t.nome).toLowerCase() === initTemaId.toLowerCase();
+            });
+            if (tAchado) initTemaId = String(tAchado.id);
+        } else if (initNivel === 'tema' && temas.length) {
+            initTemaId = String(temas[0].id);
+        }
+
+        const iesListaInit = iesDisponiveis(initNivel === 'tema' ? initTemaId : '');
+        if (!initIes && iesListaInit.length === 1) initIes = iesListaInit[0];
+
+        const fonteSel = resolverFonteSelect(initFonte, initFonteNome);
+        const exibirNomeAg = (fonteSel === 'fap' || fonteSel === 'outra');
+        const valNomeAg = fonteSel === 'fap'
+            ? (String(initFonteNome).toUpperCase().trim() === 'FAPEG' ? '' : initFonteNome)
+            : (fonteSel === 'outra' ? initFonteNome : '');
 
         painel.innerHTML = ''
-            + '<form class="mb-form cf-orc">'
-              + '<div class="cf-orc-envelopes">' + corpo + '</div>'
-              + '<div class="mb-acoes cf-orc-rodape">'
-                + '<div class="cf-orc-rodape-in">'
-                  + '<div class="cf-orc-resumo" aria-live="polite"></div>'
-                  + '<span class="mb-status" role="status" aria-live="polite"></span>'
-                  + '<button type="button" class="mb-btn mb-btn-secundario" data-orc-fechar>' + esc(tr('Cancelar')) + '</button>'
-                  + '<button type="submit" class="mb-btn mb-btn-primario">'
-                    + esc(modo === 'edicao' ? tr('Salvar alterações') : tr('Salvar orçamento'))
-                    + '</button>'
+            + '<form class="fc-form a4-familias orc-a4" novalidate>'
+              + '<h1 class="a4f-titulo">' + esc(tr('Orçamento aprovado')) + '</h1>'
+              + '<div class="fc-grade">'
+                + '<div class="a4f-familia" data-familia="1">'
+                  + '<label data-campo="nivel">'
+                    + '<span class="fc-rot">' + esc(tr('Tipo de alocação')) + '</span>'
+                    + '<div class="fc-seg cf-orc-nivel-seg" role="radiogroup" aria-label="' + esc(tr('Tipo de alocação')) + '">'
+                      + '<button type="button" class="' + (initNivel === 'comite_gestor' ? 'on' : '') + '" data-orc-nivel="comite_gestor" aria-pressed="' + (initNivel === 'comite_gestor' ? 'true' : 'false') + '">'
+                        + esc(tr('Comitê Gestor (por IES)'))
+                      + '</button>'
+                      + '<button type="button" class="' + (initNivel === 'tema' ? 'on' : '') + '" data-orc-nivel="tema" aria-pressed="' + (initNivel === 'tema' ? 'true' : 'false') + '">'
+                        + esc(tr('Por Tema'))
+                      + '</button>'
+                    + '</div>'
+                    + '<small class="a4f-dica" id="cf-orc-nivel-dica"></small>'
+                  + '</label>'
+
+                  + '<label data-campo="tema_id"' + (initNivel === 'tema' ? '' : ' hidden') + '>'
+                    + '<span class="fc-rot">' + esc(tr('Tema estratégico')) + '</span>'
+                    + '<select class="cf-orc-tema-sel">'
+                      + '<option value="">' + esc(tr('Selecione o tema…')) + '</option>'
+                      + temas.map(function (t) {
+                          const tid = String(t.id || t.nome || '');
+                          return '<option value="' + esc(tid) + '" data-tema-nome="' + esc(t.nome || '') + '"'
+                              + (initTemaId && tid === initTemaId ? ' selected' : '')
+                              + '>' + esc(t.nome || tid) + '</option>';
+                      }).join('')
+                    + '</select>'
+                  + '</label>'
+
+                  + '<div class="a4f-par a4f-par--orc-destino">'
+                    + '<label data-campo="ies">'
+                      + '<span class="fc-rot">' + esc(tr('IES')) + '</span>'
+                      + '<select class="cf-orc-ies-sel">'
+                        + '<option value="">' + esc(tr('Selecione a IES…')) + '</option>'
+                        + iesListaInit.map(function (sigla) {
+                            return '<option value="' + esc(sigla) + '"'
+                                + (initIes && initIes.toUpperCase() === sigla.toUpperCase() ? ' selected' : '')
+                                + '>' + esc(sigla) + '</option>';
+                        }).join('')
+                      + '</select>'
+                    + '</label>'
+
+                    + '<label data-campo="aprovado">'
+                      + '<span class="fc-rot">' + esc(tr('Valor total aprovado')) + '</span>'
+                      + '<div class="fc-moeda">'
+                        + '<span class="fc-moeda-simbolo">R$</span>'
+                        + '<input type="text" inputmode="decimal" class="fc-moeda-campo cf-orc-total" placeholder="0,00" value="" required>'
+                      + '</div>'
+                    + '</label>'
+                  + '</div>'
+                  + '<input type="hidden" class="cf-orc-exercicio" value="' + esc(initExercicio) + '">'
+
+                  + '<div class="a4f-par a4f-par--orc-fonte">'
+                    + '<label data-campo="fonte">'
+                      + '<span class="fc-rot">' + esc(tr('Agência financiadora')) + '</span>'
+                      + '<select class="cf-orc-fonte">'
+                        + fontesOrc().map(function (f) {
+                            return '<option value="' + esc(f.valor) + '"' + (f.valor === fonteSel ? ' selected' : '') + '>' + esc(f.label) + '</option>';
+                        }).join('')
+                      + '</select>'
+                    + '</label>'
+
+                    + '<label data-campo="fonte_nome"' + (exibirNomeAg ? '' : ' hidden') + '>'
+                      + '<span class="fc-rot">' + esc(tr('Nome da agência')) + '</span>'
+                      + '<input type="text" class="cf-orc-fonte-nome" placeholder="' + esc(fonteSel === 'fap' ? tr('Ex.: FAPESP, FAPEMIG…') : tr('Digite o nome da agência')) + '" value="' + esc(valNomeAg) + '">'
+                    + '</label>'
+                  + '</div>'
+
+                  + '<div class="a4f-aviso" id="cf-orc-existente-aviso" hidden></div>'
                 + '</div>'
+
+                + '<div class="a4f-familia" data-familia="2">'
+                  + '<div class="a4f-grupo">'
+                    + '<span class="a4f-grupo-rot" id="cf-orc-rub-titulo">' + esc(tr('Detalhamento por rubrica')) + '</span>'
+                    + '<small class="a4f-dica" id="cf-orc-rub-sub">' + esc(tr('Divida o valor total informado entre as rubricas permitidas.')) + '</small>'
+                  + '</div>'
+                  + '<div id="cf-orc-rubricas-host"></div>'
+                + '</div>'
+              + '</div>'
+
+              + '<div class="mb-acoes">'
+                + '<div class="a4f-resumo" id="cf-orc-resumo" aria-live="polite"></div>'
+                + '<span class="mb-status" role="status" aria-live="polite"></span>'
+                + '<button type="button" class="mb-btn mb-btn-secundario" data-orc-fechar>' + esc(tr('Cancelar')) + '</button>'
+                + '<button type="submit" class="mb-btn mb-btn-primario">'
+                  + esc(modo === 'edicao' ? tr('Salvar alterações') : tr('Salvar'))
+                + '</button>'
               + '</div>'
             + '</form>';
 
         const form = painel.querySelector('form');
         const status = form.querySelector('.mb-status');
+        const rubHost = form.querySelector('#cf-orc-rubricas-host');
+        const totalInput = form.querySelector('.cf-orc-total');
+        const avisoExistente = form.querySelector('#cf-orc-existente-aviso');
+        let existentesGrupo = [];
 
-        form.querySelectorAll('.cf-orc-env').forEach(conferirEnvelope);
+        function lerValoresDigitados() {
+            const mapa = {};
+            form.querySelectorAll('.cf-orc-rub-valor').forEach(function (inp) {
+                mapa[inp.dataset.rubrica] = moeda(inp);
+            });
+            return mapa;
+        }
+
+        function atualizarOpcoesIes(preservarValor) {
+            const nivel = lerNivel(form);
+            const temaId = nivel === 'tema' ? (form.querySelector('.cf-orc-tema-sel').value || '') : '';
+            const selIes = form.querySelector('.cf-orc-ies-sel');
+            const atual = preservarValor !== undefined ? preservarValor : (selIes ? selIes.value : '');
+            const lista = iesDisponiveis(temaId);
+            if (atual && !lista.some(function (s) { return s.toUpperCase() === atual.toUpperCase(); })) {
+                lista.push(atual);
+            }
+            if (selIes) {
+                selIes.innerHTML = '<option value="">' + esc(tr('Selecione a IES…')) + '</option>'
+                    + lista.map(function (s) {
+                        return '<option value="' + esc(s) + '"'
+                            + (atual && atual.toUpperCase() === s.toUpperCase() ? ' selected' : '')
+                            + '>' + esc(s) + '</option>';
+                    }).join('');
+            }
+        }
+
+        function sincronizarRubricas(carregarDoBanco) {
+            const nivel = lerNivel(form);
+            const campoTema = form.querySelector('label[data-campo="tema_id"]');
+            if (campoTema) campoTema.hidden = (nivel !== 'tema');
+
+            const dicaNivel = form.querySelector('#cf-orc-nivel-dica');
+            if (dicaNivel) {
+                dicaNivel.textContent = nivel === 'comite_gestor'
+                    ? tr('Missões de trabalho, ações institucionais e bolsas da IES.')
+                    : tr('Missões de trabalho, manutenção de projetos e bolsas do tema.');
+            }
+
+            const titRub = form.querySelector('#cf-orc-rub-titulo');
+            const subRub = form.querySelector('#cf-orc-rub-sub');
+            if (titRub) {
+                titRub.textContent = nivel === 'comite_gestor'
+                    ? tr('Detalhamento por rubrica — Comitê Gestor (por IES)')
+                    : tr('Detalhamento por rubrica — Por Tema');
+            }
+            if (subRub) {
+                subRub.textContent = nivel === 'comite_gestor'
+                    ? tr('Divida o valor total entre Missões de Trabalho, Ações Institucionais e Bolsas.')
+                    : tr('Divida o valor total entre Missões de Trabalho, Manutenção de Projetos e Bolsas.');
+            }
+
+            existentesGrupo = registrosDoGrupoAtual(form);
+            const existentesPorRubrica = {};
+            let somaExistente = 0;
+            existentesGrupo.forEach(function (l) {
+                const rub = String(l.rubrica || '');
+                if (!rub) return;
+                if (!existentesPorRubrica[rub]) {
+                    existentesPorRubrica[rub] = { id: l.id, aprovado: 0, executado: 0 };
+                }
+                existentesPorRubrica[rub].aprovado += Number(l.aprovado) || 0;
+                existentesPorRubrica[rub].executado += Number(l.executado) || 0;
+                somaExistente += Number(l.aprovado) || 0;
+            });
+
+            if (avisoExistente) {
+                if (existentesGrupo.length > 0 && modo !== 'edicao') {
+                    avisoExistente.hidden = false;
+                    avisoExistente.innerHTML = tr('<strong>Já existe alocação salva para esta seleção (%{total}).</strong> Os valores foram carregados para atualização.', {
+                        total: esc(window.CGT.fmtMoeda(somaExistente)),
+                    });
+                } else {
+                    avisoExistente.hidden = true;
+                    avisoExistente.innerHTML = '';
+                }
+            }
+
+            let valores = carregarDoBanco ? {} : lerValoresDigitados();
+            if (carregarDoBanco && existentesGrupo.length > 0) {
+                Object.keys(existentesPorRubrica).forEach(function (rub) {
+                    valores[rub] = existentesPorRubrica[rub].aprovado;
+                });
+                if (totalInput) totalInput.value = somaExistente > 0 ? window.CGT.numeroParaMoeda(somaExistente) : '';
+            } else if (carregarDoBanco && !moeda(totalInput)) {
+                valores = {};
+            }
+
+            rubHost.innerHTML = tabelaRubricasHTML(nivel, valores, existentesPorRubrica);
+            atualizarResumoForm(form);
+        }
+
+        sincronizarRubricas(true);
 
         form.addEventListener('input', function (ev) {
             if (ev.target && ev.target.classList && ev.target.classList.contains('fc-moeda-campo')) {
                 formatarCampoMoeda(ev.target);
             }
-            const env = ev.target.closest('.cf-orc-env');
-            if (env) conferirEnvelope(env);
+            status.textContent = '';
+            status.className = 'mb-status';
+            atualizarResumoForm(form);
         });
 
         form.addEventListener('paste', function (ev) {
@@ -750,77 +664,71 @@
             if (n !== null) el.value = window.CGT.numeroParaMoeda(n);
         }, true);
 
+        form.addEventListener('change', function (ev) {
+            const alvo = ev.target;
+            if (!alvo) return;
+            if (alvo.classList.contains('cf-orc-tema-sel')) {
+                atualizarOpcoesIes();
+                sincronizarRubricas(registrosDoGrupoAtual(form).length > 0);
+                return;
+            }
+            if (alvo.classList.contains('cf-orc-ies-sel') || alvo.classList.contains('cf-orc-exercicio')) {
+                sincronizarRubricas(registrosDoGrupoAtual(form).length > 0);
+                return;
+            }
+            if (alvo.classList.contains('cf-orc-fonte')) {
+                const wrapNome = form.querySelector('label[data-campo="fonte_nome"]');
+                const inputNome = form.querySelector('.cf-orc-fonte-nome');
+                const val = alvo.value;
+                if (wrapNome && inputNome) {
+                    if (val === 'outra' || val === 'fap') {
+                        wrapNome.hidden = false;
+                        inputNome.placeholder = val === 'fap' ? tr('Ex.: FAPESP, FAPEMIG…') : tr('Digite o nome da agência');
+                    } else {
+                        wrapNome.hidden = true;
+                        inputNome.value = '';
+                    }
+                }
+                sincronizarRubricas(registrosDoGrupoAtual(form).length > 0);
+            }
+        });
+
         form.addEventListener('click', function (ev) {
+            const btnNivel = ev.target.closest('[data-orc-nivel]');
+            if (btnNivel) {
+                ev.preventDefault();
+                const seg = btnNivel.closest('.cf-orc-nivel-seg');
+                if (seg) {
+                    seg.querySelectorAll('[data-orc-nivel]').forEach(function (b) {
+                        const on = b === btnNivel;
+                        b.classList.toggle('on', on);
+                        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                    });
+                }
+                atualizarOpcoesIes();
+                sincronizarRubricas(existentesGrupo.length > 0 || registrosDoGrupoAtual(form).length > 0);
+                return;
+            }
             const fechar = ev.target.closest('[data-orc-fechar]');
             if (fechar) {
                 ev.preventDefault();
                 fecharModalCadastro('orcamento');
                 return;
             }
-            const tirar = ev.target.closest('[data-orc-tirar]');
-            if (tirar) {
-                const env = tirar.closest('.cf-orc-env');
-                tirar.closest('tr').remove();
-                conferirEnvelope(env);
-                return;
-            }
-            const maisLinha = ev.target.closest('[data-orc-linha]');
-            if (maisLinha) {
-                const env = maisLinha.closest('.cf-orc-env');
-                const alvo = maisLinha.closest('.cf-orc-rub').querySelector('tbody');
-                alvo.insertAdjacentHTML('beforeend', linhaOrcA4HTML({
-                    ano: maisLinha.dataset.ano, rubrica: maisLinha.dataset.rubrica,
-                }));
-                const campo = alvo.lastElementChild.querySelector('select');
-                if (campo) campo.focus();
-                conferirEnvelope(env);
-                return;
-            }
-            const dedup = ev.target.closest('[data-orc-dedup]');
-            if (dedup) {
-                const bloco = dedup.closest('.cf-orc-ano-bloco');
-                bloco.querySelectorAll('tr.cf-orc-linha.is-dup:not([data-travada])').forEach(function (tr) { tr.remove(); });
-                conferirEnvelope(dedup.closest('.cf-orc-env'));
-                return;
-            }
-            const maisAno = ev.target.closest('[data-orc-ano]');
-            if (maisAno) {
-                const env = maisAno.closest('.cf-orc-env');
-                const cont = env.querySelector('.cf-orc-anos');
-                const tem = Array.from(cont.querySelectorAll('.cf-orc-ano-bloco'))
-                    .map(function (b) { return Number(b.dataset.ano) || 0; });
-                const livres = exerciciosDaRede().filter(function (a) { return tem.indexOf(a) < 0; });
-                const prox = livres.length ? livres[0] : (Math.max.apply(null, tem.concat([new Date().getFullYear() - 1])) + 1);
-                cont.querySelectorAll('.cf-orc-ano-bloco[open]').forEach(function (b) { b.open = false; });
-                cont.insertAdjacentHTML('beforeend', blocoAnoA4HTML(String(prox), [], [], true));
-                conferirEnvelope(env);
-                const novo = cont.lastElementChild;
-                if (novo) novo.scrollIntoView({ block: 'start', behavior: suavidade() });
-                return;
-            }
-        });
-
-        form.addEventListener('change', function (ev) {
-            if (ev.target && ev.target.classList && ev.target.classList.contains('cf-orc-fonte')) {
-                const select = ev.target;
-                const env = select.closest('.cf-orc-env');
-                if (!env) return;
-                const wrapNome = env.querySelector('.cf-orc-label-fonte-nome');
-                const inputNome = env.querySelector('.cf-orc-fonte-nome');
-                if (!wrapNome || !inputNome) return;
-
-                const val = select.value;
-                if (val === 'outra') {
-                    wrapNome.classList.remove('is-hidden');
-                    inputNome.placeholder = tr('Digite o nome da agência');
-                    inputNome.focus();
-                } else if (val === 'fap') {
-                    wrapNome.classList.remove('is-hidden');
-                    inputNome.placeholder = tr('Ex.: FAPESP, FAPEMIG…');
-                    inputNome.focus();
-                } else {
-                    wrapNome.classList.add('is-hidden');
-                    inputNome.value = '';
+            const comp = ev.target.closest('[data-orc-completar]');
+            if (comp) {
+                ev.preventDefault();
+                const rub = comp.getAttribute('data-orc-completar');
+                const total = moeda(totalInput);
+                const somaAtual = Object.values(lerValoresDigitados()).reduce(function (a, b) { return a + b; }, 0);
+                const dif = total - somaAtual;
+                if (dif <= 0.004) return;
+                const inp = form.querySelector('.cf-orc-rub-valor[data-rubrica="' + rub + '"]');
+                if (inp) {
+                    const novoVal = Math.round((moeda(inp) + dif) * 100) / 100;
+                    inp.value = window.CGT.numeroParaMoeda(novoVal);
+                    atualizarResumoForm(form);
+                    inp.focus();
                 }
             }
         });
@@ -831,45 +739,65 @@
             ev.preventDefault();
             if (salvando) return;
 
-            const semNomeAgencia = [].slice.call(form.querySelectorAll('.cf-orc-env'))
-                .find(function (env) {
-                    const sel = env.querySelector('.cf-orc-fonte');
-                    const v = sel ? sel.value : '';
-                    const nome = (env.querySelector('.cf-orc-fonte-nome').value || '').trim();
-                    return (v === 'outra' || v === 'fap') && !nome && dotacoesDoEnvelope(env).length;
-                });
-            if (semNomeAgencia) {
-                status.textContent = tr('Informe o nome da agência financiadora.');
+            const nivel = lerNivel(form);
+            const selTema = form.querySelector('.cf-orc-tema-sel');
+            const temaId = nivel === 'tema' && selTema ? selTema.value.trim() : '';
+            const temaNome = (nivel === 'tema' && selTema && selTema.selectedOptions[0])
+                ? String(selTema.selectedOptions[0].dataset.temaNome || selTema.selectedOptions[0].textContent || '').trim()
+                : '';
+            const selIes = form.querySelector('.cf-orc-ies-sel');
+            const ies = selIes ? selIes.value.trim() : '';
+            const exercicio = Number((form.querySelector('.cf-orc-exercicio') || {}).value) || 2026;
+            const fInfo = extrairFonteForm(form);
+            const fonteSelAtual = (form.querySelector('.cf-orc-fonte') || {}).value || 'capes';
+            const total = moeda(totalInput);
+
+            function erroMsg(msg, foco) {
+                status.textContent = msg;
                 status.className = 'mb-status mb-erro';
-                semNomeAgencia.querySelector('.cf-orc-fonte-nome').focus();
+                if (foco) foco.focus();
+            }
+
+            if (nivel === 'tema' && !temaId) {
+                erroMsg(tr('Selecione o tema estratégico.'), selTema);
+                return;
+            }
+            if (!ies) {
+                erroMsg(tr('Selecione a IES.'), selIes);
+                return;
+            }
+            if ((fonteSelAtual === 'fap' || fonteSelAtual === 'outra') && !fInfo.fonte_nome) {
+                erroMsg(tr('Informe o nome da agência financiadora.'), form.querySelector('.cf-orc-fonte-nome'));
+                return;
+            }
+            if (!(total > 0)) {
+                erroMsg(tr('Informe o valor total aprovado.'), totalInput);
                 return;
             }
 
-            const semFonte = [].slice.call(form.querySelectorAll('.cf-orc-env'))
-                .find(function (env) {
-                    return !env.querySelector('.cf-orc-fonte').value
-                        && dotacoesDoEnvelope(env).length;
-                });
-            if (semFonte) {
-                status.textContent = tr('Escolha a origem do recurso.');
-                status.className = 'mb-status mb-erro';
-                semFonte.querySelector('.cf-orc-fonte').focus();
-                return;
+            const rubricasPermitidas = RUBRICAS_POR_NIVEL[nivel] || RUBRICAS_POR_NIVEL.comite_gestor;
+            const valores = lerValoresDigitados();
+            let soma = 0;
+            for (const r of rubricasPermitidas) {
+                const v = Number(valores[r.codigo] || 0);
+                soma += v;
+                const row = form.querySelector('.cf-orc-linha[data-rubrica="' + r.codigo + '"]');
+                const exe = row ? (Number(row.dataset.executado) || 0) : 0;
+                if (exe > 0 && v < exe - 0.004) {
+                    erroMsg(tr('%{rub}: o valor não pode ser menor que o já executado (%{v}).', {
+                        rub: tr(r.label),
+                        v: window.CGT.fmtMoeda(exe),
+                    }), row.querySelector('.cf-orc-rub-valor'));
+                    return;
+                }
             }
 
-            // Collect envelopes with a valid fonte
-            const envsAlvo = [].slice.call(form.querySelectorAll('.cf-orc-env'))
-                .filter(function (env) { return !!env.querySelector('.cf-orc-fonte').value; });
-
-            // Validate at least one envelope has a total value
-            const algumComValor = envsAlvo.some(function (env) {
-                return moeda(env.querySelector('.cf-orc-total')) > 0;
-            });
-            if (!algumComValor) {
-                status.textContent = tr('Informe ao menos um valor.');
-                status.className = 'mb-status mb-erro';
-                const campo = form.querySelector('.cf-orc-total');
-                if (campo) campo.focus();
+            const dif = total - soma;
+            if (Math.abs(dif) > 0.01) {
+                erroMsg(dif > 0
+                    ? tr('Faltam %{v} para fechar o valor total aprovado. Distribua nas rubricas ou use "+ Restante".', { v: window.CGT.fmtMoeda(dif) })
+                    : tr('A soma das rubricas ultrapassa o valor total em %{v}.', { v: window.CGT.fmtMoeda(-dif) }),
+                form.querySelector('.cf-orc-rub-valor'));
                 return;
             }
 
@@ -879,65 +807,60 @@
             status.className = 'mb-status';
             status.textContent = tr('Salvando…');
 
+            const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+            const token = localStorage.getItem('cgt_token');
+            const headers = { 'Content-Type': 'application/json' };
+            if (token) headers['Authorization'] = 'Bearer ' + token;
+
+            const existentesPorRub = {};
+            existentesGrupo.forEach(function (l) {
+                if (l && l.rubrica && !existentesPorRub[l.rubrica]) {
+                    existentesPorRub[l.rubrica] = l;
+                }
+            });
+
             let erro = null;
-            let feitas = 0;
+            try {
+                for (const r of rubricasPermitidas) {
+                    const v = Math.round(Number(valores[r.codigo] || 0) * 100) / 100;
+                    const existente = existentesPorRub[r.codigo];
 
-            // New-format: use envelope API
-            const usarNovaAPI = modo === 'novo' || (envelopeEditar && envelopeEditar._novoFormato);
-
-            if (usarNovaAPI) {
-                try {
-                    if (modo === 'edicao' && envelopeEditar && envelopeEditar._novoFormato) {
-                        // Single PUT for the edited envelope
-                        const env = envsAlvo[0];
-                        if (env) {
-                            const payload = envelopePayloadDoForm(env);
-                            const r = await gravarEnvelopeAPI(payload, envelopeEditar.id);
-                            if (r.erro) { erro = r.erro; }
-                            else { feitas++; }
+                    if (v > 0) {
+                        const payload = {
+                            exercicio: exercicio,
+                            fonte: fInfo.fonte,
+                            fonte_nome: fInfo.fonte_nome,
+                            nivel: nivel,
+                            rubrica: r.codigo,
+                            ies: ies,
+                            instituicao_id: nivel === 'comite_gestor' ? ies : null,
+                            tema_id: nivel === 'tema' ? temaId : null,
+                            tema: nivel === 'tema' ? temaNome : null,
+                            aprovado: v,
+                            solicitado: v,
+                        };
+                        const resp = await fetch(`/api/orcamento/${encodeURIComponent(rede)}`, {
+                            method: 'POST',
+                            headers: headers,
+                            body: JSON.stringify(payload),
+                        });
+                        if (!resp.ok) {
+                            const errJson = await resp.json().catch(function () { return {}; });
+                            erro = typeof errJson.detail === 'string'
+                                ? errJson.detail
+                                : tr('Erro ao salvar rubrica %{r}.', { r: tr(r.label) });
+                            break;
                         }
-                    } else {
-                        // POST one per envelope
-                        for (const env of envsAlvo) {
-                            const totalValor = moeda(env.querySelector('.cf-orc-total'));
-                            if (!totalValor) continue;
-                            const payload = envelopePayloadDoForm(env);
-                            const r = await gravarEnvelopeAPI(payload, null);
-                            if (r.erro) { erro = r.erro; break; }
-                            feitas++;
-                        }
-                    }
-                } catch (e) {
-                    console.warn('[configuracoes] orçamento envelope:', (e && e.code) || e);
-                    erro = tr('Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.');
-                }
-            } else {
-                // Legacy path: flat dotações
-                const alvo = [];
-                envsAlvo.forEach(function (env) { alvo.push.apply(alvo, dotacoesDoEnvelope(env)); });
-                const sobreviventes = new Set();
-                try {
-                    // Linhas fixas (IES) não passam pelo formulário: continuam como estão.
-                    form.querySelectorAll('.cf-orc-fixa').forEach(function (tr) { if (tr.dataset.id) sobreviventes.add(tr.dataset.id); });
-                    for (const item of alvo) {
-                        const r = await gravarDotacao(item.d, modo === 'novo');
-                        if (r.erro) { erro = r.erro; break; }
-                        if (r.id) sobreviventes.add(r.id);
-                        feitas++;
-                    }
-                } catch (e) {
-                    console.warn('[configuracoes] orçamento:', (e && e.code) || e);
-                    erro = tr('Não foi possível salvar. Tente de novo — se continuar, fale com quem administra a rede.');
-                }
-                if (!erro && modo === 'edicao' && idsAbertos.size) {
-                    try {
-                        const orfas = Array.from(idsAbertos)
-                            .filter(function (id) { return !sobreviventes.has(id); });
-                        if (orfas.length) await apagarDotacoes(orfas);
-                    } catch (e) {
-                        console.warn('[configuracoes] orçamento, limpeza:', (e && e.code) || e);
+                    } else if (existente && existente.id && !(Number(existente.executado) > 0)) {
+                        await fetch(`/api/orcamento/${encodeURIComponent(rede)}/${encodeURIComponent(existente.id)}`, {
+                            method: 'DELETE',
+                            headers: token ? { Authorization: 'Bearer ' + token } : {},
+                        });
                     }
                 }
+            } catch (e) {
+                console.warn('[orcamento] falha ao salvar:', e);
+                erro = tr('Não foi possível salvar o orçamento. Tente novamente.');
             }
 
             if (erro) {
@@ -956,33 +879,14 @@
         });
     }
 
-
     function montar(host, opts) {
         opts = opts || {};
-        estado.dados = Object.assign({ orcamento: [], temas: [], termos: [] }, opts.dados || {});
+        estado.dados = Object.assign({ orcamento: [], temas: [], diagnostico: [], termos: [] }, opts.dados || {});
         estado.rede = opts.rede || null;
         aoFecharCtx = opts.aoFechar || function () {};
         aoSalvarCtx = opts.aoSalvar || async function () {};
-        const envs = envelopesDoBanco();
-        const editar = opts.modo === 'edicao' && envs.length;
-        const env = editar ? (envs[Number(opts.envIdx) || 0] || envs[0]) : null;
-        montarPainelOrcamento(host, { modo: env ? 'edicao' : 'novo', envelope: env });
-        const form = host.querySelector('form');
-        if (!form) return;
-        if (opts.linhaIdx !== undefined && opts.linhaIdx !== null && opts.linhaIdx !== '') {
-            const tr = form.querySelector('.cf-orc-linha[data-idx="' + Number(opts.linhaIdx) + '"]');
-            if (tr) {
-                let d = tr.parentElement;
-                while (d && d !== form) { if (d.tagName === 'DETAILS') d.open = true; d = d.parentElement; }
-                setTimeout(function () {
-                    tr.scrollIntoView({ block: 'center' });
-                    const c = tr.querySelector('.cf-orc-valor');
-                    if (c) c.focus({ preventScroll: true });
-                }, 50);
-                return;
-            }
-        }
-        const primeiro = form.querySelector('.cf-orc-total');
+        montarPainelOrcamento(host, opts);
+        const primeiro = host.querySelector('.cf-orc-total') || host.querySelector('select, input');
         if (primeiro) primeiro.focus({ preventScroll: true });
     }
 
@@ -1995,6 +1899,354 @@
   }
 
   window.CGT_RISCOS_A4 = { ajustar, derivar, codigoResponsavel, textoResponsavel };
+})();
+
+(function () {
+  'use strict';
+
+  const { trocarRotulo, dica } = __A4;
+
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
+  const UF_REGIAO_IBGE = {
+    AC: 'NORTE', AL: 'NORDESTE', AM: 'NORTE', AP: 'NORTE', BA: 'NORDESTE',
+    CE: 'NORDESTE', DF: 'CENTRO_OESTE', ES: 'SUDESTE', GO: 'CENTRO_OESTE',
+    MA: 'NORDESTE', MG: 'SUDESTE', MS: 'CENTRO_OESTE', MT: 'CENTRO_OESTE',
+    PA: 'NORTE', PB: 'NORDESTE', PE: 'NORDESTE', PI: 'NORDESTE', PR: 'SUL',
+    RJ: 'SUDESTE', RN: 'NORDESTE', RO: 'NORTE', RR: 'NORTE', RS: 'SUL',
+    SC: 'SUL', SE: 'NORDESTE', SP: 'SUDESTE', TO: 'NORTE',
+  };
+
+  const REGIAO_ROTULO = {
+    NORTE: 'Norte',
+    NORDESTE: 'Nordeste',
+    CENTRO_OESTE: 'Centro-Oeste',
+    SUDESTE: 'Sudeste',
+    SUL: 'Sul',
+  };
+
+  const NATUREZA_ROTULO = {
+    PUBLICA_FEDERAL: 'Pública Federal',
+    PUBLICA_ESTADUAL: 'Pública Estadual',
+    PUBLICA_MUNICIPAL: 'Pública Municipal',
+    PRIVADA_SEM_FINS_LUCRATIVOS: 'Privada sem fins lucrativos',
+    IP_PUBLICA: 'Instituição de Pesquisa Pública',
+    IP_PRIVADA_SEM_FINS_LUCRATIVOS: 'Instituição de Pesquisa Privada sem fins lucrativos',
+  };
+
+  const PAPEL_ROTULO = {
+    coordenadora: 'Coordenadora',
+    associada: 'Associada',
+  };
+
+  const SEM_OPCIONAL = ['ies', 'papel', 'regiao'];
+
+  function formatarCnpj(v) {
+    const d = String(v || '').replace(/\D/g, '').slice(0, 14);
+    if (!d) return '';
+    if (d.length <= 2) return d;
+    if (d.length <= 5) return d.slice(0, 2) + '.' + d.slice(2);
+    if (d.length <= 8) return d.slice(0, 2) + '.' + d.slice(2, 5) + '.' + d.slice(5);
+    if (d.length <= 12) return d.slice(0, 2) + '.' + d.slice(2, 5) + '.' + d.slice(5, 8) + '/' + d.slice(8);
+    return d.slice(0, 2) + '.' + d.slice(2, 5) + '.' + d.slice(5, 8) + '/' + d.slice(8, 12) + '-' + d.slice(12);
+  }
+
+  function labelDe(form, nome) {
+    return form.querySelector('.fc-grade label[data-campo="' + nome + '"]');
+  }
+
+  function ajustar(host, opts) {
+    const form = host && host.querySelector('form');
+    const grade = form && form.querySelector('.fc-grade');
+    if (!form || !grade || form.classList.contains('diagnostico-a4')) return;
+    opts = opts || {};
+    form.classList.add('diagnostico-a4', 'a4-familias');
+
+    const ROTULOS = {
+      ies: tr('Instituição'),
+      papel: tr('Papel na rede'),
+      nome_completo: tr('Nome completo da instituição'),
+      cnpj: tr('CNPJ'),
+      natureza_juridica: tr('Natureza jurídica'),
+      uf_sede: tr('UF da sede'),
+      municipio_sede: tr('Cidade / Município da sede'),
+      regiao: tr('Região geográfica'),
+      endereco_sede: tr('Endereço da sede'),
+      dirigente_nome: tr('Nome do dirigente máximo'),
+      dirigente_cargo: tr('Cargo do dirigente'),
+      dirigente_inicio_mandato: tr('Início do mandato'),
+    };
+
+    const h1 = document.createElement('h1');
+    h1.className = 'a4f-titulo';
+    h1.textContent = tr('Ficha institucional da IES');
+    form.insertBefore(h1, form.firstChild);
+
+    Object.keys(ROTULOS).forEach((n) => trocarRotulo(labelDe(form, n), ROTULOS[n]));
+    form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
+
+    const fam = () => { const d = document.createElement('div'); d.className = 'a4f-familia'; return d; };
+    const mover = (destino, nome) => { const l = labelDe(form, nome); if (l) destino.appendChild(l); return l; };
+
+    // 1. Identificação na rede
+    const f1 = fam();
+    const par1 = document.createElement('div');
+    par1.className = 'a4f-par a4f-par--diag-id';
+    const lIes = mover(par1, 'ies');
+    const lPapel = mover(par1, 'papel');
+    f1.appendChild(par1);
+    const selIes = lIes && lIes.querySelector('select');
+    if (selIes && selIes.disabled) selIes.classList.add('pn-travado');
+    const selPapel = lPapel && lPapel.querySelector('select');
+    if (selPapel) {
+      Array.from(selPapel.options).forEach((o) => {
+        if (PAPEL_ROTULO[o.value]) o.textContent = tr(PAPEL_ROTULO[o.value]);
+      });
+      if (window.CGT_FORM && window.CGT_FORM.segmentado) window.CGT_FORM.segmentado(selPapel);
+    }
+    const lNome = mover(f1, 'nome_completo');
+    const inpNome = lNome && lNome.querySelector('input');
+    if (inpNome && !inpNome.placeholder) inpNome.placeholder = tr('Ex.: Universidade Federal de Goiás');
+
+    // 2. Dados jurídicos
+    const f2 = fam();
+    const par2 = document.createElement('div');
+    par2.className = 'a4f-par a4f-par--diag-jur';
+    const lCnpj = mover(par2, 'cnpj');
+    const lNat = mover(par2, 'natureza_juridica');
+    f2.appendChild(par2);
+    const inpCnpj = lCnpj && lCnpj.querySelector('input');
+    if (inpCnpj) {
+      inpCnpj.maxLength = 18;
+      inpCnpj.inputMode = 'numeric';
+      if (inpCnpj.value) inpCnpj.value = formatarCnpj(inpCnpj.value);
+      inpCnpj.addEventListener('input', () => {
+        const fmt = formatarCnpj(inpCnpj.value);
+        if (inpCnpj.value !== fmt) inpCnpj.value = fmt;
+      });
+    }
+    const selNat = lNat && lNat.querySelector('select');
+    if (selNat) {
+      Array.from(selNat.options).forEach((o) => {
+        if (!o.value) o.textContent = tr('Selecione a natureza jurídica…');
+        else if (NATUREZA_ROTULO[o.value]) o.textContent = tr(NATUREZA_ROTULO[o.value]);
+      });
+    }
+
+    // 3. Localização da sede
+    const f3 = fam();
+    const par3 = document.createElement('div');
+    par3.className = 'a4f-par a4f-par--diag-local';
+    const lUf = mover(par3, 'uf_sede');
+    const lCidade = mover(par3, 'municipio_sede');
+    const lRegiao = mover(par3, 'regiao');
+    f3.appendChild(par3);
+    dica(f3, tr('A região geográfica é definida automaticamente a partir da UF da sede.'), 'a4f-dica--par');
+    const lEnd = mover(f3, 'endereco_sede');
+
+    const selUf = lUf && lUf.querySelector('select');
+    if (selUf && selUf.options[0] && !selUf.options[0].value) selUf.options[0].textContent = tr('UF…');
+    const inpCidade = lCidade && lCidade.querySelector('input');
+    if (inpCidade && !inpCidade.placeholder) inpCidade.placeholder = tr('Ex.: Goiânia');
+    const selRegiao = lRegiao && lRegiao.querySelector('select');
+    if (selRegiao) {
+      selRegiao.classList.add('pn-travado');
+      Array.from(selRegiao.options).forEach((o) => {
+        if (!o.value) o.textContent = tr('Definida pela UF');
+        else if (REGIAO_ROTULO[o.value]) o.textContent = tr(REGIAO_ROTULO[o.value]);
+      });
+    }
+    const inpEnd = lEnd && lEnd.querySelector('input');
+    if (inpEnd && !inpEnd.placeholder) inpEnd.placeholder = tr('Logradouro, número, bairro, CEP');
+
+    // 4. Dirigente máximo
+    const f4 = fam();
+    const lDirNome = mover(f4, 'dirigente_nome');
+    const inpDirNome = lDirNome && lDirNome.querySelector('input');
+    if (inpDirNome && !inpDirNome.placeholder) inpDirNome.placeholder = tr('Nome completo do(a) reitor(a) ou dirigente');
+    const par4 = document.createElement('div');
+    par4.className = 'a4f-par a4f-par--diag-dir';
+    mover(par4, 'dirigente_cargo');
+    mover(par4, 'dirigente_inicio_mandato');
+    f4.appendChild(par4);
+
+    Array.from(grade.children).forEach((resto) => { if (!resto.classList.contains('fc-secao-titulo')) f4.appendChild(resto); });
+    grade.querySelectorAll('.fc-secao-titulo').forEach((t) => t.remove());
+    [f1, f2, f3, f4].forEach((f) => grade.appendChild(f));
+
+    form.querySelectorAll('.fc-grade label[data-campo]').forEach((l) => {
+      const n = l.dataset.campo;
+      if (SEM_OPCIONAL.indexOf(n) < 0) l.classList.add('a4f-opcional');
+    });
+
+    const rodape = form.querySelector('.mb-acoes');
+    const resumo = document.createElement('span');
+    resumo.className = 'a4f-resumo';
+    if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Salvar ficha');
+
+    function atualizar() {
+      const uf = selUf ? String(selUf.value || '').trim().toUpperCase() : '';
+      const regCod = UF_REGIAO_IBGE[uf] || '';
+      if (selRegiao && regCod && selRegiao.value !== regCod) {
+        selRegiao.value = regCod;
+      } else if (selRegiao && !uf && selRegiao.value) {
+        selRegiao.value = '';
+      }
+
+      const cidade = inpCidade ? String(inpCidade.value || '').trim() : '';
+      const regNome = regCod && REGIAO_ROTULO[regCod] ? tr(REGIAO_ROTULO[regCod]) : '';
+      if (uf && cidade) {
+        resumo.textContent = [cidade + ' — ' + uf, regNome].filter(Boolean).join(' · ');
+        resumo.classList.remove('a4f-resumo--falta');
+      } else if (uf && !cidade) {
+        resumo.textContent = tr('Informe também a cidade da sede.');
+        resumo.classList.add('a4f-resumo--falta');
+      } else {
+        resumo.textContent = tr('Preencha UF e cidade da sede.');
+        resumo.classList.add('a4f-resumo--falta');
+      }
+    }
+
+    form.addEventListener('change', atualizar);
+    form.addEventListener('input', atualizar);
+    atualizar();
+  }
+
+  window.CGT_DIAGNOSTICO_A4 = { ajustar };
+})();
+
+(function () {
+  'use strict';
+
+  const { trocarRotulo, dica } = __A4;
+
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
+  const SEM_OPCIONAL = ['nome'];
+
+  function labelDe(form, nome) {
+    return form.querySelector('.fc-grade label[data-campo="' + nome + '"]');
+  }
+
+  function ajustar(host, opts) {
+    const form = host && host.querySelector('form');
+    const grade = form && form.querySelector('.fc-grade');
+    if (!form || !grade || form.classList.contains('temas-a4')) return;
+    opts = opts || {};
+    form.classList.add('temas-a4', 'a4-familias');
+
+    const ROTULOS = {
+      nome: tr('Nome do tema'),
+      coordenador: tr('Coordenador do tema'),
+      ies_participantes: tr('IES participantes'),
+      objetivos: tr('Objetivo do tema'),
+      justificativa: tr('Justificativa'),
+      ods: tr('ODS vinculados'),
+      politicas: tr('Políticas nacionais (Anexo IV)'),
+    };
+
+    const h1 = document.createElement('h1');
+    h1.className = 'a4f-titulo';
+    h1.textContent = tr('Tema estratégico');
+    form.insertBefore(h1, form.firstChild);
+
+    Object.keys(ROTULOS).forEach((n) => trocarRotulo(labelDe(form, n), ROTULOS[n]));
+    form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
+
+    const fam = () => { const d = document.createElement('div'); d.className = 'a4f-familia'; return d; };
+    const mover = (destino, nome) => { const l = labelDe(form, nome); if (l) destino.appendChild(l); return l; };
+
+    // 1. Identificação do tema e IES participantes
+    const f1 = fam();
+    const par1 = document.createElement('div');
+    par1.className = 'a4f-par a4f-par--tema-id';
+    const lNome = mover(par1, 'nome');
+    const lCoord = mover(par1, 'coordenador');
+    f1.appendChild(par1);
+
+    const inpNome = lNome && lNome.querySelector('input');
+    if (inpNome && !inpNome.placeholder) {
+      inpNome.placeholder = tr('Ex.: Saúde Única e Sustentabilidade');
+    }
+    const inpCoord = lCoord && lCoord.querySelector('input');
+    if (inpCoord && !inpCoord.placeholder) inpCoord.placeholder = tr('Nome ou e-mail');
+
+    dica(
+      f1,
+      opts.id
+        ? tr('Alterar o nome do tema atualiza automaticamente o rótulo nas ações e vínculos associados.')
+        : tr('Use o nome do tema como está na proposta. O coordenador pode ser definido depois.'),
+      'a4f-dica--par'
+    );
+    const lIes = mover(f1, 'ies_participantes');
+    if (lIes) dica(lIes, tr('Demonstra a atuação conjunta entre a coordenadora e as associadas no tema.'));
+
+    // 2. Diretrizes e justificativa
+    const f2 = fam();
+    const lObj = mover(f2, 'objetivos');
+    const taObj = lObj && lObj.querySelector('textarea');
+    if (taObj && !taObj.placeholder) taObj.placeholder = tr('Resultado estratégico proposto para este tema na rede.');
+    const lJust = mover(f2, 'justificativa');
+    const taJust = lJust && lJust.querySelector('textarea');
+    if (taJust && !taJust.placeholder) taJust.placeholder = tr('Justificativa da escolha considerando a composição e a vocação das IES participantes.');
+
+    // 3. Alinhamento estratégico (ODS e Políticas do Anexo IV)
+    const f3 = fam();
+    mover(f3, 'ods');
+    mover(f3, 'politicas');
+
+    Array.from(grade.children).forEach((resto) => {
+      if (!resto.classList.contains('fc-secao-titulo') && !resto.classList.contains('fc-secao-hr')) {
+        f3.appendChild(resto);
+      }
+    });
+    grade.querySelectorAll('.fc-secao-titulo, .fc-secao-hr').forEach((t) => t.remove());
+    [f1, f2, f3].forEach((f) => grade.appendChild(f));
+
+    form.querySelectorAll('.fc-grade label[data-campo]').forEach((l) => {
+      const n = l.dataset.campo;
+      if (SEM_OPCIONAL.indexOf(n) < 0) l.classList.add('a4f-opcional');
+    });
+
+    const rodape = form.querySelector('.mb-acoes');
+    const resumo = document.createElement('span');
+    resumo.className = 'a4f-resumo';
+    if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Salvar tema');
+
+    function contar(campo) {
+      const box = form.querySelector('.fc-check[data-campo="' + campo + '"]');
+      return box ? box.querySelectorAll('input[type="checkbox"]:checked').length : 0;
+    }
+
+    function atualizar() {
+      const nomeVal = inpNome ? String(inpNome.value || '').trim() : '';
+      if (!nomeVal) {
+        resumo.textContent = tr('Informe o nome do tema.');
+        resumo.classList.add('a4f-resumo--falta');
+        return;
+      }
+      const nIes = contar('ies_participantes');
+      const nOds = contar('ods');
+      const nPol = contar('politicas');
+      const partes = [
+        nIes === 1 ? tr('1 IES') : tr('%{n} IES', { n: nIes }),
+        nOds === 1 ? tr('1 ODS') : tr('%{n} ODS', { n: nOds }),
+        nPol === 1 ? tr('1 política') : tr('%{n} políticas', { n: nPol }),
+      ];
+      resumo.textContent = partes.join(' · ');
+      resumo.classList.remove('a4f-resumo--falta');
+    }
+
+    form.addEventListener('change', atualizar);
+    form.addEventListener('input', atualizar);
+    atualizar();
+  }
+
+  window.CGT_TEMAS_A4 = { ajustar };
 })();
 
 (function () {
@@ -6429,7 +6681,7 @@
     const btn = form.querySelector('button[type="submit"]');
     if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar ação');
 
-    const selTema = form.elements['tema_nome'];
+    const selTema = form.elements['tema_nome'] || form.elements['tema_id'];
     const inpTitulo = form.elements['titulo'];
     const inpIni = form.elements['data_inicio'];
     const inpFim = form.elements['data_fim'];
@@ -7421,6 +7673,18 @@
         arquivo_id: doc.arquivo_id || '',
       });
     }
+    if (colecao === 'diagnostico') {
+      const ufRef = String(doc.uf_sede || doc.uf || '').trim().toUpperCase();
+      return Object.assign({}, doc, {
+        ies: doc.ies || doc.sigla || '',
+        uf_sede: ufRef,
+        municipio_sede: doc.municipio_sede || doc.municipio || '',
+        regiao: doc.regiao ? String(doc.regiao).toUpperCase() : '',
+        dirigente_nome: doc.dirigente_nome || doc.dirigente_maximo || '',
+        dirigente_cargo: doc.dirigente_cargo || '',
+        dirigente_inicio_mandato: doc.dirigente_inicio_mandato || '',
+      });
+    }
     if (colecao === 'diagnostico_mobilidade') {
       return Object.assign({}, doc, {
         instituicao_id: doc.instituicao_id || doc.ies || '',
@@ -7661,6 +7925,7 @@
       producoes_impacto_sociedade: tr('Produção de Impacto na Sociedade'),
       producoes_impacto: tr('Produção de Impacto na Sociedade'),
       beneficiarios: tr('Beneficiário'),
+      diagnostico: tr('Ficha da IES'),
       riscos: tr('Risco Institucional'),
       comunicacao: tr('Ação de Comunicação e Divulgação'),
       comunicacao_ppgs: tr('Página do Programa de Pós-Graduação em Língua Estrangeira'),
@@ -7697,9 +7962,6 @@
 
   async function carregarRegistro(rede, colecao, id, variante) {
     const token = localStorage.getItem('cgt_token');
-    const resolver = window.CGT_FORM && typeof window.CGT_FORM.resolverEndpointRelacional === 'function'
-      ? window.CGT_FORM.resolverEndpointRelacional
-      : null;
     const cfgResolver = variante ? { variante: variante, fixos: { registro: variante } } : null;
     const resolverItem = window.CGT_FORM && typeof window.CGT_FORM.resolverUrlItemRelacional === 'function'
       ? window.CGT_FORM.resolverUrlItemRelacional
@@ -7854,7 +8116,7 @@
   }
 
 
-  // Orçamento da rede: rateio por exercício e rubrica (orcamento-painel.js).
+  // Orçamento da rede: Comitê Gestor (por IES) ou Tema -> rubricas.
   async function iniciarOrcamento(host, rede, params, retorno) {
     const editar = (params.get('modo') || '').toLowerCase() === 'edicao';
     const titulo = editar ? tr('Editar orçamento') : tr('Cadastrar orçamento');
@@ -7862,8 +8124,8 @@
     montarBarraNoCabecalho({ dimensaoTexto: '', entidadeTexto: titulo, aoVoltar: voltar });
     document.title = titulo + ' · CAPES Global';
     const carregar = (c) => window.CGT.carregar(c).catch(() => []);
-    const [orcamento, temas, termos, redeCfg] = await Promise.all([
-      carregar('orcamento'), carregar('temas'), carregar('termos'),
+    const [orcamento, temas, diagnostico, termos, redeCfg] = await Promise.all([
+      carregar('orcamento'), carregar('temas'), carregar('diagnostico'), carregar('termos'),
       (window.CGT.configRede ? window.CGT.configRede({ estrito: false }).catch(() => null) : Promise.resolve(null)),
     ]);
     if (!host) return;
@@ -7872,7 +8134,15 @@
       modo: editar ? 'edicao' : 'novo',
       envIdx: params.get('env') || 0,
       linhaIdx: params.get('linha'),
-      dados: { orcamento: orcamento || [], temas: temas || [], termos: termos || [] },
+      filtroEdicao: {
+        nivel: params.get('nivel') || '',
+        ies: params.get('ies') || '',
+        tema_id: params.get('tema_id') || params.get('tema') || '',
+        exercicio: params.get('exercicio') || '',
+        fonte: params.get('fonte') || '',
+        fonte_nome: params.get('fonte_nome') || '',
+      },
+      dados: { orcamento: orcamento || [], temas: temas || [], diagnostico: diagnostico || [], termos: termos || [] },
       rede: redeCfg,
       aoFechar: voltar,
       aoSalvar: async () => {},
@@ -7955,7 +8225,7 @@
       meta.exclusivo = true;
     }
 
-    const temaCtx = (params.get('tema') || '').trim();
+    const temaCtx = (params.get('tema_id') || params.get('tema') || '').trim();
     if (colecao === 'planos') {
       let temasPl = [];
       let listaOdsPl = [];
@@ -7975,11 +8245,11 @@
       baseCamposPl.forEach((c, idx) => {
         if (c.nome === 'tema_nome' || c.nome === 'tema') {
           if (temaCtx) {
-            meta.fixos = Object.assign({}, meta.fixos, { tema_nome: temaCtx, tema: temaCtx });
+            meta.fixos = Object.assign({}, meta.fixos, { tema_id: temaCtx, tema_nome: temaCtx, tema: temaCtx });
             return;
           }
           c.opcoes = temasPl.map(t => ({
-            valor: t.nome,
+            valor: t.id || t.nome,
             label: (t.numero != null && t.numero !== '' ? tr('Tema %{num}: ', { num: t.numero }) : '') + (t.nome || t.titulo || ''),
           }));
         } else if (!id && (c.nome === 'data_inicio' || c.nome === 'data_fim')) {
@@ -8002,6 +8272,63 @@
       meta.campos = camposPl;
       meta.principais = camposPl.map(c => c.nome);
       meta.exclusivo = true;
+    }
+
+    const UF_REGIAO_IBGE = {
+      AC: 'NORTE', AL: 'NORDESTE', AM: 'NORTE', AP: 'NORTE', BA: 'NORDESTE',
+      CE: 'NORDESTE', DF: 'CENTRO_OESTE', ES: 'SUDESTE', GO: 'CENTRO_OESTE',
+      MA: 'NORDESTE', MG: 'SUDESTE', MS: 'CENTRO_OESTE', MT: 'CENTRO_OESTE',
+      PA: 'NORTE', PB: 'NORDESTE', PE: 'NORDESTE', PI: 'NORDESTE', PR: 'SUL',
+      RJ: 'SUDESTE', RN: 'NORDESTE', RO: 'NORTE', RR: 'NORTE', RS: 'SUL',
+      SC: 'SUL', SE: 'NORDESTE', SP: 'SUDESTE', TO: 'NORTE',
+    };
+
+    if (colecao === 'diagnostico') {
+      const defDiag = (window.CGT_CAMPOS_DE && window.CGT_CAMPOS_DE('diagnostico', '')) || null;
+      const baseDiag = defDiag && Array.isArray(defDiag.campos)
+        ? defDiag.campos.map(c => Object.assign({}, c))
+        : [];
+      const permitidosDiag = new Set([
+        'ies', 'papel', 'nome_completo', 'cnpj', 'natureza_juridica',
+        'uf_sede', 'municipio_sede', 'regiao', 'endereco_sede',
+      ]);
+      const camposDiag = baseDiag
+        .filter(c => permitidosDiag.has(c.nome))
+        .map(c => {
+          if (c.nome === 'ies' && id) return Object.assign({}, c, { readonly: true, colSpan: 4 });
+          if (c.nome === 'papel') return Object.assign({}, c, { colSpan: 4 });
+          if (c.nome === 'nome_completo') return Object.assign({}, c, { colSpan: 8 });
+          if (c.nome === 'cnpj') return Object.assign({}, c, { colSpan: 4 });
+          if (c.nome === 'natureza_juridica') return Object.assign({}, c, { colSpan: 4 });
+          if (c.nome === 'uf_sede') return Object.assign({}, c, { colSpan: 3 });
+          if (c.nome === 'municipio_sede') return Object.assign({}, c, { label: tr('Cidade / Município da Sede'), colSpan: 5 });
+          if (c.nome === 'regiao') return Object.assign({}, c, { colSpan: 4 });
+          if (c.nome === 'endereco_sede') return Object.assign({}, c, { colSpan: 12 });
+          return c;
+        });
+      camposDiag.push(
+        { nome: 'dirigente_nome', label: tr('Nome do Dirigente Máximo'), tipo: 'texto', frente: true, colSpan: 5 },
+        { nome: 'dirigente_cargo', label: tr('Cargo do Dirigente'), tipo: 'texto', frente: true, colSpan: 4, placeholder: tr('Ex.: Reitor(a)') },
+        { nome: 'dirigente_inicio_mandato', label: tr('Início do Mandato'), tipo: 'data', frente: true, colSpan: 3 }
+      );
+      meta.campos = camposDiag;
+      meta.principais = camposDiag.map(c => c.nome);
+      meta.exclusivo = true;
+      meta.derivar = (d) => {
+        const out = Object.assign({}, d || {});
+        const ufSede = String(out.uf_sede || '').trim().toUpperCase();
+        if (ufSede) {
+          out.uf_sede = ufSede;
+          out.uf = ufSede;
+          if (UF_REGIAO_IBGE[ufSede]) out.regiao = UF_REGIAO_IBGE[ufSede];
+        }
+        if (out.municipio_sede) out.municipio = String(out.municipio_sede).trim();
+        if (out.cnpj) {
+          const limpo = String(out.cnpj).replace(/\D/g, '');
+          out.cnpj = limpo || null;
+        }
+        return out;
+      };
     }
 
     if (colecao === 'projetos') {
@@ -8644,6 +8971,22 @@
         rede: rede,
         id: idResolvido || '',
         temaFixo: temaCtx || '',
+        valores: valores || null,
+      });
+    }
+
+    // Ficha institucional da IES: famílias, papel segmentado, CNPJ mascarado e região por UF (diagnostico-a4).
+    if (colecao === 'diagnostico' && window.CGT_DIAGNOSTICO_A4) {
+      window.CGT_DIAGNOSTICO_A4.ajustar(host, {
+        id: idResolvido || '',
+        valores: valores || null,
+      });
+    }
+
+    // Tema estratégico: famílias, checklists alinhados, resumo de vínculos (temas-a4).
+    if (colecao === 'temas' && window.CGT_TEMAS_A4) {
+      window.CGT_TEMAS_A4.ajustar(host, {
+        id: idResolvido || '',
         valores: valores || null,
       });
     }

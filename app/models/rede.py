@@ -153,7 +153,7 @@ class Projeto(Base):
 
     id = Column(String, primary_key=True)
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
-    tema_id = Column(String, nullable=False)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="RESTRICT"), nullable=False)
     titulo = Column(String, nullable=False)
     descricao = Column(Text, nullable=True)
     coordenador = Column(String, nullable=True)
@@ -197,10 +197,12 @@ class Tema(Base):
             "ods IS NULL OR ods <@ ARRAY[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]",
             name="ck_tema_ods",
         ),
+        Index("uq_tema_rede_nome", "rede_id", "nome", unique=True),
     )
 
-    nome = Column(String, primary_key=True)
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), primary_key=True)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    nome = Column(String, nullable=False)
+    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     numero = Column(Integer)
     coordenador = Column(String, nullable=True)
     coordenador_id = Column(
@@ -213,7 +215,6 @@ class Tema(Base):
     ies_participantes = Column(ARRAY(String))
     justificativa = Column(Text)
     objetivos = Column(Text)
-    ppgs = Column(JSONB)
     coordenador_cpf = Column(String(14), nullable=True)
     coordenador_regime_vinculo = Column(String(32), nullable=True)
     coordenador_ppg = Column(String(64), nullable=True)
@@ -250,7 +251,8 @@ class PlanoAcao(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
-    tema_nome = Column(String, nullable=False)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="CASCADE"), nullable=False)
+    tema_nome = Column(String, nullable=True)
     ies = Column(String)
     numero = Column(Integer)
     titulo = Column(String)
@@ -311,12 +313,13 @@ class TemaPpg(Base):
         CheckConstraint(
             "nota <> 'A' OR elegivel_fomento = false", name="ck_tema_ppg_elegivel_nota_a"
         ),
-        Index("uq_tema_ppg_codigo_rede", "rede_id", "codigo_ppg", "tema_nome", unique=True),
+        Index("uq_tema_ppg_codigo_rede", "rede_id", "codigo_ppg", "tema_id", unique=True),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
-    tema_nome = Column(String, nullable=False)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="CASCADE"), nullable=False)
+    tema_nome = Column(String, nullable=True)
     ies = Column(String, nullable=False)
     codigo_ppg = Column(String, nullable=False)
     nome_ppg = Column(String, nullable=True)

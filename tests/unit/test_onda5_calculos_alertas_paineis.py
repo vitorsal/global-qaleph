@@ -244,12 +244,14 @@ def test_52_e_57_views_orfas_e_equidade_ppg():
     try:
         _garantir_rede_e_ies(db, rede, ies="UFG", papel="coordenadora")
         _garantir_rede_e_ies(db, rede, ies="URCA", papel="associada")
-        db.add(Tema(nome="Sustentabilidade", rede_id=rede, numero=1))
+        tema_sust = Tema(id=uuid.uuid4(), nome="Sustentabilidade", rede_id=rede, numero=1)
+        db.add(tema_sust)
         db.flush()
         db.add(
             TemaPpg(
                 id=uuid.uuid4(),
                 rede_id=rede,
+                tema_id=tema_sust.id,
                 tema_nome="Sustentabilidade",
                 ies="UFG",
                 codigo_ppg="PPG001",
@@ -290,7 +292,7 @@ def test_52_e_57_views_orfas_e_equidade_ppg():
             ProducaoIntelectual(
                 id=uuid.uuid4(),
                 rede_id=rede,
-                tema_id="Sustentabilidade",
+                tema_id=tema_sust.id,
                 instituicao_id="UFG",
                 fase_projeto="DIAGNOSTICO_2017_2024",
                 categoria="CIENTIFICA",
@@ -312,7 +314,7 @@ def test_52_e_57_views_orfas_e_equidade_ppg():
                 duracao_meses=6,
                 tipo_fluxo="OUT",
                 pais_destino="França",
-                tema_id="Sustentabilidade",
+                tema_id=tema_sust.id,
                 ano=2026,
             )
         )
@@ -367,18 +369,16 @@ def test_53_e_59_metas_por_tema_e_alerta_ano_2():
     rede = f"o5_mt_{uuid.uuid4().hex[:6]}"
     try:
         _garantir_rede_e_ies(db, rede)
-        db.add_all(
-            [
-                Tema(nome="Tema A", rede_id=rede, numero=1),
-                Tema(nome="Tema B", rede_id=rede, numero=2),
-            ]
-        )
+        tema_a = Tema(id=uuid.uuid4(), nome="Tema A", rede_id=rede, numero=1)
+        tema_b = Tema(id=uuid.uuid4(), nome="Tema B", rede_id=rede, numero=2)
+        db.add_all([tema_a, tema_b])
         db.flush()
         db.add_all(
             [
                 PlanoAcao(
                     id=uuid.uuid4(),
                     rede_id=rede,
+                    tema_id=tema_a.id,
                     tema_nome="Tema A",
                     titulo="Ação A",
                     indicadores_metas=[
@@ -393,6 +393,7 @@ def test_53_e_59_metas_por_tema_e_alerta_ano_2():
                 PlanoAcao(
                     id=uuid.uuid4(),
                     rede_id=rede,
+                    tema_id=tema_b.id,
                     tema_nome="Tema B",
                     titulo="Ação B",
                     indicadores_metas=[
@@ -440,7 +441,8 @@ def test_54_prazos_derivados_e_monitoramento():
     rede = f"o5_pz_{uuid.uuid4().hex[:6]}"
     try:
         _garantir_rede_e_ies(db, rede)
-        db.add(Tema(nome="Clima", rede_id=rede, numero=1))
+        tema_clima = Tema(id=uuid.uuid4(), nome="Clima", rede_id=rede, numero=1)
+        db.add(tema_clima)
         db.flush()
 
         hoje = date(2026, 11, 1)
@@ -507,7 +509,7 @@ def test_54_prazos_derivados_e_monitoramento():
             Projeto(
                 id=f"{rede}_proj_1",
                 rede_id=rede,
-                tema_id="Clima",
+                tema_id=tema_clima.id,
                 titulo="Projeto Impeditivo",
                 ies_executora="UFG",
                 evento_impeditivo_data=hoje - timedelta(days=8),  # faltam 7 dias

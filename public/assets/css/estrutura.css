@@ -1513,6 +1513,8 @@ html.darkmode .cf-temas-tabela-wrap {
 
 /* ── Envelopes e rateio orçamentário em Estrutura ── */
 .cf-orc { gap: var(--space-md, 16px); }
+.cf-orc-nivel-bloco { display: grid; gap: var(--space-sm, 10px); }
+.cf-orc-nivel-bloco + .cf-orc-nivel-bloco { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--color-border-light, #ececec); }
 .cf-orc-envelopes { display: grid; gap: var(--space-md, 16px); }
 .cf-orc-env {
     position: relative;
@@ -1689,6 +1691,23 @@ html.darkmode .cf-orc-resumo-tabela td {
     gap: 12px;
     margin: 4px 0 10px;
 }
+details.cf-orc-acordeon { display: block; }
+details.cf-orc-acordeon > summary.cf-orc-acordeon-sum {
+    list-style: none;
+    cursor: pointer;
+    margin: 0;
+    user-select: none;
+}
+details.cf-orc-acordeon > summary.cf-orc-acordeon-sum::-webkit-details-marker { display: none; }
+details.cf-orc-acordeon[open] > summary.cf-orc-acordeon-sum { margin-bottom: 10px; }
+.cf-orc-acordeon-seta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-muted, #64748b);
+    transition: transform .15s ease;
+}
+details.cf-orc-acordeon[open] > summary .cf-orc-acordeon-seta { transform: rotate(90deg); }
 .cf-orc-env-tit {
     display: flex;
     align-items: baseline;

@@ -47,7 +47,7 @@ class RelatorioPrestacaoContas(Base):
         String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
     )
     ies = Column(String, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     tipo_relatorio = Column(String, nullable=False)
     ano_referencia = Column(Integer, nullable=True)
     titulo = Column(String, nullable=True)

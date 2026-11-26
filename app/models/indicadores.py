@@ -71,7 +71,7 @@ class DimensaoIndicador(Base):
     plano_acao_id = Column(
         UUID(as_uuid=True), ForeignKey("plano_acao.id", ondelete="CASCADE"), nullable=True
     )
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     marco_ano_avaliacao = Column(String, nullable=True)
     ano_referencia = Column(Integer, nullable=True)
     arquivo_id = Column(

@@ -65,7 +65,7 @@
 
     function normalizarTema(d) {
         return {
-            id: texto(d.id),
+            id: texto(d.id || d.nome),
             numero: numero(d.numero),
             nome: texto(d.nome),
             coordenador: texto(d.coordenador),
@@ -108,7 +108,8 @@
     function normalizarPlano(d) {
         return {
             id: texto(d.id),
-            tema: texto(d.tema),
+            tema_id: texto(d.tema_id),
+            tema: texto(d.tema_nome || d.tema),
             ies: texto(d.ies),
             numero: numero(d.numero),
             titulo: texto(d.titulo),
@@ -133,12 +134,17 @@
         };
     }
 
+    function mesmoTemaPlano(p, t) {
+        if (p.tema_id && t.id && p.tema_id === t.id) return true;
+        return p.tema === t.nome;
+    }
+
     function planosDoTema(t) {
-        return estado.planos.filter(p => p.tema === t.nome && !p.ehDocumento);
+        return estado.planos.filter(p => mesmoTemaPlano(p, t) && !p.ehDocumento);
     }
 
     function documentoDoTema(t) {
-        return estado.planos.find(p => p.tema === t.nome && p.ehDocumento) || null;
+        return estado.planos.find(p => mesmoTemaPlano(p, t) && p.ehDocumento) || null;
     }
 
     // Indicadores da ação no formato único usado pela tela e pela ficha.
@@ -156,7 +162,7 @@
     }
 
     function orcamentoDoTema(t) {
-        const vals = estado.planos.filter(p => p.tema === t.nome).map(p => p.orcamento || 0);
+        const vals = estado.planos.filter(p => mesmoTemaPlano(p, t)).map(p => p.orcamento || 0);
         return vals.length ? Math.max.apply(null, vals) : 0;
     }
 
@@ -927,6 +933,7 @@
             const paramsAcao = new URLSearchParams();
             if (redeAcao) paramsAcao.set('rede', redeAcao);
             paramsAcao.set('colecao', 'planos');
+            paramsAcao.set('tema_id', String(t.id || ''));
             paramsAcao.set('tema', t.nome);
             paramsAcao.set('retorno', window.location.pathname + window.location.search + window.location.hash);
             window.location.href = '/redes/cadastro.html?' + paramsAcao.toString();
@@ -938,6 +945,7 @@
             const paramsProj = new URLSearchParams();
             if (redeProj) paramsProj.set('rede', redeProj);
             paramsProj.set('colecao', 'projetos');
+            paramsProj.set('tema_id', String(t.id || ''));
             paramsProj.set('tema', t.nome);
             paramsProj.set('retorno', window.location.pathname + window.location.search + window.location.hash);
             window.location.href = '/redes/cadastro.html?' + paramsProj.toString();
@@ -947,7 +955,7 @@
             const paramsTema = new URLSearchParams();
             if (redeTema) paramsTema.set('rede', redeTema);
             paramsTema.set('colecao', 'temas');
-            paramsTema.set('id', String(t.id));
+            paramsTema.set('id', String(t.id || t.nome));
             paramsTema.set('retorno', window.location.pathname + window.location.search + window.location.hash);
             window.location.href = '/redes/cadastro.html?' + paramsTema.toString();
         }
@@ -1260,7 +1268,7 @@
     }
 
     function podeEditarTema(t) {
-        return podeGravarNoTema('temas', 'nome', t.nome);
+        return podeGravarNoTema('temas', 'id', t.id) || podeGravarNoTema('temas', 'nome', t.nome);
     }
 
     async function init() {

@@ -5,7 +5,7 @@
     const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
     const { carregar, esc, carregando, fmtMoeda } = window.CGT;
 
-    const COLECOES = ['orcamento', 'pedidos', 'projetos', 'diagnostico', 'repasses'];
+    const COLECOES = ['orcamento', 'pedidos', 'projetos', 'diagnostico', 'repasses', 'temas'];
 
     const estado = { dados: {}, exercicio: '', fonte: '', rubrica: '', sessao: null,
                      filtroTocado: false,
@@ -65,7 +65,6 @@
         const linhas = linhasDoExercicio();
         renderAviso(linhas, linhas.reduce((s2, l) => s2 + num(l.aprovado), 0));
         renderDuplicidades();
-        renderFluxo();
         renderVisualizacoesMan93();
     }
 
@@ -125,76 +124,6 @@
               })) + '</p>'
             + '</div>'
             + '<a class="gv-btn" href="' + esc(base) + 'estrutura/?aba=2">' + esc(tr('Revisar lançamentos')) + '</a>';
-    }
-
-    function anoDoRepasse(r) {
-        return String(r.ano || String(r.data_repasse || r.vigencia_inicio || '').slice(0, 4) || '');
-    }
-
-    function renderFluxo() {
-        const host = document.getElementById('orc-fluxo');
-        if (!host) return;
-        const ex = estado.exercicio;
-        const anos = anosDoOrcamento();
-        const orcado = linhasDoExercicio().reduce((s2, l) => s2 + num(l.aprovado), 0);
-        const projeto = (estado.dados.orcamento || []).filter(passaFiltros).reduce((s2, l) => s2 + num(l.aprovado), 0);
-        const tot = agregarOndeEsta('rubrica').reduce((t, a) => {
-            t.reservado += a.reservado; t.executado += a.executado; return t;
-        }, { reservado: 0, executado: 0 });
-        const reps = (estado.dados.repasses || []).filter(r => !ex || anoDoRepasse(r) === ex);
-        const repassado = reps.reduce((s2, r) => s2 + num(r.valor_repassado || r.valor_liquido || r.valor_bruto), 0);
-        const TIPO_INSTR = { ted: 'TED', auxpe: 'AUXPE', convenio: tr('convênio') };
-        const detRep = reps.length === 1
-            ? tr('1 %{tipo}%{ies}%{proc}', {
-                tipo: TIPO_INSTR[reps[0].tipo_instrumento] || tr('repasse'),
-                ies: reps[0].ies ? tr(' à %{ies}', { ies: reps[0].ies }) : '',
-                proc: reps[0].numero_processo ? ' · ' + reps[0].numero_processo : '',
-            })
-            : (reps.length ? tr('%{n} repasses', { n: reps.length }) : tr('nenhum repasse registrado'));
-        const curta = v => v >= 1e6
-            ? tr('R$ %{v} mi', { v: (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) })
-            : fmtMoeda(v);
-        const pct = (v, de) => de > 0 ? Math.round(v / de * 100) : 0;
-        const passos = [
-            { rot: tr('Orçado'), val: curta(orcado),
-              det: ex && projeto ? tr('%{pct}% dos %{total} do projeto', { pct: pct(orcado, projeto), total: curta(projeto) }) : tr('todos os exercícios') },
-            { rot: tr('Repassado'), val: curta(repassado), det: detRep },
-            { rot: tr('Reservado'), val: curta(tot.reservado), det: tot.reservado ? tr('em pedidos aprovados') : tr('nenhum pedido aprovado') },
-            { rot: tr('Executado'), val: curta(tot.executado), det: tot.executado ? tr('%{pct}% do orçado', { pct: pct(tot.executado, orcado) }) : tr('nenhuma despesa lançada') },
-        ];
-        const pExe = orcado ? Math.min(100, tot.executado / orcado * 100) : 0;
-        const pRes = orcado ? Math.min(100 - pExe, tot.reservado / orcado * 100) : 0;
-        host.innerHTML = '<div class="gv-head">'
-              + '<div><h2 class="gv-tit">' + esc(tr('Do aprovado ao executado')) + '</h2>'
-              + '<p class="gv-sub">' + esc(ex ? tr('Exercício %{ex}', { ex }) : tr('Todos os exercícios'))
-              + esc(estado.fonte === 'capes' ? tr(' · só CAPES') : (estado.fonte === 'outras' ? tr(' · outras fontes') : '')) + '</p></div>'
-              + '<div class="orc2-seg" role="group" aria-label="' + esc(tr('Exercício')) + '">'
-                + anos.concat(['']).map(a => '<button type="button" data-orc-ex="' + esc(a) + '" aria-pressed="' + (a === ex) + '"'
-                  + (a === ex ? ' class="on"' : '') + '>' + esc(a || tr('Todos')) + '</button>').join('')
-              + '</div>'
-            + '</div>'
-            + '<ol class="orc2-fluxo">' + passos.map(p => '<li><span class="orc2-lbl">' + esc(p.rot) + '</span>'
-              + '<span class="orc2-val">' + esc(p.val) + '</span><span class="orc2-det">' + esc(p.det) + '</span></li>').join('') + '</ol>'
-            + '<div class="orc2-uso" role="img" aria-label="' + esc(tr('Uso do orçado: %{exe}% executado, %{res}% reservado', { exe: Math.round(pExe), res: Math.round(pRes) })) + '">'
-              + '<span class="orc2-uso-exe" data-style-w="' + pExe.toFixed(2) + '%"></span>'
-              + '<span class="orc2-uso-res" data-style-w="' + pRes.toFixed(2) + '%"></span>'
-            + '</div>'
-            + '<div class="orc2-legenda" aria-hidden="true"><span><span class="orc2-uso-exe"></span>' + esc(tr('Executado')) + '</span>'
-            + '<span><span class="orc2-uso-res"></span>' + esc(tr('Reservado')) + '</span><span><span class="orc2-uso-livre"></span>' + esc(tr('Livre')) + '</span></div>';
-        if (!host.dataset.ok) {
-            host.dataset.ok = '1';
-            host.addEventListener('click', ev => {
-                const b = ev.target.closest('[data-orc-ex]');
-                if (!b) return;
-                estado.exercicio = b.getAttribute('data-orc-ex');
-                estado.filtroTocado = true;
-                const sel = document.getElementById('filtro-exercicio');
-                if (sel) sel.value = estado.exercicio;
-                atualizarBotaoFiltros();
-                renderVisao();
-                renderPorIes();
-            });
-        }
     }
 
     function renderVisualizacoesMan93() {
@@ -285,7 +214,7 @@
             const mapaTema = new Map();
             const anosSet = new Set();
             linhas.filter(l => l.escopo === 'tema' || l.tema || l.tema_id).forEach(l => {
-                const tema = String(l.tema || l.nome || l.tema_id || tr('Tema')).trim();
+                const tema = String(l.tema || l.tema_nome || l.nome || l.tema_id || tr('Tema')).trim();
                 const ano = String(l.exercicio || '—');
                 anosSet.add(ano);
                 if (!mapaTema.has(tema)) mapaTema.set(tema, { total: 0, porAno: {} });
@@ -400,7 +329,7 @@
         const iesCru = String(l.ies || l.instituicao_id || '').trim();
         const ies = SEM_IES.has(iesCru.toLowerCase()) ? '' : iesCru;
         const nivel = String(l.nivel || '');
-        let tema = String(l.tema || '').trim();
+        let tema = String(l.tema || l.tema_nome || '').trim();
         if (!tema && (nivel === 'tema' || nivel === 'projeto')) tema = String(l.tema_id || tr('Tema sem nome'));
         return { ies, tema };
     }
@@ -506,11 +435,57 @@
                 + VISTAS_ONDE.map(v => '<button type="button" class="ioc-switch-btn' + (vista === v.k ? ' active' : '') + '" role="tab"'
                   + ' aria-selected="' + (vista === v.k) + '" data-orc-onde="' + v.k + '">' + esc(v.rot) + '</button>').join('')
               + '</div>'
+              + (podeAprovar()
+                  ? '<div class="tb-dropdown-wrap">'
+                    + '<button type="button" class="tb-dropdown-btn" data-onde-menu aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '" aria-label="' + esc(tr('Opções')) + '">'
+                      + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
+                    + '</button>'
+                    + '<div class="tb-dropdown-menu" role="menu" hidden>'
+                      + '<button type="button" class="tb-dropdown-item" role="menuitem" data-rep-abrir>'
+                        + '<i class="fi fi-rr-bank" aria-hidden="true"></i> ' + esc(tr('Informar repasse'))
+                      + '</button>'
+                    + '</div>'
+                  + '</div>'
+                  : '')
             + '</div></div>';
 
         if (!host.dataset.ondeOk) {
             host.dataset.ondeOk = '1';
+            const fecharMenusOnde = () => {
+                host.querySelectorAll('.tb-dropdown-menu:not([hidden])').forEach(m => {
+                    m.hidden = true;
+                    const t = m.parentElement && m.parentElement.querySelector('[data-onde-menu]');
+                    if (t) t.setAttribute('aria-expanded', 'false');
+                });
+            };
+            document.addEventListener('click', ev => {
+                if (!ev.target.closest('#orc-ifes .tb-dropdown-wrap')) fecharMenusOnde();
+            });
+            window.addEventListener('scroll', fecharMenusOnde, true);
+            document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fecharMenusOnde(); });
             host.addEventListener('click', ev => {
+                const trigger = ev.target.closest('[data-onde-menu]');
+                if (trigger) {
+                    const menu = trigger.parentElement.querySelector('.tb-dropdown-menu');
+                    const abrindo = menu && menu.hidden;
+                    fecharMenusOnde();
+                    if (abrindo && menu) {
+                        menu.hidden = false;
+                        trigger.setAttribute('aria-expanded', 'true');
+                        const r = trigger.getBoundingClientRect();
+                        menu.style.position = 'fixed';
+                        menu.style.left = 'auto';
+                        menu.style.right = (window.innerWidth - r.right) + 'px';
+                        menu.style.top = (r.bottom + 4) + 'px';
+                    }
+                    return;
+                }
+                const btnRep = ev.target.closest('[data-rep-abrir]');
+                if (btnRep) {
+                    fecharMenusOnde();
+                    if (typeof window.__cgtAbrirModalRepasse === 'function') window.__cgtAbrirModalRepasse(null);
+                    return;
+                }
                 const b = ev.target.closest('[data-orc-onde]');
                 if (!b) return;
                 estado.ondeVista = b.getAttribute('data-orc-onde');
@@ -601,132 +576,6 @@
               + '</tr></tfoot>'
             + '</table></div>'
             + (notaCg ? '<p class="orc2-nota">' + esc(notaCg) + '</p>' : '');
-    }
-
-    function renderUsoCartao() {
-        const host = document.getElementById('orc-uso-cartao');
-        if (!host) return;
-        const uc = estado.usoCartao;
-        if (!uc || (!uc.total_registros && !(estado.dados.despesas || []).length)) {
-            host.hidden = true;
-            host.innerHTML = '';
-            return;
-        }
-        host.hidden = false;
-        const limSaqMes = uc.excede_limite_saques_mes;
-        const limBolMes = uc.excede_limite_boletos_mes;
-        const limSaqDia = uc.excede_limite_saques_dia;
-        const maxSaqDia = Number(uc.max_saques_dia || 0);
-        const temAlerta = limSaqMes || limBolMes || limSaqDia;
-        const itens = Array.isArray(uc.itens) ? uc.itens.slice(0, 8) : [];
-
-        host.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
-            + '<h3>' + esc(tr('Uso do Cartão BB Pesquisa/CAPES (Limites Manual AUXPE)')) + '</h3>'
-            + '<span class="tb-contagem">' + esc(tr('%{n} registro(s) diário(s)', { n: uc.total_registros || 0 })) + '</span>'
-            + '</div><span class="tb-badge ' + (temAlerta ? 'tb-danger' : 'tb-ok') + '">'
-            + esc(temAlerta ? tr('Limite excedido') : tr('Dentro dos limites')) + '</span></div>'
-            + '<div class="gv-pills mb-2">'
-              + '<span class="gv-pill"><span class="gv-dot ' + (limSaqDia ? 'gv-dot--critico' : 'gv-dot--ok') + '"></span>'
-                + esc(tr('Saques/dia (máx. 5):')) + ' <strong>' + maxSaqDia + ' / 5</strong>'
-                + (limSaqDia ? ' · ' + esc(tr('excede_limite_saques_dia')) : '') + '</span>'
-              + '<span class="gv-pill"><span class="gv-dot ' + (limSaqMes ? 'gv-dot--critico' : 'gv-dot--ok') + '"></span>'
-                + esc(tr('Saques no mês (teto R$ 40.000):')) + ' <strong>' + esc(fmtMoeda(uc.maior_valor_saques_mes || 0)) + '</strong>'
-                + (limSaqMes ? ' · ' + esc(tr('excede_limite_saques_mes')) : '') + '</span>'
-              + '<span class="gv-pill"><span class="gv-dot ' + (limBolMes ? 'gv-dot--critico' : 'gv-dot--ok') + '"></span>'
-                + esc(tr('Boletos/GRU no mês (teto R$ 120.000):')) + ' <strong>' + esc(fmtMoeda(uc.maior_valor_boletos_mes || 0)) + '</strong>'
-                + (limBolMes ? ' · ' + esc(tr('excede_limite_boletos_mes')) : '') + '</span>'
-            + '</div>'
-            + (itens.length
-                ? '<div class="tb-wrap"><table class="tb-tabela"><thead><tr>'
-                    + '<th>' + esc(tr('Data')) + '</th>'
-                    + '<th class="tb-num">' + esc(tr('Saques/dia')) + '</th>'
-                    + '<th class="tb-num">' + esc(tr('Saques dia (R$)')) + '</th>'
-                    + '<th class="tb-num">' + esc(tr('Saques mês (R$)')) + '</th>'
-                    + '<th class="tb-num">' + esc(tr('Boletos mês (R$)')) + '</th>'
-                    + '<th>' + esc(tr('Alertas')) + '</th>'
-                  + '</tr></thead><tbody>'
-                  + itens.map(it => {
-                      const flags = [];
-                      if (it.excede_limite_saques_dia) flags.push('> 5 saques/dia');
-                      if (it.excede_limite_saques_mes) flags.push('Saques > R$ 40 mil/mês');
-                      if (it.excede_limite_boletos_mes) flags.push('Boletos > R$ 120 mil/mês');
-                      if (it.excede_limite_ted_dia) flags.push('TED > R$ 20 mil/dia');
-                      return '<tr>'
-                          + '<td>' + esc(String(it.data_despesa || '').slice(0, 10)) + '</td>'
-                          + '<td class="tb-num">' + esc(String(it.qtd_saques_dia || 0)) + ' / 5</td>'
-                          + '<td class="tb-num">' + esc(fmtMoeda(it.valor_saques_dia || 0)) + '</td>'
-                          + '<td class="tb-num">' + esc(fmtMoeda(it.valor_saques_mes || 0)) + '</td>'
-                          + '<td class="tb-num">' + esc(fmtMoeda(it.valor_boletos_mes || 0)) + '</td>'
-                          + '<td>' + (flags.length ? '<span class="tb-badge tb-danger">' + esc(flags.join(' · ')) + '</span>' : '<span class="tb-badge tb-ok">' + esc(tr('Regular')) + '</span>') + '</td>'
-                        + '</tr>';
-                  }).join('')
-                  + '</tbody></table></div>'
-                : '');
-    }
-
-    function renderEquidadeEExecucaoIes() {
-        const host = document.getElementById('orc-equidade-ies');
-        if (!host) return;
-        const eq = Array.isArray(estado.equidadePpg) ? estado.equidadePpg : [];
-        const exIes = Array.isArray(estado.execucaoIes) ? estado.execucaoIes : [];
-        if (!eq.length && !exIes.length) {
-            host.hidden = true;
-            host.innerHTML = '';
-            return;
-        }
-        const mapaExec = new Map();
-        exIes.forEach(r => { if (r && r.ies) mapaExec.set(String(r.ies).toUpperCase(), r); });
-        const linhas = (eq.length ? eq : exIes).map(item => {
-            const sigla = String(item.ies || '');
-            const ex = mapaExec.get(sigla.toUpperCase()) || {};
-            const papel = item.papel || ex.papel || 'associada';
-            const qtdPpgs = item.qtd_ppgs != null ? item.qtd_ppgs : (item.total_ppgs || 0);
-            const aprovado = item.orcamento_aprovado != null ? item.orcamento_aprovado : (ex.orcamento_aprovado || 0);
-            const executado = item.orcamento_executado != null ? item.orcamento_executado : (ex.orcamento_executado || 0);
-            const aprovPpg = item.aprovado_por_ppg != null ? item.aprovado_por_ppg : 0;
-            const execPpg = item.executado_por_ppg != null ? item.executado_por_ppg : 0;
-            return {
-                ies: sigla,
-                papel,
-                qtd_ppgs: Number(qtdPpgs || 0),
-                aprovado: Number(aprovado || 0),
-                executado: Number(executado || 0),
-                aprovado_por_ppg: Number(aprovPpg || 0),
-                executado_por_ppg: Number(execPpg || 0),
-                cp_total: Number(ex.total_contrapartidas || 0),
-                cp_ok: Number(ex.contrapartidas_cumpridas || 0),
-                fap_est: Number(ex.total_fap_estimado || 0),
-                fap_exec: Number(ex.total_fap_executado || 0),
-            };
-        });
-        host.hidden = false;
-        host.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
-            + '<h3>' + esc(tr('Equidade ponderada por PPG e execução analítica por IES')) + '</h3>'
-            + '<span class="tb-contagem">' + esc(tr('Edital 12.1.11 / Anexo II 3.2.1 · %{n} IES', { n: linhas.length })) + '</span>'
-            + '</div></div>'
-            + '<div class="tb-wrap"><table class="tb-tabela"><thead><tr>'
-              + '<th>' + esc(tr('IES')) + '</th>'
-              + '<th>' + esc(tr('Papel')) + '</th>'
-              + '<th class="tb-num">' + esc(tr('PPGs')) + '</th>'
-              + '<th class="tb-num">' + esc(tr('Aprovado / PPG')) + '</th>'
-              + '<th class="tb-num">' + esc(tr('Executado / PPG')) + '</th>'
-              + '<th class="tb-num">' + esc(tr('Aprovado total')) + '</th>'
-              + '<th class="tb-num">' + esc(tr('Executado total')) + '</th>'
-              + '<th class="tb-num">' + esc(tr('Contrapartidas')) + '</th>'
-              + '<th class="tb-num">' + esc(tr('FAPs (Exec./Est.)')) + '</th>'
-            + '</tr></thead><tbody>'
-            + linhas.map(l => '<tr>'
-                + '<td><strong>' + esc(l.ies) + '</strong></td>'
-                + '<td><span class="tb-badge ' + (String(l.papel).toLowerCase() === 'coordenadora' ? 'tb-ok' : 'tb-neutro') + '">' + esc(l.papel) + '</span></td>'
-                + '<td class="tb-num">' + esc(String(l.qtd_ppgs)) + '</td>'
-                + '<td class="tb-num">' + esc(fmtMoeda(l.aprovado_por_ppg)) + '</td>'
-                + '<td class="tb-num">' + esc(fmtMoeda(l.executado_por_ppg)) + '</td>'
-                + '<td class="tb-num">' + esc(fmtMoeda(l.aprovado)) + '</td>'
-                + '<td class="tb-num">' + esc(fmtMoeda(l.executado)) + '</td>'
-                + '<td class="tb-num">' + esc(l.cp_ok + ' / ' + l.cp_total) + '</td>'
-                + '<td class="tb-num">' + esc(fmtMoeda(l.fap_exec)) + ' / ' + esc(fmtMoeda(l.fap_est)) + '</td>'
-              + '</tr>').join('')
-            + '</tbody></table></div>';
     }
 
     function contarFiltrosAtivos() {
@@ -1244,12 +1093,13 @@
     function aplicarEstadoVazioOrc() {
         const temOrc = (estado.dados.orcamento || []).length > 0;
         const temPed = (estado.dados.pedidos || []).length > 0;
-        const semDados = !temOrc && !temPed;
+        const temRep = (estado.dados.repasses || []).length > 0;
+        const semDados = !temOrc && !temPed && !temRep;
 
         const antigo = document.getElementById('orc-vazio');
         if (antigo) antigo.remove();
 
-        ['orc-aviso', 'orc-dup', 'orc-fluxo', 'orc-ifes', 'orc-uso-cartao', 'orc-equidade-ies', 'orc-vis-secao', 'orc-blocos'].forEach(id => {
+        ['orc-aviso', 'orc-dup', 'orc-ifes', 'orc-vis-secao', 'orc-blocos'].forEach(id => {
             const n = document.getElementById(id);
             if (!n) return;
             if (semDados) {
@@ -1336,24 +1186,18 @@
             ? window.CGT_FILTROS_GLOBAIS.queryString()
             : '';
 
-        const [res, contrapartidas, faps, resumoFinanceiro, resumoContrapartidas, usoCartao, equidadePpg, execucaoIes] = await Promise.all([
+        const [res, contrapartidas, faps, resumoFinanceiro, resumoContrapartidas] = await Promise.all([
             Promise.all(COLECOES.map(c => carregar(c).catch(() => []))),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas${qs}`) : Promise.resolve([]),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/faps${qs}`) : Promise.resolve([]),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/resumo${qs}`) : Promise.resolve(null),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas/resumo-gaia${qs}`) : Promise.resolve(null),
-            rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/uso-cartao`) : Promise.resolve(null),
-            rede ? fetchJson(`/api/indicadores/${encodeURIComponent(rede)}/equidade-ppg`) : Promise.resolve([]),
-            rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/execucao-financeira-ies${qs}`) : Promise.resolve([]),
         ]);
         COLECOES.forEach((c, i) => { estado.dados[c] = res[i] || []; });
         estado.contrapartidas = Array.isArray(contrapartidas) ? contrapartidas : [];
         estado.faps = Array.isArray(faps) ? faps : [];
         estado.resumoFinanceiro = resumoFinanceiro || null;
         estado.resumoContrapartidasGaia = resumoContrapartidas || null;
-        estado.usoCartao = (usoCartao && typeof usoCartao === 'object' && !Array.isArray(usoCartao)) ? usoCartao : null;
-        estado.equidadePpg = Array.isArray(equidadePpg) ? equidadePpg : [];
-        estado.execucaoIes = Array.isArray(execucaoIes) ? execucaoIes : [];
         const badgeCf = document.getElementById('orc-tab-count-contrapartidas');
         if (badgeCf) badgeCf.textContent = String(estado.contrapartidas.length + estado.faps.length);
         if (estado.abaAtiva === 2) renderContrapartidasEFaps();
@@ -1362,8 +1206,6 @@
         renderFiltro();
         renderVisao();
         renderPorIes();
-        renderUsoCartao();
-        renderEquidadeEExecucaoIes();
         renderBlocos();
         renderCentralPedidos();
         aplicarEstadoVazioOrc();
@@ -1879,6 +1721,19 @@
     function vincularModaisContrapartidaFap() {
         const TITULOS = {
             'modal-fap': [tr('Registrar Aporte de FAP'), tr('Editar Aporte de FAP')],
+            'modal-repasse': [tr('Informar repasse'), tr('Editar repasse')],
+        };
+        const limparStatusModal = (st) => {
+            if (!st) return;
+            st.textContent = '';
+            if (st.classList.contains('mb-status')) st.classList.remove('mb-erro');
+            else st.classList.add('is-hidden');
+        };
+        const mostrarErroModal = (st, msg) => {
+            if (!st) return;
+            st.textContent = msg;
+            if (st.classList.contains('mb-status')) st.classList.add('mb-erro');
+            else st.classList.remove('is-hidden');
         };
         // item = registro a editar (ou null para cadastro novo).
         const abrirModal = (id, item) => {
@@ -1886,15 +1741,21 @@
             if (!dlg) return;
             const form = dlg.querySelector('form');
             if (form) form.reset();
-            const st = dlg.querySelector('[id$="-status"]');
-            if (st) { st.classList.add('is-hidden'); st.textContent = ''; }
+            limparStatusModal(dlg.querySelector('[id$="-status"]'));
             const iesList = obterIesRede();
-            const opts = ['<option value="">' + esc(tr('Selecione a IES…')) + '</option>']
+            const vazioIes = id === 'modal-repasse' ? tr('Todas / Comitê Gestor') : tr('Selecione a IES…');
+            const opts = ['<option value="">' + esc(vazioIes) + '</option>']
                 .concat(iesList.map(s => `<option value="${esc(s)}">${esc(s)}</option>`))
                 .join('');
             dlg.querySelectorAll('select[name="ies"], select[name="ies_beneficiaria"]').forEach(sel => {
                 sel.innerHTML = opts;
             });
+            const selTema = dlg.querySelector('select[name="tema_id"]');
+            if (selTema) {
+                const temasOrd = (estado.dados.temas || []).slice().sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+                selTema.innerHTML = '<option value="">' + esc(tr('Sem tema específico')) + '</option>'
+                    + temasOrd.map(t => `<option value="${esc(String(t.id))}">${esc(t.nome || String(t.id))}</option>`).join('');
+            }
             const tit = dlg.querySelector('h3');
             if (tit && TITULOS[id]) tit.textContent = TITULOS[id][item ? 1 : 0];
             if (form) {
@@ -1916,6 +1777,19 @@
                     el.exercicio.value = item.exercicio || '';
                     setSel(el.status, item.status || 'vigente');
                 }
+                if (id === 'modal-repasse') {
+                    if (item) {
+                        if (el.valor_repassado) el.valor_repassado.value = Number(item.valor_repassado || item.valor_liquido || item.valor_bruto || item.valor_total || 0) || '';
+                        if (el.data_repasse) el.data_repasse.value = item.data_repasse ? String(item.data_repasse).slice(0, 10) : '';
+                        setSel(el.tipo_instrumento, item.tipo_instrumento || 'ted');
+                        setSel(el.ies, item.ies || '');
+                        setSel(el.tema_id, item.tema_id || '');
+                        if (el.numero_instrumento) el.numero_instrumento.value = item.numero_auxpe || item.numero_processo || '';
+                    } else {
+                        if (el.data_repasse) el.data_repasse.value = hojeISO();
+                        setSel(el.tipo_instrumento, 'ted');
+                    }
+                }
             }
             if (typeof dlg.showModal === 'function') {
                 try { if (!dlg.open) dlg.showModal(); } catch (_) { dlg.setAttribute('open', ''); }
@@ -1923,6 +1797,7 @@
                 dlg.setAttribute('open', '');
             }
         };
+        window.__cgtAbrirModalRepasse = (item) => abrirModal('modal-repasse', item || null);
         const fecharModal = (id) => {
             const dlg = document.getElementById(id);
             if (!dlg) return;
@@ -1960,6 +1835,75 @@
         document.querySelectorAll('[data-modal-fechar]').forEach(btn => {
             btn.addEventListener('click', () => fecharModal(btn.getAttribute('data-modal-fechar')));
         });
+        document.querySelectorAll('#modal-repasse, #modal-fap').forEach(dlg => {
+            dlg.addEventListener('click', (ev) => {
+                if (ev.target === dlg) fecharModal(dlg.id);
+            });
+        });
+
+        const formRep = document.getElementById('form-repasse');
+        if (formRep) {
+            const stRep = document.getElementById('repasse-status');
+            formRep.addEventListener('input', () => limparStatusModal(stRep));
+            formRep.addEventListener('change', () => limparStatusModal(stRep));
+            formRep.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const rede = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+                const token = localStorage.getItem('cgt_token');
+                const headers = token ? { Authorization: 'Bearer ' + token } : {};
+
+                const valor = parseFloat(formRep.elements.valor_repassado.value || '0');
+                const dataRep = formRep.elements.data_repasse.value;
+                const instr = formRep.elements.tipo_instrumento.value;
+                if (!(valor > 0)) {
+                    mostrarErroModal(stRep, tr('Informe um valor de repasse maior que zero.'));
+                    return;
+                }
+                if (!dataRep) {
+                    mostrarErroModal(stRep, tr('Informe a data do repasse.'));
+                    return;
+                }
+
+                const payload = {
+                    valor_repassado: valor,
+                    data_repasse: dataRep,
+                    tipo_instrumento: instr,
+                    ies: (formRep.elements.ies && formRep.elements.ies.value) || null,
+                    tema_id: (formRep.elements.tema_id && formRep.elements.tema_id.value) || null,
+                    situacao: 'em_execucao',
+                };
+                const anoNum = parseInt(String(dataRep).slice(0, 4), 10);
+                if (anoNum >= 2026 && anoNum <= 2029) payload.ano = anoNum;
+                const numInst = formRep.elements.numero_instrumento ? formRep.elements.numero_instrumento.value.trim() : '';
+                if (numInst) {
+                    if (instr === 'auxpe') {
+                        payload.numero_auxpe = numInst;
+                        payload.numero_processo = null;
+                    } else {
+                        payload.numero_processo = numInst;
+                        payload.numero_auxpe = null;
+                    }
+                } else {
+                    payload.numero_auxpe = null;
+                    payload.numero_processo = null;
+                }
+
+                const editIdR = formRep.elements.registro_id ? formRep.elements.registro_id.value : '';
+                const res = await fetch(`/api/${encodeURIComponent(rede)}/repasses` + (editIdR ? '/' + encodeURIComponent(editIdR) : ''), {
+                    method: editIdR ? 'PUT' : 'POST',
+                    headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+                    body: JSON.stringify(payload),
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    mostrarErroModal(stRep, typeof err.detail === 'string' ? err.detail : tr('Erro ao salvar repasse.'));
+                    return;
+                }
+                formRep.reset();
+                fecharModal('modal-repasse');
+                await recarregar();
+            });
+        }
 
         const formF = document.getElementById('form-fap');
         if (formF) {

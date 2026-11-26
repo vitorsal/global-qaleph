@@ -66,11 +66,14 @@ def listar_comites(
         if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas")
         else None
     )
-    tema_low = (
-        tema_id.strip().lower()
-        if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas")
-        else None
-    )
+    tema_low = None
+    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        from app.services.filtros_service import buscar_tema_por_ref
+
+        tema_obj = buscar_tema_por_ref(db, rede_id, tema_id)
+        if not tema_obj:
+            return []
+        tema_low = str(tema_obj.id).lower()
     if ies_low or tema_low:
         filtrados = []
         for c in comites:
@@ -284,12 +287,21 @@ def _filtrar_marcos(
     ies: str | None = None,
     tema_id: str | None = None,
     ano: int | None = None,
+    db: Session | None = None,
+    rede_id: str | None = None,
 ) -> list:
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
         ies_low = ies.strip().lower()
         marcos = [m for m in marcos if str(getattr(m, "ies", "") or "").strip().lower() == ies_low]
     if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
         tema_low = tema_id.strip().lower()
+        if db is not None and rede_id:
+            from app.services.filtros_service import buscar_tema_por_ref
+
+            tema_obj = buscar_tema_por_ref(db, rede_id, tema_id)
+            if not tema_obj:
+                return []
+            tema_low = str(tema_obj.id).lower()
         marcos = [
             m for m in marcos if str(getattr(m, "tema_id", "") or "").strip().lower() == tema_low
         ]
@@ -317,7 +329,7 @@ def listar_marcos_com_rede(
     db: Session = Depends(get_db),
 ) -> list[MarcoGovernancaResponse]:
     marcos = governanca_service.listar_marcos(db=db, rede_id=rede_id)
-    return _filtrar_marcos(marcos, ies=ies, tema_id=tema_id, ano=ano)
+    return _filtrar_marcos(marcos, ies=ies, tema_id=tema_id, ano=ano, db=db, rede_id=rede_id)
 
 
 @router.post(

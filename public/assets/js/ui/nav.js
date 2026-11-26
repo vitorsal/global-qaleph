@@ -57,8 +57,14 @@
     QUEM_PRESTA_CONTAS.concat(QUEM_PEDE.filter(p => QUEM_PRESTA_CONTAS.indexOf(p) < 0));
 
   const GRUPOS = [
-    { id: 'avaliacao', titulo: 'Avaliação · Anexo III',
-      icone: 'fi-rr-chart-histogram', tom: 'warning', itens: [
+    { id: 'operacao', itens: [
+      { key: 'orcamento',     icon: 'fi-rr-money-check-edit', label: 'Orçamento',
+        papeis: OPERACIONAL_IES },
+      { key: 'plano-acao',    icon: 'fi-rr-checkbox',       label: 'Plano de Ação',
+        papeis: QUEM_PLANO_ACAO },
+    ] },
+
+    { id: 'dimensoes', itens: [
       { key: 'dimensoes/governanca',           icon: 'fi-rr-bank',        label: 'Governança',
         papeis: QUEM_PRESTA_CONTAS },
       { key: 'dimensoes/cooperacao',           icon: 'fi-rr-globe',       label: 'Cooperação',
@@ -74,22 +80,11 @@
       { key: 'dimensoes/setor-nao-academico',  icon: 'fi-rr-handshake',   label: 'Setor não acadêmico',
         papeis: OPERACIONAL_IES },
     ] },
-    { id: 'execucao', titulo: 'Execução',
-      icone: 'fi-rr-pulse', tom: 'info', itens: [
-      { key: 'plano-acao',    icon: 'fi-rr-checkbox',       label: 'Plano de Ação',
-        papeis: QUEM_PLANO_ACAO },
-      { key: 'orcamento',     icon: 'fi-rr-money-check-edit', label: 'Orçamento',
-        papeis: OPERACIONAL_IES },
-    ] },
 
-    { id: 'contas', titulo: 'Prestação de contas',
-      icone: 'fi-rr-clipboard-list', tom: 'positive', itens: [
+    { id: 'gestao', itens: [
       { key: 'relatorios',   icon: 'fi-rr-file-invoice', label: 'Relatórios',
         papeis: QUEM_BAIXA_RELATORIO },
-    ] },
-
-    { id: 'ajustes', titulo: null, separar: true, itens: [
-      { key: 'estrutura', icon: 'fi-rr-sitemap', label: 'Estrutura da Rede',
+      { key: 'estrutura',    icon: 'fi-rr-sitemap',      label: 'Estrutura da Rede',
         papeis: QUEM_GERE_ESTRUTURA },
     ] },
   ];
@@ -195,25 +190,6 @@
       '</div>';
   }
 
-  const STORAGE_KEY_GRUPOS = 'cg-nav-grupos-fechados';
-
-  function lerFechados() {
-    try {
-      const bruto = JSON.parse(localStorage.getItem(STORAGE_KEY_GRUPOS) || '[]');
-      return new Set(Array.isArray(bruto) ? bruto : []);
-    } catch (_) {
-      return new Set();
-    }
-  }
-
-  const fechados = lerFechados();
-
-  function gravarFechados() {
-    try {
-      localStorage.setItem(STORAGE_KEY_GRUPOS, JSON.stringify([...fechados]));
-    } catch (_) {  }
-  }
-
   const sidebarHTML =
     '<aside class="cg-nav" aria-label="' + t('Navegação CAPES Global') + '">' +
       '<div class="cg-nav-head">' +
@@ -238,23 +214,7 @@
             '</a>'
           ).join('');
 
-          if (!g.titulo) {
-            return (g.separar ? '<hr class="cg-nav-sep">' : '') + links;
-          }
-
-          const aberto = !fechados.has(g.id);
-          const idSub = 'cg-sub-' + g.id;
-          return '<hr class="cg-nav-sep">' +
-            '<div class="cg-nav-grupo-bloco cg-tom-' + g.tom + (aberto ? ' aberto' : '') + '"' +
-              ' data-grupo="' + g.id + '">' +
-              '<button type="button" class="cg-nav-grupo" aria-expanded="' + aberto + '"' +
-                ' aria-controls="' + idSub + '">' +
-                '<i class="fi ' + g.icone + '" aria-hidden="true"></i>' +
-                '<span>' + t(g.titulo) + '</span>' +
-                '<i class="fi fi-rr-angle-down cg-nav-chevron" aria-hidden="true"></i>' +
-              '</button>' +
-              '<div class="cg-nav-sublista" id="' + idSub + '">' + links + '</div>' +
-            '</div>';
+          return '<hr class="cg-nav-sep" data-grupo-sep="' + g.id + '">' + links;
         }).join('') +
       '</nav>' +
 
@@ -291,20 +251,6 @@
       document.body.classList.contains('cg-sidebar-collapsed') ? 'false' : 'true');
   }
 
-  function wireGrupos() {
-    document.querySelectorAll('.cg-nav-grupo').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const bloco = btn.closest('.cg-nav-grupo-bloco');
-        if (!bloco) return;
-        const aberto = bloco.classList.toggle('aberto');
-        btn.setAttribute('aria-expanded', aberto ? 'true' : 'false');
-        if (aberto) fechados.delete(bloco.dataset.grupo);
-        else fechados.add(bloco.dataset.grupo);
-        gravarFechados();
-      });
-    });
-  }
-
   function filtrarPorPapel() {
     let aplicado = false;
     const aplicar = (sessao) => {
@@ -333,8 +279,14 @@
     montarEscopo(sessao);
     montarSeletorDevPerfil(sessao);
 
-    document.querySelectorAll('.cg-nav-grupo-bloco').forEach(bloco => {
-      if (!bloco.querySelector('.cg-nav-link')) bloco.remove();
+    GRUPOS.forEach(g => {
+      const temItem = g.itens.some(i =>
+        document.querySelector('.cg-nav-link[data-nav-key="' + i.key + '"]')
+      );
+      if (!temItem) {
+        document.querySelectorAll('.cg-nav-sep[data-grupo-sep="' + g.id + '"]')
+          .forEach(el => el.remove());
+      }
     });
   }
 
@@ -709,7 +661,6 @@
     document.body.insertAdjacentHTML('afterbegin', sidebarHTML);
     document.body.insertAdjacentHTML('afterbegin', topbarHTML(PAGINAS[currentKey]));
     wireToggle();
-    wireGrupos();
     wireTema();
     wireAvatar();
     filtrarPorPapel();

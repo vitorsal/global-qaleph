@@ -120,15 +120,18 @@
     function temasDaRede() {
         const d = estado.dadosBrutos || {};
         const mapa = new Map();
-        const add = (nome) => {
-            const n = String(nome || '').trim();
-            if (n && !mapa.has(n.toLowerCase())) mapa.set(n.toLowerCase(), { id: n, rotulo: n });
+        const add = (idVal, nomeVal) => {
+            const rot = String(nomeVal || idVal || '').trim();
+            const id = String(idVal || nomeVal || '').trim();
+            if (!id) return;
+            const k = id.toLowerCase();
+            if (!mapa.has(k)) mapa.set(k, { id, rotulo: rot });
         };
         (d.temas || []).slice()
             .sort((x, y) => Number((x.dados || x).numero || 0) - Number((y.dados || y).numero || 0))
-            .forEach(t => { const dd = t.dados || t; add(dd.nome || t.id); });
+            .forEach(t => { const dd = t.dados || t; add(t.id || dd.id || dd.nome, dd.nome || t.id); });
         (d.setor_nao_academico || []).concat(d.producoes_impacto_sociedade || [])
-            .forEach(it => { const dd = it.dados || it; add(dd.tema_id || dd.tema); });
+            .forEach(it => { const dd = it.dados || it; add(dd.tema_id || dd.tema, dd.tema_nome || dd.tema || dd.tema_id); });
         return Array.from(mapa.values());
     }
 
@@ -140,7 +143,10 @@
     function normalizarTema(tema, temas) {
         const t = String(tema || '').trim();
         if (!t) return '';
-        const existente = temas.find(x => x.id.toLowerCase() === t.toLowerCase());
+        const tLow = t.toLowerCase();
+        const existente = temas.find(x =>
+            String(x.id).toLowerCase() === tLow || String(x.rotulo || '').toLowerCase() === tLow
+        );
         return existente ? existente.id : t;
     }
 

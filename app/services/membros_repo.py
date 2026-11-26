@@ -73,7 +73,8 @@ def para_dict(m: MembroRede) -> dict[str, Any]:
     """Serializa no formato que o restante do sistema espera (legado-compatível)."""
     out: dict[str, Any] = {"id": m.email, "uid": m.email, "email": m.email}
     for c in _CAMPOS_TEXTO:
-        out[c] = getattr(m, c)
+        v = getattr(m, c)
+        out[c] = str(v) if c == "tema_id" and v is not None else v
     for c in _CAMPOS_DATA:
         v = getattr(m, c)
         out[c] = v.isoformat() if v else None
@@ -136,7 +137,12 @@ def salvar(db: Session, rede: str, dados: dict[str, Any], *, commit: bool = True
     for c in _CAMPOS_TEXTO:
         if c in dados:
             v = dados.get(c)
-            setattr(m, c, (str(v).strip() or None) if v is not None else None)
+            if c == "tema_id":
+                from app.services.filtros_service import resolver_tema_id
+
+                setattr(m, c, resolver_tema_id(db, rede_n, v, obrigatorio=False) if v else None)
+            else:
+                setattr(m, c, (str(v).strip() or None) if v is not None else None)
     for c in _CAMPOS_DATA:
         if c in dados:
             setattr(m, c, _para_data(dados.get(c)))

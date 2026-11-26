@@ -32,10 +32,10 @@ class DimensaoIndicadorBase(BaseModel):
     observacao: str | None = None
     periodo_referencia: str | None = None
     plano_acao_id: UUID | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     marco_ano_avaliacao: str | None = None
     plano_acao_id: UUID | None = Field(None, description="Vínculo com ação do Plano de Ação")
-    tema_id: str | None = Field(None, description="Vínculo com Tema Estratégico")
+    tema_id: UUID | str | None = Field(None, description="Vínculo com Tema Estratégico")
     marco_ano_avaliacao: str | None = Field(
         None, description="Marco CAPES: 'ano_2_intermediario' ou 'ano_5_final'"
     )
@@ -93,7 +93,7 @@ class DimensaoIndicadorUpdate(BaseModel):
     observacao: str | None = None
     periodo_referencia: str | None = None
     plano_acao_id: UUID | None = Field(None, description="Vínculo com ação do Plano de Ação")
-    tema_id: str | None = Field(None, description="Vínculo com Tema Estratégico")
+    tema_id: UUID | str | None = Field(None, description="Vínculo com Tema Estratégico")
     marco_ano_avaliacao: str | None = Field(
         None, description="Marco CAPES: 'ano_2_intermediario' ou 'ano_5_final'"
     )
@@ -289,7 +289,7 @@ class CumprimentoMetasMarcoResponse(BaseModel):
 
     rede_id: str
     marco: str
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     metas_estipuladas: int
     metas_cumpridas: int
     percentual_global: float
@@ -305,7 +305,7 @@ class CumprimentoMetasMarcoResponse(BaseModel):
 
 class FiltrosAplicados(BaseModel):
     ies: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
 
 
@@ -323,7 +323,7 @@ class IndicadorEmAlertaItem(BaseModel):
     meta: float = 0.0
     percentual_atingimento: float = 0.0
     plano_acao_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     marco_ano_avaliacao: str | None = None
     alerta_abaixo_80_porcento: bool = True
     alerta_marco_anos: str | None = None
@@ -358,6 +358,7 @@ class AssimetriaRegionalItem(BaseModel):
 
 class ConsolidadoTemaItem(BaseModel):
     rede_id: str
+    tema_id: UUID | str | None = None
     tema_nome: str
     numero: int | None = None
     total_acoes: int = 0

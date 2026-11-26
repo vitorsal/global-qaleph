@@ -253,7 +253,7 @@
         const ano = extrairAno(c.inicio || c.data_inicio || c.ano);
         const statusVig = calcularStatusVigencia(c);
         const inst = classificarInstrumento(c);
-        const temaBruto = String(c.tema || c.tema_id || '').trim();
+        const temaBruto = String(c.tema_nome || c.tema || c.tema_id || '').trim();
         const temaChave = chaveTexto(temaBruto);
 
         return Object.assign({}, c, {
@@ -1713,8 +1713,10 @@
                 if (iesItem && iesItem !== String(f.ies).trim().toUpperCase()) return false;
             }
             if (f.tema) {
-                const temaItem = String(item.tema_id || item.tema || '').trim();
-                if (temaItem !== String(f.tema).trim()) return false;
+                const alvo = String(f.tema).trim();
+                const temaIdItem = String(item.tema_id || '').trim();
+                const temaNomeItem = String(item.tema_nome || item.tema || '').trim();
+                if (temaIdItem !== alvo && temaNomeItem !== alvo) return false;
             }
             if (f.ano) {
                 const anoItem = String(item.ano || item.ano_ingresso || '').trim();

@@ -1064,6 +1064,10 @@ html.darkmode .sp-painel { box-shadow: 0 12px 44px rgba(0, 0, 0, .6); }
     display: flex; align-items: center; justify-content: space-between;
     gap: 10px; padding: 10px 10px 0 16px;
 }
+.sp-cab--so-fechar {
+    justify-content: flex-end;
+    padding: 10px 10px 0;
+}
 .sp-cab h2 {
     margin: 0; font-size: var(--fs-h4); font-weight: 600; line-height: 1.35;
     color: var(--color-text, #0f172a);
@@ -1139,33 +1143,117 @@ html.darkmode .sp-enviar:focus-visible { outline-color: #e2e8f0; }
 .sp-status { font-size: var(--fs-xs); line-height: 1.45; color: var(--color-text-mid, #666); }
 .sp-status.sp-erro { color: var(--color-negative, #c0392b); }
 
-.sp-recibo { padding: 22px 18px 20px; text-align: center; }
-.sp-recibo > i {
-    font-size: var(--fs-kpi); line-height: 1;
-    color: var(--color-text, #1a1a1a);
+.sp-recibo { padding: 4px 20px 20px; text-align: center; }
+.sp-recibo-icone {
+    width: 48px; height: 48px; margin: 0 auto;
+    border-radius: 999px;
+    display: flex; align-items: center; justify-content: center;
+    background: #dcfce7; color: #15803d;
+    font-size: 20px; line-height: 1;
 }
-.sp-recibo p { margin: 10px 0 0; font-size: var(--fs-body); line-height: 1.55; }
-/* A promessa de volta. Vem logo depois de "está na fila", e antes do
+html.darkmode .sp-recibo-icone {
+    background: rgba(34, 197, 94, .18); color: #4ade80;
+}
+.sp-recibo-titulo {
+    margin: 12px 0 0;
+    font-size: 16px; font-weight: 600; line-height: 1.3;
+    color: var(--color-text, #0f172a);
+}
+.sp-recibo-subt {
+    margin: 4px 0 0;
+    font-size: var(--fs-body); line-height: 1.45;
+    color: var(--color-text-mid, #475569);
+}
+/* A promessa de volta. Vem logo depois do status na fila, e antes do
    protocolo: o que a pessoa quer saber ao mandar um chamado é se alguém vai
    responder — o número serve para depois. */
-.sp-volta { color: var(--color-text-mid, #666); font-size: var(--fs-sm) !important; }
-.sp-volta strong { overflow-wrap: anywhere; }
-.sp-protocolo { color: var(--color-text-mid, #666); font-size: var(--fs-xs) !important; }
-.sp-protocolo code {
-    font-size: var(--fs-xs);
-    padding: 2px 6px; border-radius: 5px;
-    background: var(--color-bg-alt, #f4f4f4);
+.sp-volta {
+    margin: 10px 0 0;
+    color: var(--color-text-mid, #64748b);
+    font-size: var(--fs-sm); line-height: 1.5;
 }
-html.darkmode .sp-protocolo code { background: var(--color-surface-alt, #2D2D2D); }
+.sp-volta strong,
+.sp-email {
+    display: inline-block;
+    color: var(--color-text, #0f172a);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.sp-protocolo-card {
+    margin-top: 14px;
+    padding: 9px 11px;
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 10px;
+    background: var(--color-bg-alt, #f8fafc);
+    text-align: left;
+}
+html.darkmode .sp-protocolo-card {
+    background: var(--color-surface-alt, #2D2D2D);
+    border-color: var(--color-border, #3f3f46);
+}
+.sp-protocolo-rot {
+    display: block;
+    font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--color-text-mid, #64748b);
+    margin-bottom: 4px;
+}
+.sp-protocolo-linha {
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+}
+.sp-protocolo-cod {
+    flex: 1; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--fs-xs); font-weight: 500;
+    color: var(--color-text, #0f172a);
+    background: transparent; padding: 0;
+}
+.sp-copiar {
+    flex: none;
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 26px; padding: 0 9px;
+    border: 1px solid var(--color-border, #cbd5e1); border-radius: 6px;
+    background: var(--color-bg-card, #fff); color: var(--color-text, #0f172a);
+    font-family: inherit; font-size: 11px; font-weight: 600;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, color .15s;
+}
+.sp-copiar:hover { border-color: var(--color-border-strong, #94a3b8); }
+.sp-copiar:focus-visible { outline: 2px solid #0f172a; outline-offset: 1px; }
+.sp-copiar.is-copiado {
+    border-color: #86efac; background: #dcfce7; color: #15803d;
+}
+html.darkmode .sp-copiar {
+    background: var(--color-background, #18181b);
+    border-color: var(--color-border, #3f3f46);
+    color: var(--color-text, #f8fafc);
+}
+html.darkmode .sp-copiar.is-copiado {
+    border-color: rgba(74, 222, 128, .4);
+    background: rgba(34, 197, 94, .18);
+    color: #4ade80;
+}
+.sp-recibo-acoes {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 16px;
+}
 .sp-outro {
-    margin-top: 14px; height: 32px; padding: 0 14px;
-    border: 1px solid var(--color-border, #dcdcdc); border-radius: 999px;
+    flex: 1; height: 34px; padding: 0 12px;
+    border: 1px solid var(--color-border, #dcdcdc); border-radius: 8px;
     background: none; color: inherit;
     font-family: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+    transition: border-color .15s, background .15s;
 }
-.sp-outro:hover { border-color: var(--color-border-strong, #94a3b8); }
+.sp-outro:hover {
+    border-color: var(--color-border-strong, #94a3b8);
+    background: var(--color-bg-alt, #f8fafc);
+}
+html.darkmode .sp-outro:hover { background: var(--color-surface-alt, #2D2D2D); }
 .sp-outro:focus-visible {
     outline: 2px solid #0f172a; outline-offset: 2px;
+}
+.sp-recibo-fechar {
+    flex: 1; height: 34px; justify-content: center;
+    font-size: var(--fs-sm);
 }
 
 /* Ancorado na sidebar: a raiz não ocupa o canto; só o painel flutua, ao lado

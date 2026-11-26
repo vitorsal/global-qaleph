@@ -89,24 +89,37 @@
     function reciboHTML(id) {
         const email = String((estado.sessao || {}).email || '').trim();
         return ''
-            + '<div class="sp-cab">'
-              + '<h2 id="sp-titulo">' + esc(t('Recebido')) + '</h2>'
+            + '<div class="sp-cab sp-cab--so-fechar">'
               + '<button type="button" class="sp-fechar" data-fechar'
                 + ' aria-label="' + esc(t('Fechar o suporte')) + '">'
                 + '<i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>'
             + '</div>'
             + '<div class="sp-recibo">'
-              + '<i class="fi fi-rr-check-circle" aria-hidden="true"></i>'
-
-              + '<p>' + esc(t('O chamado está na fila da plataforma.')) + '</p>'
-
+              + '<div class="sp-recibo-icone" aria-hidden="true">'
+                + '<i class="fi fi-rr-check"></i>'
+              + '</div>'
+              + '<h2 id="sp-titulo" class="sp-recibo-titulo">' + esc(t('Chamado enviado')) + '</h2>'
+              + '<p class="sp-recibo-subt">' + esc(t('O chamado está na fila da plataforma.')) + '</p>'
               + '<p class="sp-volta">' + (email
-                  ? t('Quando ele for atendido, o aviso chega em <strong>%{email}</strong>.', { email: esc(email) })
-
+                  ? t('Quando ele for atendido, o aviso chega em')
+                    + ' <strong class="sp-email">' + esc(email) + '</strong>'
                   : esc(t('Guarde o protocolo: é por ele que se pergunta em que pé '
                     + 'está o chamado.'))) + '</p>'
-              + '<p class="sp-protocolo">' + esc(t('Protocolo')) + ' <code>' + esc(id) + '</code></p>'
-              + '<button type="button" class="sp-outro" data-outro>' + esc(t('Abrir outro')) + '</button>'
+              + '<div class="sp-protocolo-card">'
+                + '<span class="sp-protocolo-rot">' + esc(t('Protocolo')) + '</span>'
+                + '<div class="sp-protocolo-linha">'
+                  + '<code class="sp-protocolo-cod" title="' + esc(id) + '">' + esc(id) + '</code>'
+                  + '<button type="button" class="sp-copiar" data-copiar="' + esc(id) + '"'
+                    + ' aria-label="' + esc(t('Copiar protocolo')) + '">'
+                    + '<i class="fi fi-rr-copy" aria-hidden="true"></i>'
+                    + '<span>' + esc(t('Copiar')) + '</span>'
+                  + '</button>'
+                + '</div>'
+              + '</div>'
+              + '<div class="sp-recibo-acoes">'
+                + '<button type="button" class="sp-outro" data-outro>' + esc(t('Abrir outro')) + '</button>'
+                + '<button type="button" class="sp-enviar sp-recibo-fechar" data-fechar>' + esc(t('Fechar')) + '</button>'
+              + '</div>'
             + '</div>';
     }
 
@@ -179,6 +192,35 @@
 
         painel.addEventListener('click', (ev) => {
             if (ev.target.closest('[data-fechar]')) { abrir(false); return; }
+            const btnCopiar = ev.target.closest('[data-copiar]');
+            if (btnCopiar) {
+                const valor = btnCopiar.getAttribute('data-copiar') || '';
+                const finalizarCopia = () => {
+                    const rot = btnCopiar.querySelector('span');
+                    const ic = btnCopiar.querySelector('i');
+                    if (rot) rot.textContent = t('Copiado');
+                    if (ic) ic.className = 'fi fi-rr-check';
+                    btnCopiar.classList.add('is-copiado');
+                    setTimeout(() => {
+                        if (rot) rot.textContent = t('Copiar');
+                        if (ic) ic.className = 'fi fi-rr-copy';
+                        btnCopiar.classList.remove('is-copiado');
+                    }, 2000);
+                };
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    navigator.clipboard.writeText(valor).then(finalizarCopia).catch(() => {});
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = valor;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    try { document.execCommand('copy'); finalizarCopia(); } catch (_) {}
+                    document.body.removeChild(ta);
+                }
+                return;
+            }
             if (ev.target.closest('[data-outro]')) {
                 painel.innerHTML = painelHTML();
                 const campo = painel.querySelector('#sp-texto');
@@ -223,8 +265,8 @@
                     nome: s.nome || '',
                 }, contexto()));
                 painel.innerHTML = reciboHTML(id);
-                const outro = painel.querySelector('[data-outro]');
-                if (outro) outro.focus();
+                const btnFecharRecibo = painel.querySelector('.sp-recibo-fechar');
+                if (btnFecharRecibo) btnFecharRecibo.focus();
             } catch (e) {
                 const codigo = (e && e.code) || '';
                 console.warn('[suporte] falha ao enviar:', codigo || e);

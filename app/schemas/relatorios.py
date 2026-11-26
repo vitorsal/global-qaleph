@@ -367,7 +367,7 @@ class RelatorioPrestacaoContasCreate(BaseModel):
         ..., description="Tipo oficial do relatório conforme Edital CAPES nº 13/2025"
     )
     ies: str | None = Field(None, description="Sigla da IES responsável pela entrega")
-    tema_id: str | None = Field(None, description="ID do Tema Estratégico vinculado")
+    tema_id: UUID | str | None = Field(None, description="ID do Tema Estratégico vinculado")
     ano_referencia: int | None = Field(None, ge=2020, le=2040, description="Ano de referência")
     titulo: str | None = Field(None, description="Título descritivo do relatório")
     prazo_limite: date | None = Field(None, description="Data-limite de entrega à CAPES")
@@ -408,7 +408,7 @@ class RelatorioPrestacaoContasUpdate(BaseModel):
 
     tipo_relatorio: TipoRelatorioPrestacaoEnum | None = None
     ies: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano_referencia: int | None = Field(None, ge=2020, le=2040)
     titulo: str | None = None
     prazo_limite: date | None = None
@@ -433,7 +433,7 @@ class RelatorioItemResponse(BaseModel):
     id: str
     rede_id: str
     ies: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     tipo: str | None = None
     tipo_relatorio: str | None = None
     ano_referencia: int | None = None

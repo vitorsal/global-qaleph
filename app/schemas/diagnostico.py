@@ -3,12 +3,13 @@
 diagnostico.py — Schemas Pydantic para Diagnóstico por IES e Governança institucional.
 """
 
+import re
 from datetime import date
 from enum import Enum, StrEnum
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class RegiaoBrasilEnum(StrEnum):
@@ -139,6 +140,30 @@ def validar_composicao_rede(instituicoes: list[Any]) -> dict[str, Any]:
 # ── Diagnóstico IES ────────────────────────────────────────────────────────
 
 
+def _limpar_cnpj(v: str | None) -> str | None:
+    if v is None:
+        return None
+    digitos = re.sub(r"\D", "", str(v))
+    return digitos[:14] if digitos else None
+
+
+def _mapear_aliases_diagnostico(data: Any) -> Any:
+    if not isinstance(data, dict):
+        return data
+    out = dict(data)
+    if not out.get("dirigente_nome") and out.get("dirigente_maximo"):
+        out["dirigente_nome"] = out.get("dirigente_maximo")
+    if out.get("uf_sede"):
+        out["uf_sede"] = str(out["uf_sede"]).strip().upper()[:2] or None
+        if not out.get("uf"):
+            out["uf"] = out["uf_sede"]
+    if out.get("uf"):
+        out["uf"] = str(out["uf"]).strip().upper()[:2] or None
+    if out.get("municipio_sede") and not out.get("municipio"):
+        out["municipio"] = out["municipio_sede"]
+    return out
+
+
 class DiagnosticoIesBase(BaseModel):
     """Atributos do diagnóstico inicial por IES."""
 
@@ -163,21 +188,34 @@ class DiagnosticoIesBase(BaseModel):
     atual: list[int] | None = Field(None, description="Notas CAPES atuais dos PPGs")
     cnpj: str | None = Field(None, max_length=14)
     endereco_sede: str | None = None
-    instrumento_repasse: dict[str, Any] | None = None
     natureza_juridica: str | None = None
     nome_completo: str | None = None
+    dirigente_nome: str | None = None
+    dirigente_cargo: str | None = None
+    dirigente_inicio_mandato: date | None = None
+    instrumento_repasse: dict[str, Any] | None = None
     outras_iniciativas: str | None = None
     periodos_apurados: list[str] | None = None
     ppgs: list[dict[str, Any]] | None = None
     ppgs_temas: list[dict[str, Any]] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def preparar_aliases(cls, data: Any) -> Any:
+        return _mapear_aliases_diagnostico(data)
+
+    @field_validator("cnpj", mode="before")
+    @classmethod
+    def normalizar_cnpj(cls, v: Any) -> str | None:
+        return _limpar_cnpj(v)
 
     @model_validator(mode="after")
     def derivar_regiao_de_uf(self):
         uf_ref = self.uf_sede or self.uf
         if uf_ref:
             reg_derivada = _resolver_regiao_por_uf(uf_ref)
-            if self.regiao is None:
-                self.regiao = reg_derivada.value if reg_derivada else None
+            if reg_derivada:
+                self.regiao = reg_derivada.value
         return self
 
 
@@ -194,6 +232,7 @@ class DiagnosticoIesUpdate(BaseModel):
     is_coordenadora: bool | None = None
     possui_centro_idiomas: bool | None = None
     possui_unidade_relacoes_internacionais: bool | None = None
+    municipio: str | None = None
     uf: str | None = Field(None, max_length=2)
     uf_sede: str | None = Field(None, max_length=2)
     municipio_sede: str | None = None
@@ -201,18 +240,36 @@ class DiagnosticoIesUpdate(BaseModel):
     status: str | None = None
     base: list[int] | None = None
     atual: list[int] | None = None
+    cnpj: str | None = Field(None, max_length=14)
+    endereco_sede: str | None = None
+    natureza_juridica: str | None = None
+    nome_completo: str | None = None
+    dirigente_nome: str | None = None
+    dirigente_cargo: str | None = None
+    dirigente_inicio_mandato: date | None = None
     instrumento_repasse: dict[str, Any] | None = None
+    outras_iniciativas: str | None = None
     periodos_apurados: list[str] | None = None
     ppgs: list[dict[str, Any]] | None = None
     ppgs_temas: list[dict[str, Any]] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def preparar_aliases(cls, data: Any) -> Any:
+        return _mapear_aliases_diagnostico(data)
+
+    @field_validator("cnpj", mode="before")
+    @classmethod
+    def normalizar_cnpj(cls, v: Any) -> str | None:
+        return _limpar_cnpj(v)
 
     @model_validator(mode="after")
     def derivar_regiao_de_uf(self):
         uf_ref = self.uf_sede or self.uf
         if uf_ref:
             reg_derivada = _resolver_regiao_por_uf(uf_ref)
-            if self.regiao is None:
-                self.regiao = reg_derivada.value if reg_derivada else None
+            if reg_derivada:
+                self.regiao = reg_derivada.value
         return self
 
 

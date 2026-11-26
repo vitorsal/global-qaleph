@@ -748,12 +748,13 @@ def test_marcos_11_tipos_e_calculo_automatico():
     rede_id = f"o3_mrc_{uuid.uuid4().hex[:6]}"
     try:
         _garantir_rede(db, rede_id, "UFG")
-        db.add(Tema(nome="Tema Marco", rede_id=rede_id, numero=1, ods=[4]))
+        tema_mrc = Tema(id=uuid.uuid4(), nome="Tema Marco", rede_id=rede_id, numero=1, ods=[4])
+        db.add(tema_mrc)
         db.flush()
         proj = Projeto(
             id=f"PRJ-{uuid.uuid4().hex[:6]}",
             rede_id=rede_id,
-            tema_id="Tema Marco",
+            tema_id=tema_mrc.id,
             titulo="Projeto Piloto",
             ies_executora="UFG",
             vigencia_fim=date(2028, 10, 1),

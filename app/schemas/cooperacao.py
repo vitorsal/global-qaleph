@@ -102,7 +102,7 @@ class AcordoCooperacaoBase(BaseModel):
         None,
         description="Detalhamento da finalidade/natureza do acordo (ex: COTUTELA_DUPLA_TITULACAO, MOBILIDADE, PESQUISA_CONJUNTA, REDES_CONSORCIOS)",
     )
-    tema_id: str | None = Field(
+    tema_id: UUID | str | None = Field(
         None, description="Vínculo opcional com Tema Estratégico para a fase de execução"
     )
     ppg_id: str | None = Field(None, description="PPG vinculado quando aplicável")
@@ -229,7 +229,7 @@ class AcordoCooperacaoUpdate(BaseModel):
     is_brics: bool | None = None
     tipo_parceria: TipoParceriaEnum | None = None
     finalidade: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     data_inicio: date | None = None
     data_fim: date | None = None
     status: str | None = None
@@ -324,7 +324,7 @@ class CotutelaDuplaTitulacaoBase(BaseModel):
         None, description="Ano de referência (ex: 2017 a 2024 para linha de base)"
     )
     instituicao_id: str | None = Field(None, description="Sigla da IES brasileira promotora")
-    tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    tema_id: UUID | str | None = Field(None, description="Tema Estratégico vinculado")
     arquivo_id: UUID | None = Field(None, description="ID do documento comprobatório (PDF)")
     qtd_alunos_beneficiados: int | None = Field(None, ge=0)
     tipo_titulacao: str | None = None
@@ -354,7 +354,7 @@ class CotutelaDuplaTitulacaoUpdate(BaseModel):
     qtd_alunos_beneficiados: int | None = Field(None, ge=0)
     ano_referencia: int | None = None
     instituicao_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     arquivo_id: UUID | None = None
     descricao: str | None = None
 
@@ -444,7 +444,7 @@ class BancaInternacionalBase(BaseModel):
         ..., description="'Presencial', 'Remota / Videoconferência' ou 'Híbrida'"
     )
     instituicao_id: str | None = Field(None, description="Sigla da IES")
-    tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    tema_id: UUID | str | None = Field(None, description="Tema Estratégico vinculado")
     ano: int | None = Field(None, description="Ano da defesa")
     tipo_participacao: str | None = Field(
         "examinador_externo",
@@ -510,7 +510,7 @@ class BancaInternacionalUpdate(BaseModel):
     data_defesa: date | None = None
     formato: FormatoBancaEnum | None = None
     instituicao_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     tipo_participacao: str | None = None
     arquivo_id: UUID | None = None
@@ -557,7 +557,7 @@ class ProjetoCooperacaoAcademicaBase(BaseModel):
     data_assinatura: date | None = None
     data_fim: date | None = None
     descricao: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = Field(None, ge=1950, le=2100)
     ano_inicio: int | None = Field(None, ge=1950, le=2100)
     status: str = Field("ativo", description="em_negociacao, ativo, concluido, suspenso")
@@ -674,7 +674,7 @@ class ProjetoCooperacaoAcademicaUpdate(BaseModel):
     data_assinatura: date | None = None
     data_fim: date | None = None
     descricao: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = Field(None, ge=1950, le=2100)
     ano_inicio: int | None = Field(None, ge=1950, le=2100)
     status: str | None = None
@@ -754,7 +754,7 @@ STATUS_REDE_VALIDOS = {"ativa", "inativa"}
 class RedeInternacionalBase(BaseModel):
     instituicao_id: str = Field(..., min_length=2, description="Sigla da IES participante")
     ppg_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     nome_rede: str = Field(..., min_length=2, max_length=500, description="Nome da rede/consórcio")
     sigla: str | None = Field(None, max_length=64)
     pais_sede: str | None = Field(None, max_length=128)
@@ -843,7 +843,7 @@ class RedeInternacionalCreate(RedeInternacionalBase):
 class RedeInternacionalUpdate(BaseModel):
     instituicao_id: str | None = None
     ppg_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     nome_rede: str | None = None
     sigla: str | None = None
     pais_sede: str | None = None
@@ -938,7 +938,7 @@ CATEGORIAS_PARTICIPANTE_VISIBILIDADE = {
 class VisibilidadeInternacionalBase(BaseModel):
     instituicao_id: str = Field(..., min_length=2, description="Sigla da IES")
     ppg_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     tipo_registro: str = Field(
         ...,
         description="evento_exterior, premio_internacional, catedra_internacional, comite_editorial, outro",
@@ -1050,7 +1050,7 @@ class VisibilidadeInternacionalCreate(VisibilidadeInternacionalBase):
 class VisibilidadeInternacionalUpdate(BaseModel):
     instituicao_id: str | None = None
     ppg_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     tipo_registro: str | None = None
     titulo: str | None = None
     entidade_organizadora: str | None = None

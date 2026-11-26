@@ -65,7 +65,7 @@ class ProjetoCooperacaoAcademica(Base):
     data_assinatura = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
     descricao = Column(Text, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano = Column(Integer, nullable=True)
     ano_inicio = Column(Integer, nullable=True)
     status = Column(String, default="ativo")
@@ -125,7 +125,7 @@ class AcordoCooperacao(Base):
         String, nullable=True
     )  # Ex: COTUTELA_DUPLA_TITULACAO, MOBILIDADE, PESQUISA_CONJUNTA, REDES_CONSORCIOS
     tema_id = Column(
-        String, nullable=True
+        UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True
     )  # Vínculo opcional para acompanhamento na fase de execução
     ppg_id = Column(String, nullable=True)
     nivel_abrangencia = Column(
@@ -180,7 +180,7 @@ class CotutelaDuplaTitulacao(Base):
     ies_estrangeira = Column(String, nullable=False)
     qtd_alunos_beneficiados = Column(Integer, default=0, nullable=False)
     ano_referencia = Column(Integer, nullable=True)  # Linha de base 2017-2024 e monitoramento anual
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
@@ -223,7 +223,7 @@ class BancaInternacional(Base):
     formato = Column(String, nullable=False)  # Presencial | Remota / Videoconferência | Híbrida
     tipo_participacao = Column(String, nullable=True, default="examinador_externo")
     instituicao_id = Column(String, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
@@ -248,7 +248,7 @@ class RedeInternacional(Base):
     )
     instituicao_id = Column(String, nullable=False)
     ppg_id = Column(String, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     nome_rede = Column(String, nullable=False)
     sigla = Column(String, nullable=True)
     pais_sede = Column(String, nullable=True)
@@ -287,7 +287,7 @@ class VisibilidadeInternacional(Base):
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     instituicao_id = Column(String, nullable=False)
     ppg_id = Column(String, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     tipo_registro = Column(
         String, nullable=False
     )  # evento_exterior, premio_internacional, catedra_internacional, comite_editorial, outro

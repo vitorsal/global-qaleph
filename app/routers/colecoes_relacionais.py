@@ -283,11 +283,29 @@ def _converter_para_coluna(col: Any, valor: Any) -> Any:
     return valor
 
 
-def _aplicar_payload(obj: Any, modelo: type, dados: dict[str, Any]) -> None:
+def _aplicar_payload(
+    obj: Any, modelo: type, dados: dict[str, Any], *, db: Session | None = None
+) -> None:
     colunas = {c.name: c for c in modelo.__table__.columns}
     extras: dict[str, Any] = {}
+    rede_ref = getattr(obj, "rede_id", None)
     for chave, valor in dados.items():
         if chave in ("id", "rede_id", "criado_em", "atualizado_em"):
+            continue
+        if (
+            chave == "tema_id"
+            and chave in colunas
+            and isinstance(colunas[chave].type, PG_UUID)
+            and db is not None
+            and rede_ref
+        ):
+            from app.services.filtros_service import resolver_tema_id
+
+            setattr(
+                obj,
+                chave,
+                resolver_tema_id(db, rede_ref, valor, obrigatorio=not colunas[chave].nullable),
+            )
             continue
         if chave in colunas:
             setattr(obj, chave, _converter_para_coluna(colunas[chave], valor))
@@ -302,9 +320,17 @@ def _aplicar_payload(obj: Any, modelo: type, dados: dict[str, Any]) -> None:
         else:
             obj.dados_extras = extras
     if "ano" in colunas and getattr(obj, "ano", None) is None:
-        for campo_data in ("data_deposito", "data_inicio", "data", "data_publicacao"):
+        for campo_data in (
+            "data_repasse",
+            "data_deposito",
+            "data_inicio",
+            "data",
+            "data_publicacao",
+        ):
             if campo_data in colunas and getattr(obj, campo_data, None) is not None:
-                obj.ano = getattr(obj, campo_data).year
+                ano_derivado = getattr(obj, campo_data).year
+                if campo_data != "data_repasse" or 2026 <= ano_derivado <= 2029:
+                    obj.ano = ano_derivado
                 break
     if modelo is BeneficiarioRede:
         cpf_bruto = dados.get("cpf")
@@ -345,11 +371,16 @@ def listar_relacional(
         q = q.filter(modelo.ies_emissora == ies)
 
     tema_id = request.query_params.get("tema_id")
-    if tema_id:
+    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        from app.services.filtros_service import buscar_tema_por_ref
+
+        tema_obj = buscar_tema_por_ref(db, rede, tema_id)
         if hasattr(modelo, "tema_id"):
-            q = q.filter(modelo.tema_id == tema_id)
+            if not tema_obj:
+                return []
+            q = q.filter(modelo.tema_id == tema_obj.id)
         elif hasattr(modelo, "tema"):
-            q = q.filter(modelo.tema == tema_id)
+            q = q.filter(modelo.tema == (tema_obj.nome if tema_obj else tema_id))
 
     ano_raw = request.query_params.get("ano")
     if ano_raw:
@@ -366,6 +397,14 @@ def listar_relacional(
         q = q.order_by(modelo.criado_em.desc())
 
     linhas = [_serializar_linha(row) for row in q.all()]
+    if hasattr(modelo, "tema_id"):
+        from app.services.filtros_service import mapa_temas_rede, parse_uuid
+
+        mapa_temas = mapa_temas_rede(db, rede)
+        for linha in linhas:
+            tid = parse_uuid(linha.get("tema_id"))
+            if tid and tid in mapa_temas:
+                linha.setdefault("tema_nome", mapa_temas[tid])
     if colecao == "beneficiarios":
         from app.services.beneficiarios_service import enriquecer_beneficiarios
 
@@ -469,7 +508,7 @@ def criar_relacional(
         except ValidationError as exc:
             raise HTTPException(status_code=422, detail=json.loads(exc.json())) from exc
     obj = modelo(id=uuid.uuid4(), rede_id=rede)
-    _aplicar_payload(obj, modelo, dados)
+    _aplicar_payload(obj, modelo, dados, db=db)
     if colecao == "termos" and getattr(obj, "vigencia_fim", None) is None:
         _derivar_vigencia_fim_termo(db, rede, obj)
     # Garante campos NOT NULL com fallback seguro
@@ -591,7 +630,7 @@ def atualizar_relacional(
         antes = None
         obj = modelo(id=uid, rede_id=rede)
         db.add(obj)
-    _aplicar_payload(obj, modelo, dados)
+    _aplicar_payload(obj, modelo, dados, db=db)
     if colecao == "termos" and getattr(obj, "vigencia_fim", None) is None:
         _derivar_vigencia_fim_termo(db, rede, obj)
     db.commit()

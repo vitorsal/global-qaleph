@@ -169,7 +169,7 @@ class MembroComite(Base):
         String, nullable=False
     )  # 'PRESIDENTE', 'MEMBRO_PRO_REITORIA', 'MEMBRO_RI', 'MEMBRO_EXTERNO', 'COORDENADOR_TEMA', 'REPRESENTANTE_PPG'
     email = Column(String, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ppg_id = Column(String, nullable=True)
     funcao_rede = Column(String, nullable=True)
     data_inicio = Column(Date, nullable=True)
@@ -267,7 +267,7 @@ class MarcoGovernanca(Base):
     status_entrega = Column(String, default="PENDENTE", nullable=False)
     percentual_cumprimento_metas = Column(Float, nullable=True)
     ies = Column(String, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     projeto_id = Column(String, ForeignKey("projeto.id", ondelete="SET NULL"), nullable=True)
     arquivo_comprobatorio_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
@@ -316,7 +316,7 @@ class AcaoComunicacao(Base):
     url_comprovacao = Column(String, nullable=True)
     cita_capes = Column(Boolean, nullable=False, default=False, server_default=text("false"))
     instituicao_id = Column(String, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano = Column(Integer, nullable=True)
     canal = Column(String, nullable=True)
     autor = Column(String, nullable=True)
@@ -356,7 +356,7 @@ class CompartilhamentoInfraestrutura(Base):
     )
     ies_cedente_id = Column(String, nullable=False)
     ies_beneficiaria_id = Column(String, nullable=False)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     tipo_infraestrutura = Column(String, nullable=False)
     descricao_uso = Column(Text, nullable=True)
     qtd_beneficiarios = Column(Integer, default=0)

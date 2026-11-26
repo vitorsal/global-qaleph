@@ -134,7 +134,7 @@ class OrcamentoBase(BaseModel):
     )
     nivel: str | None = Field(None, description="'comite_gestor', 'tema', 'projeto'")
     instituicao_id: str | None = Field(None, description="Vínculo Nível 1: Comitê Gestor / IES")
-    tema_id: str | None = Field(None, description="Vínculo Nível 2: Tema Estratégico")
+    tema_id: UUID | str | None = Field(None, description="Vínculo Nível 2: Tema Estratégico")
     projeto_id: str | None = Field(None, description="Vínculo Nível 3: Projeto de Cooperação")
     tema: str | None = Field(None, description="Nome do tema estratégico vinculado")
     ies: str | None = Field(None, description="Sigla da IES vinculada (ex: 'UFG', 'UNIFESP')")
@@ -239,11 +239,16 @@ class OrcamentoCreate(OrcamentoBase):
         if v is None or v == "":
             return v
         rubrica_norm = v.strip().lower()
-        rubricas_oficiais = ("missoes_trabalho", "manutencao_projetos", "bolsas")
+        rubricas_oficiais = (
+            "missoes_trabalho",
+            "manutencao_projetos",
+            "acoes_institucionais",
+            "bolsas",
+        )
         if rubrica_norm not in rubricas_oficiais:
             raise ValueError(
                 f"Rubrica '{v}' não permitida pelo Edital CAPES nº 13/2025. "
-                f"Use uma das 3 rubricas oficiais: {', '.join(rubricas_oficiais)}."
+                f"Use uma das rubricas oficiais: {', '.join(rubricas_oficiais)}."
             )
         return rubrica_norm
 
@@ -285,7 +290,7 @@ class OrcamentoUpdate(BaseModel):
     papel: str | None = None
     nivel: str | None = None
     instituicao_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     projeto_id: str | None = None
     tema: str | None = None
     ies: str | None = None
@@ -302,11 +307,16 @@ class OrcamentoUpdate(BaseModel):
         if v is None or v == "":
             return v
         rubrica_norm = v.strip().lower()
-        rubricas_oficiais = ("missoes_trabalho", "manutencao_projetos", "bolsas")
+        rubricas_oficiais = (
+            "missoes_trabalho",
+            "manutencao_projetos",
+            "acoes_institucionais",
+            "bolsas",
+        )
         if rubrica_norm not in rubricas_oficiais:
             raise ValueError(
                 f"Rubrica '{v}' não permitida pelo Edital CAPES nº 13/2025. "
-                f"Use uma das 3 rubricas oficiais: {', '.join(rubricas_oficiais)}."
+                f"Use uma das rubricas oficiais: {', '.join(rubricas_oficiais)}."
             )
         return rubrica_norm
 
@@ -831,7 +841,7 @@ class ContrapartidaCreate(BaseModel):
         "ofertada", description="'ofertada', 'em_execucao', 'cumprida', 'nao_cumprida'"
     )
     comprovacao: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     arquivo_id: UUID | None = None
 
     @model_validator(mode="before")
@@ -869,7 +879,7 @@ class ContrapartidaResponse(BaseModel):
     responsavel: str | None = None
     status: str
     comprovacao: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     arquivo_id: UUID | None = None
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
@@ -890,7 +900,7 @@ class FapCreate(BaseModel):
     valor_executado: float | None = Field(0, ge=0)
     exercicio: int = Field(..., ge=2026, le=2030)
     status: str = Field("vigente", description="'negociacao', 'vigente', 'encerrado'")
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     numero_act: str | None = None
     data_assinatura_act: date | None = None
     vigencia_act_inicio: date | None = None
@@ -922,7 +932,7 @@ class FapResponse(BaseModel):
     valor_executado: float | None = 0
     exercicio: int
     status: str
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     numero_act: str | None = None
     data_assinatura_act: date | None = None
     vigencia_act_inicio: date | None = None
@@ -1083,7 +1093,7 @@ class RepasseItemResponse(BaseModel):
     numero_processo: str | None = None
     numero_auxpe: str | None = None
     ies: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     valor_repassado: float = 0.0
     valor_total: float = Field(0.0, description="Alias legado de valor_repassado")

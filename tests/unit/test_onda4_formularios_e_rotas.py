@@ -171,13 +171,16 @@ def test_onda4_42_cinco_rotas_get_por_id():
             data_limite_capes=date(2026, 6, 30),
             status_entrega="PENDENTE",
         )
-        tema = Tema(rede_id=rede, nome="Clima e Energia", coordenador="Prof. Teste")
+        tema = Tema(
+            id=uuid.uuid4(), rede_id=rede, nome="Clima e Energia", coordenador="Prof. Teste"
+        )
         db.add_all([comp, fap, marco, tema])
         db.flush()
 
         tema_ppg = TemaPpg(
             id=uuid.uuid4(),
             rede_id=rede,
+            tema_id=tema.id,
             tema_nome="Clima e Energia",
             ies="UFG",
             codigo_ppg="52001016001P1",

@@ -323,13 +323,20 @@ def test_trigger_sincroniza_ppg_rede():
         )
     try:
         with engine.begin() as conn:
+            tid = conn.execute(
+                text(
+                    "INSERT INTO tema (id, rede_id, nome) VALUES (gen_random_uuid(), :r, 'Tema') "
+                    "ON CONFLICT (rede_id, nome) DO UPDATE SET nome = EXCLUDED.nome RETURNING id"
+                ),
+                {"r": rede},
+            ).scalar()
             # O trigger também normaliza o espaço em branco do código.
             conn.execute(
                 text(
-                    "INSERT INTO tema_ppg (rede_id, tema_nome, ies, codigo_ppg, nome_ppg, nota) "
-                    "VALUES (:r, 'Tema', 'XPTO', '  99001  ', 'PPG Teste', '5')"
+                    "INSERT INTO tema_ppg (rede_id, tema_id, tema_nome, ies, codigo_ppg, nome_ppg, nota) "
+                    "VALUES (:r, :tid, 'Tema', 'XPTO', '  99001  ', 'PPG Teste', '5')"
                 ),
-                {"r": rede},
+                {"r": rede, "tid": tid},
             )
         with _conn() as conn:
             linha = conn.execute(
@@ -351,6 +358,7 @@ def test_trigger_sincroniza_ppg_rede():
         with engine.begin() as conn:
             for tabela, col in (
                 ("tema_ppg", "rede_id"),
+                ("tema", "rede_id"),
                 ("ppg_rede", "rede_id"),
                 ("diagnostico_ies", "rede_id"),
                 ("painel_config", "rede_id"),

@@ -204,6 +204,9 @@ def criar_acordo(
     dados: AcordoCooperacaoCreate,
 ) -> AcordoCooperacao:
     """Cadastra um novo acordo/parceria internacional sem exigência de upload de PDF."""
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     acordo = AcordoCooperacao(
         id=uuid.uuid4(),
         rede_id=rede_id,
@@ -218,7 +221,7 @@ def criar_acordo(
         if hasattr(dados.tipo_parceria, "value")
         else str(dados.tipo_parceria).upper(),
         finalidade=dados.finalidade,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         ppg_id=dados.ppg_id,
         nivel_abrangencia=dados.nivel_abrangencia or "institucional",
         data_inicio=dados.data_inicio,
@@ -254,6 +257,12 @@ def atualizar_acordo(
     """Atualização cadastral de um acordo/parceria internacional."""
     acordo = obter_acordo(db, rede_id, acordo_id)
     update_data = dados.model_dump(exclude_unset=True)
+    if "tema_id" in update_data:
+        from app.services.filtros_service import resolver_tema_id
+
+        update_data["tema_id"] = resolver_tema_id(
+            db, rede_id, update_data["tema_id"], obrigatorio=False
+        )
     for campo, valor in update_data.items():
         if hasattr(acordo, campo):
             if campo in ("regiao_geografica", "tipo_parceria") and valor is not None:
@@ -381,6 +390,9 @@ def criar_cotutela(
     dados: CotutelaDuplaTitulacaoCreate,
 ) -> CotutelaDuplaTitulacao:
     """Cria novo registro de cotutela ou dupla titulação por PPG."""
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     c = CotutelaDuplaTitulacao(
         id=uuid.uuid4(),
         rede_id=rede_id,
@@ -392,7 +404,7 @@ def criar_cotutela(
         ies_estrangeira=dados.ies_estrangeira,
         qtd_alunos_beneficiados=dados.qtd_alunos_beneficiados or 0,
         ano_referencia=dados.ano_referencia,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         arquivo_id=dados.arquivo_id,
         descricao=dados.descricao,
         criado_em=datetime.now(UTC),
@@ -413,6 +425,12 @@ def atualizar_cotutela(
     """Atualização parcial de cotutela ou dupla titulação."""
     c = obter_cotutela(db, rede_id, cotutela_id)
     update_data = dados.model_dump(exclude_unset=True)
+    if "tema_id" in update_data:
+        from app.services.filtros_service import resolver_tema_id
+
+        update_data["tema_id"] = resolver_tema_id(
+            db, rede_id, update_data["tema_id"], obrigatorio=False
+        )
     for campo, valor in update_data.items():
         if hasattr(c, campo):
             if campo == "tipo_titulacao" and valor is not None:
@@ -589,6 +607,9 @@ def criar_banca(
     rede_id: str,
     dados: BancaInternacionalCreate,
 ) -> BancaInternacional:
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     banca = BancaInternacional(
         id=uuid.uuid4(),
         rede_id=rede_id,
@@ -606,7 +627,7 @@ def criar_banca(
         formato=dados.formato.value if hasattr(dados.formato, "value") else str(dados.formato),
         tipo_participacao=dados.tipo_participacao or "examinador_externo",
         instituicao_id=dados.instituicao_id,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         ano=dados.ano if dados.ano is not None else dados.data_defesa.year,
         arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
@@ -626,6 +647,10 @@ def atualizar_banca(
 ) -> BancaInternacional:
     banca = obter_banca(db, rede_id, banca_id)
     mudancas = dados.model_dump(exclude_unset=True)
+    if "tema_id" in mudancas:
+        from app.services.filtros_service import resolver_tema_id
+
+        mudancas["tema_id"] = resolver_tema_id(db, rede_id, mudancas["tema_id"], obrigatorio=False)
     for campo, valor in mudancas.items():
         if hasattr(banca, campo):
             if hasattr(valor, "value"):
@@ -746,6 +771,9 @@ def criar_projeto_cooperacao(
 ) -> ProjetoCooperacaoAcademicaResponse:
     data_ref = dados.data_inicio or dados.data_assinatura
     ano_calc = dados.ano or dados.ano_inicio or (data_ref.year if data_ref else None)
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     novo = ProjetoCooperacaoAcademica(
         rede_id=rede_id,
         instituicao_id=dados.instituicao_id,
@@ -760,7 +788,7 @@ def criar_projeto_cooperacao(
         data_assinatura=dados.data_assinatura,
         data_fim=dados.data_fim,
         descricao=dados.descricao,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         ano=ano_calc,
         ano_inicio=dados.ano_inicio or (dados.data_inicio.year if dados.data_inicio else None),
         status=dados.status,
@@ -784,6 +812,10 @@ def atualizar_projeto_cooperacao(
 ) -> ProjetoCooperacaoAcademicaResponse:
     projeto = obter_projeto_cooperacao(db, rede_id, projeto_id)
     mudancas = dados.model_dump(exclude_unset=True)
+    if "tema_id" in mudancas:
+        from app.services.filtros_service import resolver_tema_id
+
+        mudancas["tema_id"] = resolver_tema_id(db, rede_id, mudancas["tema_id"], obrigatorio=False)
     for campo, valor in mudancas.items():
         if hasattr(projeto, campo):
             setattr(projeto, campo, valor)
@@ -904,12 +936,15 @@ def criar_rede_internacional(
         derivar_continente_por_pais(dados.pais_sede) if dados.pais_sede else None
     )
     brics = dados.is_brics or (is_pais_brics(dados.pais_sede) if dados.pais_sede else False)
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     item = RedeInternacional(
         id=uuid.uuid4(),
         rede_id=rede_id,
         instituicao_id=dados.instituicao_id.strip().upper(),
         ppg_id=dados.ppg_id,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         nome_rede=dados.nome_rede.strip(),
         sigla=dados.sigla,
         pais_sede=dados.pais_sede,
@@ -935,6 +970,10 @@ def atualizar_rede_internacional(
 ) -> RedeInternacional:
     item = obter_rede_internacional(db, rede_id, item_id)
     mudancas = dados.model_dump(exclude_unset=True)
+    if "tema_id" in mudancas:
+        from app.services.filtros_service import resolver_tema_id
+
+        mudancas["tema_id"] = resolver_tema_id(db, rede_id, mudancas["tema_id"], obrigatorio=False)
     for campo, valor in mudancas.items():
         if hasattr(item, campo):
             setattr(item, campo, valor)
@@ -1040,12 +1079,15 @@ def criar_visibilidade_internacional(
     )
     brics = dados.is_brics or (is_pais_brics(dados.pais) if dados.pais else False)
     ano_calc = dados.ano or (dados.data_evento.year if dados.data_evento else None)
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     item = VisibilidadeInternacional(
         id=uuid.uuid4(),
         rede_id=rede_id,
         instituicao_id=dados.instituicao_id.strip().upper(),
         ppg_id=dados.ppg_id,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         tipo_registro=dados.tipo_registro,
         titulo=dados.titulo.strip(),
         entidade_organizadora=dados.entidade_organizadora,
@@ -1074,6 +1116,10 @@ def atualizar_visibilidade_internacional(
 ) -> VisibilidadeInternacional:
     item = obter_visibilidade_internacional(db, rede_id, item_id)
     mudancas = dados.model_dump(exclude_unset=True)
+    if "tema_id" in mudancas:
+        from app.services.filtros_service import resolver_tema_id
+
+        mudancas["tema_id"] = resolver_tema_id(db, rede_id, mudancas["tema_id"], obrigatorio=False)
     for campo, valor in mudancas.items():
         if hasattr(item, campo):
             setattr(item, campo, valor)

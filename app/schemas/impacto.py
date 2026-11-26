@@ -47,7 +47,9 @@ class ParceiroNaoAcademicoBase(BaseModel):
     instituicao_id: str = Field(
         ..., description="Sigla da IES participante vinculada à parceria (ex: 'UFG', 'USP')"
     )
-    tema_id: str = Field(..., description="Identificador ou nome do Tema Estratégico vinculado")
+    tema_id: UUID | str = Field(
+        ..., description="Identificador (UUID) ou nome do Tema Estratégico vinculado"
+    )
     nome_entidade: str = Field(
         ..., min_length=2, description="Nome da empresa, órgão governamental ou entidade civil"
     )
@@ -114,7 +116,7 @@ class ParceiroNaoAcademicoCreate(ParceiroNaoAcademicoBase):
 
 class ParceiroNaoAcademicoUpdate(BaseModel):
     instituicao_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     nome_entidade: str | None = None
     tipo_entidade: TipoEntidadeNaoAcademicaEnum | None = None
     eixos_atuacao: list[EixoAtuacaoD7Enum] | None = None
@@ -175,7 +177,7 @@ class ProducaoImpactoSociedadeBase(BaseModel):
     """Produção intelectual/tecnológica de impacto na sociedade (Acompanhamento e Gestão - sem travas numéricas)."""
 
     instituicao_id: str = Field(..., description="Sigla da IES participante (registro ilimitado)")
-    tema_id: str | None = Field(None, description="Tema Estratégico associado (opcional)")
+    tema_id: UUID | str | None = Field(None, description="Tema Estratégico associado (opcional)")
     titulo: str = Field(
         ..., min_length=1, description="Título da produção tecnológica ou intelectual"
     )
@@ -222,7 +224,7 @@ class ProducaoImpactoSociedadeCreate(ProducaoImpactoSociedadeBase):
 
 class ProducaoImpactoSociedadeUpdate(BaseModel):
     instituicao_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     titulo: str | None = Field(None, min_length=1)
     impacto_gerado: str | None = None
     nome_parceiro: str | None = None

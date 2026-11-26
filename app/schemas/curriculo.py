@@ -31,7 +31,7 @@ class DisciplinaIocBase(BaseModel):
     semestre: int = Field(..., ge=1, le=2, description="Semestre letivo (1 ou 2)")
     matriculados: int = Field(..., ge=0, description="Número de discentes matriculados")
     instituicao_id: str | None = Field(None, description="Sigla da IES")
-    tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    tema_id: UUID | str | None = Field(None, description="Tema Estratégico vinculado")
     arquivo_id: UUID | None = Field(None, description="ID da ementa/plano de ensino (PDF)")
 
     @model_validator(mode="before")
@@ -83,7 +83,7 @@ class DisciplinaIocUpdate(BaseModel):
     semestre: int | None = Field(None, ge=1, le=2)
     matriculados: int | None = Field(None, ge=0)
     instituicao_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     arquivo_id: UUID | None = None
 
     @field_validator(
@@ -150,7 +150,7 @@ class IniciativaIocBase(BaseModel):
         0, ge=0, description="Número exato de participantes técnico-administrativos"
     )
     ppg_id: str | None = Field(None, description="ID do PPG vinculado")
-    tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    tema_id: UUID | str | None = Field(None, description="Tema Estratégico vinculado")
     ano: int | None = Field(None, description="Ano de início")
     arquivo_id: UUID | None = Field(None, description="ID do certificado/programa (PDF)")
     is_seminario_anual_rede: bool | None = False
@@ -205,7 +205,7 @@ class IniciativaIocUpdate(BaseModel):
     discentes: int | None = Field(None, ge=0)
     tecnicos: int | None = Field(None, ge=0)
     ppg_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
 

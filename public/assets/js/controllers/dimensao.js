@@ -2018,7 +2018,7 @@
         const pais = doc.pais || '—';
         const regiao = doc.regiao_geografica || doc.regiao || '—';
         const tipo = doc.tipo_parceria || doc.tipo || '—';
-        const tema = doc.tema_id || doc.tema || '—';
+        const tema = doc.tema_nome || doc.tema || doc.tema_id || '—';
         const desc = doc.descricao || doc.objeto || tr('Nenhum detalhe ou objeto cadastrado.');
         const processo = doc.numero_processo || '—';
         const status = doc.status_vigencia || doc.status || tr('Ativo');

@@ -149,7 +149,10 @@
             if (Array.isArray(tData)) {
                 tData.forEach(function (t) {
                     const nome = t && (t.nome || t.titulo);
-                    if (nome && String(nome).trim()) temas.push(String(nome).trim());
+                    const id = t && (t.id || nome);
+                    if (nome && String(nome).trim()) {
+                        temas.push({ id: String(id).trim(), nome: String(nome).trim() });
+                    }
                 });
             }
         }
@@ -172,9 +175,16 @@
         if (selTema) {
             const atual = ESTADO.tema_id;
             selTema.innerHTML = '<option value="">' + esc(tr('Todos os Temas')) + '</option>' + ESTADO.temasLista.map(function (t) {
-                return '<option value="' + esc(t) + '">' + esc(t) + '</option>';
+                const id = typeof t === 'string' ? t : t.id;
+                const nome = typeof t === 'string' ? t : t.nome;
+                return '<option value="' + esc(id) + '">' + esc(nome) + '</option>';
             }).join('');
-            selTema.value = atual;
+            const match = ESTADO.temasLista.find(function (t) {
+                const id = typeof t === 'string' ? t : t.id;
+                const nome = typeof t === 'string' ? t : t.nome;
+                return id === atual || nome.toLowerCase() === String(atual || '').toLowerCase();
+            });
+            selTema.value = match ? (typeof match === 'string' ? match : match.id) : (atual || '');
         }
     }
 

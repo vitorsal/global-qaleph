@@ -1663,6 +1663,42 @@ body.a4-workspace-body .top-navbar {
 #a4-page form.a4-familias .a4f-par--visib-quando { grid-template-columns: 180px 180px; column-gap: 24px; }
 #a4-page form.a4-familias .a4f-par--oferta { grid-template-columns: 160px auto 180px; column-gap: 24px; }
 #a4-page form.a4-familias .a4f-par--prod-veiculo { grid-template-columns: minmax(0, 1fr) 120px 210px; }
+#a4-page form.a4-familias .a4f-par--diag-id { grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; }
+#a4-page form.a4-familias .a4f-par--diag-jur { grid-template-columns: 200px minmax(0, 1fr); }
+#a4-page form.a4-familias .a4f-par--diag-local { grid-template-columns: 110px minmax(0, 1fr) 190px; }
+#a4-page form.a4-familias .a4f-par--diag-dir { grid-template-columns: minmax(0, 1fr) 180px; }
+#a4-page form.a4-familias .a4f-par--tema-id { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+#a4-page form.a4-familias .a4f-par--orc-destino { grid-template-columns: minmax(0, 1fr) 240px; }
+#a4-page form.a4-familias .a4f-par--orc-fonte { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); }
+#a4-page form.a4-familias .a4f-orc-rubricas { display: flex; flex-direction: column; }
+#a4-page form.a4-familias .a4f-orc-rub-linha {
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    padding: 14px 0; border-bottom: 1px solid var(--a4f-soft);
+}
+#a4-page form.a4-familias .a4f-orc-rub-linha:first-child { padding-top: 4px; }
+#a4-page form.a4-familias .a4f-orc-rub-linha:last-child { border-bottom: 0; padding-bottom: 0; }
+#a4-page form.a4-familias .a4f-orc-rub-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#a4-page form.a4-familias .a4f-orc-rub-ctrl { display: flex; align-items: center; gap: 12px; flex: none; }
+#a4-page form.a4-familias .a4f-orc-rub-ctrl .fc-moeda { width: 200px; }
+#a4-page form.a4-familias .a4f-orc-rub-pct {
+    min-width: 44px; text-align: right; font-variant-numeric: tabular-nums;
+    font-size: var(--a4-fs-sm); color: var(--a4f-mid);
+}
+#a4-page form.a4-familias .a4f-orc-completar { font-size: var(--a4-fs-sm); white-space: nowrap; }
+#a4-page form.a4-familias .a4f-orc-completar[hidden] { display: none !important; }
+@media (max-width: 720px) {
+    #a4-page form.a4-familias .a4f-par--orc-destino,
+    #a4-page form.a4-familias .a4f-par--orc-fonte { grid-template-columns: 1fr; }
+    #a4-page form.a4-familias .a4f-orc-rub-linha { flex-direction: column; align-items: stretch; gap: 10px; }
+    #a4-page form.a4-familias .a4f-orc-rub-ctrl .fc-moeda { flex: 1; width: auto; }
+}
+#a4-page form.a4-familias .fc-checklist-box { border: 1px solid var(--a4f-line); border-radius: 8px; background: #fff; overflow: hidden; }
+#a4-page form.a4-familias .fc-checklist-toolbar { background: #fafaf8; border-bottom: 1px solid var(--a4f-soft); padding: 8px 10px; }
+#a4-page form.a4-familias .fc-checklist-filtro { height: 34px !important; padding: 0 10px !important; border: 1px solid var(--a4f-line) !important; border-radius: 6px !important; background: #fff !important; color: var(--a4f-ink) !important; font-size: var(--a4-fs-body) !important; }
+#a4-page form.a4-familias .fc-checklist-filtro:focus-visible { outline: 0 !important; border-color: var(--a4f-ink) !important; box-shadow: 0 0 0 2px rgba(26,26,26,.12) !important; }
+#a4-page form.a4-familias .fc-checklist-contador { color: var(--a4f-mid); font-size: var(--a4-fs-cap); }
+#a4-page form.a4-familias .fc-check--vertical .fc-check-item { font-size: var(--a4-fs-body); color: var(--a4f-ink); font-weight: 400; }
+#a4-page form.a4-familias .fc-check--vertical .fc-check-item:hover { background: #fafaf8; }
 #a4-page form.a4-familias .a4f-inicio { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 #a4-page form.a4-familias .a4f-inicio > .a4f-link { align-self: flex-start; font-size: var(--a4-fs-sm); font-weight: 400; }
 /* Campo trocado por outro (ex.: início por data ou só pelo ano) */
@@ -1840,7 +1876,8 @@ body.a4-workspace-body .top-navbar {
 #a4-page form.a4-familias .pn-check { display: flex; align-items: flex-start; gap: 9px; font-size: var(--a4-fs-body); line-height: 1.45; color: var(--a4f-mid); cursor: pointer; }
 #a4-page form.a4-familias .pn-check input { margin-top: 3px; flex-shrink: 0; }
 #a4-page form.a4-familias .pn-check strong { color: var(--a4f-ink); font-weight: 600; }
-#a4-page form.a4-familias .pn-travado { background: #f3f3ef !important; color: var(--a4f-mid) !important; cursor: default; }
+#a4-page form.a4-familias .pn-travado,
+#a4-page form.a4-familias :is(input[readonly], select[disabled]) { background: #f3f3ef !important; color: var(--a4f-mid) !important; cursor: default; }
 #a4-page form.a4-familias .pn-conta { border-top: 1px solid var(--a4f-soft); padding-top: 12px; }
 #a4-page form.a4-familias .pn-conta-tab { width: 100%; border-collapse: collapse; font-size: var(--a4-fs-body); }
 #a4-page form.a4-familias .pn-conta-tab th,
@@ -1901,7 +1938,12 @@ body.a4-workspace-body .top-navbar {
   #a4-page form.a4-familias .a4f-par--ped-missao-geo,
   #a4-page form.a4-familias .a4f-par--ped-missao-datas,
   #a4-page form.a4-familias .a4f-par--ped-missao-vals,
-  #a4-page form.a4-familias .a4f-par--ped-benef { grid-template-columns: 1fr; }
+  #a4-page form.a4-familias .a4f-par--ped-benef,
+  #a4-page form.a4-familias .a4f-par--diag-id,
+  #a4-page form.a4-familias .a4f-par--diag-jur,
+  #a4-page form.a4-familias .a4f-par--diag-local,
+  #a4-page form.a4-familias .a4f-par--diag-dir,
+  #a4-page form.a4-familias .a4f-par--tema-id { grid-template-columns: 1fr; }
 }
 #a4-page form.a4-familias label.a4f-nome { display: flex; flex-direction: column; gap: 6px; }
 #a4-page form.a4-familias .a4f-num3 input { width: 100% !important; box-sizing: border-box; }

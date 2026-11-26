@@ -108,6 +108,9 @@ def obter_evento(db: Session, rede_id: str, evento_id: UUID) -> EventoIaH:
 
 def criar_evento(db: Session, rede_id: str, dados: EventoIaHCreate) -> EventoIaHResponse:
     """Cadastra novo evento internacional sediado no campus."""
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     novo = EventoIaH(
         rede_id=rede_id,
         instituicao_id=dados.instituicao_id,
@@ -117,7 +120,7 @@ def criar_evento(db: Session, rede_id: str, dados: EventoIaHCreate) -> EventoIaH
         descricao=dados.descricao,
         publico_estimado=dados.publico_estimado,
         publico_internacional=dados.publico_internacional,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         ano=dados.ano if dados.ano is not None else dados.data_realizacao.year,
         arquivo_id=dados.arquivo_id,
         is_seminario_anual_rede=bool(dados.is_seminario_anual_rede),
@@ -139,6 +142,12 @@ def atualizar_evento(
     """Atualização parcial de dados do evento no campus."""
     evento = obter_evento(db, rede_id, evento_id)
     update_data = dados.model_dump(exclude_unset=True)
+    if "tema_id" in update_data:
+        from app.services.filtros_service import resolver_tema_id
+
+        update_data["tema_id"] = resolver_tema_id(
+            db, rede_id, update_data["tema_id"], obrigatorio=False
+        )
 
     for campo, valor in update_data.items():
         setattr(evento, campo, valor)
@@ -364,6 +373,9 @@ def criar_presenca(
     db: Session, rede_id: str, dados: PresencaEstrangeiroCreate
 ) -> PresencaEstrangeiroResponse:
     """Cadastra presença de estrangeiro."""
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     nova = PresencaEstrangeiro(
         rede_id=rede_id,
         instituicao_id=dados.instituicao_id,
@@ -377,7 +389,7 @@ def criar_presenca(
         data_fim=dados.data_fim,
         observacao=dados.observacao,
         ppg_id=dados.ppg_id,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         ano=dados.ano if dados.ano is not None else dados.data_inicio.year,
         arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
@@ -398,6 +410,12 @@ def atualizar_presenca(
     """Atualização parcial de dados de presença de estrangeiro."""
     presenca = obter_presenca(db, rede_id, presenca_id)
     update_data = dados.model_dump(exclude_unset=True)
+    if "tema_id" in update_data:
+        from app.services.filtros_service import resolver_tema_id
+
+        update_data["tema_id"] = resolver_tema_id(
+            db, rede_id, update_data["tema_id"], obrigatorio=False
+        )
 
     for campo, valor in update_data.items():
         setattr(presenca, campo, valor)
@@ -540,7 +558,11 @@ def obter_acolhimento(db: Session, rede_id: str, acolhimento_id: UUID) -> Acolhi
 
 def criar_acolhimento(db: Session, rede_id: str, dados: AcolhimentoIahCreate) -> AcolhimentoIah:
     """Cria nova ação de acolhimento na tabela acolhimento_iah."""
+    from app.services.filtros_service import resolver_tema_id
+
     payload = dados.model_dump()
+    if "tema_id" in payload:
+        payload["tema_id"] = resolver_tema_id(db, rede_id, payload["tema_id"], obrigatorio=False)
     extras = {k: payload.pop(k) for k in CAMPOS_EXTRAS_ACOLHIMENTO if k in payload}
     extras = {k: v for k, v in extras.items() if v not in (None, "", [])}
     if extras:
@@ -564,6 +586,10 @@ def atualizar_acolhimento(
     """Atualiza parcialmente uma ação de acolhimento."""
     reg = obter_acolhimento(db, rede_id, acolhimento_id)
     mudancas = dados.model_dump(exclude_unset=True)
+    if "tema_id" in mudancas:
+        from app.services.filtros_service import resolver_tema_id
+
+        mudancas["tema_id"] = resolver_tema_id(db, rede_id, mudancas["tema_id"], obrigatorio=False)
     if "instituicao_id" in mudancas and "ies" not in mudancas:
         mudancas["ies"] = mudancas["instituicao_id"]
     elif "ies" in mudancas and "instituicao_id" not in mudancas:

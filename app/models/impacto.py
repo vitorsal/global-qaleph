@@ -42,7 +42,7 @@ class ParceiroNaoAcademico(Base):
     )
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     instituicao_id = Column(String, nullable=False)
-    tema_id = Column(String, nullable=False)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="RESTRICT"), nullable=False)
     nome_entidade = Column(String, nullable=False)
     tipo_entidade = Column(
         String, nullable=False
@@ -82,7 +82,9 @@ class ProducaoImpactoSociedade(Base):
     )
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     instituicao_id = Column(String, nullable=False)  # IES participante
-    tema_id = Column(String, nullable=True)  # Tema Estratégico (opcional)
+    tema_id = Column(
+        UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True
+    )  # Tema Estratégico (opcional)
     parceiro_id = Column(
         UUID(as_uuid=True),
         ForeignKey("parceiros_nao_academicos.id", ondelete="SET NULL"),

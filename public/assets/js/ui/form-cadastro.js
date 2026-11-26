@@ -1264,7 +1264,11 @@
   const MSG_SESSAO = 'Sessão expirada, faça login novamente.';
 
   function erroHttp(res, err, padrao) {
-    const e = new Error(err.detail || padrao);
+    const detalheBruto = err && err.detail;
+    const detalhe = Array.isArray(detalheBruto)
+      ? detalheBruto.map(d => (d && (d.msg || d.message)) || String(d || '')).filter(Boolean).join('; ')
+      : (typeof detalheBruto === 'string' ? detalheBruto : '');
+    const e = new Error(detalhe || padrao);
     if (res.status === 401) { e.sessao = true; e.usuario = tr(MSG_SESSAO); }
     else if (res.status === 403) e.usuario = tr('Você não tem permissão para esta operação.');
     return e;
@@ -1724,24 +1728,36 @@
             const select = form.elements[c.nome];
             if (select && select.tagName === 'SELECT') {
               const valorAtual = select.value || (cfg.valores && (cfg.valores[c.nome] || cfg.valores.tema_id || cfg.valores.tema || cfg.valores.tema_nome)) || '';
-              const opcoesBase = temas.map(t => ({
-                val: t.valor || t.nome || t.id,
-                rot: t.label || t.nome || t.titulo || (t.valor || t.nome || t.id),
-              }));
+              const usaUuid = c.nome === 'tema_id' || c.nome === 'tema_nome' || c.nome === 'tema';
+              const opcoesBase = temas.map(t => {
+                const uuid = t.id ? String(t.id) : '';
+                const nome = String(t.nome || t.titulo || t.label || uuid).trim();
+                return {
+                  val: usaUuid ? (uuid || t.valor || nome) : (t.valor || nome || uuid),
+                  rot: t.label || nome,
+                  nome,
+                  uuid,
+                };
+              });
               if (c.nome === 'tema_vinculado') {
-                opcoesBase.push({ val: 'Outro / Não se aplica', rot: tr('Outro / Não se aplica') });
+                opcoesBase.push({ val: 'Outro / Não se aplica', rot: tr('Outro / Não se aplica'), nome: 'Outro / Não se aplica', uuid: '' });
               }
-              const temValor = valorAtual && !opcoesBase.some(o => String(o.val).toLowerCase() === String(valorAtual).toLowerCase());
+              const valLow = String(valorAtual || '').trim().toLowerCase();
+              const matchAtual = valLow
+                ? opcoesBase.find(o => String(o.val).toLowerCase() === valLow || o.nome.toLowerCase() === valLow || (o.uuid && o.uuid.toLowerCase() === valLow))
+                : null;
+              const valorResolvido = matchAtual ? matchAtual.val : valorAtual;
+              const temValor = valorResolvido && !matchAtual;
               let opcoesHtml = '<option value="">' + esc(tr(c.placeholder || 'Selecione o tema estratégico...')) + '</option>';
               if (temValor) {
-                opcoesHtml += '<option value="' + esc(valorAtual) + '" selected>' + esc(valorAtual) + '</option>';
+                opcoesHtml += '<option value="' + esc(valorResolvido) + '" selected>' + esc(valorResolvido) + '</option>';
               }
               opcoesHtml += opcoesBase.map(o => {
-                const sel = String(o.val).toLowerCase() === String(valorAtual).toLowerCase() ? ' selected' : '';
+                const sel = String(o.val).toLowerCase() === String(valorResolvido || '').toLowerCase() ? ' selected' : '';
                 return '<option value="' + esc(o.val) + '"' + sel + '>' + esc(o.rot) + '</option>';
               }).join('');
               select.innerHTML = opcoesHtml;
-              if (valorAtual) select.value = valorAtual;
+              if (valorResolvido) select.value = valorResolvido;
             }
           }
         });

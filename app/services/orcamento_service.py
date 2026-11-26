@@ -64,7 +64,7 @@ logger = logging.getLogger(__name__)
 
 # ── Vocabulário controlado (espelha execucaoFinanceira.ts e SCHEMA.md) ────
 
-RUBRICAS = ["missoes_trabalho", "manutencao_projetos", "bolsas"]
+RUBRICAS = ["missoes_trabalho", "manutencao_projetos", "acoes_institucionais", "bolsas"]
 FONTES = ["capes", "cnpq", "fapeg", "fap", "contrapartida_ies", "internacional", "outra"]
 NIVEIS = ["comite_gestor", "tema", "projeto"]
 ESCOPOS = ["tema", "ies"]
@@ -787,15 +787,21 @@ def criar_orcamento(
     proj_id = dados.projeto_id
     t_id = dados.tema_id or dados.tema
     inst_id = dados.instituicao_id or dados.ies
+    t_nome: str | None = None
 
     if dados.nivel == "projeto" or proj_id:
         t_id = None
         inst_id = None
         nivel_efetivo = "projeto"
     elif dados.nivel == "tema" or t_id:
+        from app.services.filtros_service import resolver_tema
+
         proj_id = None
         inst_id = None
         nivel_efetivo = "tema"
+        tema_obj = resolver_tema(db, rede_id, t_id, obrigatorio=True)
+        t_id = tema_obj.id
+        t_nome = tema_obj.nome
     else:
         inst_id = inst_id or "comite_gestor"
         t_id = None
@@ -839,7 +845,7 @@ def criar_orcamento(
             instituicao_id=inst_id,
             tema_id=t_id,
             projeto_id=proj_id,
-            tema=t_id,
+            tema=t_nome,
             ies=ies_val,
             tipo_recurso_auxpe=dados.tipo_recurso_auxpe,
             vedacao_verificada=bool(dados.vedacao_verificada),
@@ -862,7 +868,7 @@ def criar_orcamento(
         orcamento.instituicao_id = inst_id
         orcamento.tema_id = t_id
         orcamento.projeto_id = proj_id
-        orcamento.tema = t_id
+        orcamento.tema = t_nome
         if dados.tipo_recurso_auxpe:
             orcamento.tipo_recurso_auxpe = dados.tipo_recurso_auxpe
         orcamento.vedacao_verificada = bool(dados.vedacao_verificada)
@@ -916,16 +922,21 @@ def atualizar_orcamento(
         if nivel_efetivo == "projeto":
             update_dict["projeto_id"] = proj
             update_dict["tema_id"] = None
+            update_dict["tema"] = None
             update_dict["instituicao_id"] = None
         elif nivel_efetivo == "tema":
-            update_dict["tema_id"] = tema
-            update_dict["tema"] = update_dict["tema_id"]
+            from app.services.filtros_service import resolver_tema
+
+            tema_obj = resolver_tema(db, rede_id, tema, obrigatorio=True)
+            update_dict["tema_id"] = tema_obj.id
+            update_dict["tema"] = tema_obj.nome
             update_dict["projeto_id"] = None
             update_dict["instituicao_id"] = None
         else:
             update_dict["instituicao_id"] = inst or "comite_gestor"
             update_dict["ies"] = update_dict["instituicao_id"]
             update_dict["tema_id"] = None
+            update_dict["tema"] = None
             update_dict["projeto_id"] = None
 
     for campo, valor in update_dict.items():
@@ -1034,8 +1045,19 @@ def obter_resumo_financeiro(
         dev_query = dev_query.filter(Devolucao.exercicio == ex_filtro)
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
         dev_query = dev_query.filter(Devolucao.ies == ies.strip())
-    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
-        dev_query = dev_query.filter(Devolucao.tema_id == tema_id.strip())
+    tema_filtro_obj = None
+    tema_filtro_ativo = bool(
+        tema_id and str(tema_id).strip() and str(tema_id).strip().lower() not in ("todos", "todas")
+    )
+    if tema_filtro_ativo:
+        from app.services.filtros_service import buscar_tema_por_ref
+
+        tema_filtro_obj = buscar_tema_por_ref(db, rede_id, tema_id)
+    if tema_filtro_ativo:
+        if tema_filtro_obj:
+            dev_query = dev_query.filter(Devolucao.tema_id == tema_filtro_obj.id)
+        else:
+            dev_query = dev_query.filter(False)
     dev_registros = dev_query.all()
     total_devolvido_tabela = sum(float(getattr(d, "valor", 0.0) or 0.0) for d in dev_registros)
     total_devolvido = total_devolvido_tabela if total_devolvido_tabela > 0 else total_devolvido_orc
@@ -1046,8 +1068,11 @@ def obter_resumo_financeiro(
         fap_query = fap_query.filter(Fap.exercicio == ex_filtro)
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
         fap_query = fap_query.filter(Fap.ies_beneficiaria == ies.strip())
-    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
-        fap_query = fap_query.filter(Fap.tema_id == tema_id.strip())
+    if tema_filtro_ativo:
+        if tema_filtro_obj:
+            fap_query = fap_query.filter(Fap.tema_id == tema_filtro_obj.id)
+        else:
+            fap_query = fap_query.filter(False)
     fap_registros = fap_query.all()
     total_fap = total_fap_orc + sum(
         float(getattr(f, "valor_repassado", None) or getattr(f, "valor_estimado", 0.0) or 0.0)
@@ -1702,7 +1727,7 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
             plano_trab_uuid = None
 
     desp_rel.ies = orc.ies or orc.instituicao_id
-    desp_rel.tema = orc.tema or orc.tema_id
+    desp_rel.tema = orc.tema or (str(orc.tema_id) if orc.tema_id else None)
     desp_rel.projeto_id = projeto_id_rel
     desp_rel.pedido_id = (
         uuid.UUID(str(desp_dados["pedido_id"])) if desp_dados.get("pedido_id") else None
@@ -2133,6 +2158,9 @@ def listar_contrapartidas(
 
 
 def criar_contrapartida(db: Session, rede_id: str, dados: ContrapartidaCreate) -> Contrapartida:
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     reg = Contrapartida(
         id=uuid.uuid4(),
         rede_id=rede_id,
@@ -2144,7 +2172,7 @@ def criar_contrapartida(db: Session, rede_id: str, dados: ContrapartidaCreate) -
         responsavel=dados.responsavel,
         status=dados.status or "ofertada",
         comprovacao=dados.comprovacao,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
@@ -2185,7 +2213,9 @@ def atualizar_contrapartida(
     reg.status = dados.status or reg.status or "ofertada"
     reg.comprovacao = dados.comprovacao
     if dados.tema_id is not None:
-        reg.tema_id = dados.tema_id
+        from app.services.filtros_service import resolver_tema_id
+
+        reg.tema_id = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     # Sem novo upload, mantém o comprovante já anexado.
     if dados.arquivo_id is not None:
         reg.arquivo_id = dados.arquivo_id
@@ -2541,6 +2571,7 @@ def listar_repasses_rede(
                 "valor_repassado": valor,
                 # alias legado consumido pelo frontend (antes lia coluna inexistente → HTTP 500)
                 "valor_total": valor,
+                "data_repasse": _iso(r.data_repasse),
                 "situacao": r.situacao,
                 "arquivo_id": str(r.arquivo_id) if r.arquivo_id else None,
             }

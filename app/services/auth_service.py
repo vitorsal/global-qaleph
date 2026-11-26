@@ -206,6 +206,12 @@ def simular_papel_dev(
     rede_alvo = (payload.rede or settings.CGT_REDE or "demo").strip().lower()
     ies_sim = (payload.ies_origem or "").strip().upper() or None
     tema_sim = (payload.tema_id or "").strip() or None
+    if tema_sim:
+        from app.services.filtros_service import resolver_tema_id
+
+        tema_sim_uuid = resolver_tema_id(db, rede_alvo, tema_sim, obrigatorio=False)
+        if tema_sim_uuid:
+            tema_sim = str(tema_sim_uuid)
 
     if papel_alvo in ("representante_programa", "comite_administrativo") and not ies_sim:
         try:
@@ -225,7 +231,7 @@ def simular_papel_dev(
         try:
             row_tema = db.execute(
                 text(
-                    "SELECT nome FROM temas WHERE rede_id = :r ORDER BY numero NULLS LAST, nome LIMIT 1"
+                    "SELECT id FROM tema WHERE rede_id = :r ORDER BY numero NULLS LAST, nome LIMIT 1"
                 ),
                 {"r": rede_alvo},
             ).fetchone()

@@ -167,12 +167,13 @@ def listar_membros(
     """Lista os membros vinculados à rede."""
     membros = membros_service.listar_membros(db=db, rede=rede, ies=ies)
     if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
-        tema_low = tema_id.strip().lower()
-        membros = [
-            m
-            for m in membros
-            if str(m.get("tema_id") or m.get("tema") or "").strip().lower() == tema_low
-        ]
+        from app.services.filtros_service import buscar_tema_por_ref
+
+        tema_obj = buscar_tema_por_ref(db, rede, tema_id)
+        if not tema_obj:
+            return []
+        tema_uuid_str = str(tema_obj.id)
+        membros = [m for m in membros if str(m.get("tema_id") or "") == tema_uuid_str]
     if ano is not None:
         filtrados_ano = []
         for m in membros:

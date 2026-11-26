@@ -35,7 +35,12 @@ from app.schemas.planejamento import (
     TemaPpgCreate,
     TemaUpdate,
 )
-from app.services.filtros_service import aplicar_filtros_cruzados
+from app.services.filtros_service import (
+    aplicar_filtros_cruzados,
+    buscar_tema_por_ref,
+    mapa_temas_rede,
+    resolver_tema_id,
+)
 
 
 def deserializar_campo(valor: Any, padrao: Any = None) -> Any:
@@ -58,6 +63,7 @@ def deserializar_campo(valor: Any, padrao: Any = None) -> Any:
 def serializar_tema(t: Tema, progresso_medio: float = 0.0, total_acoes: int = 0) -> dict[str, Any]:
     """Serializa a entidade Tema para formato compatível com TemaResponse."""
     return {
+        "id": getattr(t, "id", None),
         "nome": t.nome,
         "rede_id": t.rede_id,
         "numero": t.numero,
@@ -71,7 +77,6 @@ def serializar_tema(t: Tema, progresso_medio: float = 0.0, total_acoes: int = 0)
         "ies_participantes": deserializar_campo(t.ies_participantes, []),
         "justificativa": t.justificativa,
         "objetivos": t.objetivos,
-        "ppgs": deserializar_campo(t.ppgs, None),
         "coordenador_cpf": getattr(t, "coordenador_cpf", None),
         "coordenador_regime_vinculo": getattr(t, "coordenador_regime_vinculo", None),
         "coordenador_ppg": getattr(t, "coordenador_ppg", None),
@@ -88,12 +93,13 @@ def serializar_tema(t: Tema, progresso_medio: float = 0.0, total_acoes: int = 0)
     }
 
 
-def serializar_plano(p: PlanoAcao) -> dict[str, Any]:
+def serializar_plano(p: PlanoAcao, tema_nome: str | None = None) -> dict[str, Any]:
     """Serializa a entidade PlanoAcao para formato compatível com PlanoAcaoResponse."""
     return {
         "id": p.id,
         "rede_id": p.rede_id,
-        "tema_nome": p.tema_nome,
+        "tema_id": getattr(p, "tema_id", None),
+        "tema_nome": tema_nome or getattr(p, "tema_nome", None) or "",
         "ies": p.ies,
         "numero": p.numero,
         "titulo": p.titulo,
@@ -182,28 +188,19 @@ def serializar_pei(pei: PlanoAcaoPei) -> dict[str, Any]:
 
 
 # ── 1. Temas Estratégicos ───────────────────────────────────────────────────
-def obter_ies_do_tema(db: Session, rede_id: str, tema_id: str) -> set[str]:
+def obter_ies_do_tema(db: Session, rede_id: str, tema_id: UUID | str) -> set[str]:
     """Retorna siglas em minúsculas das IES vinculadas a um tema via Tema ou TemaPpg."""
-    tema = _buscar_tema_por_nome(db, rede_id, tema_id)
+    tema = buscar_tema_por_ref(db, rede_id, tema_id)
     siglas: set[str] = set()
     if tema:
         for ies_val in deserializar_campo(tema.ies_participantes, []) or []:
             if isinstance(ies_val, str) and ies_val.strip():
                 siglas.add(ies_val.strip().lower())
         ppgs_tema = (
-            db.query(TemaPpg)
-            .filter(TemaPpg.rede_id == rede_id, TemaPpg.tema_nome == tema.nome)
-            .all()
+            db.query(TemaPpg).filter(TemaPpg.rede_id == rede_id, TemaPpg.tema_id == tema.id).all()
         )
     else:
-        ppgs_tema = (
-            db.query(TemaPpg)
-            .filter(
-                TemaPpg.rede_id == rede_id,
-                func.lower(func.trim(TemaPpg.tema_nome)) == tema_id.strip().lower(),
-            )
-            .all()
-        )
+        ppgs_tema = []
     for tp in ppgs_tema:
         if tp.ies and tp.ies.strip():
             siglas.add(tp.ies.strip().lower())
@@ -220,7 +217,7 @@ def listar_temas(db: Session, rede_id: str) -> list[dict[str, Any]]:
             db.query(PlanoAcao)
             .filter(
                 PlanoAcao.rede_id == rede_id,
-                PlanoAcao.tema_nome == t.nome,
+                PlanoAcao.tema_id == t.id,
             )
             .all()
         )
@@ -232,22 +229,14 @@ def listar_temas(db: Session, rede_id: str) -> list[dict[str, Any]]:
     return resultado
 
 
-def _buscar_tema_por_nome(db: Session, rede_id: str, tema_nome: str) -> Tema | None:
-    """Busca um Tema na rede de forma case-insensitive (ex.: 'DIVERSIDADE' -> 'Diversidade')."""
-    chave = tema_nome.strip().lower()
-    return (
-        db.query(Tema)
-        .filter(
-            Tema.rede_id == rede_id,
-            func.lower(func.trim(Tema.nome)) == chave,
-        )
-        .first()
-    )
+def _buscar_tema_por_nome(db: Session, rede_id: str, tema_ref: UUID | str) -> Tema | None:
+    """Busca um Tema na rede por UUID (`tema.id`) ou nome case-insensitive."""
+    return buscar_tema_por_ref(db, rede_id, tema_ref)
 
 
-def obter_tema(db: Session, rede_id: str, tema_nome: str) -> dict[str, Any]:
-    """Recupera um tema estratégico com todas as suas ações vinculadas."""
-    t = _buscar_tema_por_nome(db, rede_id, tema_nome)
+def obter_tema(db: Session, rede_id: str, tema_nome: UUID | str) -> dict[str, Any]:
+    """Recupera um tema estratégico (por ID ou nome) com todas as suas ações vinculadas."""
+    t = buscar_tema_por_ref(db, rede_id, tema_nome)
 
     if not t:
         raise HTTPException(
@@ -258,7 +247,7 @@ def obter_tema(db: Session, rede_id: str, tema_nome: str) -> dict[str, Any]:
         db.query(PlanoAcao)
         .filter(
             PlanoAcao.rede_id == rede_id,
-            PlanoAcao.tema_nome == t.nome,
+            PlanoAcao.tema_id == t.id,
         )
         .order_by(PlanoAcao.numero.asc())
         .all()
@@ -268,27 +257,28 @@ def obter_tema(db: Session, rede_id: str, tema_nome: str) -> dict[str, Any]:
     progresso = sum(a.progresso or 0 for a in acoes) / total if total > 0 else 0.0
 
     tema_dict = serializar_tema(t, progresso_medio=progresso, total_acoes=total)
-    tema_dict["acoes"] = [serializar_plano(a) for a in acoes]
+    tema_dict["acoes"] = [serializar_plano(a, tema_nome=t.nome) for a in acoes]
     return tema_dict
 
 
 def criar_tema(db: Session, rede_id: str, dados: TemaCreate) -> dict[str, Any]:
     """
-    Cadastra um novo tema estratégico na rede e gera automaticamente um plano de ação
-    rascunho associado para preenchimento em duas etapas conforme o Edital CAPES.
+    Cadastra um novo tema estratégico na rede com UUID técnico (`id`) e gera
+    automaticamente um plano de ação rascunho associado.
     """
+    nome_limpo = (dados.nome or "").strip()
     existente = (
         db.query(Tema)
         .filter(
             Tema.rede_id == rede_id,
-            Tema.nome == dados.nome,
+            func.lower(func.trim(Tema.nome)) == nome_limpo.lower(),
         )
         .first()
     )
 
     if existente:
         raise HTTPException(
-            status_code=409, detail=f"Tema com o nome '{dados.nome}' já existe nesta rede."
+            status_code=409, detail=f"Tema com o nome '{nome_limpo}' já existe nesta rede."
         )
 
     coordenador_id = dados.coordenador_id or dados.user_id
@@ -309,7 +299,8 @@ def criar_tema(db: Session, rede_id: str, dados: TemaCreate) -> dict[str, Any]:
             coordenador_nome = str(coordenador_id)
 
     novo_tema = Tema(
-        nome=dados.nome,
+        id=uuid.uuid4(),
+        nome=nome_limpo,
         rede_id=rede_id,
         numero=dados.numero,
         coordenador=coordenador_nome,
@@ -321,7 +312,6 @@ def criar_tema(db: Session, rede_id: str, dados: TemaCreate) -> dict[str, Any]:
         ies_participantes=dados.ies_participantes,
         justificativa=dados.justificativa,
         objetivos=dados.objetivos,
-        ppgs=dados.ppgs,
         coordenador_cpf=dados.coordenador_cpf,
         coordenador_regime_vinculo=dados.coordenador_regime_vinculo,
         coordenador_ppg=dados.coordenador_ppg,
@@ -344,7 +334,7 @@ def criar_tema(db: Session, rede_id: str, dados: TemaCreate) -> dict[str, Any]:
         db.query(PlanoAcao)
         .filter(
             PlanoAcao.rede_id == rede_id,
-            PlanoAcao.tema_nome == novo_tema.nome,
+            PlanoAcao.tema_id == novo_tema.id,
         )
         .first()
     )
@@ -353,6 +343,7 @@ def criar_tema(db: Session, rede_id: str, dados: TemaCreate) -> dict[str, Any]:
         plano_rascunho = PlanoAcao(
             id=uuid.uuid4(),
             rede_id=rede_id,
+            tema_id=novo_tema.id,
             tema_nome=novo_tema.nome,
             titulo=f"Plano de Ação - {novo_tema.nome}",
             descricao=f"Plano de Ação estratégico para o tema {novo_tema.nome}",
@@ -373,9 +364,11 @@ def criar_tema(db: Session, rede_id: str, dados: TemaCreate) -> dict[str, Any]:
     return serializar_tema(novo_tema)
 
 
-def atualizar_tema(db: Session, rede_id: str, tema_nome: str, dados: TemaUpdate) -> dict[str, Any]:
-    """Atualiza atributos do tema estratégico (o nome permanece imutável)."""
-    tema = _buscar_tema_por_nome(db, rede_id, tema_nome)
+def atualizar_tema(
+    db: Session, rede_id: str, tema_nome: UUID | str, dados: TemaUpdate
+) -> dict[str, Any]:
+    """Atualiza atributos do tema estratégico (localizado por ID ou nome), incluindo renomeação segura de `nome`."""
+    tema = buscar_tema_por_ref(db, rede_id, tema_nome)
 
     if not tema:
         raise HTTPException(status_code=404, detail=f"Tema '{tema_nome}' não encontrado.")
@@ -384,9 +377,46 @@ def atualizar_tema(db: Session, rede_id: str, tema_nome: str, dados: TemaUpdate)
     if "user_id" in update_dict and "coordenador_id" not in update_dict:
         update_dict["coordenador_id"] = update_dict["user_id"]
 
+    nome_alterado = False
+    if "nome" in update_dict:
+        novo_nome = (update_dict["nome"] or "").strip()
+        if not novo_nome:
+            raise HTTPException(status_code=422, detail="O nome do tema não pode ser vazio.")
+        update_dict["nome"] = novo_nome
+        if novo_nome.lower() != (tema.nome or "").strip().lower():
+            conflito = (
+                db.query(Tema)
+                .filter(
+                    Tema.rede_id == rede_id,
+                    Tema.id != tema.id,
+                    func.lower(func.trim(Tema.nome)) == novo_nome.lower(),
+                )
+                .first()
+            )
+            if conflito:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"Tema com o nome '{novo_nome}' já existe nesta rede.",
+                )
+        nome_alterado = novo_nome != tema.nome
+
     for campo, valor in update_dict.items():
         if hasattr(tema, campo):
             setattr(tema, campo, valor)
+
+    if nome_alterado:
+        db.query(PlanoAcao).filter(
+            PlanoAcao.rede_id == rede_id,
+            PlanoAcao.tema_id == tema.id,
+        ).update({"tema_nome": tema.nome}, synchronize_session=False)
+        db.query(TemaPpg).filter(
+            TemaPpg.rede_id == rede_id,
+            TemaPpg.tema_id == tema.id,
+        ).update({"tema_nome": tema.nome}, synchronize_session=False)
+        db.query(Orcamento).filter(
+            Orcamento.rede_id == rede_id,
+            Orcamento.tema_id == tema.id,
+        ).update({"tema": tema.nome}, synchronize_session=False)
 
     db.commit()
     db.refresh(tema)
@@ -395,7 +425,7 @@ def atualizar_tema(db: Session, rede_id: str, tema_nome: str, dados: TemaUpdate)
         db.query(PlanoAcao)
         .filter(
             PlanoAcao.rede_id == rede_id,
-            PlanoAcao.tema_nome == tema.nome,
+            PlanoAcao.tema_id == tema.id,
         )
         .all()
     )
@@ -405,37 +435,46 @@ def atualizar_tema(db: Session, rede_id: str, tema_nome: str, dados: TemaUpdate)
     return serializar_tema(tema, progresso_medio=progresso, total_acoes=total)
 
 
-def deletar_tema(db: Session, rede_id: str, tema_nome: str) -> bool:
-    """Exclui o tema e suas ações em cascata para preservar integridade relacional."""
-    tema = _buscar_tema_por_nome(db, rede_id, tema_nome)
+def deletar_tema(db: Session, rede_id: str, tema_nome: UUID | str) -> bool:
+    """Exclui o tema e suas ações em cascata, bloqueando se houver vínculos restritivos."""
+    tema = buscar_tema_por_ref(db, rede_id, tema_nome)
 
     if not tema:
         raise HTTPException(status_code=404, detail=f"Tema '{tema_nome}' não encontrado.")
 
-    db.query(PlanoAcao).filter(
-        PlanoAcao.rede_id == rede_id,
-        PlanoAcao.tema_nome == tema.nome,
-    ).delete()
-
-    db.delete(tema)
-    db.commit()
+    try:
+        db.query(PlanoAcao).filter(
+            PlanoAcao.rede_id == rede_id,
+            PlanoAcao.tema_id == tema.id,
+        ).delete(synchronize_session=False)
+        db.query(TemaPpg).filter(
+            TemaPpg.rede_id == rede_id,
+            TemaPpg.tema_id == tema.id,
+        ).delete(synchronize_session=False)
+        db.delete(tema)
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Não é possível excluir o tema pois existem projetos, produções ou parceiros vinculados a ele.",
+        ) from exc
     return True
 
 
 # ── 2. Planos de Ação ───────────────────────────────────────────────────────
-def _agregar_orcamentos_por_tema(db: Session, rede_id: str) -> dict[str, float]:
-    """Agrega os valores aprovados na tabela orcamento por tema (normalizado)."""
-    chave_expr = func.lower(func.trim(func.coalesce(Orcamento.tema, Orcamento.tema_id)))
+def _agregar_orcamentos_por_tema(db: Session, rede_id: str) -> dict[UUID, float]:
+    """Agrega os valores aprovados na tabela orcamento por tema_id (UUID)."""
     linhas = (
         db.query(
-            chave_expr,
+            Orcamento.tema_id,
             func.coalesce(func.sum(Orcamento.aprovado), 0),
         )
-        .filter(Orcamento.rede_id == rede_id)
-        .group_by(chave_expr)
+        .filter(Orcamento.rede_id == rede_id, Orcamento.tema_id.isnot(None))
+        .group_by(Orcamento.tema_id)
         .all()
     )
-    return {chave: float(total or 0) for chave, total in linhas if chave}
+    return {tid: float(total or 0) for tid, total in linhas if tid}
 
 
 def listar_planos_acao(
@@ -464,12 +503,12 @@ def listar_planos_acao(
 
     planos = query.order_by(PlanoAcao.numero.asc(), PlanoAcao.data_inicio.asc()).all()
     orc_por_tema = _agregar_orcamentos_por_tema(db, rede_id)
+    mapa_temas = mapa_temas_rede(db, rede_id)
     resultado = []
     for p in planos:
-        item = serializar_plano(p)
-        chave_tema = (p.tema_nome or "").strip().lower()
-        if chave_tema in orc_por_tema and orc_por_tema[chave_tema] > 0:
-            item["orcamento"] = orc_por_tema[chave_tema]
+        item = serializar_plano(p, tema_nome=mapa_temas.get(p.tema_id))
+        if p.tema_id and p.tema_id in orc_por_tema and orc_por_tema[p.tema_id] > 0:
+            item["orcamento"] = orc_por_tema[p.tema_id]
         resultado.append(item)
     return resultado
 
@@ -487,11 +526,11 @@ def obter_plano_acao(db: Session, rede_id: str, plano_id: UUID) -> dict[str, Any
 
     if not plano:
         raise HTTPException(status_code=404, detail=f"Ação do plano '{plano_id}' não encontrada.")
-    item = serializar_plano(plano)
+    mapa_temas = mapa_temas_rede(db, rede_id)
+    item = serializar_plano(plano, tema_nome=mapa_temas.get(plano.tema_id))
     orc_por_tema = _agregar_orcamentos_por_tema(db, rede_id)
-    chave_tema = (plano.tema_nome or "").strip().lower()
-    if chave_tema in orc_por_tema and orc_por_tema[chave_tema] > 0:
-        item["orcamento"] = orc_por_tema[chave_tema]
+    if plano.tema_id and plano.tema_id in orc_por_tema and orc_por_tema[plano.tema_id] > 0:
+        item["orcamento"] = orc_por_tema[plano.tema_id]
     return item
 
 
@@ -529,7 +568,7 @@ def _sincronizar_indicadores_plano_acao(db: Session, plano: PlanoAcao) -> int:
                 fonte_auto="plano_acao",
                 tipo="quantitativo",
                 plano_acao_id=plano.id,
-                tema_id=plano.tema_nome,
+                tema_id=getattr(plano, "tema_id", None),
                 marco_ano_avaliacao=marco,
             )
         )
@@ -604,25 +643,20 @@ def sincronizar_todos_planos_para_indicadores(db: Session, rede_id: str) -> dict
 
 def criar_plano_acao(db: Session, rede_id: str, dados: PlanoAcaoCreate) -> dict[str, Any]:
     """Cria uma nova ação associada a um tema estratégico válido."""
-    tema = (
-        db.query(Tema)
-        .filter(
-            Tema.rede_id == rede_id,
-            Tema.nome == dados.tema_nome,
-        )
-        .first()
-    )
+    ref_tema = dados.tema_id if dados.tema_id is not None else dados.tema_nome
+    tema = buscar_tema_por_ref(db, rede_id, ref_tema)
 
     if not tema:
         raise HTTPException(
             status_code=400,
-            detail=f"Não é possível criar ação: tema '{dados.tema_nome}' não existe na rede '{rede_id}'.",
+            detail=f"Não é possível criar ação: tema '{ref_tema}' não existe na rede '{rede_id}'.",
         )
 
     novo_plano = PlanoAcao(
         id=uuid.uuid4(),
         rede_id=rede_id,
-        tema_nome=dados.tema_nome,
+        tema_id=tema.id,
+        tema_nome=tema.nome,
         ies=dados.ies,
         numero=dados.numero,
         titulo=dados.titulo,
@@ -688,6 +722,22 @@ def atualizar_plano_acao(
         raise HTTPException(status_code=404, detail=f"Ação do plano '{plano_id}' não encontrada.")
 
     update_dict = dados.model_dump(exclude_unset=True)
+    if "tema_id" in update_dict or "tema_nome" in update_dict:
+        ref_tema = update_dict.pop("tema_id", None)
+        if ref_tema is None:
+            ref_tema = update_dict.pop("tema_nome", None)
+        else:
+            update_dict.pop("tema_nome", None)
+        if ref_tema is not None:
+            tema = buscar_tema_por_ref(db, rede_id, ref_tema)
+            if not tema:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Tema '{ref_tema}' não encontrado na rede '{rede_id}'.",
+                )
+            plano.tema_id = tema.id
+            plano.tema_nome = tema.nome
+
     for campo, valor in update_dict.items():
         if hasattr(plano, campo):
             setattr(plano, campo, valor)
@@ -831,13 +881,14 @@ def salvar_pei(db: Session, rede_id: str, dados: PlanoAcaoPeiCreate) -> dict[str
 
 
 # ── 4. Vínculo de PPGs aos Temas (tema_ppg) e Regras CAPES ──────────────────
-def serializar_tema_ppg(v: TemaPpg) -> dict[str, Any]:
+def serializar_tema_ppg(v: TemaPpg, tema_nome: str | None = None) -> dict[str, Any]:
     nota_val = str(v.nota).strip().upper() if v.nota is not None else v.nota
     idhm_val = getattr(v, "idhm_municipio", None)
     return {
         "id": v.id,
         "rede_id": v.rede_id,
-        "tema_nome": v.tema_nome,
+        "tema_id": getattr(v, "tema_id", None),
+        "tema_nome": tema_nome or getattr(v, "tema_nome", None) or "",
         "ies": v.ies,
         "codigo_ppg": v.codigo_ppg,
         "nome_ppg": v.nome_ppg,
@@ -862,10 +913,11 @@ def serializar_tema_ppg(v: TemaPpg) -> dict[str, Any]:
 
 def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[str, Any]:
     """Vincula um PPG a um Tema Estratégico registrando nota e IES para validações CAPES."""
-    tema = db.query(Tema).filter(Tema.rede_id == rede_id, Tema.nome == dados.tema_nome).first()
+    ref_tema = dados.tema_id if dados.tema_id is not None else dados.tema_nome
+    tema = buscar_tema_por_ref(db, rede_id, ref_tema)
     if not tema:
         raise HTTPException(
-            status_code=404, detail=f"Tema '{dados.tema_nome}' não encontrado na rede '{rede_id}'."
+            status_code=404, detail=f"Tema '{ref_tema}' não encontrado na rede '{rede_id}'."
         )
 
     # Identifica se a IES do PPG é a Coordenadora da rede
@@ -890,7 +942,7 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
         db.query(TemaPpg)
         .filter(
             TemaPpg.rede_id == rede_id,
-            TemaPpg.tema_nome == dados.tema_nome,
+            TemaPpg.tema_id == tema.id,
             TemaPpg.codigo_ppg == dados.codigo_ppg,
         )
         .first()
@@ -918,6 +970,8 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
             idhm_resolvido = float(row_idhm[0])
 
     if existente:
+        existente.tema_id = tema.id
+        existente.tema_nome = tema.nome
         existente.ies = dados.ies
         existente.nome_ppg = dados.nome_ppg or existente.nome_ppg
         existente.nota = nota_str
@@ -944,12 +998,13 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
                 setattr(existente, campo, val)
         db.commit()
         db.refresh(existente)
-        return serializar_tema_ppg(existente)
+        return serializar_tema_ppg(existente, tema_nome=tema.nome)
 
     campos_novos: dict[str, Any] = {
         "id": uuid.uuid4(),
         "rede_id": rede_id,
-        "tema_nome": dados.tema_nome,
+        "tema_id": tema.id,
+        "tema_nome": tema.nome,
         "ies": dados.ies,
         "codigo_ppg": dados.codigo_ppg,
         "nome_ppg": dados.nome_ppg,
@@ -983,14 +1038,18 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
 
 
 def listar_ppgs_tema(
-    db: Session, rede_id: str, tema_nome: str | None = None
+    db: Session, rede_id: str, tema_nome: UUID | str | None = None
 ) -> list[dict[str, Any]]:
     """Lista todos os PPGs vinculados a temas da rede."""
     query = db.query(TemaPpg).filter(TemaPpg.rede_id == rede_id)
-    if tema_nome:
-        query = query.filter(TemaPpg.tema_nome == tema_nome)
+    if tema_nome and str(tema_nome).strip().lower() not in ("todos", "todas"):
+        tema = buscar_tema_por_ref(db, rede_id, tema_nome)
+        if not tema:
+            return []
+        query = query.filter(TemaPpg.tema_id == tema.id)
     vinculos = query.order_by(TemaPpg.ies.asc(), TemaPpg.nota.desc()).all()
-    return [serializar_tema_ppg(v) for v in vinculos]
+    mapa_temas = mapa_temas_rede(db, rede_id)
+    return [serializar_tema_ppg(v, tema_nome=mapa_temas.get(v.tema_id)) for v in vinculos]
 
 
 def desvincular_ppg_tema(db: Session, rede_id: str, vinculo_id: UUID) -> bool:
@@ -1003,7 +1062,9 @@ def desvincular_ppg_tema(db: Session, rede_id: str, vinculo_id: UUID) -> bool:
     return True
 
 
-def validar_regra_ppg_coordenadora(db: Session, rede_id: str, tema_nome: str) -> dict[str, Any]:
+def validar_regra_ppg_coordenadora(
+    db: Session, rede_id: str, tema_nome: UUID | str
+) -> dict[str, Any]:
     """
     Valida a regra definitiva do Edital CAPES:
     O tema deve possuir pelo menos um PPG com nota 5, 6 ou 7 da Instituição Coordenadora.
@@ -1023,17 +1084,22 @@ def validar_regra_ppg_coordenadora(db: Session, rede_id: str, tema_nome: str) ->
         ).fetchone()
         ies_coord = (row_diag[0] or "").strip().upper() if row_diag and row_diag[0] else None
 
-    ppgs_tema = (
-        db.query(TemaPpg)
-        .filter(
-            TemaPpg.rede_id == rede_id,
-            TemaPpg.tema_nome == tema_nome,
+    tema = buscar_tema_por_ref(db, rede_id, tema_nome)
+    nome_exibicao = tema.nome if tema else str(tema_nome)
+    if tema:
+        ppgs_tema = (
+            db.query(TemaPpg)
+            .filter(
+                TemaPpg.rede_id == rede_id,
+                TemaPpg.tema_id == tema.id,
+            )
+            .all()
         )
-        .all()
-    )
+    else:
+        ppgs_tema = []
 
     ppgs_validos = [
-        serializar_tema_ppg(p)
+        serializar_tema_ppg(p, tema_nome=nome_exibicao)
         for p in ppgs_tema
         if (p.is_ies_coordenadora or (ies_coord and p.ies.strip().upper() == ies_coord))
         and str(p.nota).strip() in ("5", "6", "7")
@@ -1041,13 +1107,14 @@ def validar_regra_ppg_coordenadora(db: Session, rede_id: str, tema_nome: str) ->
 
     atende = len(ppgs_validos) > 0
     mensagem = (
-        f"Tema '{tema_nome}' atende à exigência do Edital CAPES: possui {len(ppgs_validos)} PPG(s) nota >= 5 da IES Coordenadora ({ies_coord})."
+        f"Tema '{nome_exibicao}' atende à exigência do Edital CAPES: possui {len(ppgs_validos)} PPG(s) nota >= 5 da IES Coordenadora ({ies_coord})."
         if atende
-        else f"Tema '{tema_nome}' NÃO atende à exigência do Edital CAPES: deve possuir pelo menos um PPG nota 5, 6 ou 7 da Instituição Coordenadora ({ies_coord or 'não definida'})."
+        else f"Tema '{nome_exibicao}' NÃO atende à exigência do Edital CAPES: deve possuir pelo menos um PPG nota 5, 6 ou 7 da Instituição Coordenadora ({ies_coord or 'não definida'})."
     )
 
     return {
-        "tema_nome": tema_nome,
+        "tema_id": tema.id if tema else None,
+        "tema_nome": nome_exibicao,
         "ies_coordenadora": ies_coord,
         "atende_regra": atende,
         "total_ppgs_tema": len(ppgs_tema),
@@ -1067,8 +1134,11 @@ def listar_projetos(
     q = db.query(Projeto).filter(Projeto.rede_id == rede_id)
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
         q = q.filter(func.lower(Projeto.ies_executora) == ies.strip().lower())
-    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
-        q = q.filter(func.lower(Projeto.tema_id) == tema_id.strip().lower())
+    if tema_id and str(tema_id).strip() and str(tema_id).strip().lower() not in ("todos", "todas"):
+        tema_obj = buscar_tema_por_ref(db, rede_id, tema_id)
+        if not tema_obj:
+            return []
+        q = q.filter(Projeto.tema_id == tema_obj.id)
     if status and status.strip():
         q = q.filter(func.lower(Projeto.status) == status.strip().lower())
     return q.order_by(Projeto.criado_em.desc()).all()
@@ -1161,10 +1231,12 @@ def criar_projeto(db: Session, rede_id: str, dados: ProjetoCreate) -> Projeto:
         status_proj=dados.status,
     )
 
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=True)
+
     proj = Projeto(
         id=proj_id,
         rede_id=rede_id,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         titulo=dados.titulo,
         descricao=dados.descricao,
         coordenador=dados.coordenador,
@@ -1219,6 +1291,8 @@ def criar_projeto(db: Session, rede_id: str, dados: ProjetoCreate) -> Projeto:
 def atualizar_projeto(db: Session, rede_id: str, projeto_id: str, dados: ProjetoUpdate) -> Projeto:
     proj = obter_projeto(db, rede_id, projeto_id)
     upd = dados.model_dump(exclude_unset=True)
+    if "tema_id" in upd and upd["tema_id"] is not None:
+        upd["tema_id"] = resolver_tema_id(db, rede_id, upd["tema_id"], obrigatorio=True)
     _validar_elegibilidade_coordenador_projeto(
         db,
         rede_id=rede_id,

@@ -97,7 +97,12 @@ def listar_relatorios_rede(
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
         q = q.filter(func.lower(RelatorioPrestacaoContas.ies) == ies.strip().lower())
     if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
-        q = q.filter(func.lower(RelatorioPrestacaoContas.tema_id) == tema_id.strip().lower())
+        from app.services.filtros_service import buscar_tema_por_ref
+
+        tema_obj = buscar_tema_por_ref(db, rede_id, tema_id)
+        if not tema_obj:
+            return []
+        q = q.filter(RelatorioPrestacaoContas.tema_id == tema_obj.id)
     itens = q.order_by(RelatorioPrestacaoContas.criado_em.desc()).all()
     return [_serializar_relatorio_item(r) for r in itens]
 
@@ -128,11 +133,14 @@ def criar_relatorio_rede(
         if val is not None:
             conteudo[campo_extra] = val.isoformat() if isinstance(val, date) else val
 
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     rel = RelatorioPrestacaoContas(
         id=uuid.uuid4(),
         rede_id=rede_id,
         ies=dados.ies,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         tipo_relatorio=tipo_norm,
         ano_referencia=dados.ano_referencia,
         titulo=dados.titulo or tipo_norm,

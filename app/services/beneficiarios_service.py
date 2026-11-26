@@ -73,16 +73,12 @@ def mascarar_cpf_se_numerico(doc: str | None) -> str | None:
     return bruto[:64]
 
 
-def tema_valido_na_rede(db: Session, rede_id: str, tema_nome: str | None) -> str | None:
-    """Retorna `tema_nome` somente se existir em `tema` (evita violação de fk_beneficiarios_tema_id)."""
-    limpo = (tema_nome or "").strip()
-    if not limpo:
-        return None
-    existe = db.execute(
-        text("SELECT 1 FROM tema WHERE rede_id = :r AND nome = :n LIMIT 1"),
-        {"r": rede_id.strip().lower(), "n": limpo},
-    ).first()
-    return limpo if existe else None
+def tema_valido_na_rede(db: Session, rede_id: str, tema_nome: Any) -> uuid.UUID | None:
+    """Resolve UUID do tema se existir na rede (aceita UUID ou nome; evita violação de fk_beneficiarios_tema_id)."""
+    from app.services.filtros_service import buscar_tema_por_ref
+
+    tema = buscar_tema_por_ref(db, rede_id, tema_nome)
+    return tema.id if tema else None
 
 
 def garantir_acesso_beneficiario_rede(
@@ -122,13 +118,14 @@ def garantir_acesso_beneficiario_rede(
         return False
 
     agora_iso = datetime.now(UTC).isoformat()
+    tema_ok = tema_valido_na_rede(db, rede_limpa, tema_id)
     membro_dados = {
         "email": email_limpo,
         "nome": nome_limpo,
         "papel": "beneficiario",
         "funcao_rede": "beneficiario",
         "ies_origem": ies_origem,
-        "tema_id": tema_id,
+        "tema_id": str(tema_ok) if tema_ok else None,
         "projeto_id": projeto_id,
         "ppg": ppg,
         "data_inicio": datetime.now(UTC).strftime("%Y-%m-%d"),

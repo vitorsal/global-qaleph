@@ -1038,7 +1038,7 @@ html.darkmode .cg-topbar-title {
     align-items: center;
     justify-content: space-between;
     gap: 4px;
-    margin-bottom: 6px;
+    margin-bottom: 0;
 }
 
 .cg-nav-brand {
@@ -1116,7 +1116,7 @@ body.cg-sidebar-collapsed .cg-nav-toggle i {
 .cg-nav-sep {
   border: none;
     border-top: 1px solid var(--color-border-light, #e0e0e0);
-    margin: 6px 0;
+    margin: 14px 0;
 }
 
 html.darkmode .cg-nav-sep {
@@ -1394,7 +1394,7 @@ body.cg-sidebar-collapsed .cg-nav-sublista {
   background: inherit;
   padding-bottom: 16px;
 }
-.cg-nav-rodape .cg-nav-sep { margin-bottom: 4px; }
+.cg-nav-rodape .cg-nav-sep { margin: 12px 0 6px; }
 
 .cg-nav-assinatura {
   display: flex;

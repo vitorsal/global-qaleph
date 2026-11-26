@@ -164,7 +164,7 @@ def enviar_notificacao(
 
     for d in destinatarios:
         try:
-            if d.uid:
+            if d.uid and rede and rede != "__global__":
                 db.add(
                     Notificacao(
                         rede_id=rede,

@@ -153,7 +153,9 @@ class ProducaoIntelectualBase(BaseModel):
     instituicao_id: str = Field(
         ..., description="Sigla da IES participante de origem (ex: 'UFG', 'USP')"
     )
-    tema_id: str = Field(..., description="Identificador ou nome do Tema Estratégico vinculado")
+    tema_id: UUID | str = Field(
+        ..., description="Identificador (UUID) ou nome do Tema Estratégico vinculado"
+    )
     fase_projeto: FaseProjetoEnum = Field(
         FaseProjetoEnum.EXECUCAO_VIGENCIA,
         description="Fase da produção: DIAGNOSTICO_2017_2024 ou EXECUCAO_VIGENCIA",
@@ -267,7 +269,7 @@ class ProducaoIntelectualCreate(ProducaoIntelectualBase):
 
 class ProducaoIntelectualUpdate(BaseModel):
     instituicao_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     fase_projeto: FaseProjetoEnum | None = None
     categoria: CategoriaProducaoEnum | None = None
     tipo_manual: TipoProducaoManualEnum | None = None
@@ -504,7 +506,7 @@ class PropriedadeIntelectualBase(BaseModel):
     registrado_lattes: bool | None = None
     data_comunicacao_licenciamento: date | None = None
     possui_credito_capes: bool | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
 
@@ -555,7 +557,7 @@ class PropriedadeIntelectualUpdate(BaseModel):
     registrado_lattes: bool | None = None
     data_comunicacao_licenciamento: date | None = None
     possui_credito_capes: bool | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
 
@@ -595,7 +597,7 @@ class PropriedadeIntelectualResponse(BaseModel):
     status: str | None = None
     vantagens_auferidas: str | None = None
     data_comunicacao_capes: Any = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
     criado_em: datetime | None = None
@@ -608,7 +610,8 @@ class CotaProducaoItem(BaseModel):
     """Linha de cota de produção do Anexo II (vw_cota_producao_intelectual — K-01)."""
 
     rede_id: str
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
+    tema_nome: str | None = None
     instituicao_id: str | None = None
     qtd_amostra: int = 0
     qtd_destaques: int = 0

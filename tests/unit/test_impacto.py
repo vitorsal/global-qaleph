@@ -86,7 +86,15 @@ class TestImpacto(unittest.TestCase):
         self.assertEqual(res.status_code, 201)
         data = res.json()
         self.assertEqual(data["instituicao_id"], "UFG")
-        self.assertEqual(data["tema_id"], "TEMA-INOVACAO")
+        from app.models.rede import Tema
+
+        tema_inov = (
+            self.db.query(Tema)
+            .filter(Tema.rede_id == self.rede_id, Tema.nome == "TEMA-INOVACAO")
+            .first()
+        )
+        self.assertIsNotNone(tema_inov)
+        self.assertEqual(data["tema_id"], str(tema_inov.id))
         self.assertEqual(data["nome_entidade"], "Parque Tecnológico Samambaia / Empresa BioTech")
         self.assertEqual(data["tipo_entidade"], "EMPRESA")
         self.assertIn("id", data)

@@ -12,6 +12,7 @@ de bolsas de mobilidade acadêmica (Dimensão 5):
 """
 
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -281,7 +282,7 @@ class SolicitacaoBolsaPayload(BaseModel):
     duracao_dias: int | None = Field(None, description="Duração em dias (ex: capacitação curta)")
     data_inicio: str | None = Field(None, description="Data prevista de início (AAAA-MM-DD)")
     pais_destino: str | None = Field(None, description="País de destino ou origem")
-    tema_id: str | None = Field(None, description="Tema estratégico associado")
+    tema_id: UUID | str | None = Field(None, description="Tema estratégico associado")
     projeto_id: str | None = Field(None, description="Projeto orçamentário associado")
     valor: float | None = Field(None, description="Valor estimado ou calculado")
     observacoes: str | None = Field(None, description="Justificativa ou observações")

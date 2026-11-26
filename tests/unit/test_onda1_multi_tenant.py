@@ -293,6 +293,7 @@ def test_coordenador_cpf_hasheado_na_entrada_e_mascarado_na_saida():
     assert len(tema_in.coordenador_cpf) == 14
 
     tema_out = TemaResponse(
+        id=uuid.uuid4(),
         nome="Clima",
         rede_id="gaia",
         ods=[13],

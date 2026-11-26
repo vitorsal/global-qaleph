@@ -125,7 +125,8 @@ def test_post_pedido_missao_persiste_em_pedidos_e_preenche_solicitante():
         pedido_id = body["id"]
         assert body["rubrica"] == "missoes_trabalho"
         assert body["status"] == "enviado"
-        assert body["tema_id"] == "Biodiversidade"
+        assert body["tema_id"] is not None
+        assert uuid.UUID(str(body["tema_id"]))
         assert body["solicitante_email"] == email
         assert body["solicitante_nome"] == "Profa. Maria Coord"
         assert body["solicitante_uid"] in (str(uid), email)

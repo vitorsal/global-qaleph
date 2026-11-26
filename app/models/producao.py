@@ -70,7 +70,9 @@ class ProducaoIntelectual(Base):
     )
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     instituicao_id = Column(String, nullable=False)  # IES de origem
-    tema_id = Column(String, nullable=False)  # Vínculo com o tema do projeto
+    tema_id = Column(
+        UUID(as_uuid=True), ForeignKey("tema.id", ondelete="RESTRICT"), nullable=False
+    )  # Vínculo com o tema do projeto
     fase_projeto = Column(
         String, default="EXECUCAO_VIGENCIA", nullable=False
     )  # DIAGNOSTICO_2017_2024, EXECUCAO_VIGENCIA

@@ -6,19 +6,85 @@ SQLAlchemy de qualquer dimensão, Plano de Ação, Orçamento e Relatórios,
 resolvendo joins implícitos com `Tema`, `TemaPpg` e colunas de data/exercício.
 """
 
+import uuid
+from typing import Any
+
+from fastapi import HTTPException
 from sqlalchemy import extract, func, or_
 from sqlalchemy.orm import Session
 
 from app.models.rede import Tema, TemaPpg
 
 
-def _norm(val: str | None) -> str | None:
+def _norm(val: Any) -> str | None:
     if val is None:
         return None
     s = str(val).strip()
     if not s or s.lower() in ("todos", "todas", "all", "null", "undefined"):
         return None
     return s
+
+
+def parse_uuid(val: Any) -> uuid.UUID | None:
+    """Converte UUID ou string UUID válida para `uuid.UUID`; retorna None caso contrário."""
+    if val is None:
+        return None
+    if isinstance(val, uuid.UUID):
+        return val
+    s = str(val).strip()
+    if not s:
+        return None
+    try:
+        return uuid.UUID(s)
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+def buscar_tema_por_ref(db: Session, rede_id: str, ref: Any) -> Tema | None:
+    """Busca um Tema na rede pelo UUID (`tema.id`) ou pelo nome (case-insensitive)."""
+    s = _norm(ref)
+    if not s:
+        return None
+    uid = parse_uuid(s)
+    if uid is not None:
+        return db.query(Tema).filter(Tema.rede_id == rede_id, Tema.id == uid).first()
+    return (
+        db.query(Tema)
+        .filter(Tema.rede_id == rede_id, func.lower(func.trim(Tema.nome)) == s.lower())
+        .first()
+    )
+
+
+def resolver_tema(db: Session, rede_id: str, ref: Any, *, obrigatorio: bool = False) -> Tema | None:
+    """Resolve `ref` (UUID ou nome) para o objeto `Tema` da rede, levantando HTTP 422 se inválido."""
+    s = _norm(ref)
+    if not s:
+        if obrigatorio:
+            raise HTTPException(
+                status_code=422,
+                detail="É obrigatório informar o Tema Estratégico vinculado.",
+            )
+        return None
+    tema = buscar_tema_por_ref(db, rede_id, s)
+    if not tema:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Tema estratégico '{s}' não encontrado na rede '{rede_id}'.",
+        )
+    return tema
+
+
+def resolver_tema_id(
+    db: Session, rede_id: str, ref: Any, *, obrigatorio: bool = False
+) -> uuid.UUID | None:
+    """Resolve `ref` (UUID ou nome) para `tema.id` (`UUID`)."""
+    tema = resolver_tema(db, rede_id, ref, obrigatorio=obrigatorio)
+    return tema.id if tema else None
+
+
+def mapa_temas_rede(db: Session, rede_id: str) -> dict[uuid.UUID, str]:
+    """Retorna mapa `{tema.id: tema.nome}` da rede para serialização rápida."""
+    return dict(db.query(Tema.id, Tema.nome).filter(Tema.rede_id == rede_id).all())
 
 
 def resolver_ppg_keys(
@@ -34,7 +100,10 @@ def resolver_ppg_keys(
     if ies_n:
         q = q.filter(func.lower(func.trim(TemaPpg.ies)) == ies_n.lower())
     if tema_n:
-        q = q.filter(func.lower(func.trim(TemaPpg.tema_nome)) == tema_n.lower())
+        tema_obj = buscar_tema_por_ref(db, rede_id, tema_n)
+        if not tema_obj:
+            return set()
+        q = q.filter(TemaPpg.tema_id == tema_obj.id)
 
     keys: set[str] = set()
     for p in q.all():
@@ -57,21 +126,15 @@ def resolver_ies_do_tema(
     if not tema_n:
         return set()
     ies_set: set[str] = set()
-    tema = (
-        db.query(Tema)
-        .filter(Tema.rede_id == rede_id, func.lower(func.trim(Tema.nome)) == tema_n.lower())
-        .first()
-    )
-    if tema and tema.ies_participantes:
+    tema = buscar_tema_por_ref(db, rede_id, tema_n)
+    if not tema:
+        return set()
+    if tema.ies_participantes:
         for item in tema.ies_participantes:
             if item and str(item).strip():
                 ies_set.add(str(item).strip().lower())
     ppgs = (
-        db.query(TemaPpg.ies)
-        .filter(
-            TemaPpg.rede_id == rede_id, func.lower(func.trim(TemaPpg.tema_nome)) == tema_n.lower()
-        )
-        .all()
+        db.query(TemaPpg.ies).filter(TemaPpg.rede_id == rede_id, TemaPpg.tema_id == tema.id).all()
     )
     for (ies_val,) in ppgs:
         if ies_val and str(ies_val).strip():
@@ -121,8 +184,13 @@ def aplicar_filtros_cruzados(
 
     if tema_n:
         col_tema = _coluna_tema(model)
+        tema_obj = buscar_tema_por_ref(db, rede_id, tema_n)
         if col_tema is not None:
-            query = query.filter(func.lower(func.trim(col_tema)) == tema_n.lower())
+            if col_tema.key == "tema_id":
+                query = query.filter(col_tema == tema_obj.id) if tema_obj else query.filter(False)
+            else:
+                alvo_nome = tema_obj.nome if tema_obj else tema_n
+                query = query.filter(func.lower(func.trim(col_tema)) == alvo_nome.lower())
         elif hasattr(model, "ppg_id"):
             ppg_keys = resolver_ppg_keys(db, rede_id, tema_id=tema_n)
             if ppg_keys:

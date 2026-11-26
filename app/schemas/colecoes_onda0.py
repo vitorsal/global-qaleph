@@ -57,7 +57,7 @@ class TermoPayload(_ColecaoBase):
     data_envio_pela_capes: date | None = None
     codigo_validacao_capes: str | None = None
     status: Literal["pendente", "assinado", "enviado", "vigente", "encerrado"] | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = Field(None, ge=2025, le=2035)
     arquivo_id: UUID | None = None
     assinatura_dirigente_maximo: bool | None = None
@@ -86,7 +86,7 @@ class RepassePayload(_ColecaoBase):
     numero_processo: str | None = None
     numero_auxpe: str | None = None
     ies: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     projeto_id: str | None = None
     ano: int | None = Field(None, ge=2026, le=2029)
     valor_repassado: float | None = Field(None, ge=0)
@@ -174,7 +174,7 @@ class BeneficiarioPayload(_ColecaoBase):
     procuracao_arquivo_id: UUID | None = None
     cadastro_completo: bool | None = None
     origem: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
 
@@ -199,7 +199,7 @@ class DocumentoPayload(_ColecaoBase):
     prazo: date | None = None
     data_envio: date | None = None
     status: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
 
@@ -215,7 +215,7 @@ class ReuniaoPayload(_ColecaoBase):
     deliberacoes: str | None = None
     participantes: list[Any] | dict[str, Any] | None = None
     primeira_reuniao: bool | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
 
@@ -236,7 +236,7 @@ class RiscoPayload(_ColecaoBase):
     status: str | None = None
     mitigacao: str | None = None
     instituicao_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano_referencia: int | None = None
     prazo_mitigacao: date | None = None
     evidencia_arquivo_id: UUID | None = None
@@ -253,7 +253,7 @@ class ComunicacaoPpgPayload(_ColecaoBase):
     traducao_verificada_em: date | None = None
     traduzido: bool | None = None
     observacoes: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
 
@@ -352,7 +352,7 @@ class AcolhimentoIahPayload(_ColecaoBase):
     idioma_atendimento: str | None = None
     canal_atendimento: str | None = None
     data_inicio: date | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
 
@@ -378,7 +378,7 @@ class PropriedadeIntelectualPayload(_ColecaoBase):
     registrado_lattes: bool | None = None
     data_comunicacao_licenciamento: date | None = None
     possui_credito_capes: bool | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
 
@@ -403,7 +403,7 @@ class EditalInternoPayload(_ColecaoBase):
     arquivo_decisao_recursos_id: UUID | None = None
     meios_divulgacao: list[str] | None = None
     declaracao_lei_15124: bool | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
 
@@ -464,7 +464,7 @@ class DiagnosticoSwotPayload(_ColecaoBase):
     oportunidades: str | list[str] | None = None
     ameacas: str | list[str] | None = None
     sintese: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     ano_referencia: int | None = Field(None, ge=2025, le=2035)
     arquivo_id: UUID | None = None
@@ -476,7 +476,7 @@ class PedidoPayload(BaseModel):
     tipo: str | None = None
     ies: str | None = None
     tema: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     projeto_id: str | None = None
     rubrica: str | None = None
     item: str | None = None

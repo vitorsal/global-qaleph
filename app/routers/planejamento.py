@@ -57,7 +57,12 @@ def listar_temas(
     temas = planejamento_service.listar_temas(db=db, rede_id=rede_id)
     if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
         tema_low = tema_id.strip().lower()
-        temas = [t for t in temas if str(t.get("nome") or "").strip().lower() == tema_low]
+        temas = [
+            t
+            for t in temas
+            if str(t.get("id") or "").strip().lower() == tema_low
+            or str(t.get("nome") or "").strip().lower() == tema_low
+        ]
     if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
         ies_low = ies.strip().lower()
         temas = [
@@ -400,8 +405,8 @@ def vincular_ppg_tema(
     user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ) -> TemaPpgResponse:
-    """Vincula um PPG da rede a um Tema Estratégico, registrando a nota CAPES e IES."""
-    payload.tema_nome = tema_nome
+    """Vincula um PPG da rede a um Tema Estratégico (por ID ou nome), registrando a nota CAPES e IES."""
+    payload.tema_id = tema_nome
     vinculo = planejamento_service.vincular_ppg_tema(db=db, rede_id=rede_id, dados=payload)
     return TemaPpgResponse(**vinculo)
 
@@ -466,8 +471,17 @@ def atualizar_ppg_tema(
     user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
     db: Session = Depends(get_db),
 ) -> TemaPpgResponse:
+    from app.services.filtros_service import resolver_tema
+
     v = _obter_tema_ppg_or_404(db, rede_id, vinculo_id)
-    for campo, valor in payload.model_dump(exclude_unset=True).items():
+    upd = payload.model_dump(exclude_unset=True)
+    if "tema_id" in upd or "tema_nome" in upd:
+        ref = upd.pop("tema_id", None) or upd.pop("tema_nome", None)
+        if ref is not None:
+            tema = resolver_tema(db, rede_id, ref, obrigatorio=True)
+            v.tema_id = tema.id
+            v.tema_nome = tema.nome
+    for campo, valor in upd.items():
         if hasattr(v, campo):
             setattr(v, campo, valor)
     db.commit()

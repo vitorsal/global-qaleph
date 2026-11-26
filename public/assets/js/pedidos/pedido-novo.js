@@ -1226,7 +1226,7 @@
     const rubOpcoes = ((fRubrica && fRubrica.opcoes) || []).filter(o => o !== 'bolsas');
     const rubRotulos = (fRubrica && fRubrica.rotulos) || {};
     const temasOpts = (ctx.temas || [])
-      .map(t => '<option value="' + esc(t.nome || t.id) + '">' + esc(t.titulo || t.nome || t.id) + '</option>')
+      .map(t => '<option value="' + esc(t.id || t.nome) + '">' + esc(t.titulo || t.nome || t.id) + '</option>')
       .join('');
     const iesOpts = (ctx.iesLista || []).map(i => {
       const v = String(i.valor || i.sigla || i.ies || i);
@@ -2133,8 +2133,11 @@
 
     if (p.ies) põe('pn-ies', p.ies);
 
-    const temaVal = ler('tema') || p.tema_id;
-    const selTema = põe('pn-tema', temaVal);
+    const temaVal = p.tema_id || ler('tema');
+    const temaEncontrado = (ctx.temas || []).find(t =>
+      String(t.id || '') === String(temaVal || '') || String(t.nome || '').toLowerCase() === String(temaVal || '').trim().toLowerCase()
+    );
+    const selTema = põe('pn-tema', temaEncontrado ? String(temaEncontrado.id || temaEncontrado.nome) : temaVal);
     if (selTema && temaVal) selTema.dispatchEvent(new Event('change', { bubbles: true }));
 
     const planoVal = ler('plano_acao') || p.projeto_id;

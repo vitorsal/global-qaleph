@@ -142,7 +142,7 @@
     }).join('');
 
     const temasOpts = (ctx.temas || []).map((t) => {
-      const v = String(t.nome || t.id || '');
+      const v = String(t.id || t.nome || '');
       const lbl = (t.numero != null && t.numero !== '' ? tr('Tema %{num}: ', { num: t.numero }) : '') + (t.titulo || t.nome || v);
       return '<option value="' + esc(v) + '">' + esc(lbl) + '</option>';
     }).join('');

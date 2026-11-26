@@ -208,7 +208,7 @@
             + '<th class="tb-num">' + esc(tr('Destaques')) + '</th>'
             + '</tr></thead><tbody>'
             + itens.slice(0, 12).map(it => '<tr>'
-                + '<td>' + esc(it.tema_id || '—') + '</td>'
+                + '<td>' + esc(it.tema_nome || it.tema_id || '—') + '</td>'
                 + '<td>' + esc(it.instituicao_id || '—') + '</td>'
                 + '<td class="tb-num">' + esc(String(it.qtd_amostra || 0)) + ' / 3'
                   + (it.excede_cota_tema_ies ? ' <span class="tb-badge tb-danger">' + esc(tr('Excede')) + '</span>' : '') + '</td>'

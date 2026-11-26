@@ -394,7 +394,7 @@
               + '<div><dt>' + esc(tr('E-mail institucional')) + '</dt><dd>' + esc(m.email || '—') + '</dd></div>'
               + '<div><dt>' + esc(tr('IES de origem')) + '</dt><dd>' + esc(m.ies_origem || m.ies || '—') + '</dd></div>'
               + '<div><dt>' + esc(tr('Função na Rede')) + '</dt><dd>' + esc(rotuloFuncao(m)) + '</dd></div>'
-              + (m.tema_id ? '<div><dt>' + esc(tr('Tema estratégico')) + '</dt><dd>' + esc(m.tema_id) + '</dd></div>' : '')
+              + ((m.tema_nome || m.tema_id) ? '<div><dt>' + esc(tr('Tema estratégico')) + '</dt><dd>' + esc(m.tema_nome || m.tema_id) + '</dd></div>' : '')
             + '</dl>'
             + '<form class="fc-form mb-form" id="md-form-dados">'
               + '<div class="mb-linha">'

@@ -136,11 +136,15 @@ def criar_parceiro(
     inst_form = (dados.instrumento_formalizacao or "").strip() or None
     pais = (dados.pais or "").strip() or "Brasil"
 
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=True)
+
     parceiro = ParceiroNaoAcademico(
         id=uuid.uuid4(),
         rede_id=rede_id,
         instituicao_id=dados.instituicao_id,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         nome_entidade=dados.nome_entidade,
         tipo_entidade=tipo,
         eixos_atuacao=_eixos_para_lista(dados.eixos_atuacao),
@@ -173,7 +177,11 @@ def atualizar_parceiro(
     update_data = dados.model_dump(exclude_unset=True)
     for campo, valor in update_data.items():
         if hasattr(parceiro, campo):
-            if campo == "tipo_entidade" and valor is not None:
+            if campo == "tema_id" and valor is not None:
+                from app.services.filtros_service import resolver_tema_id
+
+                valor = resolver_tema_id(db, rede_id, valor, obrigatorio=True)
+            elif campo == "tipo_entidade" and valor is not None:
                 valor = valor.value if hasattr(valor, "value") else str(valor).upper()
             elif campo == "eixos_atuacao":
                 valor = _eixos_para_lista(valor)
@@ -278,11 +286,15 @@ def criar_producao_impacto(
         if parceiro:
             parceiro_nome = parceiro.nome_entidade
 
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
+
     producao = ProducaoImpactoSociedade(
         id=uuid.uuid4(),
         rede_id=rede_id,
         instituicao_id=dados.instituicao_id,
-        tema_id=(dados.tema_id or "").strip() or None,
+        tema_id=tema_uuid,
         parceiro_id=dados.parceiro_id,
         nome_parceiro=parceiro_nome,
         titulo=dados.titulo,
@@ -312,9 +324,11 @@ def atualizar_producao_impacto(
 
     for campo, valor in update_data.items():
         if hasattr(p, campo):
-            if campo in ("tema_id", "nome_parceiro", "autores", "impacto_gerado") and isinstance(
-                valor, str
-            ):
+            if campo == "tema_id":
+                from app.services.filtros_service import resolver_tema_id
+
+                valor = resolver_tema_id(db, rede_id, valor, obrigatorio=False) if valor else None
+            elif campo in ("nome_parceiro", "autores", "impacto_gerado") and isinstance(valor, str):
                 valor = valor.strip() or None
             setattr(p, campo, valor)
 

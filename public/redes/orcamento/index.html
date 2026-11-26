@@ -62,13 +62,7 @@
 
         <section class="tl-secao tl-card gv-card orc2-faixa" id="orc-dup" aria-label="Lançamentos em duplicidade" data-t-attr="aria-label" hidden></section>
 
-        <section class="tl-secao tl-card gv-card" id="orc-fluxo" aria-label="Do aprovado ao executado" data-t-attr="aria-label"></section>
-
         <section class="tl-secao tl-card" id="orc-ifes" tabindex="-1"></section>
-
-        <section class="tl-secao tl-card gv-card" id="orc-uso-cartao" aria-label="Uso e limites do Cartão BB Pesquisa/CAPES" data-t-attr="aria-label" hidden></section>
-
-        <section class="tl-secao tl-card gv-card" id="orc-equidade-ies" aria-label="Equidade ponderada por PPG e execução por IES" data-t-attr="aria-label" hidden></section>
 
         <section class="tl-secao tl-card orc-plurianual" id="orc-vis-secao" aria-label="Visão plurianual (Manual 9.3)" data-t-attr="aria-label">
             <div class="tb-cab"><div class="tb-cab-tit"><h3 data-t>Visão plurianual</h3></div>
@@ -158,6 +152,64 @@
             <div id="orc-faps-conteudo"></div>
         </section>
     </div>
+
+    <dialog class="cf-modal mb-modal" id="modal-repasse" aria-labelledby="modal-repasse-tit">
+        <div class="cf-modal-caixa mb-modal-caixa">
+            <div class="cf-modal-header mb-modal-header">
+                <div>
+                    <h3 id="modal-repasse-tit" data-t>Informar repasse</h3>
+                    <span class="cf-modal-subt mb-modal-subt" data-t>Registre o valor liberado pela CAPES/fomento, a data e o instrumento utilizado</span>
+                </div>
+                <button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar="modal-repasse" aria-label="Fechar modal" data-t-attr="aria-label">
+                    <i class="fi fi-rr-cross" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="cf-modal-body mb-modal-body">
+                <form id="form-repasse" class="mb-form fc-form fc-modal-padrao">
+                    <input type="hidden" name="registro_id" value="">
+                    <div class="fc-grade">
+                        <label>
+                            <span class="fc-rot" data-t>Valor do repasse (R$)</span>
+                            <input type="number" name="valor_repassado" min="0.01" step="0.01" required placeholder="0,00">
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Data do repasse</span>
+                            <input type="date" name="data_repasse" required>
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Instrumento</span>
+                            <select name="tipo_instrumento" required>
+                                <option value="ted" data-t>TED</option>
+                                <option value="auxpe" data-t>AUXPE</option>
+                                <option value="ted_simec" data-t>TED (SIMEC)</option>
+                                <option value="convenio" data-t>Convênio</option>
+                                <option value="convenio_transfere_gov" data-t>Convênio (Transfere.gov)</option>
+                                <option value="descentralizacao_orcamentaria" data-t>Descentralização Orçamentária</option>
+                                <option value="outro" data-t>Outro</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>IES destinatária</span>
+                            <select name="ies"><option value="" data-t>Todas / Comitê Gestor</option></select>
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Tema estratégico</span>
+                            <select name="tema_id"><option value="" data-t>Sem tema específico</option></select>
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Nº do instrumento ou processo</span>
+                            <input type="text" name="numero_instrumento" placeholder="Ex.: AUXPE 1234/2026 ou SEI" data-t-attr="placeholder">
+                        </label>
+                    </div>
+                    <div class="mb-acoes fc-rodape">
+                        <span class="mb-status" id="repasse-status" role="status" aria-live="polite"></span>
+                        <button type="button" class="mb-btn mb-btn-secundario" data-modal-fechar="modal-repasse" data-t>Cancelar</button>
+                        <button type="submit" class="mb-btn mb-btn-primario" data-t>Salvar repasse</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </dialog>
 
     <dialog class="cf-modal mb-modal" id="modal-fap" aria-labelledby="modal-fap-tit">
         <div class="cf-modal-caixa mb-modal-caixa">

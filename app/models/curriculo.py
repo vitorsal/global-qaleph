@@ -37,7 +37,7 @@ class DisciplinaIoc(Base):
     )
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     instituicao_id = Column(String, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ppg_id = Column(String, nullable=False)
     nome = Column(String, nullable=False)
     idioma = Column(String, nullable=False)
@@ -71,7 +71,7 @@ class IniciativaIoc(Base):
     rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
     instituicao_id = Column(String, nullable=False)
     ppg_id = Column(String, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano = Column(Integer, nullable=True)
     nome = Column(String, nullable=False)
     tipo = Column(

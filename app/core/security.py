@@ -233,7 +233,7 @@ def resolver_contexto_acesso(
                     "papel": row[0],
                     "funcao_rede": row[1],
                     "ies_origem": row[2],
-                    "tema_id": row[3],
+                    "tema_id": str(row[3]) if row[3] else None,
                     "email": email,
                     "nome": (row[4] or nome),
                     "simulacao_ativa": False,

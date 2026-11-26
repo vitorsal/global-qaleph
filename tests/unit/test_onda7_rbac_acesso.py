@@ -236,9 +236,22 @@ def test_representante_programa_escopo_ies_e_bloqueios():
 
 def test_responsavel_plano_acao_edita_apenas_sua_acao():
     db = SessionLocal()
+    from app.models import Tema
+
+    tema_rbac = (
+        db.query(Tema).filter(Tema.rede_id == "demo", Tema.nome == "Tema Teste RBAC").first()
+    )
+    criou_tema = False
+    if not tema_rbac:
+        tema_rbac = Tema(id=uuid.uuid4(), rede_id="demo", nome="Tema Teste RBAC")
+        db.add(tema_rbac)
+        db.flush()
+        criou_tema = True
+
     acao_prop = PlanoAcao(
         id=uuid.uuid4(),
         rede_id="demo",
+        tema_id=tema_rbac.id,
         tema_nome="Tema Teste RBAC",
         titulo="Ação Própria",
         responsavel="Maria Responsável",
@@ -247,6 +260,7 @@ def test_responsavel_plano_acao_edita_apenas_sua_acao():
     acao_outra = PlanoAcao(
         id=uuid.uuid4(),
         rede_id="demo",
+        tema_id=tema_rbac.id,
         tema_nome="Tema Teste RBAC",
         titulo="Ação de Outro",
         responsavel="João Outro",
@@ -300,6 +314,8 @@ def test_responsavel_plano_acao_edita_apenas_sua_acao():
         db.query(PlanoAcao).filter(PlanoAcao.id.in_([acao_prop.id, acao_outra.id])).delete(
             synchronize_session=False
         )
+        if criou_tema:
+            db.query(Tema).filter(Tema.id == tema_rbac.id).delete(synchronize_session=False)
         db.commit()
         db.close()
 

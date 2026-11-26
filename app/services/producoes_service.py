@@ -165,11 +165,15 @@ def criar_producao(
     )
     ppg_id = str(dados.ppg_id).strip() if dados.ppg_id and str(dados.ppg_id).strip() else None
 
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=True)
+
     producao = ProducaoIntelectual(
         id=uuid.uuid4(),
         rede_id=rede_id,
         instituicao_id=dados.instituicao_id,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         fase_projeto=fase,
         categoria=categoria,
         tipo_manual=tipo_manual,
@@ -232,6 +236,12 @@ def atualizar_producao(
     """Atualização cadastral de uma produção intelectual existente."""
     p = obter_producao(db, rede_id, producao_id)
     update_data = dados.model_dump(exclude_unset=True)
+    if "tema_id" in update_data and update_data["tema_id"] is not None:
+        from app.services.filtros_service import resolver_tema_id
+
+        update_data["tema_id"] = resolver_tema_id(
+            db, rede_id, update_data["tema_id"], obrigatorio=True
+        )
 
     for campo, valor in update_data.items():
         if hasattr(p, campo):
@@ -456,7 +466,13 @@ _SQL_TIPO = "LOWER(COALESCE(NULLIF(TRIM(p.subtipo), ''), 'artigo'))"
 
 
 def _filtros_producoes(
-    rede_id: str, ies_n: str | None, tema_n: str | None, ano: Any, desde_2017: bool | str = False
+    rede_id: str,
+    ies_n: str | None,
+    tema_n: str | None,
+    ano: Any,
+    desde_2017: bool | str = False,
+    *,
+    db: Session | None = None,
 ) -> tuple[str, dict[str, Any]]:
     conds = ["p.rede_id = :r"]
     params: dict[str, Any] = {"r": rede_id}
@@ -468,8 +484,15 @@ def _filtros_producoes(
         conds.append("LOWER(TRIM(COALESCE(p.instituicao_id, ''))) = :ies")
         params["ies"] = ies_n.lower()
     if tema_n:
-        conds.append("LOWER(TRIM(COALESCE(p.tema_id, ''))) = :tema")
-        params["tema"] = tema_n.lower()
+        from app.services.filtros_service import buscar_tema_por_ref, parse_uuid
+
+        tema_obj = buscar_tema_por_ref(db, rede_id, tema_n) if db is not None else None
+        tema_uuid = tema_obj.id if tema_obj else parse_uuid(tema_n)
+        if tema_uuid is not None:
+            conds.append("p.tema_id = :tema")
+            params["tema"] = tema_uuid
+        else:
+            conds.append("1 = 0")
     if ano is not None:
         conds.append("p.ano = :ano")
         params["ano"] = int(ano)
@@ -494,7 +517,7 @@ def obter_resumo_painel(
         if agora - t < CACHE_TTL_SEGUNDOS:
             return res
 
-    where_sql, params = _filtros_producoes(rede_id, ies_n, tema_n, ano)
+    where_sql, params = _filtros_producoes(rede_id, ies_n, tema_n, ano, db=db)
     query = text(f"""
         SELECT
             COUNT(*) as detectadas,
@@ -568,7 +591,9 @@ def obter_consolidado_diagnostico(
             return cache_res
 
     # Produções sem ano continuam na amostra (aparecem como pendência "sem ano").
-    p_where, params = _filtros_producoes(rede_id, ies_n, tema_n, ano, desde_2017="com_sem_ano")
+    p_where, params = _filtros_producoes(
+        rede_id, ies_n, tema_n, ano, desde_2017="com_sem_ano", db=db
+    )
     d_where = "d.rede_id = :r" + (" AND LOWER(TRIM(d.ies)) = :ies" if ies_n else "")
     query = text(f"""
         SELECT
@@ -699,8 +724,14 @@ def listar_artigos_scopus(
         params["ano"] = int(ano.strip())
 
     if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
-        filtros.append("p.tema_id = :tema_id")
-        params["tema_id"] = tema_id.strip()
+        from app.services.filtros_service import buscar_tema_por_ref
+
+        tema_obj = buscar_tema_por_ref(db, rede_id, tema_id)
+        if tema_obj:
+            filtros.append("p.tema_id = :tema_id")
+            params["tema_id"] = tema_obj.id
+        else:
+            filtros.append("1 = 0")
 
     if coautoria_int is not None:
         filtros.append(_SQL_COAUT if coautoria_int else f"NOT {_SQL_COAUT}")
@@ -782,7 +813,7 @@ def obter_evolucao_anual(
         if agora - t < CACHE_TTL_SEGUNDOS:
             return cache_res
 
-    where_sql, params = _filtros_producoes(rede_id, ies_n, tema_n, ano, desde_2017=True)
+    where_sql, params = _filtros_producoes(rede_id, ies_n, tema_n, ano, desde_2017=True, db=db)
     query = text(f"""
         SELECT
             COALESCE(p.instituicao_id, 'Desconhecido') as ies,
@@ -912,7 +943,11 @@ def criar_propriedade_intelectual(
     db: Session, rede_id: str, dados: PropriedadeIntelectualCreate
 ) -> PropriedadeIntelectual:
     """Cria novo ativo na tabela propriedade_intelectual."""
+    from app.services.filtros_service import resolver_tema_id
+
     payload = dados.model_dump()
+    if "tema_id" in payload:
+        payload["tema_id"] = resolver_tema_id(db, rede_id, payload["tema_id"], obrigatorio=False)
     if payload.get("ano") is None and payload.get("data_deposito") is not None:
         payload["ano"] = payload["data_deposito"].year
     reg = PropriedadeIntelectual(rede_id=rede_id, **payload)
@@ -929,8 +964,13 @@ def atualizar_propriedade_intelectual(
     dados: PropriedadeIntelectualUpdate,
 ) -> PropriedadeIntelectual:
     """Atualiza parcialmente um ativo de propriedade intelectual."""
+    from app.services.filtros_service import resolver_tema_id
+
     reg = obter_propriedade_intelectual(db, rede_id, pi_id)
-    for k, v in dados.model_dump(exclude_unset=True).items():
+    upd = dados.model_dump(exclude_unset=True)
+    if "tema_id" in upd:
+        upd["tema_id"] = resolver_tema_id(db, rede_id, upd["tema_id"], obrigatorio=False)
+    for k, v in upd.items():
         setattr(reg, k, v)
     reg.atualizado_em = datetime.now(UTC)
     db.commit()
@@ -969,8 +1009,14 @@ def obter_cotas_producao_intelectual(
         conds.append("LOWER(TRIM(COALESCE(instituicao_id, ''))) = :ies")
         params["ies"] = _norm(ies).lower()
     if tema_id and _norm(tema_id):
-        conds.append("LOWER(TRIM(COALESCE(tema_id, ''))) = :tema")
-        params["tema"] = _norm(tema_id).lower()
+        from app.services.filtros_service import buscar_tema_por_ref
+
+        tema_obj = buscar_tema_por_ref(db, rede_id, tema_id)
+        if tema_obj:
+            conds.append("tema_id = :tema")
+            params["tema"] = tema_obj.id
+        else:
+            conds.append("1 = 0")
 
     rows = (
         db.execute(
@@ -985,10 +1031,14 @@ def obter_cotas_producao_intelectual(
         .all()
     )
 
+    from app.services.filtros_service import mapa_temas_rede
+
+    mapa_temas = mapa_temas_rede(db, rede_id)
     itens = [
         CotaProducaoItem(
             rede_id=r["rede_id"],
             tema_id=r["tema_id"],
+            tema_nome=mapa_temas.get(r["tema_id"]) if r.get("tema_id") else None,
             instituicao_id=r["instituicao_id"],
             qtd_amostra=int(r["qtd_amostra"] or 0),
             qtd_destaques=int(r["qtd_destaques"] or 0),

@@ -40,7 +40,7 @@ class RiscoInstitucional(Base):
         String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False, index=True
     )
     instituicao_id = Column(String, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano_referencia = Column(Integer, nullable=True)
     titulo = Column(String, nullable=False)
     categoria = Column(String, nullable=True)
@@ -79,7 +79,7 @@ class ReuniaoRede(Base):
     participantes = Column(JSONB, nullable=True)
     deliberacoes = Column(Text, nullable=True)
     data_envio_capes = Column(Date, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
@@ -148,7 +148,7 @@ class TermoOutorga(Base):
     data_envio_capes = Column(Date, nullable=True)
     codigo_validacao_capes = Column(String, nullable=True)
     status = Column(String, default="vigente", nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
@@ -265,7 +265,7 @@ class DespesaRede(Base):
         index=True,
     )
     instituicao_id = Column(String, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     exercicio = Column(Integer, nullable=True)
     rubrica = Column(String, nullable=True)
     subrubrica_codigo = Column(
@@ -344,7 +344,7 @@ class RepasseRecurso(Base):
     situacao = Column(String, nullable=True)
     tipo_instrumento = Column(String, nullable=True)
     valor_repassado = Column(Numeric(14, 2), nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
@@ -393,7 +393,7 @@ class ComunicacaoPpg(Base):
     traducao_verificada_em = Column(Date, nullable=True)
     situacao_pagina = Column(String, nullable=True)
     observacoes = Column(Text, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
@@ -454,7 +454,7 @@ class AcolhimentoIah(Base):
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="RESTRICT"), nullable=True
     )
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano = Column(Integer, nullable=True)
     dados_extras = Column(JSONB, nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
@@ -496,7 +496,7 @@ class PropriedadeIntelectual(Base):
     status = Column(String, nullable=True)
     vantagens_auferidas = Column(Text, nullable=True)
     data_comunicacao_capes = Column(Date, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
@@ -542,7 +542,7 @@ class DocumentoRede(Base):
     prazo = Column(Date, nullable=True)
     data_envio = Column(Date, nullable=True)
     status = Column(String, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
@@ -574,7 +574,7 @@ class EditalInterno(Base):
     data_publicacao = Column(Date, nullable=True)
     data_resultado = Column(Date, nullable=True)
     link = Column(String, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
@@ -747,7 +747,7 @@ class BeneficiarioRede(Base):
     cadastro_completo = Column(Boolean, default=False)
     origem = Column(String, nullable=True)
     criado_por_pedido = Column(String, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True

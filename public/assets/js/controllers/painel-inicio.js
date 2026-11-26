@@ -178,12 +178,15 @@
         ]);
 
         const planosPorTema = {};
-        planos.map(dd).forEach(p => { const k = p.tema || p.tema_nome; if (k) planosPorTema[k] = (planosPorTema[k] || 0) + 1; });
+        planos.map(dd).forEach(p => {
+            const k = p.tema_id || p.tema || p.tema_nome;
+            if (k) planosPorTema[k] = (planosPorTema[k] || 0) + 1;
+        });
 
         const orcPorTema = {};
         orcamento.map(dd).forEach(o => {
             if (o.escopo !== 'tema' && o.nivel !== 'tema') return;
-            const k = o.tema || o.tema_id;
+            const k = o.tema_id || o.tema;
             if (!k) return;
             const x = orcPorTema[k] || (orcPorTema[k] = { aprovado: 0, executado: 0 });
             x.aprovado += num(o.aprovado);
@@ -191,8 +194,8 @@
         });
 
         const temasN = temas.map(dd).map(t => Object.assign({}, t, {
-            nPlanos: planosPorTema[t.nome] || 0,
-            orc: orcPorTema[t.nome] || orcPorTema[t.id] || { aprovado: 0, executado: 0 },
+            nPlanos: planosPorTema[t.id] || planosPorTema[t.nome] || 0,
+            orc: orcPorTema[t.id] || orcPorTema[t.nome] || { aprovado: 0, executado: 0 },
         })).sort((a, b) => b.orc.aprovado - a.orc.aprovado);
 
         const ies = diagnostico.map(dd).map(i => Object.assign({}, i, { sigla: i.sigla || i.ies || i.id || '' }))

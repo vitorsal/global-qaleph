@@ -88,7 +88,6 @@ class TemaBase(BaseModel):
     )
     justificativa: str | None = Field(None, description="Justificativa da escolha do tema")
     objetivos: str | None = Field(None, description="Objetivos estratégicos do tema")
-    ppgs: list[dict[str, Any]] | None = Field(None, description="PPGs vinculados ao tema")
     coordenador_cpf: str | None = Field(
         None, max_length=14, description="CPF do coordenador do tema"
     )
@@ -167,19 +166,18 @@ class TemaBase(BaseModel):
 
 
 class TemaCreate(TemaBase):
-    nome: str = Field(..., description="Nome do tema (imutável e chave natural da entidade)")
+    """Payload de criação de Tema Estratégico.
 
-    @model_validator(mode="after")
-    def validar_vinculo_ods_ou_politica(self):
-        if len(self.ods or []) + len(self.politicas or []) < 1:
-            raise ValueError(
-                "O tema estratégico deve estar vinculado a pelo menos 1 ODS (1–17) "
-                "ou a pelo menos 1 política pública do Anexo IV (item 12.1.3.1)."
-            )
-        return self
+    Nota: ODS e Políticas Públicas (Anexo IV) podem ser preenchidos no cadastro completo
+    (Plano de Ação / A4), permitindo o pré-cadastro rápido em Estrutura da Rede apenas
+    com nome e coordenador. Valores de ODS informados continuam validados em TemaBase (1..17).
+    """
+
+    nome: str = Field(..., description="Nome do tema (imutável e chave natural da entidade)")
 
 
 class TemaUpdate(BaseModel):
+    nome: str | None = Field(None, min_length=1, description="Novo nome do tema estratégico")
     numero: int | None = None
     coordenador: str | None = None
     coordenador_id: str | None = None
@@ -191,7 +189,6 @@ class TemaUpdate(BaseModel):
     ies_participantes: list[str] | None = None
     justificativa: str | None = None
     objetivos: str | None = None
-    ppgs: list[dict[str, Any]] | None = None
     coordenador_cpf: str | None = Field(None, max_length=14)
     coordenador_regime_vinculo: str | None = None
     coordenador_ppg: str | None = None
@@ -230,6 +227,7 @@ class TemaUpdate(BaseModel):
 
 
 class TemaResponse(TemaBase):
+    id: UUID
     nome: str
     rede_id: str
     progresso_medio: float = Field(
@@ -446,22 +444,37 @@ def _validar_regras_plano_acao(modelo: Any, *, exigir_titulo: bool = True) -> No
 
 
 class PlanoAcaoCreate(PlanoAcaoBase):
-    tema_nome: str = Field(..., description="Nome do tema ao qual a ação pertence")
+    tema_id: UUID | str | None = Field(
+        None, description="ID (UUID) ou nome do tema ao qual a ação pertence"
+    )
+    tema_nome: str | None = Field(None, description="Nome do tema ao qual a ação pertence")
 
     @model_validator(mode="before")
     @classmethod
     def sincronizar_tema_nome(cls, data: Any):
-        if isinstance(data, dict) and "tema" in data and not data.get("tema_nome"):
-            data["tema_nome"] = data["tema"]
+        if isinstance(data, dict):
+            if "tema" in data and not data.get("tema_id") and not data.get("tema_nome"):
+                data["tema_id"] = data["tema"]
+                data["tema_nome"] = str(data["tema"])
+            if (
+                data.get("tema_id") is not None
+                and not data.get("tema_nome")
+                and not isinstance(data.get("tema_id"), UUID)
+            ):
+                pass
         return data
 
     @model_validator(mode="after")
     def validar_plano_create(self):
+        if not self.tema_id and not (self.tema_nome or "").strip():
+            raise ValueError("Informe 'tema_id' ou 'tema_nome' para vincular a ação a um tema.")
         _validar_regras_plano_acao(self, exigir_titulo=True)
         return self
 
 
 class PlanoAcaoUpdate(BaseModel):
+    tema_id: UUID | str | None = None
+    tema_nome: str | None = None
     titulo: str | None = None
     ies: str | None = None
     numero: int | None = None
@@ -556,7 +569,8 @@ class PlanoAcaoUpdate(BaseModel):
 class PlanoAcaoResponse(PlanoAcaoBase):
     id: UUID
     rede_id: str
-    tema_nome: str
+    tema_id: UUID | str | None = None
+    tema_nome: str | None = None
     percentual_atingimento: float = Field(
         0.0, description="Percentual de cumprimento da meta / progresso da ação"
     )
@@ -752,7 +766,8 @@ class PlanoAcaoPeiResponse(PlanoAcaoPeiBase):
 
 # ── 5. Vínculo Tema e PPGs (tema_ppg) ──────────────────────────────────────
 class TemaPpgBase(BaseModel):
-    tema_nome: str = Field(..., description="Nome do Tema estratégico")
+    tema_id: UUID | str | None = Field(None, description="ID (UUID) ou nome do Tema estratégico")
+    tema_nome: str | None = Field(None, description="Nome do Tema estratégico")
     ies: str = Field(..., description="Sigla da IES do PPG (ex: 'UFG')")
     codigo_ppg: str = Field(..., description="Código oficial do PPG na CAPES")
     nome_ppg: str | None = Field(None, description="Nome do programa de pós-graduação")
@@ -856,13 +871,19 @@ class TemaPpgCreate(TemaPpgBase):
         ..., min_length=1, description="Nome oficial do programa de pós-graduação"
     )
 
-    @field_validator("tema_nome", "ies", "codigo_ppg", "nome_ppg")
+    @field_validator("ies", "codigo_ppg", "nome_ppg")
     @classmethod
     def validar_texto_obrigatorio(cls, v: str) -> str:
         texto = (v or "").strip()
         if not texto:
             raise ValueError("Campo obrigatório não pode ser vazio.")
         return texto
+
+    @model_validator(mode="after")
+    def validar_tema_informado(self):
+        if not self.tema_id and not (self.tema_nome or "").strip():
+            raise ValueError("Informe 'tema_id' ou 'tema_nome' para vincular o PPG ao tema.")
+        return self
 
 
 class TemaPpgResponse(TemaPpgBase):
@@ -873,6 +894,7 @@ class TemaPpgResponse(TemaPpgBase):
 
 
 class ValidacaoPpgCoordenadoraResponse(BaseModel):
+    tema_id: UUID | str | None = None
     tema_nome: str
     ies_coordenadora: str | None
     atende_regra: bool = Field(
@@ -955,7 +977,7 @@ def _validar_elegibilidade_coordenador_anexo_x(instancia: Any) -> None:
 
 
 class ProjetoBase(BaseModel):
-    tema_id: str = Field(..., min_length=1, description="Nome/ID do Tema Estratégico vinculado")
+    tema_id: UUID | str = Field(..., description="ID (UUID) ou nome do Tema Estratégico vinculado")
     titulo: str = Field(..., min_length=1, description="Título do projeto da rede")
     descricao: str | None = Field(None, description="Descrição e objetivos do projeto")
     coordenador: str | None = Field(None, description="Coordenador responsável pelo projeto")
@@ -1041,7 +1063,7 @@ class ProjetoCreate(ProjetoBase):
 
 
 class ProjetoUpdate(BaseModel):
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     titulo: str | None = None
     descricao: str | None = None
     coordenador: str | None = None
@@ -1128,6 +1150,7 @@ class ProjetoUpdate(BaseModel):
 class ProjetoResponse(ProjetoBase):
     id: str
     rede_id: str
+    tema_nome: str | None = None
     tema: str | None = None
     prazo_comunicacao_capes: date | None = None
     alerta_prazo_comunicacao: str | None = None
@@ -1149,7 +1172,7 @@ class ProjetoResponse(ProjetoBase):
     @model_validator(mode="after")
     def preencher_tema_alias(self):
         if not self.tema:
-            self.tema = self.tema_id
+            self.tema = self.tema_nome or (str(self.tema_id) if self.tema_id is not None else None)
         if self.evento_impeditivo_data is not None:
             prazo = self.evento_impeditivo_data + timedelta(days=15)
             self.prazo_comunicacao_capes = prazo

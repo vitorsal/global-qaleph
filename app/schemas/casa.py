@@ -60,7 +60,7 @@ class EventoIaHBase(BaseModel):
     publico_internacional: int = Field(
         0, ge=0, description="Parcela de público estrangeiro participante"
     )
-    tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    tema_id: UUID | str | None = Field(None, description="Tema Estratégico vinculado")
     ano: int | None = Field(None, description="Ano de realização")
     arquivo_id: UUID | None = Field(None, description="ID da programação/lista de presença (PDF)")
     is_seminario_anual_rede: bool = Field(
@@ -135,7 +135,7 @@ class EventoIaHUpdate(BaseModel):
     descricao: str | None = Field(None, min_length=5)
     publico_estimado: int | None = Field(None, ge=0)
     publico_internacional: int | None = Field(None, ge=0)
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
     is_seminario_anual_rede: bool | None = None
@@ -231,7 +231,7 @@ class PresencaEstrangeiroBase(BaseModel):
     data_fim: date | None = Field(None, description="Data de término (ou nulo se em andamento)")
     observacao: str | None = None
     ppg_id: str | None = Field(None, description="ID do PPG vinculado")
-    tema_id: str | None = Field(None, description="Tema Estratégico vinculado")
+    tema_id: UUID | str | None = Field(None, description="Tema Estratégico vinculado")
     ano: int | None = Field(None, description="Ano de início")
     arquivo_id: UUID | None = None
 
@@ -332,7 +332,7 @@ class PresencaEstrangeiroUpdate(BaseModel):
     data_fim: date | None = None
     observacao: str | None = None
     ppg_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
 
@@ -441,7 +441,7 @@ class AcolhimentoIahBase(BaseModel):
     qtd_atendidos: int | None = Field(None, ge=0)
     descricao: str | None = None
     arquivo_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     # Sem coluna própria: gravados em dados_extras pelo serviço.
     periodicidade: str | None = None

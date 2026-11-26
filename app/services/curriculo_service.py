@@ -76,6 +76,9 @@ def obter_disciplina(db: Session, rede_id: str, disciplina_id: UUID) -> Discipli
 
 def criar_disciplina(db: Session, rede_id: str, dados: DisciplinaIocCreate) -> DisciplinaIoc:
     """Cadastra nova disciplina ministrada em língua estrangeira."""
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     nova = DisciplinaIoc(
         rede_id=rede_id,
         ppg_id=dados.ppg_id,
@@ -85,7 +88,7 @@ def criar_disciplina(db: Session, rede_id: str, dados: DisciplinaIocCreate) -> D
         semestre=dados.semestre,
         matriculados=dados.matriculados,
         instituicao_id=dados.instituicao_id,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
@@ -105,6 +108,12 @@ def atualizar_disciplina(
     """Atualização parcial de dados da disciplina."""
     disciplina = obter_disciplina(db, rede_id, disciplina_id)
     update_data = dados.model_dump(exclude_unset=True)
+    if "tema_id" in update_data:
+        from app.services.filtros_service import resolver_tema_id
+
+        update_data["tema_id"] = resolver_tema_id(
+            db, rede_id, update_data["tema_id"], obrigatorio=False
+        )
 
     for campo, valor in update_data.items():
         setattr(disciplina, campo, valor)
@@ -289,6 +298,9 @@ def criar_iniciativa(
     db: Session, rede_id: str, dados: IniciativaIocCreate
 ) -> IniciativaIocResponse:
     """Cadastra nova iniciativa ou capacitação linguística/curricular."""
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     nova = IniciativaIoc(
         rede_id=rede_id,
         instituicao_id=dados.instituicao_id,
@@ -299,7 +311,7 @@ def criar_iniciativa(
         docentes=dados.docentes,
         discentes=dados.discentes,
         tecnicos=dados.tecnicos,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         ano=dados.ano if dados.ano is not None else dados.data_inicio.year,
         arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
@@ -320,6 +332,12 @@ def atualizar_iniciativa(
     """Atualização parcial de dados da iniciativa."""
     iniciativa = obter_iniciativa(db, rede_id, iniciativa_id)
     update_data = dados.model_dump(exclude_unset=True)
+    if "tema_id" in update_data:
+        from app.services.filtros_service import resolver_tema_id
+
+        update_data["tema_id"] = resolver_tema_id(
+            db, rede_id, update_data["tema_id"], obrigatorio=False
+        )
 
     for campo, valor in update_data.items():
         setattr(iniciativa, campo, valor)

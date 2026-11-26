@@ -226,7 +226,7 @@ def sincronizar_producoes_beneficiario(rede_id: str, beneficiario: dict[str, Any
         return 0
 
     ies = str(beneficiario.get("ies") or "").strip() or "REDE"
-    tema_id = str(beneficiario.get("tema_id") or "").strip() or "Geral"
+    tema_ref = beneficiario.get("tema_id")
     ppg_id = (
         str(beneficiario.get("codigo_sucupira_ppg") or beneficiario.get("ppg") or "").strip()[:128]
         or None
@@ -235,6 +235,17 @@ def sincronizar_producoes_beneficiario(rede_id: str, beneficiario: dict[str, Any
     inseridas = 0
     db = SessionLocal()
     try:
+        from app.models.rede import Tema
+        from app.services.filtros_service import buscar_tema_por_ref
+
+        tema_obj = buscar_tema_por_ref(db, rede_id, tema_ref) if tema_ref else None
+        if not tema_obj:
+            tema_obj = (
+                db.query(Tema).filter(Tema.rede_id == rede_id).order_by(Tema.numero.asc()).first()
+            )
+        if not tema_obj:
+            return 0
+        tema_id = tema_obj.id
         for w in works:
             meta = _extrair_metadados_work(w)
             titulo = meta["titulo"]

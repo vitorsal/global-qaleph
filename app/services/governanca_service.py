@@ -327,6 +327,9 @@ def adicionar_membro_comite(
                     ),
                 )
 
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, comite.rede_id, dados.tema_id, obrigatorio=False)
     membro = MembroComite(
         id=uuid.uuid4(),
         comite_id=comite.id,
@@ -335,7 +338,7 @@ def adicionar_membro_comite(
         cargo_institucional=dados.cargo_institucional,
         papel_comite=papel_str,
         email=dados.email,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         ppg_id=dados.ppg_id,
         funcao_rede=dados.funcao_rede,
         data_inicio=dados.data_inicio,
@@ -498,6 +501,9 @@ def criar_marco(db: Session, rede_id: str, dados: MarcoGovernancaCreate) -> Marc
         else str(dados.status_entrega).upper()
     )
 
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     marco = MarcoGovernanca(
         id=uuid.uuid4(),
         rede_id=rede_id,
@@ -509,7 +515,7 @@ def criar_marco(db: Session, rede_id: str, dados: MarcoGovernancaCreate) -> Marc
         arquivo_comprobatorio_id=dados.arquivo_comprobatorio_id,
         observacoes=dados.observacoes,
         ies=dados.ies,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         ano_referencia=dados.ano_referencia,
         projeto_id=dados.projeto_id,
         reuniao_id=dados.reuniao_id,
@@ -995,8 +1001,13 @@ def listar_acoes_comunicacao(
     q = db.query(AcaoComunicacao).filter(AcaoComunicacao.rede_id == rede_id)
     if ies:
         q = q.filter(AcaoComunicacao.instituicao_id == ies)
-    if tema_id:
-        q = q.filter(AcaoComunicacao.tema_id == tema_id)
+    if tema_id and str(tema_id).strip() and str(tema_id).strip().lower() not in ("todos", "todas"):
+        from app.services.filtros_service import buscar_tema_por_ref
+
+        tema_obj = buscar_tema_por_ref(db, rede_id, tema_id)
+        if not tema_obj:
+            return []
+        q = q.filter(AcaoComunicacao.tema_id == tema_obj.id)
     if ano is not None:
         q = q.filter(
             (AcaoComunicacao.ano == ano)
@@ -1039,6 +1050,9 @@ def criar_acao_comunicacao(
     )
     idioma_str = dados.idioma.value if hasattr(dados.idioma, "value") else str(dados.idioma).upper()
 
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     acao = AcaoComunicacao(
         id=uuid.uuid4(),
         rede_id=rede_id,
@@ -1049,7 +1063,7 @@ def criar_acao_comunicacao(
         url_comprovacao=dados.url_comprovacao.strip() if dados.url_comprovacao else None,
         cita_capes=bool(dados.cita_capes),
         instituicao_id=dados.instituicao_id,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         ano=dados.ano if dados.ano is not None else dados.data_publicacao.year,
         arquivo_id=dados.arquivo_id,
         canal=(dados.canal or "").strip() or None,
@@ -1094,7 +1108,9 @@ def atualizar_acao_comunicacao(
     if dados.instituicao_id is not None:
         acao.instituicao_id = dados.instituicao_id
     if dados.tema_id is not None:
-        acao.tema_id = dados.tema_id
+        from app.services.filtros_service import resolver_tema_id
+
+        acao.tema_id = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     if dados.ano is not None:
         acao.ano = dados.ano
     elif dados.data_publicacao is not None:
@@ -1244,12 +1260,15 @@ def obter_compartilhamento(
 def criar_compartilhamento(
     db: Session, rede_id: str, dados: CompartilhamentoInfraestruturaCreate
 ) -> CompartilhamentoInfraestrutura:
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     item = CompartilhamentoInfraestrutura(
         id=uuid.uuid4(),
         rede_id=rede_id,
         ies_cedente_id=dados.ies_cedente_id.strip().upper(),
         ies_beneficiaria_id=dados.ies_beneficiaria_id.strip().upper(),
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         tipo_infraestrutura=dados.tipo_infraestrutura,
         descricao_uso=dados.descricao_uso,
         qtd_beneficiarios=dados.qtd_beneficiarios,
@@ -1278,7 +1297,9 @@ def atualizar_compartilhamento(
             detail="A IES cedente e a IES beneficiária devem ser instituições distintas.",
         )
     if dados.tema_id is not None:
-        item.tema_id = dados.tema_id
+        from app.services.filtros_service import resolver_tema_id
+
+        item.tema_id = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     if dados.tipo_infraestrutura is not None:
         item.tipo_infraestrutura = dados.tipo_infraestrutura
     if dados.descricao_uso is not None:

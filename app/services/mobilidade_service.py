@@ -119,6 +119,9 @@ def criar_diagnostico(
     db: Session, rede_id: str, dados: DiagnosticoMobilidadeCreate
 ) -> DiagnosticoMobilidade:
     """Cadastra nova linha agregada de diagnóstico de mobilidade (sem dados nominais)."""
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     novo = DiagnosticoMobilidade(
         rede_id=rede_id,
         instituicao_id=dados.instituicao_id,
@@ -127,7 +130,7 @@ def criar_diagnostico(
         modalidade=dados.modalidade,
         qtd_bolsas=dados.qtd_bolsas,
         ano_referencia=dados.ano_referencia,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         categoria_beneficiario=dados.categoria_beneficiario,
         agencia_fomento=dados.agencia_fomento,
         com_acordo=dados.com_acordo,
@@ -154,6 +157,12 @@ def atualizar_diagnostico(
     """Atualização parcial de dados do diagnóstico de mobilidade."""
     diag = obter_diagnostico(db, rede_id, diag_id)
     update_data = dados.model_dump(exclude_unset=True)
+    if "tema_id" in update_data:
+        from app.services.filtros_service import resolver_tema_id
+
+        update_data["tema_id"] = resolver_tema_id(
+            db, rede_id, update_data["tema_id"], obrigatorio=False
+        )
 
     # País informado: continente e BRICS passam a ser derivados dele (BRICS é ortogonal).
     if update_data.get("pais"):
@@ -314,13 +323,20 @@ def _item_passa_filtros(
     ies: str | None = None,
     tema_id: str | None = None,
     ano: int | None = None,
+    *,
+    tema_refs: set[str] | None = None,
 ) -> bool:
     ies_n = _norm(ies)
     tema_n = _norm(tema_id)
     if ies_n and (not item.instituicao_id or item.instituicao_id.strip().lower() != ies_n.lower()):
         return False
-    if tema_n and (not item.tema or item.tema.strip().lower() != tema_n.lower()):
-        return False
+    if tema_n:
+        item_tema = str(item.tema or "").strip().lower()
+        if tema_refs:
+            if item_tema not in tema_refs:
+                return False
+        elif item_tema != tema_n.lower():
+            return False
     if ano is not None:
         dt = item.data_inicio or ""
         if not dt or not str(dt).startswith(str(ano)):
@@ -355,11 +371,23 @@ def obter_painel_execucao(
     total_missoes = 0
     valor_total = 0.0
 
+    from app.services.filtros_service import buscar_tema_por_ref
+
+    tema_refs: set[str] | None = None
+    if _norm(tema_id):
+        tema_obj = buscar_tema_por_ref(db, rede_id, tema_id)
+        if tema_obj:
+            tema_refs = {str(tema_obj.id).lower(), (tema_obj.nome or "").strip().lower()}
+        else:
+            tema_refs = {str(tema_id).strip().lower()}
+
     for doc_id, dados in rows:
         if not isinstance(dados, dict):
             continue
         item_resp = _extrair_item_execucao_do_pedido(doc_id, dados)
-        if item_resp and _item_passa_filtros(item_resp, ies=ies, tema_id=tema_id, ano=ano):
+        if item_resp and _item_passa_filtros(
+            item_resp, ies=ies, tema_id=tema_id, ano=ano, tema_refs=tema_refs
+        ):
             itens.append(item_resp)
             por_origem[item_resp.origem_registro] += 1
             por_status[item_resp.status] += 1
@@ -1291,6 +1319,9 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
     vals_ben = info_cat["valores_resolvidos"]
 
     origem = dados.origem_registro or "MANUAL_EXTERNO"
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     nova = BolsaMobilidade(
         rede_id=rede_id,
         instituicao_id=dados.instituicao_id,
@@ -1343,7 +1374,7 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
         declaracao_nao_acumulacao=bool(dados.declaracao_nao_acumulacao),
         declaracao_ausencia_parentesco=bool(dados.declaracao_ausencia_parentesco),
         edital_interno_id=dados.edital_interno_id,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         projeto_id=dados.projeto_id,
         ano=dados.ano,
         arquivo_id=dados.arquivo_id,
@@ -1471,6 +1502,12 @@ def atualizar_bolsa(
 
     if "ppg_id" in update_data:
         _validar_ppg_rede(db, rede_id, update_data["ppg_id"])
+    if "tema_id" in update_data:
+        from app.services.filtros_service import resolver_tema_id
+
+        update_data["tema_id"] = resolver_tema_id(
+            db, rede_id, update_data["tema_id"], obrigatorio=False
+        )
 
     anexos_upd = update_data.pop("anexos", None)
     cidade_destino_upd = update_data.pop("cidade_destino", None)
@@ -1972,6 +2009,9 @@ def criar_missao(db: Session, rede_id: str, dados: MissaoTrabalhoCreate) -> Miss
         ano_ref=ano_ref,
         duracao_dias=dados.duracao_dias,
     )
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede_id, dados.tema_id, obrigatorio=False)
     nova = MissaoTrabalho(
         rede_id=rede_id,
         titulo=dados.titulo,
@@ -1984,7 +2024,7 @@ def criar_missao(db: Session, rede_id: str, dados: MissaoTrabalhoCreate) -> Miss
         auxilio_deslocamento=dados.auxilio_deslocamento,
         seguro_viagem=dados.seguro_viagem,
         instituicao_id=dados.instituicao_id,
-        tema_id=dados.tema_id,
+        tema_id=tema_uuid,
         projeto_id=dados.projeto_id,
         data_inicio=dados.data_inicio,
         data_fim=dados.data_fim,
@@ -2033,6 +2073,12 @@ def atualizar_missao(
     """Atualização parcial de dados da missão de trabalho."""
     missao = obter_missao(db, rede_id, missao_id)
     update_data = dados.model_dump(exclude_unset=True)
+    if "tema_id" in update_data:
+        from app.services.filtros_service import resolver_tema_id
+
+        update_data["tema_id"] = resolver_tema_id(
+            db, rede_id, update_data["tema_id"], obrigatorio=False
+        )
 
     for campo, valor in update_data.items():
         if hasattr(missao, campo):

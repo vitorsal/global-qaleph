@@ -617,17 +617,26 @@ def obter_consolidado_temas(
     """Consulta vw_analitico_temas_estrategicos (com fallback ORM)."""
     from sqlalchemy import text as sa_text
 
+    from app.services.filtros_service import buscar_tema_por_ref
+
+    tema_obj = None
+    if tema_id and str(tema_id).strip() and str(tema_id).strip().lower() not in ("todos", "todas"):
+        tema_obj = buscar_tema_por_ref(db, rede_id, tema_id)
+        if not tema_obj:
+            return []
+
     try:
         sql = "SELECT * FROM vw_analitico_temas_estrategicos WHERE rede_id = :r"
         params: dict[str, Any] = {"r": rede_id}
-        if tema_id:
-            sql += " AND UPPER(tema_nome) = UPPER(:t)"
-            params["t"] = tema_id
+        if tema_obj:
+            sql += " AND tema_id = :t"
+            params["t"] = tema_obj.id
         sql += " ORDER BY numero NULLS LAST, tema_nome"
         rows = db.execute(sa_text(sql), params).mappings().all()
         return [
             {
                 "rede_id": r["rede_id"],
+                "tema_id": str(r["tema_id"]) if r.get("tema_id") else None,
                 "tema_nome": r["tema_nome"],
                 "numero": r["numero"],
                 "total_acoes": int(r["total_acoes"] or 0),
@@ -646,11 +655,12 @@ def obter_consolidado_temas(
         from app.models import Tema
 
         temas_q = db.query(Tema).filter(Tema.rede_id == rede_id)
-        if tema_id:
-            temas_q = temas_q.filter(Tema.nome == tema_id)
+        if tema_obj:
+            temas_q = temas_q.filter(Tema.id == tema_obj.id)
         return [
             {
                 "rede_id": rede_id,
+                "tema_id": str(t.id),
                 "tema_nome": t.nome,
                 "numero": t.numero,
                 "total_acoes": 0,
@@ -955,8 +965,13 @@ def obter_cobertura_beneficiarios_ies(
         conds.append("LOWER(TRIM(COALESCE(instituicao_id, ''))) = :ies")
         params["ies"] = ies.strip().lower()
     if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
-        conds.append("LOWER(TRIM(COALESCE(tema_id, ''))) = :tema")
-        params["tema"] = tema_id.strip().lower()
+        from app.services.filtros_service import buscar_tema_por_ref
+
+        tema_obj = buscar_tema_por_ref(db, rede_id, tema_id)
+        if not tema_obj:
+            return []
+        conds.append("tema_id = :tema")
+        params["tema"] = tema_obj.id
 
     rows = (
         db.execute(
@@ -1191,21 +1206,29 @@ def obter_cumprimento_metas_marco(
     """Cumprimento das metas dos indicadores do Plano de Ação em um marco, com recorte por tema (Edital 27.6 / M-01)."""
     acoes_todas = db.query(PlanoAcao).filter(PlanoAcao.rede_id == rede_id).all()
 
+    tema_obj = None
     tema_filtro_norm: str | None = None
     if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        from app.services.filtros_service import buscar_tema_por_ref
+
+        tema_obj = buscar_tema_por_ref(db, rede_id, tema_id)
         tema_filtro_norm = tema_id.strip().lower()
-        tema_match = db.query(Tema).filter(Tema.rede_id == rede_id).all()
-        for t in tema_match:
-            if (t.nome or "").strip().lower() == tema_filtro_norm or (
-                t.numero is not None and str(t.numero) == tema_filtro_norm
-            ):
-                tema_filtro_norm = (t.nome or "").strip().lower()
-                break
+        if not tema_obj:
+            tema_match = db.query(Tema).filter(Tema.rede_id == rede_id).all()
+            for t in tema_match:
+                if (t.nome or "").strip().lower() == tema_filtro_norm or (
+                    t.numero is not None and str(t.numero) == tema_filtro_norm
+                ):
+                    tema_obj = t
+                    break
+        if tema_obj:
+            tema_filtro_norm = (tema_obj.nome or "").strip().lower()
 
     acoes = [
         a
         for a in acoes_todas
         if tema_filtro_norm is None
+        or (tema_obj is not None and getattr(a, "tema_id", None) == tema_obj.id)
         or (getattr(a, "tema_nome", None) or "").strip().lower() == tema_filtro_norm
     ]
 

@@ -112,7 +112,7 @@
       return s.ies_origem ? { ies: s.ies_origem } : {};
     }
 
-    const CHAVE_DO_TEMA = { temas: 'nome', projetos: 'tema' };
+    const CHAVE_DO_TEMA = { temas: 'id', projetos: 'tema_id' };
     if (c in CHAVE_DO_TEMA) {
       if (veTudo(s)) return {};
       if (s.papel === 'coord_tema' && s.tema_id) {
@@ -134,13 +134,13 @@
     if (ESCRITA_ADMINISTRATIVA.has(c)) {
 
       if (s.papel === 'coord_tema' && s.tema_id) {
-        if (c === 'temas')  return { nome: s.tema_id };
-        if (c === 'planos') return { tema: s.tema_id };
+        if (c === 'temas')  return { id: s.tema_id };
+        if (c === 'planos') return { tema_id: s.tema_id };
       }
       return null;
     }
 
-    if (s.papel === 'coord_tema' && s.tema_id) return { tema: s.tema_id };
+    if (s.papel === 'coord_tema' && s.tema_id) return { tema_id: s.tema_id };
 
     return null;
   }
@@ -211,18 +211,25 @@
       // antigo. Sem isto o orçamento aparecia zerado no Painel.
       const nivel = String(d.nivel || '').toLowerCase();
       const escopo = d.escopo || (nivel === 'instituicao' ? 'ies' : nivel) || '';
+      const temaNome = d.tema || d.tema_nome || '';
       return Object.assign({}, d, {
         escopo,
         ies: d.ies || d.instituicao_id || '',
-        tema: d.tema || (escopo === 'tema' ? (d.tema_id || '') : ''),
+        tema: temaNome || (escopo === 'tema' ? (d.tema_id || '') : ''),
         nome: d.nome || (escopo === 'tema'
-          ? (d.tema || d.tema_id || '')
+          ? (temaNome || d.tema_id || '')
           : (d.ies || d.instituicao_id || '')),
+      });
+    }
+    if (c === 'temas') {
+      return Object.assign({}, d, {
+        id: d.id || d.nome || '',
       });
     }
     if (c === 'planos') {
       return Object.assign({}, d, {
-        tema: d.tema || d.tema_nome || '',
+        tema_id: d.tema_id || '',
+        tema: d.tema_nome || d.tema || '',
       });
     }
     if (c === 'diagnostico') {

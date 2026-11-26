@@ -738,11 +738,18 @@ def listar_envelopes(
         ies_low = ies.strip().lower()
         itens = [i for i in itens if str(i.get("ies") or "").strip().lower() == ies_low]
     if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
-        tema_low = tema_id.strip().lower()
+        from app.services.filtros_service import buscar_tema_por_ref
+
+        tema_obj = buscar_tema_por_ref(db, rede_id, tema_id)
+        if not tema_obj:
+            return []
+        uuid_str = str(tema_obj.id).lower()
+        nome_low = tema_obj.nome.strip().lower()
         itens = [
             i
             for i in itens
-            if str(i.get("tema") or i.get("tema_id") or "").strip().lower() == tema_low
+            if str(i.get("tema_id") or "").strip().lower() == uuid_str
+            or str(i.get("tema") or "").strip().lower() == nome_low
         ]
     if ano is not None:
         itens = [i for i in itens if i.get("exercicio") == ano or i.get("ano") == ano]

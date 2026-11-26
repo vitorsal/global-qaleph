@@ -225,7 +225,7 @@ class DiagnosticoMobilidadeUpdate(BaseModel):
     modalidade: str | None = None
     qtd_bolsas: int | None = Field(None, ge=0)
     ano_referencia: int | None = Field(None, ge=2017, le=2025)
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     categoria_beneficiario: str | None = None
     agencia_fomento: str | None = None
     com_acordo: bool | None = None
@@ -778,7 +778,7 @@ class BolsaMobilidadeBase(BaseModel):
     motivo_suspensao: str | None = None
     edital_interno_id: UUID | None = None
     formato: str | None = Field("presencial", description="presencial, virtual ou hibrido")
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     projeto_id: str | None = None
     ano: int | None = Field(None, ge=2020, le=2040, description="Ano de referência da bolsa")
     arquivo_id: UUID | None = Field(None, description="ID do documento comprobatório (PDF)")
@@ -1075,7 +1075,7 @@ class BolsaMobilidadeUpdate(BaseModel):
     motivo_suspensao: str | None = None
     edital_interno_id: UUID | None = None
     formato: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     projeto_id: str | None = None
     ano: int | None = Field(None, ge=2020, le=2040)
     arquivo_id: UUID | None = None
@@ -1289,7 +1289,7 @@ class MissaoTrabalhoBase(BaseModel):
     auxilio_deslocamento: bool = Field(False, description="Concessão de auxílio deslocamento")
     seguro_viagem: bool = Field(False, description="Contratação de seguro de viagem internacional")
     instituicao_id: str | None = Field(None, description="Vínculo com Comitê Gestor / Instituição")
-    tema_id: str | None = Field(None, description="Vínculo com Tema Estratégico")
+    tema_id: UUID | str | None = Field(None, description="Vínculo com Tema Estratégico")
     projeto_id: str | None = Field(None, description="Vínculo com Projeto de Cooperação")
     data_inicio: date | None = None
     data_fim: date | None = None
@@ -1469,7 +1469,7 @@ class MissaoTrabalhoUpdate(BaseModel):
     auxilio_deslocamento: bool | None = None
     seguro_viagem: bool | None = None
     instituicao_id: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     projeto_id: str | None = None
     data_inicio: date | None = None
     data_fim: date | None = None
@@ -1690,7 +1690,7 @@ class EditalInternoBase(BaseModel):
     data_publicacao: date | None = None
     data_resultado: date | None = None
     link: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
     criterios_merito: str | None = None
@@ -1780,7 +1780,7 @@ class EditalInternoUpdate(BaseModel):
     data_publicacao: date | None = None
     data_resultado: date | None = None
     link: str | None = None
-    tema_id: str | None = None
+    tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
     criterios_merito: str | None = None

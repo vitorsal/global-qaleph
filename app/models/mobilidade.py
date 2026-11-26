@@ -66,7 +66,7 @@ class DiagnosticoMobilidade(Base):
     modalidade = Column(String, nullable=False)
     qtd_bolsas = Column(Integer, nullable=False, default=0)
     ano_referencia = Column(Integer, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     categoria_beneficiario = Column(String, nullable=True)
     agencia_fomento = Column(String, nullable=True)
     com_acordo = Column(Boolean, nullable=True)
@@ -206,7 +206,7 @@ class BolsaMobilidade(Base):
     janela = Column(String(16), nullable=True)
     situacao_selecao = Column(String(32), nullable=True)
     valor_mensal = Column(Numeric, nullable=True)
-    tema_id = Column(String, nullable=True)
+    tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     projeto_id = Column(String, nullable=True)
     ano = Column(Integer, nullable=True)
     arquivo_id = Column(
@@ -361,7 +361,9 @@ class MissaoTrabalho(Base):
     auxilio_deslocamento = Column(Boolean, default=False, nullable=False)
     seguro_viagem = Column(Boolean, default=False, nullable=False)
     instituicao_id = Column(String, nullable=True)  # Comitê Gestor / IES
-    tema_id = Column(String, nullable=True)  # Nível Tema
+    tema_id = Column(
+        UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True
+    )  # Nível Tema
     projeto_id = Column(String, nullable=True)  # Nível Projeto
     data_inicio = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)

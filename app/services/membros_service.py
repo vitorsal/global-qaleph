@@ -135,13 +135,16 @@ def _sincronizar_membro_comite(db: Session, rede: str, membro_dados: dict[str, A
         .filter(ComiteRede.rede_id == rede, func.lower(MembroComite.email) == email)
         .first()
     )
+    from app.services.filtros_service import resolver_tema_id
+
+    tema_uuid = resolver_tema_id(db, rede, membro_dados.get("tema_id"), obrigatorio=False)
     if existente:
         existente.comite_id = comite.id
         existente.instituicao_id = ies
         existente.nome_representante = nome
         existente.cargo_institucional = membro_dados.get("cargo")
         existente.papel_comite = papel_comite
-        existente.tema_id = membro_dados.get("tema_id")
+        existente.tema_id = tema_uuid
         existente.ppg_id = membro_dados.get("ppg")
         existente.funcao_rede = membro_dados.get("funcao_rede")
         existente.data_inicio = data_inicio_val
@@ -158,7 +161,7 @@ def _sincronizar_membro_comite(db: Session, rede: str, membro_dados: dict[str, A
                 cargo_institucional=membro_dados.get("cargo"),
                 papel_comite=papel_comite,
                 email=email,
-                tema_id=membro_dados.get("tema_id"),
+                tema_id=tema_uuid,
                 ppg_id=membro_dados.get("ppg"),
                 funcao_rede=membro_dados.get("funcao_rede"),
                 data_inicio=data_inicio_val,
@@ -270,6 +273,15 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
     cpf_hash = gerar_hash_cpf(cpf_limpo) if cpf_limpo else None
     cpf_ultimos2 = cpf_limpo[-2:] if len(cpf_limpo) == 11 else None
 
+    from app.services.filtros_service import resolver_tema
+
+    tema_obj = (
+        resolver_tema(db, rede, dados.tema_id, obrigatorio=(dados.papel == "coord_tema"))
+        if dados.tema_id
+        else None
+    )
+    tema_id_str = str(tema_obj.id) if tema_obj else None
+
     membro_dados = {
         "email": email,
         "nome": nome_informado,
@@ -281,7 +293,7 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
         "lattes": (dados.lattes or "").strip() or None,
         "orcid": (dados.orcid or "").strip() or None,
         "ies_origem": dados.ies_origem,
-        "tema_id": dados.tema_id,
+        "tema_id": tema_id_str,
         "projeto_id": dados.projeto_id,
         "ppg": (dados.ppg or "").strip() or None,
         "data_inicio": data_inicio,
@@ -337,7 +349,7 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
             papel=dados.papel,
             rede=rede,
             rede_nome=rede_nome,
-            tema=dados.tema_id or "",
+            tema=tema_obj.nome if tema_obj else "",
             projeto=dados.projeto_id or "",
             ies_origem=dados.ies_origem or "",
             ies_coordenadora=ies_coordenadora,
@@ -406,6 +418,11 @@ def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> dict
                     membro_dados.pop("cpf", None)
                     mudancas["cpf_hash"] = membro_dados["cpf_hash"]
                 continue
+            if k == "tema_id":
+                from app.services.filtros_service import resolver_tema_id
+
+                t_uuid = resolver_tema_id(db, rede, val_k, obrigatorio=False) if val_k else None
+                val_k = str(t_uuid) if t_uuid else None
             mudancas[k] = val_k
             membro_dados[k] = val_k
 
@@ -507,14 +524,17 @@ def reenviar_convite(db: Session, rede: str, email: str, user: dict) -> dict[str
 
     from app.services.email_service import send_email
     from app.services.email_templates import build_convite
+    from app.services.filtros_service import buscar_tema_por_ref
 
+    tema_ref = dados_membro.get("tema_id")
+    tema_obj = buscar_tema_por_ref(db, rede, tema_ref) if tema_ref else None
     assunto, _titulo, corpo_html = build_convite(
         email=email,
         nome=dados_membro.get("nome") or "",
         papel=dados_membro.get("papel") or "beneficiario",
         rede=rede,
         rede_nome=rede_nome,
-        tema=dados_membro.get("tema_id") or "",
+        tema=tema_obj.nome if tema_obj else str(tema_ref or ""),
         projeto=dados_membro.get("projeto_id") or "",
         ies_origem=dados_membro.get("ies_origem") or "",
         ies_coordenadora=ies_coordenadora,
@@ -871,6 +891,12 @@ def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
     membro = dict(membro_atual)
     membro["rede"] = rede_limpa
     membro["rede_nome"] = rede_nome
+    if membro.get("tema_id"):
+        from app.services.filtros_service import buscar_tema_por_ref
+
+        tema_m = buscar_tema_por_ref(db, rede_limpa, membro["tema_id"])
+        if tema_m:
+            membro["tema_nome"] = tema_m.nome
     eh_ben = bool(ben) or membro.get("papel") == "beneficiario"
     membro["eh_beneficiario"] = eh_ben
     membro["bolsas"] = bolsas
