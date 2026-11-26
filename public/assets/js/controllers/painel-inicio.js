@@ -120,7 +120,13 @@
             [tr('Cotutela com beneficiados'), s => temAlgum(s.convenios, c => c.tipo === 'cotutela' && num(c.beneficiados_cotutela) > 0)],
             [tr('Eventos internacionais no campus'), s => temAlgum(s.curriculo, c => c.registro === 'evento')],
             [tr('Comunicação e divulgação da rede'), s => s.comunicacao.length > 0],
-            [tr('Páginas de PPG em língua estrangeira'), s => s.paginasPpg.length > 0],
+            [tr('Páginas de PPG em língua estrangeira'), s => s.paginasPpg.some(p => {
+                const d = dd(p);
+                const sit = semAcento(d.situacao_pagina);
+                return d.traduzido === true || Boolean(String(d.link || d.url_pagina || '').trim())
+                    || (Array.isArray(d.idiomas) && d.idiomas.length > 0)
+                    || Boolean(sit && sit !== 'nao_possui' && sit !== 'sem_versao_estrangeira' && sit !== 'pendente');
+            })],
         ] },
         { nome: tr('Inclusão e redução de assimetrias'), peso: 25, itens: [
             [tr('Diagnóstico de linha de base das IES'), s => temTodos(s.ies, i => Array.isArray(i.base) && i.base.length >= 7)],
@@ -155,26 +161,105 @@
         return s === parcial ? false : true;
     }
 
+    function parseDataVig(iso, fimMes) {
+        const t = String(iso || '').trim();
+        const mFull = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (mFull) return new Date(+mFull[1], +mFull[2] - 1, +mFull[3]);
+        const mMes = t.match(/^(\d{4})-(\d{2})$/);
+        if (mMes) return fimMes ? new Date(+mMes[1], +mMes[2], 0) : new Date(+mMes[1], +mMes[2] - 1, 1);
+        return null;
+    }
+    function paraIso(d) {
+        if (!d) return '';
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function adicionarMeses(d, meses) {
+        if (!d) return null;
+        const alvoMes = d.getMonth() + meses;
+        const ano = d.getFullYear() + Math.floor(alvoMes / 12);
+        const mes = ((alvoMes % 12) + 12) % 12;
+        return new Date(ano, mes, Math.min(d.getDate(), new Date(ano, mes + 1, 0).getDate()));
+    }
+    function resolverVigenciaRede(s) {
+        const manual = (s.rede && s.rede.vigencia) || {};
+        const cfg = s.painelConfig || {};
+        const termos = Array.isArray(s.termos) ? s.termos : [];
+        const reunioes = Array.isArray(s.reunioes) ? s.reunioes : [];
+
+        const termoOutorga = termos
+            .filter(t => t && (
+                t.tipo === 'outorga_rede'
+                || t.tipo === 'outorga_comite_gestor'
+                || String(t.tipo || '').indexOf('adesao_coordenadora') === 0
+            ) && parseDataVig(t.vigencia_inicio || t.data_assinatura))
+            .sort((a, b) => parseDataVig(a.vigencia_inicio || a.data_assinatura) - parseDataVig(b.vigencia_inicio || b.data_assinatura))[0] || null;
+
+        const ataInicial = reunioes
+            .filter(r => r && r.primeira_reuniao === true && parseDataVig(r.data))
+            .sort((a, b) => parseDataVig(a.data) - parseDataVig(b.data))[0]
+            || reunioes
+                .filter(r => r && r.instancia === 'comite_gestor'
+                    && r.tipo_reuniao !== 'checkpoint_semestral'
+                    && r.tipo_reuniao !== 'checkpoint_trimestral_tema'
+                    && parseDataVig(r.data))
+                .sort((a, b) => parseDataVig(a.data) - parseDataVig(b.data))[0]
+            || null;
+
+        let inicio = null;
+        let fim = null;
+        let dataTermo = null;
+
+        if (termoOutorga) {
+            dataTermo = parseDataVig(termoOutorga.vigencia_inicio) || parseDataVig(termoOutorga.data_assinatura);
+            inicio = dataTermo;
+            fim = parseDataVig(termoOutorga.vigencia_fim, true)
+                || parseDataVig(manual.fim, true)
+                || parseDataVig(cfg.periodo_fim, true)
+                || adicionarMeses(inicio, 60);
+        } else if (parseDataVig(manual.inicio) || parseDataVig(manual.fim, true)) {
+            inicio = parseDataVig(manual.inicio);
+            fim = parseDataVig(manual.fim, true)
+                || parseDataVig(cfg.periodo_fim, true)
+                || (inicio ? adicionarMeses(inicio, 60) : null);
+        } else if (parseDataVig(cfg.periodo_inicio) || parseDataVig(cfg.periodo_fim, true)) {
+            inicio = parseDataVig(cfg.periodo_inicio);
+            fim = parseDataVig(cfg.periodo_fim, true)
+                || (inicio ? adicionarMeses(inicio, 60) : null);
+        } else if (ataInicial) {
+            inicio = parseDataVig(ataInicial.data);
+        }
+
+        return {
+            inicio: inicio,
+            fim: fim,
+            dataTermo: dataTermo,
+            dataAtaInicial: ataInicial ? parseDataVig(ataInicial.data) : null,
+        };
+    }
+
     async function carregarTudo() {
         const r = encodeURIComponent(rede());
         const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
             ? window.CGT_FILTROS_GLOBAIS.queryString()
             : '';
         const [
-            redeInfo, consolidado, resumoProd, paridade, baselineItems,
+            redeInfo, consolidado, resumoProd, paridade, baselineItems, painelCfg,
             temas, planos, orcamento, convenios, benef, diagnostico, riscos, mobilidade,
             curriculo, comunicacao, paginasPpg, membros, marcos, govIES, pei, temaPpg, dimensoesInds,
+            termos, reunioes,
         ] = await Promise.all([
             api('/api/redes/' + r),
             api('/api/indicadores/' + r + '/painel-consolidado' + qs),
             api('/api/producoes/' + r + '/resumo-painel' + qs),
             api('/api/governanca/' + r + '/comites/paridade' + qs),
             api('/api/indicadores/' + r + '/baseline-items' + qs),
+            api('/api/configuracoes/' + r),
             carregar('temas'), carregar('planos'), carregar('orcamento'), carregar('convenios'),
             carregar('beneficiarios'), carregar('diagnostico'), carregar('riscos'), carregar('mobilidade'),
             carregar('curriculo_internacional'), carregar('comunicacao'), carregar('comunicacao_ppgs'),
             carregar('membros'), carregar('marcos_governanca'), carregar('governanca_ies'),
             carregar('plano_acao_pei'), carregar('tema_ppg'), carregar('dimensoes'),
+            carregar('termos'), carregar('reunioes'),
         ]);
 
         const planosPorTema = {};
@@ -216,13 +301,14 @@
         const ppgs = temaPpg.map(dd).filter(p => { const k = p.codigo_ppg || p.nome_ppg; if (!k || vistos.has(k)) return false; vistos.add(k); return true; });
 
         return {
-            rede: redeInfo || {}, consolidado: consolidado || {}, prod: resumoProd || {}, paridade,
+            rede: redeInfo || {}, painelConfig: painelCfg || {}, consolidado: consolidado || {}, prod: resumoProd || {}, paridade,
             baselineItems: Array.isArray(baselineItems) ? baselineItems : [],
             dimensoesInds: dimensoesInds.map(dd),
             temas: temasN, orcamento: orcamento.map(dd), convenios: convenios.map(dd), benef: benef.map(dd),
             ies, regioes, riscos: riscos.map(dd), mobilidade, curriculo: curriculo.map(dd),
             comunicacao, paginasPpg, membros: membros.map(dd),
             marcos: marcos.map(dd).filter(m => parseData(m.data_limite_capes)).sort((a, b) => parseData(a.data_limite_capes) - parseData(b.data_limite_capes)),
+            termos: termos.map(dd), reunioes: reunioes.map(dd),
             govIES: Object.values(govIESPor), govIESPor, peiPorIES, ppgs,
         };
     }
@@ -231,8 +317,12 @@
     function renderIdentidade(s) {
         const nome = s.rede.nome || s.rede.sigla || rede().toUpperCase();
         const coord = s.rede.ies_coordenadora || (s.ies.find(i => i.is_coordenadora) || {}).sigla || '';
-        const fim = parseData(s.rede.contrato_fim);
-        const vigencia = fim ? tr('até %{mes} de %{ano}', { mes: MESES[fim.getMonth()], ano: fim.getFullYear() }) : '';
+        const vig = resolverVigenciaRede(s);
+        const inicio = vig.inicio;
+        const fim = vig.fim;
+        const vigencia = fim
+            ? tr('até %{mes} de %{ano}', { mes: MESES[fim.getMonth()], ano: fim.getFullYear() })
+            : (inicio ? tr('desde %{mes} de %{ano}', { mes: MESES[inicio.getMonth()], ano: inicio.getFullYear() }) : '');
         const meta = [tr('Rede CAPES-Global'), coord ? tr('coordenada pela %{ies}', { ies: coord }) : '', vigencia].filter(Boolean).join(' · ');
 
         const partes = [];
@@ -243,9 +333,26 @@
 
         const siglas = s.ies.map(i => i.sigla).sort((a, b) => (chave(a) === chave(coord) ? -1 : chave(b) === chave(coord) ? 1 : a.localeCompare(b)));
 
-        // Régua do projeto
-        const pontos = s.marcos.map(m => ({ rotulo: ROTULO_MARCO[m.tipo_marco] || m.tipo_marco, data: m.data_limite_capes, feito: ['ENTREGUE', 'APROVADA_CAPES'].indexOf(String(m.status_entrega).toUpperCase()) >= 0 }));
-        if (fim) pontos.push({ rotulo: tr('Fim da vigência'), data: s.rede.contrato_fim, fim: true });
+        // Régua do projeto (derivada exclusivamente do Termo de Outorga, Ata de Reunião e marcos da Rede)
+        const pontos = [];
+        if (vig.dataTermo) {
+            pontos.push({ rotulo: tr('Termo de outorga'), data: paraIso(vig.dataTermo), feito: true });
+        } else if (inicio && !vig.dataAtaInicial) {
+            pontos.push({ rotulo: tr('Início da vigência'), data: paraIso(inicio), feito: true });
+        }
+        const temMarcoAta = s.marcos.some(m => m.tipo_marco === 'ATA_INICIAL_60_DIAS');
+        if (vig.dataAtaInicial && !temMarcoAta) {
+            pontos.push({ rotulo: tr('Ata inicial'), data: paraIso(vig.dataAtaInicial), feito: true });
+        }
+        s.marcos.forEach(m => {
+            pontos.push({
+                rotulo: ROTULO_MARCO[m.tipo_marco] || m.tipo_marco,
+                data: m.data_limite_capes,
+                feito: ['ENTREGUE', 'APROVADA_CAPES'].indexOf(String(m.status_entrega).toUpperCase()) >= 0,
+            });
+        });
+        if (fim) pontos.push({ rotulo: tr('Fim da vigência'), data: paraIso(fim), fim: true });
+        pontos.sort((a, b) => parseData(a.data) - parseData(b.data));
         const proximo = pontos.find(p => !p.feito && !p.fim && diasAte(p.data) >= 0);
         let regua = '';
         if (pontos.length) {

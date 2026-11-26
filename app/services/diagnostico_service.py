@@ -10,6 +10,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 from fastapi import HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -19,6 +20,7 @@ from app.models import (
     GovernancaIes,
     TemaPpg,
 )
+from app.models.plataforma import FilaColetor
 from app.schemas.diagnostico import (
     _REGIOES_PRIORITARIAS,
     BlocoDiagnosticoStatusItem,
@@ -204,6 +206,34 @@ def atualizar_diagnostico(
     db.commit()
     db.refresh(diag)
     return diag
+
+
+def remover_diagnostico(db: Session, rede_id: str, ies: str) -> bool:
+    """Remove o diagnóstico (vínculo da IES) da rede, bloqueando se houver registros dependentes."""
+    diag = obter_diagnostico(db, rede_id, ies)
+    sigla_upper = diag.ies.strip().upper()
+    try:
+        db.query(DiagnosticoBlocoStatus).filter(
+            DiagnosticoBlocoStatus.rede_id == rede_id,
+            DiagnosticoBlocoStatus.ies == diag.ies,
+        ).delete(synchronize_session=False)
+        db.query(FilaColetor).filter(
+            FilaColetor.rede_id == rede_id,
+            FilaColetor.ies == sigla_upper,
+            FilaColetor.status == "pendente",
+        ).delete(synchronize_session=False)
+        db.delete(diag)
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Não é possível remover a instituição pois existem registros vinculados a ela "
+                "(PPGs, termos, orçamento, membros ou ações)."
+            ),
+        ) from exc
+    return True
 
 
 # ── Governança IES ─────────────────────────────────────────────────────────

@@ -1307,6 +1307,7 @@ body.cf-page-estrutura #cf-tab-pane-0 .tb-cab-tit h3 { white-space: nowrap; }
 @media (max-width: 1500px) {
     body.cf-page-estrutura #cf-tab-pane-0 .tb-cab { flex-wrap: wrap; }
 }
+
 @media (max-width: 768px) {
     body.cf-page-estrutura #cf-tab-pane-0 .tb-cab-tit {
         flex-wrap: wrap;
@@ -1661,6 +1662,34 @@ html.darkmode .cf-orc-resumo-tabela td {
     border-bottom-color: rgba(255, 255, 255, 0.05);
 }
 
+.cf-orc-resumo-tabela th.cf-orc-col-valor,
+.cf-orc-resumo-tabela td.cf-orc-col-valor {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.cf-orc-resumo-tabela th.cf-orc-col-acao,
+.cf-orc-resumo-tabela td.cf-orc-col-acao {
+    width: 44px;
+    text-align: right;
+}
+.cf-orc-resumo-tabela tfoot tr.cf-orc-subtotal td {
+    padding: 10px 12px;
+    font-weight: 700;
+    border-top: 1px solid var(--color-border, #cbd5e1);
+    border-bottom: 0;
+    background: var(--color-background-secondary, #f8fafc);
+    color: var(--color-text, #0f172a);
+}
+html.darkmode .cf-orc-resumo-tabela tfoot tr.cf-orc-subtotal td {
+    background: rgba(255, 255, 255, 0.03);
+    border-top-color: var(--color-border, #334155);
+    color: #f1f5f9;
+}
+.cf-orc-nivel-bloco + .cf-orc-nivel-bloco {
+    margin-top: 24px;
+}
+
 @media (max-width: 768px) {
     .cf-orc-label-total,
     .cf-orc-label-fonte,
@@ -1691,15 +1720,26 @@ html.darkmode .cf-orc-resumo-tabela td {
     gap: 12px;
     margin: 4px 0 10px;
 }
+.cf-orc-acordeon-box {
+    position: relative;
+}
 details.cf-orc-acordeon { display: block; }
 details.cf-orc-acordeon > summary.cf-orc-acordeon-sum {
     list-style: none;
     cursor: pointer;
     margin: 0;
+    min-height: 28px;
+    padding-right: 44px;
     user-select: none;
 }
 details.cf-orc-acordeon > summary.cf-orc-acordeon-sum::-webkit-details-marker { display: none; }
 details.cf-orc-acordeon[open] > summary.cf-orc-acordeon-sum { margin-bottom: 10px; }
+.cf-orc-acordeon-acoes {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+}
 .cf-orc-acordeon-seta {
     display: inline-flex;
     align-items: center;

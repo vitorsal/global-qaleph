@@ -1866,9 +1866,11 @@
         if (!host) return;
         host.innerHTML = '';
 
-        if (estado.redeIlegivel) {
+        if (estado.redeIlegivel || estado.abaAtiva !== 2) {
+            host.hidden = true;
             return;
         }
+        host.hidden = false;
 
         const v = vigenciaEfetiva();
         const temAmbas = !!(v.inicio && v.fim);
@@ -1916,7 +1918,7 @@
                                   + ' value="' + esc(mesBR(v.inicio || '')) + '">'
                                 + '<button type="button" class="fc-data-btn" title="' + esc(tr('Abrir calendário')) + '" tabindex="-1" aria-label="' + esc(tr('Abrir calendário')) + '">'
                                   + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
-                                + '<input type="month" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
+                                + '<input type="month" class="fc-data-picker" id="' + idForm + '-inicio-picker" name="inicio_picker" tabindex="-1" aria-hidden="true">'
                               + '</div>'
                             + '</label>'
                             + '<label>' + esc(tr('Fim')) + '<span class="mb-req">*</span>'
@@ -1926,7 +1928,7 @@
                                   + ' value="' + esc(mesBR(v.fim || '')) + '">'
                                 + '<button type="button" class="fc-data-btn" title="' + esc(tr('Abrir calendário')) + '" tabindex="-1" aria-label="' + esc(tr('Abrir calendário')) + '">'
                                   + '<i class="fi fi-rr-calendar" aria-hidden="true"></i></button>'
-                                + '<input type="month" class="fc-data-picker" tabindex="-1" aria-hidden="true">'
+                                + '<input type="month" class="fc-data-picker" id="' + idForm + '-fim-picker" name="fim_picker" tabindex="-1" aria-hidden="true">'
                               + '</div>'
                             + '</label>'
                           + '</div>'
@@ -2583,13 +2585,18 @@
     async function excluirDocumento(colecao, docId) {
         const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
         const token = localStorage.getItem('cgt_token');
-        const res = await fetch(`/api/${encodeURIComponent(rede)}/${encodeURIComponent(colecao)}/${encodeURIComponent(docId)}`, {
+        const r = encodeURIComponent(rede);
+        const idEnc = encodeURIComponent(docId);
+        let url = `/api/${r}/${encodeURIComponent(colecao)}/${idEnc}`;
+        if (colecao === 'diagnostico') url = `/api/diagnostico/${r}/ies/${idEnc}`;
+        else if (colecao === 'temas') url = `/api/planejamento/${r}/temas/${idEnc}`;
+        const res = await fetch(url, {
             method: 'DELETE',
             headers: token ? { 'Authorization': `Bearer ${token}` } : {},
         });
         if (!res.ok) {
             const err = await res.json().catch(() => ({}));
-            throw new Error(err.detail || tr('Falha ao remover registro.'));
+            throw new Error((typeof err.detail === 'string' && err.detail) || tr('Falha ao remover registro.'));
         }
         return await res.json();
     }
@@ -2691,7 +2698,7 @@
                 try {
                     st.textContent = tr('Removendo…');
                     st.className = 'mb-status';
-                    await excluirDocumento('diagnostico', doc.id || doc.sigla);
+                    await excluirDocumento('diagnostico', doc.sigla || doc.ies || doc.id);
                     modal.close();
                     await recarregar();
                 } catch (err) {
@@ -3341,18 +3348,6 @@
         }
 
         const totalGeral = envelopes.reduce(function (acc, e) { return acc + e.total; }, 0);
-        const fmtPct = function (x) {
-            return (Number.isFinite(x) ? x : 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
-        };
-        const barraHTML = function (pct, extraClasse) {
-            const largura = Math.max(0, Math.min(100, pct || 0));
-            return '<div class="cf-orc-pct">'
-                + '<span class="cf-orc-pct-barra' + (extraClasse ? ' ' + extraClasse : '') + '" aria-hidden="true">'
-                  + '<span data-style-w="' + largura.toFixed(2) + '%"></span>'
-                + '</span>'
-                + '<span class="cf-orc-pct-num">' + fmtPct(pct) + '</span>'
-              + '</div>';
-        };
 
         const menuGrupoHTML = function (idx, grupo) {
             const semExec = !(Number(grupo.executado) > 0);
@@ -3379,58 +3374,57 @@
         const gruposComIndice = envelopes.map(function (env, idx) {
             return { env: env, idx: idx };
         });
+        const fmtCelValor = function (v) {
+            const n = Number(v) || 0;
+            return n > 0 ? window.CGT.fmtMoeda(n) : '<span class="cf-sec">—</span>';
+        };
+
         const comiteGrupos = gruposComIndice.filter(function (x) { return x.env.nivel === 'comite_gestor'; });
         const temaGrupos = gruposComIndice.filter(function (x) { return x.env.nivel === 'tema'; });
 
-        function renderSecaoNivelHTML(tituloSecao, listaGrupos) {
+        function renderSecaoNivelHTML(tituloSecao, listaGrupos, nivel) {
             if (!listaGrupos.length) return '';
-            const cards = listaGrupos.map(function (item) {
+            const ehTema = nivel === 'tema';
+            const colAcaoLabel = ehTema ? tr('Manutenção de projetos') : tr('Ações institucionais');
+            let subMissoes = 0;
+            let subAcoes = 0;
+            let subBolsas = 0;
+            let subTotal = 0;
+
+            const linhasHTML = listaGrupos.map(function (item) {
                 const env = item.env;
                 const idx = item.idx;
                 const agNome = labelDaAgencia(env.fonte, env.fonte_nome);
-                const titulo = env.nivel === 'tema'
-                    ? (env.tema || tr('Tema Estratégico')) + (env.ies ? ' · ' + env.ies : '')
-                    : (env.ies || tr('Comitê Gestor'));
-                const meta = agNome;
-
-                const linhas = env.linhas.slice().sort(function (a, b) {
-                    return String(MAPA_RUBRICAS[a.rubrica] || a.rubrica || '')
-                        .localeCompare(String(MAPA_RUBRICAS[b.rubrica] || b.rubrica || ''), 'pt-BR');
+                const porRub = {};
+                env.linhas.forEach(function (l) {
+                    const r = String(l.rubrica || '');
+                    porRub[r] = (porRub[r] || 0) + (Number(l.valor) || 0);
                 });
+                const vMissoes = porRub.missoes_trabalho || 0;
+                const vAcoes = ehTema
+                    ? ((porRub.manutencao_projetos || 0) + (porRub.acoes_institucionais || 0))
+                    : ((porRub.acoes_institucionais || 0) + (porRub.manutencao_projetos || 0));
+                const vBolsas = porRub.bolsas || 0;
                 const total = Number(env.total) || 0;
 
-                const corpo = linhas.map(function (l) {
-                    const rubNome = MAPA_RUBRICAS[l.rubrica] || l.rubrica || tr('Sem rubrica');
-                    const pct = total > 0 ? (l.valor / total) * 100 : 0;
-                    return '<tr>'
-                        + '<td>' + esc(rubNome) + '</td>'
-                        + '<td class="cf-orc-col-valor">' + window.CGT.fmtMoeda(l.valor) + '</td>'
-                        + '<td class="cf-orc-col-pct">' + barraHTML(pct) + '</td>'
-                      + '</tr>';
-                }).join('');
+                subMissoes += vMissoes;
+                subAcoes += vAcoes;
+                subBolsas += vBolsas;
+                subTotal += total;
 
-                return '<details class="cf-orc-env cf-orc-acordeon" data-orc-env-idx="' + idx + '">'
-                    + '<summary class="cf-orc-env-topo cf-orc-acordeon-sum">'
-                      + '<div class="cf-orc-env-tit">'
-                        + '<span class="cf-orc-acordeon-seta" aria-hidden="true">'
-                          + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 4.22a.75.75 0 0 1 1.06 0l3.25 3.25a.75.75 0 0 1 0 1.06l-3.25 3.25a.75.75 0 0 1-1.06-1.06L8.94 8 6.22 5.28a.75.75 0 0 1 0-1.06Z"/></svg>'
-                        + '</span>'
-                        + '<strong class="cf-orc-env-valor">' + esc(titulo) + ' · ' + window.CGT.fmtMoeda(total) + '</strong>'
-                        + '<span class="cf-orc-env-meta">' + esc(meta) + ' · ' + esc(linhas.length === 1 ? tr('1 rubrica') : tr('%{n} rubricas', { n: linhas.length })) + '</span>'
-                      + '</div>'
-                      + menuGrupoHTML(idx, env)
-                    + '</summary>'
-                    + '<div class="tb-wrap cf-orc-resumo-tabela-wrap">'
-                      + '<table class="tb-tabela cf-orc-resumo-tabela">'
-                        + '<thead><tr>'
-                          + '<th>' + esc(tr('Rubrica')) + '</th>'
-                          + '<th class="cf-orc-col-valor">' + esc(tr('Valor aprovado')) + '</th>'
-                          + '<th class="cf-orc-col-pct">' + esc(tr('% do grupo')) + '</th>'
-                        + '</tr></thead>'
-                        + '<tbody>' + corpo + '</tbody>'
-                      + '</table>'
-                    + '</div>'
-                  + '</details>';
+                const nomePrincipal = ehTema
+                    ? esc(env.tema || tr('Tema Estratégico')) + (env.ies ? ' <span class="cf-sec fw-400">· ' + esc(env.ies) + '</span>' : '')
+                    : esc(env.ies || tr('Comitê Gestor'));
+
+                return '<tr>'
+                    + '<td><strong>' + nomePrincipal + '</strong></td>'
+                    + '<td><span class="cf-sec">' + esc(agNome) + '</span></td>'
+                    + '<td class="cf-orc-col-valor">' + fmtCelValor(vMissoes) + '</td>'
+                    + '<td class="cf-orc-col-valor">' + fmtCelValor(vAcoes) + '</td>'
+                    + '<td class="cf-orc-col-valor">' + fmtCelValor(vBolsas) + '</td>'
+                    + '<td class="cf-orc-col-valor"><strong>' + window.CGT.fmtMoeda(total) + '</strong></td>'
+                    + '<td class="cf-orc-col-acao text-right">' + menuGrupoHTML(idx, env) + '</td>'
+                  + '</tr>';
             }).join('');
 
             return '<div class="cf-orc-nivel-bloco">'
@@ -3439,17 +3433,42 @@
                     + '<strong>' + esc(tituloSecao) + '</strong>'
                   + '</div>'
                 + '</div>'
-                + '<div class="cf-orc-envelopes">' + cards + '</div>'
+                + '<div class="tb-wrap cf-orc-resumo-tabela-wrap">'
+                  + '<table class="tb-tabela cf-orc-resumo-tabela">'
+                    + '<thead><tr>'
+                      + '<th>' + esc(ehTema ? tr('Tema Estratégico') : tr('IES')) + '</th>'
+                      + '<th class="th-w-90">' + esc(tr('Agência')) + '</th>'
+                      + '<th class="cf-orc-col-valor">' + esc(tr('Missões')) + '</th>'
+                      + '<th class="cf-orc-col-valor">' + esc(colAcaoLabel) + '</th>'
+                      + '<th class="cf-orc-col-valor">' + esc(tr('Bolsas')) + '</th>'
+                      + '<th class="cf-orc-col-valor">' + esc(tr('Total')) + '</th>'
+                      + '<th class="cf-orc-col-acao th-w-44" aria-label="' + esc(tr('Ações')) + '"></th>'
+                    + '</tr></thead>'
+                    + '<tbody>' + linhasHTML + '</tbody>'
+                    + (listaGrupos.length > 1
+                        ? '<tfoot><tr class="cf-orc-subtotal">'
+                            + '<td colspan="2">' + esc(tr('Subtotal')) + '</td>'
+                            + '<td class="cf-orc-col-valor">' + fmtCelValor(subMissoes) + '</td>'
+                            + '<td class="cf-orc-col-valor">' + fmtCelValor(subAcoes) + '</td>'
+                            + '<td class="cf-orc-col-valor">' + fmtCelValor(subBolsas) + '</td>'
+                            + '<td class="cf-orc-col-valor">' + window.CGT.fmtMoeda(subTotal) + '</td>'
+                            + '<td></td>'
+                          + '</tr></tfoot>'
+                        : '')
+                  + '</table>'
+                + '</div>'
               + '</div>';
         }
 
         const htmlComite = renderSecaoNivelHTML(
             tr('Recursos do Comitê Gestor (por IES)'),
-            comiteGrupos
+            comiteGrupos,
+            'comite_gestor'
         );
         const htmlTema = renderSecaoNivelHTML(
             tr('Recursos por Tema Estratégico'),
-            temaGrupos
+            temaGrupos,
+            'tema'
         );
 
         const totalCard = '<div class="cf-orc-total-rede">'
@@ -3791,6 +3810,7 @@
                             window.history.replaceState(null, '', url);
                         } catch (_) { /* sem URL API: segue sem persistir */ }
                         atualizarBannerSinteticoEAbas();
+                        renderVigencia();
                         renderImplantacao();
                     });
                 });
@@ -4115,11 +4135,11 @@
             tabelaHtml = '<p class="cf-implant-vazio">' + tr('Nenhum Programa de Pós-Graduação (PPG) vinculado a Temas e IES ainda. Use <strong>+ Vincular PPG</strong> para cadastrar os programas participantes da Rede.') + '</p>';
         } else {
             tabelaHtml = '<div class="tb-barra-linha mt-2">'
-                + '<select class="tb-filtro-select" data-filtro-tema-ppg="ies" aria-label="' + esc(tr('Filtrar por IES')) + '">'
+                + '<select class="tb-filtro-select" id="cf-tema-ppg-filtro-ies" name="filtro_ppg_ies" data-filtro-tema-ppg="ies" aria-label="' + esc(tr('Filtrar por IES')) + '">'
                   + optsFiltro(unicos('ies'), filtro.ies, tr('Todas as IES')) + '</select>'
-                + '<select class="tb-filtro-select" data-filtro-tema-ppg="tema" aria-label="' + esc(tr('Filtrar por Tema')) + '">'
+                + '<select class="tb-filtro-select" id="cf-tema-ppg-filtro-tema" name="filtro_ppg_tema" data-filtro-tema-ppg="tema" aria-label="' + esc(tr('Filtrar por Tema')) + '">'
                   + optsFiltro(unicos('tema_nome'), filtro.tema, tr('Todos os temas')) + '</select>'
-                + '<select class="tb-filtro-select" data-filtro-tema-ppg="nota" aria-label="' + esc(tr('Filtrar por nota CAPES')) + '">'
+                + '<select class="tb-filtro-select" id="cf-tema-ppg-filtro-nota" name="filtro_ppg_nota" data-filtro-tema-ppg="nota" aria-label="' + esc(tr('Filtrar por nota CAPES')) + '">'
                   + optsFiltro(unicos('nota'), filtro.nota, tr('Todas as notas'), 'Nota ') + '</select>'
                 + '</div>'
                 + '<div class="tb-wrap mt-2">'

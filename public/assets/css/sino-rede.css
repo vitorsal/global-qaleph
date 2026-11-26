@@ -3,55 +3,66 @@
 
 .pn-pend-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+    align-items: stretch;
 }
 
-/* O cartão inteiro é o link: quem lê "falta cadastrar Bolsas" quer chegar em
-   Bolsas, e um alvo de clique do tamanho do texto transforma a pendência em
-   caça ao link. */
 .pn-pend-card {
-    display: block;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-bg);
-    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-border-light, #e5e5e2);
+    border-left: 1px solid var(--color-border-light, #e5e5e2);
+    border-radius: 10px;
+    background: var(--color-bg-card, #ffffff);
+    padding: 14px 16px;
     text-decoration: none;
     color: inherit;
-    transition: border-color .12s, background .12s;
+    transition: border-color .15s ease, box-shadow .15s ease;
 }
 .pn-pend-card:hover {
-    border-color: var(--color-info);
-    background: var(--color-surface);
+    border-color: var(--color-text-mid, #8a8a86);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
 }
-
-/* Dimensão sem NENHUM registro não é o mesmo que uma com um bloco de fora: a
-   primeira é uma frente inteira do Anexo III sem nada a declarar. */
-.pn-pend-inteira { border-left: 3px solid var(--color-warning, #d97706); }
+.pn-pend-card:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32);
+    outline-offset: 2px;
+}
 
 .pn-pend-card-head {
     display: flex;
-    align-items: baseline;
+    align-items: flex-start;
     gap: 8px;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
 }
 .pn-pend-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     font-size: var(--fs-xs);
-    font-weight: var(--font-w-medium);
-    color: var(--color-info);
+    font-weight: 600;
+    color: var(--color-text-main, #1a1a1a);
+    background: var(--color-surface, #f0f0ec);
+    padding: 2px 7px;
+    border-radius: 6px;
     flex-shrink: 0;
 }
 .pn-pend-nome {
-    font-size: var(--fs-sm);
-    font-weight: var(--font-w-medium);
-    color: var(--color-text);
-    line-height: 1.3;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    color: var(--color-text-main, #1a1a1a);
+    line-height: 1.35;
     flex: 1;
     min-width: 0;
 }
 .pn-pend-frac {
     font-size: var(--fs-xs);
-    color: var(--color-text-mid);
+    font-weight: 600;
+    color: var(--color-text-mid, #5f5f5c);
+    background: var(--color-background-secondary, #f7f7f5);
+    border: 1px solid var(--color-border-light, #e5e5e2);
+    border-radius: 999px;
+    padding: 1px 8px;
     flex-shrink: 0;
     font-variant-numeric: tabular-nums;
 }
@@ -59,16 +70,26 @@
 .pn-pend-itens {
     margin: 0;
     padding-left: 16px;
-    font-size: var(--fs-xs);
-    line-height: 1.7;
-    color: var(--color-text-mid);
+    font-size: var(--fs-sm);
+    line-height: 1.55;
+    color: var(--color-text-mid, #5f5f5c);
+    flex: 1;
+}
+.pn-pend-itens li + li {
+    margin-top: 2px;
 }
 
 .pn-pend-ir {
     display: block;
-    margin-top: 9px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border-light, #f0f0ec);
     font-size: var(--fs-xs);
-    color: var(--color-info);
+    font-weight: 500;
+    color: var(--color-text-main, #1a1a1a);
+}
+.pn-pend-card:hover .pn-pend-ir {
+    color: var(--color-primary, #2E7D32);
 }
 
 /* Nada pendente, e a lista de dimensões que não carregou: uma linha, não um
@@ -92,18 +113,18 @@ html.darkmode .pn-pend-ok i { color: #5DCAA5; }
 .pn-pend-erro i,
 html.darkmode .pn-pend-erro i { color: var(--color-warning, #d97706); }
 
-/* ---------- Modal de Pendências de Cadastro ---------- */
+/* ---------- Modal de Pendências de Cadastro (padrão sóbrio do sistema) ---------- */
 
 .pn-pend-modal {
-    width: min(860px, 92vw);
-    max-height: 85vh;
+    width: min(1280px, 94vw);
+    max-height: 92vh;
     margin: auto;
     padding: 0;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg, 12px);
-    background: var(--color-surface, #fff);
-    color: var(--color-text);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+    border: 0;
+    border-radius: 14px;
+    background: var(--color-bg-card, #ffffff);
+    color: var(--color-text-main, #1a1a1a);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.06);
 }
 
 .pn-pend-modal[open] {
@@ -112,8 +133,7 @@ html.darkmode .pn-pend-erro i { color: var(--color-warning, #d97706); }
 }
 
 .pn-pend-modal::backdrop {
-    background: rgba(15, 23, 42, 0.52);
-    backdrop-filter: blur(2px);
+    background: rgba(26, 26, 26, 0.38);
 }
 
 .pn-pend-modal-head {
@@ -121,70 +141,155 @@ html.darkmode .pn-pend-erro i { color: var(--color-warning, #d97706); }
     align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
-    padding: 18px 22px 14px;
-    border-bottom: 1px solid var(--color-border);
+    padding: 20px 24px 14px;
+    border-bottom: 1px solid var(--color-border-light, #ecece8);
+    background: var(--color-bg-card, #ffffff);
 }
 
 .pn-pend-modal-tit-wrap h2 {
     margin: 0;
-    font-size: var(--fs-h3);
-    font-weight: var(--font-w-semibold, 600);
-    color: var(--color-text);
+    font-size: var(--fs-h2);
+    font-weight: 600;
+    color: var(--color-text-main, #1a1a1a);
+    line-height: 1.3;
 }
 
 .pn-pend-modal-sub {
     display: block;
     margin-top: 4px;
-    font-size: var(--fs-sm);
-    color: var(--color-text-mid);
+    font-size: var(--fs-body);
+    color: var(--color-text-mid, #5f5f5c);
 }
 
 .pn-pend-modal-close {
     appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    margin: -4px -8px 0 0;
     border: none;
     background: transparent;
-    color: var(--color-text-mid);
-    font-size: var(--fs-h1);
+    color: var(--color-text-mid, #5f5f5c);
+    font-size: var(--fs-body);
     line-height: 1;
-    padding: 2px 6px;
-    border-radius: var(--radius-sm, 6px);
+    border-radius: 8px;
     cursor: pointer;
+    transition: background 0.15s, color 0.15s;
 }
 
 .pn-pend-modal-close:hover {
-    background: var(--color-bg);
-    color: var(--color-text);
+    background: #f3f3f1;
+    color: var(--color-text-main, #1a1a1a);
+}
+
+.pn-pend-modal-close:focus {
+    outline: none;
+}
+
+.pn-pend-modal-close:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32);
+    outline-offset: 2px;
 }
 
 .pn-pend-modal-body {
-    padding: 18px 22px;
+    padding: 20px 24px;
     overflow-y: auto;
     flex: 1;
+    background: var(--color-background-secondary, #f9f9f7);
 }
 
 .pn-pend-modal-foot {
     display: flex;
     justify-content: flex-end;
-    padding: 12px 22px;
-    border-top: 1px solid var(--color-border);
-    background: var(--color-bg);
-    border-radius: 0 0 var(--radius-lg, 12px) var(--radius-lg, 12px);
+    padding: 14px 24px;
+    border-top: 1px solid var(--color-border-light, #ecece8);
+    background: var(--color-bg-card, #ffffff);
+    border-radius: 0 0 14px 14px;
 }
 
 .pn-pend-modal-btn {
     appearance: none;
-    border: 1px solid var(--color-border);
-    background: var(--color-surface, #fff);
-    color: var(--color-text);
+    border: 1px solid var(--color-border, #d6d6d2);
+    background: var(--color-bg-card, #ffffff);
+    color: var(--color-text-main, #1a1a1a);
     font-size: var(--fs-sm);
-    font-weight: var(--font-w-medium, 500);
+    font-weight: 500;
     padding: 7px 16px;
-    border-radius: var(--radius-md, 8px);
+    border-radius: 8px;
     cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
 }
 
 .pn-pend-modal-btn:hover {
-    border-color: var(--color-info);
+    background: #f3f3f1;
+    border-color: var(--color-text-mid, #8a8a86);
+}
+
+html.darkmode .pn-pend-modal {
+    background: var(--color-bg-card, #1e293b);
+    color: var(--color-text, #f1f5f9);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+html.darkmode .pn-pend-modal-head {
+    background: var(--color-bg-card, #1e293b);
+    border-bottom-color: var(--color-border, #334155);
+}
+html.darkmode .pn-pend-modal-tit-wrap h2 {
+    color: #f8fafc;
+}
+html.darkmode .pn-pend-modal-sub {
+    color: #94a3b8;
+}
+html.darkmode .pn-pend-modal-close {
+    color: #94a3b8;
+}
+html.darkmode .pn-pend-modal-close:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+html.darkmode .pn-pend-modal-body {
+    background: #0f172a;
+}
+html.darkmode .pn-pend-modal-foot {
+    background: var(--color-bg-card, #1e293b);
+    border-top-color: var(--color-border, #334155);
+}
+html.darkmode .pn-pend-card {
+    background: var(--color-bg-card, #1e293b);
+    border-color: var(--color-border, #334155);
+}
+html.darkmode .pn-pend-card:hover {
+    border-color: #64748b;
+}
+html.darkmode .pn-pend-nome {
+    color: #f8fafc;
+}
+html.darkmode .pn-pend-itens {
+    color: #cbd5e1;
+}
+html.darkmode .pn-pend-num {
+    background: rgba(255, 255, 255, 0.08);
+    color: #f1f5f9;
+}
+html.darkmode .pn-pend-frac {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: var(--color-border, #334155);
+    color: #cbd5e1;
+}
+html.darkmode .pn-pend-ir {
+    border-top-color: rgba(255, 255, 255, 0.06);
+    color: #e2e8f0;
+}
+html.darkmode .pn-pend-card:hover .pn-pend-ir {
+    color: #6ee7b7;
+}
+html.darkmode .pn-pend-modal-btn {
+    background: var(--color-surface, #252526);
+    border-color: var(--color-border, #3e3e42);
+    color: #f1f5f9;
 }
 
 

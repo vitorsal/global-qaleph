@@ -113,6 +113,16 @@
         return 'sem';
     }
 
+    function paginaCadastrada(item) {
+        const d = dd(item);
+        if (!d) return false;
+        const sit = semAcento(d.situacao_pagina);
+        const temLink = Boolean(String(d.link || d.url_pagina || '').trim());
+        const temIdioma = idiomasDe(d).length > 0;
+        const temSituacao = Boolean(sit && sit !== 'nao_possui' && sit !== 'sem_versao_estrangeira' && sit !== 'pendente');
+        return d.traduzido === true || temLink || temIdioma || temSituacao;
+    }
+
     function extrairRecorte() {
         const f = estado.filtros;
         const fIES = chave(f.ies);
@@ -571,7 +581,7 @@
             ? window.CGT_TIPO_REGISTRO
             : (x => String((x && x.registro) || '').toLowerCase());
         const curr = Array.isArray(d.curriculo_internacional) ? d.curriculo_internacional : [];
-        estado.paginas = Array.isArray(d.comunicacao_ppgs) ? d.comunicacao_ppgs : [];
+        estado.paginas = (Array.isArray(d.comunicacao_ppgs) ? d.comunicacao_ppgs : []).filter(paginaCadastrada);
         estado.disciplinas = curr.filter(x => tipoReg(x) === 'disciplina');
         estado.cursos = curr.filter(x => tipoReg(x) === 'curso');
         estado.ppgsRede = (Array.isArray(d.tema_ppg) ? d.tema_ppg : []).map(dd);

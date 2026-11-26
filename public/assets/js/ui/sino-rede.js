@@ -78,16 +78,49 @@
     return { orcamento, temas, ies, termos, reunioes, dimDocs };
   }
 
+  const CAMPOS_PLANO_GOV = [
+    'organograma_deliberativo', 'politica_distribuicao_recursos', 'contrapartidas_institucionais',
+    'diretrizes_inclusao_assimetrias', 'plano_comunicacao_difusao', 'gestao_riscos_mitigacao',
+    'compartilhamento_conhecimento_sociedade', 'compartilhamento_praticas_gestao',
+    'justificativa_composicao_rede', 'responsabilidades_comite_gestor',
+    'responsabilidades_comite_administrativo', 'responsabilidades_coordenadores_tema',
+    'controle_monitoramento', 'arquivo_id',
+  ];
+
+  function filtrarRegistrosValidos(colecao, docs) {
+    const lista = Array.isArray(docs) ? docs : [];
+    if (colecao === 'governanca' || colecao === 'plano_governanca_rede') {
+      return lista.filter(x => x && CAMPOS_PLANO_GOV.some(k => {
+        const v = x[k];
+        return v != null && String(v).trim() !== '';
+      }));
+    }
+    if (colecao === 'comunicacao_ppgs') {
+      return lista.filter(x => x && (
+        x.traduzido === true
+        || Boolean(x.link && String(x.link).trim())
+        || (Array.isArray(x.idiomas) && x.idiomas.length > 0)
+        || (x.situacao_pagina && !['nao_possui', 'sem_versao_estrangeira', 'pendente'].includes(String(x.situacao_pagina).toLowerCase()))
+      ));
+    }
+    return lista;
+  }
+
   function passosDe(d) {
     const temTermo = (d.termos || []).some(
-      t => t && (t.tipo === 'outorga_rede' || t.tipo === 'adesao_coordenadora') && t.data_assinatura);
+      t => t && (
+        t.tipo === 'outorga_rede'
+        || t.tipo === 'outorga_comite_gestor'
+        || String(t.tipo || '').indexOf('adesao_coordenadora') === 0
+      ) && t.data_assinatura);
     const ata = (d.reunioes || []).find(
       r => r && (r.primeira_reuniao || (
         (!r.tipo_reuniao || r.tipo_reuniao === 'ordinaria' || r.tipo_reuniao === 'extraordinaria')
         && (!r.instancia || r.instancia === 'comite_gestor')
       )));
     const comPlano = (d.temas || []).filter(t => t && (t.planos || []).length).length;
-    const dimComRegistro = Object.keys(d.dimDocs).filter(c => (d.dimDocs[c] || []).length).length;
+    const dimComRegistro = Object.keys(d.dimDocs)
+      .filter(c => filtrarRegistrosValidos(c, d.dimDocs[c]).length > 0).length;
     return [
       { rot: tr('Registrar o Termo de Outorga da Rede assinado'),
         dica: tr('é dele que corre o prazo de 60 dias para iniciar as atividades'),
@@ -118,7 +151,7 @@
   function pendenciasDe(d) {
     return dimensoes().map(dim => {
       const blocos = (dim.blocos || []).map(b => {
-        const todos = d.dimDocs[b.colecao] || [];
+        const todos = filtrarRegistrosValidos(b.colecao, d.dimDocs[b.colecao] || []);
         const docs = b.filtro && window.CGT_BLOCO_CASA
           ? todos.filter(x => window.CGT_BLOCO_CASA(x, b.filtro)) : todos;
         return { titulo: tr(b.titulo || b.colecao), vazio: docs.length === 0,
@@ -134,13 +167,13 @@
   /* ---------- modais ---------- */
   function garantirDialogos() {
     if (document.getElementById('pn-roteiro')) return;
-    carregarCss('/assets/css/sino-rede.css?v=c3dde816');
+    carregarCss('/assets/css/sino-rede.css?v=20261126b');
     document.body.insertAdjacentHTML('beforeend',
       '<dialog class="pn-roteiro" id="pn-roteiro" aria-labelledby="pn-rot-tit">' +
         '<div class="pn-rot-head"><div>' +
           '<h2 class="pn-rot-tit" id="pn-rot-tit">' + esc(tr('Implantação da Rede')) + '</h2>' +
           '<p class="pn-rot-sub" id="pn-rot-sub"></p></div>' +
-          '<button type="button" class="pn-pend-modal-close" data-rot-fechar aria-label="' + esc(tr('Fechar')) + '">&times;</button></div>' +
+          '<button type="button" class="pn-pend-modal-close" data-rot-fechar aria-label="' + esc(tr('Fechar')) + '"><i class="fi fi-rr-cross" aria-hidden="true"></i></button></div>' +
         '<ol class="pn-rot-passos" id="pn-rot-passos"></ol>' +
         '<div class="pn-rot-foot">' +
           '<button type="button" class="pn-rot-sair" id="pn-rot-sair">' + esc(tr('Não mostrar novamente')) + '</button>' +
@@ -150,7 +183,7 @@
         '<div class="pn-pend-modal-head"><div class="pn-pend-modal-tit-wrap">' +
           '<h2 id="pn-pend-modal-tit">' + esc(tr('Pendências de cadastro')) + '</h2>' +
           '<span class="pn-pend-modal-sub" id="pn-pend-resumo"></span></div>' +
-          '<button type="button" class="pn-pend-modal-close" data-pend-fechar aria-label="' + esc(tr('Fechar modal')) + '">&times;</button></div>' +
+          '<button type="button" class="pn-pend-modal-close" data-pend-fechar aria-label="' + esc(tr('Fechar modal')) + '"><i class="fi fi-rr-cross" aria-hidden="true"></i></button></div>' +
         '<div class="pn-pend-modal-body" id="pn-pendencias"></div>' +
         '<div class="pn-pend-modal-foot"><button type="button" class="pn-pend-modal-btn" data-pend-fechar>' + esc(tr('Fechar')) + '</button></div>' +
       '</dialog>');

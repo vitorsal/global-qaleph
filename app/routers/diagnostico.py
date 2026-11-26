@@ -231,6 +231,21 @@ def submeter_diagnostico(
     return DiagnosticoIesResponse.model_validate(diag)
 
 
+@router.delete(
+    "/{rede_id}/ies/{ies}",
+    summary="Remove diagnóstico / IES da rede",
+)
+def remover_diagnostico(
+    rede_id: str,
+    ies: str,
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_DIAGNOSTICO)),
+    db: Session = Depends(get_db),
+):
+    """Remove o registro da IES na rede caso não existam vínculos restritivos."""
+    diagnostico_service.remover_diagnostico(db=db, rede_id=rede_id, ies=ies)
+    return {"ok": True, "ies": ies, "mensagem": f"Instituição '{ies}' removida da rede."}
+
+
 # ── Governança IES ─────────────────────────────────────────────────────────
 
 
