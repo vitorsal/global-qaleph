@@ -47,12 +47,12 @@ def carregar_ies_alvo(
     """Carrega todas as IES cadastradas em `diagnostico_ies` para a rede."""
     q = db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id)
     if ies_filtro:
-        q = q.filter(DiagnosticoIes.ies == ies_filtro.strip().upper())
+        q = q.filter(func.upper(func.trim(DiagnosticoIes.ies)) == ies_filtro.strip().upper())
     saida: list[IesIngestao] = []
     for row in q.order_by(DiagnosticoIes.ies).all():
         saida.append(
             IesIngestao(
-                ies=(row.ies or "").strip().upper(),
+                ies=(row.ies or "").strip(),
                 rede_id=row.rede_id,
                 nome_completo=(row.nome_completo or "").strip(),
                 cnpj=(row.cnpj or "").strip(),
@@ -208,7 +208,7 @@ def upsert_ppg_catalogo(
         existente = ComunicacaoPpg(
             id=uuid.uuid4(),
             rede_id=rede_id,
-            ies=ies.strip().upper(),
+            ies=ies.strip(),
             codigo_sucupira=codigo_sucupira,
             ppg=nome_ppg,
         )
@@ -352,19 +352,80 @@ def enfileirar_coleta(
     ies: str | None = None,
     parametros: dict[str, Any] | None = None,
     solicitado_por: str | None = None,
+    deduplicar: bool = False,
 ) -> FilaColetor:
     """Registra uma solicitação de coleta em `fila_coletores` para o contêiner worker."""
+    rede_norm = rede_id.strip()
+    mod_norm = modulo.strip()[:64]
+    ies_norm = ies.strip().upper()[:64] if ies and ies.strip() else None
+
+    if deduplicar:
+        q = db.query(FilaColetor).filter(
+            FilaColetor.rede_id == rede_norm,
+            FilaColetor.modulo == mod_norm,
+            FilaColetor.status == "pendente",
+        )
+        q = q.filter(FilaColetor.ies == ies_norm if ies_norm else FilaColetor.ies.is_(None))
+        existente = q.first()
+        if existente is not None:
+            return existente
+
     job = FilaColetor(
         id=uuid.uuid4(),
-        rede_id=rede_id.strip(),
-        modulo=modulo.strip()[:64],
-        ies=ies.strip().upper()[:64] if ies else None,
+        rede_id=rede_norm,
+        modulo=mod_norm,
+        ies=ies_norm,
         parametros=parametros or {},
         status="pendente",
         solicitado_por=solicitado_por.strip()[:255] if solicitado_por else None,
     )
     db.add(job)
     return job
+
+
+def disparar_coleta_reativa(
+    db: Session,
+    *,
+    rede_id: str,
+    modulos: list[str] | tuple[str, ...],
+    ies: str | None = None,
+    motivo: str = "cadastro_reativo",
+    commit: bool = False,
+) -> list[FilaColetor]:
+    """
+    Enfileira de forma deduplicada e resiliente os coletores acionados pelo cadastro
+    do dado mínimo necessário (consumidos continuamente pelo contêiner `qaleph_coletores`).
+    """
+    if not rede_id or not modulos:
+        return []
+    jobs: list[FilaColetor] = []
+    try:
+        with db.begin_nested():
+            for mod in dict.fromkeys(str(m).strip() for m in modulos if m and str(m).strip()):
+                jobs.append(
+                    enfileirar_coleta(
+                        db,
+                        rede_id=rede_id,
+                        modulo=mod,
+                        ies=ies,
+                        solicitado_por=motivo,
+                        deduplicar=True,
+                    )
+                )
+        if commit and jobs:
+            db.commit()
+    except Exception:
+        _log.warning(
+            "[ingestao] Não foi possível enfileirar coleta reativa (%s / %s): %s",
+            rede_id,
+            modulos,
+            motivo,
+            exc_info=True,
+        )
+        if commit:
+            db.rollback()
+        return []
+    return jobs
 
 
 def agendar_coleta_nova_ies(

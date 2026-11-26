@@ -24,6 +24,8 @@ import time
 from datetime import date
 from typing import Any
 
+from sqlalchemy import func
+
 from app.core.database import SessionLocal
 from app.models.rede import DiagnosticoIes
 from app.tasks.lib import contexto_db
@@ -73,8 +75,8 @@ def resolver_openalex_ies(db, ies_obj: IesIngestao, dry_run: bool = False) -> st
             patch["ror_id"] = ror_novo
         db.query(DiagnosticoIes).filter(
             DiagnosticoIes.rede_id == ies_obj.rede_id,
-            DiagnosticoIes.ies == ies_obj.ies,
-        ).update(patch)
+            func.upper(func.trim(DiagnosticoIes.ies)) == ies_obj.ies.strip().upper(),
+        ).update(patch, synchronize_session=False)
     return oa_id
 
 
@@ -173,7 +175,7 @@ def coletar_obras_ies(
     filtro = (
         f"institutions.id:{openalex_id},"
         f"publication_year:{ano_inicio}-{ano_fim},"
-        "type:article|book-chapter|book|proceedings-article|dataset|report"
+        "type:article|book-chapter|book|conference-paper|dataset|report"
     )
     if apenas_internacionais:
         filtro += ",countries_distinct_count:>1"

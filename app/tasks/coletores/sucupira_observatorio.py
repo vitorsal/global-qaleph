@@ -17,9 +17,13 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import time
+import unicodedata
 from typing import Any
+
+from sqlalchemy import func
 
 from app.core.database import SessionLocal
 from app.models.rede import DiagnosticoIes
@@ -78,6 +82,47 @@ def _normalizar_ror(ror_raw: str | None) -> str | None:
     return f"https://ror.org/{val}"
 
 
+def _norm_sigla(sigla: str | None) -> str:
+    return re.sub(r"\s+", "", str(sigla or "")).upper()
+
+
+def _norm_nome(nome: str | None) -> str:
+    s = unicodedata.normalize("NFD", str(nome or ""))
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    return " ".join(s.upper().split())
+
+
+def _encontrar_ies_observatorio(sigla: str, nome_completo: str) -> dict[str, Any] | None:
+    """Busca a IES no `/observatorio/ies` exigindo correspondência exata de sigla ou nome."""
+    alvo_sigla = _norm_sigla(sigla)
+    alvo_nome = _norm_nome(nome_completo)
+    page = 0
+    while page < 50:
+        payload = http_json(
+            f"{BASE_API}/ies",
+            params={"query": f"sigla:({alvo_sigla})", "page": page, "size": 500},
+            timeout=30,
+            pausa=0.25,
+        )
+        if not isinstance(payload, dict):
+            break
+        content = payload.get("content") or []
+        if not content:
+            break
+        for row in content:
+            if _norm_sigla(row.get("sigla")) == alvo_sigla:
+                return row
+            if alvo_nome and _norm_nome(row.get("nome")) == alvo_nome:
+                return row
+        if payload.get("last") is True:
+            break
+        total_pages = payload.get("totalPages")
+        page += 1
+        if isinstance(total_pages, int) and page >= total_pages:
+            break
+    return None
+
+
 def executar(
     *,
     rede: str,
@@ -103,19 +148,16 @@ def executar(
             sigla = ies_obj.ies
             try:
                 # 1. Metadados da IES (inclui ROR e ISNI)
-                ies_rows = _consultar_paginado("ies", f"sigla:({sigla})", page_size=10, limite=10)
-                match_ies = next(
-                    (r for r in ies_rows if str(r.get("sigla") or "").strip().upper() == sigla),
-                    ies_rows[0] if ies_rows else None,
-                )
+                match_ies = _encontrar_ies_observatorio(sigla, ies_obj.nome_completo)
                 if match_ies:
                     stats["lidos"] += 1
                     idents = match_ies.get("identificadores") or {}
                     ror_url = _normalizar_ror(idents.get("rorid"))
                     if ror_url and not ies_obj.ror_id and not dry_run:
                         db.query(DiagnosticoIes).filter(
-                            DiagnosticoIes.rede_id == rede, DiagnosticoIes.ies == sigla
-                        ).update({"ror_id": ror_url})
+                            DiagnosticoIes.rede_id == rede,
+                            func.upper(func.trim(DiagnosticoIes.ies)) == sigla.upper(),
+                        ).update({"ror_id": ror_url}, synchronize_session=False)
                     upsert_ingestao(
                         db,
                         rede_id=rede,
@@ -130,11 +172,12 @@ def executar(
                     stats["escritos"] += 1
 
                 # 2. Todos os PPGs da IES
+                sigla_norm = _norm_sigla(sigla)
                 ppgs = _consultar_paginado(
-                    "ppg", f"siglaIes:({sigla})", page_size=100, limite=limite
+                    "ppg", f"siglaIes:({sigla_norm})", page_size=100, limite=limite
                 )
                 for p in ppgs:
-                    if str(p.get("siglaIes") or "").strip().upper() != sigla:
+                    if _norm_sigla(p.get("siglaIes")) != sigla_norm:
                         continue
                     cod = str(p.get("codigo") or "").strip()
                     if not cod:

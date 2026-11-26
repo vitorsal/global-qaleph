@@ -4884,6 +4884,7 @@ window.CGT_DIC.fr = {
     "Política pública": "Politique publique",
     "Política pública / norma técnica": "Politique publique / norme technique",
     "Políticas Nacionais": "Politiques nationales",
+    "Políticas Nacionais (%{n})": "Politiques nationales (%{n})",
     "Políticas Nacionais (Anexo IV)": "Politiques nationales (Annexe IV)",
     "Políticas Nacionais (Anexo IV) (%{n})": "Politiques nationales (Annexe IV) (%{n})",
     "Políticas Nacionais (Anexo IV) (%{n}):": "Politiques nationales (Annexe IV) (%{n}) :",

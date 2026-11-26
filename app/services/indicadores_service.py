@@ -49,7 +49,11 @@ def listar_indicadores(
     ano: int | None = None,
 ) -> list[DimensaoIndicador]:
     """Lista indicadores das dimensões com filtros opcionais."""
-    query = db.query(DimensaoIndicador).filter(DimensaoIndicador.rede_id == rede_id)
+    query = db.query(DimensaoIndicador).filter(
+        DimensaoIndicador.rede_id == rede_id,
+        DimensaoIndicador.dim.isnot(None),
+        DimensaoIndicador.nome.isnot(None),
+    )
     if dim is not None:
         query = query.filter(DimensaoIndicador.dim == dim)
     if tipo:
@@ -62,7 +66,11 @@ def listar_indicadores(
 
 def obter_indicador(db: Session, rede_id: str, indicador_id: str) -> DimensaoIndicador:
     """Recupera um indicador específico por UUID, label ou nome."""
-    query = db.query(DimensaoIndicador).filter(DimensaoIndicador.rede_id == rede_id)
+    query = db.query(DimensaoIndicador).filter(
+        DimensaoIndicador.rede_id == rede_id,
+        DimensaoIndicador.dim.isnot(None),
+        DimensaoIndicador.nome.isnot(None),
+    )
     try:
         u = uuid.UUID(str(indicador_id))
         ind = query.filter(DimensaoIndicador.id == u).first()
@@ -91,6 +99,14 @@ def criar_indicador(db: Session, rede_id: str, dados: DimensaoIndicadorCreate) -
             setattr(ind, campo, valor)
 
     db.add(ind)
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=("dimensoes_calcular",),
+        motivo="definir_meta",
+    )
     db.commit()
     db.refresh(ind)
     return ind
@@ -109,6 +125,14 @@ def atualizar_indicador(
         if hasattr(ind, campo):
             setattr(ind, campo, valor)
     ind.atualizado_em = date.today()
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=("dimensoes_calcular",),
+        motivo="definir_meta",
+    )
     db.commit()
     db.refresh(ind)
     return ind
@@ -150,6 +174,14 @@ def definir_meta(
     else:
         ind.observacao = registro_auditoria
 
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=("dimensoes_calcular",),
+        motivo="definir_meta",
+    )
     db.commit()
     db.refresh(ind)
     return ind
@@ -174,7 +206,11 @@ def obter_resumo_alertas_metas(
     Monitoramento de metas CAPES: verifica quais indicadores estão abaixo do
     limiar crítico de 80% de execução exigido nos marcos de 2 anos e 5 anos.
     """
-    query = db.query(DimensaoIndicador).filter(DimensaoIndicador.rede_id == rede_id)
+    query = db.query(DimensaoIndicador).filter(
+        DimensaoIndicador.rede_id == rede_id,
+        DimensaoIndicador.dim.isnot(None),
+        DimensaoIndicador.nome.isnot(None),
+    )
     query = aplicar_filtros_cruzados(
         query, db, rede_id, DimensaoIndicador, ies=ies, tema_id=tema_id, ano=ano
     )

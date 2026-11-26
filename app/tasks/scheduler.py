@@ -75,6 +75,36 @@ def iniciar_scheduler():
         id="monitorar_paginas_ppg_3dias",
     )
 
+    # Ciclo contínuo de enriquecimento incremental e recálculo das dimensões no contêiner isolado
+    intervalo_min = max(5, int(getattr(settings, "COLETA_CONTINUA_MINUTOS", 30) or 30))
+    scheduler.add_job(
+        executar_ciclo_coletores,
+        "interval",
+        minutes=intervalo_min,
+        kwargs={
+            "so": (
+                "producao_openalex,producao_veiculo_openalex,producao_acesso_aberto,"
+                "beneficiarios_orcid,comunicacao_link,instituicoes_ror,ppgs_traducao,"
+                "dimensoes_calcular"
+            )
+        },
+        id="ciclo_continuo_enriquecimento",
+        max_instances=1,
+        coalesce=True,
+    )
+
+    # Atualização diária das fontes institucionais e descoberta de URLs de PPGs (05:30 UTC)
+    scheduler.add_job(
+        executar_ciclo_coletores,
+        "cron",
+        kwargs={"so": "ppgs_urls,sucupira_observatorio,openalex_ies"},
+        hour=5,
+        minute=30,
+        id="coleta_institucional_diaria",
+        max_instances=1,
+        coalesce=True,
+    )
+
     # ── Jobs migrados das Cloud Functions ──
     # Horários em UTC (BRT + 3h).
     jobs = [
@@ -133,8 +163,8 @@ def iniciar_scheduler():
         )
 
     scheduler.start()
-    n = len(jobs) + 1
-    print(f"[Scheduler] Agendador iniciado: {n} job(s) registrados.")
+    n = len(jobs) + 4
+    print(f"[Scheduler] Agendador iniciado: {n} job(s) registrados (contínuo={intervalo_min}min).")
 
 
 def parar_scheduler():

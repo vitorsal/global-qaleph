@@ -31,16 +31,36 @@ def on_link_ppg_cadastrado(
     if not depois:
         return
 
-    url_nova = str(depois.get("url") or "").strip()
-    url_antiga = str((antes or {}).get("url") or "").strip()
-    if not url_nova or url_nova == url_antiga:
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    url_nova = str(
+        depois.get("link") or depois.get("link_original") or depois.get("url") or ""
+    ).strip()
+    url_antiga = str(
+        (antes or {}).get("link")
+        or (antes or {}).get("link_original")
+        or (antes or {}).get("url")
+        or ""
+    ).strip()
+
+    if not url_nova:
+        disparar_coleta_reativa(
+            db,
+            rede_id=rede,
+            modulos=("ppgs_urls", "dimensoes_calcular"),
+            motivo="hook_ppg_sem_url",
+            commit=True,
+        )
+        return
+
+    if url_nova == url_antiga:
         return
 
     dominio = _dominio(url_nova)
     if not dominio:
         return
 
-    nome_ppg = str(depois.get("nome") or depois.get("sigla") or ppg_id).strip()
+    nome_ppg = str(depois.get("ppg") or depois.get("nome") or depois.get("sigla") or ppg_id).strip()
     ies = str(depois.get("ies") or "").strip()
 
     item = {
@@ -73,3 +93,11 @@ def on_link_ppg_cadastrado(
     except Exception:
         logger.error("[ppg] falha ao enfileirar %s em %s", ppg_id, rede, exc_info=True)
         db.rollback()
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede,
+        modulos=("ppgs_traducao", "ppgs_divulgacao", "dimensoes_calcular"),
+        motivo="hook_ppg_url",
+        commit=True,
+    )

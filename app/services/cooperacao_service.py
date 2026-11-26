@@ -243,6 +243,14 @@ def criar_acordo(
         dados.tipo_titulacao,
         dados.qtd_alunos_beneficiados,
     )
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=("instituicoes_ror", "dimensoes_calcular"),
+        motivo="cadastro_acordo",
+    )
     db.commit()
     db.refresh(acordo)
     return acordo
@@ -281,6 +289,14 @@ def atualizar_acordo(
         dados.ppg_id,
         dados.tipo_titulacao,
         dados.qtd_alunos_beneficiados,
+    )
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=("instituicoes_ror", "dimensoes_calcular"),
+        motivo="cadastro_acordo",
     )
     db.commit()
     db.refresh(acordo)
@@ -960,6 +976,14 @@ def criar_rede_internacional(
         atualizado_em=datetime.now(UTC),
     )
     db.add(item)
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=("instituicoes_ror", "dimensoes_calcular"),
+        motivo="cadastro_rede_internacional",
+    )
     db.commit()
     db.refresh(item)
     return item
@@ -986,6 +1010,14 @@ def atualizar_rede_internacional(
     if "ano_ingresso" in mudancas and "ano" not in mudancas:
         item.ano = item.ano_ingresso
     item.atualizado_em = datetime.now(UTC)
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=("instituicoes_ror", "dimensoes_calcular"),
+        motivo="cadastro_rede_internacional",
+    )
     db.commit()
     db.refresh(item)
     return item
@@ -1106,6 +1138,14 @@ def criar_visibilidade_internacional(
         atualizado_em=datetime.now(UTC),
     )
     db.add(item)
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=("dimensoes_calcular",),
+        motivo="visibilidade_internacional",
+    )
     db.commit()
     db.refresh(item)
     return item
@@ -1134,6 +1174,14 @@ def atualizar_visibilidade_internacional(
     if "publico_estimado" in mudancas and item.publico_estimado is None:
         item.publico_estimado = 0
     item.atualizado_em = datetime.now(UTC)
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=("dimensoes_calcular",),
+        motivo="visibilidade_internacional",
+    )
     db.commit()
     db.refresh(item)
     return item

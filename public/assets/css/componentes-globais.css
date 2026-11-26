@@ -429,6 +429,90 @@ body.cgt-gate-aberto { overflow: hidden; }
     justify-content: center;
     padding: var(--space-md, 16px);
     background: var(--color-bg, #fafafa);
+    transition: opacity .26s ease;
+}
+#cgt-gate.cgt-gate-saindo {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.cgt-loader-palco {
+    width: 100%;
+    max-width: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+}
+.cgt-loader-holo {
+    position: relative;
+    width: 230px;
+    height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.cgt-loader-canvas {
+    width: 230px;
+    height: 180px;
+    display: block;
+}
+.cgt-loader-holo::after {
+    content: '';
+    position: absolute;
+    left: 22%;
+    right: 22%;
+    bottom: 2px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(26, 26, 26, .11) 0%, transparent 72%);
+    pointer-events: none;
+}
+
+.cgt-loader-progresso {
+    width: 100%;
+    max-width: 210px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+.cgt-loader-trilho {
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--color-surface-alt, #e5e5e2);
+    overflow: hidden;
+}
+.cgt-loader-barra {
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #8c8c86, #4a4a46 65%, #1a1a1a);
+    transition: width 160ms cubic-bezier(.22, 1, .36, 1);
+}
+.cgt-loader-pct {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs, .72rem);
+    font-weight: var(--font-w-medium, 500);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .04em;
+    color: var(--color-text-mid, #6b6b6b);
+    line-height: 1;
+    user-select: none;
+}
+
+html.darkmode .cgt-loader-holo::after {
+    background: radial-gradient(ellipse at center, rgba(226, 232, 240, .14) 0%, transparent 72%);
+}
+html.darkmode .cgt-loader-trilho { background: rgba(255, 255, 255, .1); }
+html.darkmode .cgt-loader-barra { background: linear-gradient(90deg, #64748b, #cbd5e1 65%, #f8fafc); }
+html.darkmode .cgt-loader-pct { color: var(--color-text-mid, #a3a3a3); }
+
+@media (prefers-reduced-motion: reduce) {
+    #cgt-gate { transition: none; }
+    .cgt-loader-barra { transition: none; }
 }
 .cgt-gate-caixa {
     width: 100%;
@@ -1439,3 +1523,236 @@ html.darkmode .fc-par-x:hover { background: rgba(198, 40, 40, .18); }
 
 /* `.cg-nav-link` é inline-flex e vence o atributo `hidden`. */
 #cgt-suporte[hidden] { display: none; }
+
+/* ── Triagem / Aprovação de Dados Coletados ──────────────────────── */
+.cgt-triagem-card {
+    margin: 16px 0 24px;
+    padding: 18px 20px;
+    border: 1px solid var(--color-border, #dcdcdc);
+    border-radius: var(--radius-lg, 14px);
+    background: var(--color-bg-card, #fff);
+    box-shadow: var(--shadow-card, 0 1px 3px rgba(0, 0, 0, .06));
+}
+main.dm-sem-dados > #cgt-triagem-ingestao { display: block; }
+#cgt-triagem-ingestao[hidden] { display: none; }
+
+.cgt-triagem-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.cgt-triagem-head-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.cgt-triagem-head-tit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.cgt-triagem-head-tit i {
+    color: var(--color-primary, #2E7D32);
+    font-size: 1rem;
+}
+.cgt-triagem-head-tit h3 {
+    margin: 0;
+    font-size: var(--fs-h3, .95rem);
+    font-weight: var(--font-w-semibold, 600);
+}
+.cgt-triagem-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.cgt-triagem-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: var(--fs-xs, .72rem);
+    font-weight: var(--font-w-medium, 500);
+    background: var(--color-surface, #f3f3f1);
+    color: var(--color-text-mid, #5f5f5c);
+}
+.cgt-triagem-pill--pend { background: var(--color-accent-light, rgba(204, 184, 122, .18)); color: #785d12; }
+.cgt-triagem-pill--rede { background: var(--cgt-ok-bg, #E8F5E9); color: var(--cgt-ok-fg, #2E7D32); }
+.cgt-triagem-pill--ok { background: var(--color-surface-alt, #eaeae8); color: var(--color-text, #1a1a1a); }
+
+.cgt-triagem-corpo {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-border-light, #efefef);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.cgt-triagem-acoes-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.cgt-triagem-tema-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-sm, .78rem);
+    color: var(--color-text-mid, #5f5f5c);
+}
+.cgt-triagem-btn-lote,
+.cgt-triagem-btn-aprovar {
+    background: var(--color-primary, #2E7D32);
+    color: #fff;
+    border-color: var(--color-primary, #2E7D32);
+}
+.cgt-triagem-btn-lote:hover,
+.cgt-triagem-btn-aprovar:hover {
+    background: var(--color-primary-hover, #1B5E20);
+}
+.cgt-triagem-abas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.cgt-triagem-aba {
+    padding: 6px 12px;
+    border-radius: var(--radius-md, 8px);
+    border: 1px solid var(--color-border, #dcdcdc);
+    background: var(--color-bg, #fafafa);
+    color: var(--color-text-mid, #5f5f5c);
+    font-family: inherit;
+    font-size: var(--fs-xs, .75rem);
+    font-weight: var(--font-w-medium, 500);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.cgt-triagem-aba.is-ativa {
+    border-color: var(--color-primary, #2E7D32);
+    background: var(--cgt-ok-bg, #E8F5E9);
+    color: var(--cgt-ok-fg, #2E7D32);
+    font-weight: var(--font-w-semibold, 600);
+}
+.cgt-triagem-aba-n {
+    font-family: var(--font-mono);
+    font-size: .7rem;
+    opacity: .85;
+}
+.cgt-triagem-filtros {
+    display: grid;
+    grid-template-columns: minmax(130px, 180px) minmax(180px, 240px) 1fr;
+    gap: 8px;
+}
+@media (max-width: 720px) {
+    .cgt-triagem-filtros { grid-template-columns: 1fr; }
+}
+.cgt-triagem-select,
+.cgt-triagem-busca {
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border, #dcdcdc);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-bg-card, #fff);
+    color: var(--color-text, #1a1a1a);
+    font-family: inherit;
+    font-size: var(--fs-body, .82rem);
+}
+.cgt-triagem-barra-sel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: var(--radius-md, 8px);
+    background: var(--cgt-ok-bg, #E8F5E9);
+    font-size: var(--fs-sm, .8rem);
+}
+.cgt-triagem-barra-sel-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.cgt-triagem-tabela-wrap { overflow-x: auto; }
+.cgt-triagem-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-body, .82rem);
+}
+.cgt-triagem-tabela th,
+.cgt-triagem-tabela td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--color-border-light, #efefef);
+    text-align: left;
+    vertical-align: top;
+}
+.cgt-triagem-tabela th {
+    font-size: var(--fs-xs, .72rem);
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    color: var(--color-text-mid, #6b6b6b);
+}
+.cgt-triagem-col-chk { width: 32px; text-align: center !important; }
+.cgt-triagem-col-acao { width: 120px; white-space: nowrap; text-align: right !important; }
+.cgt-triagem-tit { font-weight: var(--font-w-medium, 500); line-height: 1.35; }
+.cgt-triagem-sub { font-size: var(--fs-xs, .75rem); color: var(--color-text-mid, #5f5f5c); margin-top: 2px; }
+.cgt-triagem-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 3px;
+    font-size: .7rem;
+    color: var(--color-text-muted, #888);
+}
+.cgt-triagem-doi { font-size: .7rem; margin-left: 6px; color: var(--color-primary, #2E7D32); text-decoration: none; }
+.cgt-triagem-doi:hover { text-decoration: underline; }
+.cgt-triagem-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: .7rem;
+    background: var(--color-surface, #f3f3f1);
+    color: var(--color-text-mid, #5f5f5c);
+    white-space: nowrap;
+}
+.cgt-triagem-badge--rede { background: var(--cgt-ok-bg, #E8F5E9); color: var(--cgt-ok-fg, #2E7D32); font-weight: 600; }
+.cgt-triagem-badge--ok { background: #e0f2fe; color: #0369a1; font-weight: 600; }
+.cgt-triagem-badge--desc { background: var(--cgt-erro-bg, #FDECEA); color: var(--cgt-erro-fg, #C62828); }
+
+.cgt-triagem-acao-ok,
+.cgt-triagem-acao-no {
+    border: 1px solid var(--color-border, #dcdcdc);
+    border-radius: 6px;
+    padding: 4px 9px;
+    font-family: inherit;
+    font-size: var(--fs-xs, .75rem);
+    cursor: pointer;
+    background: var(--color-bg-card, #fff);
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.cgt-triagem-acao-ok {
+    border-color: var(--color-primary, #2E7D32);
+    color: var(--color-primary, #2E7D32);
+    font-weight: 600;
+}
+.cgt-triagem-acao-ok:hover { background: var(--color-primary, #2E7D32); color: #fff; }
+.cgt-triagem-acao-no { margin-left: 4px; padding: 4px 6px; color: var(--color-text-mid, #6b6b6b); }
+.cgt-triagem-acao-no:hover { border-color: var(--color-negative, #c0392b); color: var(--color-negative, #c0392b); }
+.cgt-triagem-vazio { padding: 24px; text-align: center; color: var(--color-text-mid, #6b6b6b); }
+.cgt-triagem-pag {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: var(--fs-xs, .75rem);
+    color: var(--color-text-mid, #6b6b6b);
+}
+.cgt-triagem-pag-btns { display: flex; gap: 6px; }
+html.darkmode .cgt-triagem-pill--pend { background: rgba(204, 184, 122, .16); color: #e9d99b; }
+html.darkmode .cgt-triagem-badge--ok { background: rgba(14, 165, 233, .18); color: #7dd3fc; }

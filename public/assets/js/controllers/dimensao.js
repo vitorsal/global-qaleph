@@ -3905,6 +3905,15 @@
                 temas: estado.dados.temas || [],
             });
         }
+
+        if (window.CGT_TRIAGEM_INGESTAO && typeof window.CGT_TRIAGEM_INGESTAO.montar === 'function') {
+            const redeTriagem = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || '';
+            window.CGT_TRIAGEM_INGESTAO.montar({
+                rede: redeTriagem,
+                dimensao: DIM.slug,
+                onPromovido: iniciar,
+            });
+        }
     }
 
     if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {

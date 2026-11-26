@@ -50,7 +50,29 @@ def on_producao_write(
 ) -> None:
     if not depois:
         return
+
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
     doi = _extrair_doi(depois.get("doi"))
+    issn = str(depois.get("issn_isbn") or depois.get("issn") or "").strip()
+    modulos_prod = (
+        (
+            "producao_openalex",
+            "producao_veiculo_openalex",
+            "producao_acesso_aberto",
+            "dimensoes_calcular",
+        )
+        if (doi or issn)
+        else ("dimensoes_calcular",)
+    )
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede,
+        modulos=modulos_prod,
+        motivo="hook_producao",
+        commit=True,
+    )
+
     if not doi or not _precisa_enriquecer(depois):
         return
 

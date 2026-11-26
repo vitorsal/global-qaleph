@@ -1082,6 +1082,15 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
                 setattr(existente, campo, val)
         db.commit()
         reclassificar_ppg_ingestao(db, rede_id=rede_id, codigo_ppg=existente.codigo_ppg)
+        from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+        disparar_coleta_reativa(
+            db,
+            rede_id=rede_id,
+            modulos=("ppgs_urls", "dimensoes_calcular"),
+            ies=existente.ies,
+            motivo="vincular_ppg_tema",
+        )
         db.commit()
         db.refresh(existente)
         return serializar_tema_ppg(existente, tema_nome=tema.nome)
@@ -1120,6 +1129,15 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
     db.add(novo_vinculo)
     db.commit()
     reclassificar_ppg_ingestao(db, rede_id=rede_id, codigo_ppg=novo_vinculo.codigo_ppg)
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=("ppgs_urls", "dimensoes_calcular"),
+        ies=novo_vinculo.ies,
+        motivo="vincular_ppg_tema",
+    )
     db.commit()
     db.refresh(novo_vinculo)
     return serializar_tema_ppg(novo_vinculo)

@@ -1298,23 +1298,8 @@ def main():
     if baselines:
         print(f"\n  dimensoes_baseline: {baselines} IES atualizada(s)")
 
-    if not c.dry:
-        c.col("dimensoes").document("_calculo").set(
-            {
-                "quando": datetime.now(UTC).isoformat(timespec="seconds"),
-                "ano_base": ctx["ano"],
-                "derivaveis": len(CATALOGO),
-                "gravados": novos + mudaram + iguais,
-                "aguardando_meta": aguardando_meta,
-                "sem_dado_na_fonte": sem_fonte,
-                "nao_derivaveis": [
-                    {"id": i["id"], "nome": i["nome"], "motivo": i["motivo"]}
-                    for i in NAO_DERIVAVEIS
-                ],
-                "fontes": {f: len(base[f]) for f in FONTES_USADAS},
-            },
-            merge=True,
-        )
+    if not c.dry and aguardando_meta:
+        c.aviso(f"Aguardando meta humana para: {', '.join(aguardando_meta[:10])}")
 
     print(
         f"\n  {novos} novo(s) · {mudaram} atualizado(s) · {iguais} sem mudanca · "

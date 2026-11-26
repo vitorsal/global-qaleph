@@ -141,6 +141,49 @@ def listar_recursos_datastore(slug: str) -> list[dict[str, Any]]:
     return ativos
 
 
+def _paginar_datastore(
+    resource_id: str,
+    *,
+    extra_params: dict[str, Any],
+    col_sigla: str | None,
+    col_nome_ies: str | None,
+    sigla: str,
+    nome_completo: str,
+    limite: int | None,
+    page_size: int,
+) -> list[dict[str, Any]]:
+    registros: list[dict[str, Any]] = []
+    offset = 0
+    while True:
+        params: dict[str, Any] = {
+            "resource_id": resource_id,
+            "limit": min(page_size, limite - len(registros)) if limite else page_size,
+            "offset": offset,
+            **extra_params,
+        }
+        resp = http_json(f"{CKAN_API}/datastore_search", params=params, timeout=30, pausa=0.25)
+        if not isinstance(resp, dict) or not resp.get("success"):
+            break
+        result = resp.get("result") or {}
+        lote = result.get("records") or []
+        if not lote:
+            break
+        for rec in lote:
+            rec.pop("_id", None)
+            if not col_sigla and col_nome_ies and nome_completo:
+                nome_rec = str(rec.get(col_nome_ies) or "").strip().lower()
+                if nome_completo.lower() not in nome_rec and sigla.lower() not in nome_rec:
+                    continue
+            registros.append(rec)
+            if limite and len(registros) >= limite:
+                return registros
+        offset += len(lote)
+        total = result.get("total")
+        if len(lote) < params["limit"] or (isinstance(total, int) and offset >= total):
+            break
+    return registros
+
+
 def consultar_datastore_por_ies(
     resource_id: str,
     *,
@@ -152,55 +195,37 @@ def consultar_datastore_por_ies(
     page_size: int = 200,
 ) -> list[dict[str, Any]]:
     """Consulta o CKAN Datastore paginando pelos registros da IES alvo."""
-    registros: list[dict[str, Any]] = []
-    offset = 0
-    filtros_json: str | None = None
-    termo_q: str | None = None
-
     if col_sigla:
         import json
 
-        filtros_json = json.dumps({col_sigla: sigla})
-    elif nome_completo:
-        termo_q = nome_completo
-    else:
-        termo_q = sigla
-
-    while True:
-        params: dict[str, Any] = {
-            "resource_id": resource_id,
-            "limit": min(page_size, limite - len(registros)) if limite else page_size,
-            "offset": offset,
-        }
-        if filtros_json:
-            params["filters"] = filtros_json
-        if termo_q:
-            params["q"] = termo_q
-
-        resp = http_json(f"{CKAN_API}/datastore_search", params=params, timeout=30, pausa=0.25)
-        if not isinstance(resp, dict) or not resp.get("success"):
-            break
-        result = resp.get("result") or {}
-        lote = result.get("records") or []
-        if not lote:
-            break
-
-        for rec in lote:
-            rec.pop("_id", None)
-            if not col_sigla and col_nome_ies and nome_completo:
-                nome_rec = str(rec.get(col_nome_ies) or "").strip().lower()
-                if nome_completo.lower() not in nome_rec and sigla.lower() not in nome_rec:
-                    continue
-            registros.append(rec)
-            if limite and len(registros) >= limite:
+        candidatos = list(
+            dict.fromkeys(c for c in (sigla, sigla.upper(), sigla.replace(" ", "").upper()) if c)
+        )
+        for cand in candidatos:
+            registros = _paginar_datastore(
+                resource_id,
+                extra_params={"filters": json.dumps({col_sigla: cand})},
+                col_sigla=col_sigla,
+                col_nome_ies=col_nome_ies,
+                sigla=sigla,
+                nome_completo=nome_completo,
+                limite=limite,
+                page_size=page_size,
+            )
+            if registros:
                 return registros
+        return []
 
-        offset += len(lote)
-        total = result.get("total")
-        if len(lote) < params["limit"] or (isinstance(total, int) and offset >= total):
-            break
-
-    return registros
+    return _paginar_datastore(
+        resource_id,
+        extra_params={"q": nome_completo or sigla},
+        col_sigla=col_sigla,
+        col_nome_ies=col_nome_ies,
+        sigla=sigla,
+        nome_completo=nome_completo,
+        limite=limite,
+        page_size=page_size,
+    )
 
 
 def _chave_registro(rec: dict[str, Any], cols_chave: list[str]) -> str:

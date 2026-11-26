@@ -13,6 +13,7 @@ import logging
 from sqlalchemy.orm import Session
 
 from app.services.openalex_sync import agendar_sync_beneficiario_openalex
+from app.tasks.lib.ingestao import disparar_coleta_reativa
 
 
 logger = logging.getLogger(__name__)
@@ -44,6 +45,18 @@ def on_beneficiario_write(
         depois.get("orcid_id") or (depois.get("nome") and depois.get("ies"))
     ):
         agendar_sync_beneficiario_openalex(rede, depois)
+
+    orcid_val = str(depois.get("orcid_id") or depois.get("orcid") or "").strip()
+    modulos_ben = (
+        ("beneficiarios_orcid", "dimensoes_calcular") if orcid_val else ("dimensoes_calcular",)
+    )
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede,
+        modulos=modulos_ben,
+        motivo="hook_beneficiario",
+        commit=True,
+    )
 
     esperado = _calcular_pendencias(depois)
 

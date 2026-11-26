@@ -144,10 +144,6 @@
         return estado.planos.filter(p => mesmoTemaPlano(p, t) && !p.ehDocumento);
     }
 
-    function documentoDoTema(t) {
-        return estado.planos.find(p => mesmoTemaPlano(p, t) && p.ehDocumento) || null;
-    }
-
     // Indicadores da ação no formato único usado pela tela e pela ficha.
     function indicadoresDe(pl) {
         return window.CGT.indicadoresDaAcao(pl.bruto || {});
@@ -410,14 +406,38 @@
         const inds = indicadoresDe(p);
         const m = metasDe([p]);
         const per = [mesAno(p.data_inicio), mesAno(p.data_fim)].filter(Boolean).join(' – ');
+        const podeEditar = podeEditarPlano(p);
+        const podeExcluir = podeExcluirPlano(p);
+        const idEsc = esc(p.id);
         return '<tr>'
             + '<td class="pa2-mut">' + (p.numero === null ? '' : esc(p.numero)) + '</td>'
-            + '<th scope="row"><button type="button" class="pa2-link" data-ficha-plano="' + esc(p.id) + '">' + esc(p.titulo) + '</button></th>'
+            + '<th scope="row"><button type="button" class="pa2-link" data-ficha-plano="' + idEsc + '">' + esc(p.titulo) + '</button></th>'
             + '<td>' + esc(p.ies || '—') + '</td>'
             + '<td class="pa2-per">' + esc(per || '—') + '</td>'
             + '<td class="pa2-num">' + inds.length + '</td>'
             + '<td>' + barraMetas(m.at, m.q) + '</td>'
-            + '<td><button type="button" class="pa2-abrir" data-ficha-plano="' + esc(p.id) + '" aria-label="' + esc(tr('Abrir a ação %{titulo}', { titulo: p.titulo })) + '">' + esc(tr('Abrir')) + ' <span aria-hidden="true">↗</span></button></td>'
+            + '<td class="tb-col-acao">'
+              + '<div class="tb-dropdown-wrap">'
+                + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '" aria-label="' + esc(tr('Ações para este registro')) + '">'
+                  + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
+                + '</button>'
+                + '<div class="tb-dropdown-menu" role="menu" hidden>'
+                  + '<button type="button" class="tb-dropdown-item" role="menuitem" data-ficha-plano="' + idEsc + '">'
+                    + '<i class="fi fi-rr-eye" aria-hidden="true"></i> ' + esc(tr('Visualizar detalhes'))
+                  + '</button>'
+                  + (podeEditar
+                      ? '<button type="button" class="tb-dropdown-item" role="menuitem" data-acao-plano="' + idEsc + '">'
+                        + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar'))
+                        + '</button>'
+                      : '')
+                  + (podeExcluir
+                      ? '<button type="button" class="tb-dropdown-item tb-dropdown-item-danger" role="menuitem" data-excluir-plano="' + idEsc + '">'
+                        + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Excluir'))
+                        + '</button>'
+                      : '')
+                + '</div>'
+              + '</div>'
+            + '</td>'
             + '</tr>';
     }
 
@@ -452,11 +472,15 @@
                 </ul>
             </div>` : '';
 
+        const _polMap = Object.fromEntries(POLITICAS.map(p => [p.sigla, p.nome]));
         const polColHtml = t.politicas.length ? `
             <div class="pa-align-col">
-                <span class="pa-align-col-label">${esc(tr('Políticas Nacionais (Anexo IV) (%{n}):', { n: t.politicas.length }))}</span>
+                <span class="pa-align-col-label">${esc(tr('Políticas Nacionais (%{n})', { n: t.politicas.length }))}</span>
                 <ul class="pa-align-list">
-                    ${t.politicas.map(s => `<li class="pa-align-list-item">– ${esc(s)}</li>`).join('')}
+                    ${t.politicas.map(s => {
+                        const nome = _polMap[s] ? _polMap[s] : '';
+                        return `<li class="pa-align-list-item">${esc(nome ? `${s} – ${nome}` : `– ${s}`)}</li>`;
+                    }).join('')}
                 </ul>
             </div>` : '';
 
@@ -474,15 +498,13 @@
                 ${polColHtml}
             </div>` : ''}` : '';
 
-        const doc = documentoDoTema(t);
         const planosHtml = (planos.length
             ? '<div class="pa2-tabela-wrap"><table class="pa2-tabela"><thead><tr>'
               + '<th scope="col" class="pa2-c-n">' + esc(tr('Nº')) + '</th><th scope="col">' + esc(tr('Ação')) + '</th><th scope="col" class="pa2-c-ies">' + esc(tr('IES')) + '</th>'
               + '<th scope="col" class="pa2-c-per">' + esc(tr('Período')) + '</th><th scope="col" class="pa2-c-ind">' + esc(tr('Indicadores')) + '</th>'
-              + '<th scope="col" class="pa2-c-metas">' + esc(tr('Metas do 2º ano')) + '</th><th scope="col" class="pa2-c-abrir"><span class="gv-sr">' + esc(tr('Abrir')) + '</span></th>'
+              + '<th scope="col" class="pa2-c-metas">' + esc(tr('Metas do 2º ano')) + '</th><th scope="col" class="pa2-c-abrir"><span class="gv-sr">' + esc(tr('Ações')) + '</span></th>'
               + '</tr></thead><tbody>' + planos.map(renderPlano).join('') + '</tbody></table></div>'
-            : `<div class="pa-vazio pa-vazio--pad">${esc(todas.length ? tr('Nenhuma ação corresponde aos filtros selecionados.') : tr('Nenhuma ação cadastrada neste tema.'))}</div>`)
-            + (doc ? '<p class="pa2-doc"><button type="button" class="gv-btn" data-detalhe-plano="' + esc(doc.id) + '">' + esc(tr('Documento do plano do tema')) + '</button></p>' : '');
+            : `<div class="pa-vazio pa-vazio--pad">${esc(todas.length ? tr('Nenhuma ação corresponde aos filtros selecionados.') : tr('Nenhuma ação cadastrada neste tema.'))}</div>`);
 
         const iesBadgesHtml = (t.ies_participantes || []).map(sigla =>
             `<span class="pa-ies-badge ${sigla === 'UFG' ? 'pa-ies-badge--coord' : ''}">${esc(sigla)}${sigla === 'UFG' ? ' ' + esc(tr('(Coord.)')) : ''}</span>`
@@ -683,6 +705,13 @@
         return podeGravarNoTema('planos', 'tema', pl.tema);
     }
 
+    function podeExcluirPlano(pl) {
+        if (estado.sessao && estado.sessao.papel === 'responsavel_plano_acao' && !estado.sessao.plataforma) {
+            return false;
+        }
+        return podeGravarNoTema('planos', 'tema', pl.tema);
+    }
+
     const _projCache = {};
 
     function projetosDoTemaHTML(t) {
@@ -701,21 +730,6 @@
         }).join('');
 
         return `<div class="pa-projetos-lista pa-lista-grupo">${todosProjetos.length ? listaHtml : `<div class="pa-vazio pa-vazio--pad">${esc(tr('Nenhum projeto cadastrado neste tema.'))}</div>`}</div>`;
-    }
-
-    function abrirDetalhePlano(planoId) {
-        const p = estado.planos.find(x => x.id === planoId);
-        if (!p) return;
-        const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
-            || (window.CGT && window.CGT.REDE) || '';
-        const params = new URLSearchParams();
-        if (rede) params.set('rede', rede);
-        params.set('colecao', 'planos');
-        params.set('id', String(p.id));
-        if (p.tema) params.set('tema', p.tema);
-        params.set('modo', 'visualizar');
-        params.set('retorno', window.location.pathname + window.location.search + window.location.hash);
-        window.location.href = '/redes/cadastro.html?' + params.toString();
     }
 
     function abrirDetalheProjeto(key) {
@@ -863,16 +877,28 @@
         });
 
         host.querySelectorAll('[data-acao-plano]').forEach(btn => {
-            btn.addEventListener('click', () => abrirPainelDaAcao(btn));
+            btn.addEventListener('click', () => {
+                fecharMenusAcoes();
+                abrirPainelDaAcao(btn);
+            });
         });
 
-        host.querySelectorAll('[data-detalhe-plano]').forEach(btn => {
-            btn.addEventListener('click', () => abrirDetalhePlano(btn.dataset.detalhePlano));
+        host.querySelectorAll('[data-excluir-plano]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                fecharMenusAcoes();
+                abrirModalExcluir(btn.dataset.excluirPlano);
+            });
         });
 
         host.querySelectorAll('[data-ficha-plano]').forEach(btn => {
-            btn.addEventListener('click', () => window.PA_FICHA.abrir(btn.dataset.fichaPlano));
+            btn.addEventListener('click', () => {
+                fecharMenusAcoes();
+                window.PA_FICHA.abrir(btn.dataset.fichaPlano);
+            });
         });
+
+        configurarMenusAcoes(host);
+        configurarModalExcluir();
 
         host.querySelectorAll('[data-ler-tudo]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -885,6 +911,137 @@
         host.querySelectorAll('[data-detalhe-projeto]').forEach(btn => {
             btn.addEventListener('click', () => abrirDetalheProjeto(btn.dataset.detalheProjeto));
         });
+    }
+
+    let _paMenusGlobaisOk = false;
+    function fecharMenusAcoes() {
+        const host = document.getElementById('pa-temas-host');
+        if (!host) return;
+        host.querySelectorAll('.tb-dropdown-menu:not([hidden])').forEach(m => {
+            m.hidden = true;
+            const trBtn = m.closest('.tb-dropdown-wrap') && m.closest('.tb-dropdown-wrap').querySelector('[data-tb-dropdown-trigger]');
+            if (trBtn) trBtn.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    function configurarMenusAcoes(host) {
+        host.querySelectorAll('[data-tb-dropdown-trigger]').forEach(btn => {
+            btn.addEventListener('click', ev => {
+                ev.stopPropagation();
+                const wrap = btn.closest('.tb-dropdown-wrap');
+                const menu = wrap && wrap.querySelector('.tb-dropdown-menu');
+                if (!menu) return;
+                const abrindo = menu.hidden;
+                fecharMenusAcoes();
+                if (abrindo) {
+                    menu.hidden = false;
+                    btn.setAttribute('aria-expanded', 'true');
+                    const rect = btn.getBoundingClientRect();
+                    const menuH = 130;
+                    const sobraBaixo = window.innerHeight - rect.bottom;
+                    menu.style.position = 'fixed';
+                    if (sobraBaixo < menuH && rect.top > menuH) {
+                        menu.style.top = 'auto';
+                        menu.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+                    } else {
+                        menu.style.bottom = 'auto';
+                        menu.style.top = (rect.bottom + 4) + 'px';
+                    }
+                    menu.style.right = (window.innerWidth - rect.right) + 'px';
+                    menu.style.left = 'auto';
+                    menu.style.zIndex = '9999';
+                }
+            });
+        });
+
+        if (_paMenusGlobaisOk) return;
+        _paMenusGlobaisOk = true;
+        document.addEventListener('click', ev => {
+            if (!ev.target.closest('#pa-temas-host .tb-dropdown-wrap')) fecharMenusAcoes();
+        });
+        window.addEventListener('scroll', fecharMenusAcoes, true);
+        document.addEventListener('keydown', ev => {
+            if (ev.key === 'Escape') fecharMenusAcoes();
+        });
+    }
+
+    let _modalExcluirOk = false;
+    let _planoExcluirId = null;
+
+    function fecharModalExcluir() {
+        const modal = document.getElementById('pa-modal-excluir');
+        if (!modal) return;
+        modal.hidden = true;
+        document.body.style.overflow = '';
+        _planoExcluirId = null;
+    }
+
+    function configurarModalExcluir() {
+        if (_modalExcluirOk) return;
+        const modal = document.getElementById('pa-modal-excluir');
+        if (!modal) return;
+        _modalExcluirOk = true;
+
+        const btnCancelar = document.getElementById('pa-excluir-cancelar');
+        const btnConfirmar = document.getElementById('pa-excluir-confirmar');
+
+        btnCancelar?.addEventListener('click', fecharModalExcluir);
+        modal.addEventListener('click', ev => {
+            if (ev.target === modal) fecharModalExcluir();
+        });
+        document.addEventListener('keydown', ev => {
+            if (ev.key === 'Escape' && !modal.hidden) fecharModalExcluir();
+        });
+
+        btnConfirmar?.addEventListener('click', async () => {
+            if (!_planoExcluirId) return;
+            const idAlvo = _planoExcluirId;
+            btnConfirmar.disabled = true;
+            try {
+                const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede && window.CGT_ROTAS.rede())
+                    || (window.CGT && window.CGT.REDE) || '';
+                const token = localStorage.getItem('cgt_token');
+                const res = await fetch('/api/planejamento/' + encodeURIComponent(rede) + '/planos/' + encodeURIComponent(idAlvo), {
+                    method: 'DELETE',
+                    headers: token ? { Authorization: 'Bearer ' + token } : {},
+                });
+                if (!res.ok) {
+                    const j = await res.json().catch(() => ({}));
+                    throw new Error(typeof j.detail === 'string' ? j.detail : tr('Não foi possível excluir a ação. Tente novamente.'));
+                }
+                estado.planos = estado.planos.filter(x => x.id !== idAlvo);
+                fecharModalExcluir();
+                if (window.CGT_FORM && window.CGT_FORM.toast) window.CGT_FORM.toast(tr('Ação excluída.'));
+                renderAll();
+            } catch (err) {
+                const msgErro = (err && err.message) || tr('Não foi possível excluir a ação. Tente novamente.');
+                if (window.CGT_FORM && window.CGT_FORM.toast) {
+                    window.CGT_FORM.toast(msgErro, 'erro');
+                } else {
+                    window.alert(msgErro);
+                }
+            } finally {
+                btnConfirmar.disabled = false;
+            }
+        });
+    }
+
+    function abrirModalExcluir(planoId) {
+        const pl = estado.planos.find(x => x.id === planoId);
+        const modal = document.getElementById('pa-modal-excluir');
+        const msg = document.getElementById('pa-excluir-msg');
+        if (!pl || !modal || !msg) return;
+        if (!podeExcluirPlano(pl)) return;
+        _planoExcluirId = pl.id;
+        const nInd = indicadoresDe(pl).length;
+        const resumo = nInd > 0
+            ? tr('Você está prestes a excluir a ação <strong>%{titulo}</strong> e seus <strong>%{n}</strong> indicador(es) &amp; meta(s) associados.', { titulo: esc(pl.titulo), n: nInd })
+            : tr('Você está prestes a excluir a ação <strong>%{titulo}</strong> e seus indicadores &amp; metas associados.', { titulo: esc(pl.titulo) });
+        msg.innerHTML = '<p>' + resumo + '</p>'
+            + '<p class="pa-excluir-aviso">' + esc(tr('Esta operação não pode ser desfeita.')) + '</p>';
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        document.getElementById('pa-excluir-cancelar')?.focus();
     }
 
     function abrirPainelDaAcao(btn) {

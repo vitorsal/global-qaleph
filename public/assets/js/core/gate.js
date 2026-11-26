@@ -6,6 +6,22 @@
   const REDE = window.CGT_ROTAS ? window.CGT_ROTAS.rede() : '';
   const t = window.CGT_T || function (s) { return s; };
 
+  let loaderAtivo = false;
+  let loaderFinalizando = false;
+  let loaderFase = 'idle';
+  let pctAlvo = 0;
+  let pctExibido = 0;
+  let reqTotal = 0;
+  let reqConcluidas = 0;
+  let reqAtivas = 0;
+  let rafId = null;
+  let settleTimer = null;
+  let graceTimer = null;
+  let failsafeTimer = null;
+  let fadeTimer = null;
+  let ultimoTickMs = 0;
+  let fetchOriginal = null;
+
   function esc(s) {
     if (s === null || s === undefined) return '';
     return String(s).replace(/[&<>"']/g, c => (
@@ -26,18 +42,422 @@
     return el;
   }
 
+  const HOLO_COLS = 16;
+  const HOLO_ROWS = 11;
+  const HOLO_FAISCAS = Array.from({ length: 12 }, (_, idx) => ({
+    linha: idx % HOLO_ROWS,
+    col: (idx * 3) % HOLO_COLS,
+    t: (idx * 0.19) % 1,
+    dir: idx % 2 === 0 ? 1 : -1,
+    vel: 0.28 + (idx % 4) * 0.08,
+    diag: idx % 3 === 0 ? 1 : 0,
+  }));
+  let holoTempo = 0;
+
+  function renderRedeHoloCanvas() {
+    return '' +
+      '<div class="cgt-loader-holo" aria-hidden="true">' +
+        '<canvas class="cgt-loader-canvas" id="cgt-loader-canvas" width="230" height="180"></canvas>' +
+      '</div>';
+  }
+
+  function desenharRedeHolograma(dtMs) {
+    const canvas = document.getElementById('cgt-loader-canvas');
+    if (!canvas || typeof canvas.getContext !== 'function') return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const reduzido = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (!reduzido) holoTempo += (dtMs || 16) * 0.001;
+    const tAnim = reduzido ? 0.45 : holoTempo;
+
+    const W = 230;
+    const H = 180;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const escuro = document.documentElement.classList.contains('darkmode');
+    const rgbFio = escuro ? '210, 218, 228' : '64, 64, 60';
+    const rgbNo = escuro ? '248, 250, 252' : '28, 28, 26';
+    const rgbBrilho = escuro ? '255, 255, 255' : '115, 115, 108';
+
+    // Rotação 3D suave simulando holograma da rede balançando
+    const rotY = 0.38 * Math.sin(tAnim * 0.9);
+    const rotX = -0.14 + 0.07 * Math.cos(tAnim * 0.7);
+    const rotZ = 0.045 * Math.sin(tAnim * 1.05);
+    const cy = Math.cos(rotY), sy = Math.sin(rotY);
+    const cx = Math.cos(rotX), sx = Math.sin(rotX);
+    const cz = Math.cos(rotZ), sz = Math.sin(rotZ);
+
+    function projetar(x, y, z) {
+      // Yaw (Y), Pitch (X), Roll (Z)
+      const x1 = x * cy + z * sy;
+      const z1 = -x * sy + z * cy;
+      const y2 = y * cx - z1 * sx;
+      const z2 = y * sx + z1 * cx;
+      const x3 = x1 * cz - y2 * sz;
+      const y3 = x1 * sz + y2 * cz;
+      const camZ = 3.35;
+      const persp = camZ / (camZ - z2);
+      const prof = Math.max(0.18, Math.min(1, (z2 + 1.0) / 1.85));
+      return {
+        x: W * 0.5 + x3 * 84 * persp,
+        y: H * 0.47 + y3 * 76 * persp,
+        prof: prof,
+        scale: persp,
+      };
+    }
+
+    // Malha paramétrica inspirada na rede suspensa da imagem (topo em catenária, bojo curvo à esquerda-centro e ponta à direita)
+    const grade = new Array(HOLO_ROWS + 1);
+    for (let j = 0; j <= HOLO_ROWS; j++) {
+      const v = j / HOLO_ROWS;
+      grade[j] = new Array(HOLO_COLS + 1);
+      for (let i = 0; i <= HOLO_COLS; i++) {
+        const u = i / HOLO_COLS;
+
+        const xt = -1.00 + 2.02 * u;
+        const yt = -0.84 * (1 - u) + (-0.98) * u + 0.62 * Math.sin(Math.PI * u);
+
+        const xb = -0.92 + 1.94 * Math.pow(u, 1.08);
+        const curvaBase = Math.pow(1 - u, 0.72);
+        const yb = 0.84 * curvaBase + (-0.98) * (1 - curvaBase) + 0.36 * Math.sin(Math.PI * u);
+
+        // Pinça suave no vértice superior esquerdo e abaulamento 3D da malha
+        const xBase = xt * (1 - v) + xb * v;
+        const yBase = yt * (1 - v) + yb * v;
+        const bojoZ = 0.34 * Math.sin(Math.PI * u) * Math.sin(Math.PI * (0.14 + 0.86 * v));
+
+        const pesoBrisa = 0.18 + 0.82 * v;
+        const x = xBase + 0.042 * Math.sin(v * 3.4 - tAnim * 1.5) * pesoBrisa;
+        const y = yBase + 0.028 * Math.cos(u * 4.2 - tAnim * 1.35) * Math.sin(Math.PI * u) * pesoBrisa;
+        const z = bojoZ + 0.14 * Math.sin(u * 4.8 - tAnim * 1.8) * Math.sin(v * 2.9 + tAnim * 1.15) * pesoBrisa;
+
+        grade[j][i] = projetar(x, y, z);
+      }
+    }
+
+    // Varredura sutil de holograma ao longo da altura
+    const scanY = H * 0.15 + ((tAnim * 48) % (H * 0.78));
+
+    function traco(p1, p2, largura, alphaBase) {
+      const pm = 0.5 * (p1.prof + p2.prof);
+      const ym = 0.5 * (p1.y + p2.y);
+      const scan = Math.exp(-Math.pow((ym - scanY) / 26, 2)) * 0.24;
+      const a = Math.min(0.95, alphaBase * (0.35 + 0.65 * pm) + scan);
+      ctx.strokeStyle = 'rgba(' + rgbFio + ', ' + a.toFixed(3) + ')';
+      ctx.lineWidth = largura * (0.72 + 0.28 * pm);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    }
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Fios losangulares da rede
+    for (let j = 0; j < HOLO_ROWS; j++) {
+      for (let i = 0; i < HOLO_COLS; i++) {
+        traco(grade[j][i], grade[j + 1][i + 1], 0.85, 0.42);
+        traco(grade[j + 1][i], grade[j][i + 1], 0.85, 0.42);
+      }
+    }
+
+    // Cordas de borda (trança superior, borda esquerda e curva inferior)
+    for (let i = 0; i < HOLO_COLS; i++) {
+      traco(grade[0][i], grade[0][i + 1], 1.75, 0.78);
+      traco(grade[HOLO_ROWS][i], grade[HOLO_ROWS][i + 1], 1.45, 0.68);
+    }
+    for (let j = 0; j < HOLO_ROWS; j++) {
+      traco(grade[j][0], grade[j + 1][0], 1.45, 0.68);
+    }
+
+    // Nós nos cruzamentos + 4 anéis/pesos na borda esquerda (como na imagem)
+    for (let j = 0; j <= HOLO_ROWS; j++) {
+      for (let i = 0; i <= HOLO_COLS; i++) {
+        if ((i + j) % 2 !== 0 && j !== 0 && j !== HOLO_ROWS && i !== 0) continue;
+        const p = grade[j][i];
+        const scan = Math.exp(-Math.pow((p.y - scanY) / 22, 2)) * 0.35;
+        const alpha = Math.min(0.95, (0.2 + 0.48 * p.prof) + scan);
+        const raio = (j === 0 || i === 0 || j === HOLO_ROWS ? 1.35 : 0.95) * (0.78 + 0.28 * p.prof);
+        ctx.fillStyle = 'rgba(' + rgbNo + ', ' + alpha.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, raio, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    [2, 5, 8, 10].forEach(rowIdx => {
+      if (rowIdx > HOLO_ROWS) return;
+      const p = grade[rowIdx][0];
+      const rx = p.x - 4.5 * p.scale;
+      const ry = p.y + 1.5;
+      ctx.strokeStyle = 'rgba(' + rgbNo + ', ' + (0.45 + 0.35 * p.prof).toFixed(3) + ')';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, 2.7 * p.scale, 1.8 * p.scale, -0.25, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+
+    // Faíscas holográficas viajando pelos fios da rede (estilo globo hero)
+    if (!reduzido) {
+      const dtS = (dtMs || 16) * 0.001;
+      for (let k = 0; k < HOLO_FAISCAS.length; k++) {
+        const f = HOLO_FAISCAS[k];
+        f.t += f.dir * f.vel * dtS;
+        if (f.t > 1) { f.t = 0; f.col = (f.col + 1) % HOLO_COLS; }
+        else if (f.t < 0) { f.t = 1; f.col = (f.col + HOLO_COLS - 1) % HOLO_COLS; }
+
+        const j = f.linha;
+        const i = f.col;
+        const a = f.diag ? grade[j + 1][i] : grade[j][i];
+        const b = f.diag ? grade[j][i + 1] : grade[j + 1][i + 1];
+        const px = a.x + (b.x - a.x) * f.t;
+        const py = a.y + (b.y - a.y) * f.t;
+        const pm = 0.5 * (a.prof + b.prof);
+
+        ctx.fillStyle = 'rgba(' + rgbBrilho + ', ' + (0.25 * pm).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(px, py, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(' + rgbNo + ', ' + (0.55 + 0.4 * pm).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(px, py, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function atualizarUIProgresso(pct) {
+    const val = Math.max(0, Math.min(100, Math.round(pct)));
+    const barra = document.getElementById('cgt-loader-barra');
+    const trilho = document.getElementById('cgt-loader-trilho');
+    const pctEl = document.getElementById('cgt-loader-pct');
+    if (barra) barra.style.width = val + '%';
+    if (trilho) trilho.setAttribute('aria-valuenow', String(val));
+    if (pctEl) pctEl.textContent = val + '%';
+  }
+
+  function ehRequisicaoRastreada(input) {
+    const raw = typeof input === 'string'
+      ? input
+      : (input && typeof input.url === 'string' ? input.url : '');
+    if (!raw) return false;
+    try {
+      const u = new URL(raw, window.location.origin);
+      if (u.origin !== window.location.origin) return false;
+      if (!u.pathname.startsWith('/api/')) return false;
+      if (u.pathname.startsWith('/api/auth/')) return false;
+      if (u.pathname === '/api/__global__/chamados') return false;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function restaurarFetch() {
+    if (fetchOriginal) {
+      window.fetch = fetchOriginal;
+      fetchOriginal = null;
+    }
+  }
+
+  function limparTimersLoader() {
+    if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+    if (settleTimer !== null) { clearTimeout(settleTimer); settleTimer = null; }
+    if (graceTimer !== null) { clearTimeout(graceTimer); graceTimer = null; }
+    if (failsafeTimer !== null) { clearTimeout(failsafeTimer); failsafeTimer = null; }
+    if (fadeTimer !== null) { clearTimeout(fadeTimer); fadeTimer = null; }
+  }
+
+  function pararLoader() {
+    limparTimersLoader();
+    restaurarFetch();
+    loaderAtivo = false;
+    loaderFinalizando = false;
+    loaderFase = 'idle';
+    const el = document.getElementById('cgt-gate');
+    if (el) el.classList.remove('cgt-gate-saindo');
+  }
+
+  function paginaOcupada() {
+    const main = document.getElementById('conteudo');
+    return !!(main && main.getAttribute('aria-busy') === 'true');
+  }
+
+  function concluirLoader(forcar) {
+    if (!loaderAtivo && !forcar) return;
+    if (loaderFinalizando) return;
+    loaderFinalizando = true;
+    loaderFase = 'concluindo';
+    limparTimersLoader();
+    restaurarFetch();
+
+    pctAlvo = 100;
+    pctExibido = 100;
+    atualizarUIProgresso(100);
+    desenharRedeHolograma(0);
+
+    fadeTimer = setTimeout(() => {
+      const el = document.getElementById('cgt-gate');
+      if (el) el.classList.add('cgt-gate-saindo');
+      fadeTimer = setTimeout(() => {
+        loaderAtivo = false;
+        loaderFinalizando = false;
+        loaderFase = 'idle';
+        fechar();
+      }, 270);
+    }, 150);
+  }
+
+  function agendarConclusao() {
+    if (!loaderAtivo || loaderFase !== 'dados' || loaderFinalizando) return;
+    if (settleTimer !== null) clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => {
+      settleTimer = null;
+      if (!loaderAtivo || loaderFase !== 'dados' || loaderFinalizando) return;
+      if (reqAtivas > 0) return;
+      if (paginaOcupada()) {
+        agendarConclusao();
+        return;
+      }
+      concluirLoader();
+    }, 220);
+  }
+
+  function recalcularAlvoDados() {
+    if (loaderFase !== 'dados') return;
+    if (reqTotal > 0) {
+      const prop = Math.min(1, reqConcluidas / reqTotal);
+      const calculado = 22 + Math.round(74 * prop);
+      pctAlvo = Math.max(pctAlvo, calculado);
+    }
+  }
+
+  function registrarInicioReq() {
+    reqTotal++;
+    reqAtivas++;
+    if (graceTimer !== null) { clearTimeout(graceTimer); graceTimer = null; }
+    if (settleTimer !== null) { clearTimeout(settleTimer); settleTimer = null; }
+    recalcularAlvoDados();
+  }
+
+  function registrarFimReq() {
+    reqConcluidas++;
+    reqAtivas = Math.max(0, reqAtivas - 1);
+    recalcularAlvoDados();
+    if (reqAtivas === 0) agendarConclusao();
+  }
+
+  function instalarRastreadorFetch() {
+    if (fetchOriginal || typeof window.fetch !== 'function') return;
+    fetchOriginal = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      const prom = fetchOriginal(input, init);
+      if (loaderAtivo && loaderFase === 'dados' && ehRequisicaoRastreada(input)) {
+        registrarInicioReq();
+        prom.then(registrarFimReq, registrarFimReq);
+      }
+      return prom;
+    };
+  }
+
+  function tickProgresso(agora) {
+    if (!loaderAtivo || loaderFinalizando) return;
+    const dt = ultimoTickMs ? Math.min(80, agora - ultimoTickMs) : 16;
+    ultimoTickMs = agora;
+
+    let teto = pctAlvo;
+    if (loaderFase === 'dados' && reqTotal > 0 && reqAtivas > 0) {
+      teto = Math.max(pctAlvo, Math.min(92, pctAlvo + 8));
+    }
+
+    if (pctExibido < pctAlvo) {
+      const passo = Math.max(0.4, (pctAlvo - pctExibido) * 0.2);
+      pctExibido = Math.min(pctAlvo, pctExibido + passo);
+    } else if (pctExibido < teto) {
+      pctExibido = Math.min(teto, pctExibido + (dt * 0.0022));
+    }
+
+    atualizarUIProgresso(pctExibido);
+    desenharRedeHolograma(dt);
+    rafId = requestAnimationFrame(tickProgresso);
+  }
+
+  function iniciarTelaLoader() {
+    limparTimersLoader();
+    loaderAtivo = true;
+    loaderFinalizando = false;
+    loaderFase = 'sessao';
+    pctAlvo = 8;
+    pctExibido = 2;
+    reqTotal = 0;
+    reqConcluidas = 0;
+    reqAtivas = 0;
+    ultimoTickMs = 0;
+    holoTempo = 0;
+
+    instalarRastreadorFetch();
+
+    document.body.classList.add('cgt-gate-aberto');
+    const el = overlay();
+    el.classList.remove('cgt-gate-saindo');
+    el.setAttribute('aria-label', t('Carregando'));
+    el.innerHTML =
+      '<div class="cgt-loader-palco">' +
+        renderRedeHoloCanvas() +
+        '<div class="cgt-loader-progresso">' +
+          '<div class="cgt-loader-trilho" id="cgt-loader-trilho" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="2" aria-label="' + esc(t('Carregando')) + '">' +
+            '<div class="cgt-loader-barra" id="cgt-loader-barra"></div>' +
+          '</div>' +
+          '<span class="cgt-loader-pct" id="cgt-loader-pct">2%</span>' +
+        '</div>' +
+      '</div>';
+    atualizarUIProgresso(pctExibido);
+    desenharRedeHolograma(16);
+
+    rafId = requestAnimationFrame(tickProgresso);
+    failsafeTimer = setTimeout(() => concluirLoader(true), 22000);
+  }
+
+  function avancarFaseDados() {
+    if (!loaderAtivo) iniciarTelaLoader();
+    loaderFase = 'dados';
+    reqTotal = 0;
+    reqConcluidas = 0;
+    reqAtivas = 0;
+    pctAlvo = Math.max(pctAlvo, 22);
+    if (graceTimer !== null) clearTimeout(graceTimer);
+    graceTimer = setTimeout(() => {
+      graceTimer = null;
+      if (reqTotal === 0 && reqAtivas === 0) agendarConclusao();
+    }, 450);
+  }
+
   function fechar() {
+    pararLoader();
     const el = document.getElementById('cgt-gate');
     if (el) el.remove();
     document.body.classList.remove('cgt-gate-aberto');
   }
 
   function pintar(html) {
+    pararLoader();
     document.body.classList.add('cgt-gate-aberto');
-    overlay().innerHTML = '<div class="cgt-gate-caixa">' + html + '</div>';
+    const el = overlay();
+    el.setAttribute('aria-label', t('Entrar na rede'));
+    el.innerHTML = '<div class="cgt-gate-caixa">' + html + '</div>';
   }
 
   function carregando(texto) {
+    if (!MANUAL && loaderAtivo) return;
     pintar('<div class="cgt-gate-carregando">' + esc(texto) + '</div>');
   }
 
@@ -329,6 +749,23 @@
     return true;
   }
 
+  function concluirSessao(sessao, comAutenticado) {
+    window.CGT_GATE.sessao = sessao;
+    window.CGT_GATE.sair = sair;
+    if (MANUAL) {
+      fechar();
+    } else {
+      avancarFaseDados();
+    }
+    resolverPronta(sessao);
+    if (comAutenticado) {
+      document.dispatchEvent(new CustomEvent('cgt-autenticado', {
+        detail: { email: sessao.email, nome: sessao.nome },
+      }));
+    }
+    document.dispatchEvent(new CustomEvent('cgt-sessao', { detail: sessao }));
+  }
+
   function processarSessao(sessao) {
     if (!sessao) {
       abrirLogin();
@@ -339,26 +776,14 @@
     const redeAlvo = REDE || (window.CGT_ROTAS ? window.CGT_ROTAS.rede() : '');
 
     if (!redeAlvo) {
-
-      window.CGT_GATE.sessao = sessao;
-      window.CGT_GATE.sair = sair;
-      fechar();
-      resolverPronta(sessao);
-      document.dispatchEvent(new CustomEvent('cgt-autenticado', {
-        detail: { email: sessao.email, nome: sessao.nome },
-      }));
-      document.dispatchEvent(new CustomEvent('cgt-sessao', { detail: sessao }));
+      concluirSessao(sessao, true);
       return;
     }
 
     if (sessao.plataforma) {
       sessao.papel = sessao.papel || 'plataforma';
       sessao.ativo = true;
-      window.CGT_GATE.sessao = sessao;
-      window.CGT_GATE.sair = sair;
-      fechar();
-      resolverPronta(sessao);
-      document.dispatchEvent(new CustomEvent('cgt-sessao', { detail: sessao }));
+      concluirSessao(sessao, false);
       return;
     }
 
@@ -398,11 +823,7 @@
       return;
     }
 
-    window.CGT_GATE.sessao = sessao;
-    window.CGT_GATE.sair = sair;
-    fechar();
-    resolverPronta(sessao);
-    document.dispatchEvent(new CustomEvent('cgt-sessao', { detail: sessao }));
+    concluirSessao(sessao, false);
   }
 
   async function sair() {
@@ -433,6 +854,8 @@
     };
     window.CGT_GATE.sair = sair;
 
+    if (!MANUAL) iniciarTelaLoader();
+
     if (window.__CGT_DESLOGANDO) {
       try { await window.__CGT_DESLOGANDO; } catch (_) {}
     }
@@ -443,6 +866,7 @@
         // A checagem de existencia antes do login usa a allowlist publica
         // {id, nome, ativa}, que nao expoe dados de execucao.
         const r = await fetch('/api/redes/' + encodeURIComponent(REDE) + '/publica', { credentials: 'same-origin' });
+        if (loaderAtivo) pctAlvo = Math.max(pctAlvo, 14);
         if (r.status === 404) {
           aviso(t('Rede não encontrada'),
             t('A rede <strong>%{rede}</strong> não existe nesta plataforma. '
@@ -454,13 +878,13 @@
       } catch (_) {}
     }
 
-    if (!MANUAL) carregando(t('Verificando sessão…'));
     const temIndicioSessao = !MANUAL || pedidoDeLogin || localStorage.getItem('cgt_sessao_ativa') === '1' || Boolean(localStorage.getItem('cgt_token'));
     if (temIndicioSessao) {
       try {
         const redeAlvo = REDE || (window.CGT_ROTAS ? window.CGT_ROTAS.rede() : '');
         const url = `/api/auth/me?rede=${encodeURIComponent(redeAlvo || '')}`;
         const res = await fetch(url, { credentials: 'same-origin' });
+        if (loaderAtivo) pctAlvo = Math.max(pctAlvo, 22);
 
         if (res.ok) {
           const data = await res.json();
@@ -498,6 +922,22 @@
     botaoSair,
     pintar,
     esc,
+  };
+
+  window.CGT_LOADER = {
+    iniciar: iniciarTelaLoader,
+    avancar: (pct) => {
+      if (loaderAtivo) pctAlvo = Math.max(pctAlvo, Math.min(98, Number(pct) || 0));
+    },
+    registrarPromessa: (prom) => {
+      if (!loaderAtivo || loaderFase !== 'dados' || !prom || typeof prom.then !== 'function') return prom;
+      registrarInicioReq();
+      return prom.then(
+        (v) => { registrarFimReq(); return v; },
+        (e) => { registrarFimReq(); throw e; }
+      );
+    },
+    finalizar: () => concluirLoader(false),
   };
 
   if (document.readyState === 'loading') {

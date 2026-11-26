@@ -42,6 +42,7 @@ from app.tasks.coletores import (
     sucupira_observatorio,
 )
 from app.tasks.lib.ingestao import (
+    carregar_ies_alvo,
     carregar_mapa_tema_ppg,
     classificar_escopo_ppg,
     upsert_ingestao,
@@ -822,5 +823,173 @@ def test_vincular_e_desvincular_ppg_reclassifica_ingestao_automaticamente() -> N
             assert auto_row.pertence_rede is False
             assert auto_row.tema_id is None
             assert auto_row.status_triagem == "geral_ies"
+    finally:
+        _limpar_rede(rede_id)
+
+
+def test_carregar_ies_alvo_case_insensitive_e_sucupira_nao_aceita_ies_errada() -> None:
+    rede_id = f"tst_case_{uuid.uuid4().hex[:8]}"
+    try:
+        with SessionLocal() as db:
+            db.add(Rede(id=rede_id, nome="Rede Teste Case", ativa=True))
+            db.commit()
+            db.add(PainelConfig(rede_id=rede_id, rede_nome="Rede Teste Case"))
+            db.commit()
+            db.add(
+                DiagnosticoIes(
+                    rede_id=rede_id,
+                    ies="IF Goiano",
+                    nome_completo="Instituto Federal Goiano",
+                    papel="associada",
+                    is_coordenadora=False,
+                )
+            )
+            db.commit()
+
+            alvo = carregar_ies_alvo(db, rede_id, ies_filtro="IF GOIANO")
+            assert len(alvo) == 1
+            assert alvo[0].ies == "IF Goiano"
+
+        def fake_http_json(url: str, params=None, **kwargs):
+            if url.endswith("/ies"):
+                return {
+                    "content": [
+                        {
+                            "idIes": 2447,
+                            "sigla": "UNINGÁ",
+                            "nome": "CENTRO UNIVERSITÁRIO INGÁ",
+                            "identificadores": {"rorid": "05pmky480"},
+                        }
+                    ],
+                    "last": True,
+                    "totalPages": 1,
+                }
+            if url.endswith("/ppg"):
+                return {
+                    "content": [
+                        {
+                            "codigo": "52010015101P3",
+                            "siglaIes": "IFGOIANO",
+                            "nome": "IRRIGAÇÃO NO CERRADO",
+                            "nomeAreaAvaliacao": "CIÊNCIAS AGRÁRIAS I",
+                            "conceito": "4",
+                        }
+                    ],
+                    "last": True,
+                    "totalPages": 1,
+                }
+            return {}
+
+        with patch(
+            "app.tasks.coletores.sucupira_observatorio.http_json", side_effect=fake_http_json
+        ):
+            stats = sucupira_observatorio.executar(rede=rede_id, ies_filtro="IF GOIANO")
+
+        assert stats["erros"] == 0
+        assert stats["ppgs"] == 1
+        with SessionLocal() as db:
+            diag = db.query(DiagnosticoIes).filter_by(rede_id=rede_id, ies="IF Goiano").one()
+            assert diag.ror_id is None
+            assert (
+                db.query(ComunicacaoPpg)
+                .filter_by(rede_id=rede_id, ies="IF Goiano", codigo_sucupira="52010015101P3")
+                .count()
+                == 1
+            )
+            assert (
+                db.query(IngestaoInstitucional)
+                .filter_by(rede_id=rede_id, categoria="ies_observatorio")
+                .count()
+                == 0
+            )
+    finally:
+        _limpar_rede(rede_id)
+
+
+def test_openalex_ies_usa_conference_paper_no_filtro() -> None:
+    filtros_vistos: list[str] = []
+
+    def fake_http_json(url: str, params=None, **kwargs):
+        if url.endswith("/works") and isinstance(params, dict):
+            filtros_vistos.append(str(params.get("filter") or ""))
+        return {"meta": {"next_cursor": None}, "results": []}
+
+    with patch("app.tasks.coletores.openalex_ies.http_json", side_effect=fake_http_json):
+        obras = openalex_ies.coletar_obras_ies("I68106152", ano_inicio=2024, ano_fim=2026)
+
+    assert obras == []
+    assert len(filtros_vistos) == 1
+    assert "conference-paper" in filtros_vistos[0]
+    assert "proceedings-article" not in filtros_vistos[0]
+
+
+def test_disparo_reativo_deduplicado_e_hooks_por_dado_minimo() -> None:
+    from app.services.hooks.beneficiario_hooks import on_beneficiario_write
+    from app.services.hooks.ppg_hooks import on_link_ppg_cadastrado
+    from app.services.hooks.producao_hooks import on_producao_write
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    rede_id = f"tst_reat_{uuid.uuid4().hex[:8]}"
+    try:
+        _preparar_cenario(rede_id)
+        with SessionLocal() as db:
+            # 1. Deduplicação em fila_coletores (pendentes repetidos não duplicam)
+            j1 = disparar_coleta_reativa(
+                db, rede_id=rede_id, modulos=("dimensoes_calcular",), commit=True
+            )
+            j2 = disparar_coleta_reativa(
+                db, rede_id=rede_id, modulos=("dimensoes_calcular",), commit=True
+            )
+            assert len(j1) == 1 and len(j2) == 1
+            assert j1[0].id == j2[0].id
+
+            # 2. Hook de beneficiário com ORCID dispara beneficiarios_orcid
+            with patch("app.services.hooks.beneficiario_hooks.agendar_sync_beneficiario_openalex"):
+                on_beneficiario_write(
+                    db,
+                    rede_id,
+                    str(uuid.uuid4()),
+                    None,
+                    {
+                        "orcid_id": "0000-0001-2345-6789",
+                        "has_pendencia_orcid": False,
+                        "has_pendencia_lattes": True,
+                    },
+                )
+
+            # 3. Hook de produção com DOI dispara coletores de produção sem precisar esperar ciclo
+            with patch("app.services.hooks.producao_hooks._precisa_enriquecer", return_value=False):
+                on_producao_write(
+                    db,
+                    rede_id,
+                    str(uuid.uuid4()),
+                    None,
+                    {"doi": "10.1038/s41586-024-00001-x"},
+                )
+
+            # 4. Hook de PPG sem URL dispara ppgs_urls; com link dispara ppgs_traducao + ppgs_divulgacao
+            on_link_ppg_cadastrado(db, rede_id, "ppg-1", None, {"ies": "UFG", "ppg": "Ecologia"})
+            on_link_ppg_cadastrado(
+                db,
+                rede_id,
+                "ppg-2",
+                None,
+                {"ies": "UFG", "ppg": "Saúde", "link": "https://saude.ufg.br"},
+            )
+
+            modulos = {
+                row.modulo
+                for row in db.query(FilaColetor).filter_by(rede_id=rede_id, status="pendente").all()
+            }
+            assert {
+                "dimensoes_calcular",
+                "beneficiarios_orcid",
+                "producao_openalex",
+                "producao_veiculo_openalex",
+                "producao_acesso_aberto",
+                "ppgs_urls",
+                "ppgs_traducao",
+                "ppgs_divulgacao",
+            }.issubset(modulos)
     finally:
         _limpar_rede(rede_id)

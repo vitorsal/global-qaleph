@@ -32,6 +32,7 @@ from app.routers import (
     governanca,
     impacto,
     indicadores,
+    ingestao,
     lgpd,
     membros,
     metadados,
@@ -201,6 +202,7 @@ app.include_router(impacto.router)
 app.include_router(producoes.router)
 app.include_router(governanca.router)
 app.include_router(indicadores.router)
+app.include_router(ingestao.router)
 app.include_router(redes.router)
 app.include_router(membros.router)
 app.include_router(relatorios.router)

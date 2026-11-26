@@ -27,6 +27,12 @@ COLETORES = [
     ("cambio_ptax", "diario", None, "Cotacao PTAX das moedas de bolsa"),
     ("producao_openalex", "diario", None, "Metadados de publicacao pelo OpenAlex"),
     (
+        "producao_veiculo_openalex",
+        "diario",
+        None,
+        "Deriva pais de veiculo internacional e coautoria pelo OpenAlex",
+    ),
+    (
         "producao_acesso_aberto",
         "diario",
         "producao_openalex",

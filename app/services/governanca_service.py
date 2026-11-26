@@ -1074,6 +1074,16 @@ def criar_acao_comunicacao(
         atualizado_em=datetime.now(UTC),
     )
     db.add(acao)
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=("comunicacao_link", "dimensoes_calcular")
+        if acao.url_comprovacao
+        else ("dimensoes_calcular",),
+        motivo="cadastro_comunicacao",
+    )
     db.commit()
     db.refresh(acao)
     return acao
@@ -1127,6 +1137,16 @@ def atualizar_acao_comunicacao(
     if dados.destaque is not None:
         acao.destaque = bool(dados.destaque)
     acao.atualizado_em = datetime.now(UTC)
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=("comunicacao_link", "dimensoes_calcular")
+        if acao.url_comprovacao
+        else ("dimensoes_calcular",),
+        motivo="cadastro_comunicacao",
+    )
     db.commit()
     db.refresh(acao)
     return acao

@@ -161,6 +161,14 @@ def criar_parceiro(
         atualizado_em=datetime.now(UTC),
     )
     db.add(parceiro)
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=("instituicoes_ror", "dimensoes_calcular"),
+        motivo="cadastro_parceiro",
+    )
     _commit_parceiro(db)
     db.refresh(parceiro)
     return parceiro
@@ -203,6 +211,14 @@ def atualizar_parceiro(
             parceiro.pais, update_data.get("is_internacional", parceiro.is_internacional)
         )
     parceiro.atualizado_em = datetime.now(UTC)
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=("instituicoes_ror", "dimensoes_calcular"),
+        motivo="cadastro_parceiro",
+    )
     _commit_parceiro(db)
     db.refresh(parceiro)
     return parceiro

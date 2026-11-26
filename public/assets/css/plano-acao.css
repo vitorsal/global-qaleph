@@ -1556,7 +1556,6 @@ html.darkmode .pa-excluir-aviso { color: #f87171; }
 .pa2-ler { margin-top: 4px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-body); color: var(--gv-mid); text-decoration: underline; cursor: pointer; }
 .pa2-pagina .pa2-align { background: var(--gv-surface); border: 0; border-radius: 12px; }
 .pa2-pagina .pa-tema-tab--active { color: var(--gv-ink) !important; border-bottom-color: var(--gv-ink) !important; }
-.pa2-doc { margin: 12px 0 0; }
 
 /* Tabela de ações */
 .pa2-tabela-wrap { overflow-x: auto; }
@@ -1564,13 +1563,13 @@ html.darkmode .pa-excluir-aviso { color: #f87171; }
 .pa2-tabela thead th { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--gv-line); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gv-mid); white-space: nowrap; }
 .pa2-tabela td, .pa2-tabela tbody th { padding: 11px 10px; border-bottom: 1px solid var(--gv-line-soft); text-align: left; vertical-align: middle; font-weight: 400; }
 .pa2-c-n { width: 36px; } .pa2-c-ies { width: 100px; } .pa2-c-per { width: 140px; }
-.pa2-c-ind { width: 100px; text-align: right !important; } .pa2-c-metas { width: 190px; } .pa2-c-abrir { width: 70px; }
+.pa2-c-ind { width: 100px; text-align: right !important; } .pa2-c-metas { width: 190px; } .pa2-c-abrir { width: 44px; text-align: right !important; }
+.pa2-tabela .tb-col-acao { width: 44px; min-width: 44px; max-width: 44px; padding: 6px 10px 6px 0 !important; text-align: right; }
+.pa2-tabela tbody tr:hover .tb-dropdown-btn { opacity: 1; }
 .pa2-per { font-size: var(--fs-body); white-space: nowrap; }
 .pa2-link { padding: 0; border: 0; background: none; font: inherit; color: var(--gv-ink); text-align: left; cursor: pointer; }
 .pa2-link:hover { text-decoration: underline; }
-.pa2-abrir { padding: 4px 8px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: var(--fs-body); color: var(--gv-mid); cursor: pointer; white-space: nowrap; }
-.pa2-abrir:hover { background: var(--gv-surface); color: var(--gv-ink); }
-.pa2-link:focus-visible, .pa2-abrir:focus-visible, .pa2-ler:focus-visible { outline: 2px solid var(--gv-ink); outline-offset: 2px; border-radius: 4px; }
+.pa2-link:focus-visible, .pa2-ler:focus-visible { outline: 2px solid var(--gv-ink); outline-offset: 2px; border-radius: 4px; }
 
 /* ── Ficha (tela cheia, A4) ─────────────────────────────────────────── */
 .pa2-ficha { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; background: rgba(26, 26, 26, .72); }

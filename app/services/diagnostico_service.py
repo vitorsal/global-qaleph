@@ -35,7 +35,7 @@ from app.schemas.diagnostico import (
     _resolver_regiao_por_uf,
 )
 from app.services.redes_service import exigir_pode_gerir_rede
-from app.tasks.lib.ingestao import agendar_coleta_nova_ies
+from app.tasks.lib.ingestao import agendar_coleta_nova_ies, disparar_coleta_reativa
 
 
 # ── Diagnóstico IES ────────────────────────────────────────────────────────
@@ -203,6 +203,18 @@ def atualizar_diagnostico(
     for campo, valor in update_dict.items():
         if hasattr(diag, campo):
             setattr(diag, campo, valor)
+    precisa_coleta_ies = any(k in update_dict for k in ("nome_completo", "ror_id", "openalex_id"))
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=(
+            ("sucupira_observatorio", "openalex_ies", "dimensoes_calcular")
+            if precisa_coleta_ies
+            else ("dimensoes_calcular",)
+        ),
+        ies=diag.ies if precisa_coleta_ies else None,
+        motivo="atualizar_diagnostico_ies",
+    )
     db.commit()
     db.refresh(diag)
     return diag

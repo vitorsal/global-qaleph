@@ -765,6 +765,7 @@ def _registro() -> dict[str, Adaptador]:
                 "valor_mudou_em": "valor_mudou_em",
             },
             criar=True,
+            filtro=lambda m: (m.dim.isnot(None)) & (m.nome.isnot(None)),
         ),
         "dimensoes_baseline": AdaptadorBaselineItem(DimensaoBaselineItem),
         "cambio": AdaptadorCambio(),

@@ -176,6 +176,16 @@ def on_plano_acao_escrito(
     if depois.get("tipo") == "plano_estrategico" or depois.get("status") == "rascunho":
         return
 
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede,
+        modulos=("dimensoes_calcular",),
+        motivo="hook_plano_acao",
+        commit=True,
+    )
+
     email_novo = str(depois.get("responsavel_email") or "").strip().lower()
     email_antigo = str((antes or {}).get("responsavel_email") or "").strip().lower()
     if not email_novo or email_novo == email_antigo:

@@ -4884,6 +4884,7 @@ window.CGT_DIC.zh = {
     "Política pública": "公共政策",
     "Política pública / norma técnica": "公共政策 / 技术标准",
     "Políticas Nacionais": "国家政策",
+    "Políticas Nacionais (%{n})": "国家政策 (%{n})",
     "Políticas Nacionais (Anexo IV)": "国家政策（附件 IV）",
     "Políticas Nacionais (Anexo IV) (%{n})": "国家政策（附件 IV）(%{n})",
     "Políticas Nacionais (Anexo IV) (%{n}):": "国家政策（附件 IV）(%{n})：",
