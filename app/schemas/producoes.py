@@ -602,3 +602,27 @@ class PropriedadeIntelectualResponse(BaseModel):
     atualizado_em: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class CotaProducaoItem(BaseModel):
+    """Linha de cota de produção do Anexo II (vw_cota_producao_intelectual — K-01)."""
+
+    rede_id: str
+    tema_id: str | None = None
+    instituicao_id: str | None = None
+    qtd_amostra: int = 0
+    qtd_destaques: int = 0
+    limite_amostra_tema_ies: int = 3
+    excede_cota_tema_ies: bool = False
+
+
+class CotasAnexoIIResponse(BaseModel):
+    """Consolidado de cotas da amostra diagnóstico e destaques (Anexo II 2.4.1 / K-01)."""
+
+    rede_id: str
+    qtd_ies: int = 0
+    teto_amostra_global: int = 60
+    teto_destaques_global: int = 12
+    total_amostra: int = 0
+    total_destaques: int = 0
+    itens: list[CotaProducaoItem] = Field(default_factory=list)

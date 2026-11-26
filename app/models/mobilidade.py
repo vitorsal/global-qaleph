@@ -20,6 +20,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import relationship
 
 from app.models.base import Base, agora_utc
 
@@ -272,6 +273,12 @@ class BolsaMobilidade(Base):
     atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
+    periodos = relationship(
+        "BolsaPeriodo",
+        order_by="BolsaPeriodo.ordem",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
 
 
 class MissaoTrabalho(Base):

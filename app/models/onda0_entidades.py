@@ -533,6 +533,9 @@ class DocumentoRede(Base):
     ies = Column(String, nullable=True)
     escopo = Column(String, nullable=True)
     vinculo_id = Column(String, nullable=True)
+    bolsa_id = Column(
+        UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
+    )
     tipo = Column(String, nullable=True)
     etapa = Column(String, nullable=True)
     obrigatorio_para = Column(String, nullable=True)

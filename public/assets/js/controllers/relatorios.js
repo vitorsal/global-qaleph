@@ -3969,7 +3969,10 @@ window.CGT_RELATORIOS = [
         if (!aval || aval.situacao.chave === 'entregue') { host.hidden = true; return; }
         // As metas vivem nos indicadores de cada ação (indicadores_metas/indicadores);
         // a conta é a mesma da tela do Plano de Ação.
-        const m = window.CGT.metasDoPlano ? window.CGT.metasDoPlano(estado.dados.planos || [], 'ano_2') : estado.metas;
+        const mBackend = estado.metas;
+        const m = (mBackend && typeof mBackend.metas_estipuladas === 'number')
+            ? mBackend
+            : (window.CGT.metasDoPlano ? window.CGT.metasDoPlano(estado.dados.planos || [], 'ano_2') : mBackend);
         const acoes = (estado.dados.planos || []).filter(p => p.tipo !== 'plano_estrategico').length;
         let classe = 'aviso';
         let texto;
@@ -3984,10 +3987,20 @@ window.CGT_RELATORIOS = [
                 c: m.metas_cumpridas, t: m.metas_estipuladas, pct,
             }) + (pct >= 80 ? '' : tr(' Abaixo de 80%, o envio exige justificativa.'));
         }
+        const porTema = (mBackend && Array.isArray(mBackend.por_tema)) ? mBackend.por_tema : [];
+        const alertaAno2 = (mBackend && mBackend.alerta_preventivo_ano_2) ? mBackend.alerta_preventivo_ano_2 : '';
+        const temasHtml = porTema.length
+            ? '<div class="gv-pills mt-2">'
+                + porTema.map(pt => '<span class="gv-pill"><span class="gv-dot ' + (pt.atende_80_porcento ? 'gv-dot--ok' : 'gv-dot--aviso') + '" aria-hidden="true"></span>'
+                  + '<span>' + esc(pt.tema_nome) + ': <strong>' + Math.round(Number(pt.percentual || 0)) + '%</strong> (' + esc(String(pt.metas_cumpridas || 0)) + '/' + esc(String(pt.metas_estipuladas || 0)) + ')</span></span>').join('')
+              + '</div>'
+            : '';
         host.hidden = false;
         host.innerHTML = dot(classe)
             + '<div class="rl2-faixa-txt"><h2 class="gv-tit" id="rl-mt-tit">' + esc(tr('A Avaliação Intermediária exige 80% das metas cumpridas')) + '</h2>'
-            + '<p class="gv-sub">' + esc(texto) + ' ' + esc(tr('Edital 13/2025, item 27.6.')) + '</p></div>'
+            + '<p class="gv-sub">' + esc(texto) + ' ' + esc(tr('Edital 13/2025, item 27.6.')) + '</p>'
+            + (alertaAno2 ? '<p class="gv-sub">' + esc(alertaAno2) + '</p>' : '')
+            + temasHtml + '</div>'
             + '<a class="gv-btn" href="../plano-acao/">' + esc(!m || !Number(m.metas_estipuladas) ? tr('Cadastrar metas no Plano de Ação') : (classe === 'ok' ? tr('Ver metas') : tr('Atualizar situação no Plano de Ação'))) + '</a>';
     }
 

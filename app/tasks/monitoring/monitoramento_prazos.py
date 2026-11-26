@@ -15,9 +15,11 @@ from app.core.config import settings
 from app.core.database import SessionLocal
 from app.models import (
     BolsaMobilidade,
+    DocumentoRede,
     Fap,
     MarcoGovernanca,
     PainelConfig,
+    Projeto,
     RelatorioPrestacaoContas,
 )
 from app.services.email_service import (
@@ -26,6 +28,7 @@ from app.services.email_service import (
 )
 from app.services.governanca_service import (
     GovernancaRepository,
+    adicionar_meses,
 )
 from app.services.relatorios_service import (
     TITULOS_RELATORIOS,
@@ -46,6 +49,17 @@ MAPA_MARCO_PARA_RELATORIO = {
     "AVALIACAO_FINAL_ANO_5": "AVALIACAO_FINAL",
     "INDICADORES_EVOLUCAO": "INDICADORES_EVOLUCAO",
     "ATA_INICIAL_60_DIAS": "PRESTACAO_CONTAS_FINANCEIRA",
+    "PRESTACAO_CONTAS_ANUAL": "PRESTACAO_CONTAS_ANUAL",
+    "PRESTACAO_CONTAS_FINAL": "PRESTACAO_CONTAS_FINAL",
+    "RELATORIO_FINAL_PROJETO_30_DIAS": "RELATORIO_FINAL_PROJETO_30_DIAS",
+    "RELATORIO_PARCIAL_PROJETO": "RELATORIO_PARCIAL_PROJETO",
+    "DESISTENCIA_30_DIAS": "DESISTENCIA_30_DIAS",
+}
+
+_TITULOS_MARCOS_EXTRAS = {
+    "RELATORIO_FINAL_PROJETO_30_DIAS": "Relatório Final de Projeto (30 dias)",
+    "RELATORIO_PARCIAL_PROJETO": "Relatório Parcial de Projeto",
+    "DESISTENCIA_30_DIAS": "Prazo de Desistência / Aceite (30 dias)",
 }
 
 
@@ -91,14 +105,21 @@ async def verificar_prazos_relatorios_async(
                 tipo_rel = MAPA_MARCO_PARA_RELATORIO.get(
                     marco.tipo_marco, "PRESTACAO_CONTAS_FINANCEIRA"
                 )
+                nome_peca = (
+                    marco.observacoes
+                    or TITULOS_RELATORIOS.get(tipo_rel)
+                    or _TITULOS_MARCOS_EXTRAS.get(tipo_rel)
+                    or marco.tipo_marco
+                )
                 itens_a_verificar.append(
                     {
                         "origem": "marco",
                         "id": str(marco.id),
                         "tipo_relatorio": tipo_rel,
-                        "nome_peca": TITULOS_RELATORIOS.get(tipo_rel, marco.tipo_marco),
+                        "nome_peca": nome_peca,
                         "data_limite": marco.data_limite_capes,
                         "dias_restantes": dias_restantes,
+                        "ano_referencia": getattr(marco, "ano_referencia", None),
                     }
                 )
 
@@ -133,10 +154,14 @@ async def verificar_prazos_relatorios_async(
         # 4. Cruzamento com completude de preenchimento e envio de alertas
         for item in itens_a_verificar:
             tipo_rel = item["tipo_relatorio"]
-            rel_obj = obter_ou_inicializar_relatorio(db, rede_id, tipo_rel)
-            preenchidos, total, pct, pendentes = calcular_completude_relatorio(
-                tipo_rel, rel_obj.conteudo
-            )
+            if tipo_rel in TITULOS_RELATORIOS:
+                rel_obj = obter_ou_inicializar_relatorio(db, rede_id, tipo_rel)
+                preenchidos, total, pct, pendentes = calcular_completude_relatorio(
+                    tipo_rel, rel_obj.conteudo
+                )
+            else:
+                preenchidos, total, pct = 0, 1, 0.0
+                pendentes = [item["nome_peca"]]
 
             # Regra de negócio: Alerta enfático quando completude < 100% (ou se forçado para teste)
             if pct < 100.0 or forcar_disparo:
@@ -281,6 +306,86 @@ async def _verificar_janelas_complementares_async(
                             "pendencia": f"Encerramento do interstício previsto para {intersticio_fim.isoformat()}",
                         }
                     )
+
+            # F-15: Prazo máximo de 60 meses para integralizar o interstício (Portaria 289/2018 arts. 100-101)
+            intersticio_ini = getattr(b, "intersticio_inicio", None)
+            if isinstance(intersticio_ini, date) and st != "concluida":
+                limite_60m = getattr(b, "intersticio_prazo_limite", None) or adicionar_meses(
+                    intersticio_ini, 60
+                )
+                dias_60m = (limite_60m - hoje_ref).days
+                if dias_60m in (JANELAS_DIAS_ALERTA | {-1}) or forcar_disparo:
+                    eventos.append(
+                        {
+                            "categoria": "INTERSTICIO_PRAZO_MAXIMO_60_MESES",
+                            "nome_peca": f"Integralização de Interstício (60 meses) — {beneficiario}",
+                            "data_limite": limite_60m,
+                            "dias_restantes": dias_60m,
+                            "pendencia": (
+                                f"Prazo máximo de 60 meses para integralizar interstício vence em {limite_60m.isoformat()} "
+                                "(Portaria 289/2018 arts. 100-101)"
+                            ),
+                        }
+                    )
+
+            # F-17: Prestação de contas de chegada (30 d, arts. 21/67) e de retorno (60 d, art. 22)
+            docs_bolsa = (
+                db.query(DocumentoRede)
+                .filter(DocumentoRede.rede_id == rede_id, DocumentoRede.bolsa_id == b.id)
+                .all()
+            )
+            docs_entregues = {
+                str(d.tipo or "").lower()
+                for d in docs_bolsa
+                if (
+                    str(d.status or "").lower() in ("entregue", "aprovado")
+                    or getattr(d, "data_envio", None) is not None
+                )
+            }
+            data_inicio = getattr(b, "data_inicio", None)
+            limite_chegada = getattr(b, "prazo_pc_chegada", None) or (
+                data_inicio + timedelta(days=30) if isinstance(data_inicio, date) else None
+            )
+            if isinstance(limite_chegada, date) and not (
+                {"comprovante_chegada", "apolice_seguro"} & docs_entregues
+            ):
+                dias_chegada = (limite_chegada - hoje_ref).days
+                if dias_chegada in (JANELAS_DIAS_ALERTA | {-1}) or forcar_disparo:
+                    eventos.append(
+                        {
+                            "categoria": "PRESTACAO_CONTAS_CHEGADA_30_DIAS",
+                            "nome_peca": f"Prestação de Contas de Chegada (30 dias) — {beneficiario}",
+                            "data_limite": limite_chegada,
+                            "dias_restantes": dias_chegada,
+                            "pendencia": (
+                                f"Enviar comprovante de chegada/apólice até {limite_chegada.isoformat()} "
+                                "(Portaria 289/2018 arts. 21 e 67)"
+                            ),
+                        }
+                    )
+
+            limite_pc_ret = getattr(b, "prazo_pc_retorno", None) or (
+                data_fim + timedelta(days=60) if isinstance(data_fim, date) else None
+            )
+            if (
+                isinstance(limite_pc_ret, date)
+                and data_retorno is not None
+                and "comprovante_retorno" not in docs_entregues
+            ):
+                dias_pc_ret = (limite_pc_ret - hoje_ref).days
+                if dias_pc_ret in (JANELAS_DIAS_ALERTA | {-1}) or forcar_disparo:
+                    eventos.append(
+                        {
+                            "categoria": "PRESTACAO_CONTAS_RETORNO_60_DIAS",
+                            "nome_peca": f"Prestação de Contas de Retorno (60 dias) — {beneficiario}",
+                            "data_limite": limite_pc_ret,
+                            "dias_restantes": dias_pc_ret,
+                            "pendencia": (
+                                f"Enviar comprovante de retorno/movimentos migratórios até {limite_pc_ret.isoformat()} "
+                                "(Portaria 289/2018 art. 22)"
+                            ),
+                        }
+                    )
     except Exception as exc:
         logger.debug("[monitoramento_prazos] Ignorando consulta de bolsas em %s: %s", rede_id, exc)
 
@@ -375,6 +480,42 @@ async def _verificar_janelas_complementares_async(
                 )
     except Exception as exc:
         logger.debug("[monitoramento_prazos] Ignorando consulta de PRs em %s: %s", rede_id, exc)
+
+    # 5e. Evento impeditivo de coordenador de projeto (D-04 / Anexo X Cláusula 8ª §3º/§4º — 15 dias)
+    try:
+        projetos_imp = (
+            db.query(Projeto)
+            .filter(
+                Projeto.rede_id == rede_id,
+                Projeto.evento_impeditivo_data.isnot(None),
+                Projeto.data_comunicacao_capes.is_(None),
+            )
+            .all()
+        )
+        for proj in projetos_imp:
+            dt_ev = getattr(proj, "evento_impeditivo_data", None)
+            if isinstance(dt_ev, date):
+                prazo_com = dt_ev + timedelta(days=15)
+                dias_com = (prazo_com - hoje_ref).days
+                if dias_com <= 15 or forcar_disparo:
+                    eventos.append(
+                        {
+                            "categoria": "EVENTO_IMPEDITIVO_15_DIAS",
+                            "nome_peca": f"Comunicação de Evento Impeditivo (15 dias) — {proj.titulo}",
+                            "data_limite": prazo_com,
+                            "dias_restantes": dias_com,
+                            "pendencia": (
+                                f"Comunicar à CAPES evento '{proj.evento_impeditivo_tipo or 'impeditivo'}' "
+                                f"ocorrido em {dt_ev.isoformat()} até {prazo_com.isoformat()} (Anexo X Cl. 8ª)"
+                            ),
+                        }
+                    )
+    except Exception as exc:
+        logger.debug(
+            "[monitoramento_prazos] Ignorando consulta de eventos impeditivos em %s: %s",
+            rede_id,
+            exc,
+        )
 
     if not eventos:
         return []

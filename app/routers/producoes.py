@@ -20,6 +20,7 @@ from app.core.security import (
 from app.schemas.producoes import (
     ArtigosPaginadosResponse,
     ConsolidadoDiagnosticoResponse,
+    CotasAnexoIIResponse,
     EstatisticasProducoesResponse,
     EvolucaoAnualResponse,
     ProducaoIntelectualCreate,
@@ -133,6 +134,23 @@ def listar_artigos_endpoint(
         ano=ano,
         coautoria_int=coautoria_int,
         busca=busca,
+    )
+
+
+@router.get(
+    "/{rede_id}/cotas-anexo-ii",
+    response_model=CotasAnexoIIResponse,
+    summary="Cotas da amostra diagnóstico e destaques por Tema/IES (vw_cota_producao_intelectual — K-01)",
+)
+def obter_cotas_anexo_ii_endpoint(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> CotasAnexoIIResponse:
+    return producoes_service.obter_cotas_producao_intelectual(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id
     )
 
 

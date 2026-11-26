@@ -6,7 +6,7 @@ Inclui estruturas de dados para cálculo de completude (% de preenchimento) e ex
 
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -94,6 +94,20 @@ class PrestacaoContasFinanceiraConteudo(BaseModel):
     bolsas_mobilidade: BolsasMobilidadeSchema = Field(default_factory=BolsasMobilidadeSchema)
 
 
+class RecursoOutraFonteItem(BaseModel):
+    """Linha da planilha de recursos de outras fontes aplicados no exercício (Edital 6.8 / F-24)."""
+
+    fonte: str = Field(
+        ..., description="Nome da fonte financiadora (FAP, IES, internacional, etc.)"
+    )
+    ies: str | None = None
+    rubrica: str | None = None
+    exercicio: int | None = None
+    valor_aprovado: float = 0.0
+    valor_executado: float = 0.0
+    observacao: str | None = None
+
+
 # 2. Relatórios Anuais de Monitoramento (Anos 1 e 3)
 class RelatorioAnualMonitoramentoConteudo(BaseModel):
     andamento_fisico_academico: str | None = Field(
@@ -107,6 +121,10 @@ class RelatorioAnualMonitoramentoConteudo(BaseModel):
     )
     atualizacao_producao_intelectual: Any | None = Field(
         None, description="Relacionamento com produções contendo o crédito obrigatório à CAPES"
+    )
+    recursos_outras_fontes: list[RecursoOutraFonteItem] | None = Field(
+        None,
+        description="Planilha de recursos de outras fontes aplicados no período (Edital 13/2025 item 6.8 / F-24)",
     )
 
 
@@ -172,6 +190,71 @@ class IndicadoresEvolucaoConteudo(BaseModel):
         None,
         description="Dimensão 7: Parcerias não acadêmicas e projetos de impacto tecnológico/social",
     )
+
+
+class ConteudoPrestacaoFinanceiraWrapper(PrestacaoContasFinanceiraConteudo):
+    tipo_relatorio: Literal[
+        "PRESTACAO_CONTAS_FINANCEIRA", "PRESTACAO_CONTAS_ANUAL", "PRESTACAO_CONTAS_FINAL"
+    ] = "PRESTACAO_CONTAS_FINANCEIRA"
+    model_config = ConfigDict(extra="allow")
+
+
+class ConteudoRelatorioAnualWrapper(RelatorioAnualMonitoramentoConteudo):
+    tipo_relatorio: Literal["RELATORIO_ANUAL_MONITORAMENTO"] = "RELATORIO_ANUAL_MONITORAMENTO"
+    model_config = ConfigDict(extra="allow")
+
+
+class ConteudoAvaliacaoIntermediariaWrapper(AvaliacaoIntermediariaConteudo):
+    tipo_relatorio: Literal["AVALIACAO_INTERMEDIARIA"] = "AVALIACAO_INTERMEDIARIA"
+    model_config = ConfigDict(extra="allow")
+
+
+class ConteudoAvaliacaoFinalWrapper(AvaliacaoFinalConteudo):
+    tipo_relatorio: Literal["AVALIACAO_FINAL"] = "AVALIACAO_FINAL"
+    model_config = ConfigDict(extra="allow")
+
+
+class ConteudoIndicadoresEvolucaoWrapper(IndicadoresEvolucaoConteudo):
+    tipo_relatorio: Literal["INDICADORES_EVOLUCAO"] = "INDICADORES_EVOLUCAO"
+    model_config = ConfigDict(extra="allow")
+
+
+ConteudoRelatorioTipado = Annotated[
+    ConteudoPrestacaoFinanceiraWrapper
+    | ConteudoRelatorioAnualWrapper
+    | ConteudoAvaliacaoIntermediariaWrapper
+    | ConteudoAvaliacaoFinalWrapper
+    | ConteudoIndicadoresEvolucaoWrapper,
+    Field(discriminator="tipo_relatorio"),
+]
+
+
+class EnvelopeConteudoRelatorioTipado(BaseModel):
+    """União discriminada validando `conteudo` conforme `tipo_relatorio` (J-02)."""
+
+    payload: ConteudoRelatorioTipado
+
+
+def validar_conteudo_relatorio_tipado(
+    tipo_relatorio: TipoRelatorioPrestacaoEnum | str, conteudo: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Valida e normaliza o corpo `conteudo` de acordo com o `tipo_relatorio` via união discriminada (J-02)."""
+    tipo_str = (
+        (
+            tipo_relatorio.value
+            if isinstance(tipo_relatorio, TipoRelatorioPrestacaoEnum)
+            else str(tipo_relatorio)
+        )
+        .strip()
+        .upper()
+    )
+    tipo_str = _ALIASES_TIPO_RELATORIO.get(tipo_str, tipo_str)
+    bruto = dict(conteudo or {})
+    envelope = EnvelopeConteudoRelatorioTipado.model_validate(
+        {"payload": {**bruto, "tipo_relatorio": tipo_str}}
+    )
+    dumped = envelope.payload.model_dump(exclude={"tipo_relatorio"}, exclude_none=True)
+    return dumped
 
 
 # ── 3. Schemas de Status e Cálculo de Completude ────────────────────────────
@@ -316,6 +399,7 @@ class RelatorioPrestacaoContasCreate(BaseModel):
         _validar_limiar_80_relatorio(
             self.percentual_metas_cumpridas, self.justificativa_nao_execucao
         )
+        self.conteudo = validar_conteudo_relatorio_tipado(self.tipo_relatorio, self.conteudo)
         return self
 
 

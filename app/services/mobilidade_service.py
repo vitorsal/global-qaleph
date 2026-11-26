@@ -8,7 +8,7 @@ import logging
 import unicodedata
 import uuid
 from collections import defaultdict
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -20,10 +20,12 @@ from app.core.geografia import derivar_continente_por_pais, is_pais_brics
 from app.models import (
     BolsaAnexo,
     BolsaMobilidade,
+    BolsaPeriodo,
     CatalogoCidadeAltoCusto,
     CatalogoPaisMoeda,
     CatalogoValorBeneficio,
     DiagnosticoMobilidade,
+    DocumentoRede,
     EditalInterno,
     MissaoTrabalho,
 )
@@ -603,6 +605,7 @@ def resolver_valores_catalogo_bolsa(
     cidade_destino: str | None = None,
     duracao_meses: float | None = None,
     duracao_dias: int | None = None,
+    periodos: list[Any] | None = None,
     qtd_dependentes: int = 0,
     moeda_informada: str | None = None,
     is_cidade_alto_custo_informado: bool | None = None,
@@ -755,6 +758,8 @@ def resolver_valores_catalogo_bolsa(
         )
     ):
         total = calcular_total_concessao_anexos_vi_vii(
+            modalidade=modalidade,
+            periodos=periodos,
             duracao_meses=duracao_meses,
             duracao_dias=duracao_dias,
             valor_mensalidade=valores_resolvidos.get("valor_mensalidade"),
@@ -1120,6 +1125,69 @@ def _enviar_email_indicacao_bolsa(db: Session, rede_id: str, dados: BolsaMobilid
         return False
 
 
+def _sincronizar_periodos_e_documentos_bolsa(
+    db: Session,
+    rede_id: str,
+    bolsa: BolsaMobilidade,
+    periodos_in: list[Any] | None = None,
+) -> None:
+    """Persiste períodos fracionados em `bolsa_periodos` (F-21) e cria documentos de chegada/retorno (F-17)."""
+    if periodos_in is not None:
+        db.query(BolsaPeriodo).filter(BolsaPeriodo.bolsa_id == bolsa.id).delete()
+        for idx, p in enumerate(periodos_in, start=1):
+            ini = p.inicio if hasattr(p, "inicio") else p["inicio"]
+            fim = p.fim if hasattr(p, "fim") else p["fim"]
+            ordem = (p.ordem if hasattr(p, "ordem") else p.get("ordem")) or idx
+            db.add(
+                BolsaPeriodo(
+                    id=uuid.uuid4(),
+                    bolsa_id=bolsa.id,
+                    ordem=int(ordem),
+                    inicio=ini,
+                    fim=fim,
+                )
+            )
+
+    st = (bolsa.status or "").strip().lower()
+    if st in ("implementada", "em_andamento", "em_curso"):
+        existentes = {
+            d.tipo
+            for d in db.query(DocumentoRede)
+            .filter(DocumentoRede.rede_id == rede_id, DocumentoRede.bolsa_id == bolsa.id)
+            .all()
+            if d.tipo
+        }
+        docs_a_criar: list[tuple[str, str, date | None]] = []
+        if bolsa.data_inicio is not None:
+            prazo_cheg = bolsa.data_inicio + timedelta(days=30)
+            docs_a_criar.append(("comprovante_chegada", "chegada", prazo_cheg))
+            if (bolsa.tipo_fluxo or "OUT").upper() == "OUT":
+                docs_a_criar.append(("apolice_seguro", "chegada", prazo_cheg))
+        if bolsa.data_fim is not None:
+            prazo_ret = bolsa.data_fim + timedelta(days=60)
+            docs_a_criar.append(("comprovante_retorno", "retorno", prazo_ret))
+        for tipo_doc, etapa_doc, prazo_doc in docs_a_criar:
+            if tipo_doc in existentes:
+                continue
+            db.add(
+                DocumentoRede(
+                    id=uuid.uuid4(),
+                    rede_id=rede_id,
+                    ies=bolsa.instituicao_id,
+                    escopo="bolsa",
+                    vinculo_id=str(bolsa.id),
+                    bolsa_id=bolsa.id,
+                    tipo=tipo_doc,
+                    etapa=etapa_doc,
+                    obrigatorio_para=bolsa.modalidade,
+                    prazo=prazo_doc,
+                    status="pendente",
+                    tema_id=bolsa.tema_id,
+                    ano=bolsa.ano,
+                )
+            )
+
+
 def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> BolsaMobilidade:
     """
     Cadastra bolsa de mobilidade na execução via Fluxo Manual Excepcional (origem_registro='MANUAL_EXTERNO').
@@ -1213,6 +1281,7 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
         cidade_destino=getattr(dados, "cidade_destino", None),
         duracao_meses=dados.duracao_meses,
         duracao_dias=dados.duracao_dias,
+        periodos=getattr(dados, "periodos", None),
         qtd_dependentes=int(getattr(dados, "qtd_dependentes", 0) or 0),
         moeda_informada=dados.moeda,
         is_cidade_alto_custo_informado=dados.is_cidade_alto_custo,
@@ -1284,6 +1353,13 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
     )
     db.add(nova)
     db.flush()
+
+    _sincronizar_periodos_e_documentos_bolsa(
+        db,
+        rede_id=rede_id,
+        bolsa=nova,
+        periodos_in=getattr(dados, "periodos", None),
+    )
 
     anexos_in = getattr(dados, "anexos", None) or []
     for item in anexos_in:
@@ -1398,6 +1474,7 @@ def atualizar_bolsa(
 
     anexos_upd = update_data.pop("anexos", None)
     cidade_destino_upd = update_data.pop("cidade_destino", None)
+    periodos_upd = update_data.pop("periodos", None)
     for campo, valor in update_data.items():
         if campo == "beneficiario_nome" and isinstance(valor, str):
             valor = valor.strip()
@@ -1482,6 +1559,16 @@ def atualizar_bolsa(
     if "data_inicio" in update_data and "ano" not in update_data and bolsa.data_inicio:
         bolsa.ano = bolsa.data_inicio.year if 2026 <= bolsa.data_inicio.year <= 2030 else None
 
+    if any(k in update_data for k in ("data_retorno_brasil", "duracao_meses")) and (
+        bolsa.data_retorno_brasil is not None and bolsa.duracao_meses is not None
+    ):
+        from app.schemas.mobilidade import calcular_fim_intersticio_exato
+
+        bolsa.intersticio_inicio = bolsa.data_retorno_brasil
+        bolsa.intersticio_fim = calcular_fim_intersticio_exato(
+            bolsa.data_retorno_brasil, float(bolsa.duracao_meses)
+        )
+
     alerta_renovacao = None
     if bolsa.bolsa_origem_id is not None and any(
         k in update_data for k in ("bolsa_origem_id", "duracao_meses", "duracao_dias")
@@ -1507,6 +1594,11 @@ def atualizar_bolsa(
         "valor_adicional_dependente_instalacao",
         "valor_adicional_dependente_seguro",
     )
+    periodos_eff = (
+        getattr(dados, "periodos", None)
+        if periodos_upd is not None
+        else list(getattr(bolsa, "periodos", None) or [])
+    )
     info_cat = resolver_valores_catalogo_bolsa(
         db,
         modalidade=bolsa.modalidade,
@@ -1516,6 +1608,7 @@ def atualizar_bolsa(
         cidade_destino=cidade_destino_upd,
         duracao_meses=float(bolsa.duracao_meses) if bolsa.duracao_meses is not None else None,
         duracao_dias=bolsa.duracao_dias,
+        periodos=periodos_eff,
         qtd_dependentes=int(bolsa.qtd_dependentes or 0),
         moeda_informada=bolsa.moeda,
         is_cidade_alto_custo_informado=bolsa.is_cidade_alto_custo,
@@ -1529,6 +1622,13 @@ def atualizar_bolsa(
         bolsa.valor_total_concessao = info_cat["valor_total_concessao"]
     bolsa.is_cidade_alto_custo = info_cat["is_cidade_alto_custo"]
     bolsa.moeda = info_cat["moeda"]
+
+    _sincronizar_periodos_e_documentos_bolsa(
+        db,
+        rede_id=rede_id,
+        bolsa=bolsa,
+        periodos_in=getattr(dados, "periodos", None) if periodos_upd is not None else None,
+    )
 
     bolsa.atualizado_em = datetime.now(UTC)
     db.commit()

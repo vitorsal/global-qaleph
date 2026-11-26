@@ -15,6 +15,8 @@ Este diretório centraliza os documentos canônicos de especificação, governan
 | [**ACESSIBILIDADE.md**](ACESSIBILIDADE.md) | Conformidade e UX Inclusiva | Implementação de e-MAG 3.1, WCAG 2.1 nível AA e LBI (Lei 13.146/2015) via `acessibilidade.js`, VLibras, escala tipográfica em `rem`/`%`, alto contraste, exceções registradas e conferência E2E. |
 | [**FRONTEND_SCRIPTS.md**](FRONTEND_SCRIPTS.md) | Padronização e Dependências Frontend | Estrutura modular em `public/assets/js/`, ordem canônica de carregamento nas 21 páginas HTML, matriz de scripts e geradores de sincronia em `scripts/`. |
 | [**MULTI-REDE.md**](MULTI-REDE.md) | Registro de Decisão Arquitetural (ADR) | Isolamento multi-inquilino por `rede_id` em tabelas relacionais compartilhadas no PostgreSQL, fluxos de autenticação JWT/cookie e onboarding de redes. |
+| [**onda6_auditoria_normativa_externa.md**](onda6_auditoria_normativa_externa.md) | Onda 6 — Auditoria Normativa Externa | Reconciliação das normas externas (Portarias CAPES 37/2026, 33/2023, 59/2013, 202/2017, 5/2017), validação da equação do item 14.3 no PDF original (F-02), batimento completo do Anexo VII (F-12) e pendências externas (SIPREC/Formulário D1–D7/N-02). |
+| [**RESPOSTAS_DUVIDAS_OPERACIONAIS_E_NORMATIVAS.md**](RESPOSTAS_DUVIDAS_OPERACIONAIS_E_NORMATIVAS.md) | Dúvidas Operacionais, Governança e Orçamento | Análise item a item (18 questões) confrontando código atual, Proposta GAIA, Edital nº 13/2025 e dados abertos (CAPES/Sucupira, CNPq, FAPs e SIGAA). |
 
 ---
 

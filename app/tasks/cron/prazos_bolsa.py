@@ -107,6 +107,21 @@ def pendencias_da_bolsa(b: dict, hoje: str) -> list[Pendencia]:
                     )
                 )
 
+    # Regra BOL-005 / F-17: prestação de contas de chegada em 30 dias (data_inicio + 30)
+    prazo_chegada = b.get("prazo_pc_chegada")
+    if _eh_data(prazo_chegada) and not b.get("chegada_comprovada"):
+        dias_chegada = _dias_entre(hoje, prazo_chegada)
+        if dias_chegada <= 30:
+            fora.append(
+                Pendencia(
+                    bolsa=rotulo,
+                    quem=quem,
+                    prazo=prazo_chegada,
+                    dias=dias_chegada,
+                    oque="Enviar prestação de contas de chegada (30 dias — Portaria 289/2018)",
+                )
+            )
+
     # Regra BOL-005: retorno obrigatório em até 60 dias após data_fim sem data_retorno_brasil
     data_fim = b.get("data_fim")
     limite_previsto = b.get("data_retorno_previsto")
@@ -148,6 +163,23 @@ def pendencias_da_bolsa(b: dict, hoje: str) -> list[Pendencia]:
                     prazo=intersticio_fim,
                     dias=dias_intersticio,
                     oque="Acompanhar término do período de interstício no Brasil",
+                )
+            )
+
+    # Regra BOL-005 / F-15: prazo máximo de 60 meses para integralizar o interstício
+    intersticio_limite_60m = b.get("intersticio_prazo_limite")
+    if _eh_data(intersticio_limite_60m) and status_bolsa not in (
+        SITUACOES_INATIVAS | {"concluida"}
+    ):
+        dias_limite_60m = _dias_entre(hoje, intersticio_limite_60m)
+        if dias_limite_60m <= 30:
+            fora.append(
+                Pendencia(
+                    bolsa=rotulo,
+                    quem=quem,
+                    prazo=intersticio_limite_60m,
+                    dias=dias_limite_60m,
+                    oque="Prazo máximo de 60 meses para integralizar o interstício (Portaria 289/2018)",
                 )
             )
 
@@ -203,6 +235,16 @@ def executar():
                             "intersticio_adiado_ate": (
                                 br.intersticio_adiado_ate.isoformat()
                                 if getattr(br, "intersticio_adiado_ate", None)
+                                else None
+                            ),
+                            "prazo_pc_chegada": (
+                                br.prazo_pc_chegada.isoformat()
+                                if getattr(br, "prazo_pc_chegada", None)
+                                else None
+                            ),
+                            "intersticio_prazo_limite": (
+                                br.intersticio_prazo_limite.isoformat()
+                                if getattr(br, "intersticio_prazo_limite", None)
                                 else None
                             ),
                             "ies": getattr(br, "instituicao_id", None) or "",

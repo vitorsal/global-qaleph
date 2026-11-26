@@ -23,6 +23,7 @@ from app.schemas.orcamento import (
     CorrigirOrcamentoPayload,
     CorrigirRepassePayload,
     DespesaItemResponse,
+    ExecucaoFinanceiraIesItem,
     FapCreate,
     FapResponse,
     OrcamentoCreate,
@@ -37,6 +38,7 @@ from app.schemas.orcamento import (
     RegistrarRepassePayload,
     RepasseItemResponse,
     TetoOrcamentarioResponse,
+    UsoCartaoResumoResponse,
 )
 from app.services import orcamento_service
 
@@ -486,6 +488,37 @@ def listar_repasses(
     return orcamento_service.listar_repasses_rede(
         db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
     )
+
+
+@router.get(
+    "/{rede_id}/uso-cartao",
+    response_model=UsoCartaoResumoResponse,
+    summary="Monitora limites diários e mensais do Cartão BB Pesquisa/CAPES (vw_uso_cartao_dia_mes — F-07)",
+)
+def obter_uso_cartao_endpoint(
+    rede_id: str,
+    repasse_id: str | None = Query(None, description="Filtrar por UUID do repasse"),
+    mes: str | None = Query(None, description="Filtrar por mês de referência (YYYY-MM)"),
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> UsoCartaoResumoResponse:
+    return orcamento_service.obter_uso_cartao(
+        db=db, rede_id=rede_id, repasse_id=repasse_id, mes=mes
+    )
+
+
+@router.get(
+    "/{rede_id}/execucao-financeira-ies",
+    response_model=list[ExecucaoFinanceiraIesItem],
+    summary="Analítico de execução financeira, contrapartidas e FAPs por IES (vw_analitico_execucao_financeira_ies — K-03)",
+)
+def obter_execucao_financeira_ies_endpoint(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> list[ExecucaoFinanceiraIesItem]:
+    return orcamento_service.obter_execucao_financeira_ies(db=db, rede_id=rede_id, ies=ies)
 
 
 @router.get(

@@ -17,6 +17,8 @@ from sqlalchemy.orm import Session
 
 from app.models import ProducaoIntelectual, PropriedadeIntelectual
 from app.schemas.producoes import (
+    CotaProducaoItem,
+    CotasAnexoIIResponse,
     EstatisticasProducoesResponse,
     ProducaoIntelectualCreate,
     ProducaoIntelectualUpdate,
@@ -941,3 +943,67 @@ def remover_propriedade_intelectual(db: Session, rede_id: str, pi_id: uuid.UUID)
     reg = obter_propriedade_intelectual(db, rede_id, pi_id)
     db.delete(reg)
     db.commit()
+
+
+def obter_cotas_producao_intelectual(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+) -> CotasAnexoIIResponse:
+    """Consome `vw_cota_producao_intelectual` e consolida tetos do Anexo II 2.4.1 (K-01)."""
+    qtd_ies = (
+        db.execute(
+            text("SELECT COUNT(*) FROM diagnostico_ies WHERE rede_id = :r"),
+            {"r": rede_id},
+        ).scalar()
+        or 0
+    )
+    base_ies = max(int(qtd_ies), 4)
+    teto_amostra = 15 * base_ies
+    teto_destaques = 3 * base_ies
+
+    conds = ["rede_id = :r"]
+    params: dict[str, Any] = {"r": rede_id}
+    if ies and _norm(ies):
+        conds.append("LOWER(TRIM(COALESCE(instituicao_id, ''))) = :ies")
+        params["ies"] = _norm(ies).lower()
+    if tema_id and _norm(tema_id):
+        conds.append("LOWER(TRIM(COALESCE(tema_id, ''))) = :tema")
+        params["tema"] = _norm(tema_id).lower()
+
+    rows = (
+        db.execute(
+            text(
+                f"SELECT rede_id, tema_id, instituicao_id, qtd_amostra, qtd_destaques "
+                f"FROM vw_cota_producao_intelectual WHERE {' AND '.join(conds)} "
+                f"ORDER BY tema_id NULLS LAST, instituicao_id NULLS LAST"
+            ),
+            params,
+        )
+        .mappings()
+        .all()
+    )
+
+    itens = [
+        CotaProducaoItem(
+            rede_id=r["rede_id"],
+            tema_id=r["tema_id"],
+            instituicao_id=r["instituicao_id"],
+            qtd_amostra=int(r["qtd_amostra"] or 0),
+            qtd_destaques=int(r["qtd_destaques"] or 0),
+            limite_amostra_tema_ies=3,
+            excede_cota_tema_ies=int(r["qtd_amostra"] or 0) > 3,
+        )
+        for r in rows
+    ]
+
+    return CotasAnexoIIResponse(
+        rede_id=rede_id,
+        qtd_ies=int(qtd_ies),
+        teto_amostra_global=teto_amostra,
+        teto_destaques_global=teto_destaques,
+        total_amostra=sum(i.qtd_amostra for i in itens),
+        total_destaques=sum(i.qtd_destaques for i in itens),
+        itens=itens,
+    )

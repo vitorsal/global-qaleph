@@ -51,7 +51,7 @@ def obter_equidade_ppg_ies_endpoint(
 @router.get(
     "/{rede_id}/cobertura-item-14-5",
     response_model=CoberturaDistribuicaoEquitativaResponse,
-    summary="Verifica cobertura equitativa por IES em missões e bolsas (FIN-009)",
+    summary="Verifica cobertura equitativa por IES em missões e bolsas (FIN-009 / vw_cobertura_beneficiarios_ies)",
 )
 def obter_cobertura_item_14_5_endpoint(
     rede_id: str,
@@ -62,17 +62,36 @@ def obter_cobertura_item_14_5_endpoint(
 
 
 @router.get(
+    "/{rede_id}/cobertura-beneficiarios-ies",
+    summary="Cobertura analítica de beneficiários por IES e Tema (vw_cobertura_beneficiarios_ies — K-02)",
+)
+def obter_cobertura_beneficiarios_ies_endpoint(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    db: Session = Depends(get_db),
+    user: dict = Depends(exigir_membro_da_rede),
+):
+    return indicadores_service.obter_cobertura_beneficiarios_ies(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id
+    )
+
+
+@router.get(
     "/{rede_id}/cumprimento-metas/{marco}",
     response_model=CumprimentoMetasMarcoResponse,
-    summary="Retorna cumprimento de metas no marco avaliativo (MET-001)",
+    summary="Retorna cumprimento de metas no marco avaliativo com recorte opcional por tema (MET-001 / M-01)",
 )
 def obter_cumprimento_metas_marco_endpoint(
     rede_id: str,
     marco: str,
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico (M-01)"),
     db: Session = Depends(get_db),
     user: dict = Depends(exigir_membro_da_rede),
 ):
-    return indicadores_service.obter_cumprimento_metas_marco(db=db, rede_id=rede_id, marco=marco)
+    return indicadores_service.obter_cumprimento_metas_marco(
+        db=db, rede_id=rede_id, marco=marco, tema_id=tema_id
+    )
 
 
 @router.get(

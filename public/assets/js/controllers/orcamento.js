@@ -603,6 +603,132 @@
             + (notaCg ? '<p class="orc2-nota">' + esc(notaCg) + '</p>' : '');
     }
 
+    function renderUsoCartao() {
+        const host = document.getElementById('orc-uso-cartao');
+        if (!host) return;
+        const uc = estado.usoCartao;
+        if (!uc || (!uc.total_registros && !(estado.dados.despesas || []).length)) {
+            host.hidden = true;
+            host.innerHTML = '';
+            return;
+        }
+        host.hidden = false;
+        const limSaqMes = uc.excede_limite_saques_mes;
+        const limBolMes = uc.excede_limite_boletos_mes;
+        const limSaqDia = uc.excede_limite_saques_dia;
+        const maxSaqDia = Number(uc.max_saques_dia || 0);
+        const temAlerta = limSaqMes || limBolMes || limSaqDia;
+        const itens = Array.isArray(uc.itens) ? uc.itens.slice(0, 8) : [];
+
+        host.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
+            + '<h3>' + esc(tr('Uso do Cartão BB Pesquisa/CAPES (Limites Manual AUXPE)')) + '</h3>'
+            + '<span class="tb-contagem">' + esc(tr('%{n} registro(s) diário(s)', { n: uc.total_registros || 0 })) + '</span>'
+            + '</div><span class="tb-badge ' + (temAlerta ? 'tb-danger' : 'tb-ok') + '">'
+            + esc(temAlerta ? tr('Limite excedido') : tr('Dentro dos limites')) + '</span></div>'
+            + '<div class="gv-pills mb-2">'
+              + '<span class="gv-pill"><span class="gv-dot ' + (limSaqDia ? 'gv-dot--critico' : 'gv-dot--ok') + '"></span>'
+                + esc(tr('Saques/dia (máx. 5):')) + ' <strong>' + maxSaqDia + ' / 5</strong>'
+                + (limSaqDia ? ' · ' + esc(tr('excede_limite_saques_dia')) : '') + '</span>'
+              + '<span class="gv-pill"><span class="gv-dot ' + (limSaqMes ? 'gv-dot--critico' : 'gv-dot--ok') + '"></span>'
+                + esc(tr('Saques no mês (teto R$ 40.000):')) + ' <strong>' + esc(fmtMoeda(uc.maior_valor_saques_mes || 0)) + '</strong>'
+                + (limSaqMes ? ' · ' + esc(tr('excede_limite_saques_mes')) : '') + '</span>'
+              + '<span class="gv-pill"><span class="gv-dot ' + (limBolMes ? 'gv-dot--critico' : 'gv-dot--ok') + '"></span>'
+                + esc(tr('Boletos/GRU no mês (teto R$ 120.000):')) + ' <strong>' + esc(fmtMoeda(uc.maior_valor_boletos_mes || 0)) + '</strong>'
+                + (limBolMes ? ' · ' + esc(tr('excede_limite_boletos_mes')) : '') + '</span>'
+            + '</div>'
+            + (itens.length
+                ? '<div class="tb-wrap"><table class="tb-tabela"><thead><tr>'
+                    + '<th>' + esc(tr('Data')) + '</th>'
+                    + '<th class="tb-num">' + esc(tr('Saques/dia')) + '</th>'
+                    + '<th class="tb-num">' + esc(tr('Saques dia (R$)')) + '</th>'
+                    + '<th class="tb-num">' + esc(tr('Saques mês (R$)')) + '</th>'
+                    + '<th class="tb-num">' + esc(tr('Boletos mês (R$)')) + '</th>'
+                    + '<th>' + esc(tr('Alertas')) + '</th>'
+                  + '</tr></thead><tbody>'
+                  + itens.map(it => {
+                      const flags = [];
+                      if (it.excede_limite_saques_dia) flags.push('> 5 saques/dia');
+                      if (it.excede_limite_saques_mes) flags.push('Saques > R$ 40 mil/mês');
+                      if (it.excede_limite_boletos_mes) flags.push('Boletos > R$ 120 mil/mês');
+                      if (it.excede_limite_ted_dia) flags.push('TED > R$ 20 mil/dia');
+                      return '<tr>'
+                          + '<td>' + esc(String(it.data_despesa || '').slice(0, 10)) + '</td>'
+                          + '<td class="tb-num">' + esc(String(it.qtd_saques_dia || 0)) + ' / 5</td>'
+                          + '<td class="tb-num">' + esc(fmtMoeda(it.valor_saques_dia || 0)) + '</td>'
+                          + '<td class="tb-num">' + esc(fmtMoeda(it.valor_saques_mes || 0)) + '</td>'
+                          + '<td class="tb-num">' + esc(fmtMoeda(it.valor_boletos_mes || 0)) + '</td>'
+                          + '<td>' + (flags.length ? '<span class="tb-badge tb-danger">' + esc(flags.join(' · ')) + '</span>' : '<span class="tb-badge tb-ok">' + esc(tr('Regular')) + '</span>') + '</td>'
+                        + '</tr>';
+                  }).join('')
+                  + '</tbody></table></div>'
+                : '');
+    }
+
+    function renderEquidadeEExecucaoIes() {
+        const host = document.getElementById('orc-equidade-ies');
+        if (!host) return;
+        const eq = Array.isArray(estado.equidadePpg) ? estado.equidadePpg : [];
+        const exIes = Array.isArray(estado.execucaoIes) ? estado.execucaoIes : [];
+        if (!eq.length && !exIes.length) {
+            host.hidden = true;
+            host.innerHTML = '';
+            return;
+        }
+        const mapaExec = new Map();
+        exIes.forEach(r => { if (r && r.ies) mapaExec.set(String(r.ies).toUpperCase(), r); });
+        const linhas = (eq.length ? eq : exIes).map(item => {
+            const sigla = String(item.ies || '');
+            const ex = mapaExec.get(sigla.toUpperCase()) || {};
+            const papel = item.papel || ex.papel || 'associada';
+            const qtdPpgs = item.qtd_ppgs != null ? item.qtd_ppgs : (item.total_ppgs || 0);
+            const aprovado = item.orcamento_aprovado != null ? item.orcamento_aprovado : (ex.orcamento_aprovado || 0);
+            const executado = item.orcamento_executado != null ? item.orcamento_executado : (ex.orcamento_executado || 0);
+            const aprovPpg = item.aprovado_por_ppg != null ? item.aprovado_por_ppg : 0;
+            const execPpg = item.executado_por_ppg != null ? item.executado_por_ppg : 0;
+            return {
+                ies: sigla,
+                papel,
+                qtd_ppgs: Number(qtdPpgs || 0),
+                aprovado: Number(aprovado || 0),
+                executado: Number(executado || 0),
+                aprovado_por_ppg: Number(aprovPpg || 0),
+                executado_por_ppg: Number(execPpg || 0),
+                cp_total: Number(ex.total_contrapartidas || 0),
+                cp_ok: Number(ex.contrapartidas_cumpridas || 0),
+                fap_est: Number(ex.total_fap_estimado || 0),
+                fap_exec: Number(ex.total_fap_executado || 0),
+            };
+        });
+        host.hidden = false;
+        host.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
+            + '<h3>' + esc(tr('Equidade ponderada por PPG e execução analítica por IES')) + '</h3>'
+            + '<span class="tb-contagem">' + esc(tr('Edital 12.1.11 / Anexo II 3.2.1 · %{n} IES', { n: linhas.length })) + '</span>'
+            + '</div></div>'
+            + '<div class="tb-wrap"><table class="tb-tabela"><thead><tr>'
+              + '<th>' + esc(tr('IES')) + '</th>'
+              + '<th>' + esc(tr('Papel')) + '</th>'
+              + '<th class="tb-num">' + esc(tr('PPGs')) + '</th>'
+              + '<th class="tb-num">' + esc(tr('Aprovado / PPG')) + '</th>'
+              + '<th class="tb-num">' + esc(tr('Executado / PPG')) + '</th>'
+              + '<th class="tb-num">' + esc(tr('Aprovado total')) + '</th>'
+              + '<th class="tb-num">' + esc(tr('Executado total')) + '</th>'
+              + '<th class="tb-num">' + esc(tr('Contrapartidas')) + '</th>'
+              + '<th class="tb-num">' + esc(tr('FAPs (Exec./Est.)')) + '</th>'
+            + '</tr></thead><tbody>'
+            + linhas.map(l => '<tr>'
+                + '<td><strong>' + esc(l.ies) + '</strong></td>'
+                + '<td><span class="tb-badge ' + (String(l.papel).toLowerCase() === 'coordenadora' ? 'tb-ok' : 'tb-neutro') + '">' + esc(l.papel) + '</span></td>'
+                + '<td class="tb-num">' + esc(String(l.qtd_ppgs)) + '</td>'
+                + '<td class="tb-num">' + esc(fmtMoeda(l.aprovado_por_ppg)) + '</td>'
+                + '<td class="tb-num">' + esc(fmtMoeda(l.executado_por_ppg)) + '</td>'
+                + '<td class="tb-num">' + esc(fmtMoeda(l.aprovado)) + '</td>'
+                + '<td class="tb-num">' + esc(fmtMoeda(l.executado)) + '</td>'
+                + '<td class="tb-num">' + esc(l.cp_ok + ' / ' + l.cp_total) + '</td>'
+                + '<td class="tb-num">' + esc(fmtMoeda(l.fap_exec)) + ' / ' + esc(fmtMoeda(l.fap_est)) + '</td>'
+              + '</tr>').join('')
+            + '</tbody></table></div>';
+    }
+
     function contarFiltrosAtivos() {
         return [estado.exercicio, estado.fonte, estado.rubrica].filter(Boolean).length;
     }
@@ -1123,7 +1249,7 @@
         const antigo = document.getElementById('orc-vazio');
         if (antigo) antigo.remove();
 
-        ['orc-aviso', 'orc-dup', 'orc-fluxo', 'orc-ifes', 'orc-vis-secao', 'orc-blocos'].forEach(id => {
+        ['orc-aviso', 'orc-dup', 'orc-fluxo', 'orc-ifes', 'orc-uso-cartao', 'orc-equidade-ies', 'orc-vis-secao', 'orc-blocos'].forEach(id => {
             const n = document.getElementById(id);
             if (!n) return;
             if (semDados) {
@@ -1210,18 +1336,24 @@
             ? window.CGT_FILTROS_GLOBAIS.queryString()
             : '';
 
-        const [res, contrapartidas, faps, resumoFinanceiro, resumoContrapartidas] = await Promise.all([
+        const [res, contrapartidas, faps, resumoFinanceiro, resumoContrapartidas, usoCartao, equidadePpg, execucaoIes] = await Promise.all([
             Promise.all(COLECOES.map(c => carregar(c).catch(() => []))),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas${qs}`) : Promise.resolve([]),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/faps${qs}`) : Promise.resolve([]),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/resumo${qs}`) : Promise.resolve(null),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas/resumo-gaia${qs}`) : Promise.resolve(null),
+            rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/uso-cartao`) : Promise.resolve(null),
+            rede ? fetchJson(`/api/indicadores/${encodeURIComponent(rede)}/equidade-ppg`) : Promise.resolve([]),
+            rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/execucao-financeira-ies${qs}`) : Promise.resolve([]),
         ]);
         COLECOES.forEach((c, i) => { estado.dados[c] = res[i] || []; });
         estado.contrapartidas = Array.isArray(contrapartidas) ? contrapartidas : [];
         estado.faps = Array.isArray(faps) ? faps : [];
         estado.resumoFinanceiro = resumoFinanceiro || null;
         estado.resumoContrapartidasGaia = resumoContrapartidas || null;
+        estado.usoCartao = (usoCartao && typeof usoCartao === 'object' && !Array.isArray(usoCartao)) ? usoCartao : null;
+        estado.equidadePpg = Array.isArray(equidadePpg) ? equidadePpg : [];
+        estado.execucaoIes = Array.isArray(execucaoIes) ? execucaoIes : [];
         const badgeCf = document.getElementById('orc-tab-count-contrapartidas');
         if (badgeCf) badgeCf.textContent = String(estado.contrapartidas.length + estado.faps.length);
         if (estado.abaAtiva === 2) renderContrapartidasEFaps();
@@ -1230,6 +1362,8 @@
         renderFiltro();
         renderVisao();
         renderPorIes();
+        renderUsoCartao();
+        renderEquidadeEExecucaoIes();
         renderBlocos();
         renderCentralPedidos();
         aplicarEstadoVazioOrc();

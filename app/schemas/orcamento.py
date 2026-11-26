@@ -1111,3 +1111,59 @@ class CatalogoSubrubricaItem(BaseModel):
     ativo: bool = True
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class UsoCartaoItemResponse(BaseModel):
+    """Linha agregada de uso do Cartão BB Pesquisa / CAPES (vw_uso_cartao_dia_mes — F-07)."""
+
+    rede_id: str
+    repasse_id: UUID
+    data_despesa: date
+    mes_referencia: date
+    qtd_saques_dia: int = 0
+    valor_saques_dia: float = 0.0
+    valor_boletos_dia: float = 0.0
+    valor_ted_dia: float = 0.0
+    valor_saques_mes: float = 0.0
+    valor_boletos_mes: float = 0.0
+    excede_limite_saques_dia: bool = False
+    excede_limite_saques_mes: bool = False
+    excede_limite_boletos_dia: bool = False
+    excede_limite_boletos_mes: bool = False
+    excede_limite_ted_dia: bool = False
+
+
+class UsoCartaoResumoResponse(BaseModel):
+    """Resumo e flags de alertas mensais/diários do Cartão BB Pesquisa / CAPES (F-07)."""
+
+    rede_id: str
+    total_registros: int = 0
+    excede_limite_saques_mes: bool = False
+    excede_limite_boletos_mes: bool = False
+    excede_limite_saques_dia: bool = False
+    excede_limite_boletos_dia: bool = False
+    excede_limite_ted_dia: bool = False
+    max_saques_dia: int = 0
+    limite_saques_dia: int = 5
+    limite_saques_mes: float = 40000.0
+    limite_boletos_mes: float = 120000.0
+    maior_valor_saques_mes: float = 0.0
+    maior_valor_boletos_mes: float = 0.0
+    itens: list[UsoCartaoItemResponse] = Field(default_factory=list)
+
+
+class ExecucaoFinanceiraIesItem(BaseModel):
+    """Execução financeira, contrapartidas e FAPs por IES (vw_analitico_execucao_financeira_ies — K-03)."""
+
+    rede_id: str
+    ies: str
+    papel: str | None = None
+    regiao: str | None = None
+    uf: str | None = None
+    orcamento_aprovado: float = 0.0
+    orcamento_empenhado: float = 0.0
+    orcamento_executado: float = 0.0
+    total_contrapartidas: int = 0
+    contrapartidas_cumpridas: int = 0
+    total_fap_estimado: float = 0.0
+    total_fap_executado: float = 0.0

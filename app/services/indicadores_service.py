@@ -24,7 +24,9 @@ from app.schemas.indicadores import (
     AgregadoOdsPoliticaItem,
     AgregadoOdsPoliticaResponse,
     CoberturaDistribuicaoEquitativaResponse,
+    CoberturaIesItem,
     CumprimentoMetasMarcoResponse,
+    CumprimentoMetasTemaItem,
     DimensaoBaselineCreate,
     DimensaoBaselineUpdate,
     DimensaoIndicadorCreate,
@@ -227,6 +229,19 @@ def obter_resumo_alertas_metas(
         else 100.0
     )
 
+    m_ano2 = por_marco.get("ano_2_intermediario") or {"total_com_meta": 0, "abaixo_80": 0}
+    alerta_ano_2 = None
+    if m_ano2["abaixo_80"] > 0:
+        alerta_ano_2 = (
+            f"Alerta preventivo Avaliação Intermediária (2º ano): {m_ano2['abaixo_80']} de "
+            f"{m_ano2['total_com_meta']} indicador(es) abaixo de 80% (Edital 13/2025 item 27.3)."
+        )
+    elif total_abaixo_80 > 0:
+        alerta_ano_2 = (
+            f"Alerta preventivo (Edital 27.3): {total_abaixo_80} de {total_com_meta} indicador(es) "
+            "abaixo de 80% da meta."
+        )
+
     return {
         "rede_id": rede_id,
         "total_indicadores": len(indicadores),
@@ -235,6 +250,7 @@ def obter_resumo_alertas_metas(
         "percentual_conformidade": conformidade,
         "por_marco": por_marco,
         "indicadores_em_alerta": alertas,
+        "alerta_preventivo_ano_2": alerta_ano_2,
     }
 
 
@@ -896,12 +912,12 @@ def obter_painel_consolidado(
 
 
 def obter_equidade_ppg_ies(db: Session, rede_id: str) -> list[dict[str, Any]]:
-    """Retorna a distribuição equitativa ponderada por PPGs a partir de vw_equidade_ppg_ies (MET-13)."""
+    """Retorna a distribuição equitativa ponderada por PPGs a partir de vw_equidade_ppg_ies (MET-13 / Onda 5.7)."""
     try:
         rows = db.execute(
             text(
-                "SELECT ies, total_ppgs, valor_alocado, valor_executado, "
-                "alocado_por_ppg, executado_por_ppg "
+                "SELECT ies, papel, qtd_ppgs, orcamento_aprovado, orcamento_executado, "
+                "aprovado_por_ppg, executado_por_ppg "
                 "FROM vw_equidade_ppg_ies WHERE rede_id = :r ORDER BY ies"
             ),
             {"r": rede_id},
@@ -909,11 +925,16 @@ def obter_equidade_ppg_ies(db: Session, rede_id: str) -> list[dict[str, Any]]:
         return [
             {
                 "ies": r[0],
-                "total_ppgs": int(r[1] or 0),
-                "valor_alocado": float(r[2] or 0),
-                "valor_executado": float(r[3] or 0),
-                "alocado_por_ppg": float(r[4] or 0),
-                "executado_por_ppg": float(r[5] or 0),
+                "papel": r[1],
+                "qtd_ppgs": int(r[2] or 0),
+                "total_ppgs": int(r[2] or 0),
+                "orcamento_aprovado": float(r[3] or 0),
+                "orcamento_executado": float(r[4] or 0),
+                "aprovado_por_ppg": float(r[5] or 0),
+                "executado_por_ppg": float(r[6] or 0),
+                "valor_alocado": float(r[3] or 0),
+                "valor_executado": float(r[4] or 0),
+                "alocado_por_ppg": float(r[5] or 0),
             }
             for r in rows
         ]
@@ -921,8 +942,55 @@ def obter_equidade_ppg_ies(db: Session, rede_id: str) -> list[dict[str, Any]]:
         return []
 
 
+def obter_cobertura_beneficiarios_ies(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+) -> list[dict[str, Any]]:
+    """Consome diretamente `vw_cobertura_beneficiarios_ies` por IES e Tema (K-02)."""
+    conds = ["rede_id = :r"]
+    params: dict[str, Any] = {"r": rede_id}
+    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
+        conds.append("LOWER(TRIM(COALESCE(instituicao_id, ''))) = :ies")
+        params["ies"] = ies.strip().lower()
+    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        conds.append("LOWER(TRIM(COALESCE(tema_id, ''))) = :tema")
+        params["tema"] = tema_id.strip().lower()
+
+    rows = (
+        db.execute(
+            text(
+                f"SELECT rede_id, instituicao_id, tema_id, bolsas, missoes, "
+                f"beneficiarios_distintos, bolsas_in, bolsas_out, missoes_in, missoes_out, total_acoes "
+                f"FROM vw_cobertura_beneficiarios_ies WHERE {' AND '.join(conds)} "
+                f"ORDER BY instituicao_id NULLS LAST, tema_id NULLS LAST"
+            ),
+            params,
+        )
+        .mappings()
+        .all()
+    )
+    return [
+        {
+            "rede_id": r["rede_id"],
+            "instituicao_id": r["instituicao_id"],
+            "tema_id": r["tema_id"],
+            "bolsas": int(r["bolsas"] or 0),
+            "missoes": int(r["missoes"] or 0),
+            "beneficiarios_distintos": int(r["beneficiarios_distintos"] or 0),
+            "bolsas_in": int(r["bolsas_in"] or 0),
+            "bolsas_out": int(r["bolsas_out"] or 0),
+            "missoes_in": int(r["missoes_in"] or 0),
+            "missoes_out": int(r["missoes_out"] or 0),
+            "total_acoes": int(r["total_acoes"] or 0),
+        }
+        for r in rows
+    ]
+
+
 def obter_cobertura_item_14_5(db: Session, rede_id: str) -> CoberturaDistribuicaoEquitativaResponse:
-    """Verifica se todas as IES possuem beneficiários em missões e bolsas (FIN-009 / item 14.5)."""
+    """Verifica se todas as IES possuem beneficiários em missões e bolsas (FIN-009 / item 14.5 / K-02)."""
     ies_rede = sorted(
         {r.ies for r in db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id).all()}
     )
@@ -945,12 +1013,63 @@ def obter_cobertura_item_14_5(db: Session, rede_id: str) -> CoberturaDistribuica
         if faltantes:
             temas_descobertos.append({"tema": t.nome, "ies_descobertas": faltantes})
 
+    agreg_ies: dict[str, dict[str, int]] = {}
+    try:
+        rows_view = db.execute(
+            text(
+                "SELECT instituicao_id, "
+                "SUM(bolsas) AS bolsas, SUM(missoes) AS missoes, "
+                "SUM(beneficiarios_distintos) AS beneficiarios_distintos, "
+                "SUM(bolsas_in) AS bolsas_in, SUM(bolsas_out) AS bolsas_out, "
+                "SUM(missoes_in) AS missoes_in, SUM(missoes_out) AS missoes_out, "
+                "SUM(total_acoes) AS total_acoes "
+                "FROM vw_cobertura_beneficiarios_ies WHERE rede_id = :r "
+                "GROUP BY instituicao_id ORDER BY instituicao_id"
+            ),
+            {"r": rede_id},
+        ).mappings()
+        for rv in rows_view:
+            sigla = (rv["instituicao_id"] or "").strip() or "NAO_INFORMADA"
+            agreg_ies[sigla] = {
+                "bolsas": int(rv["bolsas"] or 0),
+                "missoes": int(rv["missoes"] or 0),
+                "beneficiarios_distintos": int(rv["beneficiarios_distintos"] or 0),
+                "bolsas_in": int(rv["bolsas_in"] or 0),
+                "bolsas_out": int(rv["bolsas_out"] or 0),
+                "missoes_in": int(rv["missoes_in"] or 0),
+                "missoes_out": int(rv["missoes_out"] or 0),
+                "total_acoes": int(rv["total_acoes"] or 0),
+            }
+    except Exception:
+        agreg_ies = {}
+
+    for ies_sigla in ies_rede:
+        agreg_ies.setdefault(
+            ies_sigla,
+            {
+                "bolsas": 0,
+                "missoes": 0,
+                "beneficiarios_distintos": 0,
+                "bolsas_in": 0,
+                "bolsas_out": 0,
+                "missoes_in": 0,
+                "missoes_out": 0,
+                "total_acoes": 0,
+            },
+        )
+
+    por_ies = [
+        CoberturaIesItem(instituicao_id=ies_k, **agreg_ies[ies_k])
+        for ies_k in sorted(agreg_ies.keys())
+    ]
+
     return CoberturaDistribuicaoEquitativaResponse(
         rede_id=rede_id,
         ies_sem_beneficiario_missao=sem_missao,
         ies_sem_beneficiario_bolsa=sem_bolsa,
         temas_com_ies_descoberta=temas_descobertos,
         atende_item_14_5=not sem_missao and not sem_bolsa,
+        por_ies=por_ies,
     )
 
 
@@ -1064,24 +1183,87 @@ def contar_metas_das_acoes(acoes: list[Any], marco: str) -> tuple[int, int, list
 
 
 def obter_cumprimento_metas_marco(
-    db: Session, rede_id: str, marco: str
+    db: Session,
+    rede_id: str,
+    marco: str,
+    tema_id: str | None = None,
 ) -> CumprimentoMetasMarcoResponse:
-    """Cumprimento das metas dos indicadores do Plano de Ação em um marco (Edital 27.6)."""
-    acoes = db.query(PlanoAcao).filter(PlanoAcao.rede_id == rede_id).all()
+    """Cumprimento das metas dos indicadores do Plano de Ação em um marco, com recorte por tema (Edital 27.6 / M-01)."""
+    acoes_todas = db.query(PlanoAcao).filter(PlanoAcao.rede_id == rede_id).all()
+
+    tema_filtro_norm: str | None = None
+    if tema_id and tema_id.strip() and tema_id.strip().lower() not in ("todos", "todas"):
+        tema_filtro_norm = tema_id.strip().lower()
+        tema_match = db.query(Tema).filter(Tema.rede_id == rede_id).all()
+        for t in tema_match:
+            if (t.nome or "").strip().lower() == tema_filtro_norm or (
+                t.numero is not None and str(t.numero) == tema_filtro_norm
+            ):
+                tema_filtro_norm = (t.nome or "").strip().lower()
+                break
+
+    acoes = [
+        a
+        for a in acoes_todas
+        if tema_filtro_norm is None
+        or (getattr(a, "tema_nome", None) or "").strip().lower() == tema_filtro_norm
+    ]
+
     estipuladas, cumpridas, nao_cumpridas = contar_metas_das_acoes(acoes, marco)
+
+    acoes_por_tema: dict[str, list[Any]] = {}
+    for a in acoes:
+        if str(getattr(a, "tipo", "") or "") == "plano_estrategico":
+            continue
+        chave_tema = (getattr(a, "tema_nome", None) or "Sem tema").strip() or "Sem tema"
+        acoes_por_tema.setdefault(chave_tema, []).append(a)
+
+    por_tema: list[CumprimentoMetasTemaItem] = []
+    for t_nome, t_acoes in sorted(acoes_por_tema.items()):
+        t_est, t_cump, _ = contar_metas_das_acoes(t_acoes, marco)
+        t_pct = round((t_cump / t_est) * 100.0, 2) if t_est > 0 else 0.0
+        t_atende = t_pct >= 80.0 if t_est > 0 else False
+        por_tema.append(
+            CumprimentoMetasTemaItem(
+                tema_nome=t_nome,
+                metas_estipuladas=t_est,
+                metas_cumpridas=t_cump,
+                percentual=t_pct,
+                atende_80_porcento=t_atende,
+            )
+        )
 
     pct_global = round((cumpridas / estipuladas) * 100.0, 2) if estipuladas > 0 else 0.0
     # Sem metas cadastradas não há como afirmar que a rede atende aos 80%.
     atende = pct_global >= 80.0 if estipuladas > 0 else False
+
+    alerta_ano_2 = None
+    eh_ano_2 = "2" in str(marco) or "intermediar" in str(marco).lower()
+    if eh_ano_2 and not atende:
+        if estipuladas == 0:
+            alerta_ano_2 = (
+                "Alerta preventivo Avaliação Intermediária (2º ano): nenhuma meta estipulada "
+                "encontrada para demonstrar o cumprimento mínimo de 80% (Edital 13/2025 item 27.3)."
+            )
+        else:
+            alerta_ano_2 = (
+                f"Alerta preventivo Avaliação Intermediária (2º ano): cumprimento atual de {pct_global:.1f}% "
+                f"({cumpridas}/{estipuladas}) está abaixo do mínimo de 80% exigido para continuidade "
+                "(Edital 13/2025 item 27.3 / 27.6)."
+            )
+
     return CumprimentoMetasMarcoResponse(
         rede_id=rede_id,
         marco=marco,
+        tema_id=tema_id,
         metas_estipuladas=estipuladas,
         metas_cumpridas=cumpridas,
         percentual_global=pct_global,
         atende_80_porcento=atende,
         metas_nao_cumpridas=nao_cumpridas,
         justificativa_obrigatoria=not atende,
+        por_tema=por_tema,
+        alerta_preventivo_ano_2=alerta_ano_2,
     )
 
 

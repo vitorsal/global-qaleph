@@ -6,7 +6,7 @@ planejamento.py — Schemas Pydantic para Temas Estratégicos, Planos de Ação 
 import contextlib
 import json
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 from uuid import UUID
@@ -977,8 +977,18 @@ class ProjetoBase(BaseModel):
     vigencia_fim: date | None = None
     numero_auxpe: str | None = None
     arquivo_id: UUID | None = None
+    evento_impeditivo_data: date | None = None
+    evento_impeditivo_tipo: str | None = None
+    data_comunicacao_capes: date | None = None
 
-    @field_validator("data_titulacao_doutorado", "vigencia_inicio", "vigencia_fim", mode="before")
+    @field_validator(
+        "data_titulacao_doutorado",
+        "vigencia_inicio",
+        "vigencia_fim",
+        "evento_impeditivo_data",
+        "data_comunicacao_capes",
+        mode="before",
+    )
     @classmethod
     def parsear_datas_projeto(cls, v: Any) -> date | None:
         return _parse_data_plano(v)
@@ -989,6 +999,7 @@ class ProjetoBase(BaseModel):
         "ppg_vinculado",
         "numero_auxpe",
         "arquivo_id",
+        "evento_impeditivo_tipo",
         mode="before",
     )
     @classmethod
@@ -1052,8 +1063,18 @@ class ProjetoUpdate(BaseModel):
     vigencia_fim: date | None = None
     numero_auxpe: str | None = None
     arquivo_id: UUID | None = None
+    evento_impeditivo_data: date | None = None
+    evento_impeditivo_tipo: str | None = None
+    data_comunicacao_capes: date | None = None
 
-    @field_validator("data_titulacao_doutorado", "vigencia_inicio", "vigencia_fim", mode="before")
+    @field_validator(
+        "data_titulacao_doutorado",
+        "vigencia_inicio",
+        "vigencia_fim",
+        "evento_impeditivo_data",
+        "data_comunicacao_capes",
+        mode="before",
+    )
     @classmethod
     def parsear_datas_projeto_update(cls, v: Any) -> date | None:
         return _parse_data_plano(v)
@@ -1064,6 +1085,7 @@ class ProjetoUpdate(BaseModel):
         "ppg_vinculado",
         "numero_auxpe",
         "arquivo_id",
+        "evento_impeditivo_tipo",
         mode="before",
     )
     @classmethod
@@ -1107,6 +1129,8 @@ class ProjetoResponse(ProjetoBase):
     id: str
     rede_id: str
     tema: str | None = None
+    prazo_comunicacao_capes: date | None = None
+    alerta_prazo_comunicacao: str | None = None
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
 
@@ -1126,6 +1150,21 @@ class ProjetoResponse(ProjetoBase):
     def preencher_tema_alias(self):
         if not self.tema:
             self.tema = self.tema_id
+        if self.evento_impeditivo_data is not None:
+            prazo = self.evento_impeditivo_data + timedelta(days=15)
+            self.prazo_comunicacao_capes = prazo
+            if self.data_comunicacao_capes is None:
+                dias_rest = (prazo - date.today()).days
+                if dias_rest < 0:
+                    self.alerta_prazo_comunicacao = (
+                        f"Prazo legal de 15 dias para comunicação de evento impeditivo à CAPES "
+                        f"vencido há {-dias_rest} dia(s) (Anexo X Cláusula 8ª §3º/§4º)."
+                    )
+                else:
+                    self.alerta_prazo_comunicacao = (
+                        f"Comunicar evento impeditivo à CAPES até {prazo.isoformat()} "
+                        f"({dias_rest} dia(s) restante(s) — Anexo X Cláusula 8ª §3º/§4º)."
+                    )
         return self
 
     model_config = ConfigDict(from_attributes=True)

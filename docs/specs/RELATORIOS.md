@@ -29,8 +29,8 @@ Definidas em `public/assets/js/controllers/relatorios.js`, somando **8 peças**:
 | `indicadores_evolucao` | Formulário de indicadores de evolução | `rede` | Contínuo, desde a implementação | Edital 13/2025, item 27.4 e Anexo III | — |
 | `relatorio_tecnico_parcial` | Relatório parcial de atividades do projeto | `projeto` | Data-limite fixada na documentação de concessão | Portaria 08/2018, art. 59; Anexo X, Cláusula Quarta, XXII | — |
 | `relatorio_tecnico_final` | Relatório final de atividades do projeto | `projeto` | Até 30 dias após o encerramento da vigência | Portaria 08/2018, art. 61 | `relatorio_tecnico_parcial` |
-| `prestacao_contas_anual` | Prestação de contas anual | `instrumento de repasse` | Até 60 dias após o fim de cada ano de vigência | Portaria 08/2018, art. 70; Portaria 59/2013; Edital 28 | — |
-| `prestacao_contas_final` | Prestação de contas final | `instrumento de repasse` | Ao encerramento do instrumento | Edital 28; Portaria 59/2013 | `prestacao_contas_anual` |
+| `prestacao_contas_anual` | Prestação de contas anual | `instrumento de repasse` | Até 60 dias após o fim de cada ano de vigência | Portaria 08/2018, art. 70; Portaria 37/2026 (revogou 59/2013); Edital 28 | — |
+| `prestacao_contas_final` | Prestação de contas final | `instrumento de repasse` | Até 60 dias ao encerramento do instrumento | Edital 28; Portaria 37/2026 (revogou 59/2013) | `prestacao_contas_anual` |
 
 ### 2.1 Composição de campos por peça em `CGT_RELATORIOS`
 

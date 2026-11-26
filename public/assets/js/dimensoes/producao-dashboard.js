@@ -28,6 +28,7 @@
     const estado = {
         rede: '',
         producoes: [],
+        cotasAnexoII: null,
         modoPaises: 'coaut',
         iesFiltro: null, // null = rede inteira; array de siglas quando há recorte
     };
@@ -178,9 +179,48 @@
         host.innerHTML = barrasHTML(linhas, docs.length);
     }
 
+    function renderCotasAnexoII() {
+        const sec = document.getElementById('prd-secao-cotas');
+        const host = document.getElementById('prd-chart-cotas');
+        const badge = document.getElementById('prd-badge-cotas');
+        if (!sec || !host) return;
+        const c = estado.cotasAnexoII;
+        if (!c || !Array.isArray(c.itens) || !c.itens.length) {
+            sec.hidden = true;
+            return;
+        }
+        sec.hidden = false;
+        if (badge) {
+            badge.textContent = tr('Amostra %{a}/%{ta} · Destaques %{d}/%{td}', {
+                a: fmtInt(c.total_amostra || 0),
+                ta: fmtInt(c.teto_amostra_global || 60),
+                d: fmtInt(c.total_destaques || 0),
+                td: fmtInt(c.teto_destaques_global || 12),
+            });
+        }
+        const itens = estado.iesFiltro
+            ? c.itens.filter(i => estado.iesFiltro.includes(i.instituicao_id))
+            : c.itens;
+        host.innerHTML = '<div class="tb-wrap"><table class="tb-tabela"><thead><tr>'
+            + '<th>' + esc(tr('Tema')) + '</th>'
+            + '<th>' + esc(tr('IES')) + '</th>'
+            + '<th class="tb-num">' + esc(tr('Amostra (máx. 3)')) + '</th>'
+            + '<th class="tb-num">' + esc(tr('Destaques')) + '</th>'
+            + '</tr></thead><tbody>'
+            + itens.slice(0, 12).map(it => '<tr>'
+                + '<td>' + esc(it.tema_id || '—') + '</td>'
+                + '<td>' + esc(it.instituicao_id || '—') + '</td>'
+                + '<td class="tb-num">' + esc(String(it.qtd_amostra || 0)) + ' / 3'
+                  + (it.excede_cota_tema_ies ? ' <span class="tb-badge tb-danger">' + esc(tr('Excede')) + '</span>' : '') + '</td>'
+                + '<td class="tb-num">' + esc(String(it.qtd_destaques || 0)) + '</td>'
+              + '</tr>').join('')
+            + '</tbody></table></div>';
+    }
+
     function renderTudo() {
         const row = document.getElementById('prd-row-distribuicao');
-        if (row) row.hidden = !estado.producoes.length;
+        if (row) row.hidden = !estado.producoes.length && !(estado.cotasAnexoII && estado.cotasAnexoII.itens && estado.cotasAnexoII.itens.length);
+        renderCotasAnexoII();
         if (!estado.producoes.length) return;
         renderPaises();
         renderTipos();
@@ -212,11 +252,32 @@
             ? window.CGT_FILTROS_GLOBAIS.queryString()
             : '';
         // O controller não carrega `producao_cientifica` nesta dimensão.
-        const resp = await fetch('/api/producoes/' + encodeURIComponent(rede || '') + qs, { headers, credentials: 'include' });
-        if (!resp.ok) return;
-        const lista = await resp.json().catch(() => []);
-        if (Array.isArray(lista)) estado.producoes = lista.map(normalizarDoc);
+        const [resp, respCotas] = await Promise.all([
+            fetch('/api/producoes/' + encodeURIComponent(rede || '') + qs, { headers, credentials: 'include' }),
+            fetch('/api/producoes/' + encodeURIComponent(rede || '') + '/cotas-anexo-ii' + qs, { headers, credentials: 'include' }).catch(() => null),
+        ]);
+        if (resp && resp.ok) {
+            const lista = await resp.json().catch(() => []);
+            if (Array.isArray(lista)) estado.producoes = lista.map(normalizarDoc);
+        }
+        if (respCotas && respCotas.ok) {
+            estado.cotasAnexoII = await respCotas.json().catch(() => null);
+        }
         renderTudo();
+    }
+
+    async function carregarCotas(rede) {
+        if (!rede) return;
+        const token = localStorage.getItem('cgt_token');
+        const headers = token ? { Authorization: 'Bearer ' + token } : {};
+        const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+            ? window.CGT_FILTROS_GLOBAIS.queryString()
+            : '';
+        const respCotas = await fetch('/api/producoes/' + encodeURIComponent(rede) + '/cotas-anexo-ii' + qs, { headers, credentials: 'include' }).catch(() => null);
+        if (respCotas && respCotas.ok) {
+            estado.cotasAnexoII = await respCotas.json().catch(() => null);
+            renderTudo();
+        }
     }
 
     if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {
@@ -233,6 +294,8 @@
             carregarLista(estado.rede).catch(err => {
                 console.warn('[CGT] Erro ao carregar produções da D6:', err);
             });
+        } else if (!estado.cotasAnexoII) {
+            carregarCotas(estado.rede).catch(() => {});
         }
     };
 })();

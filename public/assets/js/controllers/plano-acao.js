@@ -234,10 +234,15 @@
         const inds = acoes.reduce((l, p) => l.concat(indicadoresDe(p)), []);
         if (!inds.length) { host.hidden = true; return; }
         const quali = inds.filter(i => i.qualitativo).length;
-        const m = metasDe(acoes);
+        const mb = estado.metasBackend;
+        const m = (mb && typeof mb.metas_estipuladas === 'number')
+            ? { q: mb.metas_estipuladas, at: mb.metas_cumpridas }
+            : metasDe(acoes);
         const pct = m.q ? m.at / m.q * 100 : 0;
         const naBase = inds.filter(i => !i.qualitativo && (window.CGT.numMeta(i.atual) || 0) === 0).length;
         const quantTot = inds.length - quali;
+        const porTema = (mb && Array.isArray(mb.por_tema)) ? mb.por_tema : [];
+        const alertaAno2 = (mb && mb.alerta_preventivo_ano_2) ? mb.alerta_preventivo_ano_2 : '';
         host.hidden = false;
         host.innerHTML = '<div class="gv-head">'
               + '<div><h2 class="gv-tit">' + esc(tr('Metas do Plano de Ação')) + '</h2>'
@@ -254,12 +259,22 @@
                   + '<span class="pa2-regua-80"></span>'
                 + '</div>'
                 + '<div class="pa2-regua-rot"><span>0%</span><span class="pa2-regua-80-rot">' + esc(tr('80% · exigência da Avaliação Intermediária (Edital 13/2025, 27.6)')) + '</span></div>'
+                + (alertaAno2
+                    ? '<p class="pa2-aviso"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>'
+                      + esc(alertaAno2) + '</p>'
+                    : '')
                 + (naBase > quantTot / 2
                     ? '<p class="pa2-aviso"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>'
                       + esc(tr('%{naBase} dos %{quantTot} indicadores quantitativos ainda estão em 0, a situação da linha de base. Sem atualizar a situação atual, a Avaliação Intermediária não tem como medir o avanço.', { naBase, quantTot })) + '</p>'
                     : '')
               + '</div>'
             + '</div>'
+            + (porTema.length
+                ? '<div class="gv-pills mt-2">'
+                    + porTema.map(pt => '<span class="gv-pill"><span class="gv-dot ' + (pt.atende_80_porcento ? 'gv-dot--ok' : 'gv-dot--aviso') + '" aria-hidden="true"></span>'
+                      + '<span>' + esc(pt.tema_nome) + ': <strong>' + Math.round(Number(pt.percentual || 0)) + '%</strong> (' + esc(String(pt.metas_cumpridas || 0)) + '/' + esc(String(pt.metas_estipuladas || 0)) + ')</span></span>').join('')
+                  + '</div>'
+                : '')
             + '<p class="pa2-nota">' + esc(tr('Entram os indicadores quantitativos com meta do 2º ano maior que zero e os qualitativos com meta escrita. O quantitativo conta como cumprido quando a situação atual alcança a meta; o qualitativo, quando for marcado como cumprido. Para atualizar, abra a ação.')) + '</p>';
     }
 
@@ -1273,11 +1288,21 @@
             if (fg && fg.tema_id && !estado.filtros.tema) estado.filtros.tema = fg.tema_id;
         }
 
-        const [temas, planos, projetos] = await Promise.all([
+        const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || '';
+        const token = localStorage.getItem('cgt_token');
+        const hdrs = token ? { Authorization: 'Bearer ' + token } : {};
+        const temaSel = estado.filtros.tema ? ('?tema_id=' + encodeURIComponent(estado.filtros.tema)) : fgQs;
+        const [temas, planos, projetos, metasResp] = await Promise.all([
             carregar('temas'),
             carregar('planos'),
             carregar('projetos'),
+            redeId
+                ? fetch('/api/indicadores/' + encodeURIComponent(redeId) + '/cumprimento-metas/ano_2_intermediario' + (temaSel || ''), { headers: hdrs })
+                    .then(r => (r.ok ? r.json() : null))
+                    .catch(() => null)
+                : Promise.resolve(null),
         ]);
+        estado.metasBackend = metasResp;
         estado.projetos = projetos;
         try {
             const ies = await carregar('diagnostico');

@@ -45,12 +45,15 @@ from app.schemas.orcamento import (
     CatalogoSubrubricaItem,
     CoberturaContrapartidasResponse,
     ContrapartidaCreate,
+    ExecucaoFinanceiraIesItem,
     FapCreate,
     OrcamentoCreate,
     OrcamentoResumo,
     OrcamentoUpdate,
     ParametrosOrcamentariosPayload,
     TetoOrcamentarioResponse,
+    UsoCartaoItemResponse,
+    UsoCartaoResumoResponse,
 )
 from app.services.filtros_service import aplicar_filtros_cruzados
 from app.services.redes_service import exigir_pode_gerir_rede
@@ -114,7 +117,8 @@ LIMITE_PPGS_REDE_ITEM_14_3 = 200
 def calcular_teto_por_porte(x: int, k: int) -> dict[str, float | int]:
     """Calcula o teto orçamentário anual e total (4 anos) pela equação do item 14.3 do Edital nº 13/2025.
 
-    Equação: y_k(x) = 10^5 * min(x, 200) + 10^6 * k
+    Equação validada no PDF original do Edital (SEI 2634820, pág. 9 / F-02):
+      y_k(x) = 10^5 * min(x, 200) + 10^6 * k
     - x: soma do porte institucional (PPGs stricto sensu recomendados com nota >= 3) da rede
     - k: quantidade de instituições participantes (4 a 6)
     """
@@ -1746,6 +1750,10 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
     except Exception as e:
         logger.error("[orcamento] falha no dispatch de despesa: %s", e)
 
+    alertas_cartao = _verificar_alertas_uso_cartao_despesa(
+        db, rede_id=rede, repasse_id=rep_rel.id, data_despesa_str=data_despesa
+    )
+
     return {
         "ok": True,
         "rede": rede,
@@ -1756,6 +1764,7 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         "saldo_previsto": arredondar(aprovado - depois),
         "pendencias": pendencias,
         "executado_previsto": depois,
+        "alertas_cartao": alertas_cartao,
     }
 
 
@@ -2678,3 +2687,166 @@ def listar_catalogo_subrubricas(db: Session) -> list[CatalogoSubrubricaItem]:
         .all()
     )
     return [CatalogoSubrubricaItem.model_validate(r) for r in rows]
+
+
+def _verificar_alertas_uso_cartao_despesa(
+    db: Session, rede_id: str, repasse_id: Any, data_despesa_str: str
+) -> list[str]:
+    """Consulta vw_uso_cartao_dia_mes após lançamento e retorna alertas não bloqueantes (F-07)."""
+    try:
+        row = (
+            db.execute(
+                sa_text(
+                    "SELECT qtd_saques_dia, valor_saques_mes, valor_boletos_mes, "
+                    "excede_limite_saques_dia, excede_limite_saques_mes, "
+                    "excede_limite_boletos_dia, excede_limite_boletos_mes, excede_limite_ted_dia "
+                    "FROM vw_uso_cartao_dia_mes "
+                    "WHERE rede_id = :r AND repasse_id = :rep AND data_despesa = :dt "
+                    "LIMIT 1"
+                ),
+                {"r": rede_id, "rep": repasse_id, "dt": data_despesa_str},
+            )
+            .mappings()
+            .first()
+        )
+    except Exception:
+        return []
+    if not row:
+        return []
+    alertas: list[str] = []
+    if row["excede_limite_saques_dia"]:
+        alertas.append(
+            f"Alerta Cartão BB: {int(row['qtd_saques_dia'])} saques no dia (limite: 5 saques/dia — Manual AUXPE Seção 4-b)."
+        )
+    if row["excede_limite_saques_mes"]:
+        alertas.append(
+            f"Alerta Cartão BB: saques no mês atingiram R$ {float(row['valor_saques_mes']):,.2f} (limite mensal: R$ 40.000,00)."
+        )
+    if row["excede_limite_boletos_mes"]:
+        alertas.append(
+            f"Alerta Cartão BB: boletos/GRUs no mês atingiram R$ {float(row['valor_boletos_mes']):,.2f} (limite mensal: R$ 120.000,00)."
+        )
+    if row["excede_limite_boletos_dia"]:
+        alertas.append(
+            "Alerta Cartão BB: boletos/GRUs no dia excedem o limite diário de R$ 20.000,00."
+        )
+    if row["excede_limite_ted_dia"]:
+        alertas.append(
+            "Alerta Cartão BB: TEDs em TAA no dia excedem o limite diário de R$ 20.000,00."
+        )
+    return alertas
+
+
+def obter_uso_cartao(
+    db: Session,
+    rede_id: str,
+    repasse_id: str | None = None,
+    mes: str | None = None,
+) -> UsoCartaoResumoResponse:
+    """Consome `vw_uso_cartao_dia_mes` para expor limites diários/mensais do Cartão BB (F-07)."""
+    conds = ["rede_id = :r"]
+    params: dict[str, Any] = {"r": rede_id}
+    if repasse_id:
+        conds.append("repasse_id::text = :rep")
+        params["rep"] = repasse_id.strip()
+    if mes and len(mes.strip()) >= 7:
+        conds.append("TO_CHAR(mes_referencia, 'YYYY-MM') = :mes")
+        params["mes"] = mes.strip()[:7]
+
+    rows = (
+        db.execute(
+            sa_text(
+                f"SELECT rede_id, repasse_id, data_despesa, mes_referencia, "
+                f"qtd_saques_dia, valor_saques_dia, valor_boletos_dia, valor_ted_dia, "
+                f"valor_saques_mes, valor_boletos_mes, excede_limite_saques_dia, "
+                f"excede_limite_saques_mes, excede_limite_boletos_dia, "
+                f"excede_limite_boletos_mes, excede_limite_ted_dia "
+                f"FROM vw_uso_cartao_dia_mes WHERE {' AND '.join(conds)} "
+                f"ORDER BY data_despesa DESC"
+            ),
+            params,
+        )
+        .mappings()
+        .all()
+    )
+
+    itens = [
+        UsoCartaoItemResponse(
+            rede_id=r["rede_id"],
+            repasse_id=r["repasse_id"],
+            data_despesa=r["data_despesa"],
+            mes_referencia=r["mes_referencia"],
+            qtd_saques_dia=int(r["qtd_saques_dia"] or 0),
+            valor_saques_dia=float(r["valor_saques_dia"] or 0.0),
+            valor_boletos_dia=float(r["valor_boletos_dia"] or 0.0),
+            valor_ted_dia=float(r["valor_ted_dia"] or 0.0),
+            valor_saques_mes=float(r["valor_saques_mes"] or 0.0),
+            valor_boletos_mes=float(r["valor_boletos_mes"] or 0.0),
+            excede_limite_saques_dia=bool(r["excede_limite_saques_dia"]),
+            excede_limite_saques_mes=bool(r["excede_limite_saques_mes"]),
+            excede_limite_boletos_dia=bool(r["excede_limite_boletos_dia"]),
+            excede_limite_boletos_mes=bool(r["excede_limite_boletos_mes"]),
+            excede_limite_ted_dia=bool(r["excede_limite_ted_dia"]),
+        )
+        for r in rows
+    ]
+
+    return UsoCartaoResumoResponse(
+        rede_id=rede_id,
+        total_registros=len(itens),
+        excede_limite_saques_mes=any(i.excede_limite_saques_mes for i in itens),
+        excede_limite_boletos_mes=any(i.excede_limite_boletos_mes for i in itens),
+        excede_limite_saques_dia=any(i.excede_limite_saques_dia for i in itens),
+        excede_limite_boletos_dia=any(i.excede_limite_boletos_dia for i in itens),
+        excede_limite_ted_dia=any(i.excede_limite_ted_dia for i in itens),
+        max_saques_dia=max((i.qtd_saques_dia for i in itens), default=0),
+        maior_valor_saques_mes=max((i.valor_saques_mes for i in itens), default=0.0),
+        maior_valor_boletos_mes=max((i.valor_boletos_mes for i in itens), default=0.0),
+        itens=itens,
+    )
+
+
+def obter_execucao_financeira_ies(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+) -> list[ExecucaoFinanceiraIesItem]:
+    """Consome `vw_analitico_execucao_financeira_ies` (K-03)."""
+    conds = ["rede_id = :r"]
+    params: dict[str, Any] = {"r": rede_id}
+    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
+        conds.append("LOWER(TRIM(ies)) = :ies")
+        params["ies"] = ies.strip().lower()
+
+    rows = (
+        db.execute(
+            sa_text(
+                f"SELECT rede_id, ies, papel, regiao, uf, "
+                f"orcamento_aprovado, orcamento_empenhado, orcamento_executado, "
+                f"total_contrapartidas, contrapartidas_cumpridas, "
+                f"total_fap_estimado, total_fap_executado "
+                f"FROM vw_analitico_execucao_financeira_ies WHERE {' AND '.join(conds)} "
+                f"ORDER BY ies"
+            ),
+            params,
+        )
+        .mappings()
+        .all()
+    )
+    return [
+        ExecucaoFinanceiraIesItem(
+            rede_id=r["rede_id"],
+            ies=r["ies"],
+            papel=r["papel"],
+            regiao=r["regiao"],
+            uf=r["uf"],
+            orcamento_aprovado=float(r["orcamento_aprovado"] or 0.0),
+            orcamento_empenhado=float(r["orcamento_empenhado"] or 0.0),
+            orcamento_executado=float(r["orcamento_executado"] or 0.0),
+            total_contrapartidas=int(r["total_contrapartidas"] or 0),
+            contrapartidas_cumpridas=int(r["contrapartidas_cumpridas"] or 0),
+            total_fap_estimado=float(r["total_fap_estimado"] or 0.0),
+            total_fap_executado=float(r["total_fap_executado"] or 0.0),
+        )
+        for r in rows
+    ]

@@ -36,6 +36,7 @@ from app.schemas.relatorios import (
     StatusRelatorioEnum,
     StatusRelatoriosResponse,
     TipoRelatorioPrestacaoEnum,
+    validar_conteudo_relatorio_tipado,
 )
 from app.services.governanca_service import adicionar_meses, parse_data_config
 from app.services.redes_service import exigir_pode_gerir_rede
@@ -527,31 +528,35 @@ def registrar_devolucao_relatorio(
 
 # ── Mapeamento dos 5 Relatórios de Prestação de Contas (Edital CAPES) ─────────
 
+_CAMPOS_PRESTACAO_FINANCEIRA: list[tuple[str, str]] = [
+    ("custeio_institucional.comprovantes_ted", "Comprovantes TED (Custeio Institucional)"),
+    (
+        "custeio_institucional.execucao_orcamentaria",
+        "Execução Orçamentária (Custeio Institucional)",
+    ),
+    ("custeio_institucional.notas_fiscais", "Notas Fiscais (Custeio Institucional)"),
+    ("custeio_institucional.recibos_eventos", "Recibos de Eventos (Custeio Institucional)"),
+    (
+        "custeio_temas_projetos_auxpe.extratos_bancarios",
+        "Extratos Bancários AUXPE (Temas/Projetos)",
+    ),
+    (
+        "custeio_temas_projetos_auxpe.recibos_missoes",
+        "Recibos de Missões: Diárias 7-20 dias, Seguro (Temas/Projetos)",
+    ),
+    ("custeio_temas_projetos_auxpe.nfs_consumo", "NFs de Consumo (Temas/Projetos)"),
+    ("bolsas_mobilidade.relatorios_frequencia", "Relatórios de Frequência (Bolsas Mobilidade)"),
+    ("bolsas_mobilidade.atividades_individuais", "Atividades Individuais (Bolsas Mobilidade)"),
+    (
+        "bolsas_mobilidade.comprovantes_embarque_homologados",
+        "Comprovantes de Embarque Homologados (Bolsas Mobilidade)",
+    ),
+]
+
 CAMPOS_OBRIGATORIOS_POR_TIPO: dict[str, list[tuple[str, str]]] = {
-    "PRESTACAO_CONTAS_FINANCEIRA": [
-        ("custeio_institucional.comprovantes_ted", "Comprovantes TED (Custeio Institucional)"),
-        (
-            "custeio_institucional.execucao_orcamentaria",
-            "Execução Orçamentária (Custeio Institucional)",
-        ),
-        ("custeio_institucional.notas_fiscais", "Notas Fiscais (Custeio Institucional)"),
-        ("custeio_institucional.recibos_eventos", "Recibos de Eventos (Custeio Institucional)"),
-        (
-            "custeio_temas_projetos_auxpe.extratos_bancarios",
-            "Extratos Bancários AUXPE (Temas/Projetos)",
-        ),
-        (
-            "custeio_temas_projetos_auxpe.recibos_missoes",
-            "Recibos de Missões: Diárias 7-20 dias, Seguro (Temas/Projetos)",
-        ),
-        ("custeio_temas_projetos_auxpe.nfs_consumo", "NFs de Consumo (Temas/Projetos)"),
-        ("bolsas_mobilidade.relatorios_frequencia", "Relatórios de Frequência (Bolsas Mobilidade)"),
-        ("bolsas_mobilidade.atividades_individuais", "Atividades Individuais (Bolsas Mobilidade)"),
-        (
-            "bolsas_mobilidade.comprovantes_embarque_homologados",
-            "Comprovantes de Embarque Homologados (Bolsas Mobilidade)",
-        ),
-    ],
+    "PRESTACAO_CONTAS_FINANCEIRA": _CAMPOS_PRESTACAO_FINANCEIRA,
+    "PRESTACAO_CONTAS_ANUAL": _CAMPOS_PRESTACAO_FINANCEIRA,
+    "PRESTACAO_CONTAS_FINAL": _CAMPOS_PRESTACAO_FINANCEIRA,
     "RELATORIO_ANUAL_MONITORAMENTO": [
         ("andamento_fisico_academico", "Andamento Físico-Acadêmico por Tema/Projeto"),
         ("missoes_eventos_realizados", "Missões e Eventos Realizados no Período"),
@@ -601,6 +606,8 @@ CAMPOS_OBRIGATORIOS_POR_TIPO: dict[str, list[tuple[str, str]]] = {
 
 TITULOS_RELATORIOS: dict[str, str] = {
     "PRESTACAO_CONTAS_FINANCEIRA": "Prestação de Contas Financeira (Anual e Final)",
+    "PRESTACAO_CONTAS_ANUAL": "Prestação de Contas Anual (Portaria 8/2018 Art. 70)",
+    "PRESTACAO_CONTAS_FINAL": "Prestação de Contas Final (Portaria 8/2018 Art. 73)",
     "RELATORIO_ANUAL_MONITORAMENTO": "Relatórios Anuais de Monitoramento (Anos 1 e 3)",
     "AVALIACAO_INTERMEDIARIA": "Avaliação Intermediária (Ano 2)",
     "AVALIACAO_FINAL": "Avaliação Final (Ano 5)",
@@ -791,14 +798,65 @@ def obter_status_relatorios(
     )
 
 
+def _consolidar_recursos_outras_fontes(
+    db: Session, rede_id: str, ano_referencia: int | None = None
+) -> list[dict[str, Any]]:
+    """Consolida planilha de recursos de outras fontes (não CAPES) e FAPs para o relatório anual (Edital 6.8 / F-24)."""
+    from app.models import Fap, Orcamento
+
+    itens: list[dict[str, Any]] = []
+    q_orc = db.query(Orcamento).filter(
+        Orcamento.rede_id == rede_id,
+        Orcamento.fonte.isnot(None),
+        Orcamento.fonte != "capes",
+    )
+    if ano_referencia is not None:
+        q_orc = q_orc.filter(Orcamento.exercicio == ano_referencia)
+    for o in q_orc.order_by(Orcamento.exercicio, Orcamento.ies).all():
+        itens.append(
+            {
+                "fonte": o.fonte_nome or o.fonte,
+                "ies": o.ies or o.instituicao_id,
+                "rubrica": o.rubrica,
+                "exercicio": o.exercicio,
+                "valor_aprovado": float(o.aprovado or 0.0),
+                "valor_executado": float(o.executado or 0.0),
+                "observacao": "Orçamento de outra fonte",
+            }
+        )
+
+    q_fap = db.query(Fap).filter(Fap.rede_id == rede_id)
+    if ano_referencia is not None:
+        q_fap = q_fap.filter(Fap.exercicio == ano_referencia)
+    for f in q_fap.order_by(Fap.exercicio, Fap.ies_beneficiaria).all():
+        itens.append(
+            {
+                "fonte": f.fap or "FAP",
+                "ies": f.ies_beneficiaria,
+                "rubrica": "fap",
+                "exercicio": f.exercicio,
+                "valor_aprovado": float(f.valor_estimado or 0.0),
+                "valor_executado": float(f.valor_executado or 0.0),
+                "observacao": f"ACT {f.numero_act}" if f.numero_act else "Aporte FAP",
+            }
+        )
+    return itens
+
+
 def obter_relatorio_detalhe(
     db: Session, rede_id: str, tipo_relatorio: str
 ) -> RelatorioDetalheResponse:
     """Recupera conteúdo detalhado e estatísticas de completude de um relatório específico."""
     rel = obter_ou_inicializar_relatorio(db, rede_id, tipo_relatorio)
-    preenchidos, total, pct, pendentes = calcular_completude_relatorio(
-        rel.tipo_relatorio, rel.conteudo
-    )
+    conteudo = dict(rel.conteudo or {})
+    if (
+        rel.tipo_relatorio == "RELATORIO_ANUAL_MONITORAMENTO"
+        and "recursos_outras_fontes" not in conteudo
+    ):
+        conteudo["recursos_outras_fontes"] = _consolidar_recursos_outras_fontes(
+            db, rede_id, rel.ano_referencia
+        )
+    preenchidos, total, pct, pendentes = calcular_completude_relatorio(rel.tipo_relatorio, conteudo)
 
     return RelatorioDetalheResponse(
         id=rel.id,
@@ -810,7 +868,7 @@ def obter_relatorio_detalhe(
         status=StatusRelatorioEnum(rel.status)
         if rel.status in StatusRelatorioEnum.__members__
         else StatusRelatorioEnum.PENDENTE,
-        conteudo=rel.conteudo,
+        conteudo=conteudo,
         percentual_completude=pct,
         campos_preenchidos=preenchidos,
         campos_totais=total,
@@ -838,8 +896,21 @@ def salvar_relatorio_conteudo(
     dados: SalvarRelatorioPayload,
 ) -> RelatorioDetalheResponse:
     """Salva os dados de uma peça de prestação de contas e recalcula sua completude."""
+    from pydantic import ValidationError
+
     rel = obter_ou_inicializar_relatorio(db, rede_id, tipo_relatorio)
     conteudo_atual = _deep_merge_dict(rel.conteudo or {}, dados.conteudo)
+    try:
+        entrega = conteudo_atual.get("_entrega")
+        conteudo_validado = validar_conteudo_relatorio_tipado(rel.tipo_relatorio, conteudo_atual)
+        if entrega is not None and "_entrega" not in conteudo_validado:
+            conteudo_validado["_entrega"] = entrega
+        conteudo_atual = conteudo_validado
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Conteúdo incompatível com '{rel.tipo_relatorio}': {exc.errors()[0].get('msg', exc)}",
+        ) from exc
 
     preenchidos, total, pct, pendentes = calcular_completude_relatorio(
         rel.tipo_relatorio, conteudo_atual
@@ -899,7 +970,15 @@ def exportar_relatorio(
     rel = obter_ou_inicializar_relatorio(db, rede_id, tipo_relatorio)
     tipo_norm = rel.tipo_relatorio
     titulo = rel.titulo or TITULOS_RELATORIOS.get(tipo_norm, tipo_norm)
-    preenchidos, total, pct, pendentes = calcular_completude_relatorio(tipo_norm, rel.conteudo)
+    conteudo_export = dict(rel.conteudo or {})
+    if (
+        tipo_norm == "RELATORIO_ANUAL_MONITORAMENTO"
+        and "recursos_outras_fontes" not in conteudo_export
+    ):
+        conteudo_export["recursos_outras_fontes"] = _consolidar_recursos_outras_fontes(
+            db, rede_id, rel.ano_referencia
+        )
+    preenchidos, total, pct, pendentes = calcular_completude_relatorio(tipo_norm, conteudo_export)
     formato_norm = formato.lower().strip()
 
     # 1. Exportação JSON
@@ -915,7 +994,7 @@ def exportar_relatorio(
             "campos_preenchidos": preenchidos,
             "campos_totais": total,
             "itens_pendentes": pendentes,
-            "conteudo": rel.conteudo,
+            "conteudo": conteudo_export,
             "data_extracao": datetime.now(UTC).isoformat(),
         }
         return dados_export, "application/json", f"{tipo_norm.lower()}_{rede_id}.json"

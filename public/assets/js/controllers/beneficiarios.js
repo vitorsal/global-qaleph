@@ -303,6 +303,23 @@
             { cod: 'missao_custeio', label: tr('Missão / Custeio'), n: base.filter(b => (b.tipos_participacao || []).includes('missao_custeio')).length },
         ];
 
+        const porIesView = (estado.cobertura145 && Array.isArray(estado.cobertura145.por_ies))
+            ? estado.cobertura145.por_ies
+            : [];
+        const resumo145Html = porIesView.length
+            ? '<div class="bn-subbloco">'
+                + '<p class="bn-subbloco-tit">' + esc(tr('Cobertura oficial de bolsas e missões por IES (Edital 14.5)')) + '</p>'
+                + '<div class="gv-pills">'
+                  + porIesView.map(r => '<span class="gv-pill">'
+                    + '<strong>' + esc(r.instituicao_id) + '</strong>: '
+                    + esc(tr('%{b} bolsas · %{m} missões · %{d} distintos', {
+                        b: r.bolsas || 0, m: r.missoes || 0, d: r.beneficiarios_distintos || 0,
+                    }))
+                  + '</span>').join('')
+                + '</div>'
+              + '</div>'
+            : '';
+
         const host = document.getElementById('bn-body-cobertura');
         if (!host) return;
         host.innerHTML = ''
@@ -323,6 +340,7 @@
                     + '<span>' + esc(tr('IES participantes sem beneficiários vinculados (alerta Edital 13/2025, item 14.5): %{ies}.', { ies: semBenef.join(', ') })) + '</span>'
                   + '</div>'
                 : '')
+            + resumo145Html
             + '<div class="bn-subbloco">'
               + '<p class="bn-subbloco-tit">' + esc(tr('Por vínculo e modalidade de participação')) + '</p>'
               + '<div class="gv-pills">'
@@ -925,10 +943,19 @@
         }
         renderAll();
 
-        const [itens, diag] = await Promise.all([
+        const redeId = redeSlug();
+        const token = localStorage.getItem('cgt_token');
+        const hdrs = token ? { Authorization: 'Bearer ' + token } : {};
+        const [itens, diag, cobertura145] = await Promise.all([
             carregar('beneficiarios').catch(() => []),
             carregar('diagnostico').catch(() => []),
+            redeId
+                ? fetch('/api/indicadores/' + encodeURIComponent(redeId) + '/cobertura-item-14-5', { headers: hdrs })
+                    .then(r => (r.ok ? r.json() : null))
+                    .catch(() => null)
+                : Promise.resolve(null),
         ]);
+        estado.cobertura145 = cobertura145;
 
         const listaIes = [];
         const vistas = new Set();

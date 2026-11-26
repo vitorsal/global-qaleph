@@ -6,6 +6,7 @@ Execução de Bolsas Futuras (com validações estritas de duração por modalid
 e Missões de Trabalho Internacionais (duração entre 7 e 20 dias e nível de alocação exclusivo).
 """
 
+import calendar
 from datetime import date, datetime, timedelta
 from enum import StrEnum
 from typing import Any, Literal
@@ -445,8 +446,93 @@ def validar_regras_duracao_bolsa(
         )
 
 
+def _adicionar_meses_calendario(data_ref: date, meses: int) -> date:
+    """Soma um número inteiro de meses calendário preservando o último dia válido do mês (F-14)."""
+    total_meses = data_ref.month - 1 + meses
+    ano = data_ref.year + total_meses // 12
+    mes = total_meses % 12 + 1
+    dia = min(data_ref.day, calendar.monthrange(ano, mes)[1])
+    return date(ano, mes, dia)
+
+
+def calcular_fim_intersticio_exato(data_inicio_intersticio: date, duracao_meses: float) -> date:
+    """Calcula término exato do interstício em meses calendário (Portaria 289/2018 arts. 98-99 / F-14)."""
+    meses_float = float(duracao_meses)
+    meses_int = int(meses_float)
+    dias_frac = round((meses_float - meses_int) * 30)
+    base = (
+        _adicionar_meses_calendario(data_inicio_intersticio, meses_int)
+        if meses_int > 0
+        else data_inicio_intersticio
+    )
+    return base + timedelta(days=dias_frac)
+
+
+def converter_dias_pvb_mensalidades(dias: int) -> float:
+    """Converte dias de permanência de PV Brasil em mensalidades (Anexo VII, nota 3 / F-22):
+    até 15 dias = 0,5 mensalidade; 16+ dias dentro de um mês = 1 mensalidade."""
+    if dias <= 0:
+        return 0.0
+    meses_cheios, resto = divmod(int(dias), 30)
+    if resto == 0:
+        return float(meses_cheios)
+    return float(meses_cheios) + (0.5 if resto <= 15 else 1.0)
+
+
+def calcular_meses_periodos_pvb(periodos: list[Any]) -> float:
+    """Soma as mensalidades proporcionais dos períodos de permanência de PVB (F-21 / F-22)."""
+    total = 0.0
+    for p in periodos or []:
+        ini = p.inicio if hasattr(p, "inicio") else p.get("inicio")
+        fim = p.fim if hasattr(p, "fim") else p.get("fim")
+        if ini is not None and fim is not None:
+            dias = (fim - ini).days + 1
+            total += converter_dias_pvb_mensalidades(dias)
+    return round(total, 1)
+
+
+def _eh_modalidade_pvb(modalidade: str | None) -> bool:
+    return (modalidade or "").strip().upper() in (
+        ModalidadeBolsaEnum.PROFESSOR_VISITANTE_BRASIL.value,
+        MODALIDADE_PROF_VISITANTE_IN,
+    )
+
+
+class BolsaPeriodoInput(BaseModel):
+    """Período de permanência efetiva de Professor Visitante no Brasil (Edital 13.4-I / F-21)."""
+
+    ordem: int | None = Field(None, ge=1, le=3)
+    inicio: date
+    fim: date
+
+    @model_validator(mode="after")
+    def validar_datas_periodo(self):
+        if self.fim < self.inicio:
+            raise ValueError("Data de fim do período não pode ser anterior ao início.")
+        return self
+
+
+class BolsaPeriodoResponse(BaseModel):
+    id: UUID | None = None
+    ordem: int = 1
+    inicio: date
+    fim: date
+    dias: int = 0
+    mensalidades_equivalentes: float = 0.0
+
+    @model_validator(mode="after")
+    def preencher_derivados(self):
+        self.dias = max(0, (self.fim - self.inicio).days + 1)
+        self.mensalidades_equivalentes = converter_dias_pvb_mensalidades(self.dias)
+        return self
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 def calcular_total_concessao_anexos_vi_vii(
     *,
+    modalidade: str | None = None,
+    periodos: list[Any] | None = None,
     duracao_meses: float | None = None,
     duracao_dias: int | None = None,
     valor_mensalidade: float | None = None,
@@ -466,15 +552,23 @@ def calcular_total_concessao_anexos_vi_vii(
       total = ((mensalidade + seguro_saude + adicional_localidade
                 + dep_mensal + dep_seguro) * meses
                + deslocamento + instalacao + dep_deslocamento + dep_instalacao) * taxa
+    No fracionamento de PVB (F-21/F-22), mensalidades incidem apenas sobre os períodos
+    de permanência (`periodos`), com conversão de dias (<=15 -> 0,5; >=16 -> 1) e
+    apenas 1 auxílio deslocamento e 1 auxílio instalação.
     """
     taxa = float(taxa_conversao if taxa_conversao is not None else 1.0)
     if taxa <= 0:
         raise ValueError("Taxa de conversão cambial deve ser maior que zero.")
 
-    if duracao_meses is not None:
+    if periodos and _eh_modalidade_pvb(modalidade):
+        fator_meses = calcular_meses_periodos_pvb(periodos)
+    elif duracao_meses is not None:
         fator_meses = float(duracao_meses)
     elif duracao_dias is not None:
-        fator_meses = float(duracao_dias) / 30.0
+        if _eh_modalidade_pvb(modalidade):
+            fator_meses = converter_dias_pvb_mensalidades(int(duracao_dias))
+        else:
+            fator_meses = float(duracao_dias) / 30.0
     else:
         fator_meses = 1.0
 
@@ -501,7 +595,44 @@ def calcular_total_concessao_anexos_vi_vii(
 
 
 def _aplicar_regras_anexos_vi_vii_bolsa(instancia: Any) -> None:
-    """Aplica cálculos e travas dos Anexos VI e VII (F-13) em criação e atualização."""
+    """Aplica cálculos e travas dos Anexos VI e VII (F-13, F-14, F-21, F-22) em criação e atualização."""
+    mod = getattr(instancia, "modalidade", None)
+    periodos = getattr(instancia, "periodos", None) or []
+    if periodos:
+        if len(periodos) > 3:
+            raise ValueError("Fracionamento de bolsa admite no máximo 3 períodos (Edital 13.4-I).")
+        if len(periodos) > 1 and mod and not _eh_modalidade_pvb(mod):
+            raise ValueError(
+                "Fracionamento em múltiplos períodos é permitido apenas para PROFESSOR_VISITANTE_BRASIL."
+            )
+        ordenados = sorted(
+            periodos,
+            key=lambda p: (p.inicio if hasattr(p, "inicio") else p["inicio"]),
+        )
+        for idx in range(1, len(ordenados)):
+            prev_fim = (
+                ordenados[idx - 1].fim
+                if hasattr(ordenados[idx - 1], "fim")
+                else ordenados[idx - 1]["fim"]
+            )
+            cur_ini = (
+                ordenados[idx].inicio
+                if hasattr(ordenados[idx], "inicio")
+                else ordenados[idx]["inicio"]
+            )
+            if cur_ini <= prev_fim:
+                raise ValueError("Períodos fracionados de PVB não podem se sobrepor.")
+        if getattr(instancia, "qtd_periodos_fracionamento", None) in (None, 1):
+            instancia.qtd_periodos_fracionamento = len(periodos)
+        if _eh_modalidade_pvb(mod):
+            meses_pvb = calcular_meses_periodos_pvb(periodos)
+            if meses_pvb > 12.0:
+                raise ValueError(
+                    f"Soma dos períodos fracionados de PVB ({meses_pvb} meses) excede o máximo de 12 meses."
+                )
+            if getattr(instancia, "duracao_meses", None) is None:
+                instancia.duracao_meses = meses_pvb
+
     beneficios = (
         getattr(instancia, "valor_mensalidade", None),
         getattr(instancia, "valor_auxilio_deslocamento", None),
@@ -515,6 +646,8 @@ def _aplicar_regras_anexos_vi_vii_bolsa(instancia: Any) -> None:
     )
     if any(b is not None for b in beneficios):
         instancia.valor_total_concessao = calcular_total_concessao_anexos_vi_vii(
+            modalidade=mod,
+            periodos=periodos,
             duracao_meses=getattr(instancia, "duracao_meses", None),
             duracao_dias=getattr(instancia, "duracao_dias", None),
             valor_mensalidade=getattr(instancia, "valor_mensalidade", None),
@@ -538,19 +671,10 @@ def _aplicar_regras_anexos_vi_vii_bolsa(instancia: Any) -> None:
         )
 
     qtd_frac = getattr(instancia, "qtd_periodos_fracionamento", None)
-    mod = getattr(instancia, "modalidade", None)
     if qtd_frac is not None:
         if qtd_frac < 1 or qtd_frac > 3:
             raise ValueError("Fracionamento de bolsa deve estar entre 1 e 3 períodos.")
-        if (
-            qtd_frac > 1
-            and mod
-            and mod
-            not in (
-                ModalidadeBolsaEnum.PROFESSOR_VISITANTE_BRASIL.value,
-                MODALIDADE_PROF_VISITANTE_IN,
-            )
-        ):
+        if qtd_frac > 1 and mod and not _eh_modalidade_pvb(mod):
             raise ValueError(
                 "Fracionamento em múltiplos períodos é permitido apenas para PROFESSOR_VISITANTE_BRASIL."
             )
@@ -570,9 +694,8 @@ def _aplicar_regras_anexos_vi_vii_bolsa(instancia: Any) -> None:
     if data_ret is not None:
         dur_meses = getattr(instancia, "duracao_meses", None)
         if dur_meses is not None:
-            dias_intersticio = round(float(dur_meses) * 30)
             instancia.intersticio_inicio = data_ret
-            instancia.intersticio_fim = data_ret + timedelta(days=dias_intersticio)
+            instancia.intersticio_fim = calcular_fim_intersticio_exato(data_ret, float(dur_meses))
 
 
 class BolsaMobilidadeBase(BaseModel):
@@ -635,6 +758,10 @@ class BolsaMobilidadeBase(BaseModel):
     taxa_conversao: float | None = Field(None, gt=0)
     valor_total_concessao: float | None = Field(None, ge=0)
     qtd_periodos_fracionamento: int | None = Field(1, ge=1, le=3)
+    periodos: list[BolsaPeriodoInput] | None = Field(
+        None,
+        description="Períodos fracionados de permanência (PVB até 3 períodos — Edital 13.4-I / F-21)",
+    )
     duracao_acumulada_meses: float | None = Field(None, ge=0)
     bolsa_origem_id: UUID | None = None
     data_retorno_brasil: date | None = None
@@ -816,8 +943,8 @@ class BolsaMobilidadeBase(BaseModel):
     def calcular_intersticio(self):
         if self.data_retorno_brasil is not None and self.duracao_meses is not None:
             self.intersticio_inicio = self.data_retorno_brasil
-            self.intersticio_fim = self.data_retorno_brasil + timedelta(
-                days=round(float(self.duracao_meses) * 30)
+            self.intersticio_fim = calcular_fim_intersticio_exato(
+                self.data_retorno_brasil, float(self.duracao_meses)
             )
         return self
 
@@ -931,6 +1058,7 @@ class BolsaMobilidadeUpdate(BaseModel):
     taxa_conversao: float | None = Field(None, gt=0)
     valor_total_concessao: float | None = Field(None, ge=0)
     qtd_periodos_fracionamento: int | None = Field(None, ge=1, le=3)
+    periodos: list[BolsaPeriodoInput] | None = None
     duracao_acumulada_meses: float | None = Field(None, ge=0)
     bolsa_origem_id: UUID | None = None
     data_retorno_brasil: date | None = None
@@ -1060,8 +1188,12 @@ class BolsaMobilidadeResponse(BolsaMobilidadeBase):
 
     id: UUID
     rede_id: str
+    periodos: list[BolsaPeriodoResponse] = Field(default_factory=list)
     divergencias_catalogo: list[dict[str, Any]] = Field(default_factory=list)
     alerta_renovacao: str | None = None
+    intersticio_prazo_limite: date | None = None
+    prazo_pc_chegada: date | None = None
+    prazo_pc_retorno: date | None = None
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
 

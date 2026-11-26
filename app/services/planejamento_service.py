@@ -901,6 +901,22 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
         dados.elegivel_fomento if dados.elegivel_fomento is not None else (nota_str != "A")
     )
 
+    idhm_resolvido = dados.idhm_municipio
+    if idhm_resolvido is None and getattr(dados, "municipio_ppg", None):
+        mun_norm = dados.municipio_ppg.strip().lower()
+        uf_norm = (dados.uf_ppg or "").strip().upper() or None
+        row_idhm = db.execute(
+            sa_text(
+                "SELECT idhm FROM catalogo_idhm_municipio "
+                "WHERE LOWER(TRIM(municipio)) = :mun "
+                + ("AND UPPER(TRIM(uf)) = :uf " if uf_norm else "")
+                + "LIMIT 1"
+            ),
+            {"mun": mun_norm, **({"uf": uf_norm} if uf_norm else {})},
+        ).fetchone()
+        if row_idhm and row_idhm[0] is not None:
+            idhm_resolvido = float(row_idhm[0])
+
     if existente:
         existente.ies = dados.ies
         existente.nome_ppg = dados.nome_ppg or existente.nome_ppg
@@ -923,7 +939,7 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
             "uf_ppg",
             "idhm_municipio",
         ):
-            val = getattr(dados, campo, None)
+            val = idhm_resolvido if campo == "idhm_municipio" else getattr(dados, campo, None)
             if val is not None:
                 setattr(existente, campo, val)
         db.commit()
@@ -955,7 +971,7 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
         "uf_ppg",
         "idhm_municipio",
     ):
-        val = getattr(dados, campo, None)
+        val = idhm_resolvido if campo == "idhm_municipio" else getattr(dados, campo, None)
         if val is not None:
             campos_novos[campo] = val
 
@@ -1184,6 +1200,9 @@ def criar_projeto(db: Session, rede_id: str, dados: ProjetoCreate) -> Projeto:
         vigencia_fim=dados.vigencia_fim,
         numero_auxpe=dados.numero_auxpe,
         arquivo_id=dados.arquivo_id,
+        evento_impeditivo_data=dados.evento_impeditivo_data,
+        evento_impeditivo_tipo=dados.evento_impeditivo_tipo,
+        data_comunicacao_capes=dados.data_comunicacao_capes,
     )
     db.add(proj)
     try:

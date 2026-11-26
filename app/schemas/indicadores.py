@@ -249,6 +249,20 @@ class DefinirMetaPayload(BaseModel):
     )
 
 
+class CoberturaIesItem(BaseModel):
+    """Totais agregados por IES a partir de vw_cobertura_beneficiarios_ies (K-02 / item 14.5)."""
+
+    instituicao_id: str
+    bolsas: int = 0
+    missoes: int = 0
+    beneficiarios_distintos: int = 0
+    bolsas_in: int = 0
+    bolsas_out: int = 0
+    missoes_in: int = 0
+    missoes_out: int = 0
+    total_acoes: int = 0
+
+
 class CoberturaDistribuicaoEquitativaResponse(BaseModel):
     """Cobertura equitativa de beneficiários em missões e bolsas por IES (FIN-009 / item 14.5)."""
 
@@ -257,6 +271,17 @@ class CoberturaDistribuicaoEquitativaResponse(BaseModel):
     ies_sem_beneficiario_bolsa: list[str] = Field(default_factory=list)
     temas_com_ies_descoberta: list[dict] = Field(default_factory=list)
     atende_item_14_5: bool = False
+    por_ies: list[CoberturaIesItem] = Field(default_factory=list)
+
+
+class CumprimentoMetasTemaItem(BaseModel):
+    """Recorte de cumprimento de metas por Tema Estratégico (M-01 / Edital 27.3)."""
+
+    tema_nome: str
+    metas_estipuladas: int = 0
+    metas_cumpridas: int = 0
+    percentual: float = 0.0
+    atende_80_porcento: bool = False
 
 
 class CumprimentoMetasMarcoResponse(BaseModel):
@@ -264,12 +289,15 @@ class CumprimentoMetasMarcoResponse(BaseModel):
 
     rede_id: str
     marco: str
+    tema_id: str | None = None
     metas_estipuladas: int
     metas_cumpridas: int
     percentual_global: float
     atende_80_porcento: bool
     metas_nao_cumpridas: list[dict] = Field(default_factory=list)
     justificativa_obrigatoria: bool = False
+    por_tema: list[CumprimentoMetasTemaItem] = Field(default_factory=list)
+    alerta_preventivo_ano_2: str | None = None
 
 
 # ── Passo 2.9 — Tipagem dos retornos analíticos (MET-003, DIM-004, ARQ-004) ──
@@ -311,6 +339,7 @@ class ResumoAlertasMetasResponse(BaseModel):
     percentual_conformidade: float
     por_marco: dict[str, ContagemMarco] = Field(default_factory=dict)
     indicadores_em_alerta: list[IndicadorEmAlertaItem] = Field(default_factory=list)
+    alerta_preventivo_ano_2: str | None = None
 
 
 class AssimetriaRegionalItem(BaseModel):
