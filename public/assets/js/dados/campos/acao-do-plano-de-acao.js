@@ -152,11 +152,21 @@
         },
         {
           "nome": "responsavel",
-          "label": "Responsável",
+          "label": "Responsável pela Ação",
           "tipo": "texto",
-          "somenteEdicao": true,
           "frente": true,
-          "colSpan": 4
+          "colSpan": 6,
+          "placeholder": "Nome completo ou selecione um membro da rede…",
+          "dica": "Opcional — pesquise por membro da rede ou informe o nome"
+        },
+        {
+          "nome": "responsavel_email",
+          "label": "E-mail do Responsável (Avisos)",
+          "tipo": "texto",
+          "frente": true,
+          "colSpan": 6,
+          "placeholder": "email@instituicao.br",
+          "dica": "Opcional — se informado, o responsável passa a receber avisos por e-mail e notificações de prazos"
         },
         {
           "nome": "orcamento",

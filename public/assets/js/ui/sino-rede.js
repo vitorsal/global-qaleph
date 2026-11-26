@@ -36,7 +36,7 @@
       await new Promise(r => setTimeout(r, 100));
     }
     if (!(window.CGT && window.CGT.carregar)) throw new Error('db.js indisponível');
-    if (!window.CGT_DIMENSOES) await carregarScript('/assets/js/dados/dimensoes-taxonomia.js?v=b611b8c1');
+    if (!window.CGT_DIMENSOES) await carregarScript('/assets/js/dados/dimensoes-taxonomia.js?v=c3dde816');
     if (!window.CGT_DIMENSOES) throw new Error('taxonomia indisponível');
   }
 
@@ -131,7 +131,7 @@
   /* ---------- modais ---------- */
   function garantirDialogos() {
     if (document.getElementById('pn-roteiro')) return;
-    carregarCss('/assets/css/sino-rede.css?v=b611b8c1');
+    carregarCss('/assets/css/sino-rede.css?v=c3dde816');
     document.body.insertAdjacentHTML('beforeend',
       '<dialog class="pn-roteiro" id="pn-roteiro" aria-labelledby="pn-rot-tit">' +
         '<div class="pn-rot-head"><div>' +

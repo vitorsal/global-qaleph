@@ -247,6 +247,11 @@ class PlanoAcao(Base):
             "marco_ano_avaliacao IS NULL OR marco_ano_avaliacao IN ('ano_1','ano_2_intermediario','ano_3','ano_5_final')",
             name="ck_plano_acao_marco",
         ),
+        CheckConstraint(
+            "responsavel_email IS NULL OR responsavel_email = LOWER(responsavel_email)",
+            name="ck_plano_acao_responsavel_email_lower",
+        ),
+        Index("ix_plano_acao_rede_responsavel_email", "rede_id", "responsavel_email"),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -259,6 +264,7 @@ class PlanoAcao(Base):
     descricao = Column(Text)
     tipo = Column(String)
     responsavel = Column(String)
+    responsavel_email = Column(String(255), nullable=True)
     parceiro = Column(String, nullable=True)
     status = Column(String)
     progresso = Column(Integer)

@@ -17,6 +17,7 @@ from app.services.hooks.membro_hooks import (
     notificar_cg,
 )
 from app.services.hooks.pedido_hooks import fluxo_do_pedido, notificar_pedido
+from app.services.hooks.plano_acao_hooks import on_plano_acao_escrito
 from app.services.hooks.ppg_hooks import on_link_ppg_cadastrado
 from app.services.hooks.producao_hooks import on_producao_write
 
@@ -31,3 +32,4 @@ def registrar_hooks():
     on("comunicacao_ppgs", on_link_ppg_cadastrado)
     on("beneficiarios", on_beneficiario_write)
     on("producao_cientifica", on_producao_write)
+    on("planos", on_plano_acao_escrito)

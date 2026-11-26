@@ -116,6 +116,7 @@
             descricao: texto(d.descricao),
             tipo: texto(d.tipo),
             responsavel: texto(d.responsavel),
+            responsavel_email: texto(d.responsavel_email),
             parceiro: texto(d.parceiro),
             status: texto(d.status),
             data_inicio: texto(d.data_inicio),
@@ -177,10 +178,11 @@
     }
 
     function barraMetas(at, q) {
-        const pct = q ? Math.min(100, at / q * 100) : 0;
+        if (!q) return '<span class="pa2-metas pa2-metas--vazio">—</span>';
+        const pct = Math.min(100, at / q * 100);
         return '<span class="pa2-metas"><span class="pa2-barra" role="img" aria-label="' + esc(tr('%{at} de %{q} metas do 2º ano atingidas', { at, q })) + '">'
             + '<span data-style-w="' + pct.toFixed(1) + '%"></span></span>'
-            + '<span class="pa2-metas-n">' + (q ? esc(tr('%{at} de %{q}', { at, q })) : '—') + '</span></span>';
+            + '<span class="pa2-metas-n">' + esc(tr('%{at} de %{q}', { at, q })) + '</span></span>';
     }
 
     function ordemPlano(a, b) {
@@ -427,8 +429,13 @@
         const corpoId = 'pa-corpo-' + String(t.id).replace(/[^A-Za-z0-9_-]/g, '-');
         const progClass = progresso > 50 ? 'verde' : progresso >= 1 ? 'ambar' : '';
 
-        const coordTxt = t.coordenador ? esc(tr('Coordenação: %{coord}', { coord: t.coordenador })) : esc(tr('Coordenação não designada'));
+        const coordTxt = t.coordenador
+            ? esc(tr('Coordenação: %{coord}', { coord: t.coordenador }))
+            : esc(tr('Coordenação não designada'));
+        const coordClasse = t.coordenador ? 'pa-tema-coord' : 'pa-tema-coord pa-tema-coord--vazio';
         const iesDoTema = [...new Set(todas.map(p => p.ies).filter(Boolean))];
+        const iesTxt = iesDoTema.join(', ');
+        const orcTema = orcamentoDoTema(t);
         const metasTema = metasDe(todas);
         const acoesTxt = todas.length === 1 ? tr('1 ação vinculada') : tr('%{n} ações vinculadas', { n: todas.length });
         const qProjetos = projetosDoTemaCount(t);
@@ -488,18 +495,17 @@
                             aria-expanded="${expandido ? 'true' : 'false'}"
                             aria-controls="${corpoId}">
                         <div class="pa-tema-titulo-row">
-                            <span class="pa-tema-tag">${esc(tr('Tema %{n}', { n: t.numero === null ? '—' : t.numero }))}</span>
                             <span class="pa-tema-titulo">${esc(t.nome)}</span>
                         </div>
                         <div class="pa-tema-coord-row">
-                            <span class="pa-tema-coord">${coordTxt}</span>
+                            <span class="${coordClasse}">${coordTxt}</span>
                         </div>
                     </button>
 
-                    <span class="pa2-col pa2-col-acoes"><span class="pa2-col-k">${esc(tr('Ações'))}</span>${todas.length}</span>
-                    <span class="pa2-col pa2-col-ies"><span class="pa2-col-k">${esc(tr('IES'))}</span>${esc(iesDoTema.join(', ') || '—')}</span>
-                    <span class="pa2-col pa2-col-orc"><span class="pa2-col-k">${esc(tr('Orçamento'))}</span>${esc(curtaMoeda(orcamentoDoTema(t)))}</span>
-                    <span class="pa2-col pa2-col-metas"><span class="pa2-col-k">${esc(tr('Metas do 2º ano'))}</span>${barraMetas(metasTema.at, metasTema.q)}</span>
+                    <span class="pa2-col pa2-col-acoes${todas.length ? '' : ' pa2-col--vazio'}"><span class="pa2-col-k">${esc(tr('Ações'))}</span><span class="pa2-col-v">${todas.length}</span></span>
+                    <span class="pa2-col${iesTxt ? '' : ' pa2-col--vazio'}"><span class="pa2-col-k">${esc(tr('IES'))}</span><span class="pa2-col-v">${esc(iesTxt || '—')}</span></span>
+                    <span class="pa2-col pa2-col-orc${orcTema ? '' : ' pa2-col--vazio'}"><span class="pa2-col-k">${esc(tr('Orçamento'))}</span><span class="pa2-col-v">${esc(curtaMoeda(orcTema))}</span></span>
+                    <span class="pa2-col${metasTema.q ? '' : ' pa2-col--vazio'}"><span class="pa2-col-k">${esc(tr('Metas do 2º ano'))}</span>${barraMetas(metasTema.at, metasTema.q)}</span>
 
                     ${acoesDoTemaHTML(t)}
 
@@ -664,12 +670,14 @@
     function podeEditarPlano(pl) {
         if (estado.sessao && estado.sessao.papel === 'responsavel_plano_acao' && !estado.sessao.plataforma) {
             const resp = String((pl && pl.responsavel) || '').trim().toLowerCase();
+            const respEmail = String((pl && (pl.responsavel_email || (pl.bruto && pl.bruto.responsavel_email))) || '').trim().toLowerCase();
             const email = String(estado.sessao.email || '').trim().toLowerCase();
             const nome = String(estado.sessao.nome || '').trim().toLowerCase();
             return Boolean(
-                (email && resp.indexOf(email) >= 0)
+                (email && respEmail && email === respEmail)
+                || (email && resp.indexOf(email) >= 0)
                 || (nome && resp.indexOf(nome) >= 0)
-                || (estado.sessao.simulacao_ativa && !resp)
+                || (estado.sessao.simulacao_ativa && !resp && !respEmail)
             );
         }
         return podeGravarNoTema('planos', 'tema', pl.tema);
@@ -1070,6 +1078,7 @@
                   + '<div><dt class="pa2-lbl">' + esc(tr('IES')) + '</dt><dd><strong>' + esc(pl.ies || '—') + '</strong></dd></div>'
                   + '<div><dt class="pa2-lbl">' + esc(tr('Período')) + '</dt><dd>' + esc(per || '—') + '</dd></div>'
                   + '<div><dt class="pa2-lbl">' + esc(tr('Situação')) + '</dt><dd>' + esc(sit) + '</dd></div>'
+                  + '<div><dt class="pa2-lbl">' + esc(tr('Responsável')) + '</dt><dd>' + esc(pl.responsavel_email ? (pl.responsavel ? `${pl.responsavel} (${pl.responsavel_email})` : pl.responsavel_email) : (pl.responsavel || '—')) + '</dd></div>'
                   + '<div><dt class="pa2-lbl">' + esc(tr('Reduz assimetrias')) + '</dt><dd>' + esc(pl.reduz_assimetrias ? tr('Sim') : tr('Não')) + '</dd></div>'
                 + '</dl>'
                 + '<section><h2 class="pa2-lbl">' + esc(tr('Descrição')) + '</h2>'

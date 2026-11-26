@@ -14,6 +14,7 @@ from sqlalchemy import func, text as sa_text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.events import dispatch
 from app.models import (
     DiagnosticoIes,
     DimensaoIndicador,
@@ -106,6 +107,7 @@ def serializar_plano(p: PlanoAcao, tema_nome: str | None = None) -> dict[str, An
         "descricao": p.descricao,
         "tipo": p.tipo,
         "responsavel": p.responsavel,
+        "responsavel_email": getattr(p, "responsavel_email", None),
         "parceiro": p.parceiro,
         "status": p.status,
         "progresso": p.progresso or 0,
@@ -641,6 +643,34 @@ def sincronizar_todos_planos_para_indicadores(db: Session, rede_id: str) -> dict
     }
 
 
+def _resolver_dados_responsavel(
+    db: Session,
+    rede_id: str,
+    responsavel: str | None,
+    responsavel_email: str | None,
+) -> tuple[str | None, str | None]:
+    """Normaliza nome e e-mail do responsável e preenche o nome via membro/usuário se ausente."""
+    nome_limpo = str(responsavel).strip() or None if responsavel is not None else None
+    email_limpo = (
+        str(responsavel_email).strip().lower() or None if responsavel_email is not None else None
+    )
+    if email_limpo and not nome_limpo:
+        try:
+            from app.models import Usuario
+            from app.services import membros_repo
+
+            membro = membros_repo.obter_dict(db, rede_id, email_limpo)
+            if membro and membro.get("nome"):
+                nome_limpo = str(membro["nome"]).strip() or None
+            else:
+                usr = db.query(Usuario).filter(func.lower(Usuario.email) == email_limpo).first()
+                if usr and usr.nome:
+                    nome_limpo = str(usr.nome).strip() or None
+        except Exception:
+            pass
+    return nome_limpo, email_limpo
+
+
 def criar_plano_acao(db: Session, rede_id: str, dados: PlanoAcaoCreate) -> dict[str, Any]:
     """Cria uma nova ação associada a um tema estratégico válido."""
     ref_tema = dados.tema_id if dados.tema_id is not None else dados.tema_nome
@@ -652,6 +682,10 @@ def criar_plano_acao(db: Session, rede_id: str, dados: PlanoAcaoCreate) -> dict[
             detail=f"Não é possível criar ação: tema '{ref_tema}' não existe na rede '{rede_id}'.",
         )
 
+    resp_nome, resp_email = _resolver_dados_responsavel(
+        db, rede_id, dados.responsavel, dados.responsavel_email
+    )
+
     novo_plano = PlanoAcao(
         id=uuid.uuid4(),
         rede_id=rede_id,
@@ -662,7 +696,8 @@ def criar_plano_acao(db: Session, rede_id: str, dados: PlanoAcaoCreate) -> dict[
         titulo=dados.titulo,
         descricao=dados.descricao,
         tipo=dados.tipo,
-        responsavel=dados.responsavel,
+        responsavel=resp_nome,
+        responsavel_email=resp_email,
         parceiro=dados.parceiro,
         status=dados.status,
         progresso=dados.progresso,
@@ -699,7 +734,9 @@ def criar_plano_acao(db: Session, rede_id: str, dados: PlanoAcaoCreate) -> dict[
     _sincronizar_indicadores_plano_acao(db, novo_plano)
     db.commit()
     db.refresh(novo_plano)
-    return serializar_plano(novo_plano)
+    depois = serializar_plano(novo_plano)
+    dispatch(db, rede_id, "planos", str(novo_plano.id), None, depois)
+    return depois
 
 
 def atualizar_plano_acao(
@@ -721,6 +758,7 @@ def atualizar_plano_acao(
     if not plano:
         raise HTTPException(status_code=404, detail=f"Ação do plano '{plano_id}' não encontrada.")
 
+    antes = serializar_plano(plano)
     update_dict = dados.model_dump(exclude_unset=True)
     if "tema_id" in update_dict or "tema_nome" in update_dict:
         ref_tema = update_dict.pop("tema_id", None)
@@ -738,6 +776,17 @@ def atualizar_plano_acao(
             plano.tema_id = tema.id
             plano.tema_nome = tema.nome
 
+    if "responsavel" in update_dict or "responsavel_email" in update_dict:
+        resp_nome_arg = update_dict.get("responsavel", plano.responsavel)
+        resp_email_arg = update_dict.get(
+            "responsavel_email", getattr(plano, "responsavel_email", None)
+        )
+        resp_nome, resp_email = _resolver_dados_responsavel(
+            db, rede_id, resp_nome_arg, resp_email_arg
+        )
+        update_dict["responsavel"] = resp_nome
+        update_dict["responsavel_email"] = resp_email
+
     for campo, valor in update_dict.items():
         if hasattr(plano, campo):
             setattr(plano, campo, valor)
@@ -745,7 +794,41 @@ def atualizar_plano_acao(
     _sincronizar_indicadores_plano_acao(db, plano)
     db.commit()
     db.refresh(plano)
-    return serializar_plano(plano)
+    depois = serializar_plano(plano)
+    dispatch(db, rede_id, "planos", str(plano.id), antes, depois)
+    return depois
+
+
+def enviar_aviso_responsavel_plano(
+    db: Session,
+    rede_id: str,
+    plano_id: UUID,
+    mensagem_extra: str | None = None,
+) -> dict[str, Any]:
+    """Envia aviso manual por e-mail e in-app para o responsável cadastrado na ação."""
+    from app.services.hooks.plano_acao_hooks import notificar_responsavel_acao
+
+    plano = obter_plano_acao(db=db, rede_id=rede_id, plano_id=plano_id)
+    email = str(plano.get("responsavel_email") or "").strip().lower()
+    if not email:
+        raise HTTPException(
+            status_code=422,
+            detail="Esta ação não possui e-mail de responsável cadastrado para envio de avisos.",
+        )
+
+    enviados = notificar_responsavel_acao(
+        db,
+        rede_id,
+        plano,
+        motivo="lembrete",
+        mensagem_extra=mensagem_extra,
+    )
+    return {
+        "ok": enviados > 0,
+        "plano_id": str(plano_id),
+        "responsavel_email": email,
+        "notificados": enviados,
+    }
 
 
 def deletar_plano_acao(db: Session, rede_id: str, plano_id: UUID) -> bool:

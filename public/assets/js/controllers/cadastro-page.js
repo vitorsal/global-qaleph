@@ -6363,6 +6363,7 @@
     'status',
     'progresso',
     'responsavel',
+    'responsavel_email',
     'orcamento',
     'descricao',
     'justificativa',
@@ -6473,6 +6474,14 @@
     if (dados && !String(dados.arquivo_id || '').trim()) {
       out.arquivo_id = null;
     }
+    if (dados && typeof dados.responsavel === 'string') {
+      const rLimpo = dados.responsavel.trim();
+      out.responsavel = rLimpo || null;
+    }
+    if (dados && typeof dados.responsavel_email === 'string') {
+      const eLimpo = dados.responsavel_email.trim().toLowerCase();
+      out.responsavel_email = eLimpo || null;
+    }
     return out;
   }
 
@@ -6494,7 +6503,8 @@
       prazo: tr('Prazo'),
       status: tr('Situação'),
       progresso: tr('Progresso (%)'),
-      responsavel: tr('Responsável'),
+      responsavel: tr('Responsável pela ação'),
+      responsavel_email: tr('E-mail do responsável (avisos)'),
       orcamento: tr('Orçamento previsto'),
       justificativa_nao_execucao: tr('Justificativa de não execução'),
       descricao: tr('Descrição da ação'),
@@ -6549,6 +6559,10 @@
     if (els.prazo) dica(els.prazo, tr('Data-limite — referência para cálculo de atraso.'));
     if (els.orcamento) dica(els.orcamento, tr('Calculado a partir das dotações em Orçamento.'));
     if (els.justificativa_nao_execucao) dica(els.justificativa_nao_execucao, tr('Obrigatória quando a ação estiver cancelada ou em andamento com progresso abaixo de 100%.'));
+    if (els.responsavel) dica(els.responsavel, tr('Opcional — pesquise por membro da rede ou informe o nome.'));
+    const dicaRespEmail = els.responsavel_email
+      ? dica(els.responsavel_email, tr('Opcional — se informado, o responsável passa a receber avisos por e-mail e notificações de prazos.'))
+      : null;
     if (els.meta_2_ano) dica(els.meta_2_ano, tr('Base para o gatilho >= 80% no 2º ano.'));
     if (els.meta_5_ano) dica(els.meta_5_ano, tr('Base para a avaliação final >= 80% no 5º ano.'));
     if (els.indicadores) dica(els.indicadores, tr('No quantitativo informe números; no qualitativo descreva a meta.'));
@@ -6569,14 +6583,20 @@
     erroMetas13.className = 'a4f-erro';
     erroMetas13.hidden = true;
 
+    const erroRespEmail = document.createElement('div');
+    erroRespEmail.className = 'a4f-erro';
+    erroRespEmail.hidden = true;
+
     const familias = [];
 
-    // 1. Identificação da ação
+    // 1. Identificação da ação (inclui responsável opcional já na criação)
     familias.push([
       els.tema_nome,
       els.titulo,
       par('a4f-par--plano-exec', els.ies, els.tipo),
       par('a4f-par--plano-parceria', els.parceiro, els.reduz_assimetrias),
+      par('a4f-par--plano-resp-acao', els.responsavel, els.responsavel_email),
+      erroRespEmail,
     ]);
 
     // 2. Cronograma
@@ -6591,11 +6611,11 @@
       subJust.className = 'a4f-sub';
       subJust.appendChild(els.justificativa_nao_execucao);
     }
-    if (els.status || els.progresso || els.responsavel || els.orcamento || subJust) {
+    if (els.status || els.progresso || els.orcamento || subJust) {
       familias.push([
         par('a4f-par--plano-status', els.status, els.progresso),
         erroProgresso,
-        par('a4f-par--plano-resp', els.responsavel, els.orcamento),
+        els.orcamento,
         subJust,
       ]);
     }
@@ -6688,6 +6708,92 @@
     const selStatus = form.elements['status'];
     const inpProg = form.elements['progresso'];
     const txtJust = form.elements['justificativa_nao_execucao'];
+    const inpResp = form.elements['responsavel'];
+    const inpRespEmail = form.elements['responsavel_email'];
+    const RE_EMAIL_PLANO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+    // Autocomplete opcional de membros da rede para responsável + e-mail de avisos
+    let membrosRede = [];
+    const redeAtiva = opts.rede || (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede()) || '';
+    let dlMembrosNome = null;
+    let dlMembrosEmail = null;
+    if (inpResp) {
+      dlMembrosNome = document.createElement('datalist');
+      dlMembrosNome.id = 'a4f-dl-resp-nome-' + Math.random().toString(36).slice(2, 7);
+      inpResp.setAttribute('list', dlMembrosNome.id);
+      inpResp.setAttribute('autocomplete', 'off');
+      inpResp.insertAdjacentElement('afterend', dlMembrosNome);
+    }
+    if (inpRespEmail) {
+      dlMembrosEmail = document.createElement('datalist');
+      dlMembrosEmail.id = 'a4f-dl-resp-email-' + Math.random().toString(36).slice(2, 7);
+      inpRespEmail.setAttribute('list', dlMembrosEmail.id);
+      inpRespEmail.setAttribute('autocomplete', 'off');
+      inpRespEmail.insertAdjacentElement('afterend', dlMembrosEmail);
+    }
+
+    function popularDatalistMembros() {
+      const ativos = membrosRede.filter((m) => m && m.ativo !== false && m.email);
+      if (dlMembrosNome) {
+        dlMembrosNome.innerHTML = '';
+        ativos.forEach((m) => {
+          const nomeM = String(m.nome || '').trim();
+          if (!nomeM) return;
+          const opt = document.createElement('option');
+          opt.value = nomeM;
+          opt.label = [m.email, m.ies_origem || m.ies].filter(Boolean).join(' · ');
+          dlMembrosNome.appendChild(opt);
+        });
+      }
+      if (dlMembrosEmail) {
+        dlMembrosEmail.innerHTML = '';
+        ativos.forEach((m) => {
+          const emailM = String(m.email || '').trim().toLowerCase();
+          if (!emailM) return;
+          const opt = document.createElement('option');
+          opt.value = emailM;
+          opt.label = [m.nome, m.ies_origem || m.ies].filter(Boolean).join(' · ');
+          dlMembrosEmail.appendChild(opt);
+        });
+      }
+    }
+
+    if (redeAtiva && (inpResp || inpRespEmail) && typeof fetch === 'function') {
+      const token = localStorage.getItem('cgt_token');
+      fetch('/api/membros/' + encodeURIComponent(redeAtiva), {
+        headers: token ? { Authorization: 'Bearer ' + token } : {},
+      })
+        .then((r) => (r.ok ? r.json() : []))
+        .then((lista) => {
+          membrosRede = Array.isArray(lista) ? lista : [];
+          popularDatalistMembros();
+        })
+        .catch(() => {});
+    }
+
+    if (inpResp && inpRespEmail) {
+      inpResp.addEventListener('change', () => {
+        const val = String(inpResp.value || '').trim().toLowerCase();
+        if (!val) return;
+        const matches = membrosRede.filter(
+          (m) => m && m.ativo !== false && String(m.nome || '').trim().toLowerCase() === val
+        );
+        if (matches.length === 1 && matches[0].email) {
+          inpRespEmail.value = String(matches[0].email).trim().toLowerCase();
+          atualizar();
+        }
+      });
+      inpRespEmail.addEventListener('change', () => {
+        const val = String(inpRespEmail.value || '').trim().toLowerCase();
+        if (!val) return;
+        const achado = membrosRede.find(
+          (m) => m && m.ativo !== false && String(m.email || '').trim().toLowerCase() === val
+        );
+        if (achado && achado.nome && !String(inpResp.value || '').trim()) {
+          inpResp.value = String(achado.nome).trim();
+        }
+      });
+    }
 
     function numeroInvalido(nome, min, max) {
       const el = form.elements[nome];
@@ -6739,6 +6845,21 @@
         els.justificativa_nao_execucao.classList.toggle('a4f-opcional', !precisaJust);
       }
 
+      const emailRespVal = inpRespEmail ? String(inpRespEmail.value || '').trim() : '';
+      const emailRespInv = Boolean(emailRespVal && !RE_EMAIL_PLANO.test(emailRespVal));
+      if (els.responsavel_email) els.responsavel_email.classList.toggle('a4f-invalido', emailRespInv);
+      erroRespEmail.hidden = !emailRespInv;
+      erroRespEmail.textContent = emailRespInv ? tr('Informe um e-mail válido para o responsável pela ação.') : '';
+      if (dicaRespEmail) {
+        if (emailRespVal && !emailRespInv) {
+          dicaRespEmail.textContent = tr('Avisos ativos: %{email} receberá notificações por e-mail e no sino da plataforma.', {
+            email: emailRespVal.toLowerCase(),
+          });
+        } else {
+          dicaRespEmail.textContent = tr('Opcional — se informado, o responsável passa a receber avisos por e-mail e notificações de prazos.');
+        }
+      }
+
       const faltam = [];
       if (selTema && !opts.temaFixo && !String(selTema.value || '').trim()) {
         faltam.push(tr('tema estratégico'));
@@ -6749,6 +6870,7 @@
       if (datasInv) faltam.push(tr('datas válidas'));
       if (progInv) faltam.push(tr('progresso de 0 a 100%'));
       if (metasPrincInv || metas13Inv) faltam.push(tr('metas não negativas'));
+      if (emailRespInv) faltam.push(tr('e-mail válido do responsável'));
       if (txtJust && txtJust.required && !txtJust.disabled && !String(txtJust.value || '').trim()) {
         faltam.push(tr('justificativa de não execução'));
       }
@@ -7459,6 +7581,7 @@
         prazo: doc.prazo || '',
         status: doc.status || '',
         responsavel: doc.responsavel || '',
+        responsavel_email: doc.responsavel_email || '',
         orcamento: doc.orcamento,
         progresso: doc.progresso,
         descricao: doc.descricao || '',
@@ -8592,6 +8715,7 @@
           ${campoKV(tr('Prazo'), fmtData(d.prazo))}
           ${campoKV(tr('Situação'), statusTexto)}
           ${campoKV(tr('Responsável'), d.responsavel || '—')}
+          ${campoKV(tr('E-mail para Avisos'), d.responsavel_email || '—')}
           ${campoKV(tr('Orçamento Previsto'), fmtMoeda(d.orcamento))}
           ${campoKV(tr('Progresso'), progressoStr)}
         </div>
@@ -8735,6 +8859,7 @@
       </div>
       <div class="a4-view-actions">
         <button type="button" class="mb-btn mb-btn-secundario" id="a4-view-voltar">${esc(tr('Voltar'))}</button>
+        ${ehPlano && podeEditar && d.responsavel_email ? `<button type="button" class="mb-btn mb-btn-secundario" id="a4-view-avisar">${esc(tr('Enviar aviso ao responsável'))}</button>` : ''}
         ${podeEditar ? `<a class="mb-btn mb-btn-primario" href="${esc(editUrl)}">${esc(tr('Editar'))}</a>` : ''}
       </div>
     `;
@@ -8742,6 +8867,31 @@
     document.getElementById('a4-view-voltar')?.addEventListener('click', () => {
       navegarDeVolta(retorno, rede, dimensao);
     });
+    const btnAvisar = document.getElementById('a4-view-avisar');
+    if (btnAvisar) {
+      btnAvisar.addEventListener('click', async () => {
+        btnAvisar.disabled = true;
+        try {
+          const token = localStorage.getItem('cgt_token');
+          const res = await fetch('/api/planejamento/' + encodeURIComponent(rede) + '/planos/' + encodeURIComponent(id) + '/avisar-responsavel', {
+            method: 'POST',
+            headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
+            body: JSON.stringify({}),
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(typeof body.detail === 'string' ? body.detail : tr('Falha ao enviar aviso.'));
+          if (window.CGT_FORM && typeof window.CGT_FORM.toast === 'function') {
+            window.CGT_FORM.toast(tr('Aviso enviado para %{email}.', { email: d.responsavel_email }));
+          }
+        } catch (err) {
+          if (window.CGT_FORM && typeof window.CGT_FORM.toast === 'function') {
+            window.CGT_FORM.toast((err && err.message) || tr('Não foi possível enviar o aviso.'), 'erro');
+          }
+        } finally {
+          btnAvisar.disabled = false;
+        }
+      });
+    }
   }
 
     if (modo === 'visualizar' && idResolvido && (colecao === 'planos' || colecao === 'projetos')) {
@@ -8959,6 +9109,7 @@
     // Ação do Plano de Ação: famílias, metas 1/3 expansíveis e validação CAPES (planos-a4.js).
     if (colecao === 'planos' && window.CGT_PLANOS_A4) {
       window.CGT_PLANOS_A4.ajustar(host, {
+        rede: rede,
         id: idResolvido || '',
         temaFixo: temaCtx || '',
         valores: valores || null,

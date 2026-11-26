@@ -6,7 +6,7 @@ Varre marcos e relatórios pendentes a 30, 15 e 7 dias do vencimento e dispara a
 
 import asyncio
 import logging
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -19,9 +19,11 @@ from app.models import (
     Fap,
     MarcoGovernanca,
     PainelConfig,
+    PlanoAcao,
     Projeto,
     RelatorioPrestacaoContas,
 )
+from app.models.acesso import Notificacao
 from app.services.email_service import (
     gerar_template_alerta_prazo,
     send_email_async,
@@ -115,6 +117,7 @@ async def verificar_prazos_relatorios_async(
                     {
                         "origem": "marco",
                         "id": str(marco.id),
+                        "tipo_marco": marco.tipo_marco,
                         "tipo_relatorio": tipo_rel,
                         "nome_peca": nome_peca,
                         "data_limite": marco.data_limite_capes,
@@ -228,6 +231,18 @@ async def verificar_prazos_relatorios_async(
             forcar_disparo=forcar_disparo,
         )
         alertas_gerados.extend(alertas_normativos)
+
+        # 6. Avisos individuais ao responsável de cada Ação do Plano de Ação (quando e-mail informado)
+        alertas_acoes = await _verificar_acoes_plano_acao_async(
+            db=db,
+            rede_id=rede_id,
+            nome_rede=nome_rede,
+            hoje_ref=hoje_ref,
+            itens_marcos=itens_a_verificar,
+            dry_run=dry_run,
+            forcar_disparo=forcar_disparo,
+        )
+        alertas_gerados.extend(alertas_acoes)
 
     return alertas_gerados
 
@@ -558,6 +573,245 @@ async def _verificar_janelas_complementares_async(
                 "preview_html": corpo_html,
             }
         )
+
+    return alertas
+
+
+_MARCOS_AVALIACAO_ACOES = frozenset(
+    {
+        "RELATORIO_ANO_1",
+        "AVALIACAO_INTERMEDIARIA_ANO_2",
+        "RELATORIO_ANO_3",
+        "AVALIACAO_FINAL_ANO_5",
+    }
+)
+
+
+async def _despachar_aviso_acao_async(
+    db: Session,
+    *,
+    rede_id: str,
+    nome_rede: str,
+    categoria: str,
+    tipo_notif: str,
+    email_destino: str,
+    nome_peca: str,
+    dias_restantes: int,
+    data_limite: date,
+    completude_pct: float,
+    itens_pendentes: list[str],
+    link_acesso: str,
+    meta: dict[str, Any],
+    dry_run: bool,
+) -> dict[str, Any]:
+    """Gera e envia o alerta por e-mail e in-app para o responsável de uma ação."""
+    assunto, corpo_html = gerar_template_alerta_prazo(
+        rede_nome=nome_rede,
+        nome_peca=nome_peca,
+        dias_restantes=dias_restantes,
+        data_limite=data_limite,
+        completude_pct=completude_pct,
+        itens_pendentes=itens_pendentes,
+        link_acesso=link_acesso,
+    )
+    enviado = False
+    if not dry_run:
+        enviado = await send_email_async(
+            to=[email_destino],
+            subject=assunto,
+            html_body=corpo_html,
+        )
+        try:
+            resumo_prazo = (
+                f"Prazo vencido há {-dias_restantes} dia(s)."
+                if dias_restantes < 0
+                else (
+                    "Prazo vence hoje."
+                    if dias_restantes == 0
+                    else f"Faltam {dias_restantes} dia(s) (até {data_limite.strftime('%d/%m/%Y')})."
+                )
+            )
+            db.add(
+                Notificacao(
+                    rede_id=rede_id,
+                    destinatario=email_destino,
+                    tipo=tipo_notif,
+                    titulo=nome_peca[:512],
+                    mensagem=f"{resumo_prazo} {itens_pendentes[0] if itens_pendentes else ''}".strip(),
+                    link=link_acesso[:1024],
+                    meta=meta,
+                    lida=False,
+                    criado_em=datetime.now(UTC),
+                )
+            )
+            db.commit()
+        except Exception as exc:
+            logger.debug(
+                "[monitoramento_prazos] Falha ao gravar notificação in-app para %s: %s",
+                email_destino,
+                exc,
+            )
+            db.rollback()
+
+    return {
+        "rede_id": rede_id,
+        "rede_nome": nome_rede,
+        "categoria": categoria,
+        "tipo_relatorio": categoria,
+        "nome_peca": nome_peca,
+        "data_limite": data_limite.isoformat(),
+        "dias_restantes": dias_restantes,
+        "percentual_completude": completude_pct,
+        "itens_pendentes": itens_pendentes,
+        "destinatarios": [email_destino],
+        "assunto": assunto,
+        "email_enviado": enviado,
+        "preview_html": corpo_html,
+    }
+
+
+async def _verificar_acoes_plano_acao_async(
+    db: Session,
+    rede_id: str,
+    nome_rede: str,
+    hoje_ref: date,
+    itens_marcos: list[dict[str, Any]],
+    dry_run: bool = False,
+    forcar_disparo: bool = False,
+) -> list[dict[str, Any]]:
+    """
+    Dispara avisos direcionados ao responsável pela Ação do Plano de Ação quando
+    `responsavel_email` estiver cadastrado:
+      1. Nas janelas de 30, 15, 7, 0 e -1 dias do `prazo` (ou `data_fim`) da ação;
+      2. Nos marcos de avaliação (Ano 1, Ano 2, Ano 3, Ano 5) em 30/15/7 dias para
+         ações ainda incompletas (< 100%).
+    """
+    alertas: list[dict[str, Any]] = []
+    status_encerrados = {"concluido", "cancelado", "rascunho"}
+    janelas_acao = JANELAS_DIAS_ALERTA | {0, -1}
+
+    try:
+        acoes = (
+            db.query(PlanoAcao)
+            .filter(
+                PlanoAcao.rede_id == rede_id,
+                PlanoAcao.responsavel_email.isnot(None),
+                PlanoAcao.responsavel_email != "",
+            )
+            .all()
+        )
+    except Exception as exc:
+        logger.debug(
+            "[monitoramento_prazos] Ignorando consulta de plano_acao em %s: %s", rede_id, exc
+        )
+        return []
+
+    acoes_ativas: list[PlanoAcao] = []
+    for acao in acoes:
+        tipo_ac = str(getattr(acao, "tipo", "") or "").strip().lower()
+        status_ac = str(getattr(acao, "status", "") or "").strip().lower()
+        email_resp = str(getattr(acao, "responsavel_email", "") or "").strip().lower()
+        if not email_resp or "@" not in email_resp:
+            continue
+        if tipo_ac == "plano_estrategico" or status_ac in status_encerrados:
+            continue
+        acoes_ativas.append(acao)
+
+    if not acoes_ativas:
+        return []
+
+    # 1. Alertas pelo prazo/término individual de cada ação
+    for acao in acoes_ativas:
+        data_limite = getattr(acao, "prazo", None) or getattr(acao, "data_fim", None)
+        if not isinstance(data_limite, date):
+            continue
+        dias_rest = (data_limite - hoje_ref).days
+        if dias_rest not in janelas_acao and not forcar_disparo:
+            continue
+
+        email_resp = str(acao.responsavel_email).strip().lower()
+        prog = float(acao.progresso if acao.progresso is not None else 0.0)
+        titulo_acao = str(acao.titulo or "Ação do Plano de Ação").strip()
+        tema_nome = str(acao.tema_nome or "").strip()
+
+        pendencias = [f"Progresso atual da ação: {int(prog)}%"]
+        if not getattr(acao, "arquivo_id", None):
+            pendencias.append("Anexar evidência / documento comprobatório (PDF) quando aplicável")
+        if dias_rest < 0:
+            pendencias.append(
+                f"Prazo vencido desde {data_limite.strftime('%d/%m/%Y')} — atualizar situação ou justificar não execução"
+            )
+        else:
+            pendencias.append("Atualizar andamento, indicadores e metas na ficha da ação")
+
+        link_acao = (
+            f"{settings.SITE_URL.rstrip('/')}/redes/cadastro.html"
+            f"?rede={rede_id}&colecao=planos&id={acao.id}&modo=visualizar"
+        )
+        nome_peca = f"Ação do Plano de Ação — {titulo_acao}" + (
+            f" ({tema_nome})" if tema_nome else ""
+        )
+        alertas.append(
+            await _despachar_aviso_acao_async(
+                db,
+                rede_id=rede_id,
+                nome_rede=nome_rede,
+                categoria="ACAO_PLANO_PRAZO",
+                tipo_notif="acao_prazo_aviso",
+                email_destino=email_resp,
+                nome_peca=nome_peca,
+                dias_restantes=dias_rest,
+                data_limite=data_limite,
+                completude_pct=prog,
+                itens_pendentes=pendencias,
+                link_acesso=link_acao,
+                meta={"plano_id": str(acao.id), "rede": rede_id},
+                dry_run=dry_run,
+            )
+        )
+
+    # 2. Alertas consolidados por responsável quando um marco de avaliação do Plano está próximo
+    marcos_acoes = [
+        it
+        for it in itens_marcos
+        if it.get("origem") == "marco" and it.get("tipo_marco") in _MARCOS_AVALIACAO_ACOES
+    ]
+    if marcos_acoes:
+        incompletas = [a for a in acoes_ativas if float(a.progresso or 0) < 100.0]
+        por_email: dict[str, list[PlanoAcao]] = {}
+        for a in incompletas:
+            por_email.setdefault(str(a.responsavel_email).strip().lower(), []).append(a)
+
+        for marco in marcos_acoes:
+            for email_resp, lista_acoes in por_email.items():
+                media_prog = sum(float(a.progresso or 0) for a in lista_acoes) / len(lista_acoes)
+                pendencias_marco = [
+                    f"{a.titulo or 'Ação'} — progresso {int(a.progresso or 0)}%"
+                    for a in lista_acoes
+                ]
+                link_painel = f"{settings.SITE_URL.rstrip('/')}/{rede_id}/plano-acao/"
+                alertas.append(
+                    await _despachar_aviso_acao_async(
+                        db,
+                        rede_id=rede_id,
+                        nome_rede=nome_rede,
+                        categoria="ACAO_PLANO_MARCO_CHECKPOINT",
+                        tipo_notif="acao_marco_checkpoint",
+                        email_destino=email_resp,
+                        nome_peca=f"Atualização de Ações para {marco['nome_peca']}",
+                        dias_restantes=marco["dias_restantes"],
+                        data_limite=marco["data_limite"],
+                        completude_pct=round(media_prog, 1),
+                        itens_pendentes=pendencias_marco,
+                        link_acesso=link_painel,
+                        meta={
+                            "marco_id": marco["id"],
+                            "tipo_marco": marco.get("tipo_marco"),
+                            "plano_ids": [str(a.id) for a in lista_acoes],
+                        },
+                        dry_run=dry_run,
+                    )
+                )
 
     return alertas
 

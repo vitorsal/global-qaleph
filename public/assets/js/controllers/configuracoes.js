@@ -1367,17 +1367,19 @@
         {
             colecao: 'planos', titulo: tr('Plano de Ação'),
             singular: tr('ação'), plural: tr('ações'), acao: tr('Ação'), rotulo: 'titulo', depende: 'temas',
-            campos: ['titulo', 'tema', 'responsavel'],
+            campos: ['titulo', 'tema', 'responsavel', 'responsavel_email'],
             obrigatorios: ['titulo', 'tema'],
             labels: {
                 titulo: tr('Título da Ação / Projeto'),
                 tema: tr('Tema Estratégico'),
                 responsavel: tr('Responsável'),
+                responsavel_email: tr('E-mail do Responsável (Avisos)'),
             },
             dicas: {
                 titulo: tr('Ação estratégica ou projeto da rede vinculado ao tema'),
                 tema: tr('Tema ao qual esta ação pertence'),
-                responsavel: tr('Coordenador ou pesquisador responsável'),
+                responsavel: tr('Coordenador ou pesquisador responsável (opcional)'),
+                responsavel_email: tr('Opcional — se informado, passa a receber avisos de prazos e metas'),
             },
             lista: 'temas',
             completa: { onde: tr('Plano de Ação'), href: '../plano-acao/' },
@@ -3055,7 +3057,8 @@
                   + mostrados.map(p => {
                       const tit = esc(p.titulo || p.nome || tr('Ação da Rede'));
                       const tema = esc(p.tema_nome || p.tema || tr('Geral'));
-                      const resp = esc(p.responsavel || p.ies || '—');
+                      const respNome = p.responsavel || p.ies || '—';
+                      const resp = esc(p.responsavel_email && p.responsavel ? `${p.responsavel} (${p.responsavel_email})` : (p.responsavel_email || respNome));
                       const st = esc(p.status || 'em_planejamento');
                       return '<tr>'
                           + '<td><strong>' + tit + '</strong></td>'

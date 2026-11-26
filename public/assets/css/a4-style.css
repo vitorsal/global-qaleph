@@ -1833,6 +1833,7 @@ body.a4-workspace-body .top-navbar {
 #a4-page form.a4-familias .a4f-par--plano-datas3 { grid-template-columns: repeat(3, minmax(0, 180px)); column-gap: 24px; }
 #a4-page form.a4-familias .a4f-par--plano-status { grid-template-columns: minmax(0, 1fr) 150px; }
 #a4-page form.a4-familias .a4f-par--plano-resp { grid-template-columns: minmax(0, 1fr) 220px; }
+#a4-page form.a4-familias .a4f-par--plano-resp-acao { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; }
 #a4-page form.a4-familias .a4f-par--plano-metas { grid-template-columns: 220px 220px; column-gap: 24px; }
 #a4-page form.a4-familias .a4f-expansivel { border: 1px solid var(--a4f-soft); border-radius: 10px; background: #fafaf8; padding: 12px 16px; }
 #a4-page form.a4-familias .a4f-expansivel > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--a4-fs-input); font-weight: 600; color: var(--a4f-ink); }
@@ -1943,6 +1944,7 @@ body.a4-workspace-body .top-navbar {
   #a4-page form.a4-familias .a4f-par--diag-jur,
   #a4-page form.a4-familias .a4f-par--diag-local,
   #a4-page form.a4-familias .a4f-par--diag-dir,
+  #a4-page form.a4-familias .a4f-par--plano-resp-acao,
   #a4-page form.a4-familias .a4f-par--tema-id { grid-template-columns: 1fr; }
 }
 #a4-page form.a4-familias label.a4f-nome { display: flex; flex-direction: column; gap: 6px; }

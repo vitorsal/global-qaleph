@@ -16,6 +16,7 @@ from app.core.security import (
     usuario_eh_plataforma,
 )
 from app.schemas.planejamento import (
+    PlanoAcaoAvisoPayload,
     PlanoAcaoCreate,
     PlanoAcaoPeiCreate,
     PlanoAcaoPeiResponse,
@@ -222,14 +223,16 @@ def atualizar_plano(
         if ctx.get("papel") == "responsavel_plano_acao":
             atual = planejamento_service.obter_plano_acao(db=db, rede_id=rede_id, plano_id=plano_id)
             resp_acao = str(atual.get("responsavel") or "").strip().lower()
+            resp_email = str(atual.get("responsavel_email") or "").strip().lower()
             email_u = (ctx.get("email") or "").strip().lower()
             nome_u = (ctx.get("nome") or "").strip().lower()
             # Quando em simulação dev sem ação nominal, permite se responsavel estiver vazio ou corresponder;
-            # em uso real, exige correspondência com o nome ou e-mail do responsável pela ação.
+            # em uso real, exige correspondência com o e-mail ou nome do responsável pela ação.
             corresponde = bool(
-                (email_u and email_u in resp_acao)
+                (email_u and resp_email and email_u == resp_email)
+                or (email_u and email_u in resp_acao)
                 or (nome_u and nome_u in resp_acao)
-                or (ctx.get("simulacao_ativa") and not resp_acao)
+                or (ctx.get("simulacao_ativa") and not resp_acao and not resp_email)
             )
             if not corresponde:
                 raise HTTPException(
@@ -255,6 +258,27 @@ def deletar_plano(
     """Exclui uma ação específica."""
     planejamento_service.deletar_plano_acao(db=db, rede_id=rede_id, plano_id=plano_id)
     return {"ok": True, "mensagem": f"Ação '{plano_id}' excluída com sucesso."}
+
+
+@router.post(
+    "/{rede_id}/planos/{plano_id}/avisar-responsavel",
+    summary="Envia aviso ao responsável pela ação do plano",
+)
+def avisar_responsavel_plano(
+    rede_id: str,
+    plano_id: UUID,
+    payload: PlanoAcaoAvisoPayload | None = None,
+    user: dict = Depends(exigir_papeis("comite_administrativo", "comite_gestor", "coord_tema")),
+    db: Session = Depends(get_db),
+):
+    """Dispara aviso imediato (in-app e e-mail) ao responsável cadastrado na ação."""
+    mensagem = payload.mensagem if payload else None
+    return planejamento_service.enviar_aviso_responsavel_plano(
+        db=db,
+        rede_id=rede_id,
+        plano_id=plano_id,
+        mensagem_extra=mensagem,
+    )
 
 
 @router.post(

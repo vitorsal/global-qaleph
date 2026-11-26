@@ -669,9 +669,9 @@
     if (window.CGT_I18N) window.CGT_I18N.montarNosSlots();
 
     window.CGT_SINO = window.CGT_SINO || { pronto: false, etapa: function () { return 0; } };
-    if (!document.querySelector('script[src^="/assets/js/ui/sino-rede.js?v=b611b8c1"]')) {
+    if (!document.querySelector('script[src^="/assets/js/ui/sino-rede.js?v=c3dde816"]')) {
       const sc = document.createElement('script');
-      sc.src = '/assets/js/ui/sino-rede.js?v=b611b8c1';
+      sc.src = '/assets/js/ui/sino-rede.js?v=c3dde816';
       sc.defer = true;
       sc.onerror = function () { window.CGT_SINO.pronto = true; window.CGT_SINO.etapa = function () { return 3; }; };
       document.head.appendChild(sc);

@@ -2641,6 +2641,14 @@
           if (alvo) alvo.focus();
           return;
         }
+        const emailRespPl = String(dados.responsavel_email || '').trim();
+        if (emailRespPl && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailRespPl)) {
+          status.textContent = tr('Informe um e-mail válido para o responsável pela ação.');
+          status.className = 'mb-status mb-erro';
+          const alvo = form.elements['responsavel_email'];
+          if (alvo) alvo.focus();
+          return;
+        }
         const isoIniPl = brParaIso(dados.data_inicio || '') || String(dados.data_inicio || '').trim();
         const isoFimPl = brParaIso(dados.data_fim || '') || String(dados.data_fim || '').trim();
         if (isoIniPl && isoFimPl && isoFimPl < isoIniPl) {

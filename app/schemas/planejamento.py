@@ -253,6 +253,11 @@ class PlanoAcaoBase(BaseModel):
         "projeto_pesquisa", description="Tipo da ação (ex: 'missao_tecnica', 'workshop')"
     )
     responsavel: str | None = Field(None, description="Pesquisador ou gestor responsável")
+    responsavel_email: str | None = Field(
+        None,
+        max_length=255,
+        description="E-mail opcional do responsável pela ação para recebimento de avisos",
+    )
     parceiro: str | None = Field(None, description="Instituição estrangeira parceira")
     status: str | None = Field(
         "em_planejamento", description="'em_planejamento', 'em_execucao', 'concluido', 'cancelado'"
@@ -324,6 +329,8 @@ class PlanoAcaoBase(BaseModel):
     @field_validator(
         "numero",
         "orcamento",
+        "responsavel",
+        "responsavel_email",
         "meta_1_ano",
         "meta_2_ano",
         "meta_3_ano",
@@ -339,6 +346,16 @@ class PlanoAcaoBase(BaseModel):
     @classmethod
     def limpar_vazios_opcionais(cls, v: Any) -> Any:
         return _vazio_para_none(v)
+
+    @field_validator("responsavel")
+    @classmethod
+    def normalizar_responsavel_base(cls, v: str | None) -> str | None:
+        return v.strip() or None if isinstance(v, str) else v
+
+    @field_validator("responsavel_email")
+    @classmethod
+    def validar_responsavel_email_base(cls, v: str | None) -> str | None:
+        return _validar_email_responsavel_plano(v)
 
     @field_validator("progresso", mode="before")
     @classmethod
@@ -372,11 +389,26 @@ class PlanoAcaoBase(BaseModel):
 MARCOS_PLANO_AVALIACAO = frozenset({"ano_1", "ano_2_intermediario", "ano_3", "ano_5_final"})
 
 
+_RE_EMAIL_PLANO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
 def _vazio_para_none(valor: Any) -> Any:
     """Converte string vazia ou apenas espaços para None."""
     if isinstance(valor, str) and not valor.strip():
         return None
     return valor
+
+
+def _validar_email_responsavel_plano(valor: str | None) -> str | None:
+    """Normaliza em minúsculas e valida o formato do e-mail do responsável quando informado."""
+    if valor is None:
+        return None
+    limpo = valor.strip().lower()
+    if not limpo:
+        return None
+    if not _RE_EMAIL_PLANO.match(limpo):
+        raise ValueError("Informe um e-mail válido para o responsável pela ação.")
+    return limpo
 
 
 def _validar_marco_plano(valor: str | None) -> str | None:
@@ -481,6 +513,7 @@ class PlanoAcaoUpdate(BaseModel):
     descricao: str | None = None
     tipo: str | None = None
     responsavel: str | None = None
+    responsavel_email: str | None = Field(None, max_length=255)
     parceiro: str | None = None
     status: str | None = None
     progresso: int | None = None
@@ -521,6 +554,8 @@ class PlanoAcaoUpdate(BaseModel):
         "numero",
         "progresso",
         "orcamento",
+        "responsavel",
+        "responsavel_email",
         "meta_1_ano",
         "meta_2_ano",
         "meta_3_ano",
@@ -536,6 +571,16 @@ class PlanoAcaoUpdate(BaseModel):
     @classmethod
     def limpar_vazios_update(cls, v: Any) -> Any:
         return _vazio_para_none(v)
+
+    @field_validator("responsavel")
+    @classmethod
+    def normalizar_responsavel_update(cls, v: str | None) -> str | None:
+        return v.strip() or None if isinstance(v, str) else v
+
+    @field_validator("responsavel_email")
+    @classmethod
+    def validar_responsavel_email_update(cls, v: str | None) -> str | None:
+        return _validar_email_responsavel_plano(v)
 
     @field_validator("ods", "politicas", mode="before")
     @classmethod
@@ -564,6 +609,17 @@ class PlanoAcaoUpdate(BaseModel):
     def validar_plano_update(self):
         _validar_regras_plano_acao(self, exigir_titulo=False)
         return self
+
+
+class PlanoAcaoAvisoPayload(BaseModel):
+    """Payload opcional para disparo manual de aviso ao responsável pela ação."""
+
+    mensagem: str | None = Field(None, max_length=1000)
+
+    @field_validator("mensagem", mode="before")
+    @classmethod
+    def _limpar_mensagem(cls, v: Any) -> Any:
+        return _vazio_para_none(v)
 
 
 class PlanoAcaoResponse(PlanoAcaoBase):
