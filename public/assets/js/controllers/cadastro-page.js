@@ -2409,6 +2409,357 @@
 (function () {
   'use strict';
 
+  const { campoDe, trocarRotulo, isoDe, dica } = __A4;
+
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
+  const ROTULOS = {
+    tipo_reuniao: tr('Tipo de reunião / checkpoint'),
+    periodo_referencia: tr('Período de referência'),
+    instancia: tr('Instância'),
+    tema_id: tr('Tema estratégico'),
+    ies: tr('IES'),
+    primeira_reuniao: tr('Primeira reunião do Comitê Gestor'),
+    data: tr('Data da reunião'),
+    data_envio_capes: tr('Envio à CAPES'),
+    ano: tr('Ano de referência'),
+    pauta: tr('Pauta'),
+    participantes: tr('Participantes'),
+    deliberacoes: tr('Deliberações e encaminhamentos'),
+    url_gravacao: tr('Link da gravação ou reunião'),
+    arquivo_id: tr('PDF da ata assinada'),
+    anexos: tr('Comprovantes complementares'),
+  };
+
+  function derivar(dados) {
+    const out = {};
+    const tipoReuniao = (dados && dados.tipo_reuniao) || 'ordinaria';
+    const ehCheckpoint = tipoReuniao === 'checkpoint_semestral' || tipoReuniao === 'checkpoint_trimestral_tema';
+    const inst = (dados && dados.instancia)
+      || (tipoReuniao === 'checkpoint_trimestral_tema' ? 'coordenacao_tema' : 'comite_gestor');
+    out.tipo_reuniao = tipoReuniao;
+    out.instancia = inst;
+
+    const dataIso = isoDe(dados && dados.data);
+    const envioIso = isoDe(dados && dados.data_envio_capes);
+    if (dataIso && !envioIso) {
+      out.data_envio_capes = dataIso;
+    }
+    if (!(dados && dados.ano) && dataIso) {
+      out.ano = Number(dataIso.slice(0, 4));
+    }
+    if (ehCheckpoint || inst !== 'comite_gestor') {
+      out.primeira_reuniao = false;
+    }
+    return out;
+  }
+
+  function ajustar(host, opts) {
+    const form = host && host.querySelector('form');
+    const grade = form && form.querySelector('.fc-grade');
+    if (!form || !grade || form.classList.contains('reunioes-a4')) return;
+    opts = opts || {};
+    form.classList.add('reunioes-a4', 'a4-familias');
+
+    const h1 = document.createElement('h1');
+    h1.className = 'a4f-titulo';
+    h1.textContent = opts.id ? tr('Editar reunião ou checkpoint') : tr('Reunião ou checkpoint');
+    form.insertBefore(h1, form.firstChild);
+
+    Object.keys(ROTULOS).forEach((n) => trocarRotulo(campoDe(form, n), ROTULOS[n]));
+    form.querySelectorAll('.fc-campo-ajuda').forEach((el) => el.remove());
+
+    // Placeholders descritivos para selects carregados assincronamente.
+    [['ies', tr('Toda a rede')], ['tema_id', tr('Selecione o tema estratégico…')]].forEach(([nome, texto]) => {
+      const sel = form.elements[nome];
+      if (!sel || sel.tagName !== 'SELECT') return;
+      const aplicar = () => {
+        const o = sel.options && sel.options[0];
+        if (o && !o.value && o.textContent !== texto) o.textContent = texto;
+      };
+      aplicar();
+      new MutationObserver(aplicar).observe(sel, { childList: true });
+    });
+
+    const fam = () => { const d = document.createElement('div'); d.className = 'a4f-familia'; return d; };
+    const par = (classe) => { const d = document.createElement('div'); d.className = 'a4f-par ' + classe; return d; };
+    const mover = (destino, nome) => { const l = campoDe(form, nome); if (l) destino.appendChild(l); return l; };
+
+    // 1. Classificação e escopo da reunião / checkpoint
+    const f1 = fam();
+    const p1 = par('a4f-par--reuniao-tipo');
+    const lTipo = mover(p1, 'tipo_reuniao');
+    const lPeriodo = mover(p1, 'periodo_referencia');
+    if (p1.children.length) f1.appendChild(p1);
+    const dicaTipo = dica(f1, '', 'a4f-dica--par');
+
+    const p1b = par('a4f-par--reuniao-escopo');
+    const lInst = mover(p1b, 'instancia');
+    const lIes = mover(p1b, 'ies');
+    if (p1b.children.length) f1.appendChild(p1b);
+
+    const lTema = mover(f1, 'tema_id');
+    const dicaTema = lTema ? dica(lTema, '') : null;
+
+    const lPrimeira = mover(f1, 'primeira_reuniao');
+    const selPrimeira = lPrimeira && lPrimeira.querySelector('select');
+    if (selPrimeira && window.CGT_FORM && window.CGT_FORM.segmentado) {
+      window.CGT_FORM.segmentado(selPrimeira);
+    }
+    const avisoPrimeira = document.createElement('div');
+    avisoPrimeira.className = 'a4f-aviso';
+    avisoPrimeira.hidden = true;
+    avisoPrimeira.innerHTML = tr('<strong>Primeira reunião do Comitê Gestor.</strong> A ata comprova o início das atividades da rede (Edital 13/2025, item 25.3) e registra a entrega do marco dos 60 dias.');
+    if (lPrimeira) lPrimeira.insertAdjacentElement('afterend', avisoPrimeira);
+
+    // 2. Datas e envio à CAPES
+    const f2 = fam();
+    const p2 = par('a4f-par--reuniao-datas');
+    const lData = mover(p2, 'data');
+    const lEnvio = mover(p2, 'data_envio_capes');
+    const lAno = mover(p2, 'ano');
+    if (p2.children.length) f2.appendChild(p2);
+    dica(f2, tr('Sem envio informado, vale a data da reunião. Se o ano ficar em branco, será preenchido pela data da reunião.'), 'a4f-dica--par');
+    const erroEnvio = document.createElement('span');
+    erroEnvio.className = 'a4f-erro';
+    erroEnvio.setAttribute('role', 'alert');
+    erroEnvio.hidden = true;
+    f2.appendChild(erroEnvio);
+
+    // 3. Pauta, participantes e deliberações
+    const f3 = fam();
+    const lPauta = mover(f3, 'pauta');
+    const taPauta = lPauta && lPauta.querySelector('textarea');
+    if (taPauta && !taPauta.placeholder) taPauta.placeholder = tr('Principais assuntos e decisões da reunião ou checkpoint');
+    const lDelib = mover(f3, 'deliberacoes');
+    const taDelib = lDelib && lDelib.querySelector('textarea');
+    if (taDelib && !taDelib.placeholder) taDelib.placeholder = tr('Decisões, bloqueios resolvidos e encaminhamentos');
+    const lPart = mover(f3, 'participantes');
+    if (lPart) dica(lPart, tr('Separe nomes ou e-mails por vírgula.'));
+
+    // 4. Ata, comprovantes e gravação
+    const f4 = fam();
+    const lArq = mover(f4, 'arquivo_id');
+    const lAnexos = mover(f4, 'anexos');
+    const lUrl = mover(f4, 'url_gravacao');
+    const erroUrl = document.createElement('span');
+    erroUrl.className = 'a4f-erro';
+    erroUrl.setAttribute('role', 'alert');
+    erroUrl.hidden = true;
+    if (lUrl) lUrl.appendChild(erroUrl);
+
+    if (opts.valores && opts.valores.arquivo_id && lArq) {
+      const box = document.createElement('div');
+      box.className = 'a4f-anexos-atuais';
+      const linkAta = document.createElement('a');
+      linkAta.className = 'a4f-anexo-link';
+      linkAta.href = '/api/files/' + encodeURIComponent(opts.valores.arquivo_id);
+      linkAta.target = '_blank';
+      linkAta.rel = 'noopener';
+      linkAta.innerHTML = '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> ';
+      linkAta.appendChild(document.createTextNode(tr('Visualizar ata atual (PDF)')));
+      box.appendChild(linkAta);
+      lArq.appendChild(box);
+    }
+
+    if (opts.valores && Array.isArray(opts.valores.anexos) && opts.valores.anexos.length && lAnexos) {
+      const boxAnexos = document.createElement('div');
+      boxAnexos.className = 'a4f-anexos-atuais';
+      opts.valores.anexos.forEach((a, idx) => {
+        if (!a || (!a.arquivo_id && !a.url)) return;
+        const rawHref = a.url || ('/api/files/' + encodeURIComponent(a.arquivo_id));
+        const href = /^(https?:\/\/|\/)/i.test(String(rawHref)) ? String(rawHref) : '#';
+        const nome = a.nome_original || tr('Comprovante %{n}', { n: idx + 1 });
+        const linkAnexo = document.createElement('a');
+        linkAnexo.className = 'a4f-anexo-link';
+        linkAnexo.href = href;
+        linkAnexo.target = '_blank';
+        linkAnexo.rel = 'noopener';
+        linkAnexo.innerHTML = '<i class="fi fi-rr-clip" aria-hidden="true"></i> ';
+        linkAnexo.appendChild(document.createTextNode(nome));
+        boxAnexos.appendChild(linkAnexo);
+      });
+      if (boxAnexos.children.length) lAnexos.appendChild(boxAnexos);
+    }
+
+    // Campos futuros do catálogo caem na última família.
+    Array.from(grade.children).forEach((resto) => {
+      if (!resto.classList.contains('fc-secao-titulo') && !resto.classList.contains('fc-secao-hr')) {
+        f4.appendChild(resto);
+      }
+    });
+    grade.querySelectorAll('.fc-secao-titulo, .fc-secao-hr').forEach((t) => t.remove());
+    [f1, f2, f3, f4].forEach((f) => grade.appendChild(f));
+
+    // Referências dos controles após retorno à grade.
+    const selTipo = lTipo && lTipo.querySelector('select');
+    const inpPeriodo = lPeriodo && lPeriodo.querySelector('input');
+    const selInst = lInst && lInst.querySelector('select');
+    const selTema = lTema && lTema.querySelector('select');
+    const inpData = lData && (lData.querySelector('.fc-data-campo') || lData.querySelector('input'));
+    const inpEnvio = lEnvio && (lEnvio.querySelector('.fc-data-campo') || lEnvio.querySelector('input'));
+    const inpAno = lAno && lAno.querySelector('input');
+    const inpUrl = lUrl && lUrl.querySelector('input');
+    const inpArq = lArq && lArq.querySelector('input[type="file"]');
+    const inpAnexos = lAnexos && lAnexos.querySelector('input[type="file"]');
+
+    if (inpData) inpData.required = true;
+    if (selTipo) selTipo.required = true;
+
+    const rodape = form.querySelector('.mb-acoes');
+    const resumo = document.createElement('span');
+    resumo.className = 'a4f-resumo';
+    if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
+
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar reunião / checkpoint');
+
+    if (selTipo && selInst) {
+      selTipo.addEventListener('change', () => {
+        if (selTipo.value === 'checkpoint_semestral' && !selInst.value) {
+          selInst.value = 'comite_gestor';
+        } else if (selTipo.value === 'checkpoint_trimestral_tema' && !selInst.value) {
+          selInst.value = 'coordenacao_tema';
+        }
+      });
+    }
+
+    function validarRegras() {
+      const tipo = selTipo ? String(selTipo.value || '').trim() : '';
+      const inst = selInst ? String(selInst.value || '').trim() : '';
+      const ehCkSem = tipo === 'checkpoint_semestral';
+      const ehCkTema = tipo === 'checkpoint_trimestral_tema';
+      const ehCheckpoint = ehCkSem || ehCkTema;
+
+      const dIso = isoDe(inpData && inpData.value);
+      const eIso = isoDe(inpEnvio && inpEnvio.value);
+      const envioInvertido = !!(dIso && eIso && eIso < dIso);
+
+      const urlVal = String((inpUrl && inpUrl.value) || '').trim();
+      const urlInvalida = !!(urlVal && !/^https?:\/\/\S+/i.test(urlVal));
+
+      const exigeTema = ehCkTema || (inst === 'coordenacao_tema' && !!selTema);
+      const faltaTema = !!(exigeTema && selTema && !String(selTema.value || '').trim());
+
+      return {
+        tipo, inst, ehCkSem, ehCkTema, ehCheckpoint,
+        dIso, eIso, envioInvertido, urlInvalida, exigeTema, faltaTema,
+      };
+    }
+
+    function atualizar() {
+      const r = validarRegras();
+
+      if (dicaTipo) {
+        if (r.ehCkSem) {
+          dicaTipo.textContent = tr('Checkpoint semestral do Comitê Gestor (ex.: 2026-S1).');
+        } else if (r.ehCkTema) {
+          dicaTipo.textContent = tr('Checkpoint trimestral de Tema Estratégico (ex.: 2026-T1). Selecione o tema correspondente.');
+        } else if (r.tipo === 'comite_internacionalizacao') {
+          dicaTipo.textContent = tr('Reunião do Comitê de Internacionalização de uma IES da rede.');
+        } else {
+          dicaTipo.textContent = tr('Atas do Comitê Gestor (Edital 13/2025, item 25.3) e reuniões de governança.');
+        }
+      }
+
+      if (inpPeriodo) {
+        inpPeriodo.placeholder = r.ehCkTema ? tr('Ex.: 2026-T1') : tr('Ex.: 2026-S1 ou 2026-T2');
+      }
+
+      if (lTema && selTema) {
+        selTema.required = r.ehCkTema;
+        if (dicaTema) {
+          dicaTema.textContent = r.ehCkTema
+            ? tr('Obrigatório em checkpoints trimestrais de Tema.')
+            : tr('Informe quando a reunião ou checkpoint for vinculado a um Tema Estratégico.');
+        }
+      }
+
+      if (lPrimeira) {
+        const mostrarPrimeira = !r.ehCheckpoint && (!r.inst || r.inst === 'comite_gestor');
+        lPrimeira.hidden = !mostrarPrimeira;
+        const valPrim = selPrimeira ? selPrimeira.value : '';
+        avisoPrimeira.hidden = !mostrarPrimeira || valPrim !== 'sim';
+      }
+
+      if (inpAno && r.dIso && !inpAno.placeholder) {
+        inpAno.placeholder = r.dIso.slice(0, 4);
+      }
+
+      erroEnvio.hidden = !r.envioInvertido;
+      erroEnvio.textContent = r.envioInvertido ? tr('A data de envio à CAPES não pode ser anterior à data da reunião.') : '';
+      if (lEnvio) lEnvio.classList.toggle('a4f-invalido', r.envioInvertido);
+
+      erroUrl.hidden = !r.urlInvalida;
+      erroUrl.textContent = r.urlInvalida ? tr('Informe uma URL válida iniciando com http:// ou https://.') : '';
+      if (lUrl) lUrl.classList.toggle('a4f-invalido', r.urlInvalida);
+
+      const obrigatorios = new Set(['tipo_reuniao', 'data']);
+      if (r.ehCkTema) obrigatorios.add('tema_id');
+      form.querySelectorAll('.fc-grade label[data-campo]').forEach((l) => {
+        const n = l.dataset.campo;
+        l.classList.toggle('a4f-opcional', !obrigatorios.has(n));
+      });
+
+      const faltam = [];
+      if (selTipo && !r.tipo) faltam.push(tr('tipo'));
+      if (!r.dIso) faltam.push(tr('data da reunião'));
+      if (r.ehCkTema && r.faltaTema) faltam.push(tr('tema estratégico'));
+      if (r.envioInvertido) faltam.push(tr('envio à CAPES válido'));
+      if (r.urlInvalida) faltam.push(tr('link da gravação válido'));
+
+      if (faltam.length) {
+        resumo.textContent = faltam.length === 1
+          ? tr('Falta 1 item: %{itens}.', { itens: faltam.join(', ') })
+          : tr('Faltam %{n} itens: %{itens}.', { n: faltam.length, itens: faltam.join(', ') });
+        resumo.classList.add('a4f-resumo--falta');
+      } else {
+        const temAta = !!(inpArq && inpArq.files && inpArq.files.length) || !!opts.temArquivo;
+        const nAnexos = (inpAnexos && inpAnexos.files ? inpAnexos.files.length : 0)
+          + (opts.valores && Array.isArray(opts.valores.anexos) ? opts.valores.anexos.length : 0);
+        const partes = [tr('Pronto para salvar')];
+        if (temAta) partes.push(tr('ata PDF anexada'));
+        if (nAnexos > 0) partes.push(nAnexos === 1 ? tr('1 comprovante extra') : tr('%{n} comprovantes extras', { n: nAnexos }));
+        resumo.textContent = partes.join(' · ') + '.';
+        resumo.classList.remove('a4f-resumo--falta');
+      }
+    }
+
+    form.addEventListener('submit', (ev) => {
+      const r = validarRegras();
+      if (r.envioInvertido) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        atualizar();
+        if (inpEnvio) inpEnvio.focus();
+        return;
+      }
+      if (r.urlInvalida) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        atualizar();
+        if (inpUrl) inpUrl.focus();
+        return;
+      }
+      if (r.ehCkTema && r.faltaTema) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        atualizar();
+        if (selTema) selTema.focus();
+      }
+    }, true);
+
+    form.addEventListener('change', atualizar);
+    form.addEventListener('input', atualizar);
+    atualizar();
+  }
+
+  window.CGT_REUNIOES_A4 = { ajustar, derivar };
+})();
+
+(function () {
+  'use strict';
+
   const { campoDe, semAcento, anoDe, dica } = __A4;
 
   const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
@@ -7459,6 +7810,32 @@
         arquivo_id: doc.arquivo_id || '',
       });
     }
+    if (colecao === 'reunioes') {
+      const partBruto = doc.participantes;
+      let partLista = [];
+      if (Array.isArray(partBruto)) {
+        partLista = partBruto.map((p) => (typeof p === 'string' ? p.trim() : String((p && (p.email || p.nome)) || '').trim())).filter(Boolean);
+      } else if (typeof partBruto === 'string' && partBruto.trim()) {
+        partLista = partBruto.split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
+      }
+      return Object.assign({}, doc, {
+        tipo_reuniao: doc.tipo_reuniao || 'ordinaria',
+        periodo_referencia: doc.periodo_referencia || '',
+        instancia: doc.instancia || '',
+        tema_id: doc.tema_id || '',
+        ies: doc.ies || doc.instituicao_id || '',
+        data: doc.data || '',
+        data_envio_capes: doc.data_envio_capes || '',
+        ano: doc.ano != null && doc.ano !== '' ? String(doc.ano) : '',
+        primeira_reuniao: doc.primeira_reuniao,
+        pauta: doc.pauta || '',
+        participantes: partLista,
+        deliberacoes: doc.deliberacoes || '',
+        url_gravacao: doc.url_gravacao || '',
+        arquivo_id: doc.arquivo_id || doc.arquivo_ata || '',
+        anexos: Array.isArray(doc.anexos) ? doc.anexos : [],
+      });
+    }
     if (colecao === 'governanca') {
       const partesOrg = [
         doc.responsabilidades_comite_gestor,
@@ -8978,7 +9355,10 @@
           : (colecao === 'projetos' && window.CGT_PROJETOS_REDE_A4)
             // Tema, preservação de CPF mascarado e vazios (projetos-rede-a4.js).
             ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_PROJETOS_REDE_A4.derivar(d))
-            : meta.derivar,
+            : (colecao === 'reunioes' && window.CGT_REUNIOES_A4)
+              // Tipo/instância, data_envio_capes e ano derivados (reunioes-a4).
+              ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_REUNIOES_A4.derivar(d))
+              : meta.derivar,
       aberto: true,
       layoutA4: true,
       ajuda: meta.ajuda,
@@ -9140,6 +9520,15 @@
       window.CGT_TEMAS_A4.ajustar(host, {
         id: idResolvido || '',
         valores: valores || null,
+      });
+    }
+
+    // Reunião ou checkpoint: famílias, validação de datas/URL e comprovantes (reunioes-a4).
+    if (colecao === 'reunioes' && window.CGT_REUNIOES_A4) {
+      window.CGT_REUNIOES_A4.ajustar(host, {
+        id: idResolvido || '',
+        valores: valores || null,
+        temArquivo: !!(valores && valores.arquivo_id),
       });
     }
   }

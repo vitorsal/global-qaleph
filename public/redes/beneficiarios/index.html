@@ -5,23 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Beneficiários · CAPES Global</title>
     <meta name="robots" content="noindex, nofollow">
-    <script src="/assets/js/core/theme.js?v=9a614e21"></script>
+    <script src="/assets/js/core/theme.js?v=7e06586c"></script>
 
-    <script src="/assets/js/core/i18n.js?v=9a614e21"></script>
-    <script src="/assets/js/ui/aviso-cookies.js?v=9a614e21" defer></script>
-    <script src="/assets/js/ui/acessibilidade.js?v=9a614e21"></script>
-    <link rel="stylesheet" href="/assets/css/style-global.css?v=9a614e21">
-    <link rel="stylesheet" href="/assets/css/widgets-globais.css?v=9a614e21">
+    <script src="/assets/js/core/i18n.js?v=7e06586c"></script>
+    <script src="/assets/js/ui/aviso-cookies.js?v=7e06586c" defer></script>
+    <script src="/assets/js/ui/acessibilidade.js?v=7e06586c"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css?v=7e06586c">
+    <link rel="stylesheet" href="/assets/css/widgets-globais.css?v=7e06586c">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
-    <link rel="stylesheet" href="/assets/css/componentes-globais.css?v=9a614e21">
-    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=9a614e21">
-    <link rel="stylesheet" href="/assets/css/beneficiarios.css?v=9a614e21">
-    <script src="/assets/js/core/rotas.js?v=9a614e21"></script>
-    <script defer src="/assets/js/ui/nav.js?v=9a614e21"></script>
-    <script defer src="/assets/js/core/gate.js?v=9a614e21"></script>
-    <script defer src="/assets/js/core/inatividade.js?v=9a614e21"></script>
-    <script defer src="/assets/js/core/db.js?v=9a614e21"></script>
-    <script defer src="/assets/js/ui/suporte.js?v=9a614e21"></script>
+    <link rel="stylesheet" href="/assets/css/componentes-globais.css?v=7e06586c">
+    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=7e06586c">
+    <link rel="stylesheet" href="/assets/css/beneficiarios.css?v=7e06586c">
+    <script src="/assets/js/core/rotas.js?v=7e06586c"></script>
+    <script defer src="/assets/js/ui/nav.js?v=7e06586c"></script>
+    <script defer src="/assets/js/core/gate.js?v=7e06586c"></script>
+    <script defer src="/assets/js/core/inatividade.js?v=7e06586c"></script>
+    <script defer src="/assets/js/core/db.js?v=7e06586c"></script>
+    <script defer src="/assets/js/ui/suporte.js?v=7e06586c"></script>
 </head>
 <body>
 
@@ -100,62 +100,61 @@
                 <span class="tb-contagem" id="bn-contagem" data-t>Carregando…</span>
             </div>
             <div class="tb-cab-acoes">
+                <div class="tb-barra-linha tb-barra-linha--inline">
+                    <input type="search" id="bn-busca" placeholder="Buscar por nome, e-mail ou projeto…" class="tb-busca" autocomplete="off"
+                           aria-label="Buscar beneficiário por nome" data-t-attr="placeholder|aria-label">
+                    <select id="filtro-vinculo" class="tb-filtro-select" aria-label="Filtrar por tipo de vínculo" data-t-attr="aria-label">
+                        <option value="" data-t>Todos os vínculos</option>
+                        <option value="docente" data-t>Docente</option>
+                        <option value="discente" data-t>Discente</option>
+                        <option value="tecnico" data-t>Técnico</option>
+                        <option value="pesquisador" data-t>Pesquisador</option>
+                        <option value="externo" data-t>Externo</option>
+                    </select>
+                    <select id="filtro-ies" class="tb-filtro-select" aria-label="Filtrar por IES" data-t-attr="aria-label">
+                        <option value="" data-t>Todas as IES</option>
+                    </select>
+                    <select id="filtro-bolsa" class="tb-filtro-select" aria-label="Filtrar por status da bolsa" data-t-attr="aria-label">
+                        <option value="" data-t>Todas as bolsas</option>
+                        <option value="ativa" data-t>Bolsa ativa / planejada</option>
+                        <option value="expirada" data-t>Bolsa concluída / encerrada</option>
+                        <option value="sem" data-t>Sem bolsa (custeio / missão)</option>
+                    </select>
+                    <select id="filtro-status-cad" class="tb-filtro-select" aria-label="Filtrar por status cadastral" data-t-attr="aria-label">
+                        <option value="" data-t>Todos os cadastros</option>
+                        <option value="completo" data-t>Cadastro completo</option>
+                        <option value="pendente" data-t>Pendente em Meus dados</option>
+                    </select>
+                    <select id="filtro-pendencia" class="tb-filtro-select" aria-label="Filtrar por pendência" data-t-attr="aria-label">
+                        <option value="" data-t>Todas as pendências</option>
+                        <option value="cadastro_incompleto" data-t>Ficha incompleta em Meus dados</option>
+                        <option value="orcid" data-t>Sem ORCID</option>
+                        <option value="lattes" data-t>Sem Lattes</option>
+                        <option value="ambos" data-t>Sem ORCID nem Lattes</option>
+                        <option value="doc_nasc" data-t>Sem documento ou nascimento</option>
+                        <option value="bancarios" data-t>Sem dados bancários</option>
+                        <option value="domicilio" data-t>Sem aceite de domicílio eletrônico</option>
+                        <option value="divergencia_orcid" data-t>Divergência de afiliação ORCID</option>
+                    </select>
+                    <select id="filtro-genero" class="tb-filtro-select" aria-label="Filtrar por gênero" data-t-attr="aria-label">
+                        <option value="" data-t>Todos os gêneros</option>
+                        <option value="feminino" data-t>Feminino</option>
+                        <option value="masculino" data-t>Masculino</option>
+                        <option value="nao_binario" data-t>Não binário</option>
+                        <option value="outro" data-t>Outro</option>
+                        <option value="nao_informado" data-t>Não informado</option>
+                    </select>
+                    <select id="filtro-pcd" class="tb-filtro-select" aria-label="Filtrar por PcD" data-t-attr="aria-label">
+                        <option value="" data-t>PcD — Todos</option>
+                        <option value="sim" data-t>PcD — Sim</option>
+                        <option value="nao" data-t>PcD — Não</option>
+                    </select>
+                </div>
                 <button type="button" class="gv-btn is-hidden" id="bn-limpar-filtros">
                     <i class="fi fi-rr-refresh" aria-hidden="true"></i>
                     <span data-t>Limpar filtros</span>
                 </button>
             </div>
-        </div>
-
-        <div class="tb-barra-linha">
-            <input type="search" id="bn-busca" placeholder="Buscar por nome, e-mail ou projeto…" class="tb-busca" autocomplete="off"
-                   aria-label="Buscar beneficiário por nome" data-t-attr="placeholder|aria-label">
-            <select id="filtro-vinculo" class="tb-filtro-select" aria-label="Filtrar por tipo de vínculo" data-t-attr="aria-label">
-                <option value="" data-t>Todos os vínculos</option>
-                <option value="docente" data-t>Docente</option>
-                <option value="discente" data-t>Discente</option>
-                <option value="tecnico" data-t>Técnico</option>
-                <option value="pesquisador" data-t>Pesquisador</option>
-                <option value="externo" data-t>Externo</option>
-            </select>
-            <select id="filtro-ies" class="tb-filtro-select" aria-label="Filtrar por IES" data-t-attr="aria-label">
-                <option value="" data-t>Todas as IES</option>
-            </select>
-            <select id="filtro-bolsa" class="tb-filtro-select" aria-label="Filtrar por status da bolsa" data-t-attr="aria-label">
-                <option value="" data-t>Todas as bolsas</option>
-                <option value="ativa" data-t>Bolsa ativa / planejada</option>
-                <option value="expirada" data-t>Bolsa concluída / encerrada</option>
-                <option value="sem" data-t>Sem bolsa (custeio / missão)</option>
-            </select>
-            <select id="filtro-status-cad" class="tb-filtro-select" aria-label="Filtrar por status cadastral" data-t-attr="aria-label">
-                <option value="" data-t>Todos os cadastros</option>
-                <option value="completo" data-t>Cadastro completo</option>
-                <option value="pendente" data-t>Pendente em Meus dados</option>
-            </select>
-            <select id="filtro-pendencia" class="tb-filtro-select" aria-label="Filtrar por pendência" data-t-attr="aria-label">
-                <option value="" data-t>Todas as pendências</option>
-                <option value="cadastro_incompleto" data-t>Ficha incompleta em Meus dados</option>
-                <option value="orcid" data-t>Sem ORCID</option>
-                <option value="lattes" data-t>Sem Lattes</option>
-                <option value="ambos" data-t>Sem ORCID nem Lattes</option>
-                <option value="doc_nasc" data-t>Sem documento ou nascimento</option>
-                <option value="bancarios" data-t>Sem dados bancários</option>
-                <option value="domicilio" data-t>Sem aceite de domicílio eletrônico</option>
-                <option value="divergencia_orcid" data-t>Divergência de afiliação ORCID</option>
-            </select>
-            <select id="filtro-genero" class="tb-filtro-select" aria-label="Filtrar por gênero" data-t-attr="aria-label">
-                <option value="" data-t>Todos os gêneros</option>
-                <option value="feminino" data-t>Feminino</option>
-                <option value="masculino" data-t>Masculino</option>
-                <option value="nao_binario" data-t>Não binário</option>
-                <option value="outro" data-t>Outro</option>
-                <option value="nao_informado" data-t>Não informado</option>
-            </select>
-            <select id="filtro-pcd" class="tb-filtro-select" aria-label="Filtrar por PcD" data-t-attr="aria-label">
-                <option value="" data-t>PcD — Todos</option>
-                <option value="sim" data-t>PcD — Sim</option>
-                <option value="nao" data-t>PcD — Não</option>
-            </select>
         </div>
 
         <div id="bn-tabela-estado" hidden></div>
@@ -202,6 +201,6 @@
 
 </main>
 
-<script defer src="/assets/js/controllers/beneficiarios.js?v=9a614e21"></script>
+<script defer src="/assets/js/controllers/beneficiarios.js?v=7e06586c"></script>
 </body>
 </html>

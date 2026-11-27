@@ -1668,6 +1668,17 @@ body.a4-workspace-body .top-navbar {
 #a4-page form.a4-familias .a4f-par--diag-local { grid-template-columns: 110px minmax(0, 1fr) 190px; }
 #a4-page form.a4-familias .a4f-par--diag-dir { grid-template-columns: minmax(0, 1fr) 180px; }
 #a4-page form.a4-familias .a4f-par--tema-id { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+#a4-page form.a4-familias .a4f-par--reuniao-tipo { grid-template-columns: minmax(0, 1fr) 210px; }
+#a4-page form.a4-familias .a4f-par--reuniao-escopo { grid-template-columns: minmax(0, 1fr) 220px; }
+#a4-page form.a4-familias .a4f-par--reuniao-datas { grid-template-columns: 180px 180px 150px; column-gap: 20px; }
+#a4-page form.a4-familias .a4f-anexos-atuais { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+#a4-page form.a4-familias .a4f-anexo-link {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+    border: 1px solid var(--a4f-soft); border-radius: 6px; background: #fafaf8;
+    font-size: var(--a4-fs-sm); color: var(--a4f-ink); text-decoration: none;
+}
+#a4-page form.a4-familias .a4f-anexo-link:hover { border-color: var(--a4f-line); background: #f3f3ef; }
+#a4-page form.a4-familias .a4f-anexo-link:focus-visible { outline: 2px solid var(--a4f-ink); outline-offset: 2px; }
 #a4-page form.a4-familias .a4f-par--orc-destino { grid-template-columns: minmax(0, 1fr) 240px; }
 #a4-page form.a4-familias .a4f-par--orc-fonte { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); }
 #a4-page form.a4-familias .a4f-orc-rubricas { display: flex; flex-direction: column; }
@@ -1945,7 +1956,10 @@ body.a4-workspace-body .top-navbar {
   #a4-page form.a4-familias .a4f-par--diag-local,
   #a4-page form.a4-familias .a4f-par--diag-dir,
   #a4-page form.a4-familias .a4f-par--plano-resp-acao,
-  #a4-page form.a4-familias .a4f-par--tema-id { grid-template-columns: 1fr; }
+  #a4-page form.a4-familias .a4f-par--tema-id,
+  #a4-page form.a4-familias .a4f-par--reuniao-tipo,
+  #a4-page form.a4-familias .a4f-par--reuniao-escopo,
+  #a4-page form.a4-familias .a4f-par--reuniao-datas { grid-template-columns: 1fr; }
 }
 #a4-page form.a4-familias label.a4f-nome { display: flex; flex-direction: column; gap: 6px; }
 #a4-page form.a4-familias .a4f-num3 input { width: 100% !important; box-sizing: border-box; }

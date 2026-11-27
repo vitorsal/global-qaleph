@@ -1596,8 +1596,26 @@
         }
 
         const cHost = document.getElementById('orc-contrapartidas-conteudo');
+        const cSecao = document.getElementById('orc-contrapartidas-secao');
+        const cCabAcoes = cSecao && cSecao.querySelector('.tb-cab-acoes');
+        const garantirFiltrosCp = (html) => {
+            if (!cCabAcoes) return;
+            let box = document.getElementById('orc-cp-filtros');
+            if (!html) {
+                if (box) box.remove();
+                return;
+            }
+            if (!box) {
+                box = document.createElement('div');
+                box.id = 'orc-cp-filtros';
+                box.className = 'tb-barra-linha tb-barra-linha--inline';
+                cCabAcoes.insertBefore(box, cCabAcoes.firstChild);
+            }
+            box.innerHTML = html;
+        };
         if (cHost) {
             if (!cList.length) {
+                garantirFiltrosCp('');
                 cHost.innerHTML = '<p class="cf-implant-vazio">' + esc(tr('Nenhuma contrapartida institucional registrada ainda.')) + '</p>';
             } else {
                 const unicos = (fn) => Array.from(new Set(cList.map(fn).filter(Boolean)));
@@ -1649,8 +1667,8 @@
                 const ini = (filtro.pagina - 1) * CP_POR_PAGINA;
                 const pagina = filtrados.slice(ini, ini + CP_POR_PAGINA);
 
-                cHost.innerHTML = '<div class="tb-barra-linha">'
-                    + '<select class="tb-filtro-select" data-cp-filtro="ies" aria-label="' + esc(tr('Filtrar por IES')) + '">'
+                garantirFiltrosCp(
+                    '<select class="tb-filtro-select" data-cp-filtro="ies" aria-label="' + esc(tr('Filtrar por IES')) + '">'
                       + opt('', tr('Todas as IES'), filtro.ies) + iesOpts.map(v => opt(v, v, filtro.ies)).join('') + '</select>'
                     + '<select class="tb-filtro-select" data-cp-filtro="cod" aria-label="' + esc(tr('Filtrar por compromisso')) + '">'
                       + opt('', tr('Todos os compromissos'), filtro.cod)
@@ -1658,8 +1676,8 @@
                     + '<select class="tb-filtro-select" data-cp-filtro="status" aria-label="' + esc(tr('Filtrar por status')) + '">'
                       + opt('', tr('Todos os status'), filtro.status)
                       + stOpts.map(v => opt(v, (STATUS_CP[v] || { rot: v }).rot, filtro.status)).join('') + '</select>'
-                  + '</div>'
-                  + '<div class="tb-wrap mt-2"><table class="tb-tabela orc-cp-tabela">'
+                );
+                cHost.innerHTML = '<div class="tb-wrap mt-2"><table class="tb-tabela orc-cp-tabela">'
                     + '<thead><tr>'
                       + '<th>' + esc(tr('Compromisso')) + '</th><th>' + esc(tr('IES')) + '</th><th>' + esc(tr('Descrição')) + '</th>'
                       + (mostraEx ? '<th>' + esc(tr('Exercício')) + '</th>' : '')

@@ -5,33 +5,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Orçamento e Execução Financeira · CAPES Global · teste</title>
     <meta name="robots" content="noindex, nofollow">
-    <script src="/assets/js/core/theme.js?v=9a614e21"></script>
+    <script src="/assets/js/core/theme.js?v=7e06586c"></script>
 
-    <script src="/assets/js/core/i18n.js?v=9a614e21"></script>
-    <script src="/assets/js/ui/aviso-cookies.js?v=9a614e21" defer></script>
-    <script src="/assets/js/ui/acessibilidade.js?v=9a614e21"></script>
-    <link rel="stylesheet" href="/assets/css/style-global.css?v=9a614e21">
-    <link rel="stylesheet" href="/assets/css/widgets-globais.css?v=9a614e21">
+    <script src="/assets/js/core/i18n.js?v=7e06586c"></script>
+    <script src="/assets/js/ui/aviso-cookies.js?v=7e06586c" defer></script>
+    <script src="/assets/js/ui/acessibilidade.js?v=7e06586c"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css?v=7e06586c">
+    <link rel="stylesheet" href="/assets/css/widgets-globais.css?v=7e06586c">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
-    <link rel="stylesheet" href="/assets/css/componentes-globais.css?v=9a614e21">
-    <link rel="stylesheet" href="/assets/css/pedido.css?v=9a614e21">
-    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=9a614e21">
-    <link rel="stylesheet" href="/assets/css/orcamento.css?v=9a614e21">
-    <script src="/assets/js/core/rotas.js?v=9a614e21"></script>
-    <script defer src="/assets/js/ui/nav.js?v=9a614e21"></script>
-    <script defer src="/assets/js/core/gate.js?v=9a614e21"></script>
-    <script defer src="/assets/js/core/inatividade.js?v=9a614e21"></script>
-    <script defer src="/assets/js/core/db.js?v=9a614e21"></script>
-    <script defer src="/assets/js/ui/filtros-globais.js?v=9a614e21"></script>
-    <script defer src="/assets/js/ui/xlsx.js?v=9a614e21"></script>
-    <script defer src="/assets/js/ui/tabela.js?v=9a614e21"></script>
-    <script defer src="/assets/js/dados/cadastro-campos.js?v=9a614e21"></script>
-    <script defer src="/assets/js/ui/form-cadastro.js?v=9a614e21"></script>
-    <script defer src="/assets/js/dados/listas.js?v=9a614e21"></script>
-    <script defer src="/assets/js/pedidos/pedido-itens.js?v=9a614e21"></script>
-    <script defer src="/assets/js/pedidos/pedido-novo.js?v=9a614e21"></script>
-    <script defer src="/assets/js/pedidos/bolsa-novo.js?v=9a614e21"></script>
-    <script defer src="/assets/js/ui/suporte.js?v=9a614e21"></script>
+    <link rel="stylesheet" href="/assets/css/componentes-globais.css?v=7e06586c">
+    <link rel="stylesheet" href="/assets/css/pedido.css?v=7e06586c">
+    <link rel="stylesheet" href="/assets/css/governanca-dashboard.css?v=7e06586c">
+    <link rel="stylesheet" href="/assets/css/orcamento.css?v=7e06586c">
+    <script src="/assets/js/core/rotas.js?v=7e06586c"></script>
+    <script defer src="/assets/js/ui/nav.js?v=7e06586c"></script>
+    <script defer src="/assets/js/core/gate.js?v=7e06586c"></script>
+    <script defer src="/assets/js/core/inatividade.js?v=7e06586c"></script>
+    <script defer src="/assets/js/core/db.js?v=7e06586c"></script>
+    <script defer src="/assets/js/ui/filtros-globais.js?v=7e06586c"></script>
+    <script defer src="/assets/js/ui/xlsx.js?v=7e06586c"></script>
+    <script defer src="/assets/js/ui/tabela.js?v=7e06586c"></script>
+    <script defer src="/assets/js/dados/cadastro-campos.js?v=7e06586c"></script>
+    <script defer src="/assets/js/ui/form-cadastro.js?v=7e06586c"></script>
+    <script defer src="/assets/js/dados/listas.js?v=7e06586c"></script>
+    <script defer src="/assets/js/pedidos/pedido-itens.js?v=7e06586c"></script>
+    <script defer src="/assets/js/pedidos/pedido-novo.js?v=7e06586c"></script>
+    <script defer src="/assets/js/pedidos/bolsa-novo.js?v=7e06586c"></script>
+    <script defer src="/assets/js/ui/suporte.js?v=7e06586c"></script>
 </head>
 <body>
 <main id="conteudo" class="tl-main cg-main-amplo gv-pagina orc2-pagina">
@@ -103,17 +103,19 @@
                     <h3 data-t>Histórico de pedidos</h3>
                     <span class="tb-contagem" id="orc-ped-historico-count"></span>
                 </div>
-            </div>
-            <div class="tb-barra-linha">
-                <input type="search" class="tb-busca" id="orc-ped-busca" placeholder="Buscar pedidos…" aria-label="Buscar pedidos" data-t-attr="placeholder|aria-label">
-                <select class="tb-filtro-select" id="orc-ped-filtro-status" aria-label="Filtrar por status" data-t-attr="aria-label">
-                    <option value="" data-t>Todos os status</option>
-                    <option value="aprovado" data-t>Aprovado</option>
-                    <option value="em_execucao" data-t>Em execução</option>
-                    <option value="prestacao_pendente" data-t>Prestação pendente</option>
-                    <option value="concluido" data-t>Concluído</option>
-                    <option value="rejeitado" data-t>Rejeitado / Devolvido</option>
-                </select>
+                <div class="tb-cab-acoes">
+                    <div class="tb-barra-linha tb-barra-linha--inline">
+                        <input type="search" class="tb-busca" id="orc-ped-busca" placeholder="Buscar pedidos…" aria-label="Buscar pedidos" data-t-attr="placeholder|aria-label">
+                        <select class="tb-filtro-select" id="orc-ped-filtro-status" aria-label="Filtrar por status" data-t-attr="aria-label">
+                            <option value="" data-t>Todos os status</option>
+                            <option value="aprovado" data-t>Aprovado</option>
+                            <option value="em_execucao" data-t>Em execução</option>
+                            <option value="prestacao_pendente" data-t>Prestação pendente</option>
+                            <option value="concluido" data-t>Concluído</option>
+                            <option value="rejeitado" data-t>Rejeitado / Devolvido</option>
+                        </select>
+                    </div>
+                </div>
             </div>
             <div id="orc-ped-historico-conteudo" class="mt-2"></div>
         </section>
@@ -277,6 +279,6 @@
     <div class="cp-painel-body" id="painel-body"></div>
 </div>
 
-<script defer src="/assets/js/controllers/orcamento.js?v=9a614e21"></script>
+<script defer src="/assets/js/controllers/orcamento.js?v=7e06586c"></script>
 </body>
 </html>

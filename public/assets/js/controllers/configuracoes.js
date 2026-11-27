@@ -2222,6 +2222,10 @@
             irParaOrcamentoA4('novo');
             return painel;
         }
+        if (b.colecao === 'reunioes') {
+            irParaReuniaoA4(docEdicao && docEdicao.id);
+            return painel;
+        }
 
         let campos = camposBasicos(b.colecao, b.campos, escopo);
         const exigidos = new Set(b.obrigatorios || []);
@@ -2532,9 +2536,24 @@
         window.location.href = '/redes/cadastro.html?' + p.toString();
     }
 
+    // Reunião ou checkpoint abre na folha A4 do sistema (redes/cadastro.html?colecao=reunioes).
+    function irParaReuniaoA4(reuniaoId) {
+        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE || '';
+        const p = new URLSearchParams();
+        if (rede) p.set('rede', rede);
+        p.set('colecao', 'reunioes');
+        if (reuniaoId) p.set('id', String(reuniaoId));
+        p.set('retorno', window.location.pathname + '?aba=3');
+        window.location.href = '/redes/cadastro.html?' + p.toString();
+    }
+
     function abrirPeloBotao(sec, b, escopo) {
         if (b.colecao === 'orcamento') {
             irParaOrcamentoA4('novo');
+            return;
+        }
+        if (b.colecao === 'reunioes') {
+            irParaReuniaoA4();
             return;
         }
 
@@ -3710,7 +3729,7 @@
         if (btnEditarReuniao) {
             ev.preventDefault();
             fecharTodosDropdowns();
-            abrirEdicaoBloco(sec, b, escopo, btnEditarReuniao.dataset.reuniaoId);
+            irParaReuniaoA4(btnEditarReuniao.dataset.reuniaoId);
             return;
         }
         const btnRemoverReuniao = ev.target.closest && ev.target.closest('.cf-btn-remover-reuniao');
@@ -3887,7 +3906,7 @@
 
                   + ((antes || (b.colecao === 'termos' && situacaoTermos().completo)) ? ''
                      : '<button type="button" class="tb-btn tb-btn-cadastro"'
-                       + ' data-cadastro aria-haspopup="dialog">'
+                       + ' data-cadastro' + (b.colecao === 'orcamento' || b.colecao === 'reunioes' ? '' : ' aria-haspopup="dialog"') + '>'
                        + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> ' + esc(tr('Cadastrar %{item}', { item: b.acao || b.singular }))
                        + '</button>')
                   + (b.completa
@@ -4130,19 +4149,20 @@
               + '</div>';
         };
 
+        let filtrosPpgHtml = '';
         let tabelaHtml = '';
         if (!ordenados.length) {
             tabelaHtml = '<p class="cf-implant-vazio">' + tr('Nenhum Programa de Pós-Graduação (PPG) vinculado a Temas e IES ainda. Use <strong>+ Vincular PPG</strong> para cadastrar os programas participantes da Rede.') + '</p>';
         } else {
-            tabelaHtml = '<div class="tb-barra-linha mt-2">'
+            filtrosPpgHtml = '<div class="tb-barra-linha tb-barra-linha--inline">'
                 + '<select class="tb-filtro-select" id="cf-tema-ppg-filtro-ies" name="filtro_ppg_ies" data-filtro-tema-ppg="ies" aria-label="' + esc(tr('Filtrar por IES')) + '">'
                   + optsFiltro(unicos('ies'), filtro.ies, tr('Todas as IES')) + '</select>'
                 + '<select class="tb-filtro-select" id="cf-tema-ppg-filtro-tema" name="filtro_ppg_tema" data-filtro-tema-ppg="tema" aria-label="' + esc(tr('Filtrar por Tema')) + '">'
                   + optsFiltro(unicos('tema_nome'), filtro.tema, tr('Todos os temas')) + '</select>'
                 + '<select class="tb-filtro-select" id="cf-tema-ppg-filtro-nota" name="filtro_ppg_nota" data-filtro-tema-ppg="nota" aria-label="' + esc(tr('Filtrar por nota CAPES')) + '">'
                   + optsFiltro(unicos('nota'), filtro.nota, tr('Todas as notas'), 'Nota ') + '</select>'
-                + '</div>'
-                + '<div class="tb-wrap mt-2">'
+                + '</div>';
+            tabelaHtml = '<div class="tb-wrap mt-2">'
                 + '<table class="tb-tabela">'
                 + '<thead><tr>'
                 + '<th>' + esc(tr('Nome do PPG')) + '</th>'
@@ -4219,6 +4239,7 @@
             + '<h3>' + esc(tr('Programas de Pós-Graduação (PPGs) Vinculados')) + '</h3>'
             + '<span class="tb-contagem" id="cf-tema-ppgs-contagem"></span>'
             + '</div><div class="tb-cab-acoes">'
+            + filtrosPpgHtml
             + (editavel
                 ? '<button type="button" class="tb-btn tb-btn-cadastro" id="btn-novo-tema-ppg" aria-haspopup="dialog">' + esc(tr('+ Vincular PPG')) + '</button>'
                 : '')

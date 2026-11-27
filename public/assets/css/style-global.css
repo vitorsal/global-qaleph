@@ -4814,6 +4814,11 @@ html.darkmode .md-declaracoes {
     flex-wrap: nowrap;
     margin-bottom: 20px;
 }
+.tb-cab-acoes .tb-barra-linha.tb-barra-linha--inline {
+    margin: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
 .tb-barra-linha input[type="search"].tb-busca {
     flex: 1 1 180px;
     width: auto;

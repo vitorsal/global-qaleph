@@ -323,7 +323,7 @@
         const vigencia = fim
             ? tr('até %{mes} de %{ano}', { mes: MESES[fim.getMonth()], ano: fim.getFullYear() })
             : (inicio ? tr('desde %{mes} de %{ano}', { mes: MESES[inicio.getMonth()], ano: inicio.getFullYear() }) : '');
-        const meta = [tr('Rede CAPES-Global'), coord ? tr('coordenada pela %{ies}', { ies: coord }) : '', vigencia].filter(Boolean).join(' · ');
+        const meta = vigencia;
 
         const partes = [];
         if (s.ies.length) partes.push(plural(s.ies.length, tr('instituição'), tr('instituições')) + (s.regioes.size ? ' ' + tr('em %{regioes} do país', { regioes: plural(s.regioes.size, tr('região'), tr('regiões')) }) : ''));
@@ -371,7 +371,7 @@
         }
 
         el('pi-identidade').innerHTML = '<div class="pi-id">'
-            + '<p class="pi-id-meta">' + esc(meta) + '</p>'
+            + (meta ? '<p class="pi-id-meta">' + esc(meta) + '</p>' : '')
             + '<h1 class="pi-id-nome">' + esc(nome) + '</h1>'
             + (resumo ? '<p class="pi-id-resumo">' + esc(resumo) + '</p>' : '')
             + (siglas.length ? '<p class="pi-id-ies">' + siglas.map(esc).join(' · ') + '</p>' : '')

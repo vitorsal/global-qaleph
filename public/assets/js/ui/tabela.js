@@ -655,7 +655,7 @@
             const paisOpcoes = fb.pais ? opcoesUnicas(fb.pais, false) : [];
 
             barraPesquisaFiltrosHTML = ''
-                + '<div class="tb-barra-linha">'
+                + '<div class="tb-barra-linha tb-barra-linha--inline">'
                   + '<input type="search" class="tb-busca" placeholder="' + esc(tr('Buscar registros…')) + '" '
                     + 'value="' + esc(estado.termo) + '" aria-label="' + esc(tr('Buscar registros em %{titulo}', { titulo: tr(cfg.titulo || '') })) + '">'
                   + (fb.anoInicio
@@ -709,6 +709,7 @@
               + '</div>'
               + '<div class="tb-cab-acoes">'
                 + filtros
+                + barraPesquisaFiltrosHTML
                 + (!fb && (cfg.sempreBusca || todos.length > estado.porPagina || estado.termo)
                     ? '<input type="search" class="tb-busca" placeholder="' + esc(tr('Buscar registros…')) + '" '
                       + 'value="' + esc(estado.termo) + '" aria-label="' + esc(tr('Buscar registros em %{titulo}', { titulo: titTrad })) + '">'
@@ -717,8 +718,7 @@
                 + cadastroHTML
                 + detalheHTML
               + '</div>'
-            + '</div>'
-            + barraPesquisaFiltrosHTML;
+            + '</div>';
 
         cabHost.innerHTML = cabecalho;
 

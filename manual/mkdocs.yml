@@ -1,0 +1,69 @@
+site_name: Manual do Sistema · CAPES-Global.edu
+site_description: Guia operacional de uso, governança, plano de ação, orçamento, dimensões e relatórios das redes CAPES-Global.edu (Global.Qaleph).
+site_author: Qaleph Tecnologia
+
+docs_dir: docs
+site_dir: ../public/manual
+use_directory_urls: true
+
+theme:
+  name: material
+  language: pt-BR
+  logo: assets/capes-global.svg
+  favicon: assets/capes-global.svg
+  font:
+    text: Inter
+    code: JetBrains Mono
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Alternar para modo escuro
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Alternar para modo claro
+
+extra_css:
+  - stylesheets/capes-global.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Visão Geral: index.md
+  - Acesso e Perfis: acesso-e-perfis.md
+  - Primeiros Passos (Estrutura): primeiros-passos.md
+  - Painel e Alertas: painel-e-avisos.md
+  - Plano de Ação e Metas: plano-de-acao.md
+  - Orçamento e Pedidos: orcamento-e-pedidos.md
+  - As 7 Dimensões (Anexo III): dimensoes.md
+  - Relatórios e Marcos CAPES: relatorios-e-marcos.md
+  - Suporte e Acessibilidade: suporte-e-acessibilidade.md
+
+extra:
+  generator: false

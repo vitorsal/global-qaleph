@@ -36,7 +36,7 @@
       await new Promise(r => setTimeout(r, 100));
     }
     if (!(window.CGT && window.CGT.carregar)) throw new Error('db.js indisponível');
-    if (!window.CGT_DIMENSOES) await carregarScript('/assets/js/dados/dimensoes-taxonomia.js?v=9a614e21');
+    if (!window.CGT_DIMENSOES) await carregarScript('/assets/js/dados/dimensoes-taxonomia.js?v=7e06586c');
     if (!window.CGT_DIMENSOES) throw new Error('taxonomia indisponível');
   }
 
@@ -121,9 +121,9 @@
     const comPlano = (d.temas || []).filter(t => t && (t.planos || []).length).length;
     return [
       { rot: tr('Registrar o Termo de Outorga da Rede assinado'),
-        feito: temTermo, href: BASE + 'estrutura/' },
+        feito: temTermo, href: BASE + 'estrutura/?aba=3' },
       { rot: tr('Enviar a ata da primeira reunião do Comitê Gestor'),
-        feito: !!(ata && (ata.data_envio_capes || ata.arquivo_ata || ata.arquivo_id || ata.data || (Array.isArray(ata.anexos) && ata.anexos.length > 0))), href: BASE + 'estrutura/' },
+        feito: !!(ata && (ata.data_envio_capes || ata.arquivo_ata || ata.arquivo_id || ata.data || (Array.isArray(ata.anexos) && ata.anexos.length > 0))), href: BASE + 'estrutura/?aba=3' },
       { rot: tr('Cadastrar as IES participantes'),
         feito: (d.ies || []).length > 0, href: BASE + 'estrutura/' },
       { rot: tr('Cadastrar os temas estratégicos'),
@@ -155,7 +155,7 @@
   /* ---------- modais ---------- */
   function garantirDialogos() {
     if (document.getElementById('pn-roteiro')) return;
-    carregarCss('/assets/css/sino-rede.css?v=9a614e21');
+    carregarCss('/assets/css/sino-rede.css?v=7e06586c');
     document.body.insertAdjacentHTML('beforeend',
       '<dialog class="pn-roteiro" id="pn-roteiro" aria-labelledby="pn-rot-tit">' +
         '<div class="pn-rot-head"><div>' +

@@ -36,3 +36,6 @@ pre-commit>=4.0.0
 pytest>=8.0.0
 pytest-cov>=6.0.0
 pip-audit>=2.8.0
+
+# Documentação do Sistema (Manual)
+mkdocs-material>=9.5.0

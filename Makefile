@@ -2,7 +2,7 @@
 # Makefile — QAleph Global: DX (Developer Experience), Qualidade e DevOps
 # ==============================================================================
 
-.PHONY: help up down build restart logs ps lint format test coverage check migrate migrate-status backup pre-commit-install pre-commit-run audit e2e
+.PHONY: help up down build restart logs ps lint format test coverage check migrate migrate-status backup pre-commit-install pre-commit-run audit e2e manual-build manual-serve
 
 # ── Ajuda e Documentação de Comandos ──────────────────────────────────────────
 help:
@@ -96,3 +96,18 @@ backup:
 audit:
 	@echo "==> Executando auditoria de dependências com pip-audit..."
 	docker compose exec app pip-audit -r /app/requirements.txt
+
+# ── 6. Documentação do Sistema (Manual MkDocs) ───────────────────────────────
+manual-build:
+	@if command -v mkdocs >/dev/null 2>&1; then \
+		mkdocs build -f manual/mkdocs.yml; \
+	else \
+		docker run --rm --entrypoint mkdocs -v "$(CURDIR):/docs" -w /docs squidfunk/mkdocs-material build -f manual/mkdocs.yml; \
+	fi
+
+manual-serve:
+	@if command -v mkdocs >/dev/null 2>&1; then \
+		mkdocs serve -f manual/mkdocs.yml; \
+	else \
+		docker run --rm -p 8001:8000 -v "$(CURDIR):/docs" -w /docs squidfunk/mkdocs-material serve -f manual/mkdocs.yml -a 0.0.0.0:8000; \
+	fi

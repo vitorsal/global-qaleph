@@ -220,6 +220,12 @@
 
       '<div class="cg-nav-rodape">' +
         '<hr class="cg-nav-sep">' +
+        '<a href="/manual/" class="cg-nav-link cg-nav-tema" id="cgt-manual"' +
+          ' target="_blank" rel="noopener noreferrer"' +
+          ' title="' + t('Manual do sistema') + '">' +
+          '<i class="fi fi-rr-book-open-cover" aria-hidden="true"></i>' +
+          '<span>' + t('Manual') + '</span>' +
+        '</a>' +
         '<button type="button" class="cg-nav-link cg-nav-tema" id="cgt-suporte" hidden' +
           ' aria-expanded="false" aria-controls="sp-painel">' +
           '<i class="fi fi-rr-comment" aria-hidden="true"></i>' +
@@ -669,9 +675,9 @@
     if (window.CGT_I18N) window.CGT_I18N.montarNosSlots();
 
     window.CGT_SINO = window.CGT_SINO || { pronto: false, etapa: function () { return 0; } };
-    if (!document.querySelector('script[src^="/assets/js/ui/sino-rede.js?v=9a614e21"]')) {
+    if (!document.querySelector('script[src^="/assets/js/ui/sino-rede.js?v=7e06586c"]')) {
       const sc = document.createElement('script');
-      sc.src = '/assets/js/ui/sino-rede.js?v=9a614e21';
+      sc.src = '/assets/js/ui/sino-rede.js?v=7e06586c';
       sc.defer = true;
       sc.onerror = function () { window.CGT_SINO.pronto = true; window.CGT_SINO.etapa = function () { return 3; }; };
       document.head.appendChild(sc);
