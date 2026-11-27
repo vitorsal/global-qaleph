@@ -8,7 +8,7 @@ from sqlalchemy import text
 from app.core.database import SessionLocal
 from app.core.security import criar_jwt
 from app.main import app
-from app.models import DiagnosticoBlocoStatus, DiagnosticoIes, GovernancaIes, PainelConfig, Rede
+from app.models import DiagnosticoBlocoStatus, DiagnosticoIes, GovernancaIes, Rede
 from app.models.plataforma import FilaColetor
 
 
@@ -33,12 +33,11 @@ def test_atualizar_ficha_completa_ies_uf_sede_cidade_e_recalculo_regiao():
     db = SessionLocal()
     rede = f"fi_ies_{uuid.uuid4().hex[:6]}"
     try:
-        db.add(Rede(id=rede, nome=f"Rede {rede}", ativa=True))
-        db.commit()
         db.add(
-            PainelConfig(
-                rede_id=rede,
-                rede_nome=f"Rede {rede}",
+            Rede(
+                id=rede,
+                nome=f"Rede {rede}",
+                ativa=True,
                 periodo_inicio="2026-01-01",
                 periodo_fim="2030-12-31",
             )
@@ -104,7 +103,6 @@ def test_atualizar_ficha_completa_ies_uf_sede_cidade_e_recalculo_regiao():
             "auditoria_mutacao",
             "auditoria_acesso_dados",
             "diagnostico_ies",
-            "painel_config",
         ):
             db.execute(text(f"DELETE FROM {tbl} WHERE rede_id = :r"), {"r": rede})
         db.execute(text("DELETE FROM redes WHERE id = :r"), {"r": rede})
@@ -116,12 +114,11 @@ def test_remover_ies_diagnostico_sucesso_404_409_e_rbac():
     db = SessionLocal()
     rede = f"rm_ies_{uuid.uuid4().hex[:6]}"
     try:
-        db.add(Rede(id=rede, nome=f"Rede {rede}", ativa=True))
-        db.commit()
         db.add(
-            PainelConfig(
-                rede_id=rede,
-                rede_nome=f"Rede {rede}",
+            Rede(
+                id=rede,
+                nome=f"Rede {rede}",
+                ativa=True,
                 periodo_inicio="2026-01-01",
                 periodo_fim="2030-12-31",
             )
@@ -210,7 +207,6 @@ def test_remover_ies_diagnostico_sucesso_404_409_e_rbac():
             "auditoria_mutacao",
             "auditoria_acesso_dados",
             "diagnostico_ies",
-            "painel_config",
         ):
             db.execute(text(f"DELETE FROM {tbl} WHERE rede_id = :r"), {"r": rede})
         db.execute(text("DELETE FROM redes WHERE id = :r"), {"r": rede})

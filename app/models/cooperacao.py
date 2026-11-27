@@ -52,7 +52,7 @@ class ProjetoCooperacaoAcademica(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     instituicao_id = Column(String, nullable=False)
     ppg_id = Column(String, nullable=True)
     nome_projeto = Column(String, nullable=False)
@@ -112,7 +112,7 @@ class AcordoCooperacao(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     instituicao_id = Column(String, nullable=False)
     nome_parceiro = Column(String, nullable=False)
     pais = Column(String, nullable=False)
@@ -173,7 +173,7 @@ class CotutelaDuplaTitulacao(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     ppg_id = Column(String, nullable=False)
     instituicao_id = Column(String, nullable=True)
     tipo_titulacao = Column(String, nullable=False)  # COTUTELA, DUPLA_TITULACAO
@@ -209,7 +209,7 @@ class BancaInternacional(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     ppg_id = Column(String, nullable=False)
     nivel = Column(String, nullable=False)  # Mestrado | Doutorado
     titulo_trabalho = Column(String, nullable=False)
@@ -244,7 +244,7 @@ class RedeInternacional(Base):
         server_default=text("gen_random_uuid()"),
     )
     rede_id = Column(
-        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
     )
     instituicao_id = Column(String, nullable=False)
     ppg_id = Column(String, nullable=True)
@@ -284,7 +284,7 @@ class VisibilidadeInternacional(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     instituicao_id = Column(String, nullable=False)
     ppg_id = Column(String, nullable=True)
     tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)

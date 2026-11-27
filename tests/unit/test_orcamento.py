@@ -24,14 +24,8 @@ class TestOrcamento(unittest.TestCase):
         self.rede_id = "gaia"
         self.db.execute(
             text(
-                "INSERT INTO redes (id, nome, ativa) VALUES (:r, 'Rede GAIA', TRUE) ON CONFLICT DO NOTHING"
-            ),
-            {"r": self.rede_id},
-        )
-        self.db.execute(
-            text(
-                "INSERT INTO painel_config (rede_id, rede_nome, periodo_inicio, periodo_fim) "
-                "VALUES (:r, 'Rede GAIA', '2026-01-01', '2030-12-31') ON CONFLICT DO NOTHING"
+                "INSERT INTO redes (id, nome, ativa, periodo_inicio, periodo_fim) "
+                "VALUES (:r, 'Rede GAIA', TRUE, '2026-01-01', '2030-12-31') ON CONFLICT DO NOTHING"
             ),
             {"r": self.rede_id},
         )

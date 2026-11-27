@@ -31,7 +31,7 @@ class PlanoAcaoPei(Base):
     __tablename__ = "plano_acao_pei"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     ies = Column(String, nullable=False)
     papel = Column(String)
     status = Column(String)
@@ -72,7 +72,7 @@ class GovernancaIes(Base):
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     ies = Column(String, nullable=False)
     ano = Column(Integer)
     unidade_ri = Column(String)
@@ -117,7 +117,7 @@ class ComiteRede(Base):
         server_default=text("gen_random_uuid()"),
     )
     rede_id = Column(
-        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
     )
     tipo_comite = Column(String, nullable=False)  # 'GESTOR', 'ADMINISTRATIVO'
     descricao = Column(Text, nullable=True)
@@ -161,7 +161,7 @@ class MembroComite(Base):
     comite_id = Column(
         UUID(as_uuid=True), ForeignKey("comites.id", ondelete="CASCADE"), nullable=False
     )
-    rede_id = Column(String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=True)
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=True)
     instituicao_id = Column(String, nullable=False)  # IES de origem
     nome_representante = Column(String, nullable=False)
     cargo_institucional = Column(String, nullable=True)
@@ -203,7 +203,7 @@ class PlanoGovernanca(Base):
         server_default=text("gen_random_uuid()"),
     )
     rede_id = Column(
-        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), unique=True, nullable=False
+        String, ForeignKey("redes.id", ondelete="CASCADE"), unique=True, nullable=False
     )
     organograma_deliberativo = Column(Text, nullable=True)
     politica_distribuicao_recursos = Column(Text, nullable=True)
@@ -258,7 +258,7 @@ class MarcoGovernanca(Base):
         server_default=text("gen_random_uuid()"),
     )
     rede_id = Column(
-        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
     )
     tipo_marco = Column(String, nullable=False)
     ano_referencia = Column(Integer, nullable=True)
@@ -305,7 +305,7 @@ class AcaoComunicacao(Base):
         server_default=text("gen_random_uuid()"),
     )
     rede_id = Column(
-        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
     )
     data_publicacao = Column(Date, nullable=False)
     tipo_midia = Column(
@@ -352,7 +352,7 @@ class CompartilhamentoInfraestrutura(Base):
         server_default=text("gen_random_uuid()"),
     )
     rede_id = Column(
-        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
     )
     ies_cedente_id = Column(String, nullable=False)
     ies_beneficiaria_id = Column(String, nullable=False)
@@ -401,7 +401,7 @@ class SolicitacaoCapes(Base):
         server_default=text("gen_random_uuid()"),
     )
     rede_id = Column(
-        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
     )
     projeto_id = Column(String, ForeignKey("projeto.id", ondelete="SET NULL"), nullable=True)
     bolsa_id = Column(

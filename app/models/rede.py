@@ -27,36 +27,44 @@ from app.models.base import Base, agora_utc
 
 class Rede(Base):
     """
-    Tenant provisionado na plataforma (tabela física `redes`).
+    Cadastro unificado e configuração executiva da Rede (tabela física `redes`).
 
-    Mapeada em ORM na Onda 1.1 (ID **T-01**) para que `config` deixe de ser um
-    JSONB opaco lido por SQL cru: o router de redes passa a serializar a rede
-    por schema Pydantic tipado, com allowlist de chaves, impedindo que dados de
-    execução (orçamento, dirigentes, e-mails, bolsistas) vazem pela resposta.
+    Consolida as antigas tabelas `redes` e `painel_config` com colunas tipadas,
+    eliminando o JSONB `config` e mantendo `id` como chave primária única.
     """
 
     __tablename__ = "redes"
+    __table_args__ = (
+        CheckConstraint(
+            "nota_merito IS NULL OR (nota_merito >= 0 AND nota_merito <= 100)",
+            name="ck_redes_nota_merito",
+        ),
+        CheckConstraint(
+            "periodo_inicio IS NULL OR periodo_fim IS NULL OR periodo_fim > periodo_inicio",
+            name="ck_redes_vigencia",
+        ),
+    )
 
     id = Column(String(64), primary_key=True)
     nome = Column(String(255), nullable=False)
     ativa = Column(Boolean, nullable=True, default=True, server_default=text("true"))
-    config = Column(JSONB, nullable=True, default=dict, server_default=text("'{}'::jsonb"))
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
+    # Metadados cadastrais (migrados do antigo JSONB `redes.config`)
+    sigla = Column(String(64), nullable=True)
+    descricao = Column(Text, nullable=True)
+    ies_coordenadora = Column(String(128), nullable=True)
+    plano = Column(String(64), nullable=True, default="completo", server_default=text("'completo'"))
+    modulos = Column(ARRAY(Text), nullable=True)
+    contrato_inicio = Column(Date, nullable=True)
+    contrato_fim = Column(Date, nullable=True)
 
-class PainelConfig(Base):
-    """Configuração e cabeçalho do painel da rede (marco zero, vigência, técnico CAPES)."""
-
-    __tablename__ = "painel_config"
-
-    rede_id = Column(String, primary_key=True)
+    # Configuração executiva e dados CAPES (migrados da antiga `painel_config`)
     periodo_inicio = Column(Date, nullable=True)
     periodo_fim = Column(Date, nullable=True)
-    atualizado_em = Column(Date)
-    rede_nome = Column(String)
-    data_assinatura_termo_outorga = Column(Date)
-    data_ata_primeira_reuniao = Column(Date)
+    data_assinatura_termo_outorga = Column(Date, nullable=True)
+    data_ata_primeira_reuniao = Column(Date, nullable=True)
     numero_processo_capes = Column(String(32), nullable=True)
     resultado_final_colocacao = Column(Integer, nullable=True)
     resultado_final_data = Column(Date, nullable=True)
@@ -66,12 +74,22 @@ class PainelConfig(Base):
     )
     tecnico_capes_nome = Column(String(255), nullable=True)
     tecnico_capes_email = Column(String(255), nullable=True)
-    # Onda 2.6 / D-01: nota de mérito e parecer consubstanciado do julgamento
-    # da proposta (Edital 21.4.2 e 21.4.3).
     nota_merito = Column(Numeric(5, 2), nullable=True)
     parecer_merito_arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+
+    @property
+    def rede_id(self) -> str:
+        return self.id
+
+    @property
+    def rede_nome(self) -> str:
+        return self.nome
+
+    @rede_nome.setter
+    def rede_nome(self, valor: str) -> None:
+        self.nome = valor
 
 
 class DiagnosticoIes(Base):
@@ -152,7 +170,7 @@ class Projeto(Base):
     )
 
     id = Column(String, primary_key=True)
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="RESTRICT"), nullable=False)
     titulo = Column(String, nullable=False)
     descricao = Column(Text, nullable=True)
@@ -202,7 +220,7 @@ class Tema(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     nome = Column(String, nullable=False)
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     numero = Column(Integer)
     coordenador = Column(String, nullable=True)
     coordenador_id = Column(
@@ -255,7 +273,7 @@ class PlanoAcao(Base):
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="CASCADE"), nullable=False)
     tema_nome = Column(String, nullable=True)
     ies = Column(String)
@@ -323,7 +341,7 @@ class TemaPpg(Base):
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="CASCADE"), nullable=False)
     tema_nome = Column(String, nullable=True)
     ies = Column(String, nullable=False)
@@ -376,7 +394,7 @@ class DiagnosticoBlocoStatus(Base):
     __tablename__ = "diagnostico_bloco_status"
 
     rede_id = Column(
-        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), primary_key=True
+        String, ForeignKey("redes.id", ondelete="CASCADE"), primary_key=True
     )
     ies = Column(String, primary_key=True)
     bloco = Column(String(48), primary_key=True)
@@ -411,7 +429,7 @@ InstituicaoRede = DiagnosticoIes
 
 
 __all__ = [
-    "PainelConfig",
+    "Rede",
     "DiagnosticoIes",
     "InstituicaoRede",
     "Projeto",

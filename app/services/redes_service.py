@@ -115,39 +115,50 @@ def criar_rede(db: Session, dados: CriarRedePayload, user: dict) -> dict[str, An
     admin_nome = dados.admin.nome or admin_email
     ies_coord = dados.ies_coordenadora or dados.admin.ies_origem or ""
 
-    contrato_fim = dados.contrato.get("fim") if dados.contrato else None
-
-    config = {
-        "sigla": dados.sigla or rede_id.upper(),
-        "descricao": dados.descricao or "",
-        "ies_coordenadora": ies_coord,
-        "vigencia": dados.vigencia or {},
-        "plano": dados.plano or "completo",
-        "modulos": dados.modulos or list(SLUGS_RESERVADOS - {"api", "uploads"}),
-        "contrato_fim": contrato_fim,
-    }
-
-    db.execute(
-        text("""
-            INSERT INTO redes (id, nome, ativa, config, criado_em, atualizado_em)
-            VALUES (:id, :nome, TRUE, CAST(:config AS jsonb), NOW(), NOW())
-            ON CONFLICT (id) DO UPDATE SET config = CAST(:config AS jsonb), atualizado_em = NOW();
-        """),
-        {"id": rede_id, "nome": nome, "config": json.dumps(config)},
-    )
-
+    contrato = dados.contrato or {}
     vig = dados.vigencia or {}
+    sigla = dados.sigla or rede_id.upper()
+    descricao = dados.descricao or ""
+    plano = dados.plano or "completo"
+    modulos = dados.modulos or sorted(SLUGS_RESERVADOS - {"api", "uploads"})
+
     db.execute(
         text("""
-            INSERT INTO painel_config (rede_id, rede_nome, periodo_inicio, periodo_fim, atualizado_em)
-            VALUES (:id, :nome, :ini, :fim, CURRENT_DATE)
-            ON CONFLICT (rede_id) DO NOTHING;
+            INSERT INTO redes (
+                id, nome, ativa, sigla, descricao, ies_coordenadora,
+                plano, modulos, contrato_inicio, contrato_fim,
+                periodo_inicio, periodo_fim, criado_em, atualizado_em
+            )
+            VALUES (
+                :id, :nome, TRUE, :sigla, :descricao, :ies_coord,
+                :plano, :modulos, :c_ini, :c_fim,
+                :p_ini, :p_fim, NOW(), NOW()
+            )
+            ON CONFLICT (id) DO UPDATE SET
+                nome = EXCLUDED.nome,
+                sigla = EXCLUDED.sigla,
+                descricao = EXCLUDED.descricao,
+                ies_coordenadora = EXCLUDED.ies_coordenadora,
+                plano = EXCLUDED.plano,
+                modulos = EXCLUDED.modulos,
+                contrato_inicio = EXCLUDED.contrato_inicio,
+                contrato_fim = EXCLUDED.contrato_fim,
+                periodo_inicio = COALESCE(EXCLUDED.periodo_inicio, redes.periodo_inicio),
+                periodo_fim = COALESCE(EXCLUDED.periodo_fim, redes.periodo_fim),
+                atualizado_em = NOW();
         """),
         {
             "id": rede_id,
             "nome": nome,
-            "ini": _parse_data_vigencia(vig.get("inicio")),
-            "fim": _parse_data_vigencia(vig.get("fim")),
+            "sigla": sigla,
+            "descricao": descricao,
+            "ies_coord": ies_coord,
+            "plano": plano,
+            "modulos": modulos,
+            "c_ini": _parse_data_vigencia(contrato.get("inicio")),
+            "c_fim": _parse_data_vigencia(contrato.get("fim")),
+            "p_ini": _parse_data_vigencia(vig.get("inicio")),
+            "p_fim": _parse_data_vigencia(vig.get("fim")),
         },
     )
 
@@ -228,19 +239,10 @@ def definir_vigencia(
     db.execute(
         text("""
             UPDATE redes
-            SET config = jsonb_set(config, '{vigencia}', CAST(:vig AS jsonb), true),
-                atualizado_em = NOW()
-            WHERE id = :r;
-        """),
-        {"r": rede_id, "vig": json.dumps({"inicio": inicio, "fim": fim})},
-    )
-    db.execute(
-        text("""
-            UPDATE painel_config
             SET periodo_inicio = :ini,
                 periodo_fim = :fim,
-                atualizado_em = CURRENT_DATE
-            WHERE rede_id = :r;
+                atualizado_em = NOW()
+            WHERE id = :r;
         """),
         {"r": rede_id, "ini": _parse_data_vigencia(inicio), "fim": _parse_data_vigencia(fim)},
     )
@@ -253,36 +255,48 @@ def listar_redes(db: Session, user: dict) -> list[dict[str, Any]]:
     """Lista todas as redes provisionadas com configurações e administradores (exclusivo para plataforma)."""
     exigir_plataforma(user)
 
-    rows = db.execute(text("SELECT id, nome, ativa, config FROM redes ORDER BY id ASC")).fetchall()
-    resultado = []
-    for r in rows:
-        rid, rnome, rativa, rconfig = (
-            r[0],
-            r[1],
-            bool(r[2]),
-            (r[3] if isinstance(r[3], dict) else {}),
-        )
-        from app.services import membros_repo
+    from app.models.rede import Rede
+    from app.services import membros_repo
 
+    redes = db.query(Rede).order_by(Rede.id.asc()).all()
+    resultado = []
+    for rede in redes:
         cas = [
             m.email
             for m in membros_repo.listar(
-                db, rid, somente_ativos=True, papel="comite_administrativo"
+                db, rede.id, somente_ativos=True, papel="comite_administrativo"
             )
         ]
 
-        item = {
-            "id": rid,
-            "nome": rnome,
-            "ativa": rativa,
-            "sigla": rconfig.get("sigla") or rid.upper(),
-            "descricao": rconfig.get("descricao") or "",
-            "ies_coordenadora": rconfig.get("ies_coordenadora") or "",
-            "contrato": rconfig.get("contrato") or {},
-            "vigencia": rconfig.get("vigencia") or {},
-            "cas": cas,
-        }
-        item.update(rconfig)
-        resultado.append(item)
+        vigencia = {}
+        if rede.periodo_inicio:
+            vigencia["inicio"] = rede.periodo_inicio.isoformat()
+        if rede.periodo_fim:
+            vigencia["fim"] = rede.periodo_fim.isoformat()
+
+        contrato = {}
+        if rede.contrato_inicio:
+            contrato["inicio"] = rede.contrato_inicio.isoformat()
+        if rede.contrato_fim:
+            contrato["fim"] = rede.contrato_fim.isoformat()
+
+        contrato_fim = rede.contrato_fim.isoformat() if rede.contrato_fim else None
+
+        resultado.append(
+            {
+                "id": rede.id,
+                "nome": rede.nome,
+                "ativa": bool(rede.ativa),
+                "sigla": rede.sigla or rede.id.upper(),
+                "descricao": rede.descricao or "",
+                "ies_coordenadora": rede.ies_coordenadora or "",
+                "plano": rede.plano or "completo",
+                "modulos": list(rede.modulos) if isinstance(rede.modulos, list) else [],
+                "contrato": contrato,
+                "contrato_fim": contrato_fim,
+                "vigencia": vigencia,
+                "cas": cas,
+            }
+        )
 
     return resultado

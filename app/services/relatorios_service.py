@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.models import (
     MarcoGovernanca,
-    PainelConfig,
+    Rede,
     RelatorioPrestacaoContas,
 )
 from app.schemas.relatorios import (
@@ -156,25 +156,15 @@ def _evento(user: dict, acao: str, detalhe: str) -> dict:
 
 
 def gerar_cronograma_relatorios(db: Session, rede: str, user: dict) -> dict[str, Any]:
-    """Monta o calendário obrigatório de relatórios anuais (5 anos) + final à CAPES a partir de painel_config."""
+    """Monta o calendário obrigatório de relatórios anuais (5 anos) + final à CAPES a partir de `redes`."""
     exigir_pode_gerir_rede(db, user, rede)
 
     from app.services import governanca_service
 
-    painel_cfg = db.query(PainelConfig).filter(PainelConfig.rede_id == rede).first()
+    painel_cfg = db.query(Rede).filter(Rede.id == rede).first()
     datas_marcos = governanca_service.calcular_datas_marcos_capes(painel_cfg, db=db, rede_id=rede)
     inicio_vigencia = datas_marcos["_periodo_inicio"]
     fim_vigencia = datas_marcos["_periodo_fim"]
-
-    if not (painel_cfg and painel_cfg.periodo_inicio):
-        rede_row = db.execute(
-            text("SELECT config FROM redes WHERE id = :r"), {"r": rede}
-        ).fetchone()
-        config = rede_row[0] if rede_row and rede_row[0] else {}
-        vigencia = config.get("vigencia") or {}
-        if vigencia.get("inicio"):
-            inicio_vigencia = parse_data_config(vigencia.get("inicio"), inicio_vigencia)
-            fim_vigencia = adicionar_meses(inicio_vigencia, 60)
 
     ano_inicio = inicio_vigencia.year
     relatorios_gerados: list[str] = []

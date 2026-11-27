@@ -78,3 +78,12 @@ class PainelConfigResponse(PainelConfigBase):
     atualizado_em: date | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("atualizado_em", mode="before")
+    @classmethod
+    def normalizar_atualizado_em(cls, v: Any) -> Any:
+        from datetime import datetime
+
+        if isinstance(v, datetime):
+            return v.date()
+        return _normalizar_data_vigencia(v)

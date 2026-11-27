@@ -1,45 +1,46 @@
 # -*- coding: utf-8 -*-
 """
-configuracao_service.py — Regras de negócio para configuração do painel da rede (PainelConfig).
+configuracao_service.py — Regras de negócio para configuração da rede (`redes`).
 """
 
-from datetime import date
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
-from app.models import PainelConfig
+from app.models import Rede
 from app.schemas.configuracao import PainelConfigUpdate
 
 
-def obter_ou_criar(db: Session, rede_id: str) -> PainelConfig:
-    """Retorna a configuração da rede; cria um registro com defaults se não existir."""
-    config = db.query(PainelConfig).filter(PainelConfig.rede_id == rede_id).first()
+def obter_ou_criar(db: Session, rede_id: str) -> Rede:
+    """Retorna a rede e sua configuração executiva; cria um registro com defaults se não existir."""
+    rede = db.query(Rede).filter(Rede.id == rede_id).first()
 
-    if not config:
-        config = PainelConfig(
-            rede_id=rede_id,
-            rede_nome=rede_id.upper(),
-            atualizado_em=date.today(),
+    if not rede:
+        rede = Rede(
+            id=rede_id,
+            nome=rede_id.upper(),
+            ativa=True,
+            atualizado_em=datetime.now(UTC),
         )
-        db.add(config)
+        db.add(rede)
         db.commit()
-        db.refresh(config)
+        db.refresh(rede)
 
-    return config
+    return rede
 
 
-def atualizar(db: Session, rede_id: str, dados: PainelConfigUpdate) -> PainelConfig:
-    """Aplica atualizações parciais na configuração do painel."""
-    config = obter_ou_criar(db, rede_id)
+def atualizar(db: Session, rede_id: str, dados: PainelConfigUpdate) -> Rede:
+    """Aplica atualizações parciais na configuração da rede."""
+    rede = obter_ou_criar(db, rede_id)
 
     update_dict = dados.model_dump(exclude_unset=True)
     for campo, valor in update_dict.items():
-        if hasattr(config, campo):
-            setattr(config, campo, valor)
+        if hasattr(rede, campo):
+            setattr(rede, campo, valor)
 
-    config.atualizado_em = date.today()
+    rede.atualizado_em = datetime.now(UTC)
     db.commit()
-    db.refresh(config)
+    db.refresh(rede)
 
     if any(
         k in update_dict for k in ("data_assinatura_termo_outorga", "periodo_inicio", "periodo_fim")
@@ -48,4 +49,4 @@ def atualizar(db: Session, rede_id: str, dados: PainelConfigUpdate) -> PainelCon
 
         governanca_service.recalcular_marcos_pendentes(db, rede_id)
 
-    return config
+    return rede

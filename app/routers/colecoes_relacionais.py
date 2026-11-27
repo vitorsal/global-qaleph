@@ -756,12 +756,12 @@ def _recalcular_prazos_da_rede(db: Session, rede: str) -> None:
 
 
 def _derivar_vigencia_fim_termo(db: Session, rede: str, obj: TermoOutorga) -> None:
-    """DOC-07: Deriva vigencia_fim do termo a partir de painel_config ou bolsas_mobilidade."""
+    """DOC-07: Deriva vigencia_fim do termo a partir de `redes` ou bolsas_mobilidade."""
     tipo = getattr(obj, "tipo", "") or ""
     if tipo.startswith("adesao"):
-        from app.models.rede import PainelConfig
+        from app.models.rede import Rede
 
-        cfg = db.query(PainelConfig).filter(PainelConfig.rede_id == rede).first()
+        cfg = db.query(Rede).filter(Rede.id == rede).first()
         if cfg and cfg.periodo_fim:
             obj.vigencia_fim = cfg.periodo_fim
     elif tipo.startswith("outorga_bolsista"):

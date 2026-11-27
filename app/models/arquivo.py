@@ -27,7 +27,7 @@ class Arquivo(Base):
     tamanho_bytes = Column(BigInteger, nullable=False)
     data_upload = Column(DateTime(timezone=True), default=agora_utc, nullable=False)
     rede_id = Column(
-        String, ForeignKey("painel_config.rede_id", ondelete="SET NULL"), nullable=True
+        String, ForeignKey("redes.id", ondelete="SET NULL"), nullable=True
     )
 
     __table_args__ = (Index("idx_arquivos_data_upload", "data_upload"),)

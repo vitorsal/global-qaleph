@@ -16,7 +16,6 @@ from app.models import (
     DiagnosticoIes,
     DiagnosticoMobilidade,
     IngestaoInstitucional,
-    PainelConfig,
     ParceiroNaoAcademico,
     ProducaoImpactoSociedade,
     ProducaoIntelectual,
@@ -29,9 +28,7 @@ from app.models import (
 def _setup_rede_teste():
     rede_id = f"tst_ing_{uuid.uuid4().hex[:8]}"
     with SessionLocal() as db:
-        db.add(Rede(id=rede_id, nome="Rede Teste Ingestão", ativa=True, config={"sigla": "TST"}))
-        db.flush()
-        db.add(PainelConfig(rede_id=rede_id, rede_nome="Rede Teste Ingestão"))
+        db.add(Rede(id=rede_id, nome="Rede Teste Ingestão", ativa=True, sigla="TST"))
         db.flush()
         db.add(
             DiagnosticoIes(
@@ -197,7 +194,6 @@ def _limpar_rede_teste(rede_id: str) -> None:
         db.query(DiagnosticoIes).filter_by(rede_id=rede_id).delete()
         db.execute(text("DELETE FROM fila_coletores WHERE rede_id = :r"), {"r": rede_id})
         db.execute(text("DELETE FROM auditoria_mutacao WHERE rede_id = :r"), {"r": rede_id})
-        db.query(PainelConfig).filter_by(rede_id=rede_id).delete()
         db.query(Rede).filter_by(id=rede_id).delete()
         db.commit()
 

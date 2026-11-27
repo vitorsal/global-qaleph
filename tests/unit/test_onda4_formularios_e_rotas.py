@@ -31,7 +31,6 @@ from app.models import (
     DiagnosticoIes,
     Fap,
     MarcoGovernanca,
-    PainelConfig,
     Rede,
     RepasseRecurso,
     Tema,
@@ -65,13 +64,11 @@ def _headers_admin(rede: str) -> dict[str, str]:
 
 def _garantir_rede_e_ies(db, rede_id: str, ies: str = "UFG") -> None:
     if not db.query(Rede).filter(Rede.id == rede_id).first():
-        db.add(Rede(id=rede_id, nome=f"Rede {rede_id}", ativa=True))
-        db.commit()
-    if not db.query(PainelConfig).filter(PainelConfig.rede_id == rede_id).first():
         db.add(
-            PainelConfig(
-                rede_id=rede_id,
-                rede_nome=f"Rede {rede_id}",
+            Rede(
+                id=rede_id,
+                nome=f"Rede {rede_id}",
+                ativa=True,
                 periodo_inicio="2026-01-01",
                 periodo_fim="2030-12-31",
             )
@@ -114,7 +111,6 @@ def _limpar_rede(db, rede_id: str) -> None:
         "termos",
         "dimensao_baseline_item",
         "diagnostico_ies",
-        "painel_config",
     ):
         db.execute(text(f"DELETE FROM {tbl} WHERE rede_id = :r"), {"r": rede_id})
     db.execute(text("DELETE FROM redes WHERE id = :r"), {"r": rede_id})

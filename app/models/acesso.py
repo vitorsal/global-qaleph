@@ -64,7 +64,7 @@ class MembroRede(Base):
     )
     rede_id = Column(
         String(64),
-        ForeignKey("painel_config.rede_id", ondelete="CASCADE"),
+        ForeignKey("redes.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -116,7 +116,7 @@ class Notificacao(Base):
         server_default=text("gen_random_uuid()"),
     )
     rede_id = Column(
-        String(64), ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+        String(64), ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
     )
     destinatario = Column(String(255), nullable=False)
     tipo = Column(String(64), nullable=True)
@@ -143,7 +143,7 @@ class Pedido(Base):
     )
     rede_id = Column(
         String(64),
-        ForeignKey("painel_config.rede_id", ondelete="CASCADE"),
+        ForeignKey("redes.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )

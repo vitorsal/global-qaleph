@@ -82,20 +82,10 @@ async def lifespan(app: FastAPI):
         with engine.connect() as conn:
             conn.execute(
                 text("""
-                INSERT INTO redes (id, nome, ativa, config)
-                VALUES ('demo', 'Rede Piloto', TRUE, CAST('{"sigla": "PILOTO", "descricao": "Rede demonstrativa padrão", "ies_coordenadora": "UNIVERSIDADE"}' AS jsonb))
+                INSERT INTO redes (id, nome, ativa, sigla, descricao, ies_coordenadora, plano)
+                VALUES ('demo', 'Rede Piloto', TRUE, 'PILOTO', 'Rede demonstrativa padrão', 'UNIVERSIDADE', 'completo')
                 ON CONFLICT (id) DO NOTHING;
             """)
-            )
-            conn.execute(
-                text(
-                    "INSERT INTO painel_config (rede_id, rede_nome) VALUES ('demo', 'Rede Piloto') ON CONFLICT DO NOTHING;"
-                )
-            )
-            conn.execute(
-                text(
-                    "INSERT INTO painel_config (rede_id, rede_nome) SELECT id, nome FROM redes ON CONFLICT (rede_id) DO NOTHING;"
-                )
             )
             conn.commit()
         print(

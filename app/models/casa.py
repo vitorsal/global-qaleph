@@ -44,7 +44,7 @@ class EventoIaH(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     instituicao_id = Column(String, nullable=False)
     titulo = Column(String, nullable=False)
     tipo_evento = Column(
@@ -85,7 +85,7 @@ class PresencaEstrangeiro(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     instituicao_id = Column(String, nullable=False)
     identificador = Column(String, nullable=True)  # matrícula, passaporte ou SIAPE
     nome = Column(String, nullable=False)

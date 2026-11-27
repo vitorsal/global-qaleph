@@ -19,9 +19,9 @@ from app.models import (
     DocumentoRede,
     Fap,
     MarcoGovernanca,
-    PainelConfig,
     PlanoAcao,
     Projeto,
+    Rede,
     RelatorioPrestacaoContas,
     ReuniaoAnexo,
     ReuniaoRede,
@@ -90,10 +90,10 @@ async def verificar_prazos_relatorios_async(
     hoje_ref = hoje or date.today()
     alertas_gerados: list[dict[str, Any]] = []
 
-    # 1. Consulta redes ativas no painel
-    query_redes = db.query(PainelConfig.rede_id, PainelConfig.rede_nome)
+    # 1. Consulta redes ativas
+    query_redes = db.query(Rede.id, Rede.nome)
     if rede_id_filtro:
-        query_redes = query_redes.filter(PainelConfig.rede_id == rede_id_filtro)
+        query_redes = query_redes.filter(Rede.id == rede_id_filtro)
     redes_ativas = query_redes.all()
 
     for rede_id, rede_nome in redes_ativas:

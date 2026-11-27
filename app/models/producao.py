@@ -68,7 +68,7 @@ class ProducaoIntelectual(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     instituicao_id = Column(String, nullable=False)  # IES de origem
     tema_id = Column(
         UUID(as_uuid=True), ForeignKey("tema.id", ondelete="RESTRICT"), nullable=False

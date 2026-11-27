@@ -176,8 +176,8 @@ def test_colunas_de_execucao_existem_e_sao_geradas():
     }
     simples = {
         ("marcos_governanca", "ano_referencia"),  # M-05 / S-13
-        ("painel_config", "nota_merito"),  # D-01
-        ("painel_config", "parecer_merito_arquivo_id"),  # D-01
+        ("redes", "nota_merito"),  # D-01
+        ("redes", "parecer_merito_arquivo_id"),  # D-01
         ("despesas", "fonte_taxa"),  # F-09
     }
     with _conn() as conn:
@@ -259,7 +259,7 @@ def test_jsonb_legados_foram_removidos():
         ("diagnostico_ies", "outras_redes"),
         ("diagnostico_ies", "pdi"),
         ("pedidos", "prestacao"),
-        ("painel_config", "tecnico_capes"),
+        ("redes", "config"),
     ]
     with _conn() as conn:
         restantes = [
@@ -310,13 +310,6 @@ def test_trigger_sincroniza_ppg_rede():
         )
         conn.execute(
             text(
-                "INSERT INTO painel_config (rede_id, rede_nome) VALUES (:r, 'Teste Onda 2') "
-                "ON CONFLICT DO NOTHING"
-            ),
-            {"r": rede},
-        )
-        conn.execute(
-            text(
                 "INSERT INTO diagnostico_ies (rede_id, ies) VALUES (:r, 'XPTO') ON CONFLICT DO NOTHING"
             ),
             {"r": rede},
@@ -361,7 +354,6 @@ def test_trigger_sincroniza_ppg_rede():
                 ("tema", "rede_id"),
                 ("ppg_rede", "rede_id"),
                 ("diagnostico_ies", "rede_id"),
-                ("painel_config", "rede_id"),
             ):
                 conn.execute(text(f"DELETE FROM {tabela} WHERE {col} = :r"), {"r": rede})
             conn.execute(text("DELETE FROM redes WHERE id = :r"), {"r": rede})

@@ -44,7 +44,7 @@ class RelatorioPrestacaoContas(Base):
         server_default=text("gen_random_uuid()"),
     )
     rede_id = Column(
-        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
     )
     ies = Column(String, nullable=True)
     tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)

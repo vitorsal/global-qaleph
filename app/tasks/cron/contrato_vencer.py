@@ -11,6 +11,7 @@ Avisa faltando 30, 15, 7 e 1 dia — e no dia da suspensão.
 import logging
 import re
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import text
 
@@ -30,13 +31,15 @@ logger = logging.getLogger(__name__)
 MARCOS_CONTRATO = {30, 15, 7, 1, 0}
 
 
-def _dias_de_contrato(config: dict, hoje: str) -> int | None:
-    fim = config.get("contrato_fim")
-    if not fim:
+def _dias_de_contrato(contrato_fim: Any, hoje: str) -> int | None:
+    if not contrato_fim:
         return None
-    if isinstance(fim, str) and re.match(r"^\d{4}-\d{2}-\d{2}", fim):
-        fim_iso = fim[:10]
-    else:
+    fim_iso = (
+        contrato_fim.isoformat()[:10]
+        if hasattr(contrato_fim, "isoformat")
+        else str(contrato_fim)[:10]
+    )
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", fim_iso):
         return None
     try:
         diff = datetime.strptime(fim_iso, "%Y-%m-%d").replace(tzinfo=UTC) - datetime.strptime(
@@ -52,12 +55,12 @@ def executar():
     hoje = hoje_sp()
     db = SessionLocal()
     try:
-        rows = db.execute(text("SELECT id, config FROM redes")).fetchall()
-        for rede_id, config in rows:
-            if not isinstance(config, dict):
-                continue
+        rows = db.execute(
+            text("SELECT id, contrato_fim FROM redes WHERE contrato_fim IS NOT NULL")
+        ).fetchall()
+        for rede_id, contrato_fim in rows:
             try:
-                dias = _dias_de_contrato(config, hoje)
+                dias = _dias_de_contrato(contrato_fim, hoje)
                 if dias is None:
                     continue
                 if dias not in MARCOS_CONTRATO:
@@ -66,7 +69,7 @@ def executar():
                 info = get_rede_info(db, rede_id)
                 sigla = info.get("sigla", rede_id.upper())
                 suspendeu = dias <= 0
-                fim = config.get("contrato_fim", "")[:10]
+                fim = contrato_fim.isoformat()[:10] if hasattr(contrato_fim, "isoformat") else str(contrato_fim)[:10]
 
                 if suspendeu:
                     titulo = "Acesso suspenso — contrato vencido"

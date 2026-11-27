@@ -17,7 +17,6 @@ from app.models import (
     ComiteRede,
     MarcoGovernanca,
     MembroComite,
-    PainelConfig,
     RelatorioPrestacaoContas,
 )
 from app.services import governanca_service, relatorios_service
@@ -53,14 +52,17 @@ class TestMonitoramentoPrazos(unittest.TestCase):
             {"r": self.rede_id},
         )
         self.db.commit()
-        cfg = PainelConfig(rede_id=self.rede_id, rede_nome="Rede Piloto CAPES")
-        self.db.add(cfg)
-        self.db.commit()
 
         self.limpar_banco()
 
     def tearDown(self):
         self.limpar_banco()
+        from sqlalchemy import text as sql_text
+
+        for tbl in ("auditoria_mutacao", "auditoria_acesso_dados"):
+            self.db.execute(sql_text(f"DELETE FROM {tbl} WHERE rede_id = :r"), {"r": self.rede_id})
+        self.db.execute(sql_text("DELETE FROM redes WHERE id = :r"), {"r": self.rede_id})
+        self.db.commit()
         self.db.close()
 
     def limpar_banco(self):

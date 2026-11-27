@@ -334,11 +334,10 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
     # Dispara e-mail de convite de boas-vindas
     try:
         rede_row = db.execute(
-            text("SELECT nome, config FROM redes WHERE id = :r"), {"r": rede}
+            text("SELECT nome, ies_coordenadora FROM redes WHERE id = :r"), {"r": rede}
         ).fetchone()
         rede_nome = rede_row[0] if rede_row else rede
-        config = (rede_row[1] if rede_row and rede_row[1] else {}) if rede_row else {}
-        ies_coordenadora = config.get("ies_coordenadora", "")
+        ies_coordenadora = (rede_row[1] if rede_row and rede_row[1] else "") or ""
 
         from app.services.email_service import send_email
         from app.services.email_templates import build_convite
@@ -516,11 +515,10 @@ def reenviar_convite(db: Session, rede: str, email: str, user: dict) -> dict[str
         raise HTTPException(status_code=400, detail=f"Membro {email} está inativo.")
 
     rede_row = db.execute(
-        text("SELECT nome, config FROM redes WHERE id = :r"), {"r": rede}
+        text("SELECT nome, ies_coordenadora FROM redes WHERE id = :r"), {"r": rede}
     ).fetchone()
     rede_nome = rede_row[0] if rede_row else rede
-    config = (rede_row[1] if rede_row and rede_row[1] else {}) if rede_row else {}
-    ies_coordenadora = config.get("ies_coordenadora", "")
+    ies_coordenadora = (rede_row[1] if rede_row and rede_row[1] else "") or ""
 
     from app.services.email_service import send_email
     from app.services.email_templates import build_convite

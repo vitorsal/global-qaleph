@@ -280,7 +280,7 @@ class AdaptadorPainel(Adaptador):
     def ler(self, s: Session, rede: str) -> Iterator[Linha]:
         row = s.execute(
             text(
-                "SELECT rede_nome, periodo_inicio, periodo_fim FROM painel_config WHERE rede_id = :r"
+                "SELECT nome, periodo_inicio, periodo_fim FROM redes WHERE id = :r"
             ),
             {"r": rede},
         ).fetchone()

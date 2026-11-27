@@ -44,7 +44,7 @@ class SolicitacaoComiteGestor(Base):
     id = _uuid_pk()
     rede_id = Column(
         String(64),
-        ForeignKey("painel_config.rede_id", ondelete="CASCADE"),
+        ForeignKey("redes.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -214,7 +214,7 @@ class IngestaoInstitucional(Base):
     id = _uuid_pk()
     rede_id = Column(
         String(64),
-        ForeignKey("painel_config.rede_id", ondelete="CASCADE"),
+        ForeignKey("redes.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -247,7 +247,7 @@ class FilaColetor(Base):
     id = _uuid_pk()
     rede_id = Column(
         String(64),
-        ForeignKey("painel_config.rede_id", ondelete="CASCADE"),
+        ForeignKey("redes.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )

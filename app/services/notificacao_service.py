@@ -65,12 +65,11 @@ class Mensagem:
 
 def get_rede_info(db: Session, rede: str) -> dict[str, str]:
     row = db.execute(
-        text("SELECT nome, config FROM redes WHERE id = :r"),
+        text("SELECT nome, sigla FROM redes WHERE id = :r"),
         {"r": rede},
     ).fetchone()
     if row:
-        cfg = row[1] if isinstance(row[1], dict) else {}
-        return {"id": rede, "nome": row[0] or rede, "sigla": cfg.get("sigla") or rede.upper()}
+        return {"id": rede, "nome": row[0] or rede, "sigla": row[1] or rede.upper()}
     return {"id": rede, "nome": rede, "sigla": rede.upper()}
 
 

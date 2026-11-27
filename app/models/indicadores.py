@@ -51,7 +51,7 @@ class DimensaoIndicador(Base):
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     dim = Column(Integer)
     nome = Column(String)
     valor = Column(Numeric)
@@ -117,7 +117,7 @@ class DimensaoBaselineItem(Base):
         server_default=text("gen_random_uuid()"),
     )
     rede_id = Column(
-        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
     )
     ies = Column(String, nullable=False)
     dimensao = Column(Integer, nullable=False)

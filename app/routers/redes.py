@@ -85,33 +85,35 @@ def obter_rede(
     (`RedeConfigResponse`), em conformidade com o art. 30.3 do Edital e a LGPD.
     """
     rede = _buscar_rede(db, rede_id)
-    config = rede.config if isinstance(rede.config, dict) else {}
 
-    def _texto(chave: str) -> str | None:
-        valor = config.get(chave)
-        return str(valor) if valor not in (None, "") else None
+    def _iso(d: Any) -> str | None:
+        return d.isoformat() if d is not None and hasattr(d, "isoformat") else (str(d) if d else None)
 
-    def _mapa(chave: str) -> dict[str, str]:
-        valor = config.get(chave)
-        if not isinstance(valor, dict):
-            return {}
-        return {str(k): str(v) for k, v in valor.items() if v not in (None, "")}
+    vigencia: dict[str, str] = {}
+    if rede.periodo_inicio:
+        vigencia["inicio"] = _iso(rede.periodo_inicio) or ""
+    if rede.periodo_fim:
+        vigencia["fim"] = _iso(rede.periodo_fim) or ""
 
-    modulos = config.get("modulos")
+    contrato: dict[str, str] = {}
+    if rede.contrato_inicio:
+        contrato["inicio"] = _iso(rede.contrato_inicio) or ""
+    if rede.contrato_fim:
+        contrato["fim"] = _iso(rede.contrato_fim) or ""
+
+    modulos = rede.modulos if isinstance(rede.modulos, list) else []
     return RedeConfigResponse(
         id=rede.id,
         nome=rede.nome,
         ativa=rede.ativa is not False,
-        sigla=_texto("sigla"),
-        descricao=_texto("descricao"),
-        ies_coordenadora=_texto("ies_coordenadora"),
-        vigencia=_mapa("vigencia"),
-        contrato=_mapa("contrato"),
-        contrato_fim=_texto("contrato_fim"),
-        plano=_texto("plano"),
-        modulos=[str(m) for m in modulos if m not in (None, "")]
-        if isinstance(modulos, list)
-        else [],
+        sigla=rede.sigla or None,
+        descricao=rede.descricao or None,
+        ies_coordenadora=rede.ies_coordenadora or None,
+        vigencia=vigencia,
+        contrato=contrato,
+        contrato_fim=_iso(rede.contrato_fim),
+        plano=rede.plano or None,
+        modulos=[str(m) for m in modulos if m not in (None, "")],
     )
 
 

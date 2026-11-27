@@ -690,7 +690,7 @@ def exigir_instituicao_coordenadora(db: Session, user: dict | None, rede_id: str
 
     # 3. Identifica a IES Coordenadora da rede
     row_rede = db.execute(
-        sa_text("SELECT config->>'ies_coordenadora' FROM redes WHERE id = :r"),
+        sa_text("SELECT ies_coordenadora FROM redes WHERE id = :r"),
         {"r": rede_id},
     ).fetchone()
     ies_coord = row_rede[0] if row_rede and row_rede[0] else None
@@ -760,20 +760,12 @@ def criar_orcamento(
     user: dict | None = None,
 ) -> Orcamento:
     """Cria ou atualiza (upsert) uma linha orçamentária mantendo a estabilidade da chave."""
-    # Garante integridade referencial com painel_config
+    # Garante integridade referencial com redes
     db.execute(
         sa_text("""
-            INSERT INTO painel_config (rede_id, rede_nome)
-            SELECT id, nome FROM redes WHERE id = :r
-            ON CONFLICT (rede_id) DO NOTHING
-        """),
-        {"r": rede_id},
-    )
-    db.execute(
-        sa_text("""
-            INSERT INTO painel_config (rede_id, rede_nome)
-            VALUES (:r, :r)
-            ON CONFLICT (rede_id) DO NOTHING
+            INSERT INTO redes (id, nome, ativa)
+            VALUES (:r, :r, TRUE)
+            ON CONFLICT (id) DO NOTHING
         """),
         {"r": rede_id},
     )

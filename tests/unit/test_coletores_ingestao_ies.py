@@ -24,7 +24,6 @@ from app.models import (
     DiagnosticoIes,
     FilaColetor,
     IngestaoInstitucional,
-    PainelConfig,
     Rede,
     Tema,
     TemaPpg,
@@ -65,7 +64,6 @@ def _limpar_rede(rede_id: str) -> None:
             "acordos_cooperacao",
             "diagnostico_ies",
             "tema",
-            "painel_config",
         ):
             db.execute(text(f"DELETE FROM {tbl} WHERE rede_id = :r"), {"r": rede_id})
         db.execute(text("DELETE FROM redes WHERE id = :r"), {"r": rede_id})
@@ -75,8 +73,6 @@ def _limpar_rede(rede_id: str) -> None:
 def _preparar_cenario(rede_id: str, *, com_ror: bool = False) -> tuple[Tema, Tema]:
     with SessionLocal() as db:
         db.add(Rede(id=rede_id, nome=f"Rede {rede_id}", ativa=True))
-        db.commit()
-        db.add(PainelConfig(rede_id=rede_id, rede_nome=f"Rede {rede_id}"))
         db.commit()
         t1 = Tema(id=uuid.uuid4(), rede_id=rede_id, nome="Biodiversidade", numero=1)
         t2 = Tema(id=uuid.uuid4(), rede_id=rede_id, nome="Saúde Única", numero=2)
@@ -832,8 +828,6 @@ def test_carregar_ies_alvo_case_insensitive_e_sucupira_nao_aceita_ies_errada() -
     try:
         with SessionLocal() as db:
             db.add(Rede(id=rede_id, nome="Rede Teste Case", ativa=True))
-            db.commit()
-            db.add(PainelConfig(rede_id=rede_id, rede_nome="Rede Teste Case"))
             db.commit()
             db.add(
                 DiagnosticoIes(

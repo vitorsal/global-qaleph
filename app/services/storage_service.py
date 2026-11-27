@@ -157,11 +157,9 @@ async def salvar_arquivo(
     rede_fk: str | None = None
     if rede_norm:
         try:
-            from app.models import PainelConfig
+            from app.models import Rede
 
-            existe = db.execute(
-                select(PainelConfig.rede_id).where(PainelConfig.rede_id == rede_norm)
-            ).scalar()
+            existe = db.execute(select(Rede.id).where(Rede.id == rede_norm)).scalar()
             if existe:
                 rede_fk = rede_norm
         except Exception:

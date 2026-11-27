@@ -20,8 +20,8 @@ from app.models import (
     DiagnosticoIes,
     MarcoGovernanca,
     MembroComite,
-    PainelConfig,
     PlanoGovernanca,
+    Rede,
 )
 from app.schemas.governanca import (
     AcaoComunicacaoCreate,
@@ -60,10 +60,10 @@ def obter_ies_coordenadora(db: Session, rede_id: str) -> str | None:
     if ies_coord:
         return ies_coord
 
-    # 2. Consulta em redes.config
+    # 2. Consulta em redes
     try:
         coord_config = db.execute(
-            text("SELECT config->>'ies_coordenadora' FROM redes WHERE id = :r"),
+            text("SELECT ies_coordenadora FROM redes WHERE id = :r"),
             {"r": rede_id},
         ).scalar()
         if coord_config:
@@ -556,7 +556,7 @@ def parse_data_config(valor: Any, fallback: date) -> date:
 
 
 def _obter_data_base_outorga_cg(
-    config: PainelConfig | None,
+    config: Rede | None,
     db: Session | None = None,
     rede_id: str | None = None,
 ) -> date:
@@ -631,7 +631,7 @@ def sincronizar_ata_inicial(db: Session, rede_id: str) -> bool:
 
 
 def calcular_datas_marcos_capes(
-    config: PainelConfig | None,
+    config: Rede | None,
     db: Session | None = None,
     rede_id: str | None = None,
 ) -> dict[str, Any]:
@@ -733,8 +733,8 @@ def calcular_datas_marcos_capes(
 
 
 def recalcular_marcos_pendentes(db: Session, rede_id: str) -> int:
-    """Recalcula `data_limite_capes` dos marcos pendentes ao alterar `painel_config` (MET-11)."""
-    config = db.query(PainelConfig).filter(PainelConfig.rede_id == rede_id).first()
+    """Recalcula `data_limite_capes` dos marcos pendentes ao alterar a configuração da rede (MET-11)."""
+    config = db.query(Rede).filter(Rede.id == rede_id).first()
     datas = calcular_datas_marcos_capes(config, db=db, rede_id=rede_id)
     prest_por_ano = {
         p["ano_referencia"]: p["data_limite"]
@@ -779,7 +779,7 @@ def inicializar_marcos_padrao(db: Session, rede_id: str) -> list[MarcoGovernanca
     Inicializa os marcos obrigatórios do Edital CAPES para os 5 anos de vigência da Rede,
     incluindo prestações de contas anuais e final, relatórios de projeto e termos com envio CAPES.
     """
-    config = db.query(PainelConfig).filter(PainelConfig.rede_id == rede_id).first()
+    config = db.query(Rede).filter(Rede.id == rede_id).first()
     datas_marcos = calcular_datas_marcos_capes(config, db=db, rede_id=rede_id)
 
     marcos_config = [

@@ -338,12 +338,12 @@ def resolver_sessao_membro(
             if membro_dados:
                 doc_id = membro_dados["email"]
 
-        # 2. Busca configuração da rede para dados de coordenação e vigência
+        # 2. Busca IES coordenadora da rede
         rede_row = db.execute(
-            text("SELECT config FROM redes WHERE id = :r"), {"r": rede}
+            text("SELECT ies_coordenadora FROM redes WHERE id = :r"), {"r": rede}
         ).fetchone()
         if rede_row and rede_row[0]:
-            rede_config = rede_row[0] if isinstance(rede_row[0], dict) else {}
+            rede_config = {"ies_coordenadora": rede_row[0]}
 
     except Exception:
         # Fallback de tolerância para banco ainda não populado

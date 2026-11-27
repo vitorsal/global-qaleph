@@ -1006,7 +1006,7 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
 
     # Identifica se a IES do PPG é a Coordenadora da rede
     row_coord = db.execute(
-        sa_text("SELECT config->>'ies_coordenadora' FROM redes WHERE id = :r"),
+        sa_text("SELECT ies_coordenadora FROM redes WHERE id = :r"),
         {"r": rede_id},
     ).fetchone()
     ies_coord = (row_coord[0] or "").strip().upper() if row_coord and row_coord[0] else ""
@@ -1180,7 +1180,7 @@ def validar_regra_ppg_coordenadora(
     O tema deve possuir pelo menos um PPG com nota 5, 6 ou 7 da Instituição Coordenadora.
     """
     row_coord = db.execute(
-        sa_text("SELECT config->>'ies_coordenadora' FROM redes WHERE id = :r"),
+        sa_text("SELECT ies_coordenadora FROM redes WHERE id = :r"),
         {"r": rede_id},
     ).fetchone()
     ies_coord = (row_coord[0] or "").strip().upper() if row_coord and row_coord[0] else None

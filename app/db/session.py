@@ -105,7 +105,7 @@ def _registrar_auditoria(
     rede_id = getattr(obj, "rede_id", None)
     if rede_id is not None:
         rede_id = str(rede_id)
-    if obj.__tablename__ in ("painel_config", "redes") or rede_id == "__global__":
+    if obj.__tablename__ == "redes" or rede_id == "__global__":
         rede_id = None
 
     session.add(

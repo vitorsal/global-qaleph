@@ -56,7 +56,7 @@ class Orcamento(Base):
     )
 
     id = Column(String, primary_key=True)
-    rede_id = Column(String, ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     coordenador = Column(String, nullable=True)
     papel = Column(String, nullable=True)
     aprovado = Column(Numeric)
@@ -122,7 +122,7 @@ class Contrapartida(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(String(64), ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String(64), ForeignKey("redes.id"), nullable=False)
     ies = Column(String(64), nullable=False)
     codigo_contrapartida = Column(String(64), nullable=True)
     obrigatoria = Column(Boolean, nullable=False, default=False, server_default=text("false"))
@@ -163,7 +163,7 @@ class Fap(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(String(64), ForeignKey("painel_config.rede_id"), nullable=False)
+    rede_id = Column(String(64), ForeignKey("redes.id"), nullable=False)
     fap = Column(String(128), nullable=False)
     ies_beneficiaria = Column(String(64), nullable=False)
     itens_fomentados = Column(ARRAY(String), nullable=True)
@@ -205,7 +205,7 @@ class RedeParametrosOrcamentarios(Base):
     )
 
     rede_id = Column(
-        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), primary_key=True
+        String, ForeignKey("redes.id", ondelete="CASCADE"), primary_key=True
     )
     qtd_ies = Column(Integer, nullable=False)
     porte_agregado_ppgs = Column(Integer, nullable=False)
@@ -238,7 +238,7 @@ class Devolucao(Base):
         server_default=text("gen_random_uuid()"),
     )
     rede_id = Column(
-        String, ForeignKey("painel_config.rede_id", ondelete="CASCADE"), nullable=False
+        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
     )
     relatorio_id = Column(
         UUID(as_uuid=True),
@@ -278,7 +278,7 @@ class CatalogoContrapartidaObrigatoria(Base):
     __tablename__ = "catalogo_contrapartida_obrigatoria"
 
     rede_id = Column(
-        String(64), ForeignKey("painel_config.rede_id", ondelete="CASCADE"), primary_key=True
+        String(64), ForeignKey("redes.id", ondelete="CASCADE"), primary_key=True
     )
     codigo = Column(String(64), primary_key=True)
     tipo = Column(String(128), nullable=False)
@@ -305,7 +305,7 @@ class OrcamentoEnvelope(Base):
     id = Column(String(64), primary_key=True)
     rede_id = Column(
         String(64),
-        ForeignKey("painel_config.rede_id", ondelete="CASCADE"),
+        ForeignKey("redes.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )

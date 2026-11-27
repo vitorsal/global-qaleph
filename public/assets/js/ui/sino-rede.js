@@ -36,7 +36,7 @@
       await new Promise(r => setTimeout(r, 100));
     }
     if (!(window.CGT && window.CGT.carregar)) throw new Error('db.js indisponível');
-    if (!window.CGT_DIMENSOES) await carregarScript('/assets/js/dados/dimensoes-taxonomia.js?v=8af8cb9d');
+    if (!window.CGT_DIMENSOES) await carregarScript('/assets/js/dados/dimensoes-taxonomia.js?v=a29b0926');
     if (!window.CGT_DIMENSOES) throw new Error('taxonomia indisponível');
   }
 
@@ -119,32 +119,20 @@
         && (!r.instancia || r.instancia === 'comite_gestor')
       )));
     const comPlano = (d.temas || []).filter(t => t && (t.planos || []).length).length;
-    const dimComRegistro = Object.keys(d.dimDocs)
-      .filter(c => filtrarRegistrosValidos(c, d.dimDocs[c]).length > 0).length;
     return [
       { rot: tr('Registrar o Termo de Outorga da Rede assinado'),
-        dica: tr('é dele que corre o prazo de 60 dias para iniciar as atividades'),
         feito: temTermo, href: BASE + 'estrutura/' },
       { rot: tr('Enviar a ata da primeira reunião do Comitê Gestor'),
-        dica: tr('é a única comprovação de que a Rede iniciou (Edital 13/2025, 25.3)'),
         feito: !!(ata && (ata.data_envio_capes || ata.arquivo_ata || ata.arquivo_id || ata.data || (Array.isArray(ata.anexos) && ata.anexos.length > 0))), href: BASE + 'estrutura/' },
       { rot: tr('Cadastrar as IES participantes'),
-        dica: tr('coordenadora e associadas, com o papel de cada uma'),
         feito: (d.ies || []).length > 0, href: BASE + 'estrutura/' },
       { rot: tr('Cadastrar os temas estratégicos'),
-        dica: tr('os aprovados pela CAPES, na ordem da proposta'),
         feito: (d.temas || []).length > 0, href: BASE + 'estrutura/' },
       { rot: tr('Lançar as linhas orçamentárias'),
-        dica: tr('o teto aprovado, por exercício e rubrica'),
         feito: (d.orcamento || []).length > 0, href: BASE + 'orcamento/' },
       { rot: tr('Escrever os planos de ação dos temas'),
-        dica: comPlano ? tr('%{feitos} de %{total} temas já têm plano', { feitos: comPlano, total: (d.temas || []).length })
-                       : tr('um plano por tema, com indicadores e metas'),
         feito: (d.temas || []).length > 0 && comPlano === (d.temas || []).length,
         href: BASE + 'plano-acao/' },
-      { rot: tr('Lançar o diagnóstico de 2017 a 2025'),
-        dica: tr('o histórico entra pelas telas de dimensão, com a data real de cada registro'),
-        feito: dimComRegistro > 0, href: BASE + 'dimensoes/governanca/' },
     ];
   }
 
@@ -167,7 +155,7 @@
   /* ---------- modais ---------- */
   function garantirDialogos() {
     if (document.getElementById('pn-roteiro')) return;
-    carregarCss('/assets/css/sino-rede.css?v=8af8cb9d');
+    carregarCss('/assets/css/sino-rede.css?v=a29b0926');
     document.body.insertAdjacentHTML('beforeend',
       '<dialog class="pn-roteiro" id="pn-roteiro" aria-labelledby="pn-rot-tit">' +
         '<div class="pn-rot-head"><div>' +
@@ -228,8 +216,7 @@
       if (p.feito) { classe += ' pn-rot-feito'; marca = '<i class="fi fi-rr-check" aria-hidden="true"></i>'; }
       else if (!jaMarcou) { classe += ' pn-rot-agora'; jaMarcou = true; }
       return '<li class="' + classe + '"><span class="pn-rot-marca" aria-hidden="true">' + marca + '</span>' +
-        '<span class="pn-rot-rot">' + (p.feito ? '<span class="sr-only">' + esc(tr('Concluído:')) + ' </span>' : '') + esc(p.rot) +
-        (p.feito ? '' : '<span class="pn-rot-dica">' + esc(p.dica) + '</span>') + '</span>' +
+        '<span class="pn-rot-rot">' + (p.feito ? '<span class="sr-only">' + esc(tr('Concluído:')) + ' </span>' : '') + esc(p.rot) + '</span>' +
         (p.feito ? '<span></span>' : '<a class="pn-rot-ir" href="' + esc(p.href) + '">' + esc(tr('Ir')) + '</a>') + '</li>';
     }).join('');
   }

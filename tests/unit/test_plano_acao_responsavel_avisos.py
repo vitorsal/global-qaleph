@@ -22,7 +22,6 @@ from app.models import (
     MarcoGovernanca,
     MembroRede,
     Notificacao,
-    PainelConfig,
     PlanoAcao,
     Rede,
     Tema,
@@ -63,9 +62,6 @@ def _garantir_rede_e_tema(db, rede_id: str) -> Tema:
     if not db.query(Rede).filter(Rede.id == rede_id).first():
         db.add(Rede(id=rede_id, nome=f"Rede {rede_id}", ativa=True))
         db.commit()
-    if not db.query(PainelConfig).filter(PainelConfig.rede_id == rede_id).first():
-        db.add(PainelConfig(rede_id=rede_id, rede_nome=f"Rede {rede_id}"))
-        db.commit()
     tema = Tema(id=uuid.uuid4(), rede_id=rede_id, nome=f"Tema {uuid.uuid4().hex[:6]}", numero=1)
     db.add(tema)
     db.commit()
@@ -84,7 +80,6 @@ def _limpar_rede(db, rede_id: str) -> None:
         "plano_acao",
         "marcos_governanca",
         "tema",
-        "painel_config",
     ):
         db.execute(text(f"DELETE FROM {tbl} WHERE rede_id = :r"), {"r": rede_id})
     db.execute(text("DELETE FROM redes WHERE id = :r"), {"r": rede_id})
