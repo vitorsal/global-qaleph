@@ -437,7 +437,7 @@
               + '</div>'
               + (podeAprovar()
                   ? '<div class="tb-dropdown-wrap">'
-                    + '<button type="button" class="tb-dropdown-btn" data-onde-menu aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '" aria-label="' + esc(tr('Opções')) + '">'
+                    + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '" aria-label="' + esc(tr('Opções')) + '">'
                       + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
                     + '</button>'
                     + '<div class="tb-dropdown-menu" role="menu" hidden>'
@@ -451,38 +451,10 @@
 
         if (!host.dataset.ondeOk) {
             host.dataset.ondeOk = '1';
-            const fecharMenusOnde = () => {
-                host.querySelectorAll('.tb-dropdown-menu:not([hidden])').forEach(m => {
-                    m.hidden = true;
-                    const t = m.parentElement && m.parentElement.querySelector('[data-onde-menu]');
-                    if (t) t.setAttribute('aria-expanded', 'false');
-                });
-            };
-            document.addEventListener('click', ev => {
-                if (!ev.target.closest('#orc-ifes .tb-dropdown-wrap')) fecharMenusOnde();
-            });
-            window.addEventListener('scroll', fecharMenusOnde, true);
-            document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fecharMenusOnde(); });
             host.addEventListener('click', ev => {
-                const trigger = ev.target.closest('[data-onde-menu]');
-                if (trigger) {
-                    const menu = trigger.parentElement.querySelector('.tb-dropdown-menu');
-                    const abrindo = menu && menu.hidden;
-                    fecharMenusOnde();
-                    if (abrindo && menu) {
-                        menu.hidden = false;
-                        trigger.setAttribute('aria-expanded', 'true');
-                        const r = trigger.getBoundingClientRect();
-                        menu.style.position = 'fixed';
-                        menu.style.left = 'auto';
-                        menu.style.right = (window.innerWidth - r.right) + 'px';
-                        menu.style.top = (r.bottom + 4) + 'px';
-                    }
-                    return;
-                }
                 const btnRep = ev.target.closest('[data-rep-abrir]');
                 if (btnRep) {
-                    fecharMenusOnde();
+                    if (window.CGT && window.CGT.fecharDropdowns) window.CGT.fecharDropdowns(host);
                     if (typeof window.__cgtAbrirModalRepasse === 'function') window.__cgtAbrirModalRepasse(null);
                     return;
                 }
@@ -583,42 +555,15 @@
     }
 
     function atualizarBotaoFiltros() {
-        const btn = document.getElementById('orc-filtros-toggle');
-        const painel = document.getElementById('orc-filtros-bar');
-        const count = contarFiltrosAtivos();
-        if (btn) {
-            const badge = btn.querySelector('.cg-filtros-badge');
-            if (badge) {
-                if (count > 0) {
-                    badge.textContent = count;
-                    badge.removeAttribute('hidden');
-                    badge.setAttribute('aria-label', count === 1 ? tr('1 filtro ativo') : tr('%{n} filtros ativos', { n: count }));
-                } else {
-                    badge.textContent = '';
-                    badge.setAttribute('hidden', '');
-                }
-            }
-            btn.classList.toggle('cg-toggle-ativo', count > 0);
-            btn.setAttribute('aria-expanded', estado.filtroAberto ? 'true' : 'false');
-        }
-        if (painel) {
-            painel.classList.toggle('cg-filtros-aberta', estado.filtroAberto);
-            painel.setAttribute('aria-hidden', estado.filtroAberto ? 'false' : 'true');
-        }
+        window.CGT_FILTROS_GLOBAIS?.atualizarBotaoToggle('orc-filtros-toggle', {
+            barra: 'orc-filtros-bar',
+            aberto: estado.filtroAberto,
+            ativos: contarFiltrosAtivos(),
+        });
     }
 
     function injetarAbas() {
         if (document.getElementById('orc-tab-btn-0')) return;
-        const navLeft = document.querySelector('.navbar-left');
-        if (!navLeft) return;
-
-        if (!navLeft.querySelector('.cf-tabs-sep')) {
-            const sep = document.createElement('span');
-            sep.className = 'nav-sep cf-tabs-sep';
-            sep.setAttribute('aria-hidden', 'true');
-            navLeft.appendChild(sep);
-        }
-
         const nav = document.createElement('nav');
         nav.className = 'ioc-tabs-nav cf-topbar-tabs';
         nav.id = 'orc-tabs-nav';
@@ -634,7 +579,7 @@
             + ' role="tab" aria-selected="false" data-tab="2">'
             + esc(tr('Contrapartidas & FAPs')) + ' <span class="ioc-tab-count" id="orc-tab-count-contrapartidas">0</span>'
             + '</button>';
-        navLeft.appendChild(nav);
+        window.CGT.integrarAbasTopbar(nav);
     }
 
     function injetarBotaoToggle() {
@@ -1231,14 +1176,13 @@
                     history.replaceState(null, '', window.location.pathname + window.location.search + novoHash);
                 }
             } catch (_) {}
-            [tab0, tab1, tab2].forEach((t, i) => {
-                if (!t) return;
-                t.classList.toggle('active', idx === i);
-                t.setAttribute('aria-selected', idx === i ? 'true' : 'false');
+            window.CGT.ativarAba({
+                nav: '#orc-tabs-nav',
+                paineis: [pane0, pane1, pane2],
+                indice: idx,
+                classeOculta: 'is-hidden',
+                rovingTabindex: false,
             });
-            if (pane0) pane0.classList.toggle('is-hidden', idx !== 0);
-            if (pane1) pane1.classList.toggle('is-hidden', idx !== 1);
-            if (pane2) pane2.classList.toggle('is-hidden', idx !== 2);
             if (idx === 1) renderCentralPedidos();
             if (idx === 2) renderContrapartidasEFaps();
         }
@@ -1259,10 +1203,13 @@
             visTabs.querySelectorAll('[data-orc-vis]').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const alvo = btn.getAttribute('data-orc-vis');
-                    visTabs.querySelectorAll('[data-orc-vis]').forEach(b => {
-                        const ativo = b === btn;
-                        b.classList.toggle('active', ativo);
-                        b.setAttribute('aria-selected', ativo ? 'true' : 'false');
+                    window.CGT.ativarAba({
+                        nav: visTabs,
+                        btnSel: '[data-orc-vis]',
+                        attr: 'data-orc-vis',
+                        indice: alvo,
+                        compararTexto: true,
+                        rovingTabindex: false,
                     });
                     Object.entries(paineisVis).forEach(([k, elVis]) => {
                         if (elVis) elVis.hidden = (k !== alvo);
@@ -1389,9 +1336,7 @@
         return lista.sort();
     }
 
-    function fmtMoedaLocal(v) {
-        return 'R$ ' + (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
+    const fmtMoedaLocal = window.CGT.fmtMoeda;
 
     const COMPROMISSOS = [
         { cod: 'I_ATIVIDADES_LETIVAS_INT', num: 'I', rot: tr('Atividades letivas internacionais') },
@@ -1432,7 +1377,7 @@
 
     function menuAcoesHTML(attrEditar, attrRemover, rotulo) {
         return '<div class="tb-dropdown-wrap">'
-            + '<button type="button" class="tb-dropdown-btn" data-cp-menu aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '" aria-label="' + esc(rotulo) + '">'
+            + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '" aria-label="' + esc(rotulo) + '">'
               + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
             + '</button>'
             + '<div class="tb-dropdown-menu" role="menu" hidden>'
@@ -1451,14 +1396,6 @@
         const params = new URLSearchParams({ rede: rede, colecao: 'contrapartidas', retorno: retorno });
         if (id) params.set('id', String(id));
         window.location.href = '/redes/cadastro.html?' + params.toString();
-    }
-
-    function fecharMenusCp() {
-        document.querySelectorAll('#orc-tab-pane-2 .tb-dropdown-menu:not([hidden])').forEach(m => {
-            m.hidden = true;
-            const t = m.parentElement && m.parentElement.querySelector('[data-cp-menu]');
-            if (t) t.setAttribute('aria-expanded', 'false');
-        });
     }
 
     function renderContrapartidasEFaps() {
@@ -1687,15 +1624,13 @@
                     + '<tbody>' + (pagina.length ? pagina.map(linhaHTML).join('')
                         : '<tr><td colspan="' + (ncol + 1) + '" class="tb-nada tb-nada--pad">' + esc(tr('Nenhuma contrapartida para os filtros selecionados.')) + '</td></tr>')
                     + '</tbody></table></div>'
-                  + (total > CP_POR_PAGINA
-                      ? '<div class="tb-paginacao" role="navigation" aria-label="' + esc(tr('Paginação das contrapartidas')) + '">'
-                        + '<div class="tb-pag-resumo">' + tr('Mostrando <strong>%{ini}–%{fim}</strong> de <strong>%{total}</strong>', { ini: ini + 1, fim: Math.min(ini + CP_POR_PAGINA, total), total }) + '</div>'
-                        + '<div class="tb-pag-botoes">'
-                          + '<button type="button" class="tb-btn tb-btn-pag" data-cp-pag="-1"' + (filtro.pagina <= 1 ? ' disabled' : '') + ' aria-label="' + esc(tr('Página anterior')) + '"><i class="fi fi-rr-arrow-left" aria-hidden="true"></i> ' + esc(tr('Anterior')) + '</button>'
-                          + '<span class="tb-pag-info">' + tr('Página <strong>%{pag}</strong> de <strong>%{total}</strong>', { pag: filtro.pagina, total: totalPag }) + '</span>'
-                          + '<button type="button" class="tb-btn tb-btn-pag" data-cp-pag="1"' + (filtro.pagina >= totalPag ? ' disabled' : '') + ' aria-label="' + esc(tr('Próxima página')) + '">' + esc(tr('Próxima')) + ' <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
-                        + '</div></div>'
-                      : '');
+                  + window.CGT.paginacaoHTML({
+                        pagina: filtro.pagina,
+                        porPagina: CP_POR_PAGINA,
+                        total,
+                        attr: 'data-cp-pag',
+                        labelNav: tr('Paginação das contrapartidas'),
+                    });
             }
         }
 
@@ -1809,18 +1744,11 @@
                     }
                 }
             }
-            if (typeof dlg.showModal === 'function') {
-                try { if (!dlg.open) dlg.showModal(); } catch (_) { dlg.setAttribute('open', ''); }
-            } else {
-                dlg.setAttribute('open', '');
-            }
+            window.CGT.abrirDialog(dlg);
         };
         window.__cgtAbrirModalRepasse = (item) => abrirModal('modal-repasse', item || null);
         const fecharModal = (id) => {
-            const dlg = document.getElementById(id);
-            if (!dlg) return;
-            if (typeof dlg.close === 'function') dlg.close();
-            else dlg.removeAttribute('open');
+            window.CGT.fecharDialog(document.getElementById(id));
         };
 
         const btnC = document.getElementById('btn-nova-contrapartida');
@@ -1854,9 +1782,7 @@
             btn.addEventListener('click', () => fecharModal(btn.getAttribute('data-modal-fechar')));
         });
         document.querySelectorAll('#modal-repasse, #modal-fap').forEach(dlg => {
-            dlg.addEventListener('click', (ev) => {
-                if (ev.target === dlg) fecharModal(dlg.id);
-            });
+            window.CGT.ligarFechamentoDialog(dlg, () => fecharModal(dlg.id));
         });
 
         const formRep = document.getElementById('form-repasse');
@@ -1969,45 +1895,18 @@
                 estado.cpFiltro.pagina = 1;
                 renderContrapartidasEFaps();
             });
-            document.addEventListener('click', (ev) => {
-                if (!ev.target.closest('#orc-tab-pane-2 .tb-dropdown-wrap')) fecharMenusCp();
-            });
-            window.addEventListener('scroll', fecharMenusCp, true);
-            document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') fecharMenusCp(); });
 
             pane2.addEventListener('click', async (ev) => {
-                const trigger = ev.target.closest('[data-cp-menu]');
-                if (trigger) {
-                    const menu = trigger.parentElement.querySelector('.tb-dropdown-menu');
-                    const abrindo = menu && menu.hidden;
-                    fecharMenusCp();
-                    if (abrindo) {
-                        menu.hidden = false;
-                        trigger.setAttribute('aria-expanded', 'true');
-                        const r = trigger.getBoundingClientRect();
-                        menu.style.position = 'fixed';
-                        menu.style.left = 'auto';
-                        menu.style.right = (window.innerWidth - r.right) + 'px';
-                        if (window.innerHeight - r.bottom < 100 && r.top > 100) {
-                            menu.style.top = 'auto';
-                            menu.style.bottom = (window.innerHeight - r.top + 4) + 'px';
-                        } else {
-                            menu.style.bottom = 'auto';
-                            menu.style.top = (r.bottom + 4) + 'px';
-                        }
-                    }
-                    return;
-                }
                 const pag = ev.target.closest('[data-cp-pag]');
                 if (pag && !pag.disabled) {
-                    estado.cpFiltro.pagina += Number(pag.getAttribute('data-cp-pag')) || 0;
+                    estado.cpFiltro.pagina += pag.getAttribute('data-cp-pag') === 'prox' ? 1 : -1;
                     renderContrapartidasEFaps();
                     return;
                 }
                 const edC = ev.target.closest('[data-edit-contrapartida]');
                 const edF = ev.target.closest('[data-edit-fap]');
                 if (edC || edF) {
-                    fecharMenusCp();
+                    if (window.CGT && window.CGT.fecharDropdowns) window.CGT.fecharDropdowns(pane2);
                     const lista = edC ? estado.contrapartidas : estado.faps;
                     const alvo = edC ? edC.dataset.editContrapartida : edF.dataset.editFap;
                     const item = (lista || []).find(x => String(x.id) === String(alvo));
@@ -2019,7 +1918,7 @@
                 const btnDelF = ev.target.closest('[data-del-fap]');
                 const id = (btnDelC && btnDelC.dataset.delContrapartida) || (btnDelF && btnDelF.dataset.delFap);
                 if (!id) return;
-                fecharMenusCp();
+                if (window.CGT && window.CGT.fecharDropdowns) window.CGT.fecharDropdowns(pane2);
                 if (!window.confirm(tr('Remover este registro?'))) return;
                 const rede = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
                 const token = localStorage.getItem('cgt_token');

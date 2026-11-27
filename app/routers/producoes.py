@@ -19,8 +19,10 @@ from app.core.security import (
 )
 from app.schemas.producoes import (
     ArtigosPaginadosResponse,
+    ComparativoBasesResponse,
     ConsolidadoDiagnosticoResponse,
     CotasAnexoIIResponse,
+    DistribuicaoProducaoResponse,
     EstatisticasProducoesResponse,
     EvolucaoAnualResponse,
     ProducaoIntelectualCreate,
@@ -29,6 +31,7 @@ from app.schemas.producoes import (
     PropriedadeIntelectualCreate,
     PropriedadeIntelectualResponse,
     PropriedadeIntelectualUpdate,
+    TabelasScopusResponse,
 )
 from app.services import producoes_service
 
@@ -155,6 +158,55 @@ def obter_cotas_anexo_ii_endpoint(
 
 
 @router.get(
+    "/{rede_id}/tabelas-scopus",
+    response_model=TabelasScopusResponse,
+    summary="Tabelas analíticas de artigos Scopus (Totais gerais, Resumo por IES e Ano × IES)",
+)
+def obter_tabelas_scopus_endpoint(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> TabelasScopusResponse:
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede_id)
+    return producoes_service.obter_tabelas_scopus(db=db, rede_id=rede_id, ies=ies, ano=ano)
+
+
+@router.get(
+    "/{rede_id}/comparativo-bases",
+    response_model=ComparativoBasesResponse,
+    summary="Comparação de totais gerais por base (Scopus, OpenAlex, Sucupira)",
+)
+def obter_comparativo_bases_endpoint(
+    rede_id: str,
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> ComparativoBasesResponse:
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede_id)
+    return producoes_service.obter_comparativo_bases(db=db, rede_id=rede_id)
+
+
+@router.get(
+    "/{rede_id}/distribuicao",
+    response_model=DistribuicaoProducaoResponse,
+    summary="Distribuição agregada de países e tipos de produção da D6",
+)
+def obter_distribuicao_endpoint(
+    rede_id: str,
+    ies: str | None = Query(None, description="Filtrar por IES"),
+    tema_id: str | None = Query(None, description="Filtrar por Tema Estratégico"),
+    ano: int | None = Query(None, description="Filtrar por ano"),
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+) -> DistribuicaoProducaoResponse:
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede_id)
+    return producoes_service.obter_distribuicao_producoes(
+        db=db, rede_id=rede_id, ies=ies, tema_id=tema_id, ano=ano
+    )
+
+
+@router.get(
     "/{rede_id}/estatisticas",
     response_model=EstatisticasProducoesResponse,
     summary="Métricas consolidadas de produção e conformidade CAPES",
@@ -203,6 +255,8 @@ def listar_producoes(
     ),
     ies: str | None = Query(None, description="Filtrar por IES (alias)"),
     ano: int | None = Query(None, description="Filtrar por ano"),
+    fonte_dados: str | None = Query(None, description="Filtrar por origem: 'manual', 'scopus'"),
+    limite: int | None = Query(None, ge=1, le=5000, description="Limite opcional de registros"),
     user: dict = Depends(exigir_membro_da_rede),
     db: Session = Depends(get_db),
 ) -> list[ProducaoIntelectualResponse]:
@@ -218,6 +272,8 @@ def listar_producoes(
         possui_credito_capes=possui_credito_capes,
         ies=ies,
         ano=ano,
+        fonte_dados=fonte_dados,
+        limite=limite,
     )
 
 

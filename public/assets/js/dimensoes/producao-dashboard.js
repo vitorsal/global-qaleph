@@ -4,11 +4,6 @@
     const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
     const langAtual = () => (window.CGT_I18N && window.CGT_I18N.idioma()) || 'pt-BR';
 
-    // Cards de distribuição da D6 (países e tipos de produção). A nota, a situação
-    // da rede, a evolução anual e as tabelas ficam no bloco D6 de controllers/dimensao.js,
-    // que também posiciona este conteúdo (#prd-row-distribuicao) na página e avisa
-    // o recorte de IES pelo evento "cgt:d6-recorte".
-
     const SUBTIPO_ROTULOS = {
         artigo: tr('Artigos'),
         livro: tr('Livros'),
@@ -27,20 +22,13 @@
 
     const estado = {
         rede: '',
-        producoes: [],
+        distribuicao: null,
         cotasAnexoII: null,
         modoPaises: 'coaut',
         iesFiltro: null, // null = rede inteira; array de siglas quando há recorte
     };
 
-    function esc(v) {
-        if (v == null) return '';
-        return String(v)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
-    }
+    const esc = (v) => window.CGT.esc(v);
 
     function fmtInt(n) {
         return (Number(n) || 0).toLocaleString(langAtual());
@@ -56,28 +44,6 @@
         } catch (e) {
             return c;
         }
-    }
-
-    function normalizarDoc(item) {
-        const d = (item && item.dados) ? item.dados : (item || {});
-        const paises = Array.isArray(d.paises_coautores)
-            ? d.paises_coautores
-            : (typeof d.paises_coautores === 'string' && d.paises_coautores.trim()
-                ? d.paises_coautores.split(/[,;]+/)
-                : []);
-        return {
-            instituicao_id: d.instituicao_id || d.ies || '',
-            subtipo: String(d.subtipo || '').toLowerCase().trim(),
-            is_veiculo_internacional: d.is_veiculo_internacional === true,
-            pais_veiculo: String(d.pais_veiculo || '').trim().toUpperCase(),
-            paises_estrangeiros: Array.from(new Set(paises.map(s => String(s).trim().toUpperCase())
-                .filter(p => p && p !== 'BR' && p !== 'BRASIL'))),
-        };
-    }
-
-    function recorte() {
-        if (!estado.iesFiltro) return estado.producoes;
-        return estado.producoes.filter(p => estado.iesFiltro.includes(p.instituicao_id));
     }
 
     function barrasHTML(linhas, total) {
@@ -96,29 +62,27 @@
     function renderPaises() {
         const host = document.getElementById('prd-chart-coautoria-paises');
         const badge = document.getElementById('prd-badge-paises');
-        if (!host) return;
+        if (!host || !estado.distribuicao) return;
 
         const modo = estado.modoPaises;
-        document.querySelectorAll('[data-prd-paises]').forEach(btn => {
-            const ativo = btn.getAttribute('data-prd-paises') === modo;
-            btn.classList.toggle('active', ativo);
-            btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
+        window.CGT.ativarAba({
+            nav: document.querySelector('.d6-visao-tabs'),
+            btnSel: '[data-prd-paises]',
+            attr: 'data-prd-paises',
+            indice: modo,
+            compararTexto: true,
+            rovingTabindex: false,
         });
 
-        const docs = recorte();
-        const cont = new Map();
-        let base = 0;
-        docs.forEach(p => {
-            const lista = modo === 'veic'
-                ? (p.is_veiculo_internacional && p.pais_veiculo ? [p.pais_veiculo] : [])
-                : p.paises_estrangeiros;
-            if (lista.length) base += 1;
-            lista.forEach(c => cont.set(c, (cont.get(c) || 0) + 1));
-        });
+        const dist = estado.distribuicao;
+        const raw = modo === 'veic' ? (dist.paises_veiculo || []) : (dist.paises_coautores || []);
+        const base = modo === 'veic' ? Number(dist.total_veiculo_estrangeiro || 0) : Number(dist.total_coautoria_paises || 0);
+        const totalDocs = Number(dist.total || 0);
 
-        const linhas = Array.from(cont.entries())
-            .map(([c, n]) => ({ label: nomePais(c), qtd: n }))
-            .sort((a, b) => b.qtd - a.qtd || a.label.localeCompare(b.label, langAtual()));
+        const linhas = raw.map(item => ({
+            label: nomePais(item.codigo),
+            qtd: Number(item.qtd || 0),
+        }));
 
         if (badge) {
             badge.textContent = linhas.length === 1
@@ -143,8 +107,8 @@
                 : tr('+ %{n} outros países', { n: fmtInt(resto.length) }));
         }
         partesMais.push(modo === 'veic'
-            ? tr('%{base} de %{total} produções em veículo estrangeiro', { base: fmtInt(base), total: fmtInt(docs.length) })
-            : tr('%{base} de %{total} produções com coautor estrangeiro identificado por país · uma produção pode ter vários países', { base: fmtInt(base), total: fmtInt(docs.length) }));
+            ? tr('%{base} de %{total} produções em veículo estrangeiro', { base: fmtInt(base), total: fmtInt(totalDocs) })
+            : tr('%{base} de %{total} produções com coautor estrangeiro identificado por país · uma produção pode ter vários países', { base: fmtInt(base), total: fmtInt(totalDocs) }));
 
         host.innerHTML = barrasHTML(visiveis, 0)
             + '<p class="sna-mais">' + partesMais.join(' · ') + '</p>';
@@ -153,17 +117,14 @@
     function renderTipos() {
         const host = document.getElementById('prd-chart-tipos');
         const badge = document.getElementById('prd-badge-tipos');
-        if (!host) return;
+        if (!host || !estado.distribuicao) return;
 
-        const docs = recorte();
-        const cont = new Map();
-        docs.forEach(p => {
-            const k = Object.prototype.hasOwnProperty.call(SUBTIPO_ROTULOS, p.subtipo) ? p.subtipo : 'outro';
-            cont.set(k, (cont.get(k) || 0) + 1);
+        const dist = estado.distribuicao;
+        const totalDocs = Number(dist.total || 0);
+        const linhas = (dist.tipos || []).map(item => {
+            const k = Object.prototype.hasOwnProperty.call(SUBTIPO_ROTULOS, item.subtipo) ? item.subtipo : 'outro';
+            return { label: SUBTIPO_ROTULOS[k], qtd: Number(item.qtd || 0), semTipo: k === '' };
         });
-        const linhas = Array.from(cont.entries())
-            .map(([k, n]) => ({ label: SUBTIPO_ROTULOS[k], qtd: n, semTipo: k === '' }))
-            .sort((a, b) => (a.semTipo - b.semTipo) || (b.qtd - a.qtd));
 
         const nTipos = linhas.filter(l => !l.semTipo).length;
         if (badge) {
@@ -172,11 +133,11 @@
                 : tr('%{n} tipos', { n: fmtInt(nTipos) });
         }
 
-        if (!docs.length) {
+        if (!totalDocs) {
             host.innerHTML = '<div class="sna-vazio"><strong>' + tr('Nenhuma produção no recorte') + '</strong></div>';
             return;
         }
-        host.innerHTML = barrasHTML(linhas, docs.length);
+        host.innerHTML = barrasHTML(linhas, totalDocs);
     }
 
     function renderCotasAnexoII() {
@@ -219,9 +180,11 @@
 
     function renderTudo() {
         const row = document.getElementById('prd-row-distribuicao');
-        if (row) row.hidden = !estado.producoes.length && !(estado.cotasAnexoII && estado.cotasAnexoII.itens && estado.cotasAnexoII.itens.length);
+        const temDist = Boolean(estado.distribuicao && Number(estado.distribuicao.total || 0) > 0);
+        const temCotas = Boolean(estado.cotasAnexoII && estado.cotasAnexoII.itens && estado.cotasAnexoII.itens.length);
+        if (row) row.hidden = !temDist && !temCotas;
         renderCotasAnexoII();
-        if (!estado.producoes.length) return;
+        if (!temDist) return;
         renderPaises();
         renderTipos();
     }
@@ -242,42 +205,38 @@
         if (d.ies && d.ies !== 'REDE') estado.iesFiltro = [d.ies];
         else if (Array.isArray(d.iesTema) && d.iesTema.length) estado.iesFiltro = d.iesTema.slice();
         else estado.iesFiltro = null;
-        renderTudo();
+        if (estado.rede) {
+            carregarLista(estado.rede).catch(() => {});
+        } else {
+            renderTudo();
+        }
     });
 
     async function carregarLista(rede) {
+        if (!rede) return;
         const token = localStorage.getItem('cgt_token');
         const headers = token ? { Authorization: 'Bearer ' + token } : {};
-        const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
-            ? window.CGT_FILTROS_GLOBAIS.queryString()
-            : '';
-        // O controller não carrega `producao_cientifica` nesta dimensão.
-        const [resp, respCotas] = await Promise.all([
-            fetch('/api/producoes/' + encodeURIComponent(rede || '') + qs, { headers, credentials: 'include' }),
-            fetch('/api/producoes/' + encodeURIComponent(rede || '') + '/cotas-anexo-ii' + qs, { headers, credentials: 'include' }).catch(() => null),
+        const params = new URLSearchParams(
+            (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
+                ? window.CGT_FILTROS_GLOBAIS.queryString().replace(/^\?/, '')
+                : ''
+        );
+        if (estado.iesFiltro && estado.iesFiltro.length === 1) {
+            params.set('ies', estado.iesFiltro[0]);
+        }
+        const qs = params.toString() ? ('?' + params.toString()) : '';
+
+        const [respDist, respCotas] = await Promise.all([
+            fetch('/api/producoes/' + encodeURIComponent(rede) + '/distribuicao' + qs, { headers, credentials: 'include' }),
+            fetch('/api/producoes/' + encodeURIComponent(rede) + '/cotas-anexo-ii' + qs, { headers, credentials: 'include' }).catch(() => null),
         ]);
-        if (resp && resp.ok) {
-            const lista = await resp.json().catch(() => []);
-            if (Array.isArray(lista)) estado.producoes = lista.map(normalizarDoc);
+        if (respDist && respDist.ok) {
+            estado.distribuicao = await respDist.json().catch(() => null);
         }
         if (respCotas && respCotas.ok) {
             estado.cotasAnexoII = await respCotas.json().catch(() => null);
         }
         renderTudo();
-    }
-
-    async function carregarCotas(rede) {
-        if (!rede) return;
-        const token = localStorage.getItem('cgt_token');
-        const headers = token ? { Authorization: 'Bearer ' + token } : {};
-        const qs = (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.queryString === 'function')
-            ? window.CGT_FILTROS_GLOBAIS.queryString()
-            : '';
-        const respCotas = await fetch('/api/producoes/' + encodeURIComponent(rede) + '/cotas-anexo-ii' + qs, { headers, credentials: 'include' }).catch(() => null);
-        if (respCotas && respCotas.ok) {
-            estado.cotasAnexoII = await respCotas.json().catch(() => null);
-            renderTudo();
-        }
     }
 
     if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {
@@ -287,15 +246,9 @@
     window.CGT_ATUALIZAR_PRODUCAO = function (dados) {
         const d = dados || {};
         estado.rede = d.rede || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || '';
-        estado.producoes = (Array.isArray(d.producao_cientifica) ? d.producao_cientifica : []).map(normalizarDoc);
         ligarEventos();
-        renderTudo();
-        if (!estado.producoes.length) {
-            carregarLista(estado.rede).catch(err => {
-                console.warn('[CGT] Erro ao carregar produções da D6:', err);
-            });
-        } else if (!estado.cotasAnexoII) {
-            carregarCotas(estado.rede).catch(() => {});
-        }
+        carregarLista(estado.rede).catch(err => {
+            console.warn('[CGT] Erro ao carregar distribuição da D6:', err);
+        });
     };
 })();

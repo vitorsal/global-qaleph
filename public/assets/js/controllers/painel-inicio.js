@@ -54,11 +54,7 @@
     const estado = { criteriosAbertos: false, d: null };
 
 
-    function esc(v) {
-        return String(v == null ? '' : v)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
+    const esc = (v) => window.CGT.esc(v);
     function dd(item) { return (item && (item.dados || item)) || {}; }
     function chave(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
     function semAcento(v) { return String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); }
@@ -67,7 +63,7 @@
     function plural(n, um, varios) { return fmtInt(n) + ' ' + (n === 1 ? um : varios); }
     function mi(v) { return tr('R$ %{valor} mi', { valor: (num(v) / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }); }
     function parseData(iso) { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
-    function fmtData(iso) { const d = parseData(iso); return d ? String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear() : ''; }
+    const fmtData = (iso) => window.CGT.fmtData(iso, '');
     function hoje() { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
     function diasAte(iso) { const d = parseData(iso); return d ? Math.round((d - hoje()) / 86400000) : null; }
     function listaNatural(xs) { return xs.length <= 1 ? xs.join('') : tr('%{inicio} e %{ultimo}', { inicio: xs.slice(0, -1).join(', '), ultimo: xs[xs.length - 1] }); }

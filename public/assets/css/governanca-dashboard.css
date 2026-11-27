@@ -280,15 +280,14 @@ html.darkmode .ioc-filtros-bar .cv-select {
 
 #gov-tabs-secao .tb-tabela tbody tr .tb-btn-editar,
 #gov-tabs-secao .tb-tabela tbody tr .tb-dropdown-btn {
-    opacity: 0.35 !important;
-    pointer-events: auto !important;
     color: #64748b !important;
     background: transparent !important;
 }
 
 #gov-tabs-secao .tb-tabela tbody tr:hover .tb-btn-editar,
-#gov-tabs-secao .tb-tabela tbody tr:hover .tb-dropdown-btn {
-    opacity: 1 !important;
+#gov-tabs-secao .tb-tabela tbody tr:hover .tb-dropdown-btn,
+#gov-tabs-secao .tb-tabela tbody tr .tb-btn-editar:focus-visible,
+#gov-tabs-secao .tb-tabela tbody tr .tb-dropdown-btn:focus-visible {
     color: #334155 !important;
     background: #e2e8f0 !important;
 }

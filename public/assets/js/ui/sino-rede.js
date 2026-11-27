@@ -3,8 +3,7 @@
 
   const CGT = () => window.CGT;
   const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
-    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = s => window.CGT.esc(s);
   const REDE = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || '';
   const BASE = (window.CGT_ROTAS && window.CGT_ROTAS.base()) || '/redes/';
   const NO_PAINEL = location.pathname.indexOf(BASE + 'painel') === 0;
@@ -36,7 +35,7 @@
       await new Promise(r => setTimeout(r, 100));
     }
     if (!(window.CGT && window.CGT.carregar)) throw new Error('db.js indisponível');
-    if (!window.CGT_DIMENSOES) await carregarScript('/assets/js/dados/dimensoes-taxonomia.js?v=7e06586c');
+    if (!window.CGT_DIMENSOES) await carregarScript('/assets/js/dados/dimensoes-taxonomia.js?v=173475a5');
     if (!window.CGT_DIMENSOES) throw new Error('taxonomia indisponível');
   }
 
@@ -155,7 +154,7 @@
   /* ---------- modais ---------- */
   function garantirDialogos() {
     if (document.getElementById('pn-roteiro')) return;
-    carregarCss('/assets/css/sino-rede.css?v=7e06586c');
+    carregarCss('/assets/css/sino-rede.css?v=173475a5');
     document.body.insertAdjacentHTML('beforeend',
       '<dialog class="pn-roteiro" id="pn-roteiro" aria-labelledby="pn-rot-tit">' +
         '<div class="pn-rot-head"><div>' +
@@ -180,7 +179,7 @@
     const pend = document.getElementById('pn-pend-modal');
     rot.querySelectorAll('[data-rot-fechar]').forEach(b => b.addEventListener('click', () => fechar(rot)));
     pend.querySelectorAll('[data-pend-fechar]').forEach(b => b.addEventListener('click', () => fechar(pend)));
-    [rot, pend].forEach(dl => dl.addEventListener('click', ev => { if (ev.target === dl) fechar(dl); }));
+    [rot, pend].forEach(dl => window.CGT.ligarFechamentoDialog(dl, fechar));
     document.getElementById('pn-rot-sair').addEventListener('click', () => {
       dispensar(true); fechar(rot);
     });
@@ -189,11 +188,11 @@
 
   function abrir(dl) {
     if (!dl || dl.open) return;
-    if (typeof dl.showModal === 'function') dl.showModal(); else dl.setAttribute('open', '');
+    window.CGT.abrirDialog(dl);
   }
   function fechar(dl) {
     if (!dl || !dl.open) return;
-    if (typeof dl.close === 'function') dl.close(); else dl.removeAttribute('open');
+    window.CGT.fecharDialog(dl);
   }
 
   const chaveDisp = () => 'cgt-roteiro-fora:' + REDE;

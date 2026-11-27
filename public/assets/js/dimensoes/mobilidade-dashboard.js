@@ -78,14 +78,7 @@
         filtroAberto: false,
     };
 
-    function esc(s) {
-        if (window.CGT && typeof window.CGT.esc === 'function') return window.CGT.esc(String(s ?? ''));
-        return String(s ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
-    }
+    const esc = (s) => window.CGT.esc(s);
 
     function fmtInt(n) {
         const v = Number(n);
@@ -253,15 +246,11 @@
     function ativarAba(idx, forcarAbertura = false) {
         const numIdx = typeof idx === 'number' ? idx : -1;
         estado.abaAtiva = numIdx;
-        const nav = document.getElementById('mob-tabs-nav');
-        if (nav) {
-            nav.querySelectorAll('.ioc-tab-btn').forEach(btn => {
-                const tabIdx = Number(btn.getAttribute('data-tab'));
-                const ativo = (numIdx >= 0 && tabIdx === numIdx);
-                btn.classList.toggle('active', ativo);
-                btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
-            });
-        }
+        window.CGT.ativarAba({
+            nav: '#mob-tabs-nav',
+            indice: numIdx,
+            rovingTabindex: false,
+        });
         const titWrap = document.getElementById('mob-tabs-tit-wrap');
         if (titWrap) {
             titWrap.setAttribute('aria-expanded', numIdx >= 0 ? 'true' : 'false');
@@ -294,28 +283,11 @@
     }
 
     function atualizarBotaoFiltros() {
-        const btn = document.getElementById('mob-filtros-toggle');
-        const painel = document.getElementById('mob-filtros-bar');
-        const count = contarFiltrosAtivos();
-        if (btn) {
-            const badge = btn.querySelector('.cg-filtros-badge');
-            if (badge) {
-                if (count > 0) {
-                    badge.textContent = count;
-                    badge.removeAttribute('hidden');
-                    badge.setAttribute('aria-label', count === 1 ? tr('1 filtro ativo') : tr('%{n} filtros ativos', { n: count }));
-                } else {
-                    badge.textContent = '';
-                    badge.setAttribute('hidden', '');
-                }
-            }
-            btn.classList.toggle('cg-toggle-ativo', count > 0);
-            btn.setAttribute('aria-expanded', estado.filtroAberto ? 'true' : 'false');
-        }
-        if (painel) {
-            painel.classList.toggle('cg-filtros-aberta', estado.filtroAberto);
-            painel.setAttribute('aria-hidden', estado.filtroAberto ? 'false' : 'true');
-        }
+        window.CGT_FILTROS_GLOBAIS?.atualizarBotaoToggle('mob-filtros-toggle', {
+            barra: 'mob-filtros-bar',
+            aberto: estado.filtroAberto,
+            ativos: contarFiltrosAtivos(),
+        });
     }
 
     function injetarBotaoToggle() {

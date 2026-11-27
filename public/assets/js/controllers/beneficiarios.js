@@ -903,8 +903,7 @@
             });
         }
 
-        if (typeof dlg.showModal === 'function') dlg.showModal();
-        else dlg.setAttribute('open', 'open');
+        window.CGT.abrirDialog(dlg);
     }
 
     function renderAll() {

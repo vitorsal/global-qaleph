@@ -52,14 +52,7 @@
     };
 
 
-    function esc(v) {
-        if (v == null) return '';
-        return String(v)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
-    }
+    const esc = (v) => window.CGT.esc(v);
 
     function fmtInt(n) {
         return (Number(n) || 0).toLocaleString(langAtual());
@@ -90,8 +83,7 @@
     }
 
     function vazio(msg, sub) {
-        return '<div class="sna-vazio"><strong>' + esc(msg) + '</strong>'
-            + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>';
+        return window.CGT.vazioHTML({ classe: 'sna-vazio', icone: '', titulo: msg, corpo: sub });
     }
 
     // Liga clique + Enter/Espaço num elemento "botão".
@@ -237,30 +229,14 @@
     }
 
     function atualizarBotaoFiltros() {
-        const btn = document.getElementById('sna-filtros-toggle');
-        const painel = document.getElementById('sna-filtros-bar');
-        const count = contarFiltrosAtivos();
-
-        if (btn) {
-            const badge = btn.querySelector('.sna-filtros-badge');
-            if (badge) {
-                if (count > 0) {
-                    badge.textContent = count;
-                    badge.removeAttribute('hidden');
-                    badge.setAttribute('aria-label', count === 1 ? tr('%{n} filtro ativo', { n: count }) : tr('%{n} filtros ativos', { n: count }));
-                } else {
-                    badge.textContent = '';
-                    badge.setAttribute('hidden', '');
-                }
-            }
-            btn.classList.toggle('sna-toggle-ativo', count > 0);
-            btn.setAttribute('aria-expanded', estado.filtroAberto ? 'true' : 'false');
-        }
-
-        if (painel) {
-            painel.classList.toggle('sna-filtros-aberta', estado.filtroAberto);
-            painel.setAttribute('aria-hidden', estado.filtroAberto ? 'false' : 'true');
-        }
+        window.CGT_FILTROS_GLOBAIS?.atualizarBotaoToggle('sna-filtros-toggle', {
+            barra: 'sna-filtros-bar',
+            aberto: estado.filtroAberto,
+            ativos: contarFiltrosAtivos(),
+            classeBadge: 'sna-filtros-badge',
+            classeAtivo: 'sna-toggle-ativo',
+            classeAberta: 'sna-filtros-aberta',
+        });
     }
 
     function injetarBotaoToggle() {
@@ -306,14 +282,11 @@
     function ativarAba(idx) {
         const numIdx = Number(idx) || 0;
         estado.abaAtiva = numIdx;
-        const nav = document.getElementById('sna-tabs-nav');
-        if (nav) {
-            nav.querySelectorAll('.ioc-tab-btn').forEach(btn => {
-                const ativo = Number(btn.getAttribute('data-tab')) === numIdx;
-                btn.classList.toggle('active', ativo);
-                btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
-            });
-        }
+        window.CGT.ativarAba({
+            nav: '#sna-tabs-nav',
+            indice: numIdx,
+            rovingTabindex: false,
+        });
         const hostBlocos = document.getElementById('dm-blocos');
         if (hostBlocos) {
             hostBlocos.querySelectorAll('.dm-bloco').forEach((sec, i) => {

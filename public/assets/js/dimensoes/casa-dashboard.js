@@ -49,11 +49,7 @@
     };
 
 
-    function esc(v) {
-        return String(v == null ? '' : v)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
+    const esc = (v) => window.CGT.esc(v);
     function dd(item) { return (item && (item.dados || item)) || {}; }
     function chave(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
     function semAcento(v) {
@@ -371,17 +367,13 @@
 
     function ativarAba(idx, focar) {
         estado.abaAtiva = Number(idx) || 0;
-        document.querySelectorAll('#casa-tabs-nav .ioc-tab-btn').forEach(btn => {
-            const ativo = Number(btn.getAttribute('data-tab')) === estado.abaAtiva;
-            btn.classList.toggle('active', ativo);
-            btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
-            btn.tabIndex = ativo ? 0 : -1;
-            if (ativo && focar) btn.focus();
-        });
-        document.querySelectorAll('#dm-blocos > .dm-bloco').forEach((sec, i) => {
-            sec.classList.toggle('ioc-bloco-ativo', i === estado.abaAtiva);
-            sec.setAttribute('role', 'tabpanel');
-            sec.setAttribute('aria-labelledby', 'casa-tab-btn-' + i);
+        window.CGT.ativarAba({
+            nav: '#casa-tabs-nav',
+            paineis: '#dm-blocos > .dm-bloco',
+            indice: estado.abaAtiva,
+            classeAtiva: 'ioc-bloco-ativo',
+            tabPrefix: 'casa-tab-btn-',
+            focar,
         });
     }
 
@@ -419,22 +411,11 @@
     function contarFiltros() { return Object.values(estado.filtros).filter(Boolean).length; }
 
     function atualizarBotaoFiltros() {
-        const btn = document.getElementById('casa-filtros-toggle');
-        const painel = document.getElementById('casa-filtros-bar');
-        const n = contarFiltros();
-        if (btn) {
-            const badge = btn.querySelector('.cg-filtros-badge');
-            if (badge) {
-                if (n) { badge.textContent = n; badge.removeAttribute('hidden'); badge.setAttribute('aria-label', n === 1 ? tr('1 filtro ativo') : tr('%{n} filtros ativos', { n })); }
-                else { badge.textContent = ''; badge.setAttribute('hidden', ''); }
-            }
-            btn.classList.toggle('cg-toggle-ativo', n > 0);
-            btn.setAttribute('aria-expanded', estado.filtroAberto ? 'true' : 'false');
-        }
-        if (painel) {
-            painel.classList.toggle('cg-filtros-aberta', estado.filtroAberto);
-            painel.setAttribute('aria-hidden', estado.filtroAberto ? 'false' : 'true');
-        }
+        window.CGT_FILTROS_GLOBAIS?.atualizarBotaoToggle('casa-filtros-toggle', {
+            barra: 'casa-filtros-bar',
+            aberto: estado.filtroAberto,
+            ativos: contarFiltros(),
+        });
     }
 
     function injetarBotaoFiltros() {

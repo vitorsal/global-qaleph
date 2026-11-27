@@ -42,9 +42,9 @@
     }
 
     function esc(v) {
-        return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
-            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-        });
+        return window.CGT && typeof window.CGT.esc === 'function'
+            ? window.CGT.esc(v)
+            : (window.CGT_I18N ? window.CGT_I18N.esc(v) : String(v == null ? '' : v));
     }
 
     function obter() {
@@ -188,29 +188,48 @@
         }
     }
 
+    function atualizarBotaoToggle(btnIdOrEl, opts) {
+        const o = opts || {};
+        const btn = typeof btnIdOrEl === 'string' ? document.getElementById(btnIdOrEl) : btnIdOrEl;
+        const bar = typeof o.barra === 'string' ? document.getElementById(o.barra) : o.barra;
+        const n = Number(o.ativos) || 0;
+        const aberto = !!o.aberto;
+        const clsBadge = o.classeBadge || '.cg-filtros-badge';
+        const clsAtivo = o.classeAtivo || 'cg-toggle-ativo';
+        const clsAberta = o.classeAberta || 'cg-filtros-aberta';
+
+        if (bar) {
+            bar.classList.toggle(clsAberta, aberto);
+            bar.setAttribute('aria-hidden', aberto ? 'false' : 'true');
+        }
+        if (btn) {
+            const badge = btn.querySelector(clsBadge.startsWith('.') ? clsBadge : '.' + clsBadge);
+            if (badge) {
+                if (n > 0) {
+                    badge.textContent = String(n);
+                    badge.hidden = false;
+                    badge.removeAttribute('hidden');
+                    badge.setAttribute('aria-label', n === 1 ? tr('1 filtro ativo') : tr('%{n} filtros ativos', { n: n }));
+                } else {
+                    badge.textContent = '';
+                    badge.hidden = true;
+                    badge.setAttribute('hidden', '');
+                    badge.removeAttribute('aria-label');
+                }
+            }
+            btn.classList.toggle(clsAtivo, n > 0);
+            btn.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+        }
+    }
+
     function atualizarUI() {
         const count = [ESTADO.ies, ESTADO.tema_id, ESTADO.ano].filter(Boolean).length;
 
-        const barPropria = document.getElementById('cg-filtros-globais-bar');
-        const btnProprio = document.getElementById('cg-filtros-toggle');
-        if (barPropria) {
-            barPropria.classList.toggle('cg-filtros-aberta', ESTADO.aberto);
-            barPropria.setAttribute('aria-hidden', ESTADO.aberto ? 'false' : 'true');
-        }
-        if (btnProprio) {
-            const badge = btnProprio.querySelector('.cg-filtros-badge');
-            if (badge) {
-                if (count > 0) {
-                    badge.textContent = String(count);
-                    badge.removeAttribute('hidden');
-                } else {
-                    badge.textContent = '';
-                    badge.setAttribute('hidden', '');
-                }
-            }
-            btnProprio.classList.toggle('cg-toggle-ativo', count > 0);
-            btnProprio.setAttribute('aria-expanded', ESTADO.aberto ? 'true' : 'false');
-        }
+        atualizarBotaoToggle('cg-filtros-toggle', {
+            barra: 'cg-filtros-globais-bar',
+            aberto: ESTADO.aberto,
+            ativos: count,
+        });
 
         const limparBtn = document.getElementById('cg-filtro-limpar');
         if (limparBtn) {
@@ -450,6 +469,7 @@
         sincronizar: sincronizar,
         carregarOpcoes: carregarOpcoes,
         criarBotaoToggle: criarBotaoToggle,
+        atualizarBotaoToggle: atualizarBotaoToggle,
     };
 
     if (document.readyState === 'loading') {

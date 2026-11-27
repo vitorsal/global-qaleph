@@ -24,6 +24,7 @@ from app.tasks.lib import contexto_db
 
 
 CONTATO = os.getenv("CGT_CONTATO_EMAIL", "global@qaleph.com")
+OPENALEX_API_KEY = os.getenv("OPENALEX_API_KEY", "").strip()
 USER_AGENT = f"Qaleph-Global/1.0 (mailto:{CONTATO})"
 
 _sessao = None
@@ -39,9 +40,12 @@ def sessao():
 
 def http_json(url, params=None, tentativas=3, timeout=30, pausa=0.34):
     ultimo = None
+    req_headers = {}
+    if OPENALEX_API_KEY and "api.openalex.org" in str(url):
+        req_headers["Authorization"] = f"Bearer {OPENALEX_API_KEY}"
     for t in range(tentativas):
         try:
-            r = sessao().get(url, params=params, timeout=timeout)
+            r = sessao().get(url, params=params, headers=req_headers or None, timeout=timeout)
             if r.status_code == 404:
                 return None
             if r.status_code == 429 or r.status_code >= 500:

@@ -407,11 +407,7 @@
     }).catch(() => {  });
   }
 
-  function esc(v) {
-    return String(v == null ? '' : v).replace(/[&<>"']/g, c => (
-      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-    ));
-  }
+  const esc = (v) => (window.CGT_I18N ? window.CGT_I18N.esc(v) : String(v || ''));
 
   function atualizarTema() {
     const btn = document.getElementById('cgt-tema');
@@ -675,9 +671,9 @@
     if (window.CGT_I18N) window.CGT_I18N.montarNosSlots();
 
     window.CGT_SINO = window.CGT_SINO || { pronto: false, etapa: function () { return 0; } };
-    if (!document.querySelector('script[src^="/assets/js/ui/sino-rede.js?v=7e06586c"]')) {
+    if (!document.querySelector('script[src^="/assets/js/ui/sino-rede.js?v=173475a5"]')) {
       const sc = document.createElement('script');
-      sc.src = '/assets/js/ui/sino-rede.js?v=7e06586c';
+      sc.src = '/assets/js/ui/sino-rede.js?v=173475a5';
       sc.defer = true;
       sc.onerror = function () { window.CGT_SINO.pronto = true; window.CGT_SINO.etapa = function () { return 3; }; };
       document.head.appendChild(sc);

@@ -68,9 +68,7 @@ window.CGT_GATE_MANUAL = true;
 
     const DESTINO = window.location.origin + (BASE ? BASE + 'painel/' : '/');
 
-    function esc(s) {
-        return window.CGT_GATE && window.CGT_GATE.esc ? window.CGT_GATE.esc(s) : String(s || '');
-    }
+    const esc = (s) => (window.CGT_I18N ? window.CGT_I18N.esc(s) : String(s || ''));
 
     function comercial() {
         return tr('Se a sua rede ainda não tem contrato, fale com <a href="mailto:%{email}">%{email}</a>.', { email: COMERCIAL });
@@ -259,7 +257,7 @@ window.CGT_GATE_MANUAL = true;
         if (!hero) return;
 
         const s = document.createElement('script');
-        s.src = '/assets/js/controllers/hero-widget.js?v=7e06586c';
+        s.src = '/assets/js/controllers/hero-widget.js?v=173475a5';
         s.onload = function () {
             if (window.CapesHeroGlobo && window.CapesHeroGlobo.mount) {
                 window.CapesHeroGlobo.mount(hero, {

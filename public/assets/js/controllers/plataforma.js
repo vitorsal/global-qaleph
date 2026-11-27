@@ -25,12 +25,7 @@
 
     const FORA = 'https://www.google.com';
 
-    function esc(s) {
-        if (s === null || s === undefined) return '';
-        return String(s).replace(/[&<>"']/g, c => (
-            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-        ));
-    }
+    const esc = (s) => window.CGT.esc(s);
 
     function ligarTopbar() {
         const tema = document.getElementById('cgt-tema');
@@ -111,17 +106,20 @@
     function listaHTML() {
 
         if (estado.redesIlegivel) {
-            return '<div class="cgt-vazio"><i class="fi fi-rr-info" aria-hidden="true"></i>'
-                + '<strong>' + tr('Não foi possível listar as redes.') + '</strong>'
-                + '<span>' + tr('A leitura falhou — pode ser a conexão. <strong>Não quer dizer que não haja rede provisionada.</strong> Recarregue a página.') + '</span>'
-                + '</div>';
+            return window.CGT.vazioHTML({
+                icone: 'fi-rr-info',
+                titulo: tr('Não foi possível listar as redes.'),
+                corpo: tr('A leitura falhou — pode ser a conexão. <strong>Não quer dizer que não haja rede provisionada.</strong> Recarregue a página.'),
+                corpoHTML: true,
+            });
         }
         if (!estado.redes.length) {
-            return '<div class="cgt-vazio"><i class="fi fi-rr-site-alt" aria-hidden="true"></i>'
-                + '<strong>' + tr('Nenhuma rede provisionada.') + '</strong>'
-                + '<button type="button" class="mb-btn mb-btn-primario pl-vazio-acao" id="pl-primeira">'
-                  + tr('Criar a primeira rede') + '</button>'
-                + '</div>';
+            return window.CGT.vazioHTML({
+                icone: 'fi-rr-site-alt',
+                titulo: tr('Nenhuma rede provisionada.'),
+                acaoHTML: '<button type="button" class="mb-btn mb-btn-primario pl-vazio-acao" id="pl-primeira">'
+                    + esc(tr('Criar a primeira rede')) + '</button>',
+            });
         }
 
         const linhas = estado.redes.map(r => {

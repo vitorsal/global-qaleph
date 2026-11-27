@@ -60,6 +60,10 @@ class ProducaoIntelectual(Base):
             "fase_projeto <> 'EXECUCAO_VIGENCIA' OR possui_credito_capes = true",
             name="ck_producoes_credito_capes_execucao",
         ),
+        CheckConstraint(
+            "fonte_dados <> 'manual' OR tema_id IS NOT NULL",
+            name="ck_producoes_manual_tema",
+        ),
     )
 
     id = Column(
@@ -71,8 +75,11 @@ class ProducaoIntelectual(Base):
     rede_id = Column(String, ForeignKey("redes.id"), nullable=False)
     instituicao_id = Column(String, nullable=False)  # IES de origem
     tema_id = Column(
-        UUID(as_uuid=True), ForeignKey("tema.id", ondelete="RESTRICT"), nullable=False
-    )  # Vínculo com o tema do projeto
+        UUID(as_uuid=True), ForeignKey("tema.id", ondelete="RESTRICT"), nullable=True
+    )  # Vínculo com o tema do projeto (opcional para importações em massa)
+    fonte_dados = Column(String(32), nullable=False, default="manual", server_default=text("'manual'"))
+    scopus_eid = Column(String(64), nullable=True)
+    tipo_documento_fonte = Column(String(64), nullable=True)
     fase_projeto = Column(
         String, default="EXECUCAO_VIGENCIA", nullable=False
     )  # DIAGNOSTICO_2017_2024, EXECUCAO_VIGENCIA

@@ -451,6 +451,7 @@
   }
 
   function esc(s) {
+    if (window.CGT_I18N && typeof window.CGT_I18N.esc === 'function') return window.CGT_I18N.esc(s);
     if (s === null || s === undefined) return '';
     return String(s).replace(/[&<>"']/g, c => (
       { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
@@ -501,16 +502,36 @@
     },
   };
 
+  function vazioHTML(opts) {
+    const o = opts || {};
+    const icone = o.icone === undefined ? 'fi-rr-folder-open' : o.icone;
+    return '<div class="' + esc(o.classe || 'cgt-vazio') + '">'
+      + (icone ? '<i class="fi ' + esc(icone) + '" aria-hidden="true"></i>' : '')
+      + (o.titulo ? '<strong>' + esc(o.titulo) + '</strong>' : '')
+      + (o.corpo ? '<span>' + (o.corpoHTML ? o.corpo : esc(o.corpo)) + '</span>' : '')
+      + (o.acaoHTML || '')
+      + '</div>';
+  }
+
+  function carregandoHTML(texto, opts) {
+    const o = opts || {};
+    if (o.spinner) {
+      const cls = 'tb-carregando' + (o.centro ? ' tb-carregando--centro' : '') + (o.pad ? ' tb-carregando--pad' : '');
+      return '<div class="' + cls + '"><i class="fi fi-rr-spinner fi-spin icon-mr-sm" aria-hidden="true"></i>'
+        + esc(texto ? tr(texto) : tr('Carregando…')) + '</div>';
+    }
+    return '<div class="cgt-carregando">' + esc(texto ? tr(texto) : tr('Carregando…')) + '</div>';
+  }
+
   function vazio(el, colecao, oQue) {
     if (!el) return;
     const item = VAZIO_TEXTO[motivoDe(colecao)];
     if (item) {
-      el.innerHTML =
-        '<div class="cgt-vazio">' +
-          '<i class="fi ' + item.icone + '" aria-hidden="true"></i>' +
-          '<strong>' + esc(tr(item.titulo)) + '</strong>' +
-          '<span>' + esc(tr(item.corpo)) + '</span>' +
-        '</div>';
+      el.innerHTML = vazioHTML({
+        icone: item.icone,
+        titulo: tr(item.titulo),
+        corpo: tr(item.corpo),
+      });
       return;
     }
 
@@ -523,7 +544,7 @@
 
   function carregando(el, texto) {
     if (!el) return;
-    el.innerHTML = '<div class="cgt-carregando">' + esc(texto ? tr(texto) : tr('Carregando…')) + '</div>';
+    el.innerHTML = carregandoHTML(texto);
   }
 
   function moedaParaNumero(txt) {
@@ -562,13 +583,19 @@
     return (Number(v) || 0).toLocaleString('pt-br', { style: 'currency', currency: 'BRL' });
   }
 
-  function fmtData(iso) {
-    if (!iso) return '—';
+  function fmtData(iso, fallback) {
+    const vazioTxt = fallback === undefined ? '—' : fallback;
+    if (!iso) return vazioTxt;
     if (typeof iso.toDate === 'function') iso = iso.toDate().toISOString().slice(0, 10);
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso).trim());
-    if (m) return m[3] + '/' + m[2] + '/' + m[1];
-    const d = new Date(iso);
-    return isNaN(d) ? String(iso) : d.toLocaleDateString('pt-br');
+    else if (typeof iso.toISOString === 'function') {
+      if (isNaN(iso.getTime())) return vazioTxt;
+      iso = iso.toISOString().slice(0, 10);
+    }
+    const t = String(iso).trim();
+    const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(t);
+    if (m) return m[3] ? `${m[3]}/${m[2]}/${m[1]}` : `${m[2]}/${m[1]}`;
+    const d = new Date(t);
+    return isNaN(d) ? (fallback !== undefined ? vazioTxt : t) : d.toLocaleDateString('pt-br');
   }
 
   // As metas vivem dentro de cada ação, em `indicadores_metas` (importação:
@@ -639,6 +666,143 @@
     };
   }
 
+  function fecharDropdowns(escopo) {
+    if (typeof document === 'undefined') return;
+    const raiz = escopo || document;
+    raiz.querySelectorAll('.tb-dropdown-menu:not([hidden])').forEach((m) => {
+      m.hidden = true;
+      const wrap = m.closest('.tb-dropdown-wrap');
+      const trBtn = wrap && wrap.querySelector('[data-tb-dropdown-trigger]');
+      if (trBtn) trBtn.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function paginacaoHTML(opts) {
+    const o = opts || {};
+    const total = Number(o.total) || 0;
+    const porPagina = Math.max(1, Number(o.porPagina) || 10);
+    if (total <= porPagina) return '';
+    const totalPaginas = Math.max(1, Math.ceil(total / porPagina));
+    const pagina = Math.min(Math.max(1, Number(o.pagina) || 1), totalPaginas);
+    const ini = o.inicioIdx !== undefined ? Number(o.inicioIdx) : (pagina - 1) * porPagina;
+    const fim = o.fimIdx !== undefined ? Number(o.fimIdx) : Math.min(pagina * porPagina, total);
+    const numIni = total === 0 ? 0 : ini + 1;
+    const attr = o.attr || 'data-pag';
+    const unidade = o.unidade ? ' ' + esc(o.unidade) : '';
+    const cls = 'tb-paginacao' + (o.classe ? ' ' + esc(o.classe) : '');
+    const labelNav = o.labelNav || tr('Paginação da tabela');
+    const antDisabled = pagina <= 1 ? ' disabled' : '';
+    const proxDisabled = pagina >= totalPaginas ? ' disabled' : '';
+    const setaAnt = o.setasTexto ? '← ' : '<i class="fi fi-rr-arrow-left" aria-hidden="true"></i> ';
+    const setaProx = o.setasTexto ? ' →' : ' <i class="fi fi-rr-arrow-right" aria-hidden="true"></i>';
+    const infoHTML = o.mostrarInfo === false ? ''
+      : '<span class="tb-pag-info">' + tr('Página <strong>%{pag}</strong> de <strong>%{total}</strong>', { pag: pagina, total: totalPaginas }) + '</span>';
+    const mais10HTML = o.mostrarMais10
+      ? '<button type="button" class="tb-btn tb-btn-pag tb-pag-mais" ' + attr + '="mais10"'
+        + (fim >= total ? ' disabled' : '') + ' title="' + esc(o.mais10Titulo || tr('Expandir lista e mostrar mais 10 registros')) + '">'
+        + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Expandir +10')) + '</button>'
+      : '';
+    const recolherHTML = o.mostrarRecolher
+      ? '<button type="button" class="tb-btn tb-btn-pag" ' + attr + '="recolher"'
+        + ' title="' + esc(o.recolherTitulo || tr('Recolher para os 10 primeiros registros')) + '">'
+        + '<i class="fi fi-rr-minus" aria-hidden="true"></i> ' + esc(tr('Recolher')) + '</button>'
+      : '';
+
+    return '<div class="' + cls + '" role="navigation" aria-label="' + esc(labelNav) + '">'
+      + '<div class="tb-pag-resumo">' + tr('Mostrando <strong>%{ini}–%{fim}</strong> de <strong>%{total}</strong>', { ini: numIni, fim, total }) + unidade + '</div>'
+      + '<div class="tb-pag-botoes">'
+        + '<button type="button" class="tb-btn tb-btn-pag" ' + attr + '="ant"' + antDisabled + ' aria-label="' + esc(o.ariaAnt || tr('Página anterior')) + '">'
+          + setaAnt + esc(tr('Anterior')) + '</button>'
+        + infoHTML
+        + '<button type="button" class="tb-btn tb-btn-pag" ' + attr + '="prox"' + proxDisabled + ' aria-label="' + esc(o.ariaProx || tr('Próxima página')) + '">'
+          + esc(tr('Próxima')) + setaProx + '</button>'
+        + mais10HTML + recolherHTML
+      + '</div>'
+    + '</div>';
+  }
+
+  function abrirDialog(dlg) {
+    if (!dlg) return;
+    if (typeof dlg.showModal === 'function') {
+      try { if (!dlg.open) dlg.showModal(); } catch (_) { dlg.setAttribute('open', ''); }
+    } else {
+      dlg.setAttribute('open', '');
+    }
+  }
+
+  function fecharDialog(dlg) {
+    if (!dlg) return;
+    if (typeof dlg.close === 'function') {
+      try { if (dlg.open) dlg.close(); } catch (_) { dlg.removeAttribute('open'); }
+    } else {
+      dlg.removeAttribute('open');
+    }
+  }
+
+  function ligarFechamentoDialog(dlg, aoFechar) {
+    if (!dlg || (dlg.dataset && dlg.dataset.cgtDlgBackdropOk)) return;
+    if (dlg.dataset) dlg.dataset.cgtDlgBackdropOk = '1';
+    dlg.addEventListener('click', (ev) => {
+      // Só o fundo (alvo = o próprio <dialog>) fecha: o input.click() do campo de arquivo
+      // gera um clique sintético em (0,0), que pela posição pareceria "fora".
+      if (ev.target !== dlg) return;
+      const rect = dlg.getBoundingClientRect();
+      const dentro = rect.top <= ev.clientY && ev.clientY <= rect.top + rect.height
+        && rect.left <= ev.clientX && ev.clientX <= rect.left + rect.width;
+      if (!dentro) {
+        if (typeof aoFechar === 'function') aoFechar(dlg);
+        else fecharDialog(dlg);
+      }
+    });
+  }
+
+  function ativarAba(opts) {
+    const o = opts || {};
+    const nav = typeof o.nav === 'string' ? document.querySelector(o.nav) : o.nav;
+    const idx = Number(o.indice);
+    const attr = o.attr || 'data-tab';
+    const btnSel = o.btnSel || '.ioc-tab-btn';
+    if (nav) {
+      nav.querySelectorAll(btnSel).forEach((btn) => {
+        const val = btn.getAttribute(attr);
+        const ativo = o.compararTexto ? val === String(o.indice) : Number(val) === idx;
+        btn.classList.toggle('active', ativo);
+        btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
+        if (o.rovingTabindex !== false) btn.tabIndex = ativo ? 0 : -1;
+        if (ativo && o.focar) btn.focus();
+      });
+    }
+    if (o.paineis) {
+      const lista = typeof o.paineis === 'string' ? document.querySelectorAll(o.paineis) : o.paineis;
+      const clsAtiva = o.classeAtiva || '';
+      const clsOculta = o.classeOculta || '';
+      lista.forEach((sec, i) => {
+        if (!sec) return;
+        const ativo = i === idx;
+        if (clsAtiva) sec.classList.toggle(clsAtiva, ativo);
+        if (clsOculta) sec.classList.toggle(clsOculta, !ativo);
+        if (o.tabPrefix) {
+          sec.setAttribute('role', 'tabpanel');
+          sec.setAttribute('aria-labelledby', o.tabPrefix + i);
+        }
+      });
+    }
+  }
+
+  function integrarAbasTopbar(nav) {
+    const el = typeof nav === 'string' ? document.getElementById(nav) : nav;
+    const navbarLeft = document.querySelector('.top-navbar .navbar-left');
+    if (!el || !navbarLeft || el.parentElement === navbarLeft) return false;
+    if (!navbarLeft.querySelector('.cf-tabs-sep')) {
+      const sep = document.createElement('span');
+      sep.className = 'nav-sep cf-tabs-sep';
+      sep.setAttribute('aria-hidden', 'true');
+      navbarLeft.appendChild(sep);
+    }
+    navbarLeft.appendChild(el);
+    return true;
+  }
+
   window.CGT = {
     metasDoPlano,
     metaCumprida,
@@ -657,27 +821,69 @@
     esc,
     cor,
     vazio,
+    vazioHTML,
     moedaParaNumero,
     numeroParaMoeda,
     motivoDe,
     papelLabel,
     carregando,
+    carregandoHTML,
     fmtMoeda,
     fmtData,
+    fecharDropdowns,
+    paginacaoHTML,
+    abrirDialog,
+    fecharDialog,
+    ligarFechamentoDialog,
+    ativarAba,
+    integrarAbasTopbar,
   };
 
-  if (typeof document !== 'undefined') {
+  if (typeof document !== 'undefined' && !window.__cgtDocListenersOk) {
+    window.__cgtDocListenersOk = true;
+
     document.addEventListener('click', (ev) => {
-      const clicado = ev.target && ev.target.closest
-        ? ev.target.closest('details.tb-export-menu')
-        : null;
+      const target = ev.target && ev.target.closest ? ev.target : null;
+
+      const triggerDropdown = target ? target.closest('[data-tb-dropdown-trigger]') : null;
+      if (triggerDropdown) {
+        ev.preventDefault();
+        const wrap = triggerDropdown.closest('.tb-dropdown-wrap');
+        const menu = wrap && wrap.querySelector('.tb-dropdown-menu');
+        if (!menu) return;
+        const abrindo = menu.hidden;
+        fecharDropdowns();
+        if (abrindo) {
+          menu.hidden = false;
+          triggerDropdown.setAttribute('aria-expanded', 'true');
+          const rect = triggerDropdown.getBoundingClientRect();
+          const menuH = menu.getBoundingClientRect().height || 130;
+          const sobraBaixo = window.innerHeight - rect.bottom - 8;
+          menu.style.position = 'fixed';
+          if (sobraBaixo < menuH && rect.top > menuH + 8) {
+            menu.style.top = 'auto';
+            menu.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+          } else {
+            menu.style.bottom = 'auto';
+            menu.style.top = (rect.bottom + 4) + 'px';
+          }
+          menu.style.right = Math.max(8, window.innerWidth - rect.right) + 'px';
+          menu.style.left = 'auto';
+          menu.style.zIndex = '9999';
+        }
+        return;
+      }
+
+      if (!target || !target.closest('.tb-dropdown-wrap') || target.closest('.tb-dropdown-item')) {
+        fecharDropdowns();
+      }
+
+      const clicado = target ? target.closest('details.tb-export-menu') : null;
       document.querySelectorAll('details.tb-export-menu[open]').forEach((m) => {
         if (m !== clicado) m.open = false;
       });
 
-      const linkArq = ev.target && ev.target.closest
-        ? ev.target.closest('a[href^="/api/files/"], a[href^="/uploads/"]')
-        : null;
+      const linkArq = target ? target.closest('a[href^="/api/files/"], a[href^="/uploads/"]') : null;
       if (!linkArq || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
 
       ev.preventDefault();
@@ -704,6 +910,12 @@
           setTimeout(() => URL.revokeObjectURL(objUrl), 60000);
         })
         .catch((err) => alert(err.message || 'Não foi possível abrir o arquivo.'));
+    });
+
+    window.addEventListener('scroll', () => fecharDropdowns(), { capture: true, passive: true });
+    window.addEventListener('resize', () => fecharDropdowns(), { passive: true });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') fecharDropdowns();
     });
   }
 })();

@@ -458,21 +458,21 @@
           + '</div>');
 
     const uidAttr = esc(m.id || m.email || '');
-    const acoesHTML = '<div class="cf-dropdown-wrap">'
-      + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Ações')) + '">'
+    const acoesHTML = '<div class="tb-dropdown-wrap">'
+      + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Ações')) + '">'
         + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
       + '</button>'
-      + '<div class="cf-dropdown-menu" role="menu" hidden>'
-        + '<button type="button" class="cf-dropdown-item" role="menuitem" data-editar="' + uidAttr + '">'
+      + '<div class="tb-dropdown-menu" role="menu" hidden>'
+        + '<button type="button" class="tb-dropdown-item" role="menuitem" data-editar="' + uidAttr + '">'
           + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar vínculo'))
         + '</button>'
         + (ativo && pendente
-          ? '<button type="button" class="cf-dropdown-item" role="menuitem" data-reenviar="' + esc(m.email || m.id) + '">'
+          ? '<button type="button" class="tb-dropdown-item" role="menuitem" data-reenviar="' + esc(m.email || m.id) + '">'
               + '<i class="fi fi-rr-envelope" aria-hidden="true"></i> ' + esc(tr('Reenviar convite'))
             + '</button>'
           : '')
         + (ativo
-          ? '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger" role="menuitem" data-encerrar="' + uidAttr + '">'
+          ? '<button type="button" class="tb-dropdown-item tb-dropdown-item-danger" role="menuitem" data-encerrar="' + uidAttr + '">'
               + '<i class="fi fi-rr-user-xmark" aria-hidden="true"></i> ' + esc(tr('Encerrar mandato'))
             + '</button>'
           : '')
@@ -495,13 +495,15 @@
         window.CGT.vazio(caixa, 'membros', tr('uma pessoa com papel nesta rede'));
         return caixa.innerHTML;
       }
-      return '<div class="cgt-vazio"><i class="fi fi-rr-users" aria-hidden="true"></i>'
-        + '<strong>' + esc(tr('Nenhum membro registrado.')) + '</strong>'
-        + '<span>' + tr('Utilize a opção <b>Cadastrar membro</b> para incluir integrantes do Comitê Gestor e coordenações.') + '</span>'
-        + '<button type="button" class="tb-btn tb-btn-primario mt-10" id="mb-btn-vazio-cadastrar">'
+      return window.CGT.vazioHTML({
+        icone: 'fi-rr-users',
+        titulo: tr('Nenhum membro registrado.'),
+        corpo: tr('Utilize a opção <b>Cadastrar membro</b> para incluir integrantes do Comitê Gestor e coordenações.'),
+        corpoHTML: true,
+        acaoHTML: '<button type="button" class="tb-btn tb-btn-primario mt-10" id="mb-btn-vazio-cadastrar">'
           + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Cadastrar primeiro membro'))
-        + '</button>'
-        + '</div>';
+          + '</button>',
+      });
     }
 
     const visiveis = filtrarMembros(membros);
@@ -578,15 +580,11 @@
     const btnCancelarEnc = host.querySelector('#mb-btn-cancelar-encerrar');
 
     function fecharDialog(dlg) {
-      if (!dlg) return;
-      if (typeof dlg.close === 'function') dlg.close();
-      else dlg.removeAttribute('open');
+      window.CGT.fecharDialog(dlg);
     }
 
     function abrirDialog(dlg) {
-      if (!dlg || dlg.open) return;
-      if (typeof dlg.showModal === 'function') dlg.showModal();
-      else dlg.setAttribute('open', '');
+      window.CGT.abrirDialog(dlg);
     }
 
     function ajustarEscopos() {
@@ -801,16 +799,7 @@
     if (btnCancelarEnc) btnCancelarEnc.addEventListener('click', () => fecharDialog(modalEncerrar));
 
     [modal, modalEncerrar].forEach(dlg => {
-      if (!dlg) return;
-      dlg.addEventListener('click', (ev) => {
-        // Só o fundo (alvo = o próprio <dialog>) fecha: o input.click() do campo de arquivo
-        // gera um clique sintético em (0,0), que pela posição pareceria "fora".
-        if (ev.target !== dlg) return;
-        const rect = dlg.getBoundingClientRect();
-        const inside = rect.top <= ev.clientY && ev.clientY <= rect.top + rect.height
-          && rect.left <= ev.clientX && ev.clientX <= rect.left + rect.width;
-        if (!inside) fecharDialog(dlg);
-      });
+      window.CGT.ligarFechamentoDialog(dlg, () => fecharDialog(dlg));
     });
 
     if (form) {
@@ -983,11 +972,6 @@
 
     const atualizarLista = () => {
       if (lista) lista.innerHTML = listaHTML(membros, iesCatalogo);
-      const cnt = host.querySelector('#mb-contagem-visiveis');
-      if (cnt) {
-        const n = filtrarMembros(membros).length;
-        cnt.textContent = n === 1 ? tr('%{n} vínculo', { n }) : tr('%{n} vínculos', { n });
-      }
     };
 
     const selIes = host.querySelector('#mb-filtro-ies');
@@ -1103,12 +1087,10 @@
     const iesCatalogo = ctx.ies || [];
     temasCatalogo = ctx.temas || [];
     const listaSiglas = opcoesIesFiltro(membros, iesCatalogo, iesFixa);
-    const visiveisCount = filtrarMembros(membros).length;
 
     host.innerHTML = '<div class="tb-cab">'
         + '<div class="tb-cab-tit">'
           + '<h3>' + (iesFixa ? esc(tr('Membros da %{ies}', { ies: iesFixa })) : esc(tr('Membros da rede'))) + '</h3>'
-          + '<span class="tb-contagem" id="mb-contagem-visiveis">' + esc(visiveisCount === 1 ? tr('%{n} vínculo', { n: visiveisCount }) : tr('%{n} vínculos', { n: visiveisCount })) + '</span>'
         + '</div>'
         + '<div class="tb-cab-acoes">'
           + (podeVerBenef
@@ -1959,11 +1941,7 @@
 
         function abrirModalVigencia() {
             if (!modal) return;
-            if (typeof modal.showModal === 'function') {
-                try { if (!modal.open) modal.showModal(); } catch (_) { modal.setAttribute('open', ''); }
-            } else {
-                modal.setAttribute('open', '');
-            }
+            window.CGT.abrirDialog(modal);
             if (form) {
                 const primeiro = form.querySelector('.fc-data-campo');
                 if (primeiro) primeiro.focus({ preventScroll: true });
@@ -1971,9 +1949,7 @@
         }
 
         function fecharModalVigencia() {
-            if (!modal) return;
-            if (typeof modal.close === 'function') modal.close();
-            else modal.removeAttribute('open');
+            window.CGT.fecharDialog(modal);
         }
 
         if (botao) {
@@ -1994,21 +1970,7 @@
                 fecharModalVigencia();
             });
         }
-        if (modal) {
-            modal.addEventListener('click', (ev) => {
-                // Só o fundo (alvo = o próprio <dialog>) fecha: o input.click() do campo de arquivo
-                // gera um clique sintético em (0,0), que pela posição pareceria "fora".
-                if (ev.target !== modal) return;
-                const rect = modal.getBoundingClientRect();
-                const isInDialog = (
-                    rect.top <= ev.clientY &&
-                    ev.clientY <= rect.top + rect.height &&
-                    rect.left <= ev.clientX &&
-                    ev.clientX <= rect.left + rect.width
-                );
-                if (!isInDialog) fecharModalVigencia();
-            });
-        }
+        window.CGT.ligarFechamentoDialog(modal, fecharModalVigencia);
 
         if (form) {
             form.addEventListener('submit', async (ev) => {
@@ -2464,11 +2426,7 @@
         const painel = modal && (modal.querySelector('.cf-implant-form') || document.getElementById('cf-cad-' + b.colecao));
         if (!painel) return;
         montarCadastro(sec, b, escopo, painel, doc);
-        if (typeof modal.showModal === 'function') {
-            try { if (!modal.open) modal.showModal(); } catch (_) { modal.setAttribute('open', ''); }
-        } else {
-            modal.setAttribute('open', '');
-        }
+        window.CGT.abrirDialog(modal);
     }
 
     function alternarCadastro(sec, b, escopo, abrir) {
@@ -2488,16 +2446,7 @@
         }
 
         montarCadastro(sec, b, escopo, painel);
-
-        if (typeof modal.showModal === 'function') {
-            try {
-                if (!modal.open) modal.showModal();
-            } catch (_) {
-                modal.setAttribute('open', '');
-            }
-        } else {
-            modal.setAttribute('open', '');
-        }
+        window.CGT.abrirDialog(modal);
 
         return painel.querySelector('form');
     }
@@ -2757,7 +2706,7 @@
         });
 
         if (window.CGT_FORM && window.CGT_FORM.enriquecerControles) window.CGT_FORM.enriquecerControles(form);
-        modal.showModal();
+        window.CGT.abrirDialog(modal);
     }
 
     function contagemPpgs(campo) {
@@ -2802,13 +2751,13 @@
         (estado.instituicoes || []).forEach(i => { porSigla[i.sigla] = i.nome; });
 
         return ''
-            + '<div class="tb-wrap cf-ies-tabela-wrap">'
+            + '<div class="tb-wrap mt-2 cf-ies-tabela-wrap">'
               + '<table class="tb-tabela cf-ies-tabela">'
-                + '<thead><tr>'
-                  + '<th>' + esc(tr('Nome da Instituição')) + '</th>'
-                  + '<th class="th-w-110">' + esc(tr('Papel')) + '</th>'
-                  + '<th class="th-w-64">' + esc(tr('PPGs')) + '</th>'
-                  + '<th class="th-w-44" aria-label="' + esc(tr('Ações')) + '"></th>'
+                + '<thead class="sr-only"><tr>'
+                  + '<th>' + esc(tr('Instituição')) + '</th>'
+                  + '<th>' + esc(tr('Papel na rede')) + '</th>'
+                  + '<th class="tb-num">' + esc(tr('PPGs vinculados')) + '</th>'
+                  + '<th class="tb-col-acao" aria-label="' + esc(tr('Ações')) + '"></th>'
                 + '</tr></thead>'
                 + '<tbody>'
                   + itens.slice().sort((a, b) => {
@@ -2825,26 +2774,28 @@
                           : '<span class="cf-papel">' + esc(tr('Associada')) + '</span>';
                       const nPpg = contagemPpgs('ies')[String(i.sigla || i.id)] || 0;
 
-                      return '<tr data-ies-linha="' + docId + '">'
+                      return '<tr class="cf-ies-linha" data-ies-linha="' + docId + '">'
                           + '<td>'
-                            + '<strong class="cf-ies-sigla">' + sigla + '</strong>'
-                            + (nomeCompleto ? ' <span class="cf-ies-nome">— ' + nomeCompleto + '</span>' : '')
+                            + '<span class="cf-ies-texto">'
+                              + '<strong class="cf-ies-sigla">' + sigla + '</strong>'
+                              + (nomeCompleto ? ' <span class="cf-ies-nome">— ' + nomeCompleto + '</span>' : '')
+                            + '</span>'
                           + '</td>'
-                          + '<td>' + badgePapel + '</td>'
-                          + '<td class="text-right">' + botaoContagemPpg(nPpg, 'ies', String(i.sigla || i.id), i.sigla || i.id) + '</td>'
-                          + '<td class="text-right">'
-                            + '<div class="cf-dropdown-wrap">'
-                              + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
+                          + '<td class="cf-col-papel">' + badgePapel + '</td>'
+                          + '<td class="tb-num cf-col-ppgs">' + botaoContagemPpg(nPpg, 'ies', String(i.sigla || i.id), i.sigla || i.id) + '</td>'
+                          + '<td class="tb-col-acao">'
+                            + '<div class="tb-dropdown-wrap">'
+                              + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
                                 + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
                               + '</button>'
-                              + '<div class="cf-dropdown-menu" role="menu" hidden>'
-                                + '<button type="button" class="cf-dropdown-item cf-btn-editar-ies" role="menuitem" data-ies-id="' + docId + '" data-ies-sigla="' + sigla + '">'
+                              + '<div class="tb-dropdown-menu" role="menu" hidden>'
+                                + '<button type="button" class="tb-dropdown-item cf-btn-editar-ies" role="menuitem" data-ies-id="' + docId + '" data-ies-sigla="' + sigla + '">'
                                   + '<i class="fi fi-rr-edit" aria-hidden="true"></i> ' + esc(tr('Editar'))
                                 + '</button>'
-                                + '<button type="button" class="cf-dropdown-item cf-btn-ficha-ies" role="menuitem" data-ies-id="' + docId + '" data-ies-sigla="' + sigla + '">'
+                                + '<button type="button" class="tb-dropdown-item cf-btn-ficha-ies" role="menuitem" data-ies-id="' + docId + '" data-ies-sigla="' + sigla + '">'
                                   + '<i class="fi fi-rr-document" aria-hidden="true"></i> ' + esc(tr('Ficha completa'))
                                 + '</button>'
-                                + '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger cf-btn-remover-ies" role="menuitem" data-ies-id="' + docId + '" data-ies-sigla="' + sigla + '">'
+                                + '<button type="button" class="tb-dropdown-item tb-dropdown-item-danger cf-btn-remover-ies" role="menuitem" data-ies-id="' + docId + '" data-ies-sigla="' + sigla + '">'
                                   + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Remover'))
                                 + '</button>'
                               + '</div>'
@@ -2989,7 +2940,7 @@
         });
 
         if (window.CGT_FORM && window.CGT_FORM.enriquecerControles) window.CGT_FORM.enriquecerControles(form);
-        modal.showModal();
+        window.CGT.abrirDialog(modal);
         const inputNome = form.querySelector('input[name="nome"]');
         if (inputNome) {
             setTimeout(() => {
@@ -3005,36 +2956,34 @@
         }
 
         return ''
-            + '<div class="tb-wrap cf-temas-tabela-wrap">'
+            + '<div class="tb-wrap mt-2 cf-temas-tabela-wrap">'
               + '<table class="tb-tabela cf-temas-tabela">'
-                + '<thead><tr>'
-                  + '<th>' + esc(tr('Tema Estratégico')) + '</th>'
-                  + '<th class="th-w-64">' + esc(tr('PPGs')) + '</th>'
-                  + '<th class="th-w-44" aria-label="' + esc(tr('Ações')) + '"></th>'
+                + '<thead class="sr-only"><tr>'
+                  + '<th>' + esc(tr('Tema estratégico')) + '</th>'
+                  + '<th class="tb-num">' + esc(tr('PPGs vinculados')) + '</th>'
+                  + '<th class="tb-col-acao" aria-label="' + esc(tr('Ações')) + '"></th>'
                 + '</tr></thead>'
                 + '<tbody>'
                   + itens.map(t => {
                       const nome = esc(t.nome || t.id || '');
                       const coord = t.coordenador || t.coordenador_id || '';
                       const docId = esc(t.id || idDaChave(t.nome) || t.nome);
-                      return '<tr data-tema-linha="' + docId + '">'
+                      return '<tr class="cf-temas-linha" data-tema-linha="' + docId + '">'
                           + '<td>'
                             + '<strong class="cf-tema-nome">' + nome + '</strong>'
                             + '<span class="cf-tema-coord">' + esc(coord ? tr('Coordenação: %{coord}', { coord }) : tr('Coordenação não informada')) + '</span>'
                           + '</td>'
-                          + '<td class="text-right">'
-                            + botaoContagemPpg(contagemPpgs('tema_nome')[String(t.nome || '').trim()] || 0, 'tema', String(t.nome || '').trim(), t.nome || '')
-                          + '</td>'
-                          + '<td class="text-right">'
-                            + '<div class="cf-dropdown-wrap">'
-                              + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
+                          + '<td class="tb-num cf-col-ppgs">' + botaoContagemPpg(contagemPpgs('tema_nome')[String(t.nome || '').trim()] || 0, 'tema', String(t.nome || '').trim(), t.nome || '') + '</td>'
+                          + '<td class="tb-col-acao">'
+                            + '<div class="tb-dropdown-wrap">'
+                              + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
                                 + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
                               + '</button>'
-                              + '<div class="cf-dropdown-menu" role="menu" hidden>'
-                                + '<button type="button" class="cf-dropdown-item cf-btn-editar-tema" role="menuitem" data-tema-id="' + docId + '" data-tema-nome="' + nome + '">'
+                              + '<div class="tb-dropdown-menu" role="menu" hidden>'
+                                + '<button type="button" class="tb-dropdown-item cf-btn-editar-tema" role="menuitem" data-tema-id="' + docId + '" data-tema-nome="' + nome + '">'
                                   + '<i class="fi fi-rr-edit" aria-hidden="true"></i> ' + esc(tr('Editar'))
                                 + '</button>'
-                                + '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger cf-btn-remover-tema" role="menuitem" data-tema-id="' + docId + '" data-tema-nome="' + nome + '">'
+                                + '<button type="button" class="tb-dropdown-item tb-dropdown-item-danger cf-btn-remover-tema" role="menuitem" data-tema-id="' + docId + '" data-tema-nome="' + nome + '">'
                                   + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Remover'))
                                 + '</button>'
                               + '</div>'
@@ -3067,28 +3016,20 @@
         const numInicio = total === 0 ? 0 : (inicioIdx + 1);
         const numFim = fimIdx;
 
-        const paginacaoHTML = total > ORC_POR_PAGINA
-            ? '<div class="tb-paginacao" role="navigation" aria-label="' + esc(tr('Paginação do plano de ação')) + '">'
-                + '<div class="tb-pag-resumo">' + tr('Mostrando <strong>%{ini}–%{fim}</strong> de <strong>%{total}</strong> ações', { ini: numInicio, fim: numFim, total }) + '</div>'
-                + '<div class="tb-pag-botoes">'
-                  + '<button type="button" class="tb-btn tb-btn-pag" data-planos-pag="ant"'
-                    + (pag.pagina <= 1 ? ' disabled' : '') + ' aria-label="' + esc(tr('Página anterior')) + '">'
-                    + '<i class="fi fi-rr-arrow-left" aria-hidden="true"></i> ' + esc(tr('Anterior')) + '</button>'
-                  + '<span class="tb-pag-info">' + tr('Página <strong>%{pag}</strong> de <strong>%{total}</strong>', { pag: pag.pagina, total: totalPaginas }) + '</span>'
-                  + '<button type="button" class="tb-btn tb-btn-pag" data-planos-pag="prox"'
-                    + (pag.pagina >= totalPaginas ? ' disabled' : '') + ' aria-label="' + esc(tr('Próxima página')) + '">'
-                    + esc(tr('Próxima')) + ' <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
-                  + '<button type="button" class="tb-btn tb-btn-pag tb-pag-mais" data-planos-pag="mais10"'
-                    + (fimIdx >= total ? ' disabled' : '') + ' title="' + esc(tr('Expandir lista e mostrar mais 10 ações')) + '">'
-                    + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Expandir +10')) + '</button>'
-                  + (pag.acumulado && fimIdx > ORC_POR_PAGINA
-                      ? '<button type="button" class="tb-btn tb-btn-pag" data-planos-pag="recolher"'
-                        + ' title="' + esc(tr('Recolher para as 10 primeiras ações')) + '">'
-                        + '<i class="fi fi-rr-minus" aria-hidden="true"></i> ' + esc(tr('Recolher')) + '</button>'
-                      : '')
-                + '</div>'
-              + '</div>'
-            : '';
+        const paginacaoHTML = window.CGT.paginacaoHTML({
+            pagina: pag.pagina,
+            porPagina: ORC_POR_PAGINA,
+            total,
+            inicioIdx,
+            fimIdx,
+            attr: 'data-planos-pag',
+            unidade: tr('ações'),
+            labelNav: tr('Paginação do plano de ação'),
+            mostrarMais10: true,
+            mais10Titulo: tr('Expandir lista e mostrar mais 10 ações'),
+            mostrarRecolher: pag.acumulado && fimIdx > ORC_POR_PAGINA,
+            recolherTitulo: tr('Recolher para as 10 primeiras ações'),
+        });
 
         return ''
             + '<div class="tb-wrap cf-planos-tabela-wrap">'
@@ -3188,21 +3129,21 @@
                         + '<td>' + esc(dataFmt) + '</td>'
                         + '<td>' + arquivoHTML(url, id) + '</td>'
                         + '<td class="text-right">'
-                          + '<div class="cf-dropdown-wrap">'
-                            + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
+                          + '<div class="tb-dropdown-wrap">'
+                            + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
                               + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
                             + '</button>'
-                            + '<div class="cf-dropdown-menu" role="menu" hidden>'
+                            + '<div class="tb-dropdown-menu" role="menu" hidden>'
                               + (url
-                                  ? '<a class="cf-dropdown-item" href="' + esc(url) + '" target="_blank" rel="noopener" role="menuitem">'
+                                  ? '<a class="tb-dropdown-item" href="' + esc(url) + '" target="_blank" rel="noopener" role="menuitem">'
                                     + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> ' + esc(tr('Visualizar anexo'))
                                   + '</a>'
                                   : '')
-                              + '<button type="button" class="cf-dropdown-item cf-btn-editar-termo" role="menuitem"'
+                              + '<button type="button" class="tb-dropdown-item cf-btn-editar-termo" role="menuitem"'
                                 + ' data-termo-id="' + esc(id) + '">'
                                 + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(url ? tr('Editar') : tr('Editar / anexar PDF'))
                               + '</button>'
-                              + '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger cf-btn-remover-termo" role="menuitem"'
+                              + '<button type="button" class="tb-dropdown-item tb-dropdown-item-danger cf-btn-remover-termo" role="menuitem"'
                                 + ' data-termo-id="' + esc(id) + '"'
                                 + ' data-termo-nome="' + esc(rotuloTipo + (sigla ? ' (' + sigla + ')' : '')) + '">'
                                 + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Remover'))
@@ -3298,21 +3239,21 @@
                         + '<td>' + (r.data_envio_capes ? esc(envioFmt) : '<span class="cf-sec">' + esc(tr('Não enviada')) + '</span>') + '</td>'
                         + '<td>' + arquivoHTML(url, id, 'reuniao') + extraAnexos + linkGrav + '</td>'
                         + '<td class="text-right">'
-                          + '<div class="cf-dropdown-wrap">'
-                            + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
+                          + '<div class="tb-dropdown-wrap">'
+                            + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '">'
                               + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
                             + '</button>'
-                            + '<div class="cf-dropdown-menu" role="menu" hidden>'
+                            + '<div class="tb-dropdown-menu" role="menu" hidden>'
                               + (url
-                                  ? '<a class="cf-dropdown-item" href="' + esc(url) + '" target="_blank" rel="noopener" role="menuitem">'
+                                  ? '<a class="tb-dropdown-item" href="' + esc(url) + '" target="_blank" rel="noopener" role="menuitem">'
                                     + '<i class="fi fi-rr-file-pdf" aria-hidden="true"></i> ' + esc(tr('Visualizar anexo'))
                                   + '</a>'
                                   : '')
-                              + '<button type="button" class="cf-dropdown-item cf-btn-editar-reuniao" role="menuitem"'
+                              + '<button type="button" class="tb-dropdown-item cf-btn-editar-reuniao" role="menuitem"'
                                 + ' data-reuniao-id="' + esc(id) + '">'
                                 + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar'))
                               + '</button>'
-                              + '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger cf-btn-remover-reuniao" role="menuitem"'
+                              + '<button type="button" class="tb-dropdown-item tb-dropdown-item-danger cf-btn-remover-reuniao" role="menuitem"'
                                 + ' data-reuniao-id="' + esc(id) + '"'
                                 + ' data-reuniao-data="' + esc(dataFmt) + '">'
                                 + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Remover'))
@@ -3373,16 +3314,16 @@
             const tituloGrupo = grupo.nivel === 'tema'
                 ? (grupo.tema || tr('Tema')) + (grupo.ies ? ' · ' + grupo.ies : '')
                 : (grupo.ies || tr('Comitê Gestor'));
-            return '<div class="cf-dropdown-wrap">'
-                + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '" aria-label="' + esc(tr('Ações de %{tit}', { tit: tituloGrupo })) + '">'
+            return '<div class="tb-dropdown-wrap">'
+                + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '" aria-label="' + esc(tr('Ações de %{tit}', { tit: tituloGrupo })) + '">'
                   + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
                 + '</button>'
-                + '<div class="cf-dropdown-menu" role="menu" hidden>'
-                  + '<button type="button" class="cf-dropdown-item" role="menuitem" data-orc-editar-detalhes data-orc-env="' + idx + '">'
+                + '<div class="tb-dropdown-menu" role="menu" hidden>'
+                  + '<button type="button" class="tb-dropdown-item" role="menuitem" data-orc-editar-detalhes data-orc-env="' + idx + '">'
                     + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar orçamento'))
                   + '</button>'
                   + (semExec
-                      ? '<button type="button" class="cf-dropdown-item cf-dropdown-item-danger" role="menuitem" data-orc-remover-grupo="' + idx + '">'
+                      ? '<button type="button" class="tb-dropdown-item tb-dropdown-item-danger" role="menuitem" data-orc-remover-grupo="' + idx + '">'
                         + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Remover alocação'))
                       + '</button>'
                       : '')
@@ -3532,39 +3473,13 @@
         await recarregar();
     }
 
-    function fecharTodosDropdowns() {
-        document.querySelectorAll('.cf-dropdown-menu').forEach(m => {
-            m.hidden = true;
-            const tr = m.closest('.cf-dropdown-wrap') && m.closest('.cf-dropdown-wrap').querySelector('[data-cf-dropdown-trigger]');
-            if (tr) tr.setAttribute('aria-expanded', 'false');
-        });
+    function fecharMenusCf() {
+        if (window.CGT && typeof window.CGT.fecharDropdowns === 'function') window.CGT.fecharDropdowns();
     }
 
-    if (!window._cfDropdownGlobalListener) {
-        window._cfDropdownGlobalListener = true;
-        document.addEventListener('click', (ev) => {
-            const trigger = ev.target.closest && ev.target.closest('[data-cf-dropdown-trigger]');
-            if (trigger) {
-                ev.preventDefault();
-                const wrap = trigger.closest('.cf-dropdown-wrap');
-                const menu = wrap && wrap.querySelector('.cf-dropdown-menu');
-                const estaAberto = menu && !menu.hidden;
-
-                fecharTodosDropdowns();
-
-                if (!estaAberto && menu) {
-                    menu.hidden = false;
-                    trigger.setAttribute('aria-expanded', 'true');
-                }
-                return;
-            }
-
-            if (!ev.target.closest('.cf-dropdown-wrap') || ev.target.closest('.cf-dropdown-item')) {
-                fecharTodosDropdowns();
-            }
-        });
+    if (!window._cfGrupoToggleListener) {
+        window._cfGrupoToggleListener = true;
         document.addEventListener('keydown', (ev) => {
-            if (ev.key === 'Escape') fecharTodosDropdowns();
             if ((ev.key === 'Enter' || ev.key === ' ') && ev.target && ev.target.closest && ev.target.closest('[data-cf-toggle-grupo]')) {
                 const tg = ev.target.closest('[data-cf-toggle-grupo]');
                 ev.preventDefault();
@@ -3646,95 +3561,80 @@
             return;
         }
 
-        const triggerDropdown = ev.target.closest && ev.target.closest('[data-cf-dropdown-trigger]');
-        if (triggerDropdown) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            const wrap = triggerDropdown.closest('.cf-dropdown-wrap');
-            const menu = wrap && wrap.querySelector('.cf-dropdown-menu');
-            const estaAberto = menu && !menu.hidden;
-
-            fecharTodosDropdowns();
-
-            if (!estaAberto && menu) {
-                menu.hidden = false;
-                triggerDropdown.setAttribute('aria-expanded', 'true');
-            }
-            return;
-        }
-
         const btnEditarDetalhes = ev.target.closest && ev.target.closest('[data-orc-editar-detalhes], .cf-btn-editar-detalhes');
         if (btnEditarDetalhes) {
             ev.preventDefault();
-            fecharTodosDropdowns();
+            fecharMenusCf();
             abrirEdicaoDetalhesOrcamento(sec, b, escopo, btnEditarDetalhes.dataset.orcLinhaIdx, btnEditarDetalhes.dataset.orcEnv);
             return;
         }
         const btnRemoverGrupo = ev.target.closest && ev.target.closest('[data-orc-remover-grupo]');
         if (btnRemoverGrupo) {
             ev.preventDefault();
-            fecharTodosDropdowns();
+            fecharMenusCf();
             removerGrupoOrcamento(btnRemoverGrupo.dataset.orcRemoverGrupo);
             return;
         }
         const btnEditar = ev.target.closest && ev.target.closest('.cf-btn-editar-ies');
         if (btnEditar) {
             ev.preventDefault();
-            fecharTodosDropdowns();
+            fecharMenusCf();
             abrirModalEditarIes(btnEditar.dataset.iesId);
             return;
         }
         const btnFicha = ev.target.closest && ev.target.closest('.cf-btn-ficha-ies');
         if (btnFicha) {
             ev.preventDefault();
-            fecharTodosDropdowns();
+            fecharMenusCf();
             irParaFichaIesA4(btnFicha.dataset.iesSigla || btnFicha.dataset.iesId);
             return;
         }
         const btnRemover = ev.target.closest && ev.target.closest('.cf-btn-remover-ies');
         if (btnRemover) {
             ev.preventDefault();
-            fecharTodosDropdowns();
+            fecharMenusCf();
             removerIesDireto(btnRemover.dataset.iesId, btnRemover.dataset.iesSigla);
             return;
         }
         const btnEditarTema = ev.target.closest && ev.target.closest('.cf-btn-editar-tema');
         if (btnEditarTema) {
             ev.preventDefault();
-            fecharTodosDropdowns();
+            fecharMenusCf();
             abrirModalEditarTema(btnEditarTema.dataset.temaId);
             return;
         }
         const btnRemoverTema = ev.target.closest && ev.target.closest('.cf-btn-remover-tema');
         if (btnRemoverTema) {
             ev.preventDefault();
-            fecharTodosDropdowns();
+            fecharMenusCf();
             removerTemaDireto(btnRemoverTema.dataset.temaId, btnRemoverTema.dataset.temaNome);
             return;
         }
         const btnEditarTermo = ev.target.closest && ev.target.closest('.cf-btn-editar-termo');
         if (btnEditarTermo) {
             ev.preventDefault();
-            fecharTodosDropdowns();
+            fecharMenusCf();
             abrirEdicaoBloco(sec, b, escopo, btnEditarTermo.dataset.termoId);
             return;
         }
         const btnRemoverTermo = ev.target.closest && ev.target.closest('.cf-btn-remover-termo');
         if (btnRemoverTermo) {
             ev.preventDefault();
+            fecharMenusCf();
             removerTermoDireto(btnRemoverTermo.dataset.termoId, btnRemoverTermo.dataset.termoNome);
             return;
         }
         const btnEditarReuniao = ev.target.closest && ev.target.closest('.cf-btn-editar-reuniao');
         if (btnEditarReuniao) {
             ev.preventDefault();
-            fecharTodosDropdowns();
+            fecharMenusCf();
             irParaReuniaoA4(btnEditarReuniao.dataset.reuniaoId);
             return;
         }
         const btnRemoverReuniao = ev.target.closest && ev.target.closest('.cf-btn-remover-reuniao');
         if (btnRemoverReuniao) {
             ev.preventDefault();
+            fecharMenusCf();
             removerReuniaoDireto(btnRemoverReuniao.dataset.reuniaoId, btnRemoverReuniao.dataset.reuniaoData);
             return;
         }
@@ -3749,22 +3649,8 @@
         }
     }
 
-    function integrarAbasNoCabecalho() {
-        const nav = document.getElementById('cf-tabs-nav');
-        if (!nav) return;
-        const navbarLeft = document.querySelector('.top-navbar .navbar-left');
-        if (!navbarLeft || nav.parentElement === navbarLeft) return;
-        if (!navbarLeft.querySelector('.cf-tabs-sep')) {
-            const sep = document.createElement('span');
-            sep.className = 'nav-sep cf-tabs-sep';
-            sep.setAttribute('aria-hidden', 'true');
-            navbarLeft.appendChild(sep);
-        }
-        navbarLeft.appendChild(nav);
-    }
-
     function atualizarBannerSinteticoEAbas() {
-        integrarAbasNoCabecalho();
+        window.CGT.integrarAbasTopbar('cf-tabs-nav');
         const kpiVig = document.getElementById('cf-kpi-vigencia');
         const kpiOrc = document.getElementById('cf-kpi-orcamento');
         const kpiIes = document.getElementById('cf-kpi-ies');
@@ -3808,13 +3694,9 @@
 
         const nav = document.getElementById('cf-tabs-nav');
         if (nav) {
-            nav.querySelectorAll('.ioc-tab-btn').forEach(b => {
-                const idx = Number(b.getAttribute('data-cf-tab') || 0);
-                const ativo = idx === estado.abaAtiva;
-                b.classList.toggle('active', ativo);
-                b.setAttribute('aria-selected', ativo ? 'true' : 'false');
-                if (ativo) document.title = tr('%{aba} · Estrutura da Rede · CAPES Global', { aba: b.textContent.trim() });
-            });
+            window.CGT.ativarAba({ nav, indice: estado.abaAtiva, attr: 'data-cf-tab', rovingTabindex: false });
+            const ativoBtn = nav.querySelector('.ioc-tab-btn.active');
+            if (ativoBtn) document.title = tr('%{aba} · Estrutura da Rede · CAPES Global', { aba: ativoBtn.textContent.trim() });
 
             if (!nav._ligado) {
                 nav._ligado = true;
@@ -3893,22 +3775,21 @@
             const meta = metaModalCadastro(b);
             const sec = document.createElement('section');
             sec.className = 'tl-secao tl-card';
-            const contagem = b.colecao === 'orcamento'
-                ? envelopesDoBanco().length
-                : itens.length;
-            const contagemLabel = b.colecao === 'orcamento'
-                ? (contagem === 1 ? tr('1 alocação') : tr('%{n} alocações', { n: contagem }))
-                : (contagem === 1 ? tr('1 %{item}', { item: b.singular }) : tr('%{n} %{itens}', { n: contagem, itens: b.plural || b.singular }));
             sec.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
                 + '<h3>' + esc(b.titulo) + '</h3>'
-                + '<span class="tb-contagem">' + esc(contagemLabel) + '</span>'
                 + '</div><div class="tb-cab-acoes">'
 
                   + ((antes || (b.colecao === 'termos' && situacaoTermos().completo)) ? ''
-                     : '<button type="button" class="tb-btn tb-btn-cadastro"'
-                       + ' data-cadastro' + (b.colecao === 'orcamento' || b.colecao === 'reunioes' ? '' : ' aria-haspopup="dialog"') + '>'
-                       + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> ' + esc(tr('Cadastrar %{item}', { item: b.acao || b.singular }))
-                       + '</button>')
+                     : (b.colecao === 'diagnostico' || b.colecao === 'temas')
+                        ? '<button type="button" class="cf-btn-icone"'
+                          + ' data-cadastro aria-haspopup="dialog" aria-label="' + esc(tr('Cadastrar %{item}', { item: b.acao || b.singular })) + '"'
+                          + ' title="' + esc(tr('Cadastrar %{item}', { item: b.acao || b.singular })) + '">'
+                          + '<i class="fi fi-rr-plus" aria-hidden="true"></i>'
+                          + '</button>'
+                        : '<button type="button" class="tb-btn tb-btn-cadastro"'
+                          + ' data-cadastro' + (b.colecao === 'orcamento' || b.colecao === 'reunioes' ? '' : ' aria-haspopup="dialog"') + '>'
+                          + '<i class="fi fi-rr-plus-small" aria-hidden="true"></i> ' + esc(tr('Cadastrar %{item}', { item: b.acao || b.singular }))
+                          + '</button>')
                   + (b.completa
                      ? (b.colecao === 'orcamento'
                         ? '<a class="cf-link-discreto" href="' + esc(b.completa.href)
@@ -3998,19 +3879,7 @@
                 if (btnFechar) {
                     btnFechar.addEventListener('click', () => fecharModalCadastro(b.colecao));
                 }
-                modalDialog.addEventListener('click', (ev) => {
-                    // Só o fundo (alvo = o próprio <dialog>) fecha: o input.click() do campo de arquivo
-                    // gera um clique sintético em (0,0), que pela posição pareceria "fora".
-                    if (ev.target !== modalDialog) return;
-                    const rect = modalDialog.getBoundingClientRect();
-                    const isInDialog = (
-                        rect.top <= ev.clientY &&
-                        ev.clientY <= rect.top + rect.height &&
-                        rect.left <= ev.clientX &&
-                        ev.clientX <= rect.left + rect.width
-                    );
-                    if (!isInDialog) fecharModalCadastro(b.colecao);
-                });
+                window.CGT.ligarFechamentoDialog(modalDialog, () => fecharModalCadastro(b.colecao));
             }
 
             sec.addEventListener('click',
@@ -4056,22 +3925,38 @@
         }
     }
 
+    // Mascara de exibição: alguns PPGs vêm cadastrados em CAIXA ALTA, outros em
+    // formato natural. Normaliza para a mesma aparência (só a 1ª letra maiúscula),
+    // sem alterar o valor armazenado.
+    function nomePpgExibicao(nome) {
+        const texto = String(nome || '').trim();
+        if (!texto) return texto;
+        const minusculo = texto.toLocaleLowerCase('pt-BR');
+        return minusculo.charAt(0).toLocaleUpperCase('pt-BR') + minusculo.slice(1);
+    }
+
     function renderTemaPpgs(pane0) {
         const lista = Array.isArray(estado.temaPpgs) ? estado.temaPpgs : [];
         const temasObjs = (estado.dados.temas || []).filter(t => t && (t.nome || t.titulo || t.id));
         const iesLista = iesDaRede();
         const editavel = podeCadastrar();
 
-        // Tabela única (sem agrupamento), ordenada por IES → Tema → Nota desc.
+        // Agrupada por Tema (mesma ordem do card "Temas estratégicos" acima), depois IES → Nota desc.
+        const ordemTemas = temasObjs.map(t => t.nome || t.titulo || t.id);
+        const posTema = (nome) => {
+            const i = ordemTemas.indexOf(nome);
+            return i === -1 ? ordemTemas.length : i;
+        };
         const ordenados = lista.slice().sort((a, b) => {
+            const cTema = posTema(a.tema_nome) - posTema(b.tema_nome);
+            if (cTema !== 0) return cTema;
             const cIes = String(a.ies || '').localeCompare(String(b.ies || ''));
             if (cIes !== 0) return cIes;
-            const cTema = String(a.tema_nome || '').localeCompare(String(b.tema_nome || ''));
-            if (cTema !== 0) return cTema;
             return (Number(b.nota) || 0) - (Number(a.nota) || 0);
         });
 
-        if (!estado.ppgFiltro) estado.ppgFiltro = { ies: '', tema: '', nota: '', pagina: 1 };
+        if (!estado.ppgFiltro) estado.ppgFiltro = { ies: '', tema: '', nota: '', busca: '', pagina: 1 };
+        if (estado.ppgFiltrosAbertos === undefined) estado.ppgFiltrosAbertos = false;
         const PPG_POR_PAGINA = 10;
         const filtro = estado.ppgFiltro;
         const unicos = (campo) => Array.from(new Set(ordenados.map(p => String(p[campo] || '').trim()).filter(Boolean)))
@@ -4083,14 +3968,13 @@
         const optsFiltro = (valores, atual, rotuloTodos, prefixo) => '<option value="">' + esc(rotuloTodos) + '</option>'
             + valores.map(v => '<option value="' + esc(v) + '"' + (atual === v ? ' selected' : '') + '>' + esc(prefixo === 'Nota ' ? tr('Nota %{v}', { v }) : ((prefixo || '') + v)) + '</option>').join('');
 
-        const colunasTotal = editavel ? 5 : 4;
+        const colunasTotal = editavel ? 4 : 3;
         const linhaHtml = (p) => {
             const badgeNota = Number(p.nota) >= 5 ? 'tb-ok' : 'tb-neutro';
             const id = esc(String(p.id));
             return '<tr data-id="' + id + '">'
-                + '<td>' + esc(p.nome_ppg || '—') + '</td>'
+                + '<td>' + esc(p.nome_ppg ? nomePpgExibicao(p.nome_ppg) : '—') + '</td>'
                 + '<td><span class="tb-badge tb-neutro">' + esc(p.ies || '—') + '</span></td>'
-                + '<td>' + esc(p.tema_nome || '—') + '</td>'
                 + '<td class="text-center"><span class="tb-badge ' + badgeNota + '">' + esc(tr('Nota %{v}', { v: p.nota || '—' })) + '</span></td>'
                 + (editavel
                     ? '<td class="tb-col-acao">'
@@ -4111,10 +3995,16 @@
                     : '')
                 + '</tr>';
         };
-        const filtrados = () => ordenados.filter(p =>
-            (!filtro.ies || String(p.ies || '').trim() === filtro.ies)
-            && (!filtro.tema || String(p.tema_nome || '').trim() === filtro.tema)
-            && (!filtro.nota || String(p.nota || '').trim() === filtro.nota));
+        const filtrados = () => ordenados.filter(p => {
+            if (filtro.ies && String(p.ies || '').trim() !== filtro.ies) return false;
+            if (filtro.tema && String(p.tema_nome || '').trim() !== filtro.tema) return false;
+            if (filtro.nota && String(p.nota || '').trim() !== filtro.nota) return false;
+            if (filtro.busca) {
+                const alvo = (String(p.nome_ppg || '') + ' ' + String(p.ies || '') + ' ' + String(p.tema_nome || '')).toLowerCase();
+                if (alvo.indexOf(String(filtro.busca).toLowerCase().trim()) === -1) return false;
+            }
+            return true;
+        });
         const paginaAtual = () => {
             const total = filtrados().length;
             const totalPaginas = Math.max(1, Math.ceil(total / PPG_POR_PAGINA));
@@ -4126,27 +4016,40 @@
             const itens = filtrados();
             const { pagina } = paginaAtual();
             const ini = (pagina - 1) * PPG_POR_PAGINA;
-            return itens.length
-                ? itens.slice(ini, ini + PPG_POR_PAGINA).map(linhaHtml).join('')
-                : '<tr><td colspan="' + colunasTotal + '" class="tb-nada tb-nada--pad">' + esc(tr('Nenhum vínculo encontrado para os filtros selecionados.')) + '</td></tr>';
+            const pageItens = itens.slice(ini, ini + PPG_POR_PAGINA);
+            if (!pageItens.length) {
+                return '<tr><td colspan="' + colunasTotal + '" class="tb-nada tb-nada--pad">' + esc(tr('Nenhum vínculo encontrado para os filtros selecionados.')) + '</td></tr>';
+            }
+            let ultimoTema = null;
+            return pageItens.map(p => {
+                const tema = String(p.tema_nome || '').trim() || tr('Sem tema');
+                let cabecalho = '';
+                if (tema !== ultimoTema) {
+                    ultimoTema = tema;
+                    const nTema = itens.filter(x => (String(x.tema_nome || '').trim() || tr('Sem tema')) === tema).length;
+                    cabecalho = '<tr class="tb-grupo"><td colspan="' + colunasTotal + '">'
+                        + '<span>' + esc(tema) + '</span>'
+                        + '<span class="tb-grupo-contagem">' + esc(tr('%{n} PPGs', { n: nTema })) + '</span>'
+                        + '</td></tr>';
+                }
+                return cabecalho + linhaHtml(p);
+            }).join('');
         };
         const paginacaoHtml = () => {
             const { total, totalPaginas, pagina } = paginaAtual();
-            if (total <= PPG_POR_PAGINA) return '';
-            const ini = (pagina - 1) * PPG_POR_PAGINA + 1;
-            const fim = Math.min(pagina * PPG_POR_PAGINA, total);
-            return '<div class="tb-paginacao" role="navigation" aria-label="' + esc(tr('Paginação dos PPGs vinculados')) + '">'
-                + '<div class="tb-pag-resumo">' + tr('Mostrando <strong>%{ini}–%{fim}</strong> de <strong>%{total}</strong> vínculos', { ini, fim, total }) + '</div>'
-                + '<div class="tb-pag-botoes">'
-                  + '<button type="button" class="tb-btn tb-btn-pag" data-ppg-pag="ant"'
-                    + (pagina <= 1 ? ' disabled' : '') + ' aria-label="' + esc(tr('Página anterior')) + '">'
-                    + '<i class="fi fi-rr-arrow-left" aria-hidden="true"></i> ' + esc(tr('Anterior')) + '</button>'
-                  + '<span class="tb-pag-info">' + tr('Página <strong>%{pag}</strong> de <strong>%{total}</strong>', { pag: pagina, total: totalPaginas }) + '</span>'
-                  + '<button type="button" class="tb-btn tb-btn-pag" data-ppg-pag="prox"'
-                    + (pagina >= totalPaginas ? ' disabled' : '') + ' aria-label="' + esc(tr('Próxima página')) + '">'
-                    + esc(tr('Próxima')) + ' <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
-                + '</div>'
-              + '</div>';
+            return window.CGT.paginacaoHTML({
+                pagina,
+                porPagina: PPG_POR_PAGINA,
+                total,
+                attr: 'data-ppg-pag',
+                classe: 'cf-ppg-paginacao',
+                unidade: tr('vínculos'),
+                labelNav: tr('Paginação dos PPGs vinculados'),
+                mostrarInfo: false,
+                setasTexto: true,
+                ariaAnt: tr('Página %{atual} de %{total}, ir para a anterior', { atual: pagina, total: totalPaginas }),
+                ariaProx: tr('Página %{atual} de %{total}, ir para a próxima', { atual: pagina, total: totalPaginas }),
+            });
         };
 
         let filtrosPpgHtml = '';
@@ -4154,20 +4057,28 @@
         if (!ordenados.length) {
             tabelaHtml = '<p class="cf-implant-vazio">' + tr('Nenhum Programa de Pós-Graduação (PPG) vinculado a Temas e IES ainda. Use <strong>+ Vincular PPG</strong> para cadastrar os programas participantes da Rede.') + '</p>';
         } else {
-            filtrosPpgHtml = '<div class="tb-barra-linha tb-barra-linha--inline">'
-                + '<select class="tb-filtro-select" id="cf-tema-ppg-filtro-ies" name="filtro_ppg_ies" data-filtro-tema-ppg="ies" aria-label="' + esc(tr('Filtrar por IES')) + '">'
-                  + optsFiltro(unicos('ies'), filtro.ies, tr('Todas as IES')) + '</select>'
-                + '<select class="tb-filtro-select" id="cf-tema-ppg-filtro-tema" name="filtro_ppg_tema" data-filtro-tema-ppg="tema" aria-label="' + esc(tr('Filtrar por Tema')) + '">'
-                  + optsFiltro(unicos('tema_nome'), filtro.tema, tr('Todos os temas')) + '</select>'
-                + '<select class="tb-filtro-select" id="cf-tema-ppg-filtro-nota" name="filtro_ppg_nota" data-filtro-tema-ppg="nota" aria-label="' + esc(tr('Filtrar por nota CAPES')) + '">'
-                  + optsFiltro(unicos('nota'), filtro.nota, tr('Todas as notas'), 'Nota ') + '</select>'
+            const temFiltroAtivo = !!(filtro.ies || filtro.tema || filtro.nota);
+            const painelAberto = estado.ppgFiltrosAbertos || temFiltroAtivo;
+            filtrosPpgHtml = '<div class="tb-barra-linha tb-barra-linha--inline cf-ppg-barra">'
+                + '<input type="search" id="cf-tema-ppg-busca" class="tb-busca" placeholder="' + esc(tr('Buscar por PPG, IES ou tema')) + '" value="' + esc(filtro.busca || '') + '" aria-label="' + esc(tr('Buscar PPG, IES ou tema')) + '">'
+                + '<button type="button" class="tb-btn tb-btn-discreto cf-btn-filtros' + (temFiltroAtivo ? ' cf-btn-filtros--ativo' : '') + '" id="cf-tema-ppg-filtros-toggle" aria-expanded="' + (painelAberto ? 'true' : 'false') + '" aria-controls="cf-tema-ppg-filtros-painel">'
+                  + '<i class="fi fi-rr-settings-sliders" aria-hidden="true"></i> ' + esc(tr('Filtros'))
+                  + (temFiltroAtivo ? '<span class="cf-busca-contagem">' + [filtro.ies, filtro.tema, filtro.nota].filter(Boolean).length + '</span>' : '')
+                + '</button>'
+                + '<div class="cf-ppg-filtros-painel" id="cf-tema-ppg-filtros-painel"' + (painelAberto ? '' : ' hidden') + '>'
+                  + '<select class="tb-filtro-select" id="cf-tema-ppg-filtro-ies" name="filtro_ppg_ies" data-filtro-tema-ppg="ies" aria-label="' + esc(tr('Filtrar por IES')) + '">'
+                    + optsFiltro(unicos('ies'), filtro.ies, tr('Todas as IES')) + '</select>'
+                  + '<select class="tb-filtro-select" id="cf-tema-ppg-filtro-tema" name="filtro_ppg_tema" data-filtro-tema-ppg="tema" aria-label="' + esc(tr('Filtrar por Tema')) + '">'
+                    + optsFiltro(unicos('tema_nome'), filtro.tema, tr('Todos os temas')) + '</select>'
+                  + '<select class="tb-filtro-select" id="cf-tema-ppg-filtro-nota" name="filtro_ppg_nota" data-filtro-tema-ppg="nota" aria-label="' + esc(tr('Filtrar por nota CAPES')) + '">'
+                    + optsFiltro(unicos('nota'), filtro.nota, tr('Todas as notas'), 'Nota ') + '</select>'
+                + '</div>'
                 + '</div>';
             tabelaHtml = '<div class="tb-wrap mt-2">'
                 + '<table class="tb-tabela">'
-                + '<thead><tr>'
+                + '<thead class="sr-only"><tr>'
                 + '<th>' + esc(tr('Nome do PPG')) + '</th>'
                 + '<th>' + esc(tr('IES')) + '</th>'
-                + '<th>' + esc(tr('Tema')) + '</th>'
                 + '<th class="text-center">' + esc(tr('Nota CAPES')) + '</th>'
                 + (editavel ? '<th class="tb-col-acao" aria-label="' + esc(tr('Ações')) + '"></th>' : '')
                 + '</tr></thead>'
@@ -4237,11 +4148,10 @@
         sec.style.gridColumn = '1 / -1';
         sec.innerHTML = '<div class="tb-cab"><div class="tb-cab-tit">'
             + '<h3>' + esc(tr('Programas de Pós-Graduação (PPGs) Vinculados')) + '</h3>'
-            + '<span class="tb-contagem" id="cf-tema-ppgs-contagem"></span>'
             + '</div><div class="tb-cab-acoes">'
             + filtrosPpgHtml
             + (editavel
-                ? '<button type="button" class="tb-btn tb-btn-cadastro" id="btn-novo-tema-ppg" aria-haspopup="dialog">' + esc(tr('+ Vincular PPG')) + '</button>'
+                ? '<button type="button" class="cf-btn-icone" id="btn-novo-tema-ppg" aria-haspopup="dialog" aria-label="' + esc(tr('Vincular PPG')) + '" title="' + esc(tr('Vincular PPG')) + '"><i class="fi fi-rr-plus" aria-hidden="true"></i></button>'
                 : '')
             + '</div></div>'
             + tabelaHtml
@@ -4253,11 +4163,7 @@
         if (window.CGT_FORM && window.CGT_FORM.enriquecerControles) {
             window.CGT_FORM.enriquecerControles(sec.querySelector('#form-tema-ppg'));
         }
-        const fecharModal = () => {
-            if (!modal) return;
-            if (typeof modal.close === 'function') modal.close();
-            else modal.removeAttribute('open');
-        };
+        const fecharModal = () => window.CGT.fecharDialog(modal);
         const formModal = sec.querySelector('#form-tema-ppg');
         const abrirModal = (item) => {
             if (!modal) return;
@@ -4303,11 +4209,7 @@
                 // Controles do modal padrão (segmentado/busca) acompanham os selects.
                 ['ies', 'tema_nome', 'nota'].forEach(n => el[n] && el[n].dispatchEvent(new Event('change')));
             }
-            if (typeof modal.showModal === 'function') {
-                try { if (!modal.open) modal.showModal(); } catch (_) { modal.setAttribute('open', ''); }
-            } else {
-                modal.setAttribute('open', '');
-            }
+            window.CGT.abrirDialog(modal);
             if (formModal && formModal.elements.ies) formModal.elements.ies.focus();
         };
 
@@ -4315,21 +4217,10 @@
         if (btnNovo) btnNovo.addEventListener('click', () => abrirModal(null));
 
         const tbody = sec.querySelector('#cf-tema-ppgs-tbody');
-        const contagem = sec.querySelector('#cf-tema-ppgs-contagem');
-        const atualizarContagem = () => {
-            if (!contagem) return;
-            const n = filtrados().length;
-            const total = ordenados.length;
-            const rot = (x) => x === 1 ? tr('1 vínculo') : tr('%{n} vínculos', { n: x });
-            contagem.textContent = n === total ? rot(total) : tr('%{n} de %{rot}', { n, rot: rot(total) });
-        };
-        atualizarContagem();
-
         const pagHost = sec.querySelector('#cf-tema-ppgs-paginacao');
         const redesenharTabela = () => {
             if (tbody) tbody.innerHTML = corpoTabelaHtml();
             if (pagHost) pagHost.innerHTML = paginacaoHtml();
-            atualizarContagem();
         };
         sec.querySelectorAll('[data-filtro-tema-ppg]').forEach(sel => {
             sel.addEventListener('change', () => {
@@ -4338,6 +4229,23 @@
                 redesenharTabela();
             });
         });
+        const buscaInput = sec.querySelector('#cf-tema-ppg-busca');
+        if (buscaInput) {
+            buscaInput.addEventListener('input', () => {
+                filtro.busca = buscaInput.value;
+                filtro.pagina = 1;
+                redesenharTabela();
+            });
+        }
+        const filtrosToggle = sec.querySelector('#cf-tema-ppg-filtros-toggle');
+        const filtrosPainel = sec.querySelector('#cf-tema-ppg-filtros-painel');
+        if (filtrosToggle && filtrosPainel) {
+            filtrosToggle.addEventListener('click', () => {
+                estado.ppgFiltrosAbertos = filtrosPainel.hasAttribute('hidden');
+                filtrosPainel.toggleAttribute('hidden', !estado.ppgFiltrosAbertos);
+                filtrosToggle.setAttribute('aria-expanded', estado.ppgFiltrosAbertos ? 'true' : 'false');
+            });
+        }
         if (pagHost) {
             pagHost.addEventListener('click', (ev) => {
                 const btn = ev.target.closest('[data-ppg-pag]');
@@ -4345,32 +4253,6 @@
                 filtro.pagina += btn.getAttribute('data-ppg-pag') === 'prox' ? 1 : -1;
                 redesenharTabela();
             });
-        }
-
-        const fecharMenusTemaPpg = () => {
-            sec.querySelectorAll('.tb-dropdown-menu:not([hidden])').forEach(m => {
-                m.hidden = true;
-                const tr = m.parentElement && m.parentElement.querySelector('[data-tb-dropdown-trigger]');
-                if (tr) tr.setAttribute('aria-expanded', 'false');
-            });
-        };
-        if (!estado.ppgMenuGlobalOk) {
-            // Um único listener global: fecha o menu ⋮ ao clicar fora, rolar ou Esc.
-            estado.ppgMenuGlobalOk = true;
-            const fecharGlobal = () => {
-                const s = document.getElementById('cf-tema-ppgs-secao');
-                if (!s) return;
-                s.querySelectorAll('.tb-dropdown-menu:not([hidden])').forEach(m => {
-                    m.hidden = true;
-                    const tr = m.parentElement && m.parentElement.querySelector('[data-tb-dropdown-trigger]');
-                    if (tr) tr.setAttribute('aria-expanded', 'false');
-                });
-            };
-            document.addEventListener('click', (ev) => {
-                if (!ev.target.closest('#cf-tema-ppgs-secao .tb-dropdown-wrap')) fecharGlobal();
-            });
-            window.addEventListener('scroll', fecharGlobal, true);
-            document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') fecharGlobal(); });
         }
 
         const removerVinculo = async (vinculoId) => {
@@ -4394,34 +4276,9 @@
 
         if (tbody) {
             tbody.addEventListener('click', (ev) => {
-                const trigger = ev.target.closest('[data-tb-dropdown-trigger]');
-                if (trigger) {
-                    const menu = trigger.parentElement.querySelector('.tb-dropdown-menu');
-                    if (!menu) return;
-                    const abrindo = menu.hidden;
-                    fecharMenusTemaPpg();
-                    if (abrindo) {
-                        menu.hidden = false;
-                        trigger.setAttribute('aria-expanded', 'true');
-                        const rect = trigger.getBoundingClientRect();
-                        const menuH = 90;
-                        const sobraBaixo = window.innerHeight - rect.bottom;
-                        menu.style.position = 'fixed';
-                        if (sobraBaixo < menuH && rect.top > menuH) {
-                            menu.style.top = 'auto';
-                            menu.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
-                        } else {
-                            menu.style.bottom = 'auto';
-                            menu.style.top = (rect.bottom + 4) + 'px';
-                        }
-                        menu.style.right = (window.innerWidth - rect.right) + 'px';
-                        menu.style.left = 'auto';
-                    }
-                    return;
-                }
                 const btnEditar = ev.target.closest('[data-editar-tema-ppg]');
                 if (btnEditar) {
-                    fecharMenusTemaPpg();
+                    fecharMenusCf();
                     const id = btnEditar.getAttribute('data-editar-tema-ppg');
                     const item = ordenados.find(p => String(p.id) === String(id));
                     if (item) abrirModal(item);
@@ -4429,7 +4286,7 @@
                 }
                 const btnRemover = ev.target.closest('[data-remover-tema-ppg]');
                 if (btnRemover) {
-                    fecharMenusTemaPpg();
+                    fecharMenusCf();
                     removerVinculo(btnRemover.getAttribute('data-remover-tema-ppg'));
                 }
             });
@@ -4440,17 +4297,7 @@
             const btnCancelar = modal.querySelector('[data-modal-cancelar]');
             if (btnFechar) btnFechar.addEventListener('click', fecharModal);
             if (btnCancelar) btnCancelar.addEventListener('click', fecharModal);
-            modal.addEventListener('click', (ev) => {
-                // Só o fundo (alvo = o próprio <dialog>) fecha: o input.click() do campo de arquivo
-                // gera um clique sintético em (0,0), que pela posição pareceria "fora".
-                if (ev.target !== modal) return;
-                const rect = modal.getBoundingClientRect();
-                const dentro = (
-                    rect.top <= ev.clientY && ev.clientY <= rect.top + rect.height &&
-                    rect.left <= ev.clientX && ev.clientX <= rect.left + rect.width
-                );
-                if (!dentro) fecharModal();
-            });
+            window.CGT.ligarFechamentoDialog(modal, fecharModal);
         }
 
         const form = sec.querySelector('#form-tema-ppg');

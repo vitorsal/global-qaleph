@@ -312,58 +312,30 @@ html.darkmode .cf-vigencia-btn-editar:hover {
     margin: 0;
 }
 
-/* Tabelas Compactas com Divisores Sutis em Aba 1 */
-#cf-tab-pane-0 .cf-ies-tabela-wrap,
-#cf-tab-pane-0 .cf-temas-tabela-wrap {
-    margin: 10px 0 2px;
-    border: 1px solid var(--color-border-subtle, rgba(226, 232, 240, 0.8));
-    border-radius: 8px;
-    overflow: hidden;
-    background: var(--color-bg-card, #ffffff);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
-}
-
-#cf-tab-pane-0 .tb-tabela th {
-    padding: 7px 10px !important;
-    font-size: var(--fs-xs) !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.04em !important;
-    text-transform: uppercase !important;
-    color: var(--color-text-secondary, #64748b) !important;
-    background: var(--color-background-secondary, #f8fafc) !important;
-    border-bottom: 1px solid var(--color-border-light, #e2e8f0) !important;
-    line-height: 1.3 !important;
-    white-space: nowrap !important;
-}
-
+/* Tabelas de IES e Temas em Aba 1 no mesmo padrão de linhas limpas da tabela de PPGs Vinculados */
 #cf-tab-pane-0 .tb-tabela td {
-    padding: 6px 10px !important;
-    font-size: var(--fs-sm) !important;
-    line-height: 1.35 !important;
-    border-bottom: 1px solid var(--color-border-subtle, rgba(241, 245, 249, 0.85)) !important;
-    vertical-align: middle !important;
+    vertical-align: middle;
+    max-width: none;
 }
 
-#cf-tab-pane-0 .tb-tabela tbody tr:last-child td {
-    border-bottom: none !important;
-}
-
-#cf-tab-pane-0 .tb-tabela tbody tr:hover {
-    background: var(--color-surface, rgba(248, 250, 252, 0.8));
+#cf-tab-pane-0 .cf-col-papel,
+#cf-tab-pane-0 .cf-col-ppgs {
+    width: 1%;
+    white-space: nowrap;
 }
 
 #cf-tab-pane-0 .cf-ies-sigla {
-    font-size: var(--fs-sm);
+    font-size: var(--fs-body);
     font-weight: 600;
 }
 
 #cf-tab-pane-0 .cf-ies-nome {
-    font-size: var(--fs-xs);
+    font-size: var(--fs-sm);
     color: var(--color-text-muted, #64748b);
 }
 
 #cf-tab-pane-0 .cf-tema-nome {
-    font-size: var(--fs-sm);
+    font-size: var(--fs-body);
     font-weight: 500;
 }
 
@@ -375,7 +347,7 @@ html.darkmode .cf-vigencia-btn-editar:hover {
     padding: 0;
 }
 
-/* Evitar corte do menu dropdown pela tabela (estilos de .cf-dropdown-* em componentes-globais.css) */
+/* Evitar corte de conteúdo na tabela (estilos de .tb-dropdown-* em style-global.css) */
 #cf-tab-pane-0 .cf-ies-tabela-wrap,
 #cf-tab-pane-0 .cf-temas-tabela-wrap,
 #cf-tab-pane-1 .cf-orc-resumo-tabela-wrap,
@@ -397,11 +369,7 @@ html.darkmode .cf-vigencia-btn-editar:hover {
 }
 
 /* Modo escuro para Aba 1 */
-html.darkmode #cf-tab-pane-0 .cf-ies-tabela-wrap,
-html.darkmode #cf-tab-pane-0 .cf-temas-tabela-wrap {
-    border-color: var(--color-border, #334155);
-    background: var(--color-surface, #252526);
-}
+/* (sem moldura própria: o card .tl-card já cuida do fundo/borda em dark mode) */
 
 html.darkmode #cf-tab-pane-0 .tb-tabela th {
     background: rgba(255, 255, 255, 0.03) !important;
@@ -1084,6 +1052,7 @@ body.cf-page-estrutura {
     --cf-sec: #8a8a86;
     --cf-alerta: #B45309;
     --cf-linha: #e5e5e2;
+    --cf-linha-sutil: #F0F0EC;
 }
 html.darkmode body.cf-page-estrutura {
     --cf-ink: #f1f1ef;
@@ -1091,6 +1060,7 @@ html.darkmode body.cf-page-estrutura {
     --cf-sec: #8f8f8a;
     --cf-alerta: #F59E0B;
     --cf-linha: rgba(255, 255, 255, 0.1);
+    --cf-linha-sutil: rgba(255, 255, 255, 0.06);
 }
 
 /* Governança: termos e atas em coluna única, largura total */
@@ -1120,9 +1090,24 @@ body.cf-page-estrutura .cf-dot {
 }
 body.cf-page-estrutura .cf-dot--alerta { background: var(--cf-alerta); }
 
-/* Papel da IES sem cor */
-body.cf-page-estrutura .cf-papel { font-size: var(--fs-sm); color: var(--cf-sec); }
-body.cf-page-estrutura .cf-papel--coord { color: var(--cf-ink); font-weight: 600; }
+/* Papel da IES como chip (igual ao mockup) */
+body.cf-page-estrutura .cf-papel {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--cf-linha, #e5e5e2);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--cf-sec);
+    white-space: nowrap;
+}
+body.cf-page-estrutura .cf-papel--coord {
+    border-color: var(--cf-ink);
+    color: var(--cf-ink);
+    font-weight: 600;
+}
 
 /* Contagem de PPGs clicável */
 body.cf-page-estrutura .cf-ppg-cont {
@@ -1342,13 +1327,6 @@ body.has-cg-sidebar > main.cf-main {
 .cf-main .tl-aviso { margin: 14px 0 0; align-items: flex-start; }
 .cf-main .tl-aviso i { line-height: 1.5; flex: none; }
 
-.cf-ies-tabela-wrap,
-.cf-temas-tabela-wrap {
-    margin: 14px 0 6px;
-    border: 1px solid var(--color-border-light, #eee);
-    border-radius: var(--radius-md, 8px);
-    overflow: hidden;
-}
 .cf-ies-tabela,
 .cf-temas-tabela {
     margin: 0;
@@ -1382,11 +1360,6 @@ body.has-cg-sidebar > main.cf-main {
         pointer-events: auto;
     }
 }
-html.darkmode .cf-ies-tabela-wrap,
-html.darkmode .cf-temas-tabela-wrap {
-    border-color: var(--color-border, #333);
-}
-
 /* ── Envelopes e rateio orçamentário em Estrutura ── */
 .cf-orc { gap: var(--space-md, 16px); }
 .cf-orc-nivel-bloco { display: grid; gap: var(--space-sm, 10px); }

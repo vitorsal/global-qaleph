@@ -288,11 +288,12 @@
                 return;
             }
 
-            host.innerHTML = '<div class="cgt-vazio">'
-                + '<i class="fi fi-rr-building" aria-hidden="true"></i>'
-                + '<strong>' + esc(tr('Nenhuma IES na Rede.')) + '</strong>'
-                + '<span>' + tr('As instituições se cadastram em <a href="../estrutura/">Estrutura da Rede</a> — uma por vez, com a sigla.') + '</span>'
-                + '</div>';
+            host.innerHTML = window.CGT.vazioHTML({
+                icone: 'fi-rr-building',
+                titulo: tr('Nenhuma IES na Rede.'),
+                corpo: tr('As instituições se cadastram em <a href="../estrutura/">Estrutura da Rede</a> — uma por vez, com a sigla.'),
+                corpoHTML: true,
+            });
             return;
         }
         host.innerHTML = estado.ies.map(cardIes).join('');

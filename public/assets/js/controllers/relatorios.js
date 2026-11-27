@@ -3250,9 +3250,7 @@ window.CGT_RELATORIOS = [
     }
 
     function fmtDataBR(d) {
-        if (!d) return '—';
-        const p = n => String(n).padStart(2, '0');
-        return p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();
+        return d ? window.CGT.fmtData(iso(d)) : '—';
     }
 
     function diasAte(d) {
@@ -4032,16 +4030,16 @@ window.CGT_RELATORIOS = [
             : '<div class="rl2-pront-cel"><span class="gv-barra"><span data-style-w="' + l.aval.pct + '%"></span></span><span>' + l.aval.pct + '%</span></div>';
         const ondeSem = semNada ? acaoFaltante(l) : '';
 
-        const menu = '<div class="cf-dropdown-wrap">'
-            + '<button type="button" class="cf-dropdown-btn" data-cf-dropdown-trigger aria-haspopup="true" aria-expanded="false" aria-label="' + esc(tr('Ações de %{titulo}', { titulo: l.peca.titulo })) + '">'
+        const menu = '<div class="tb-dropdown-wrap">'
+            + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" aria-label="' + esc(tr('Ações de %{titulo}', { titulo: l.peca.titulo })) + '">'
               + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
             + '</button>'
-            + '<div class="cf-dropdown-menu" role="menu" hidden>'
-              + (podeRegistrar(l) ? '<button type="button" class="cf-dropdown-item" data-registrar="' + i + '" role="menuitem"><i class="fi fi-rr-paper-plane" aria-hidden="true"></i> ' + esc(tr('Registrar envio à CAPES')) + '</button>' : '')
-              + '<button type="button" class="cf-dropdown-item" data-previa="' + i + '" role="menuitem"><i class="fi fi-rr-eye" aria-hidden="true"></i> ' + esc(tr('Prévia')) + '</button>'
-              + '<button type="button" class="cf-dropdown-item" data-baixar="pdf" data-i="' + i + '" role="menuitem"><i class="fi fi-rr-file-pdf" aria-hidden="true"></i> ' + esc(tr('Baixar PDF')) + '</button>'
-              + '<button type="button" class="cf-dropdown-item" data-baixar="xlsx" data-i="' + i + '" role="menuitem"><i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> ' + esc(tr('Baixar dados (.xlsx)')) + '</button>'
-              + '<button type="button" class="cf-dropdown-item" data-baixar="csv" data-i="' + i + '" role="menuitem"><i class="fi fi-rr-file-csv" aria-hidden="true"></i> ' + esc(tr('Checklist de campos (.csv)')) + '</button>'
+            + '<div class="tb-dropdown-menu" role="menu" hidden>'
+              + (podeRegistrar(l) ? '<button type="button" class="tb-dropdown-item" data-registrar="' + i + '" role="menuitem"><i class="fi fi-rr-paper-plane" aria-hidden="true"></i> ' + esc(tr('Registrar envio à CAPES')) + '</button>' : '')
+              + '<button type="button" class="tb-dropdown-item" data-previa="' + i + '" role="menuitem"><i class="fi fi-rr-eye" aria-hidden="true"></i> ' + esc(tr('Prévia')) + '</button>'
+              + '<button type="button" class="tb-dropdown-item" data-baixar="pdf" data-i="' + i + '" role="menuitem"><i class="fi fi-rr-file-pdf" aria-hidden="true"></i> ' + esc(tr('Baixar PDF')) + '</button>'
+              + '<button type="button" class="tb-dropdown-item" data-baixar="xlsx" data-i="' + i + '" role="menuitem"><i class="fi fi-rr-file-spreadsheet" aria-hidden="true"></i> ' + esc(tr('Baixar dados (.xlsx)')) + '</button>'
+              + '<button type="button" class="tb-dropdown-item" data-baixar="csv" data-i="' + i + '" role="menuitem"><i class="fi fi-rr-file-csv" aria-hidden="true"></i> ' + esc(tr('Checklist de campos (.csv)')) + '</button>'
             + '</div>'
           + '</div>';
 
@@ -4126,13 +4124,12 @@ window.CGT_RELATORIOS = [
             + (l.rotulo && l.peca.id === 'relatorio_anual' ? ' · ' + rotuloPeriodo(l.rotulo) : '')
             + (l.prazo ? tr(' · prazo %{data}', { data: fmtDataBR(l.prazo) }) : '');
         document.getElementById('rl-envio-erro').hidden = true;
-        if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+        window.CGT.abrirDialog(dlg);
         f.elements.data_envio.focus();
     }
 
     function fecharEnvio() {
-        const dlg = document.getElementById('rl-modal-envio');
-        if (dlg && dlg.open) dlg.close();
+        window.CGT.fecharDialog(document.getElementById('rl-modal-envio'));
         estado.envioAlvo = null;
     }
 
@@ -4671,48 +4668,23 @@ window.CGT_RELATORIOS = [
         estado.pedidosCarregados = true;
     }
 
-    function fecharDropdowns() {
-        document.querySelectorAll('#rl-pecas .cf-dropdown-menu').forEach(m => {
-            m.hidden = true;
-            const tr = m.closest('.cf-dropdown-wrap').querySelector('[data-cf-dropdown-trigger]');
-            if (tr) tr.setAttribute('aria-expanded', 'false');
-        });
-    }
-
     function ligarEventos() {
+        const fecharMenus = () => {
+            if (window.CGT && typeof window.CGT.fecharDropdowns === 'function') window.CGT.fecharDropdowns();
+        };
         const corpo = document.getElementById('rl-pecas');
         if (corpo) {
             corpo.addEventListener('click', ev => {
-                const gatilho = ev.target.closest('[data-cf-dropdown-trigger]');
-                if (gatilho) {
-                    const wrap = gatilho.closest('.cf-dropdown-wrap');
-                    const menu = wrap && wrap.querySelector('.cf-dropdown-menu');
-                    const estavaAberto = menu && !menu.hidden;
-                    fecharDropdowns();
-                    if (menu && !estavaAberto) {
-                        menu.hidden = false;
-                        gatilho.setAttribute('aria-expanded', 'true');
-                        // Abre para cima se o menu for cortado pelo rodapé da tabela
-                        const area = menu.closest('.rl-tabela-wrap');
-                        menu.style.top = ''; menu.style.bottom = '';
-                        if (area && menu.getBoundingClientRect().bottom > area.getBoundingClientRect().bottom) {
-                            menu.style.top = 'auto';
-                            menu.style.bottom = 'calc(100% + 4px)';
-                        }
-                    }
-                    return;
-                }
-
                 const btnReg = ev.target.closest('[data-registrar]');
                 if (btnReg) {
-                    fecharDropdowns();
+                    fecharMenus();
                     abrirEnvio(estado.linhas[Number(btnReg.dataset.registrar)]);
                     return;
                 }
 
                 const btnPrevia = ev.target.closest('[data-previa]');
                 if (btnPrevia) {
-                    fecharDropdowns();
+                    fecharMenus();
                     const l = estado.linhas[Number(btnPrevia.dataset.previa)];
                     if (l) abrirPreviaComprovante(l);
                     return;
@@ -4720,7 +4692,7 @@ window.CGT_RELATORIOS = [
 
                 const btn = ev.target.closest('[data-baixar]');
                 if (btn) {
-                    fecharDropdowns();
+                    fecharMenus();
                     const l = estado.linhas[Number(btn.dataset.i)];
                     if (!l) return;
                     if (btn.dataset.baixar === 'csv') baixarChecklist(l);
@@ -4738,19 +4710,13 @@ window.CGT_RELATORIOS = [
             });
         }
 
-        document.addEventListener('click', ev => {
-            if (!ev.target.closest('.cf-dropdown-wrap')) fecharDropdowns();
-        });
-        document.addEventListener('keydown', ev => {
-            if (ev.key === 'Escape') fecharDropdowns();
-        });
-
         const dlgEnvio = document.getElementById('rl-modal-envio');
         const formEnvio = document.getElementById('rl-form-envio');
         if (formEnvio) formEnvio.addEventListener('submit', salvarEnvio);
         if (dlgEnvio) {
+            window.CGT.ligarFechamentoDialog(dlgEnvio, fecharEnvio);
             dlgEnvio.addEventListener('click', e => {
-                if (e.target === dlgEnvio || e.target.closest('[data-fechar-envio]')) fecharEnvio();
+                if (e.target.closest('[data-fechar-envio]')) fecharEnvio();
             });
             dlgEnvio.addEventListener('close', () => { estado.envioAlvo = null; });
         }

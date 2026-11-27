@@ -100,13 +100,7 @@
     };
     window.CGT_ESTADO_DASH = estadoDash;
 
-    function esc(s) {
-        if (window.CGT && typeof window.CGT.esc === 'function') return window.CGT.esc(s);
-        if (s === null || s === undefined) return '';
-        return String(s).replace(/[&<>"']/g, c => (
-            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-        ));
-    }
+    const esc = (s) => window.CGT.esc(s);
 
     function loadScript(src) {
         return new Promise((resolve, reject) => {
@@ -454,28 +448,11 @@
     }
 
     function atualizarBotaoFiltros() {
-        const btn = document.getElementById('coop-filtros-toggle');
-        const painel = document.getElementById('coop-barra-filtros');
-        const count = contarFiltrosAtivos();
-        if (btn) {
-            const badge = btn.querySelector('.cg-filtros-badge');
-            if (badge) {
-                if (count > 0) {
-                    badge.textContent = count;
-                    badge.removeAttribute('hidden');
-                    badge.setAttribute('aria-label', count === 1 ? tr('%{n} filtro ativo', { n: count }) : tr('%{n} filtros ativos', { n: count }));
-                } else {
-                    badge.textContent = '';
-                    badge.setAttribute('hidden', '');
-                }
-            }
-            btn.classList.toggle('cg-toggle-ativo', count > 0);
-            btn.setAttribute('aria-expanded', estadoDash.filtroAberto ? 'true' : 'false');
-        }
-        if (painel) {
-            painel.classList.toggle('cg-filtros-aberta', estadoDash.filtroAberto);
-            painel.setAttribute('aria-hidden', estadoDash.filtroAberto ? 'false' : 'true');
-        }
+        window.CGT_FILTROS_GLOBAIS?.atualizarBotaoToggle('coop-filtros-toggle', {
+            barra: 'coop-barra-filtros',
+            aberto: estadoDash.filtroAberto,
+            ativos: contarFiltrosAtivos(),
+        });
     }
 
     function injetarBotaoToggle() {
@@ -689,7 +666,7 @@
         await comPrazo(carregarPaises(), PAISES_URL);
 
         const mod = await comPrazo(
-            import('/assets/js/dimensoes/convenios-mapa.js?v=7e06586c'), 'convenios-mapa.js');
+            import('/assets/js/dimensoes/convenios-mapa.js?v=173475a5'), 'convenios-mapa.js');
         return mod.criarMapa({
             host:        document.getElementById('cv-mapa-host'),
             vazioEl:     elVazio(),

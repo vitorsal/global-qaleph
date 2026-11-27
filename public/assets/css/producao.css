@@ -1012,3 +1012,172 @@ html.darkmode .d6-seg button.on { background: rgba(255,255,255,.14); box-shadow:
 .d6-pagina .d6-comp-meta { background: var(--gv-ink) !important; width: 2px !important; opacity: .55; }
 .d6-pagina .d6-ies-papel { background: transparent !important; border: 0 !important; color: var(--gv-mid) !important; padding: 0 !important; }
 .d6-pagina .d6-ies-trilho .d6-comp-meta { top: -3px !important; bottom: -3px !important; height: auto !important; opacity: 1; box-shadow: 0 0 0 1px var(--color-bg-card, #fff); }
+
+/* Card selecionado por abas: análise Scopus + comparativo por base */
+.d6-analise-card,
+.d6-comparativo-card {
+    margin: 20px 0 !important;
+}
+
+.d6-analise-tabs-nav {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 3px;
+    background: var(--gv-line-soft, #ececea);
+    border: 1px solid var(--gv-line-soft, #e2e8f0);
+    border-radius: 9px;
+}
+
+.d6-analise-tabs-nav .ioc-tab-btn {
+    min-height: 38px;
+    padding: 0 14px;
+    border: 0 !important;
+    border-radius: 6px;
+    background: none;
+    color: var(--gv-mid, #475569);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.d6-analise-tabs-nav .ioc-tab-btn.active {
+    background: var(--color-bg-card, #fff);
+    color: var(--gv-ink, #0f172a);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 1px rgba(0, 0, 0, .07);
+}
+
+.d6-analise-tabs-nav .ioc-tab-btn:focus-visible {
+    outline: 2px solid var(--gv-ink, #0f172a);
+    outline-offset: 2px;
+}
+
+html.darkmode .d6-analise-tabs-nav {
+    background: rgba(255, 255, 255, .05);
+    border-color: var(--color-border, #334155);
+}
+
+html.darkmode .d6-analise-tabs-nav .ioc-tab-btn.active {
+    background: rgba(255, 255, 255, .14);
+    color: #f8fafc;
+    box-shadow: none;
+}
+
+.d6-tab-tabela {
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+}
+
+.d6-tab-tabela th,
+.d6-tab-tabela td {
+    min-height: 44px;
+    padding: 12px 10px;
+    vertical-align: middle;
+}
+
+.d6-tab-sticky thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--color-surface, #f8fafc);
+    box-shadow: inset 0 -1px 0 var(--color-border, #cbd5e1);
+}
+
+html.darkmode .d6-tab-sticky thead th {
+    background: var(--color-bg, #0f172a);
+}
+
+.d6-analise-scroll {
+    max-height: 480px;
+    overflow: auto;
+    border: 1px solid var(--color-border-light, #e2e8f0);
+    border-radius: 10px;
+}
+
+.d6-analise-filtros {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.d6-analise-acoes {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+}
+
+.d6-btn-export-csv {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.d6-analise-nota {
+    margin: 12px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--color-text-mid, #475569);
+    line-height: 1.5;
+}
+
+.d6-comp-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.d6-comp-status.is-ok {
+    background: rgba(27, 107, 58, 0.12);
+    color: #14532d;
+}
+
+.d6-comp-status.is-pend {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+html.darkmode .d6-comp-status.is-ok {
+    background: rgba(34, 197, 94, 0.16);
+    color: #86efac;
+}
+
+html.darkmode .d6-comp-status.is-pend {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fcd34d;
+}
+
+.d6-comp-notas {
+    margin: 14px 0 0;
+    padding-left: 18px;
+    font-size: var(--fs-sm);
+    color: var(--color-text-mid, #475569);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.d6-comp-detalhes {
+    margin-top: 14px;
+    border-top: 1px solid var(--color-border-light, #e2e8f0);
+    padding-top: 12px;
+}
+
+.d6-comp-detalhes > summary {
+    cursor: pointer;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--gv-ink, #0f172a);
+    padding: 6px 0;
+}
+
+.d6-comp-detalhes[open] > summary {
+    margin-bottom: 10px;
+}

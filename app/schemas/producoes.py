@@ -320,6 +320,10 @@ class ProducaoIntelectualUpdate(BaseModel):
 class ProducaoIntelectualResponse(ProducaoIntelectualBase):
     id: UUID
     rede_id: str
+    tema_id: UUID | str | None = None
+    fonte_dados: str | None = "manual"
+    scopus_eid: str | None = None
+    tipo_documento_fonte: str | None = None
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
 
@@ -421,6 +425,96 @@ class EvolucaoAnualResponse(BaseModel):
     anos: list[str]
     rede_geral: list[ItemEvolucaoAno]
     por_ies: dict[str, list[ItemEvolucaoAno]]
+
+
+class TotaisGeraisScopus(BaseModel):
+    total_artigos_unicos: int
+    coautoria_internacional: int
+    pct_coautoria_internacional: float
+    revistas_estrangeiras: int
+    pct_revistas_estrangeiras: float
+    revistas_brasileiras: int
+    pct_revistas_brasileiras: float
+    revistas_sem_pais: int
+    pct_revistas_sem_pais: float
+    issns_sem_pais: int
+    total_registros_ies: int
+    total_publicacoes_scopus: int
+
+
+class ResumoIesScopusItem(BaseModel):
+    ies: str
+    nome: str
+    total_artigos: int
+    coautoria_int: int
+    pct_coautoria_int: float
+    revista_estrangeira: int
+    pct_revista_estrangeira: float
+    revista_br: int
+    sem_pais: int
+
+
+class ResumoAnoIesScopusItem(BaseModel):
+    ano: int
+    ies: str
+    total_artigos: int
+    coautoria_int: int
+    pct_coautoria_int: float
+    revista_estrangeira: int
+    pct_revista_estrangeira: float
+    revista_br: int
+    sem_pais: int
+
+
+class TabelasScopusResponse(BaseModel):
+    rede_id: str
+    periodo: str
+    totais_gerais: TotaisGeraisScopus
+    resumo_ies: list[ResumoIesScopusItem]
+    por_ano_ies: list[ResumoAnoIesScopusItem]
+
+
+class BaseComparativoItem(BaseModel):
+    base: str
+    escopo: str
+    periodo: str
+    total_publicacoes: int
+    total_artigos: int
+    coautoria_internacional: int | None = None
+    pct_coautoria_int: float | None = None
+    revistas_estrangeiras: int | None = None
+    pct_revistas_estrangeiras: float | None = None
+    revistas_brasileiras: int | None = None
+    sem_pais: int | None = None
+    status_coleta: str
+    observacao: str | None = None
+
+
+class ComparativoIesBasesItem(BaseModel):
+    ies: str
+    scopus_artigos: int
+    scopus_coautoria_int: int
+    scopus_rev_estrangeira: int
+    openalex_artigos: int | None = None
+    openalex_coautoria_int: int | None = None
+    sucupira_total: int
+    sucupira_artigos: int
+
+
+class ComparativoBasesResponse(BaseModel):
+    rede_id: str
+    bases: list[BaseComparativoItem]
+    por_ies: list[ComparativoIesBasesItem]
+
+
+class DistribuicaoProducaoResponse(BaseModel):
+    rede_id: str
+    total: int
+    total_coautoria_paises: int
+    total_veiculo_estrangeiro: int
+    paises_coautores: list[dict[str, Any]]
+    paises_veiculo: list[dict[str, Any]]
+    tipos: list[dict[str, Any]]
 
 
 # ── Propriedade Intelectual (propriedade_intelectual) ──────────────────────────

@@ -124,15 +124,7 @@
     };
 
 
-    function esc(v) {
-        if (v == null) return '';
-        return String(v)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-    }
+    const esc = (v) => window.CGT.esc(v);
 
     function dd(item) { return (item && (item.dados || item)) || {}; }
 
@@ -171,11 +163,7 @@
         return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
     }
 
-    function fmtData(iso) {
-        const d = parseData(iso);
-        if (!d) return '';
-        return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
-    }
+    const fmtData = (iso) => window.CGT.fmtData(iso, '');
 
     function hoje() { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 
@@ -893,20 +881,13 @@
 
     function ativarAba(idx, focar) {
         estado.abaAtiva = Number(idx) || 0;
-        const nav = document.getElementById('gov-tabs-nav');
-        if (nav) {
-            nav.querySelectorAll('.ioc-tab-btn').forEach(btn => {
-                const ativo = Number(btn.getAttribute('data-tab')) === estado.abaAtiva;
-                btn.classList.toggle('active', ativo);
-                btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
-                btn.tabIndex = ativo ? 0 : -1;
-                if (ativo && focar) btn.focus();
-            });
-        }
-        document.querySelectorAll('#dm-blocos > .dm-bloco').forEach((sec, i) => {
-            sec.classList.toggle('ioc-bloco-ativo', i === estado.abaAtiva);
-            sec.setAttribute('role', 'tabpanel');
-            sec.setAttribute('aria-labelledby', 'gov-tab-btn-' + i);
+        window.CGT.ativarAba({
+            nav: '#gov-tabs-nav',
+            paineis: '#dm-blocos > .dm-bloco',
+            indice: estado.abaAtiva,
+            classeAtiva: 'ioc-bloco-ativo',
+            tabPrefix: 'gov-tab-btn-',
+            focar,
         });
     }
 
@@ -952,22 +933,11 @@
     function contarFiltros() { return [estado.filtroIES, estado.filtroAno, estado.filtroStatusPEI].filter(Boolean).length; }
 
     function atualizarBotaoFiltros() {
-        const btn = document.getElementById('gov-filtros-toggle');
-        const painel = document.getElementById('gov-filtros-bar');
-        const n = contarFiltros();
-        if (btn) {
-            const badge = btn.querySelector('.cg-filtros-badge');
-            if (badge) {
-                if (n) { badge.textContent = n; badge.removeAttribute('hidden'); badge.setAttribute('aria-label', n === 1 ? tr('1 filtro ativo') : tr('%{n} filtros ativos', { n })); }
-                else { badge.textContent = ''; badge.setAttribute('hidden', ''); }
-            }
-            btn.classList.toggle('cg-toggle-ativo', n > 0);
-            btn.setAttribute('aria-expanded', estado.filtroAberto ? 'true' : 'false');
-        }
-        if (painel) {
-            painel.classList.toggle('cg-filtros-aberta', estado.filtroAberto);
-            painel.setAttribute('aria-hidden', estado.filtroAberto ? 'false' : 'true');
-        }
+        window.CGT_FILTROS_GLOBAIS?.atualizarBotaoToggle('gov-filtros-toggle', {
+            barra: 'gov-filtros-bar',
+            aberto: estado.filtroAberto,
+            ativos: contarFiltros(),
+        });
     }
 
     function injetarBotaoFiltros() {

@@ -292,28 +292,11 @@
     }
 
     function atualizarBotaoFiltros() {
-        const btn = document.getElementById('pa-filtros-toggle');
-        const painel = document.getElementById('pa-filtros-bar');
-        const count = contarFiltrosAtivos();
-        if (btn) {
-            const badge = btn.querySelector('.cg-filtros-badge');
-            if (badge) {
-                if (count > 0) {
-                    badge.textContent = count;
-                    badge.removeAttribute('hidden');
-                    badge.setAttribute('aria-label', count === 1 ? tr('1 filtro ativo') : tr('%{n} filtros ativos', { n: count }));
-                } else {
-                    badge.textContent = '';
-                    badge.setAttribute('hidden', '');
-                }
-            }
-            btn.classList.toggle('cg-toggle-ativo', count > 0);
-            btn.setAttribute('aria-expanded', estado.filtroAberto ? 'true' : 'false');
-        }
-        if (painel) {
-            painel.classList.toggle('cg-filtros-aberta', estado.filtroAberto);
-            painel.setAttribute('aria-hidden', estado.filtroAberto ? 'false' : 'true');
-        }
+        window.CGT_FILTROS_GLOBAIS?.atualizarBotaoToggle('pa-filtros-toggle', {
+            barra: 'pa-filtros-bar',
+            aberto: estado.filtroAberto,
+            ativos: contarFiltrosAtivos(),
+        });
     }
 
     function injetarBotaoToggle() {
@@ -817,13 +800,14 @@
 
         if (!estado.temas.length) {
             const baseRede = (window.CGT_ROTAS && window.CGT_ROTAS.base) ? window.CGT_ROTAS.base() : '/';
-            host.innerHTML = '<div class="cgt-vazio">'
-                + '<i class="fi fi-rr-flag" aria-hidden="true"></i>'
-                + '<strong>' + esc(tr('Nenhum tema estratégico cadastrado.')) + '</strong>'
-                + '<span>' + tr('O Plano de Ação é organizado por Temas Estratégicos. Cadastre os temas da rede em <b>Estrutura da Rede</b> para começar a lançar ações.') + '</span>'
-                + '<a class="tb-btn tb-btn-primario mt-10" href="' + baseRede + 'estrutura/">'
-                + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Cadastrar Temas na Estrutura da Rede')) + '</a>'
-                + '</div>';
+            host.innerHTML = window.CGT.vazioHTML({
+                icone: 'fi-rr-flag',
+                titulo: tr('Nenhum tema estratégico cadastrado.'),
+                corpo: tr('O Plano de Ação é organizado por Temas Estratégicos. Cadastre os temas da rede em <b>Estrutura da Rede</b> para começar a lançar ações.'),
+                corpoHTML: true,
+                acaoHTML: '<a class="tb-btn tb-btn-primario mt-10" href="' + baseRede + 'estrutura/">'
+                    + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Cadastrar Temas na Estrutura da Rede')) + '</a>',
+            });
             return;
         }
 
@@ -878,26 +862,25 @@
 
         host.querySelectorAll('[data-acao-plano]').forEach(btn => {
             btn.addEventListener('click', () => {
-                fecharMenusAcoes();
+                if (window.CGT && window.CGT.fecharDropdowns) window.CGT.fecharDropdowns();
                 abrirPainelDaAcao(btn);
             });
         });
 
         host.querySelectorAll('[data-excluir-plano]').forEach(btn => {
             btn.addEventListener('click', () => {
-                fecharMenusAcoes();
+                if (window.CGT && window.CGT.fecharDropdowns) window.CGT.fecharDropdowns();
                 abrirModalExcluir(btn.dataset.excluirPlano);
             });
         });
 
         host.querySelectorAll('[data-ficha-plano]').forEach(btn => {
             btn.addEventListener('click', () => {
-                fecharMenusAcoes();
+                if (window.CGT && window.CGT.fecharDropdowns) window.CGT.fecharDropdowns();
                 window.PA_FICHA.abrir(btn.dataset.fichaPlano);
             });
         });
 
-        configurarMenusAcoes(host);
         configurarModalExcluir();
 
         host.querySelectorAll('[data-ler-tudo]').forEach(btn => {
@@ -910,58 +893,6 @@
 
         host.querySelectorAll('[data-detalhe-projeto]').forEach(btn => {
             btn.addEventListener('click', () => abrirDetalheProjeto(btn.dataset.detalheProjeto));
-        });
-    }
-
-    let _paMenusGlobaisOk = false;
-    function fecharMenusAcoes() {
-        const host = document.getElementById('pa-temas-host');
-        if (!host) return;
-        host.querySelectorAll('.tb-dropdown-menu:not([hidden])').forEach(m => {
-            m.hidden = true;
-            const trBtn = m.closest('.tb-dropdown-wrap') && m.closest('.tb-dropdown-wrap').querySelector('[data-tb-dropdown-trigger]');
-            if (trBtn) trBtn.setAttribute('aria-expanded', 'false');
-        });
-    }
-
-    function configurarMenusAcoes(host) {
-        host.querySelectorAll('[data-tb-dropdown-trigger]').forEach(btn => {
-            btn.addEventListener('click', ev => {
-                ev.stopPropagation();
-                const wrap = btn.closest('.tb-dropdown-wrap');
-                const menu = wrap && wrap.querySelector('.tb-dropdown-menu');
-                if (!menu) return;
-                const abrindo = menu.hidden;
-                fecharMenusAcoes();
-                if (abrindo) {
-                    menu.hidden = false;
-                    btn.setAttribute('aria-expanded', 'true');
-                    const rect = btn.getBoundingClientRect();
-                    const menuH = 130;
-                    const sobraBaixo = window.innerHeight - rect.bottom;
-                    menu.style.position = 'fixed';
-                    if (sobraBaixo < menuH && rect.top > menuH) {
-                        menu.style.top = 'auto';
-                        menu.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
-                    } else {
-                        menu.style.bottom = 'auto';
-                        menu.style.top = (rect.bottom + 4) + 'px';
-                    }
-                    menu.style.right = (window.innerWidth - rect.right) + 'px';
-                    menu.style.left = 'auto';
-                    menu.style.zIndex = '9999';
-                }
-            });
-        });
-
-        if (_paMenusGlobaisOk) return;
-        _paMenusGlobaisOk = true;
-        document.addEventListener('click', ev => {
-            if (!ev.target.closest('#pa-temas-host .tb-dropdown-wrap')) fecharMenusAcoes();
-        });
-        window.addEventListener('scroll', fecharMenusAcoes, true);
-        document.addEventListener('keydown', ev => {
-            if (ev.key === 'Escape') fecharMenusAcoes();
         });
     }
 

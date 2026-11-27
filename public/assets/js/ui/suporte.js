@@ -4,11 +4,7 @@
 
     const t = window.CGT_T || function (s) { return s; };
 
-    function esc(s) {
-        return String(s == null ? '' : s)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
+    const esc = (s) => window.CGT.esc(s);
 
     const LIMITE = 2000;
 

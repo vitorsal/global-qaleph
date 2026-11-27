@@ -725,9 +725,9 @@ a.rl2-sec-link:hover { color: var(--gv-ink); text-decoration: underline; }
 }
 .rl2-c-prazo { width: 110px; } .rl2-c-sit { width: 170px; } .rl2-c-pront { width: 170px; }
 .rl2-c-envio { width: 200px; } .rl2-c-acoes { width: 44px; text-align: right !important; }
-.rl2-c-acoes .cf-dropdown-btn { width: 32px; height: 32px; color: var(--gv-mid); }
-.rl2-c-acoes .cf-dropdown-btn:hover,
-.rl2-c-acoes .cf-dropdown-btn[aria-expanded="true"] { color: var(--gv-ink); }
+.rl2-c-acoes .tb-dropdown-btn { width: 32px; height: 32px; color: var(--gv-mid); }
+.rl2-c-acoes .tb-dropdown-btn:hover,
+.rl2-c-acoes .tb-dropdown-btn[aria-expanded="true"] { color: var(--gv-ink); }
 .rl2-grupo td {
     padding: 20px 10px 8px !important; border-bottom: 1px solid var(--gv-line) !important;
     font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gv-mid);

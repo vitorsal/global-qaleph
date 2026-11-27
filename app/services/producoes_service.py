@@ -64,6 +64,8 @@ def listar_producoes(
     possui_credito_capes: bool | None = None,
     ies: str | None = None,
     ano: int | None = None,
+    fonte_dados: str | None = None,
+    limite: int | None = None,
 ) -> list[ProducaoIntelectual]:
     """Lista produções intelectuais da rede com filtros opcionais."""
     query = db.query(ProducaoIntelectual).filter(ProducaoIntelectual.rede_id == rede_id)
@@ -71,6 +73,8 @@ def listar_producoes(
         query = query.filter(ProducaoIntelectual.fase_projeto == fase_projeto.upper())
     if categoria:
         query = query.filter(ProducaoIntelectual.categoria == categoria.upper())
+    if fonte_dados:
+        query = query.filter(ProducaoIntelectual.fonte_dados == fonte_dados.strip().lower())
     if is_destaque_impacto is not None:
         query = query.filter(ProducaoIntelectual.is_destaque_impacto == is_destaque_impacto)
     if possui_credito_capes is not None:
@@ -85,9 +89,12 @@ def listar_producoes(
         ano=ano,
     )
 
-    return query.order_by(
+    query = query.order_by(
         ProducaoIntelectual.fase_projeto, ProducaoIntelectual.criado_em.desc()
-    ).all()
+    )
+    if limite is not None:
+        query = query.limit(limite)
+    return query.all()
 
 
 def obter_producao(db: Session, rede_id: str, producao_id: uuid.UUID) -> ProducaoIntelectual:
@@ -407,6 +414,9 @@ def obter_estatisticas_producoes(
 _CACHE_CONSOLIDADO: dict[str, tuple[float, dict]] = {}
 _CACHE_EVOLUCAO: dict[str, tuple[float, dict]] = {}
 _CACHE_RESUMO_PAINEL: dict[str, tuple[float, dict]] = {}
+_CACHE_TABELAS_SCOPUS: dict[str, tuple[float, dict]] = {}
+_CACHE_COMPARATIVO_BASES: dict[str, tuple[float, dict]] = {}
+_CACHE_DISTRIBUICAO: dict[str, tuple[float, dict]] = {}
 CACHE_TTL_SEGUNDOS = 3600  # 1 hora em memória para respostas instantâneas (<1ms)
 
 
@@ -416,10 +426,16 @@ def invalidar_cache_producoes(rede_id: str | None = None):
         _CACHE_CONSOLIDADO.pop(rede_id, None)
         _CACHE_EVOLUCAO.pop(rede_id, None)
         _CACHE_RESUMO_PAINEL.pop(rede_id, None)
+        _CACHE_TABELAS_SCOPUS.pop(rede_id, None)
+        _CACHE_COMPARATIVO_BASES.pop(rede_id, None)
+        _CACHE_DISTRIBUICAO.pop(rede_id, None)
     else:
         _CACHE_CONSOLIDADO.clear()
         _CACHE_EVOLUCAO.clear()
         _CACHE_RESUMO_PAINEL.clear()
+        _CACHE_TABELAS_SCOPUS.clear()
+        _CACHE_COMPARATIVO_BASES.clear()
+        _CACHE_DISTRIBUICAO.clear()
 
 
 # Expressões SQL sobre `producoes_intelectuais` (alias p) usadas nos agregados.
@@ -1057,3 +1073,543 @@ def obter_cotas_producao_intelectual(
         total_destaques=sum(i.qtd_destaques for i in itens),
         itens=itens,
     )
+
+
+def _pct(parte: int, total: int) -> float:
+    return round((parte / total) * 100.0, 1) if total > 0 else 0.0
+
+
+def obter_tabelas_scopus(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    ano: int | None = None,
+) -> dict:
+    """Retorna as 3 visões analíticas de artigos Scopus (Totais gerais, Resumo por IES e Ano × IES)."""
+    ies_n = _norm(ies)
+    sem_filtros = not ies_n and ano is None
+    agora = time.time()
+    if sem_filtros and rede_id in _CACHE_TABELAS_SCOPUS:
+        t, cached = _CACHE_TABELAS_SCOPUS[rede_id]
+        if agora - t < CACHE_TTL_SEGUNDOS:
+            return cached
+
+    conds = [
+        "p.rede_id = :r",
+        "COALESCE(p.fonte_dados, 'manual') = 'scopus'",
+        "COALESCE(p.tipo_documento_fonte, 'Article') = 'Article'",
+    ]
+    params: dict[str, Any] = {"r": rede_id}
+    if ies_n:
+        conds.append("LOWER(TRIM(COALESCE(p.instituicao_id, ''))) = :ies")
+        params["ies"] = ies_n.lower()
+    if ano is not None:
+        conds.append("p.ano = :ano")
+        params["ano"] = int(ano)
+    where_sql = " AND ".join(conds)
+
+    eid_expr = "COALESCE(p.scopus_eid, p.id::text)"
+    is_br_veic = f"(NOT {_SQL_VEIC} AND UPPER(TRIM(COALESCE(p.pais_veiculo, ''))) IN ('BR', 'BRASIL'))"
+    is_sem_pais = f"(NOT {_SQL_VEIC} AND NULLIF(TRIM(COALESCE(p.pais_veiculo, '')), '') IS NULL)"
+
+    tot_row = db.execute(
+        text(f"""
+            SELECT
+                COUNT(DISTINCT {eid_expr}) AS total_artigos_unicos,
+                COUNT(DISTINCT {eid_expr}) FILTER (WHERE {_SQL_COAUT}) AS coautoria_internacional,
+                COUNT(DISTINCT {eid_expr}) FILTER (WHERE {_SQL_VEIC}) AS revistas_estrangeiras,
+                COUNT(DISTINCT {eid_expr}) FILTER (WHERE {is_br_veic}) AS revistas_brasileiras,
+                COUNT(DISTINCT {eid_expr}) FILTER (WHERE {is_sem_pais}) AS revistas_sem_pais,
+                COUNT(DISTINCT p.issn_isbn) FILTER (
+                    WHERE {is_sem_pais} AND NULLIF(TRIM(COALESCE(p.issn_isbn, '')), '') IS NOT NULL
+                ) AS issns_sem_pais,
+                COUNT(*) AS total_registros_ies
+            FROM producoes_intelectuais p
+            WHERE {where_sql};
+        """),
+        params,
+    ).fetchone()
+
+    pub_conds = ["p.rede_id = :r", "COALESCE(p.fonte_dados, 'manual') = 'scopus'"]
+    if ies_n:
+        pub_conds.append("LOWER(TRIM(COALESCE(p.instituicao_id, ''))) = :ies")
+    if ano is not None:
+        pub_conds.append("p.ano = :ano")
+    total_pub_scopus = int(
+        db.execute(
+            text(
+                f"SELECT COUNT(DISTINCT {eid_expr}) FROM producoes_intelectuais p WHERE {' AND '.join(pub_conds)}"
+            ),
+            params,
+        ).scalar()
+        or 0
+    )
+
+    u_tot = int(tot_row.total_artigos_unicos or 0) if tot_row else 0
+    u_coaut = int(tot_row.coautoria_internacional or 0) if tot_row else 0
+    u_est = int(tot_row.revistas_estrangeiras or 0) if tot_row else 0
+    u_br = int(tot_row.revistas_brasileiras or 0) if tot_row else 0
+    u_sem = int(tot_row.revistas_sem_pais or 0) if tot_row else 0
+    u_issns = int(tot_row.issns_sem_pais or 0) if tot_row else 0
+    u_regs = int(tot_row.total_registros_ies or 0) if tot_row else 0
+
+    totais_gerais = {
+        "total_artigos_unicos": u_tot,
+        "coautoria_internacional": u_coaut,
+        "pct_coautoria_internacional": _pct(u_coaut, u_tot),
+        "revistas_estrangeiras": u_est,
+        "pct_revistas_estrangeiras": _pct(u_est, u_tot),
+        "revistas_brasileiras": u_br,
+        "pct_revistas_brasileiras": _pct(u_br, u_tot),
+        "revistas_sem_pais": u_sem,
+        "pct_revistas_sem_pais": _pct(u_sem, u_tot),
+        "issns_sem_pais": u_issns,
+        "total_registros_ies": u_regs,
+        "total_publicacoes_scopus": total_pub_scopus,
+    }
+
+    ies_rows = db.execute(
+        text(f"""
+            SELECT
+                p.instituicao_id AS ies,
+                COALESCE(MAX(d.nome_completo), p.instituicao_id) AS nome,
+                COUNT(*) AS total_artigos,
+                COUNT(*) FILTER (WHERE {_SQL_COAUT}) AS coautoria_int,
+                COUNT(*) FILTER (WHERE {_SQL_VEIC}) AS revista_estrangeira,
+                COUNT(*) FILTER (WHERE {is_br_veic}) AS revista_br,
+                COUNT(*) FILTER (WHERE {is_sem_pais}) AS sem_pais
+            FROM producoes_intelectuais p
+            LEFT JOIN diagnostico_ies d
+              ON d.rede_id = p.rede_id AND LOWER(TRIM(d.ies)) = LOWER(TRIM(p.instituicao_id))
+            WHERE {where_sql}
+            GROUP BY p.instituicao_id
+            ORDER BY COUNT(*) DESC, p.instituicao_id ASC;
+        """),
+        params,
+    ).fetchall()
+
+    resumo_ies = []
+    for r in ies_rows:
+        t_i = int(r.total_artigos or 0)
+        c_i = int(r.coautoria_int or 0)
+        e_i = int(r.revista_estrangeira or 0)
+        resumo_ies.append(
+            {
+                "ies": r.ies,
+                "nome": r.nome,
+                "total_artigos": t_i,
+                "coautoria_int": c_i,
+                "pct_coautoria_int": _pct(c_i, t_i),
+                "revista_estrangeira": e_i,
+                "pct_revista_estrangeira": _pct(e_i, t_i),
+                "revista_br": int(r.revista_br or 0),
+                "sem_pais": int(r.sem_pais or 0),
+            }
+        )
+
+    ano_ies_rows = db.execute(
+        text(f"""
+            SELECT
+                p.ano AS ano,
+                p.instituicao_id AS ies,
+                COUNT(*) AS total_artigos,
+                COUNT(*) FILTER (WHERE {_SQL_COAUT}) AS coautoria_int,
+                COUNT(*) FILTER (WHERE {_SQL_VEIC}) AS revista_estrangeira,
+                COUNT(*) FILTER (WHERE {is_br_veic}) AS revista_br,
+                COUNT(*) FILTER (WHERE {is_sem_pais}) AS sem_pais
+            FROM producoes_intelectuais p
+            WHERE {where_sql} AND p.ano IS NOT NULL
+            GROUP BY p.ano, p.instituicao_id
+            ORDER BY p.ano ASC, COUNT(*) DESC, p.instituicao_id ASC;
+        """),
+        params,
+    ).fetchall()
+
+    por_ano_ies = []
+    for r in ano_ies_rows:
+        t_ai = int(r.total_artigos or 0)
+        c_ai = int(r.coautoria_int or 0)
+        e_ai = int(r.revista_estrangeira or 0)
+        por_ano_ies.append(
+            {
+                "ano": int(r.ano),
+                "ies": r.ies,
+                "total_artigos": t_ai,
+                "coautoria_int": c_ai,
+                "pct_coautoria_int": _pct(c_ai, t_ai),
+                "revista_estrangeira": e_ai,
+                "pct_revista_estrangeira": _pct(e_ai, t_ai),
+                "revista_br": int(r.revista_br or 0),
+                "sem_pais": int(r.sem_pais or 0),
+            }
+        )
+
+    res = {
+        "rede_id": rede_id,
+        "periodo": "2017–2024",
+        "totais_gerais": totais_gerais,
+        "resumo_ies": resumo_ies,
+        "por_ano_ies": por_ano_ies,
+    }
+    if sem_filtros:
+        _CACHE_TABELAS_SCOPUS[rede_id] = (agora, res)
+    return res
+
+
+def obter_comparativo_bases(db: Session, rede_id: str) -> dict:
+    """Compara totais gerais da rede e por IES entre Scopus, OpenAlex e Sucupira."""
+    agora = time.time()
+    if rede_id in _CACHE_COMPARATIVO_BASES:
+        t, cached = _CACHE_COMPARATIVO_BASES[rede_id]
+        if agora - t < CACHE_TTL_SEGUNDOS:
+            return cached
+
+    tabelas = obter_tabelas_scopus(db, rede_id)
+    tg = tabelas["totais_gerais"]
+    scopus_ies = {item["ies"].upper(): item for item in tabelas["resumo_ies"]}
+
+    base_scopus = {
+        "base": "Scopus",
+        "escopo": "Artigos únicos da rede (CSVs importados)",
+        "periodo": "2017–2024",
+        "total_publicacoes": tg["total_publicacoes_scopus"],
+        "total_artigos": tg["total_artigos_unicos"],
+        "coautoria_internacional": tg["coautoria_internacional"],
+        "pct_coautoria_int": tg["pct_coautoria_internacional"],
+        "revistas_estrangeiras": tg["revistas_estrangeiras"],
+        "pct_revistas_estrangeiras": tg["pct_revistas_estrangeiras"],
+        "revistas_brasileiras": tg["revistas_brasileiras"],
+        "sem_pais": tg["revistas_sem_pais"],
+        "status_coleta": "disponivel" if tg["total_artigos_unicos"] > 0 else "pendente",
+        "observacao": (
+            f"{tg['total_artigos_unicos']:,} artigos únicos ({tg['total_publicacoes_scopus']:,} publicações totais; "
+            f"{tg['issns_sem_pais']} ISSNs sem país)."
+        ).replace(",", "."),
+    }
+
+    # OpenAlex: prefere ingestao_institucional (fonte='openalex'), fallback para comparativo_producao_bases.
+    oa_ing_tot = db.execute(
+        text("""
+            SELECT
+                COUNT(DISTINCT chave_externa) AS total_pub,
+                COUNT(DISTINCT chave_externa) FILTER (WHERE LOWER(COALESCE(dados->>'tipo', '')) = 'article') AS total_art,
+                COUNT(DISTINCT chave_externa) FILTER (
+                    WHERE LOWER(COALESCE(dados->>'tipo', '')) = 'article'
+                      AND COALESCE((dados->>'coautoria_internacional')::boolean, false)
+                ) AS art_coaut,
+                COUNT(DISTINCT chave_externa) FILTER (
+                    WHERE LOWER(COALESCE(dados->>'tipo', '')) = 'article'
+                      AND COALESCE((dados->>'is_veiculo_internacional')::boolean, false)
+                ) AS art_veic_est,
+                COUNT(DISTINCT chave_externa) FILTER (
+                    WHERE LOWER(COALESCE(dados->>'tipo', '')) = 'article'
+                      AND UPPER(COALESCE(dados->>'pais_veiculo', '')) = 'BR'
+                ) AS art_veic_br,
+                COUNT(DISTINCT chave_externa) FILTER (
+                    WHERE LOWER(COALESCE(dados->>'tipo', '')) = 'article'
+                      AND NULLIF(TRIM(COALESCE(dados->>'pais_veiculo', '')), '') IS NULL
+                ) AS art_sem_pais,
+                MIN(ano_referencia) AS ano_min,
+                MAX(ano_referencia) AS ano_max
+            FROM ingestao_institucional
+            WHERE rede_id = :r AND fonte = 'openalex' AND categoria = 'producao';
+        """),
+        {"r": rede_id},
+    ).fetchone()
+
+    oa_comp_rows = db.execute(
+        text("""
+            SELECT ies, openalex_total, openalex_coautoria_int
+            FROM comparativo_producao_bases
+            WHERE rede_id = :r;
+        """),
+        {"r": rede_id},
+    ).fetchall()
+    oa_ies_map: dict[str, dict[str, int]] = {}
+
+    if oa_ing_tot and int(oa_ing_tot.total_pub or 0) > 0:
+        oa_art = int(oa_ing_tot.total_art or 0)
+        oa_coaut = int(oa_ing_tot.art_coaut or 0)
+        oa_est = int(oa_ing_tot.art_veic_est or 0)
+        oa_br = int(oa_ing_tot.art_veic_br or 0)
+        oa_sem = int(oa_ing_tot.art_sem_pais or 0)
+        oa_per = (
+            f"{oa_ing_tot.ano_min}–{oa_ing_tot.ano_max}"
+            if oa_ing_tot.ano_min and oa_ing_tot.ano_max
+            else "2017–2024"
+        )
+        base_openalex = {
+            "base": "OpenAlex",
+            "escopo": "Obras únicas coletadas por ROR/OpenAlex ID",
+            "periodo": oa_per,
+            "total_publicacoes": int(oa_ing_tot.total_pub or 0),
+            "total_artigos": oa_art,
+            "coautoria_internacional": oa_coaut,
+            "pct_coautoria_int": _pct(oa_coaut, oa_art),
+            "revistas_estrangeiras": oa_est,
+            "pct_revistas_estrangeiras": _pct(oa_est, oa_art),
+            "revistas_brasileiras": oa_br,
+            "sem_pais": oa_sem,
+            "status_coleta": "disponivel",
+            "observacao": "Registros deduplicados por OpenAlex ID em ingestao_institucional.",
+        }
+        oa_ies_rows = db.execute(
+            text("""
+                SELECT
+                    UPPER(TRIM(ies)) AS ies_u,
+                    COUNT(*) FILTER (WHERE LOWER(COALESCE(dados->>'tipo', '')) = 'article') AS art,
+                    COUNT(*) FILTER (
+                        WHERE LOWER(COALESCE(dados->>'tipo', '')) = 'article'
+                          AND COALESCE((dados->>'coautoria_internacional')::boolean, false)
+                    ) AS coaut
+                FROM ingestao_institucional
+                WHERE rede_id = :r AND fonte = 'openalex' AND categoria = 'producao'
+                GROUP BY UPPER(TRIM(ies));
+            """),
+            {"r": rede_id},
+        ).fetchall()
+        for r in oa_ies_rows:
+            oa_ies_map[r.ies_u] = {"art": int(r.art or 0), "coaut": int(r.coaut or 0)}
+    elif oa_comp_rows and any(int(r.openalex_total or 0) > 0 for r in oa_comp_rows):
+        oa_art = sum(int(r.openalex_total or 0) for r in oa_comp_rows)
+        oa_coaut = sum(int(r.openalex_coautoria_int or 0) for r in oa_comp_rows)
+        for r in oa_comp_rows:
+            oa_ies_map[str(r.ies).strip().upper()] = {
+                "art": int(r.openalex_total or 0),
+                "coaut": int(r.openalex_coautoria_int or 0),
+            }
+        base_openalex = {
+            "base": "OpenAlex",
+            "escopo": "Soma por IES (comparativo_producao_bases)",
+            "periodo": "2017–2024",
+            "total_publicacoes": oa_art,
+            "total_artigos": oa_art,
+            "coautoria_internacional": oa_coaut,
+            "pct_coautoria_int": _pct(oa_coaut, oa_art),
+            "revistas_estrangeiras": None,
+            "pct_revistas_estrangeiras": None,
+            "revistas_brasileiras": None,
+            "sem_pais": None,
+            "status_coleta": "disponivel",
+            "observacao": "Totais agregados da API OpenAlex por IES (pode incluir coautorias inter-IES).",
+        }
+    else:
+        base_openalex = {
+            "base": "OpenAlex",
+            "escopo": "Obras abertas por ROR das 6 IES",
+            "periodo": "2017–2024",
+            "total_publicacoes": 0,
+            "total_artigos": 0,
+            "coautoria_internacional": None,
+            "pct_coautoria_int": None,
+            "revistas_estrangeiras": None,
+            "pct_revistas_estrangeiras": None,
+            "revistas_brasileiras": None,
+            "sem_pais": None,
+            "status_coleta": "pendente",
+            "observacao": (
+                "Coleta OpenAlex pendente (cota diária gratuita sem API key esgotada; "
+                "configure OPENALEX_API_KEY e execute openalex_ies / producao_comparativo_bases)."
+            ),
+        }
+
+    # Sucupira (capes_ckan producao_bibliografica + sucupira_observatorio producao)
+    suc_tot = db.execute(
+        text("""
+            SELECT
+                COUNT(*) AS total_pub,
+                COUNT(*) FILTER (WHERE dados->>'ID_SUBTIPO_PRODUCAO' = '10') AS total_art,
+                COUNT(*) FILTER (
+                    WHERE dados->>'ID_SUBTIPO_PRODUCAO' = '10'
+                      AND NULLIF(TRIM(COALESCE(dados->>'NM_PAIS', '')), '') IS NOT NULL
+                      AND UPPER(TRIM(dados->>'NM_PAIS')) NOT IN ('BRASIL', 'BRAZIL', '-')
+                ) AS rev_est,
+                COUNT(*) FILTER (
+                    WHERE dados->>'ID_SUBTIPO_PRODUCAO' = '10'
+                      AND UPPER(TRIM(COALESCE(dados->>'NM_PAIS', ''))) IN ('BRASIL', 'BRAZIL')
+                ) AS rev_br,
+                COUNT(*) FILTER (
+                    WHERE dados->>'ID_SUBTIPO_PRODUCAO' = '10'
+                      AND (
+                          NULLIF(TRIM(COALESCE(dados->>'NM_PAIS', '')), '') IS NULL
+                          OR TRIM(dados->>'NM_PAIS') = '-'
+                      )
+                ) AS sem_pais,
+                MIN(ano_referencia) AS ano_min,
+                MAX(ano_referencia) AS ano_max
+            FROM ingestao_institucional
+            WHERE rede_id = :r
+              AND (
+                  (fonte = 'capes_ckan' AND categoria = 'producao_bibliografica')
+                  OR (fonte = 'sucupira_observatorio' AND categoria = 'producao')
+              );
+        """),
+        {"r": rede_id},
+    ).fetchone()
+
+    s_pub = int(suc_tot.total_pub or 0) if suc_tot else 0
+    s_art = int(suc_tot.total_art or 0) if suc_tot else 0
+    s_est = int(suc_tot.rev_est or 0) if suc_tot else 0
+    s_br = int(suc_tot.rev_br or 0) if suc_tot else 0
+    s_sem = int(suc_tot.sem_pais or 0) if suc_tot else 0
+    s_per = (
+        f"{suc_tot.ano_min}–{suc_tot.ano_max}"
+        if suc_tot and suc_tot.ano_min and suc_tot.ano_max
+        else "2021–2024"
+    )
+
+    suc_ies_rows = db.execute(
+        text("""
+            SELECT
+                UPPER(TRIM(ies)) AS ies_u,
+                COUNT(*) AS total_pub,
+                COUNT(*) FILTER (WHERE dados->>'ID_SUBTIPO_PRODUCAO' = '10') AS total_art
+            FROM ingestao_institucional
+            WHERE rede_id = :r
+              AND (
+                  (fonte = 'capes_ckan' AND categoria = 'producao_bibliografica')
+                  OR (fonte = 'sucupira_observatorio' AND categoria = 'producao')
+              )
+            GROUP BY UPPER(TRIM(ies));
+        """),
+        {"r": rede_id},
+    ).fetchall()
+    suc_ies_map = {
+        r.ies_u: {"pub": int(r.total_pub or 0), "art": int(r.total_art or 0)} for r in suc_ies_rows
+    }
+
+    base_sucupira = {
+        "base": "Sucupira",
+        "escopo": "CAPES Dados Abertos (produção bibliográfica)",
+        "periodo": s_per,
+        "total_publicacoes": s_pub,
+        "total_artigos": s_art,
+        "coautoria_internacional": None,
+        "pct_coautoria_int": None,
+        "revistas_estrangeiras": s_est if s_art else None,
+        "pct_revistas_estrangeiras": _pct(s_est, s_art) if s_art else None,
+        "revistas_brasileiras": s_br if s_art else None,
+        "sem_pais": s_sem if s_art else None,
+        "status_coleta": "disponivel" if s_pub > 0 else "pendente",
+        "observacao": (
+            "Extrato CAPES CKAN (2021–2024); coautoria internacional não consta no campo do extrato."
+            if s_pub > 0
+            else "Sem registros Sucupira coletados."
+        ),
+    }
+
+    ies_ordem = db.execute(
+        text("SELECT ies FROM diagnostico_ies WHERE rede_id = :r ORDER BY ies"), {"r": rede_id}
+    ).fetchall()
+    por_ies = []
+    for r in ies_ordem:
+        sigla = r.ies
+        su = sigla.upper()
+        sc = scopus_ies.get(su, {})
+        oa = oa_ies_map.get(su)
+        suc = suc_ies_map.get(su, {"pub": 0, "art": 0})
+        por_ies.append(
+            {
+                "ies": sigla,
+                "scopus_artigos": int(sc.get("total_artigos", 0)),
+                "scopus_coautoria_int": int(sc.get("coautoria_int", 0)),
+                "scopus_rev_estrangeira": int(sc.get("revista_estrangeira", 0)),
+                "openalex_artigos": oa["art"] if oa else None,
+                "openalex_coautoria_int": oa["coaut"] if oa else None,
+                "sucupira_total": suc["pub"],
+                "sucupira_artigos": suc["art"],
+            }
+        )
+
+    res = {
+        "rede_id": rede_id,
+        "bases": [base_scopus, base_openalex, base_sucupira],
+        "por_ies": por_ies,
+    }
+    _CACHE_COMPARATIVO_BASES[rede_id] = (agora, res)
+    return res
+
+
+def obter_distribuicao_producoes(
+    db: Session,
+    rede_id: str,
+    ies: str | None = None,
+    tema_id: str | None = None,
+    ano: int | None = None,
+) -> dict:
+    """Retorna agregados leves de países (coautores/veículo) e tipos para gráficos da D6."""
+    ies_n = _norm(ies)
+    tema_n = _norm(tema_id)
+    sem_filtros = not ies_n and not tema_n and ano is None
+    agora = time.time()
+    if sem_filtros and rede_id in _CACHE_DISTRIBUICAO:
+        t, cached = _CACHE_DISTRIBUICAO[rede_id]
+        if agora - t < CACHE_TTL_SEGUNDOS:
+            return cached
+
+    where_sql, params = _filtros_producoes(rede_id, ies_n, tema_n, ano, db=db)
+
+    tot_row = db.execute(
+        text(f"""
+            SELECT
+                COUNT(*) AS total,
+                COUNT(*) FILTER (WHERE {_SQL_COAUT}) AS total_coaut,
+                COUNT(*) FILTER (WHERE {_SQL_VEIC}) AS total_veic
+            FROM producoes_intelectuais p
+            WHERE {where_sql};
+        """),
+        params,
+    ).fetchone()
+
+    paises_coaut_rows = db.execute(
+        text(f"""
+            SELECT UPPER(TRIM(c)) AS codigo, COUNT(*) AS qtd
+            FROM producoes_intelectuais p,
+                 LATERAL unnest(COALESCE(p.paises_coautores, ARRAY[]::varchar[])) AS c
+            WHERE {where_sql}
+              AND UPPER(TRIM(c)) NOT IN ('', 'BR', 'BRASIL')
+            GROUP BY UPPER(TRIM(c))
+            ORDER BY COUNT(*) DESC, UPPER(TRIM(c)) ASC
+            LIMIT 40;
+        """),
+        params,
+    ).fetchall()
+
+    paises_veic_rows = db.execute(
+        text(f"""
+            SELECT UPPER(TRIM(p.pais_veiculo)) AS codigo, COUNT(*) AS qtd
+            FROM producoes_intelectuais p
+            WHERE {where_sql}
+              AND {_SQL_VEIC}
+              AND NULLIF(TRIM(COALESCE(p.pais_veiculo, '')), '') IS NOT NULL
+              AND UPPER(TRIM(p.pais_veiculo)) NOT IN ('BR', 'BRASIL')
+            GROUP BY UPPER(TRIM(p.pais_veiculo))
+            ORDER BY COUNT(*) DESC, UPPER(TRIM(p.pais_veiculo)) ASC
+            LIMIT 40;
+        """),
+        params,
+    ).fetchall()
+
+    tipos_rows = db.execute(
+        text(f"""
+            SELECT {_SQL_TIPO} AS subtipo, COUNT(*) AS qtd
+            FROM producoes_intelectuais p
+            WHERE {where_sql}
+            GROUP BY {_SQL_TIPO}
+            ORDER BY COUNT(*) DESC;
+        """),
+        params,
+    ).fetchall()
+
+    res = {
+        "rede_id": rede_id,
+        "total": int(tot_row.total or 0) if tot_row else 0,
+        "total_coautoria_paises": int(tot_row.total_coaut or 0) if tot_row else 0,
+        "total_veiculo_estrangeiro": int(tot_row.total_veic or 0) if tot_row else 0,
+        "paises_coautores": [{"codigo": r.codigo, "qtd": int(r.qtd)} for r in paises_coaut_rows],
+        "paises_veiculo": [{"codigo": r.codigo, "qtd": int(r.qtd)} for r in paises_veic_rows],
+        "tipos": [{"subtipo": r.subtipo, "qtd": int(r.qtd)} for r in tipos_rows],
+    }
+    if sem_filtros:
+        _CACHE_DISTRIBUICAO[rede_id] = (agora, res)
+    return res

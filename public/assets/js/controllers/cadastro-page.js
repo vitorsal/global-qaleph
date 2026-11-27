@@ -92,11 +92,7 @@
         ],
     };
 
-    function esc(s) {
-        return String(s == null ? '' : s)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
+    const esc = (s) => window.CGT.esc(s);
     function vigenciaEfetiva() {
         const manual = (estado.rede && estado.rede.vigencia) || {};
         const iso = (x) => {
@@ -912,8 +908,7 @@
     ['eixos', 'metas_resumo'],
   ];
 
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
-    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = (s) => window.CGT.esc(s);
 
   function labelDe(form, nome) {
     return form.querySelector('.fc-grade label[data-campo="' + nome + '"]');
@@ -7666,13 +7661,7 @@
 
   const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
 
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
+  const esc = (s) => window.CGT.esc(s);
 
   function normalizarTipoParceriaParaForm(v) {
     if (!v) return '';

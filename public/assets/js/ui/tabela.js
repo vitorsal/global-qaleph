@@ -2,21 +2,13 @@
 (function () {
   'use strict';
 
-  const { esc } = window.CGT;
+  const { esc, fmtData } = window.CGT;
   const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
 
   const LIMITE_INICIAL = 10;
 
   let seq = 0;
   const ESTADO_COLAPSO_BLOCO = {};
-
-  function fmtData(v) {
-    if (!v) return '—';
-    if (v && typeof v.toDate === 'function') v = v.toDate().toISOString().slice(0, 10);
-    const m = String(v).match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
-    if (!m) return String(v);
-    return m[3] ? `${m[3]}/${m[2]}/${m[1]}` : `${m[2]}/${m[1]}`;
-  }
 
   function fmtNumero(v) {
     if (v === null || v === undefined || v === '') return '—';
@@ -741,23 +733,17 @@
             return;
         }
 
-        const paginacaoHTML = total > estado.porPagina
-            ? '<div class="tb-paginacao" role="navigation" aria-label="' + esc(tr('Paginação da tabela')) + '">'
-                + '<div class="tb-pag-resumo">' + tr('Mostrando <strong>%{ini}–%{fim}</strong> de <strong>%{total}</strong> registros', { ini: numInicio, fim: numFim, total: total }) + '</div>'
-                + '<div class="tb-pag-botoes">'
-                  + '<button type="button" class="tb-btn tb-btn-pag" data-pag="ant"'
-                    + (estado.pagina <= 1 ? ' disabled' : '') + ' aria-label="' + esc(tr('Página anterior')) + '">'
-                    + '<i class="fi fi-rr-arrow-left" aria-hidden="true"></i> ' + esc(tr('Anterior')) + '</button>'
-                  + '<span class="tb-pag-info">' + tr('Página <strong>%{pag}</strong> de <strong>%{total}</strong>', { pag: estado.pagina, total: totalPaginas }) + '</span>'
-                  + '<button type="button" class="tb-btn tb-btn-pag" data-pag="prox"'
-                    + (estado.pagina >= totalPaginas ? ' disabled' : '') + ' aria-label="' + esc(tr('Próxima página')) + '">'
-                    + esc(tr('Próxima')) + ' <i class="fi fi-rr-arrow-right" aria-hidden="true"></i></button>'
-                  + '<button type="button" class="tb-btn tb-btn-pag tb-pag-mais" data-pag="mais10"'
-                    + (fimIdx >= total ? ' disabled' : '') + ' title="' + esc(tr('Expandir lista e mostrar mais 10 registros')) + '">'
-                    + '<i class="fi fi-rr-plus" aria-hidden="true"></i> ' + esc(tr('Expandir +10')) + '</button>'
-                + '</div>'
-              + '</div>'
-            : '';
+        const paginacaoHTML = window.CGT.paginacaoHTML({
+            pagina: estado.pagina,
+            porPagina: estado.porPagina,
+            total,
+            inicioIdx,
+            fimIdx,
+            unidade: tr('registros'),
+            labelNav: tr('Paginação da tabela'),
+            mostrarMais10: true,
+            mais10Titulo: tr('Expandir lista e mostrar mais 10 registros'),
+        });
 
         const temAcao = !!cadastro || !!cfg.menuContexto;
         corpo.innerHTML = ''
@@ -914,44 +900,13 @@
         }
     }
 
-    function fecharTodosDropdowns() {
-        host.querySelectorAll('.tb-dropdown-menu:not([hidden])').forEach(m => {
-            m.hidden = true;
-            const tr = m.closest('.tb-dropdown-wrap') && m.closest('.tb-dropdown-wrap').querySelector('[data-tb-dropdown-trigger]');
-            if (tr) tr.setAttribute('aria-expanded', 'false');
-        });
+    function fecharDropdownsHost() {
+        if (window.CGT && typeof window.CGT.fecharDropdowns === 'function') {
+            window.CGT.fecharDropdowns(host);
+        }
     }
 
     host.addEventListener('click', ev => {
-        const triggerDropdown = ev.target.closest('[data-tb-dropdown-trigger]');
-        if (triggerDropdown) {
-            ev.stopPropagation();
-            const wrap = triggerDropdown.closest('.tb-dropdown-wrap');
-            const menu = wrap && wrap.querySelector('.tb-dropdown-menu');
-            if (!menu) return;
-            const abrindo = menu.hidden;
-            fecharTodosDropdowns();
-            if (abrindo) {
-                menu.hidden = false;
-                triggerDropdown.setAttribute('aria-expanded', 'true');
-                const rect = triggerDropdown.getBoundingClientRect();
-                const menuH = 130;
-                const sobraBaixo = window.innerHeight - rect.bottom;
-                menu.style.position = 'fixed';
-                if (sobraBaixo < menuH && rect.top > menuH) {
-                    menu.style.top = 'auto';
-                    menu.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
-                } else {
-                    menu.style.bottom = 'auto';
-                    menu.style.top = (rect.bottom + 4) + 'px';
-                }
-                menu.style.right = (window.innerWidth - rect.right) + 'px';
-                menu.style.left = 'auto';
-                menu.style.zIndex = '9999';
-            }
-            return;
-        }
-
         const titColapso = ev.target.closest('[data-tb-colapsar]');
         if (titColapso) {
             if (ev.target.closest('button, input, select, a, details')) return;
@@ -961,7 +916,7 @@
 
         const btnDetalhe = ev.target.closest('[data-acao-detalhe]');
         if (btnDetalhe) {
-            fecharTodosDropdowns();
+            fecharDropdownsHost();
             const id = btnDetalhe.dataset.acaoDetalhe;
             const doc = todos.find(d => String(d.id) === String(id))
                      || mostrados.find(d => String(d.id) === String(id));
@@ -973,7 +928,7 @@
 
         const btnExcluir = ev.target.closest('[data-acao-excluir]');
         if (btnExcluir) {
-            fecharTodosDropdowns();
+            fecharDropdownsHost();
             const id = btnExcluir.dataset.acaoExcluir;
             const doc = todos.find(d => String(d.id) === String(id))
                      || mostrados.find(d => String(d.id) === String(id));
@@ -985,7 +940,7 @@
 
         const btnEdit = ev.target.closest('[data-editar]');
         if (btnEdit) {
-            fecharTodosDropdowns();
+            fecharDropdownsHost();
             const id = btnEdit.dataset.editar;
             const doc = todos.find(d => String(d.id) === String(id))
                      || mostrados.find(d => String(d.id) === String(id));
@@ -1106,18 +1061,6 @@
     if (cfg.cadastroAberto && cadastro) {
       const botao = host.querySelector('[data-cadastro]');
       if (botao) alternarCadastro(botao);
-    }
-
-    if (!host._dropdownListenersLigados) {
-      host._dropdownListenersLigados = true;
-      document.addEventListener('click', ev => {
-        if (!ev.target.closest('.tb-dropdown-wrap')) fecharTodosDropdowns();
-      });
-      window.addEventListener('scroll', fecharTodosDropdowns, { passive: true });
-      window.addEventListener('resize', fecharTodosDropdowns, { passive: true });
-      document.addEventListener('keydown', ev => {
-        if (ev.key === 'Escape') fecharTodosDropdowns();
-      });
     }
   }
 

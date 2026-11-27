@@ -22,12 +22,7 @@
   let ultimoTickMs = 0;
   let fetchOriginal = null;
 
-  function esc(s) {
-    if (s === null || s === undefined) return '';
-    return String(s).replace(/[&<>"']/g, c => (
-      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-    ));
-  }
+  const esc = (s) => (window.CGT_I18N ? window.CGT_I18N.esc(s) : String(s || ''));
 
   function overlay() {
     let el = document.getElementById('cgt-gate');
