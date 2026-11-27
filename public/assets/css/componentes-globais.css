@@ -1756,3 +1756,136 @@ main.dm-sem-dados > #cgt-triagem-ingestao { display: block; }
 .cgt-triagem-pag-btns { display: flex; gap: 6px; }
 html.darkmode .cgt-triagem-pill--pend { background: rgba(204, 184, 122, .16); color: #e9d99b; }
 html.darkmode .cgt-triagem-badge--ok { background: rgba(14, 165, 233, .18); color: #7dd3fc; }
+
+/* ── Dropdown de 3 pontos verticais (ações em linha de tabela) ── */
+.cf-dropdown-wrap {
+    position: relative;
+    display: inline-flex;
+    justify-content: flex-end;
+    vertical-align: middle;
+}
+
+.cf-dropdown-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-muted, #64748b);
+    cursor: pointer;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cf-dropdown-btn:hover,
+.cf-dropdown-btn[aria-expanded="true"] {
+    background: var(--color-surface, #f1f5f9);
+    border-color: var(--color-border-subtle, #e2e8f0);
+    color: var(--color-text, #0f172a);
+}
+
+.cf-dropdown-btn:focus-visible,
+.cf-dropdown-item:focus-visible {
+    outline: 2px solid var(--color-primary, #2E7D32);
+    outline-offset: 2px;
+}
+
+.cf-dropdown-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 100;
+    min-width: 125px;
+    background: var(--color-bg-card, #ffffff);
+    border: 1px solid var(--color-border, #cbd5e1);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.cf-dropdown-menu[hidden] {
+    display: none !important;
+}
+
+.cf-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border: none;
+    background: transparent;
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    text-align: left;
+    color: var(--color-text, #1e293b);
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+    box-sizing: border-box;
+    white-space: nowrap;
+}
+
+a.cf-dropdown-item {
+    text-decoration: none !important;
+}
+
+.cf-dropdown-item:hover {
+    background: var(--color-surface, #f8fafc);
+    color: var(--color-text, #0f172a);
+}
+
+.cf-dropdown-item i {
+    font-size: var(--fs-body);
+    width: 14px;
+    text-align: center;
+}
+
+.cf-dropdown-item-danger {
+    color: var(--color-negative, #dc2626);
+}
+
+.cf-dropdown-item-danger:hover {
+    background: rgba(220, 38, 38, 0.08);
+    color: var(--color-negative, #b91c1c);
+}
+
+html.darkmode .cf-dropdown-btn:hover,
+html.darkmode .cf-dropdown-btn[aria-expanded="true"] {
+    background: var(--color-surface-alt, #2d2d2d);
+    border-color: var(--color-border, #3e3e42);
+    color: var(--color-text, #f1f5f9);
+}
+
+html.darkmode .cf-dropdown-menu {
+    background: var(--color-surface, #252526);
+    border-color: var(--color-border, #3e3e42);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+html.darkmode .cf-dropdown-item {
+    color: var(--color-text, #f1f5f9);
+}
+
+html.darkmode .cf-dropdown-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+}
+
+html.darkmode .cf-dropdown-item-danger {
+    color: #ef4444;
+}
+
+html.darkmode .cf-dropdown-item-danger:hover {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+}

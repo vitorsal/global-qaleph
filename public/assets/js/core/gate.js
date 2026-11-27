@@ -86,28 +86,19 @@
     const rgbNo = escuro ? '248, 250, 252' : '28, 28, 26';
     const rgbBrilho = escuro ? '255, 255, 255' : '115, 115, 108';
 
-    // Rotação 3D suave simulando holograma da rede balançando
-    const rotY = 0.38 * Math.sin(tAnim * 0.9);
-    const rotX = -0.14 + 0.07 * Math.cos(tAnim * 0.7);
-    const rotZ = 0.045 * Math.sin(tAnim * 1.05);
-    const cy = Math.cos(rotY), sy = Math.sin(rotY);
-    const cx = Math.cos(rotX), sx = Math.sin(rotX);
-    const cz = Math.cos(rotZ), sz = Math.sin(rotZ);
+    // Câmera frontal fixa com leve inclinação vertical para dar profundidade às ondas (sem girar a rede)
+    const tiltX = -0.16;
+    const cx = Math.cos(tiltX), sx = Math.sin(tiltX);
 
     function projetar(x, y, z) {
-      // Yaw (Y), Pitch (X), Roll (Z)
-      const x1 = x * cy + z * sy;
-      const z1 = -x * sy + z * cy;
-      const y2 = y * cx - z1 * sx;
-      const z2 = y * sx + z1 * cx;
-      const x3 = x1 * cz - y2 * sz;
-      const y3 = x1 * sz + y2 * cz;
+      const y2 = y * cx - z * sx;
+      const z2 = y * sx + z * cx;
       const camZ = 3.35;
       const persp = camZ / (camZ - z2);
       const prof = Math.max(0.18, Math.min(1, (z2 + 1.0) / 1.85));
       return {
-        x: W * 0.5 + x3 * 84 * persp,
-        y: H * 0.47 + y3 * 76 * persp,
+        x: W * 0.5 + x * 84 * persp,
+        y: H * 0.47 + y2 * 76 * persp,
         prof: prof,
         scale: persp,
       };
@@ -128,15 +119,19 @@
         const curvaBase = Math.pow(1 - u, 0.72);
         const yb = 0.84 * curvaBase + (-0.98) * (1 - curvaBase) + 0.36 * Math.sin(Math.PI * u);
 
-        // Pinça suave no vértice superior esquerdo e abaulamento 3D da malha
+        // Pinça suave na ponta direita e ancoragem leve no topo; o corpo da rede balança em ondas contínuas
         const xBase = xt * (1 - v) + xb * v;
         const yBase = yt * (1 - v) + yb * v;
-        const bojoZ = 0.34 * Math.sin(Math.PI * u) * Math.sin(Math.PI * (0.14 + 0.86 * v));
+        const bojoZ = 0.32 * Math.sin(Math.PI * u) * Math.sin(Math.PI * (0.14 + 0.86 * v));
 
-        const pesoBrisa = 0.18 + 0.82 * v;
-        const x = xBase + 0.042 * Math.sin(v * 3.4 - tAnim * 1.5) * pesoBrisa;
-        const y = yBase + 0.028 * Math.cos(u * 4.2 - tAnim * 1.35) * Math.sin(Math.PI * u) * pesoBrisa;
-        const z = bojoZ + 0.14 * Math.sin(u * 4.8 - tAnim * 1.8) * Math.sin(v * 2.9 + tAnim * 1.15) * pesoBrisa;
+        const fatorPonta = 1 - 0.88 * Math.pow(u, 2.4);
+        const pesoCorpo = (0.16 + 0.84 * v + 0.20 * (1 - v) * Math.sin(Math.PI * u)) * fatorPonta;
+        const faseOnda1 = u * 4.6 - tAnim * 2.1 + v * 1.15;
+        const faseOnda2 = u * 2.8 + v * 3.2 - tAnim * 1.45;
+
+        const x = xBase + (0.055 * Math.sin(faseOnda1 - 0.9) + 0.032 * Math.sin(v * 3.6 - tAnim * 1.8)) * pesoCorpo;
+        const y = yBase + (0.095 * Math.sin(faseOnda1) + 0.040 * Math.cos(faseOnda2)) * pesoCorpo;
+        const z = bojoZ + (0.28 * Math.sin(faseOnda1 + 0.35) + 0.11 * Math.cos(faseOnda2)) * pesoCorpo;
 
         grade[j][i] = projetar(x, y, z);
       }

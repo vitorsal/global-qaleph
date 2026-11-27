@@ -259,7 +259,7 @@ window.CGT_GATE_MANUAL = true;
         if (!hero) return;
 
         const s = document.createElement('script');
-        s.src = '/assets/js/controllers/hero-widget.js?v=a29b0926';
+        s.src = '/assets/js/controllers/hero-widget.js?v=9a614e21';
         s.onload = function () {
             if (window.CapesHeroGlobo && window.CapesHeroGlobo.mount) {
                 window.CapesHeroGlobo.mount(hero, {

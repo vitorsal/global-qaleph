@@ -36,7 +36,7 @@
       await new Promise(r => setTimeout(r, 100));
     }
     if (!(window.CGT && window.CGT.carregar)) throw new Error('db.js indisponível');
-    if (!window.CGT_DIMENSOES) await carregarScript('/assets/js/dados/dimensoes-taxonomia.js?v=a29b0926');
+    if (!window.CGT_DIMENSOES) await carregarScript('/assets/js/dados/dimensoes-taxonomia.js?v=9a614e21');
     if (!window.CGT_DIMENSOES) throw new Error('taxonomia indisponível');
   }
 
@@ -130,7 +130,7 @@
         feito: (d.temas || []).length > 0, href: BASE + 'estrutura/' },
       { rot: tr('Lançar as linhas orçamentárias'),
         feito: (d.orcamento || []).length > 0, href: BASE + 'orcamento/' },
-      { rot: tr('Escrever os planos de ação dos temas'),
+      { rot: tr('Escrever as ações dos temas'),
         feito: (d.temas || []).length > 0 && comPlano === (d.temas || []).length,
         href: BASE + 'plano-acao/' },
     ];
@@ -155,11 +155,11 @@
   /* ---------- modais ---------- */
   function garantirDialogos() {
     if (document.getElementById('pn-roteiro')) return;
-    carregarCss('/assets/css/sino-rede.css?v=a29b0926');
+    carregarCss('/assets/css/sino-rede.css?v=9a614e21');
     document.body.insertAdjacentHTML('beforeend',
       '<dialog class="pn-roteiro" id="pn-roteiro" aria-labelledby="pn-rot-tit">' +
         '<div class="pn-rot-head"><div>' +
-          '<h2 class="pn-rot-tit" id="pn-rot-tit">' + esc(tr('Implantação da Rede')) + '</h2>' +
+          '<h2 class="pn-rot-tit" id="pn-rot-tit">' + esc(tr('Primeiros passos da Rede')) + '</h2>' +
           '<p class="pn-rot-sub" id="pn-rot-sub"></p></div>' +
           '<button type="button" class="pn-pend-modal-close" data-rot-fechar aria-label="' + esc(tr('Fechar')) + '"><i class="fi fi-rr-cross" aria-hidden="true"></i></button></div>' +
         '<ol class="pn-rot-passos" id="pn-rot-passos"></ol>' +
@@ -293,8 +293,8 @@
     if (btn) {
       const label = e === 1
         ? (n === 1
-            ? tr('Implantação da Rede (%{n} passo pendente)', { n: n })
-            : tr('Implantação da Rede (%{n} passos pendentes)', { n: n }))
+            ? tr('Primeiros passos da Rede (%{n} passo pendente)', { n: n })
+            : tr('Primeiros passos da Rede (%{n} passos pendentes)', { n: n }))
         : (n === 1
             ? tr('Pendências de cadastro (%{n} dimensão pendente)', { n: n })
             : tr('Pendências de cadastro (%{n} dimensões pendentes)', { n: n }));

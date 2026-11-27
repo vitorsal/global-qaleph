@@ -388,7 +388,7 @@
     function abrirAba(idx) {
         ativarAba(idx);
         const sec = document.getElementById('casa-secao-tabelas');
-        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (sec && !sec.hidden) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function cadastrar(idx) {
@@ -503,15 +503,18 @@
         renderChips();
         atualizarBotaoFiltros();
         const vazia = baseVazia();
+        const secTab = document.getElementById('casa-secao-tabelas');
         if (vazia) {
             renderRoteiro();
-            ['cs-eventos', 'cs-estrangeiros'].forEach(id => mostrar(id, null));
+            ['cs-eventos', 'cs-estrangeiros', 'cs-acolhimento'].forEach(id => mostrar(id, null));
+            if (secTab) secTab.hidden = true;
         } else {
             mostrar('cs-roteiro', null);
             renderEventos(r);
             renderEstrangeiros(r);
+            renderAcolhimento(r, false);
+            if (secTab) secTab.hidden = false;
         }
-        renderAcolhimento(r, vazia);
         renderAbas(r);
         ativarAba(estado.abaAtiva);
     }
