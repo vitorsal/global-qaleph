@@ -1,0 +1,1007 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Especificação de requisitos do sistema Qaleph Global — somente leitura com fórum de revisão inline.">
+      
+      
+        <meta name="author" content="Qaleph Tecnologia">
+      
+      
+      
+        <link rel="prev" href="../07-arquitetura-rnf/">
+      
+      
+        <link rel="next" href="../discussoes/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/capes-global.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Apêndice A. Glossário - Requisitos do Sistema · Qaleph Global</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/capes-global.css">
+    
+      <link rel="stylesheet" href="../assets/req-forum.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#apendice-a-glossario-e-conceitos-do-edital-capes-globaledu" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href=".." title="Requisitos do Sistema · Qaleph Global" class="md-header__button md-logo" aria-label="Requisitos do Sistema · Qaleph Global" data-md-component="logo">
+      
+  <img src="../assets/capes-global.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Requisitos do Sistema · Qaleph Global
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Apêndice A. Glossário
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Alternar para modo escuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Alternar para modo escuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Alternar para modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Alternar para modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Requisitos do Sistema · Qaleph Global" class="md-nav__button md-logo" aria-label="Requisitos do Sistema · Qaleph Global" data-md-component="logo">
+      
+  <img src="../assets/capes-global.svg" alt="logo">
+
+    </a>
+    Requisitos do Sistema · Qaleph Global
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Como usar este portal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Especificação
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Especificação
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-visao-geral/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. Visão Geral do Sistema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-perfis-acesso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. Usuários e Controle de Acesso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-fluxos-entidades/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. Escopo Funcional e Fluxos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-formularios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3.7. Formulários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-paineis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3.8. Painéis e Dashboards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-regras-negocio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Regras de Negócio e Dados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-arquitetura-rnf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Arquitetura e RNF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apêndice A. Glossário
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apêndice A. Glossário
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#a1-estrutura-e-governanca-da-rede" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A.1. Estrutura e Governança da Rede
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a2-planejamento-execucao-e-instrumentos-formais" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A.2. Planejamento, Execução e Instrumentos Formais
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a3-perfis-de-participantes-publico-alvo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A.3. Perfis de Participantes (Público-Alvo)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a4-modalidades-de-bolsas-e-missoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A.4. Modalidades de Bolsas e Missões
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a5-recursos-financeiros-e-rubricas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A.5. Recursos Financeiros e Rubricas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a6-diretrizes-transversais-e-referencias" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A.6. Diretrizes Transversais e Referências
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../discussoes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Painel de Discussões
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#a1-estrutura-e-governanca-da-rede" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A.1. Estrutura e Governança da Rede
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a2-planejamento-execucao-e-instrumentos-formais" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A.2. Planejamento, Execução e Instrumentos Formais
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a3-perfis-de-participantes-publico-alvo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A.3. Perfis de Participantes (Público-Alvo)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a4-modalidades-de-bolsas-e-missoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A.4. Modalidades de Bolsas e Missões
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a5-recursos-financeiros-e-rubricas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A.5. Recursos Financeiros e Rubricas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a6-diretrizes-transversais-e-referencias" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A.6. Diretrizes Transversais e Referências
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<!-- GERADO AUTOMATICAMENTE por scripts/gerar_docs_requisitos.py
+     Fonte: docs/specs/requisitos.md — não edite este arquivo à mão. -->
+
+<h1 id="apendice-a-glossario-e-conceitos-do-edital-capes-globaledu">Apêndice A — Glossário e Conceitos do Edital CAPES-Global.edu<a class="headerlink" href="#apendice-a-glossario-e-conceitos-do-edital-capes-globaledu" title="Permanent link">&para;</a></h1>
+<h2 id="a1-estrutura-e-governanca-da-rede">A.1. Estrutura e Governança da Rede<a class="headerlink" href="#a1-estrutura-e-governanca-da-rede" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Redes Institucionais de Internacionalização:</strong> Conjunto formado por no mínimo 4 e no máximo 6 IES ou IP, localizadas em diferentes regiões do país, com atuação colaborativa em temas estratégicos definidos no âmbito do Programa CAPES-Global.edu.</li>
+<li><strong>IES/IP Coordenadora:</strong> Instituição responsável pela coordenação da Rede. Deve possuir reconhecido prestígio científico, trajetória consolidada de internacionalização, capacidade técnica/institucional e, no mínimo, um PPG com nota 5, 6 ou 7 com expertise nos temas estratégicos.</li>
+<li><strong>IES/IP Associada:</strong> Instituição componente da Rede participante da execução das atividades, com PPG recomendado pela CAPES (nota mínima 3) e atuação em pelo menos um dos temas estratégicos.</li>
+<li><strong>Instituições de Educação Superior (IES):</strong> Instituições públicas ou privadas brasileiras que oferecem PPGs <em>stricto sensu</em> recomendados pela CAPES e reconhecidos pelo MEC.</li>
+<li><strong>Instituições de Pesquisa Brasileiras (IP):</strong> Instituições públicas ou privadas de caráter científico e tecnológico com PPGs <em>stricto sensu</em> recomendados pela CAPES e reconhecidos pelo MEC.</li>
+<li><strong>PPG (Programa de Pós-Graduação):</strong> Programa <em>stricto sensu</em> recomendado pela CAPES, reconhecido pelo CNE/MEC e homologado pelo MEC (notas baseadas na Avaliação Quadrienal <strong>2017–2020</strong> para fins de composição e elegibilidade na inscrição da proposta; na fase de execução, aplica-se a Avaliação Quadrienal <strong>2021–2024</strong> para habilitação ao fomento de PPGs com conceito <code>"A"</code>, conforme FAQ item 15 e Seção 4.1.A.5).</li>
+<li><strong>PPG em Rede:</strong> Programa <em>stricto sensu</em> associativo oferecido por 2 ou mais instituições (brasileiras ou estrangeiras). Para comprovação de requisitos na composição da Rede, considera-se apenas a instituição representante na Plataforma Sucupira; para vinculação a temas estratégicos, todas as instituições participantes podem incluí-lo.</li>
+<li><strong>Setores Não Acadêmicos:</strong> Organizações fora do ambiente acadêmico (empresas, governos, órgãos públicos, sociedade civil, polos de inovação, instituições culturais) que colaboram com a Rede para ampliar o impacto social, econômico e tecnológico.</li>
+<li><strong>Comitê Gestor:</strong> Instância de governança formada obrigatoriamente por 1 Pró-Reitor de Pesquisa e Pós-Graduação (ou equivalente) e 1 responsável pelo setor de Relações Internacionais de cada IES/IP da Rede.</li>
+<li><strong>Comitê Administrativo:</strong> Instância indicada pelo Comitê Gestor, composta por representantes das pró-reitorias de pesquisa/pós-graduação e de relações internacionais, responsável pelo apoio operacional (editais, gestão de bolsas, etc.).</li>
+<li><strong>Proponentes:</strong> Pró-reitores(as) de pesquisa e pós-graduação (ou equivalentes) das instituições participantes, responsáveis pela apresentação da proposta e gestão do projeto junto à CAPES.</li>
+<li><strong>Coordenação de Tema Estratégico:</strong> Responsável pela condução e integração das ações de um tema específico da Rede, indicado pelo Comitê Gestor e vinculado à IES Coordenadora ou Associada.</li>
+<li><strong>Coordenador de Projeto de Pesquisa em Cooperação Internacional:</strong> Responsável pelas atividades de ensino, pesquisa, extensão e formação de um projeto específico vinculado a um tema estratégico, indicado pela Coordenação de Tema.</li>
+</ul>
+<h2 id="a2-planejamento-execucao-e-instrumentos-formais">A.2. Planejamento, Execução e Instrumentos Formais<a class="headerlink" href="#a2-planejamento-execucao-e-instrumentos-formais" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Tema Estratégico:</strong> Área temática transversal de atuação da Rede, alinhada às políticas públicas de prioridades nacionais e/ou aos ODS, devendo contar obrigatoriamente com a participação da IES Coordenadora e de pelo menos uma IES Associada, integrando ensino, pesquisa, extensão e inovação.</li>
+<li><strong>Objetivo do Tema Estratégico:</strong> Resultado proposto no âmbito de cada tema estratégico visando à qualificação institucional, acadêmica e científica.</li>
+<li><strong>Plano de Ação:</strong> Conjunto de ações da Rede por tema estratégico, contendo metas, prazos, indicadores e atividades vinculadas aos objetivos da proposta.</li>
+<li><strong>Plano de Governança:</strong> Estrutura organizacional e de gestão da Rede, definindo responsabilidades, instâncias decisórias e mecanismos de monitoramento, transparência, controle e comunicação.</li>
+<li><strong>Planos Estratégicos de Internacionalização:</strong> Documento institucional articulado ao Plano de Desenvolvimento Institucional (PDI) que define metas e estratégias de internacionalização da IES/IP.</li>
+<li><strong>Diagnóstico:</strong> Levantamento e análise das condições institucionais de internacionalização das IES/IP participantes para identificar pontos fortes, desafios e oportunidades.</li>
+<li><strong>Termo de Adesão:</strong> Documento formal assinado pelas instituições coordenadora e associadas manifestando compromisso com as diretrizes do Programa e a proposta da Rede.</li>
+<li><strong>Termo de Outorga:</strong> Instrumento jurídico firmado entre a CAPES e os beneficiários das instituições participantes que formaliza a concessão de bolsas ou custeio.</li>
+<li><strong>Implementação:</strong> Etapa de início da execução das ações da Rede, condicionada à assinatura do Termo de Outorga e ao envio da ata da primeira reunião do Comitê Gestor.</li>
+<li><strong>Prestação de Contas:</strong> Processo de comprovação da correta aplicação dos recursos recebidos mediante envio de documentos técnicos e financeiros exigidos pela CAPES.</li>
+</ul>
+<h2 id="a3-perfis-de-participantes-publico-alvo">A.3. Perfis de Participantes (Público-Alvo)<a class="headerlink" href="#a3-perfis-de-participantes-publico-alvo" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Docentes e Pesquisadores:</strong> Profissionais com vínculo empregatício com IES/IP brasileira em PPG participante da Rede, atuantes em ensino, pesquisa, extensão e/ou gestão acadêmica. <em>Exceção:</em> profissionais aposentados podem participar como beneficiários de missões de trabalho, desde que integrem formalmente o corpo docente do PPG participante.</li>
+<li><strong>Pós-graduandos:</strong> Discentes regularmente matriculados em Programa de Pós-Graduação <em>stricto sensu</em> de mestrado ou doutorado relacionado na proposta de Rede aprovada (mantida a exigência de doutorado apenas para as modalidades <em>Doutorado Sanduíche</em> e <em>Doutorado Sanduíche no Brasil</em>).</li>
+<li><strong>Técnicos:</strong> Profissionais com vínculo administrativo ou técnico com as instituições da Rede, atuantes em atividades de suporte à pós-graduação e à internacionalização.</li>
+</ul>
+<h2 id="a4-modalidades-de-bolsas-e-missoes">A.4. Modalidades de Bolsas e Missões<a class="headerlink" href="#a4-modalidades-de-bolsas-e-missoes" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Capacitação de Curta Duração:</strong> Bolsa para treinamentos e cursos técnicos, científicos ou pedagógicos voltados ao aprimoramento profissional (exceto capacitação linguística), destinada a pós-graduandos, docentes, pesquisadores e técnicos vinculados à proposta.</li>
+<li><strong>Doutorado Sanduíche:</strong> Bolsa para pós-graduandos de doutorado vinculados a IES/IP brasileira realizarem estágios de curta duração no exterior durante o doutorado (<em>outbound</em>).</li>
+<li><strong>Doutorado Sanduíche no Brasil:</strong> Apoio a pós-graduandos de doutorado residentes no exterior e vinculados a IES estrangeira para estágio em PPG brasileiro (<em>inbound</em>).</li>
+<li><strong>Jovem Talento:</strong> Bolsa para atração de jovens pesquisadores doutores residentes no exterior (brasileiros ou estrangeiros), com produção científica internacional relevante, para atividades no Brasil (<em>inbound</em>).</li>
+<li><strong>Pós-Doutorado com Experiência no Exterior:</strong> Bolsa voltada à atração de doutores residentes no exterior com experiência internacional (brasileiros ou estrangeiros) para atividades acadêmicas no Brasil (<em>inbound</em>).</li>
+<li><strong>Professor Visitante Júnior:</strong> Bolsa para professores doutores brasileiros titulados há até 10 anos, com vínculo empregatício formal na IES/IP participante e vinculados a PPG da Rede.</li>
+<li><strong>Professor Visitante Sênior:</strong> Bolsa para professores doutores brasileiros com ampla experiência acadêmica, titulados há mais de 10 anos, com vínculo empregatício formal na IES/IP participante e vinculados a PPG da Rede.</li>
+<li><strong>Professor Visitante no Brasil:</strong> Bolsa para atração de docentes ou pesquisadores doutores residentes e vinculados a instituições no exterior, com reconhecida trajetória acadêmica, para atuação em instituições brasileiras (<em>inbound</em>).</li>
+<li><strong>Missões de Trabalho Internacionais:</strong> Deslocamentos ao exterior realizados por integrantes da Rede para celebração de parcerias, visitas técnicas/de projetos ou apresentação de resultados em eventos científicos.</li>
+</ul>
+<h2 id="a5-recursos-financeiros-e-rubricas">A.5. Recursos Financeiros e Rubricas<a class="headerlink" href="#a5-recursos-financeiros-e-rubricas" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Recursos de Custeio para Ações Institucionais (Comitê Gestor):</strong> Valores destinados à realização de seminários, simpósios, encontros temáticos e missões internacionais no âmbito da Rede. Repassados à IES/IP Coordenadora e Associadas por meio de descentralização orçamentária (TED), transferência voluntária (convênio), <strong>Termo de Outorga de Auxílio Financeiro a Projeto Educacional ou de Pesquisa e Pós-Graduação (AUXPE)</strong> ou outra modalidade de repasse, conforme normas vigentes.</li>
+<li><strong>Recursos de Custeio para Ações Vinculadas aos Temas e Projetos de Pesquisa:</strong> Valores destinados à execução das atividades de pesquisa vinculadas aos temas da Rede, repassados via Auxílio ao Pesquisador.</li>
+<li><strong>Recursos para Manutenção de Projetos de Pesquisa em Cooperação Internacional:</strong> Valores destinados à manutenção e execução das atividades dos projetos de pesquisa da Rede, repassados via Auxílio ao Pesquisador.</li>
+<li><strong>Despesas de Capital:</strong> Gastos com aquisição de bens permanentes ou obras — <strong>expressamente vedados</strong> neste Programa.</li>
+</ul>
+<h2 id="a6-diretrizes-transversais-e-referencias">A.6. Diretrizes Transversais e Referências<a class="headerlink" href="#a6-diretrizes-transversais-e-referencias" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Assimetrias do País:</strong> Desigualdades no desenvolvimento regional observadas no Brasil que o programa busca mitigar.</li>
+<li><strong>Distribuição Equitativa:</strong> Princípio que orienta a alocação justa e proporcional de recursos, oportunidades e ações entre as instituições da Rede, respeitando suas especificidades e necessidades.</li>
+<li><strong>Regiões do País:</strong> As cinco grandes regiões geográficas do Brasil segundo o IBGE (Norte, Nordeste, Centro-Oeste, Sudeste e Sul).</li>
+<li><strong>Objetivos do Desenvolvimento Sustentável (ODS):</strong> Os 17 objetivos interdependentes da Agenda 2030 da ONU (<code>https://brasil.un.org/pt-br/sdgs</code>).</li>
+<li><strong>Políticas Públicas Voltadas às Prioridades Brasileiras:</strong> Planos, programas ou diretrizes do Governo Federal que definem áreas estratégicas para o desenvolvimento nacional (conforme <strong>Anexo IV</strong> do Edital; <em>nota:</em> o Anexo I, item 25, do Edital contém erro material ao remeter ao "Anexo III", que no corpo oficial do Edital corresponde às <em>Dimensões de avaliação e monitoramento das atividades da Rede</em>).</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Rodapé" >
+        
+          
+          <a href="../07-arquitetura-rnf/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: 5. Arquitetura e RNF">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Anterior
+              </span>
+              <div class="md-ellipsis">
+                5. Arquitetura e RNF
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../discussoes/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Painel de Discussões">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Próximo
+              </span>
+              <div class="md-ellipsis">
+                Painel de Discussões
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../assets/req-forum.js"></script>
+      
+    
+  </body>
+</html>

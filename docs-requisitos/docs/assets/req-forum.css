@@ -3,68 +3,91 @@
    Carregado EXCLUSIVAMENTE no mkdocs-requisitos.yml
    ============================================================ */
 
-/* ── Variáveis ─────────────────────────────────────────────── */
+/* ── Variáveis ─────────────────────────────────────────────────
+   Herdam dos tokens de stylesheets/capes-global.css, que por sua
+   vez espelham style-global.css do sistema. Nada de cor fixa aqui
+   fora das tintas de destaque, que precisam ser translúcidas.
+   ------------------------------------------------------------- */
 :root {
-  --req-yellow: rgba(255, 213, 0, 0.28);
-  --req-yellow-border: rgba(200, 160, 0, 0.5);
-  --req-green: rgba(34, 197, 94, 0.22);
-  --req-green-border: rgba(21, 128, 61, 0.4);
-  --req-gray: rgba(150, 150, 150, 0.18);
-  --req-gray-border: rgba(100, 100, 100, 0.3);
   --req-drawer-width: 420px;
   --req-z: 1200;
-  --req-radius: 8px;
-  --req-shadow: 0 4px 24px rgba(0,0,0,0.14);
-  --req-bg: #ffffff;
-  --req-bg-alt: #f6f8fa;
-  --req-border: #e1e4e8;
-  --req-text: #24292f;
-  --req-text-muted: #57606a;
-  --req-accent: #1565c0;
+  --req-radius: var(--radius-md, 8px);
+  --req-radius-sm: var(--radius-sm, 4px);
+  --req-font: var(--cg-font-main, 'Inter', system-ui, sans-serif);
+  --req-font-mono: var(--cg-font-mono, 'JetBrains Mono', ui-monospace, monospace);
+
+  --req-bg: var(--cg-card-bg, #ffffff);
+  --req-bg-alt: var(--cg-surface, #f3f3f1);
+  --req-border: var(--cg-border, #dcdcdc);
+  --req-border-light: var(--cg-border-light, #efefef);
+  --req-text: var(--md-default-fg-color, #1a1a1a);
+  --req-text-muted: var(--md-default-fg-color--light, #6b6b6b);
+  --req-accent: var(--md-primary-fg-color, #2E7D32);
+  --req-accent-soft: var(--md-accent-fg-color--transparent, rgba(46, 125, 50, 0.10));
+  --req-shadow: var(--shadow-md, 0 4px 18px rgba(0, 0, 0, 0.07));
+
+  /* Tintas de destaque no corpo do texto (precisam ser translúcidas
+     para não apagar a seleção nem o texto sob elas) */
+  --req-ink-open: rgba(204, 184, 122, 0.30);         /* --color-accent dourado */
+  --req-ink-open-border: rgba(204, 184, 122, 0.85);
+  --req-ink-done: rgba(46, 125, 50, 0.18);           /* --color-primary verde */
+  --req-ink-done-border: rgba(46, 125, 50, 0.55);
+  --req-ink-off: rgba(107, 107, 107, 0.14);          /* --color-text-mid */
+  --req-ink-off-border: rgba(107, 107, 107, 0.34);
+
+  /* Badges de status — alinhados a --color-warning/info/positive/text-mid */
   --req-badge-open: #d97706;
-  --req-badge-open-bg: #fef3c7;
-  --req-badge-analysis: #7c3aed;
-  --req-badge-analysis-bg: #ede9fe;
-  --req-badge-incorporated: #15803d;
-  --req-badge-incorporated-bg: #dcfce7;
-  --req-badge-refused: #64748b;
-  --req-badge-refused-bg: #f1f5f9;
+  --req-badge-open-bg: rgba(217, 119, 6, 0.12);
+  --req-badge-analysis: #1976D2;
+  --req-badge-analysis-bg: rgba(25, 118, 210, 0.12);
+  --req-badge-incorporated: #2E7D32;
+  --req-badge-incorporated-bg: rgba(46, 125, 50, 0.12);
+  --req-badge-refused: #6b6b6b;
+  --req-badge-refused-bg: rgba(107, 107, 107, 0.12);
 }
 
 [data-md-color-scheme="slate"] {
-  --req-yellow: rgba(255, 213, 0, 0.18);
-  --req-green: rgba(34, 197, 94, 0.15);
-  --req-gray: rgba(150, 150, 150, 0.12);
-  --req-bg: #1e2228;
-  --req-bg-alt: #161b22;
-  --req-border: #30363d;
-  --req-text: #c9d1d9;
-  --req-text-muted: #8b949e;
-  --req-accent: #58a6ff;
+  --req-ink-open: rgba(201, 168, 76, 0.26);
+  --req-ink-open-border: rgba(201, 168, 76, 0.75);
+  --req-ink-done: rgba(78, 201, 176, 0.20);
+  --req-ink-done-border: rgba(78, 201, 176, 0.55);
+  --req-ink-off: rgba(158, 158, 158, 0.14);
+  --req-ink-off-border: rgba(158, 158, 158, 0.34);
+
+  --req-badge-open: #e0a94f;
+  --req-badge-open-bg: rgba(224, 169, 79, 0.16);
+  --req-badge-analysis: #6fb3e8;
+  --req-badge-analysis-bg: rgba(111, 179, 232, 0.16);
+  --req-badge-incorporated: #4EC9B0;
+  --req-badge-incorporated-bg: rgba(78, 201, 176, 0.16);
+  --req-badge-refused: #9E9E9E;
+  --req-badge-refused-bg: rgba(158, 158, 158, 0.16);
+
+  --req-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
 }
 
 /* ── Destaques de trechos comentados ───────────────────────── */
 mark.req-highlight {
   background: none;
-  border-radius: 2px;
+  border-radius: var(--radius-xs, 2px);
   cursor: pointer;
   transition: background 0.15s;
 }
 
 mark.req-highlight[data-status="aberta"],
 mark.req-highlight[data-status="em_analise"] {
-  background: var(--req-yellow);
-  border-bottom: 2px solid var(--req-yellow-border);
+  background: var(--req-ink-open);
+  border-bottom: 2px solid var(--req-ink-open-border);
 }
 
 mark.req-highlight[data-status="incorporada"] {
-  background: var(--req-green);
-  border-bottom: 2px solid var(--req-green-border);
+  background: var(--req-ink-done);
+  border-bottom: 2px solid var(--req-ink-done-border);
 }
 
 mark.req-highlight[data-status="recusada"] {
-  background: var(--req-gray);
-  border-bottom: 2px solid var(--req-gray-border);
+  background: var(--req-ink-off);
+  border-bottom: 2px solid var(--req-ink-off-border);
 }
 
 mark.req-highlight:hover {
@@ -73,33 +96,67 @@ mark.req-highlight:hover {
   outline-offset: 1px;
 }
 
-/* ── Botão de comentário por seção ─────────────────────────── */
+/* ── Ícone de balão (SVG inline) ───────────────────────────── */
+.req-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.req-icon {
+  display: block;
+}
+
+/* ── Botão de comentário por seção ─────────────────────────────
+   Fantasma por padrão: num documento com dezenas de headings, um
+   botão com fundo em cada um competiria com o próprio texto.
+   Ganha presença ao passar o mouse no heading ou ao receber foco.
+   ------------------------------------------------------------- */
 .req-section-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   margin-left: 8px;
-  padding: 2px 8px;
-  font-size: 0.75rem;
+  padding: 2px 6px;
+  font-size: var(--fs-xs, 0.6875rem);
   font-family: inherit;
+  line-height: 1;
   color: var(--req-text-muted);
-  background: var(--req-bg-alt);
-  border: 1px solid var(--req-border);
-  border-radius: 20px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--req-radius-sm);
   cursor: pointer;
   vertical-align: middle;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  opacity: 0.45;
+  transition: opacity 0.15s ease, color 0.15s ease,
+              background 0.15s ease, border-color 0.15s ease;
   white-space: nowrap;
 }
 
-.req-section-btn:hover {
-  background: var(--req-accent);
-  color: #fff;
-  border-color: var(--req-accent);
+h2:hover > .req-section-btn,
+h3:hover > .req-section-btn,
+h4:hover > .req-section-btn {
+  opacity: 1;
+}
+
+.req-section-btn:hover,
+.req-section-btn:focus-visible {
+  opacity: 1;
+  color: var(--req-accent);
+  background: var(--req-accent-soft);
+  border-color: var(--req-ink-done-border);
+  outline: none;
+}
+
+/* Seção que já tem discussão aberta permanece legível sem hover */
+.req-section-btn.has-threads {
+  opacity: 1;
+  color: var(--req-text-mid, var(--req-text-muted));
 }
 
 .req-section-btn .req-count {
-  font-weight: 700;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── Botão flutuante de comentar trecho ────────────────────── */
@@ -112,10 +169,10 @@ mark.req-highlight:hover {
   font-size: 0.82rem;
   font-family: inherit;
   font-weight: 600;
-  color: #fff;
+  color: var(--md-primary-bg-color, #fff);
   background: var(--req-accent);
   border: none;
-  border-radius: 20px;
+  border-radius: var(--radius-pill, 100px);
   cursor: pointer;
   box-shadow: var(--req-shadow);
   z-index: calc(var(--req-z) - 1);
@@ -143,10 +200,10 @@ mark.req-highlight:hover {
   font-size: 0.88rem;
   font-family: inherit;
   font-weight: 600;
-  color: #fff;
+  color: var(--md-primary-bg-color, #fff);
   background: var(--req-accent);
   border: none;
-  border-radius: 24px;
+  border-radius: var(--radius-pill, 100px);
   cursor: pointer;
   box-shadow: var(--req-shadow);
   z-index: var(--req-z);
@@ -160,7 +217,7 @@ mark.req-highlight:hover {
 
 #req-drawer-count {
   background: rgba(255,255,255,0.3);
-  border-radius: 12px;
+  border-radius: var(--radius-pill, 100px);
   padding: 1px 7px;
   font-size: 0.8rem;
 }
@@ -296,7 +353,7 @@ mark.req-highlight:hover {
 
 .req-thread-card.highlighted {
   border-color: var(--req-accent);
-  box-shadow: 0 0 0 2px rgba(21,101,192,0.2);
+  box-shadow: 0 0 0 2px var(--req-accent-soft);
 }
 
 .req-thread-meta {
@@ -310,7 +367,7 @@ mark.req-highlight:hover {
 .req-thread-quote {
   margin: 0 14px 10px;
   padding: 8px 12px;
-  border-left: 3px solid var(--req-yellow-border);
+  border-left: 3px solid var(--req-ink-open-border);
   background: var(--req-bg-alt);
   font-size: 0.82rem;
   color: var(--req-text-muted);
@@ -321,7 +378,7 @@ mark.req-highlight:hover {
 }
 
 .req-thread-quote.stale {
-  border-left-color: var(--req-gray-border);
+  border-left-color: var(--req-ink-off-border);
   opacity: 0.75;
 }
 
@@ -343,7 +400,7 @@ mark.req-highlight:hover {
 
 .req-message {
   border: 1px solid var(--req-border);
-  border-radius: 6px;
+  border-radius: var(--req-radius-sm);
   padding: 10px 12px;
   background: var(--req-bg-alt);
 }
@@ -391,47 +448,34 @@ mark.req-highlight:hover {
 /* Badge de perfil */
 .req-profile-badge {
   display: inline-block;
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   padding: 1px 6px;
-  border-radius: 10px;
+  border-radius: var(--req-radius-sm);
+  border: 1px solid transparent;
   vertical-align: middle;
 }
 
+/* Modera o documento: verde primário do sistema */
 .req-profile-badge.admin {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--req-accent-soft);
+  border-color: var(--req-ink-done-border);
+  color: var(--req-accent);
 }
 
-.req-profile-badge.cg {
-  background: #dbeafe;
-  color: #1e40af;
+/* Comitês Gestor e Administrativo: dourado de acento do sistema */
+.req-profile-badge.comite {
+  background: var(--req-ink-open);
+  border-color: var(--req-ink-open-border);
+  color: var(--req-text);
 }
 
-.req-profile-badge.ca {
-  background: #d1fae5;
-  color: #065f46;
-}
-
+/* Demais participantes: contorno neutro, sem cor */
 .req-profile-badge.membro {
   background: var(--req-bg-alt);
+  border-color: var(--req-border);
   color: var(--req-text-muted);
-  border: 1px solid var(--req-border);
-}
-
-[data-md-color-scheme="slate"] .req-profile-badge.admin {
-  background: #450a0a;
-  color: #fca5a5;
-}
-
-[data-md-color-scheme="slate"] .req-profile-badge.cg {
-  background: #1e3a5f;
-  color: #93c5fd;
-}
-
-[data-md-color-scheme="slate"] .req-profile-badge.ca {
-  background: #052e16;
-  color: #6ee7b7;
 }
 
 /* Badge de status */
@@ -440,7 +484,7 @@ mark.req-highlight:hover {
   font-size: 0.72rem;
   font-weight: 700;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-pill, 100px);
   vertical-align: middle;
 }
 
@@ -499,7 +543,7 @@ mark.req-highlight:hover {
   color: var(--req-text);
   background: var(--req-bg);
   border: 1px solid var(--req-border);
-  border-radius: 6px;
+  border-radius: var(--req-radius-sm);
   resize: vertical;
   box-sizing: border-box;
   transition: border-color 0.15s;
@@ -508,7 +552,7 @@ mark.req-highlight:hover {
 .req-reply-form textarea:focus {
   outline: none;
   border-color: var(--req-accent);
-  box-shadow: 0 0 0 2px rgba(21,101,192,0.15);
+  box-shadow: 0 0 0 2px var(--req-accent-soft);
 }
 
 .req-reply-form-actions {
@@ -524,7 +568,7 @@ mark.req-highlight:hover {
   font-size: 0.82rem;
   font-family: inherit;
   font-weight: 600;
-  border-radius: 6px;
+  border-radius: var(--req-radius-sm);
   cursor: pointer;
   border: 1px solid transparent;
   transition: filter 0.15s, opacity 0.15s;
@@ -537,7 +581,7 @@ mark.req-highlight:hover {
 
 .req-btn-primary {
   background: var(--req-accent);
-  color: #fff;
+  color: var(--md-primary-bg-color, #fff);
 }
 
 .req-btn-primary:hover:not(:disabled) {
@@ -562,7 +606,7 @@ mark.req-highlight:hover {
   color: var(--req-text);
   background: var(--req-bg);
   border: 1px solid var(--req-border);
-  border-radius: 6px;
+  border-radius: var(--req-radius-sm);
   cursor: pointer;
 }
 
@@ -584,7 +628,7 @@ mark.req-highlight:hover {
 .req-new-thread-quote-preview {
   padding: 6px 10px;
   background: var(--req-bg);
-  border-left: 3px solid var(--req-yellow-border);
+  border-left: 3px solid var(--req-ink-open-border);
   border-radius: 0 6px 6px 0;
   font-size: 0.8rem;
   color: var(--req-text-muted);
@@ -602,7 +646,7 @@ mark.req-highlight:hover {
   color: var(--req-text);
   background: var(--req-bg);
   border: 1px solid var(--req-border);
-  border-radius: 6px;
+  border-radius: var(--req-radius-sm);
   resize: vertical;
   box-sizing: border-box;
 }
@@ -610,7 +654,7 @@ mark.req-highlight:hover {
 .req-new-thread-form textarea:focus {
   outline: none;
   border-color: var(--req-accent);
-  box-shadow: 0 0 0 2px rgba(21,101,192,0.15);
+  box-shadow: 0 0 0 2px var(--req-accent-soft);
 }
 
 /* Estado vazio */
@@ -650,7 +694,7 @@ mark.req-highlight:hover {
   color: var(--req-text);
   background: var(--req-bg);
   border: 1px solid var(--req-border);
-  border-radius: 6px;
+  border-radius: var(--req-radius-sm);
 }
 
 .req-panel-controls input {

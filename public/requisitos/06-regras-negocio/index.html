@@ -1,0 +1,1289 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Especificação de requisitos do sistema Qaleph Global — somente leitura com fórum de revisão inline.">
+      
+      
+        <meta name="author" content="Qaleph Tecnologia">
+      
+      
+      
+        <link rel="prev" href="../05-paineis/">
+      
+      
+        <link rel="next" href="../07-arquitetura-rnf/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/capes-global.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>4. Regras de Negócio e Dados - Requisitos do Sistema · Qaleph Global</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/capes-global.css">
+    
+      <link rel="stylesheet" href="../assets/req-forum.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#4-regras-de-negocio-e-dados" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href=".." title="Requisitos do Sistema · Qaleph Global" class="md-header__button md-logo" aria-label="Requisitos do Sistema · Qaleph Global" data-md-component="logo">
+      
+  <img src="../assets/capes-global.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Requisitos do Sistema · Qaleph Global
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              4. Regras de Negócio e Dados
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Alternar para modo escuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Alternar para modo escuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Alternar para modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Alternar para modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Requisitos do Sistema · Qaleph Global" class="md-nav__button md-logo" aria-label="Requisitos do Sistema · Qaleph Global" data-md-component="logo">
+      
+  <img src="../assets/capes-global.svg" alt="logo">
+
+    </a>
+    Requisitos do Sistema · Qaleph Global
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Como usar este portal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Especificação
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Especificação
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-visao-geral/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. Visão Geral do Sistema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-perfis-acesso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. Usuários e Controle de Acesso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-fluxos-entidades/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. Escopo Funcional e Fluxos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-formularios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3.7. Formulários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-paineis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3.8. Painéis e Dashboards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Regras de Negócio e Dados
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Regras de Negócio e Dados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#41-regras-de-negocio-criticas-e-validacoes-automaticas-fase-de-execucao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1. Regras de Negócio Críticas e Validações Automáticas (Fase de Execução)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.1. Regras de Negócio Críticas e Validações Automáticas (Fase de Execução)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-elegibilidade-e-restricoes-de-beneficiarios-e-coordenadores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. Elegibilidade e Restrições de Beneficiários e Coordenadores
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-regras-de-duracao-fracionamento-e-beneficios-de-bolsas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. Regras de Duração, Fracionamento e Benefícios de Bolsas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#c-regras-financeiras-missoes-e-vedacoes-de-custeio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C. Regras Financeiras, Missões e Vedações de Custeio
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#d-prazos-normativos-de-governanca-e-prestacao-de-contas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D. Prazos Normativos de Governança e Prestação de Contas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#42-ciclo-de-vida-e-maquina-de-estados-pedidos-e-prestacao-de-contas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2. Ciclo de Vida e Máquina de Estados (Pedidos e Prestação de Contas)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.2. Ciclo de Vida e Máquina de Estados (Pedidos e Prestação de Contas)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-estados-do-pedido-indicacao-de-bolsa-ou-solicitacao-de-custeio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. Estados do Pedido (Indicação de Bolsa ou Solicitação de Custeio)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-etapas-de-prestacao-de-contas-apos-encerramento-da-vigencia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. Etapas de Prestação de Contas (Após Encerramento da Vigência)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#43-historico-de-alteracoes-e-trilha-de-auditoria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3. Histórico de Alterações e Trilha de Auditoria
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#44-matriz-consolidada-de-prazos-regua-de-alertas-e-destinatarios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4. Matriz Consolidada de Prazos, Régua de Alertas e Destinatários
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-arquitetura-rnf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Arquitetura e RNF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-glossario/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apêndice A. Glossário
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../discussoes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Painel de Discussões
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#41-regras-de-negocio-criticas-e-validacoes-automaticas-fase-de-execucao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1. Regras de Negócio Críticas e Validações Automáticas (Fase de Execução)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.1. Regras de Negócio Críticas e Validações Automáticas (Fase de Execução)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-elegibilidade-e-restricoes-de-beneficiarios-e-coordenadores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. Elegibilidade e Restrições de Beneficiários e Coordenadores
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-regras-de-duracao-fracionamento-e-beneficios-de-bolsas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. Regras de Duração, Fracionamento e Benefícios de Bolsas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#c-regras-financeiras-missoes-e-vedacoes-de-custeio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C. Regras Financeiras, Missões e Vedações de Custeio
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#d-prazos-normativos-de-governanca-e-prestacao-de-contas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D. Prazos Normativos de Governança e Prestação de Contas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#42-ciclo-de-vida-e-maquina-de-estados-pedidos-e-prestacao-de-contas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2. Ciclo de Vida e Máquina de Estados (Pedidos e Prestação de Contas)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4.2. Ciclo de Vida e Máquina de Estados (Pedidos e Prestação de Contas)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-estados-do-pedido-indicacao-de-bolsa-ou-solicitacao-de-custeio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. Estados do Pedido (Indicação de Bolsa ou Solicitação de Custeio)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-etapas-de-prestacao-de-contas-apos-encerramento-da-vigencia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. Etapas de Prestação de Contas (Após Encerramento da Vigência)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#43-historico-de-alteracoes-e-trilha-de-auditoria" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3. Histórico de Alterações e Trilha de Auditoria
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#44-matriz-consolidada-de-prazos-regua-de-alertas-e-destinatarios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4. Matriz Consolidada de Prazos, Régua de Alertas e Destinatários
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<!-- GERADO AUTOMATICAMENTE por scripts/gerar_docs_requisitos.py
+     Fonte: docs/specs/requisitos.md — não edite este arquivo à mão. -->
+
+<h1 id="4-regras-de-negocio-e-dados">4. Regras de Negócio e Dados<a class="headerlink" href="#4-regras-de-negocio-e-dados" title="Permanent link">&para;</a></h1>
+<h2 id="41-regras-de-negocio-criticas-e-validacoes-automaticas-fase-de-execucao">4.1. Regras de Negócio Críticas e Validações Automáticas (Fase de Execução)<a class="headerlink" href="#41-regras-de-negocio-criticas-e-validacoes-automaticas-fase-de-execucao" title="Permanent link">&para;</a></h2>
+<p>Como as Redes já estão aprovadas, o motor de regras do Qaleph Global atua para prevenir glosas financeiras, inconsistências acadêmicas e descumprimento de prazos normativos da CAPES:</p>
+<h3 id="a-elegibilidade-e-restricoes-de-beneficiarios-e-coordenadores">A. Elegibilidade e Restrições de Beneficiários e Coordenadores<a class="headerlink" href="#a-elegibilidade-e-restricoes-de-beneficiarios-e-coordenadores" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Vedação ao Nepotismo e Autoindicação (Anexo X e Edital Itens 17.5 a 17.7):</strong></li>
+<li>O sistema deve barrar a indicação de bolsistas ou contratação de serviços (inclusive aquisição de produtos/serviços de empresas cujos sócios sejam parentes) de pessoas físicas/jurídicas que possuam vínculo de cônjuge, companheiro ou parentesco (até 3º grau) com o coordenador do projeto, equipe de seleção ou portador do AUXPE.</li>
+<li>Coordenador de projeto não pode indicar a si próprio como beneficiário de bolsa no projeto que coordena (mesmo que deixe a coordenação).</li>
+<li><strong>Vedações e Obrigações para Pró-Reitores (Comitê Gestor — Edital, itens 17.5 a 17.7):</strong><ul>
+<li><em>Vedação a bolsas (item 17.7):</em> O Pró-Reitor (membro do Comitê Gestor) não pode indicar a si próprio nem se candidatar a qualquer modalidade de bolsa no âmbito do projeto enquanto ocupar o cargo (permitida apenas a participação em <strong>missões de trabalho</strong> custeadas com recursos de custeio).</li>
+<li><em>Impedimento em avaliação seletiva (item 17.6):</em> O Pró-Reitor não pode atuar como avaliador em nenhuma etapa de processo seletivo no qual concorra como coordenador de projeto de pesquisa em cooperação internacional.</li>
+<li><em>Prestação de contas ao fim do mandato (item 17.5):</em> Ao encerrar o mandato ou desligar-se da função na instituição (Formulário 10.9), o sistema deve registrar e cobrar a prestação de contas à CAPES referente aos recursos geridos no período.</li>
+</ul>
+</li>
+<li><strong>Limite de Coordenação de Projeto (Anexo X):</strong> Um pesquisador não pode figurar simultaneamente como coordenador de mais de um Projeto de Cooperação no âmbito do mesmo programa.</li>
+<li><strong>Regras Específicas por Perfil/Vínculo (FAQ e Anexo I):</strong></li>
+<li><strong>Pós-graduandos (Mestrado e Doutorado — Alteração do Anexo I, item 27):</strong> São elegíveis discentes regularmente matriculados em PPG <em>stricto sensu</em> de <strong>mestrado ou doutorado</strong> relacionado na proposta de Rede aprovada; a trava exclusiva para <strong>doutorado</strong> deve ser mantida apenas nas modalidades <em>Doutorado Sanduíche</em> (<em>outbound</em>) e <em>Doutorado Sanduíche no Brasil</em> (<em>inbound</em>).</li>
+<li><strong>Docentes Aposentados:</strong> Elegíveis <em>apenas</em> como beneficiários de <strong>missões de trabalho</strong> (se integrarem formalmente o corpo docente de PPG da Rede). O sistema deve bloquear a indicação de aposentados para <strong>bolsas de estudo</strong> ou <strong>coordenação de projeto</strong>.</li>
+<li><strong>Titulação de Professor Visitante (Exterior):</strong> Validar data de doutoramento para enquadramento: <strong>Júnior</strong> (titulado há até 10 anos) vs. <strong>Sênior</strong> (titulado há mais de 10 anos).</li>
+<li><strong>Vedação de Capacitação Linguística:</strong> Na modalidade <em>Capacitação de Curta Duração</em>, bloquear cursos de idiomas.</li>
+<li><strong>Não Acúmulo de Bolsas e Interstício (Anexos XI e XII):</strong></li>
+<li>Alertar/bloquear acúmulo com outra bolsa pública federal de mesmo nível.</li>
+<li><strong>Interstício exclusivo para bolsas <code>OUT</code> (Anexo XI):</strong> Após o término de bolsa no exterior (<code>OUT</code>), calcular automaticamente o <strong>período de interstício</strong> obrigatório no Brasil (igual ao tempo de financiamento concedido, contado a partir da data de retorno, que deve ocorrer em até 60 dias após o fim da bolsa), impedindo nova saída incompatível. Bolsistas estrangeiros das modalidades <strong><code>IN</code> (Brasil — Anexo XII)</strong> devem retornar ao país de origem em até 60 dias, mas <strong>não cumprem interstício no Brasil</strong>.</li>
+<li><strong>Elegibilidade de PPGs em Execução (FAQ / Alteração Edital):</strong></li>
+<li>PPGs em desativação ou desativados são bloqueados.</li>
+<li>PPGs com conceito "A" na proposta só podem receber fomento após comprovação de nota $\ge 3$ na Avaliação Quadrienal (2021–2024).</li>
+</ol>
+<h3 id="b-regras-de-duracao-fracionamento-e-beneficios-de-bolsas">B. Regras de Duração, Fracionamento e Benefícios de Bolsas<a class="headerlink" href="#b-regras-de-duracao-fracionamento-e-beneficios-de-bolsas" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Limites de Vigência por Modalidade (Edital Item 13.3 e 13.4):</strong></li>
+<li><em>Doutorado Sanduíche (Exterior):</em> 4 a 9 meses.</li>
+<li><em>Professor Visitante Sênior / Júnior (Exterior):</em> 2 a 10 meses.</li>
+<li><em>Capacitação de Curta Duração (Exterior):</em> 15 dias a 3 meses.</li>
+<li><em>Professor Visitante no Brasil (Inbound):</em> Até 12 meses, podendo ser fracionado em <strong>no máximo 3 períodos</strong> dentro de 1 ano (auxílio deslocamento e instalação pagos <strong>apenas uma vez</strong>; mensalidades apenas nos meses de efetiva estadia; estadias $\le 15$ dias computam $0,5$ cota/mensalidade).</li>
+<li><em>Jovem Talento / Pós-Doutorado no Brasil (Inbound):</em> 6 a 12 meses, renováveis até o teto de 36 meses (respeitando a vigência da Rede).</li>
+<li><em>Doutorado Sanduíche no Brasil (Inbound):</em> 6 a 10 meses.</li>
+<li><strong>Seguro-Saúde Obrigatório (Anexos XI e XII):</strong></li>
+<li>Para bolsistas no exterior e estrangeiros no Brasil, exigir envio da apólice de seguro-saúde (com cobertura de repatriação funerária e acompanhamento familiar) em <strong>até 30 dias</strong> da chegada ao destino, gerando alerta de suspensão de pagamento em caso de atraso.</li>
+<li><strong>Perda de Auxílios por Embarque Antecipado sem Autorização (Anexo XI, Cláusula 4ª, IV; Anexo XII, <em>Second Clause</em>, IV):</strong></li>
+<li>Alertar e bloquear a concessão de <strong>auxílio deslocamento</strong> e <strong>auxílio instalação</strong> caso o bolsista embarque sem autorização formal da CAPES com mais de <strong>30 dias</strong> de antecedência ao início da bolsa no exterior (<code>OUT</code>) ou mais de <strong>60 dias</strong> de antecedência ao início da bolsa no Brasil (<code>IN</code>).</li>
+<li><strong>Janelas de Indicação de Bolsas (Formulários 9.4 e 10.10):</strong></li>
+<li>Exigir vínculo à janela ativa (<code>1ª janela</code> ou <code>2ª janela</code>) parametrizada por exercício no <strong>Formulário 10.10</strong>, bloqueando submissões fora do período definido e priorizando a chamada do <code>Cadastro reserva</code> da <code>1ª janela</code> antes da abertura ou realocação de saldo para a <code>2ª janela</code>.</li>
+</ol>
+<h3 id="c-regras-financeiras-missoes-e-vedacoes-de-custeio">C. Regras Financeiras, Missões e Vedações de Custeio<a class="headerlink" href="#c-regras-financeiras-missoes-e-vedacoes-de-custeio" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Bloqueio de Despesas Vedadas (Edital Item 13.5, Portaria CAPES nº 37/2026 e Manual AUXPE):</strong> O sistema deve impedir o cadastro/aprovação de despesas nas seguintes categorias:</li>
+<li>Despesas de capital (aquisição de bens permanentes) e obras/reformas;</li>
+<li>Pró-labore, gratificações ou remunerações a indivíduos com vínculo profissional ativo com IES/IP contemplada/participante (Manual AUXPE, item III);</li>
+<li>Consultoria, gratificação ou remuneração para apresentação de palestras, conferências, simpósios e workshops, em geral, independentemente de vínculo com a IES/IP (vedado inclusive para palestrantes externos — Manual AUXPE, item IV);</li>
+<li>Taxas acadêmicas/administrativas (<em>tuition fees</em>, <em>bench fees</em>), taxas de inscrição em eventos, anuidades ou assinaturas de periódicos;</li>
+<li>Taxas de gerenciamento ou administração de recursos e pagamento de apoio administrativo com recursos da CAPES (Manual AUXPE, p. 8);</li>
+<li>Contratação de serviços ou aquisição de produtos de empresas cujos sócios sejam cônjuge, companheiro ou parentes até 3º grau (Manual AUXPE, p. 13);</li>
+<li>Despesas rotineiras de manutenção institucional (expediente, água, luz, telefone, internet — classificadas como contrapartida obrigatória);</li>
+<li>Capacitação linguística (cursos de idiomas);</li>
+<li>Itens não técnicos de eventos (crachás, pastas, certificados, ornamentação, coquetéis, jantares, brindes) e atividades turísticas;</li>
+<li>Remarcação de passagens, excesso de bagagem, taxas bancárias, multas ou juros.</li>
+<li><strong>Regras de Missões de Trabalho (Edital Item 13.2, FAQ CAPES-Global.edu item 25 e Manual AUXPE):</strong></li>
+<li><strong>Duração:</strong> Entre 7 e 20 dias — trava aplicável <strong>exclusivamente às missões internacionais</strong> (Edital item 13.2). Missões <strong>nacionais</strong> (apoiadas por FAP, recursos próprios ou contrapartida) não estão sujeitas a esse intervalo e seguem a duração prevista no instrumento de cooperação pactuado com a Rede (<strong>Formulário 5.5</strong>, campo <code>Âmbito da Missão</code>).</li>
+<li><strong>Público:</strong> Missões custeadas pelo recurso do Comitê Gestor são restritas exclusivamente a membros do Comitê Gestor e Comitê Administrativo.</li>
+<li><strong>Missões Nacionais vs. Internacionais:</strong> Verba <strong>CAPES</strong> cobre exclusivamente missões internacionais; missões nacionais (Estado e Município no Brasil) são bloqueadas na fonte <code>CAPES</code> e restritas exclusivamente à fonte <strong>FAP</strong> (ou recursos próprios/contrapartida).</li>
+<li><strong>Cálculo de Diárias:</strong> Aplicar automaticamente <strong>meia diária (0,5)</strong> no primeiro e no último dia de deslocamento da missão, respeitando o teto por grupo de país (Portaria 132/2016) ou Grupo B para estrangeiros no Brasil.</li>
+<li><strong>Passagens:</strong> Restritas à classe econômica e tarifa promocional.</li>
+<li><strong>Equilíbrio, Execução Financeira e Saldo Orçamentário (Edital Itens 6.2, 8.1, 12.1.19, 13.1 e 14.5; FAQ Item 29; Portaria CAPES nº 37/2026):</strong></li>
+<li>Observar as condições gerais para concessão, utilização e prestação de contas de recursos financeiros previstas na <strong>Portaria CAPES nº 37/2026</strong> (em conjunto com as Portarias CAPES nº 59/2013, nº 132/2016 e nº 08/2018 e o Manual AUXPE), aplicáveis aos repasses de Temas/Projetos e aos repasses via AUXPE, TED ou Convênio no âmbito do Comitê Gestor.</li>
+<li><strong>Vigência de 5 anos vs. Repasses em 4 anos:</strong> Os projetos possuem vigência de <strong>5 anos (<code>2026–2031</code>)</strong>, enquanto os repasses ocorrem nos <strong>4 primeiros anos (<code>2026–2029</code>)</strong>, permitindo a execução de saldos remanescentes até o encerramento do 5º ano (<code>2031</code>).</li>
+<li>Bloquear qualquer reserva ou lançamento financeiro superior ao saldo disponível na respectiva <strong>Linha Orçamentária</strong>, apurado como $\text{Saldo Disponível} = \text{Aprovado} - \text{Reservado} - \text{Executado} - \text{Devolvido à CAPES (saldo não executado)}$.
+     A parcela <code>Devolvido à CAPES</code> entra na fórmula <strong>apenas quando a GRU restitui saldo não executado</strong> (saldo remanescente, desistência ou interrupção). Quando a GRU decorrer de <strong>glosa sobre valor já contabilizado em <code>Executado</code></strong>, o lançamento é marcado como <code>Devolução de valor já executado</code> e <strong>não</strong> é subtraído novamente, evitando abatimento em dobro.</li>
+<li><strong>Devoluções via GRU não recompõem o Saldo Disponível:</strong> Valores efetivamente devolvidos à CAPES por GRU (<strong>Formulário 9.11</strong>) retornam à União/CAPES e, portanto, <strong>não</strong> voltam a compor o <code>Saldo Disponível</code> da Linha Orçamentária; são registrados no campo <code>Devolvido à CAPES</code> (<strong>Formulário 9.1</strong>) e, quando referentes a <strong>saldo não executado</strong>, abatidos na fórmula do <code>Saldo Disponível</code> acima, reduzindo o valor executável do exercício. Isso difere do <strong>estorno de saldo ainda apenas <code>Reservado</code></strong> (pedido cancelado, glosa ou execução inferior à reserva <strong>antes do desembolso</strong>), que retorna integralmente ao saldo livre da Linha Orçamentária.</li>
+<li>Monitorar a <strong>Distribuição Equitativa</strong> (Item 14.5), alertando quando um Tema ou o Comitê Gestor não contemplar beneficiários de todas as IES/IP participantes da Rede.</li>
+<li><strong>Vedação de Remanejamento entre Exercícios e Regra de Alteração Interna (FAQ CAPES-Global.edu, item 24; Anexo X, Cláusula Quarta, XVII; Portaria CAPES nº 08/2018):</strong></li>
+<li><strong>Bloqueio de Remanejamento entre Anos/Exercícios:</strong> É vedado o remanejamento de bolsas e recursos de custeio de um exercício financeiro para outro; o sistema deve bloquear a transferência de <strong>planejamento, cotas de bolsa e saldos ainda não repassados</strong> entre anos/exercícios distintos, incluindo a realocação de dotação de um exercício para outro no Plano de Aplicação.</li>
+<li><strong>Execução de Saldos já Repassados (não configura remanejamento):</strong> O bloqueio acima <strong>não impede</strong> o lançamento de despesas em exercícios posteriores ao do repasse. Saldos já descentralizados/repassados (AUXPE, TED ou Convênio vigentes) podem ser executados até o encerramento do 5º ano de vigência (<code>2031</code>), conforme <strong>Edital item 6.2</strong> e <strong>FAQ CAPES-Global.edu, item 29</strong>. Toda despesa deve ser lançada <strong>vinculada à Linha Orçamentária do exercício que originou o repasse</strong>, preservando a rastreabilidade da dotação de origem — o que o sistema bloqueia é reatribuir a dotação a outro exercício, não executá-la depois.</li>
+<li><strong>Alteração Interna em Manutenção de Projeto:</strong> A opção de remanejamento orçamentário aplica-se exclusivamente à alteração interna de despesas na rubrica <code>Manutenção de projetos</code> dentro do <strong>mesmo exercício financeiro</strong>, condicionada ao registro obrigatório da autorização prévia e formal da CAPES.</li>
+<li><strong>Travas Operacionais do Cartão BB Pesquisa/CAPES (Manual AUXPE, p. 13–15):</strong></li>
+<li>Bloquear transferências TED para conta bancária do <strong>mesmo titular</strong> (portador do AUXPE);</li>
+<li>Validar os tetos operacionais de movimentação: máximo de <strong>5 saques/dia</strong> de até <strong>R$ 1.000,00</strong> cada com teto mensal de <strong>R$ 40.000,00</strong> em TAA BB; pagamento de boletos/títulos/GRU Simples em TAA BB até <strong>R$ 20.000,00/dia</strong> com teto mensal de <strong>R$ 120.000,00</strong>; e TED em TAA BB até <strong>R$ 20.000,00/dia</strong>;</li>
+<li>Vedar <strong>compras parceladas</strong> e operações na <strong>função débito</strong> (uso restrito à função crédito à vista).</li>
+</ol>
+<h3 id="d-prazos-normativos-de-governanca-e-prestacao-de-contas">D. Prazos Normativos de Governança e Prestação de Contas<a class="headerlink" href="#d-prazos-normativos-de-governanca-e-prestacao-de-contas" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Marcos Obrigatórios da Rede (Edital Item 27.3):</strong></li>
+<li><strong>Relatórios Anuais:</strong> Término do 1º e 3º ano de execução.</li>
+<li><strong>Avaliação Intermediária (2º ano):</strong> Monitorar o atingimento mínimo de <strong>80% das metas</strong> do Plano de Ação (ou exigir justificativa fundamentada) como condição de continuidade.</li>
+<li><strong>Avaliação Final:</strong> Até <strong>90 dias</strong> após o encerramento da vigência da Rede (exigindo $\ge 80\%$ das metas ou justificativa).</li>
+<li><strong>Prazos de Ocorrências e Alterações (Termos de Outorga):</strong></li>
+<li>Viagens/afastamentos do bolsista fora do plano: solicitação com <strong>antecedência mínima de 30 dias</strong>.</li>
+<li>Comunicação de caso fortuito, força maior ou interrupção: <strong>até 30 dias</strong> da ocorrência.</li>
+<li>Comunicação de afastamento/impedimento de coordenador de projeto: <strong>até 15 dias corridos</strong>.</li>
+<li>Retorno ao país de origem após o fim da bolsa: <strong>até 60 dias</strong>.</li>
+<li>Comunicação pelo ex-bolsista (<code>OUT</code>) de alteração de endereço, telefone ou e-mail após o retorno ao Brasil: <strong>até 10 dias</strong> da ocorrência (Anexo XI, Cláusula 6ª, XXV).</li>
+<li><strong>Prestação de Contas dos Instrumentos de Repasse (Portaria CAPES nº 08/2018 e Portaria CAPES nº 37/2026):</strong></li>
+<li>Controlar relatórios parciais/finais e prestações de contas anuais/finais dos repasses (AUXPE, TED, Convênio e demais instrumentos) em conformidade com as condições gerais de concessão, utilização e prestação de contas da <strong>Portaria CAPES nº 37/2026</strong> e da <strong>Portaria CAPES nº 08/2018</strong>.</li>
+</ol>
+<h2 id="42-ciclo-de-vida-e-maquina-de-estados-pedidos-e-prestacao-de-contas">4.2. Ciclo de Vida e Máquina de Estados (Pedidos e Prestação de Contas)<a class="headerlink" href="#42-ciclo-de-vida-e-maquina-de-estados-pedidos-e-prestacao-de-contas" title="Permanent link">&para;</a></h2>
+<h3 id="a-estados-do-pedido-indicacao-de-bolsa-ou-solicitacao-de-custeio">A. Estados do Pedido (Indicação de Bolsa ou Solicitação de Custeio)<a class="headerlink" href="#a-estados-do-pedido-indicacao-de-bolsa-ou-solicitacao-de-custeio" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong><code>Rascunho</code>:</strong> Iniciado pelo solicitante (Representante de PPG, Coordenação de Tema ou Coordenador de Projeto, conforme o item 2.3), ainda editável e sem impacto no saldo orçamentário.</li>
+<li><strong><code>Aguardando Beneficiário</code> (apenas Bolsas):</strong> Após a indicação pelo PPG, o sistema aguarda o bolsista preencher seus dados e anexar documentos. Ainda não bloqueia saldo.</li>
+<li><strong><code>Enviado / Em Análise</code>:</strong> Submetido para avaliação do aprovador competente: <strong>Coordenação de Tema</strong> para bolsas de cotas alocadas em Tema ou Projeto; <strong>Comitê Administrativo</strong> para pedidos de custeio e para bolsas de cotas alocadas diretamente no <strong>Comitê Gestor</strong> (item 3.3 A.4).</li>
+<li><strong><code>Devolvido para Ajustes</code>:</strong> O aprovador identifica pendência documental ou erro de enquadramento e retorna o pedido ao solicitante/beneficiário com parecer. <strong>Não reserva saldo</strong> até ser reenviado e aprovado.</li>
+<li><strong><code>Rejeitado</code>:</strong> Pedido negado definitivamente por inelegibilidade ou falta de mérito. Fluxo encerrado sem impacto financeiro.</li>
+<li><strong><code>Aprovado / Em Vigência</code>:</strong> Pedido validado. Neste momento:</li>
+<li>O valor total estimado passa de <strong>Disponível</strong> para <strong>Reservado/Empenhado</strong> na Linha Orçamentária.</li>
+<li>Inicia-se o monitoramento do cronograma (vigência da bolsa ou data da missão/ação).</li>
+<li><strong><code>Interrompido / Cancelado</code>:</strong> Desistência, força maior ou cancelamento durante a vigência:</li>
+<li>O sistema exige justificativa formal e registro de eventual devolução (GRU).</li>
+<li><strong>Regra de Saldo:</strong> O valor proporcional aos meses/diárias <strong>não utilizados</strong> é imediatamente estornado do status <em>Reservado</em> para <em>Saldo Disponível</em> na Linha Orçamentária.</li>
+</ol>
+<h3 id="b-etapas-de-prestacao-de-contas-apos-encerramento-da-vigencia">B. Etapas de Prestação de Contas (Após Encerramento da Vigência)<a class="headerlink" href="#b-etapas-de-prestacao-de-contas-apos-encerramento-da-vigencia" title="Permanent link">&para;</a></h3>
+<p>Assim que a data final da bolsa ou ação é atingida, o registro entra automaticamente no ciclo de prestação de contas:
+1. <strong><code>Pendente de Prestação de Contas</code>:</strong> Dispara alertas automáticos ao Beneficiário ou Responsável pela Ação para envio de relatórios, bilhetes/cartões de embarque, notas fiscais e comprovantes.
+2. <strong><code>Prestação de Contas em Análise</code>:</strong> Documentação submetida e em conferência pelo Comitê Administrativo (e Coordenação de Tema, quanto ao mérito técnico).
+3. <strong><code>Em Diligência / Pendência</code>:</strong> Identificada glosa, falta de comprovante ou necessidade de devolução de saldo remanescente via GRU.
+4. <strong><code>Concluído / Aprovado</code>:</strong> Prestação de contas validada. <strong>Regra de Saldo:</strong> O valor efetivamente gasto é consolidado como <strong>Executado</strong> e a diferença entre o valor <em>Reservado</em> e o <em>Executado</em> é baixada da reserva. Essa diferença <strong>retorna ao <code>Saldo Disponível</code> da Linha Orçamentária somente quando não tiver sido restituída à CAPES</strong>: se o saldo remanescente foi devolvido via GRU (<strong>Formulário 9.11</strong>), o valor é registrado em <code>Devolvido à CAPES</code> e permanece <strong>fora</strong> do <code>Saldo Disponível</code>, pois o recurso retornou à União/CAPES (ver 4.1 C.3).</p>
+<h2 id="43-historico-de-alteracoes-e-trilha-de-auditoria">4.3. Histórico de Alterações e Trilha de Auditoria<a class="headerlink" href="#43-historico-de-alteracoes-e-trilha-de-auditoria" title="Permanent link">&para;</a></h2>
+<p>O sistema manterá uma trilha de auditoria imutável (<em>audit log</em>) para garantir rastreabilidade administrativa, financeira e conformidade com a LGPD, registrando obrigatoriamente:
+* <strong>Mutações de Dados Críticos:</strong> Criação, edição e exclusão lógica de registros financeiros (linhas orçamentárias, despesas, devoluções), indicações de bolsas, solicitações de custeio, cadastros de dimensões e alterações de permissões de usuários.
+* <strong>Transições de Status e Aprovações:</strong> Histórico cronológico completo de mudanças na máquina de estados (quem enviou, devolveu, aprovou, interrompeu ou validou a prestação de contas), acompanhado de data/hora, perfil atuante e parecer/justificativa.
+* <strong>Rastreamento de Acesso a Dados Sensíveis (LGPD):</strong> Registro de visualização e exportação de dados pessoais sensíveis ou bancários dos beneficiários.
+* <strong>Metadados de Auditoria:</strong> Cada evento armazenará identificador do usuário, perfil ativo no momento da ação, timestamp (UTC), endereço IP, entidade afetada e valores anteriores/novos (<em>before/after</em>).</p>
+<h2 id="44-matriz-consolidada-de-prazos-regua-de-alertas-e-destinatarios">4.4. Matriz Consolidada de Prazos, Régua de Alertas e Destinatários<a class="headerlink" href="#44-matriz-consolidada-de-prazos-regua-de-alertas-e-destinatarios" title="Permanent link">&para;</a></h2>
+<p>Para assegurar uniformidade operacional e evitar glosas ou inadimplência perante a CAPES, o motor de notificações (<code>APScheduler</code> + <code>SMTP</code> + alertas <em>in-app</em>) aplica a régua consolidada abaixo com trava de deduplicação por marco:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Evento / Obrigação</th>
+<th style="text-align: left;">Prazo Normativo (Base Legal)</th>
+<th style="text-align: left;">Régua de Disparo</th>
+<th style="text-align: left;">Destinatários</th>
+<th style="text-align: left;">Efeito / Trava no Sistema</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Documento de designação de membro</strong> (Comitês e Coordenação de Tema)</td>
+<td style="text-align: left;"><strong>Até 3 dias</strong> após cadastro com opção <code>"Enviar depois"</code> (<code>Form 10.8</code>)</td>
+<td style="text-align: left;"><code>D+1</code>, <code>D+3</code> (vencido)</td>
+<td style="text-align: left;">Membro indicado, Comitê Administrativo e Administrador</td>
+<td style="text-align: left;">Sinaliza pendência cadastral no Painel de Estrutura (<code>3.8.12</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Atualização de endereço, telefone e e-mail pós-retorno</strong> (bolsas <code>OUT</code>)</td>
+<td style="text-align: left;"><strong>Até 10 dias</strong> após o retorno ao Brasil (<code>Anexo XI, Cláusula 6ª, XXV</code>)</td>
+<td style="text-align: left;"><code>D+5</code>, <code>D+10</code></td>
+<td style="text-align: left;">Ex-bolsista (<code>OUT</code>) e Comitê Administrativo</td>
+<td style="text-align: left;">Alerta de conformidade cadastral durante o interstício.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Comunicação de falecimento, incapacidade ou afastamento de Coordenador de Projeto</strong></td>
+<td style="text-align: left;"><strong>Até 15 dias corridos</strong> da ocorrência (<code>Anexo X, Cláusula 8ª, Subcláusulas 3ª e 4ª</code>)</td>
+<td style="text-align: left;">Imediato ao registro + alerta diário até substituição</td>
+<td style="text-align: left;">IES executora, Comitê Gestor e Comitê Administrativo</td>
+<td style="text-align: left;">Exige indicação de substituto (com anuência CAPES) ou devolução do saldo remanescente.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Desistência formal da Rede</strong> após envio do Termo de Outorga pela CAPES</td>
+<td style="text-align: left;"><strong>Até 30 dias</strong> do envio do Termo de Outorga (<code>Edital, item 25.4</code>)</td>
+<td style="text-align: left;"><code>D-10</code>, <code>D-3</code></td>
+<td style="text-align: left;">Comitê Gestor (todos os integrantes)</td>
+<td style="text-align: left;">Exige ofício assinado com ciência de todos os membros.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Envio da apólice de seguro-saúde</strong> (repatriação funerária e acompanhamento familiar)</td>
+<td style="text-align: left;"><strong>Até 30 dias</strong> da chegada ao país de destino/Brasil (<code>Anexos XI e XII</code>)</td>
+<td style="text-align: left;"><code>D+15</code>, <code>D+25</code>, <code>D+30</code> (vencido)</td>
+<td style="text-align: left;">Beneficiário, Coordenação de Tema e Comitê Administrativo</td>
+<td style="text-align: left;">Alerta crítico de risco de <strong>suspensão do pagamento</strong> da bolsa.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Solicitação de viagem/afastamento do bolsista</strong> fora do plano de atividades</td>
+<td style="text-align: left;"><strong>Antecedência mínima de 30 dias</strong> da viagem (<code>Anexos XI e XII</code>)</td>
+<td style="text-align: left;">Validação no ato do envio (<code>Form 9.12</code>)</td>
+<td style="text-align: left;">Beneficiário, Coordenação de Tema e Comitê Administrativo</td>
+<td style="text-align: left;">Bloqueia pedido fora do prazo mínimo sem justificativa excepcional.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Comunicação de caso fortuito, força maior ou interrupção/desistência</strong></td>
+<td style="text-align: left;"><strong>Até 30 dias</strong> da ocorrência (<code>Anexo X, Cl. 7ª</code>; <code>Anexo XI, Cl. 9ª</code>; <code>Anexo XII, Cl. 7ª</code>)</td>
+<td style="text-align: left;"><code>D+15</code>, <code>D+25</code>, <code>D+30</code></td>
+<td style="text-align: left;">Beneficiário / Coordenador, Coordenação de Tema e Comitê Administrativo</td>
+<td style="text-align: left;">Estorno proporcional do saldo reservado e apuração de GRU (<code>Forms 9.11 e 9.12</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Relatório final de projeto de pesquisa</strong> em cooperação</td>
+<td style="text-align: left;"><strong>Até 30 dias</strong> após o término da vigência do projeto (<code>Portaria 08/2018</code> / <code>Form 1.7</code>)</td>
+<td style="text-align: left;"><code>D-15</code>, <code>D-5</code>, <code>D+1</code> (vencido)</td>
+<td style="text-align: left;">Coordenador de Projeto, Coordenação de Tema e Comitê Administrativo</td>
+<td style="text-align: left;">Marca pendência em Relatórios (<code>3.8.10</code>) e sinaliza inadimplência do coordenador.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Prestação de contas individual</strong> de bolsa, missão ou pedido de custeio</td>
+<td style="text-align: left;"><strong>Até 30 dias</strong> após retorno ou encerramento da ação (<code>3.3 A.6</code>, <code>4.2 B</code> e <code>Portaria 37/2026</code>)</td>
+<td style="text-align: left;"><code>D+1</code> (pós-término), <code>D+15</code>, <code>D+25</code>, <code>D+30</code></td>
+<td style="text-align: left;">Beneficiário / Responsável pela Ação e Comitê Administrativo</td>
+<td style="text-align: left;">Altera status para <code>Pendente de Prestação de Contas</code>; bloqueia novas concessões ao inadimplente.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Início das atividades da Rede e envio da ata da 1ª reunião do Comitê Gestor</strong></td>
+<td style="text-align: left;"><strong>Até 60 dias</strong> da assinatura e envio do Termo de Outorga (<code>Edital, item 25.3</code>)</td>
+<td style="text-align: left;"><code>D-30</code>, <code>D-15</code>, <code>D-5</code>, <code>D+1</code></td>
+<td style="text-align: left;">Comitê Gestor (IES Coordenadora) e Comitê Administrativo</td>
+<td style="text-align: left;">Risco de <strong>suspensão da liberação de recursos</strong> da Rede.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Retorno ao país de origem / Brasil</strong> após término da bolsa ou conclusão das atividades</td>
+<td style="text-align: left;"><strong>Até 60 dias</strong> após o fim da concessão (<code>Anexos XI e XII</code>)</td>
+<td style="text-align: left;"><code>D-30</code> (do fim da bolsa), <code>D+30</code>, <code>D+45</code>, <code>D+60</code></td>
+<td style="text-align: left;">Beneficiário, Coordenação de Tema e Comitê Administrativo</td>
+<td style="text-align: left;">Inicia contagem do <strong>interstício</strong> (<code>OUT</code>) ou aplica selo <code>Retorno vencido</code> (<code>3.8.5</code> e <code>3.8.13</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Relatórios Anuais (1º e 3º ano) e Avaliação Intermediária (2º ano — meta $\ge 80\%$)</strong></td>
+<td style="text-align: left;">Término do <strong>1º, 2º e 3º ano</strong> de vigência (<code>Edital, item 27.3, I e II</code>)</td>
+<td style="text-align: left;"><code>D-60</code>, <code>D-30</code>, <code>D-10</code></td>
+<td style="text-align: left;">Comitê Gestor, Comitê Administrativo e Coordenações de Tema</td>
+<td style="text-align: left;">Avaliação Intermediária condiciona a <strong>continuidade do financiamento</strong> da Rede.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Avaliação Final da Rede</strong> (cumprimento de $\ge 80\%$ das metas dos 5 anos)</td>
+<td style="text-align: left;"><strong>Até 90 dias</strong> após o encerramento da vigência da Rede (<code>Edital, item 27.3, III</code>)</td>
+<td style="text-align: left;"><code>D-60</code>, <code>D-30</code>, <code>D-10</code></td>
+<td style="text-align: left;">Comitê Gestor e Comitê Administrativo</td>
+<td style="text-align: left;">Encerramento formal da Rede perante a CAPES.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Prestação de contas anual e final de repasses</strong> (<code>AUXPE / TED / Convênio</code>)</td>
+<td style="text-align: left;">Conforme cronograma do instrumento (<code>Portaria 37/2026</code> e <code>Portaria 08/2018</code>)</td>
+<td style="text-align: left;"><code>D-60</code>, <code>D-30</code>, <code>D-15</code>, <code>D+1</code></td>
+<td style="text-align: left;">Portador do AUXPE / Pró-Reitor (inclusive fim de mandato — <code>item 17.5</code>) e Comitê Administrativo</td>
+<td style="text-align: left;">Previne inadimplência institucional e Tomada de Contas Especial (<code>Edital, item 28.3</code>).</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Rodapé" >
+        
+          
+          <a href="../05-paineis/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: 3.8. Painéis e Dashboards">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Anterior
+              </span>
+              <div class="md-ellipsis">
+                3.8. Painéis e Dashboards
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../07-arquitetura-rnf/" class="md-footer__link md-footer__link--next" aria-label="Próximo: 5. Arquitetura e RNF">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Próximo
+              </span>
+              <div class="md-ellipsis">
+                5. Arquitetura e RNF
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../assets/req-forum.js"></script>
+      
+    
+  </body>
+</html>

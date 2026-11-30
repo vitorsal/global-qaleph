@@ -6,7 +6,7 @@
  *  - Destaque de trechos via TextQuoteSelector (W3C)
  *  - Drawer lateral com threads, mensagens, respostas, mudança de status
  *  - Botão flutuante ao selecionar texto
- *  - Botões 💬 por seção (h2/h3/h4)
+ *  - Botões discretos de comentário por seção (h2/h3/h4)
  *  - Página "discussoes/" — painel global de threads
  *  - Deep-link #thread-{id}
  *  - Notificações XSS-safe (textContent sempre)
@@ -73,12 +73,28 @@
     return path || 'index';
   }
 
+  // Ícone de balão traçado, herdando a cor do texto. SVG inline porque a CSP
+  // de /requisitos/ não libera a fonte de ícones usada no resto do sistema.
+  const ICONE_BALAO =
+    '<svg class="req-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" ' +
+    'fill="none" stroke="currentColor" stroke-width="1.4" ' +
+    'stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M14 9.5a1.5 1.5 0 0 1-1.5 1.5H6l-3 2.5V11H3.5A1.5 1.5 0 0 1 2 9.5v-6A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5z"/>' +
+    '</svg>';
+
+  function iconeBalao() {
+    const span = el('span', { className: 'req-icon-wrap' });
+    span.innerHTML = ICONE_BALAO;
+    return span;
+  }
+
+  // Três níveis visuais, não sete cores: quem modera o documento (admin),
+  // quem compõe os comitês (comite) e os demais participantes (membro).
   function profileBadgeClass(perfil) {
     if (!perfil) return 'membro';
     const p = perfil.toLowerCase();
+    if (p.includes('administrativo') || p.includes('gestor')) return 'comite';
     if (p.includes('admin')) return 'admin';
-    if (p.includes('gestor')) return 'cg';
-    if (p.includes('administrativo')) return 'ca';
     return 'membro';
   }
 
@@ -265,10 +281,21 @@
     for (const h of headings) {
       const anchor = h.id;
       const count = countThreadsForSection(anchor);
-      const btn = el('button', { className: 'req-section-btn', dataset: { anchor } }, [
-        '💬 ',
-        el('span', { className: 'req-count' }, [String(count)]),
-      ]);
+      // Sem contador quando não há discussão: o número "0" em cada heading
+      // é ruído. O ícone sozinho já convida a comentar.
+      const filhos = [iconeBalao()];
+      if (count > 0) filhos.push(el('span', { className: 'req-count' }, [String(count)]));
+
+      const btn = el('button', {
+        className: 'req-section-btn' + (count > 0 ? ' has-threads' : ''),
+        dataset: { anchor },
+      }, filhos);
+
+      const rotulo = count === 0
+        ? 'Comentar esta seção'
+        : (count === 1 ? '1 discussão nesta seção' : `${count} discussões nesta seção`);
+      btn.setAttribute('aria-label', rotulo);
+      btn.title = rotulo;
       btn.addEventListener('click', () => {
         _pendingQuote = null;
         openDrawerFilteredBySection(anchor);
@@ -288,7 +315,8 @@
 
     // Botão toggle
     const toggle = el('button', { id: 'req-drawer-toggle' }, [
-      '💬 Discussões ',
+      iconeBalao(),
+      el('span', { className: 'req-toggle-label' }, ['Discussões']),
       el('span', { id: 'req-drawer-count' }, ['0']),
     ]);
     toggle.addEventListener('click', toggleDrawer);
@@ -322,7 +350,10 @@
     drawer.appendChild(body);
 
     // Botão flutuante para comentar trecho
-    const floatBtn = el('button', { id: 'req-comment-float' }, ['💬 Comentar trecho']);
+    const floatBtn = el('button', { id: 'req-comment-float' }, [
+      iconeBalao(),
+      el('span', {}, ['Comentar trecho']),
+    ]);
     floatBtn.addEventListener('click', onFloatBtnClick);
 
     document.body.appendChild(overlay);

@@ -2,7 +2,7 @@
 # Makefile — QAleph Global: DX (Developer Experience), Qualidade e DevOps
 # ==============================================================================
 
-.PHONY: help up down build restart logs ps lint format test coverage check migrate migrate-status backup pre-commit-install pre-commit-run audit e2e manual-build manual-serve requisitos-build requisitos-serve
+.PHONY: help up down build restart logs ps lint format test coverage check migrate migrate-status backup pre-commit-install pre-commit-run audit e2e manual-build manual-serve requisitos-build requisitos-serve requisitos-gerar requisitos-check
 
 # ── Ajuda e Documentação de Comandos ──────────────────────────────────────────
 help:
@@ -113,14 +113,21 @@ manual-serve:
 	fi
 
 # ── 7. Documentação de Requisitos (MkDocs isolado) ───────────────────────────
-requisitos-build:
+# As páginas de docs-requisitos/docs/ são geradas de docs/specs/requisitos.md.
+requisitos-gerar:
+	python3 scripts/gerar_docs_requisitos.py
+
+requisitos-check:
+	python3 scripts/gerar_docs_requisitos.py --check
+
+requisitos-build: requisitos-gerar
 	@if command -v mkdocs >/dev/null 2>&1; then \
 		mkdocs build -f mkdocs-requisitos.yml; \
 	else \
 		docker run --rm --entrypoint mkdocs -v "$(CURDIR):/docs" -w /docs squidfunk/mkdocs-material build -f mkdocs-requisitos.yml; \
 	fi
 
-requisitos-serve:
+requisitos-serve: requisitos-gerar
 	@if command -v mkdocs >/dev/null 2>&1; then \
 		mkdocs serve -f mkdocs-requisitos.yml; \
 	else \

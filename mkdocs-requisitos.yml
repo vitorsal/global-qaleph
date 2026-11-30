@@ -40,6 +40,7 @@ theme:
         name: Alternar para modo claro
 
 extra_css:
+  - stylesheets/capes-global.css
   - assets/req-forum.css
 
 extra_javascript:
@@ -58,16 +59,16 @@ markdown_extensions:
       alternate_style: true
 
 nav:
-  - Visão Geral: index.md
-  - Requisitos:
-    - 01. Visão Geral do Sistema: 01-visao-geral.md
-    - 02. Perfis de Acesso: 02-perfis-acesso.md
-    - 03. Fluxos e Entidades: 03-fluxos-entidades.md
-    - 04. Formulários: 04-formularios.md
-    - 05. Painéis e Relatórios: 05-paineis.md
-    - 06. Regras de Negócio: 06-regras-negocio.md
-    - 07. Arquitetura e RNF: 07-arquitetura-rnf.md
-    - 08. Glossário: 08-glossario.md
+  - Como usar este portal: index.md
+  - Especificação:
+    - 1. Visão Geral do Sistema: 01-visao-geral.md
+    - 2. Usuários e Controle de Acesso: 02-perfis-acesso.md
+    - 3. Escopo Funcional e Fluxos: 03-fluxos-entidades.md
+    - 3.7. Formulários: 04-formularios.md
+    - 3.8. Painéis e Dashboards: 05-paineis.md
+    - 4. Regras de Negócio e Dados: 06-regras-negocio.md
+    - 5. Arquitetura e RNF: 07-arquitetura-rnf.md
+    - Apêndice A. Glossário: 08-glossario.md
   - Painel de Discussões: discussoes.md
   - Changelog: changelog.md
 

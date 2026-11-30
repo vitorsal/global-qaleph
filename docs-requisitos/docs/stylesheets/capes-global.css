@@ -1,0 +1,227 @@
+/* ==========================================================================
+   capes-global.css — Tema do Manual alinhado aos tokens de style-global.css
+   ========================================================================== */
+
+:root {
+  --cg-font-main: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --cg-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ── Modo Claro (tokens :root do sistema) ─────────────────────────────── */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color:        #2E7D32;
+  --md-primary-fg-color--light: #388E3C;
+  --md-primary-fg-color--dark:  #1B5E20;
+  --md-primary-bg-color:        #ffffff;
+  --md-primary-bg-color--light: #fafafa;
+
+  --md-accent-fg-color:         #1B5E20;
+  --md-accent-fg-color--transparent: rgba(46, 125, 50, 0.10);
+  --md-accent-bg-color:         #ffffff;
+
+  --md-default-bg-color:        #fafafa;
+  --md-default-bg-color--light: #ffffff;
+  --md-default-fg-color:        #1a1a1a;
+  --md-default-fg-color--light: #6b6b6b;
+  --md-default-fg-color--lighter: #9e9e9e;
+  --md-default-fg-color--lightest: #dcdcdc;
+
+  --md-code-bg-color:           #f3f3f1;
+  --md-code-fg-color:           #1a1a1a;
+  --md-typeset-a-color:         #2E7D32;
+  --md-footer-bg-color:         #f3f3f1;
+  --md-footer-bg-color--dark:   #eaeae8;
+  --md-footer-fg-color:         #1a1a1a;
+  --md-footer-fg-color--light:  #6b6b6b;
+  --md-footer-fg-color--lighter:#6b6b6b;
+
+  --cg-surface:                 #f3f3f1;
+  --cg-card-bg:                 #ffffff;
+  --cg-border:                  #dcdcdc;
+  --cg-border-light:            #efefef;
+  --cg-accent-gold:             #CCB87A;
+  --cg-shadow-card:             0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+/* ── Modo Escuro (tokens html.darkmode do sistema) ────────────────────── */
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color:        #4EC9B0;
+  --md-primary-fg-color--light: #5ED5BC;
+  --md-primary-fg-color--dark:  #3BA993;
+  --md-primary-bg-color:        #1E1E1E;
+
+  --md-accent-fg-color:         #5ED5BC;
+  --md-accent-fg-color--transparent: rgba(78, 201, 176, 0.12);
+
+  --md-default-bg-color:        #1E1E1E;
+  --md-default-bg-color--light: #252526;
+  --md-default-fg-color:        #D4D4D4;
+  --md-default-fg-color--light: #9E9E9E;
+  --md-default-fg-color--lighter: #808080;
+  --md-default-fg-color--lightest: #3E3E42;
+
+  --md-code-bg-color:           #252526;
+  --md-code-fg-color:           #D4D4D4;
+  --md-typeset-a-color:         #4EC9B0;
+  --md-footer-bg-color:         #252526;
+  --md-footer-bg-color--dark:   #181818;
+  --md-footer-fg-color:         #D4D4D4;
+  --md-footer-fg-color--light:  #9E9E9E;
+  --md-footer-fg-color--lighter:#9E9E9E;
+
+  --cg-surface:                 #252526;
+  --cg-card-bg:                 #252526;
+  --cg-border:                  #3E3E42;
+  --cg-border-light:            #2D2D2D;
+  --cg-accent-gold:             #c9a84c;
+  --cg-shadow-card:             0 0 0 1px #3E3E42;
+}
+
+body {
+  font-family: var(--cg-font-main);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Cabeçalho limpo estilo .top-navbar do sistema ────────────────────── */
+.md-header {
+  background-color: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+  border-bottom: 1px solid var(--cg-border-light);
+  box-shadow: none;
+}
+
+.md-header__button,
+.md-header__title {
+  color: var(--md-default-fg-color);
+}
+
+.md-header__topic:first-child {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg {
+  height: 1.55rem;
+  width: auto;
+}
+
+/* Campo de busca discreto estilo input do sistema */
+.md-search__form {
+  background-color: var(--cg-surface);
+  border: 1px solid var(--cg-border);
+  border-radius: 8px;
+}
+
+.md-search__input::placeholder,
+.md-search__icon {
+  color: var(--md-default-fg-color--light);
+}
+
+[data-md-toggle="search"]:checked ~ .md-header .md-search__form {
+  background-color: var(--cg-card-bg);
+}
+
+/* ── Tipografia e espaçamento executivo ───────────────────────────────── */
+.md-typeset {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.md-typeset h1 {
+  color: var(--md-default-fg-color);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.9rem;
+}
+
+.md-typeset h2 {
+  color: var(--md-default-fg-color);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--cg-border-light);
+}
+
+.md-typeset h3 {
+  color: var(--md-default-fg-color);
+  font-weight: 600;
+}
+
+.md-typeset code {
+  font-family: var(--cg-font-mono);
+  border-radius: 4px;
+}
+
+/* ── Tabelas no padrão .table do sistema ──────────────────────────────── */
+.md-typeset table:not([class]) {
+  border: 1px solid var(--cg-border);
+  border-radius: 8px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--cg-shadow-card);
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--cg-surface);
+  color: var(--md-default-fg-color--light);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--cg-border);
+}
+
+.md-typeset table:not([class]) td {
+  border-top: 1px solid var(--cg-border-light);
+}
+
+/* ── Cards de navegação rápida na capa ────────────────────────────────── */
+.cg-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+  margin: 18px 0 24px;
+}
+
+.cg-card-link {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  background: var(--cg-card-bg);
+  border: 1px solid var(--cg-border);
+  border-radius: 8px;
+  box-shadow: var(--cg-shadow-card);
+  color: var(--md-default-fg-color) !important;
+  text-decoration: none !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.cg-card-link:hover {
+  border-color: var(--md-primary-fg-color);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  transform: translateY(-1px);
+}
+
+.cg-card-link strong {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--md-primary-fg-color);
+}
+
+.cg-card-link span {
+  font-size: 0.80rem;
+  color: var(--md-default-fg-color--light);
+  line-height: 1.45;
+}
+
+/* ── Navegação lateral e rodapé discretos ─────────────────────────────── */
+.md-nav__link--active,
+.md-nav__item .md-nav__link--active {
+  font-weight: 600;
+}
+
+.md-footer {
+  border-top: 1px solid var(--cg-border-light);
+}

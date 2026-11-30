@@ -1,0 +1,2755 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Especificação de requisitos do sistema Qaleph Global — somente leitura com fórum de revisão inline.">
+      
+      
+        <meta name="author" content="Qaleph Tecnologia">
+      
+      
+      
+        <link rel="prev" href="../04-formularios/">
+      
+      
+        <link rel="next" href="../06-regras-negocio/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/capes-global.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>3.8. Painéis e Dashboards - Requisitos do Sistema · Qaleph Global</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/capes-global.css">
+    
+      <link rel="stylesheet" href="../assets/req-forum.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#38-especificacao-de-paineis-e-dashboards-outputs-kpis-e-visualizacoes" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href=".." title="Requisitos do Sistema · Qaleph Global" class="md-header__button md-logo" aria-label="Requisitos do Sistema · Qaleph Global" data-md-component="logo">
+      
+  <img src="../assets/capes-global.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Requisitos do Sistema · Qaleph Global
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              3.8. Painéis e Dashboards
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Alternar para modo escuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Alternar para modo escuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Alternar para modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Alternar para modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Requisitos do Sistema · Qaleph Global" class="md-nav__button md-logo" aria-label="Requisitos do Sistema · Qaleph Global" data-md-component="logo">
+      
+  <img src="../assets/capes-global.svg" alt="logo">
+
+    </a>
+    Requisitos do Sistema · Qaleph Global
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Como usar este portal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Especificação
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Especificação
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-visao-geral/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. Visão Geral do Sistema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-perfis-acesso/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. Usuários e Controle de Acesso
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-fluxos-entidades/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. Escopo Funcional e Fluxos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-formularios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3.7. Formulários
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3.8. Painéis e Dashboards
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3.8. Painéis e Dashboards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#380-diretrizes-de-design-dos-paineis-das-dimensoes-381-a-387" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.0. Diretrizes de Design dos Painéis das Dimensões (3.8.1 a 3.8.7)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#381-painel-de-governanca-e-compromisso-institucional-dimensao-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.1. Painel de Governança e Compromisso Institucional (Dimensão 1)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.1. Painel de Governança e Compromisso Institucional (Dimensão 1)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-filtros-do-painel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Filtros do Painel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Gráficos e Matrizes de Monitoramento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-registros-em-abas-tabelas-detalhadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Registros em Abas (Tabelas Detalhadas)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#382-painel-de-cooperacao-e-visibilidade-internacional-dimensao-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.2. Painel de Cooperação e Visibilidade Internacional (Dimensão 2)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.2. Painel de Cooperação e Visibilidade Internacional (Dimensão 2)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-filtros-do-painel_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Filtros do Painel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-mapas-e-graficos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Mapas e Gráficos
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-registros-em-abas-tabelas-detalhadas_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Registros em Abas (Tabelas Detalhadas)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#383-painel-de-internacionalizacao-do-curriculo-ioc-dimensao-3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.3. Painel de Internacionalização do Currículo (IoC) — Dimensão 3
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.3. Painel de Internacionalização do Currículo (IoC) — Dimensão 3">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#acoes-da-barra-superior" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ações da Barra Superior
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-filtros-do-painel_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Filtros do Painel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Gráficos e Matrizes de Monitoramento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-registros-em-abas-tabelas-detalhadas_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Registros em Abas (Tabelas Detalhadas)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#384-painel-de-internacionalizacao-em-casa-iah-dimensao-4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.4. Painel de Internacionalização em Casa (IaH) — Dimensão 4
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.4. Painel de Internacionalização em Casa (IaH) — Dimensão 4">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#acoes-da-barra-superior_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ações da Barra Superior
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-filtros-do-painel_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Filtros do Painel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Gráficos e Matrizes de Monitoramento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-registros-em-abas-tabelas-detalhadas_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Registros em Abas (Tabelas Detalhadas)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#385-painel-de-mobilidade-academica-internacional-dimensao-5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.5. Painel de Mobilidade Acadêmica Internacional — Dimensão 5
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.5. Painel de Mobilidade Acadêmica Internacional — Dimensão 5">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#acoes-da-barra-superior_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ações da Barra Superior
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-filtros-do-painel_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Filtros do Painel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Gráficos e Matrizes de Monitoramento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-registros-em-abas-tabelas-detalhadas_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Registros em Abas (Tabelas Detalhadas)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#386-painel-de-producao-intelectual-internacionalizada-dimensao-6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.6. Painel de Produção Intelectual Internacionalizada — Dimensão 6
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.6. Painel de Produção Intelectual Internacionalizada — Dimensão 6">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#acoes-da-barra-superior_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ações da Barra Superior
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-filtros-do-painel_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Filtros do Painel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Gráficos e Matrizes de Monitoramento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-registros-em-abas-indicadores-por-ies-base-de-producoes-e-propriedade-intelectual" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Registros em Abas (Indicadores por IES, Base de Produções e Propriedade Intelectual)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#387-painel-de-acoes-com-o-setor-nao-academico-dimensao-7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.7. Painel de Ações com o Setor Não Acadêmico — Dimensão 7
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.7. Painel de Ações com o Setor Não Acadêmico — Dimensão 7">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#acoes-da-barra-superior_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ações da Barra Superior
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-filtros-do-painel_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Filtros do Painel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Gráficos e Matrizes de Monitoramento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-registros-em-abas-tabelas-detalhadas_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Registros em Abas (Tabelas Detalhadas)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#388-painel-executivo-de-acompanhamento-da-rede-painel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.8. Painel Executivo de Acompanhamento da Rede (/painel/)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.8. Painel Executivo de Acompanhamento da Rede (/painel/)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#acoes-da-barra-superior-e-contexto-de-filtros" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ações da Barra Superior e Contexto de Filtros
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-apresentacao-e-linha-do-tempo-da-rede-topo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Apresentação e Linha do Tempo da Rede (Topo)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Gráficos e Matrizes de Monitoramento
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#389-painel-de-orcamento-e-execucao-financeira-orcamento" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.9. Painel de Orçamento e Execução Financeira (/orcamento/)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.9. Painel de Orçamento e Execução Financeira (/orcamento/)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#acoes-da-barra-superior-e-navegacao-principal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ações da Barra Superior e Navegação Principal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-aba-rubricas-orcamento-e-execucao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Aba Rubricas (Orçamento e Execução)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-aba-pedidos-central-de-solicitacoes-e-aprovacoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Aba Pedidos (Central de Solicitações e Aprovações)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-aba-contrapartidas-faps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Aba Contrapartidas &amp; FAPs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-aba-repasses-execucao-formularios-95-96-910-e-911" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Aba Repasses &amp; Execução (Formulários 9.5, 9.6, 9.10 e 9.11)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3810-painel-de-relatorios-e-prestacao-de-contas-relatorios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.10. Painel de Relatórios e Prestação de Contas (/relatorios/)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.10. Painel de Relatórios e Prestação de Contas (/relatorios/)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#visibilidade-por-perfil-e-contexto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Visibilidade por Perfil e Contexto
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-bloco-de-prestacao-de-contas-e-entregas-a-capes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Bloco de Prestação de Contas e Entregas à CAPES
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-bloco-de-solicitacoes-individuais-meus-pedidos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Bloco de Solicitações Individuais (Meus Pedidos)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3811-painel-de-plano-de-acao-temas-estrategicos-e-projetos-plano-acao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.11. Painel de Plano de Ação, Temas Estratégicos e Projetos (/plano-acao/)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3812-painel-de-estrutura-da-rede-e-comites-estrutura" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.12. Painel de Estrutura da Rede e Comitês (/estrutura/)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3813-painel-de-gestao-de-beneficiarios-e-workspace-do-beneficiario-beneficiarios-e-minhas-bolsas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.13. Painel de Gestão de Beneficiários e Workspace do Beneficiário (/beneficiarios/ e /minhas-bolsas/)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-regras-negocio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Regras de Negócio e Dados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-arquitetura-rnf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Arquitetura e RNF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-glossario/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apêndice A. Glossário
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../discussoes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Painel de Discussões
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#380-diretrizes-de-design-dos-paineis-das-dimensoes-381-a-387" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.0. Diretrizes de Design dos Painéis das Dimensões (3.8.1 a 3.8.7)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#381-painel-de-governanca-e-compromisso-institucional-dimensao-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.1. Painel de Governança e Compromisso Institucional (Dimensão 1)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.1. Painel de Governança e Compromisso Institucional (Dimensão 1)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-filtros-do-painel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Filtros do Painel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Gráficos e Matrizes de Monitoramento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-registros-em-abas-tabelas-detalhadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Registros em Abas (Tabelas Detalhadas)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#382-painel-de-cooperacao-e-visibilidade-internacional-dimensao-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.2. Painel de Cooperação e Visibilidade Internacional (Dimensão 2)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.2. Painel de Cooperação e Visibilidade Internacional (Dimensão 2)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-filtros-do-painel_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Filtros do Painel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-mapas-e-graficos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Mapas e Gráficos
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-registros-em-abas-tabelas-detalhadas_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Registros em Abas (Tabelas Detalhadas)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#383-painel-de-internacionalizacao-do-curriculo-ioc-dimensao-3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.3. Painel de Internacionalização do Currículo (IoC) — Dimensão 3
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.3. Painel de Internacionalização do Currículo (IoC) — Dimensão 3">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#acoes-da-barra-superior" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ações da Barra Superior
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-filtros-do-painel_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Filtros do Painel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Gráficos e Matrizes de Monitoramento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-registros-em-abas-tabelas-detalhadas_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Registros em Abas (Tabelas Detalhadas)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#384-painel-de-internacionalizacao-em-casa-iah-dimensao-4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.4. Painel de Internacionalização em Casa (IaH) — Dimensão 4
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.4. Painel de Internacionalização em Casa (IaH) — Dimensão 4">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#acoes-da-barra-superior_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ações da Barra Superior
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-filtros-do-painel_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Filtros do Painel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Gráficos e Matrizes de Monitoramento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-registros-em-abas-tabelas-detalhadas_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Registros em Abas (Tabelas Detalhadas)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#385-painel-de-mobilidade-academica-internacional-dimensao-5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.5. Painel de Mobilidade Acadêmica Internacional — Dimensão 5
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.5. Painel de Mobilidade Acadêmica Internacional — Dimensão 5">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#acoes-da-barra-superior_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ações da Barra Superior
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-filtros-do-painel_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Filtros do Painel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Gráficos e Matrizes de Monitoramento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-registros-em-abas-tabelas-detalhadas_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Registros em Abas (Tabelas Detalhadas)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#386-painel-de-producao-intelectual-internacionalizada-dimensao-6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.6. Painel de Produção Intelectual Internacionalizada — Dimensão 6
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.6. Painel de Produção Intelectual Internacionalizada — Dimensão 6">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#acoes-da-barra-superior_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ações da Barra Superior
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-filtros-do-painel_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Filtros do Painel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Gráficos e Matrizes de Monitoramento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-registros-em-abas-indicadores-por-ies-base-de-producoes-e-propriedade-intelectual" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Registros em Abas (Indicadores por IES, Base de Produções e Propriedade Intelectual)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#387-painel-de-acoes-com-o-setor-nao-academico-dimensao-7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.7. Painel de Ações com o Setor Não Acadêmico — Dimensão 7
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.7. Painel de Ações com o Setor Não Acadêmico — Dimensão 7">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#acoes-da-barra-superior_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ações da Barra Superior
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-filtros-do-painel_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Filtros do Painel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Gráficos e Matrizes de Monitoramento
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-registros-em-abas-tabelas-detalhadas_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Registros em Abas (Tabelas Detalhadas)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#388-painel-executivo-de-acompanhamento-da-rede-painel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.8. Painel Executivo de Acompanhamento da Rede (/painel/)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.8. Painel Executivo de Acompanhamento da Rede (/painel/)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#acoes-da-barra-superior-e-contexto-de-filtros" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ações da Barra Superior e Contexto de Filtros
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-apresentacao-e-linha-do-tempo-da-rede-topo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Apresentação e Linha do Tempo da Rede (Topo)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Roteiro Inicial (Onboarding Guiado) (Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Cards de KPI, Gráficos e Matrizes de Monitoramento
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#389-painel-de-orcamento-e-execucao-financeira-orcamento" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.9. Painel de Orçamento e Execução Financeira (/orcamento/)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.9. Painel de Orçamento e Execução Financeira (/orcamento/)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#acoes-da-barra-superior-e-navegacao-principal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ações da Barra Superior e Navegação Principal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-aba-rubricas-orcamento-e-execucao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Aba Rubricas (Orçamento e Execução)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-aba-pedidos-central-de-solicitacoes-e-aprovacoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Aba Pedidos (Central de Solicitações e Aprovações)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-aba-contrapartidas-faps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Aba Contrapartidas &amp; FAPs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-aba-repasses-execucao-formularios-95-96-910-e-911" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Aba Repasses &amp; Execução (Formulários 9.5, 9.6, 9.10 e 9.11)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3810-painel-de-relatorios-e-prestacao-de-contas-relatorios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.10. Painel de Relatórios e Prestação de Contas (/relatorios/)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.8.10. Painel de Relatórios e Prestação de Contas (/relatorios/)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#visibilidade-por-perfil-e-contexto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Visibilidade por Perfil e Contexto
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-bloco-de-prestacao-de-contas-e-entregas-a-capes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Bloco de Prestação de Contas e Entregas à CAPES
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-bloco-de-solicitacoes-individuais-meus-pedidos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Bloco de Solicitações Individuais (Meus Pedidos)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3811-painel-de-plano-de-acao-temas-estrategicos-e-projetos-plano-acao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.11. Painel de Plano de Ação, Temas Estratégicos e Projetos (/plano-acao/)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3812-painel-de-estrutura-da-rede-e-comites-estrutura" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.12. Painel de Estrutura da Rede e Comitês (/estrutura/)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3813-painel-de-gestao-de-beneficiarios-e-workspace-do-beneficiario-beneficiarios-e-minhas-bolsas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.13. Painel de Gestão de Beneficiários e Workspace do Beneficiário (/beneficiarios/ e /minhas-bolsas/)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<!-- GERADO AUTOMATICAMENTE por scripts/gerar_docs_requisitos.py
+     Fonte: docs/specs/requisitos.md — não edite este arquivo à mão. -->
+
+<h1 id="38-especificacao-de-paineis-e-dashboards-outputs-kpis-e-visualizacoes">3.8. Especificação de Painéis e Dashboards (Outputs, KPIs e Visualizações)<a class="headerlink" href="#38-especificacao-de-paineis-e-dashboards-outputs-kpis-e-visualizacoes" title="Permanent link">&para;</a></h1>
+<h2 id="380-diretrizes-de-design-dos-paineis-das-dimensoes-381-a-387">3.8.0. Diretrizes de Design dos Painéis das Dimensões (3.8.1 a 3.8.7)<a class="headerlink" href="#380-diretrizes-de-design-dos-paineis-das-dimensoes-381-a-387" title="Permanent link">&para;</a></h2>
+<p>Regras de composição visual aplicáveis aos sete painéis das dimensões da internacionalização, para que cada tela responda a perguntas de gestão em uma única dobra, sem sacrificar o detalhamento:
+1. <strong>Grade fixa de 4 cards ($2 \times 2$):</strong> cada painel de dimensão apresenta <strong>no máximo 4 cards analíticos</strong> acima das abas. Toda granularidade adicional (listas nominais, matrizes extensas, bases completas) desce para as <strong>abas de registros</strong> do próprio painel, que permanecem inalteradas como fonte de detalhe e exportação.
+2. <strong>Uma unidade por escala:</strong> é vedado compartilhar o mesmo eixo entre grandezas de naturezas diferentes (ex.: nº de eventos ao lado de nº de participantes, ou projetos ao lado de redes/consórcios). Quando houver necessidade de comparar grandezas distintas, usar <strong><em>small multiples</em></strong> (mini-gráficos alinhados pelo mesmo eixo categórico, com escalas próprias) em vez de barras agrupadas na mesma escala.
+3. <strong>Sem codificação redundante:</strong> a mesma variável não é representada duas vezes no mesmo painel (ex.: mapa coroplético e ranking de países). Mapas coropléticos são evitados por distorcerem a percepção em função da área territorial do país, sendo substituídos por <strong>barras horizontais ranqueadas</strong> com <em>pills</em> de continente e bloco econômico.
+4. <strong>Separação entre análise e operação:</strong> cards são superfícies de leitura. Ferramentas de <strong>entrada e edição em lote</strong>, filas de revisão e diretórios nominais de pessoas não ocupam cards analíticos — vivem nas abas de registros, no Painel de Estrutura da Rede (3.8.12) ou em telas de auditoria diagnóstica, e são classificados como <strong>Pós-MVP</strong> quando não bloqueiam a operação.
+5. <strong>Comparação entre IES como eixo primário:</strong> por ser a redução de assimetrias entre as instituições o objetivo central do Edital, <strong>ao menos um dos 4 cards de cada dimensão compara as IES da Rede entre si</strong>, com as instituições no eixo categórico e ordenação que torne a assimetria pré-atentiva (barras empilhadas 100%, barras divergentes, <em>dumbbell</em> ou <em>heatmap</em>).
+6. <strong>Leitura pré-atentiva e razão dado-tinta:</strong> priorizar posição e comprimento (barras, pontos em eixo comum) sobre área e ângulo; reservar cor saturada para exceções, alertas e para o recorte de execução (<code>2026+</code>); suprimir grades, molduras e rótulos redundantes.
+7. <strong>Cada card declara a pergunta que responde:</strong> a especificação de todo card registra explicitamente o campo <em>Responde</em> — a decisão de gestão que a visualização sustenta.</p>
+<h2 id="381-painel-de-governanca-e-compromisso-institucional-dimensao-1">3.8.1. Painel de Governança e Compromisso Institucional (Dimensão 1)<a class="headerlink" href="#381-painel-de-governanca-e-compromisso-institucional-dimensao-1" title="Permanent link">&para;</a></h2>
+<h3 id="1-filtros-do-painel">1. Filtros do Painel<a class="headerlink" href="#1-filtros-do-painel" title="Permanent link">&para;</a></h3>
+<p>Barra retrátil de filtros com exibição de <em>chips</em> dos filtros ativos e botão para limpar seleção:
+* <strong>IES da Rede:</strong> <code>Todas as IES (com contagem)</code> ou uma instituição específica da rede.
+* <strong>Ano de referência:</strong> <code>Ano mais recente de cada IES</code> (padrão) ou um ano específico extraído dos registros de Infraestrutura e Comunicação.
+* <strong>Situação do PEI:</strong> <code>Todas</code>, <code>Publicado e integrado ao PDI</code>, <code>Publicado (aguardando integração ao PDI)</code>, <code>Em elaboração</code> ou <code>Não possui</code>.</p>
+<h3 id="2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812">2. Roteiro Inicial (Onboarding Guiado) <em>(Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)</em><a class="headerlink" href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812" title="Permanent link">&para;</a></h3>
+<p>Exibido quando a base de Governança ainda não possui marcos, itens do plano de governança, riscos, ações de comunicação nem membros de comitê cadastrados, apresentando barra de progresso em 4 etapas:
+1. <strong>Infraestrutura das IES:</strong> <code>X de Y</code> IES registradas.
+2. <strong>Comitê Gestor:</strong> Membros ativos vs. meta paritária de <code>1 Pró-Reitor</code> e <code>1 responsável de RI</code> por IES.
+3. <strong>Prazos da CAPES:</strong> Ação para geração automática dos marcos obrigatórios a partir da data de assinatura do Termo de Outorga.
+4. <strong>Plano de Governança:</strong> <code>X de 7</code> itens preenchidos.</p>
+<h3 id="3-cards-de-kpi-graficos-e-matrizes-de-monitoramento">3. Cards de KPI, Gráficos e Matrizes de Monitoramento<a class="headerlink" href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento" title="Permanent link">&para;</a></h3>
+<p>Grade de <strong>4 cards</strong> ($2 \times 2$), conforme as diretrizes de 3.8.0:</p>
+<ul>
+<li><strong>Card 1 — Régua de Prazos CAPES e Pendências Críticas</strong> <em>(linha do tempo horizontal + lista priorizada ao lado)</em></li>
+<li><em>Consolida:</em> os antigos cards <code>A. Pendências com o Edital</code> e <code>B. Prazos CAPES do Projeto</code>.</li>
+<li><em>KPIs no cabeçalho:</em> <code>X de Y</code> marcos entregues e contagem total de pendências abertas.</li>
+<li><em>Linha do tempo:</em> eixo temporal contínuo da vigência (<code>2026–2031</code>) com marcador de <code>Hoje</code>, marcações anuais e pontos codificados por status (<code>entregue</code>, <code>atrasado/rejeitado</code>, <code>urgente ≤ 30 dias</code>, <code>pendente</code>), cobrindo Ata Inicial de 60 dias, Relatório Ano 1, Avaliação Intermediária, Relatório Ano 3, Avaliação Final, Indicadores de Evolução e Prestações de Contas.</li>
+<li><em>Lista priorizada:</em> alertas abertos ordenados por severidade (<code>Crítico / Atrasado / Urgente / Sem comprovante</code> antes de <code>Pendente / Risco / Reunião</code>), cada um com botão de ação direta — marcos CAPES vencidos, rejeitados ou com prazo $\le 30$ dias; Comitê Gestor sem membros ou sem paridade por IES; itens em branco no Plano de Governança (<code>X de 7</code>, com atalho para a aba correspondente); <strong>IES Coordenadora</strong> sem PEI enviado (pendência crítica desde a inscrição — Alteração SEI nº 2685287), diferenciando <strong>IES Associadas</strong> com PEI em elaboração/construção (meta ao longo da vigência — Edital item 7.2, III); riscos críticos abertos (Probabilidade Alta $\times$ Impacto Alto não mitigados); ações de comunicação com link público fora do ar; reuniões realizadas sem comprovante anexado e reuniões agendadas para os próximos 15 dias.</li>
+<li><em>Responde:</em> a Rede está em dia com as entregas formais à CAPES e quais bloqueios exigem decisão imediata?</li>
+<li><strong>Card 2 — Matriz de Assimetrias de Infraestrutura</strong> <em>(heatmap comparativo IES $\times$ Estrutura)</em></li>
+<li><em>Mantém:</em> o antigo card <code>E. Infraestrutura das IES</code>.</li>
+<li><em>KPIs no cabeçalho:</em> <code>X de Y</code> IES com unidade de RI $\cdot$ <code>Z</code> com centro de idiomas.</li>
+<li><em>Matriz (linhas = IES da Rede; colunas = atributos de estrutura, com ano de referência):</em> marcadores visuais (<code>Possui</code>, <code>Parcial</code>, <code>Não possui</code>, <code>Sem registro</code>) para Status do PEI, Unidade de RI e Centro de idiomas; coluna sintética de <strong>Recursos de internacionalização</strong> (<code>X/10</code>, com célula codificada por intensidade); e <strong>Saldo de Compartilhamento</strong> (<code>cede X · recebe Y</code>), evidenciando quem pode apoiar quem.</li>
+<li><em>Responde:</em> onde estão as assimetrias estruturais entre as universidades da Rede e quais instituições têm capacidade de apoiar as demais?</li>
+<li><strong>Card 3 — Matriz de Riscos Institucionais</strong> <em>(heatmap $3 \times 3$ Probabilidade $\times$ Impacto)</em></li>
+<li><em>Mantém:</em> o antigo card <code>F. Riscos</code>.</li>
+<li><em>KPIs no cabeçalho:</em> total de riscos mapeados, mitigados, em monitoramento e sem classificação.</li>
+<li><em>Gráfico e destaque:</em> grade $3 \times 3$ de Probabilidade (<code>Baixa</code>, <code>Média</code>, <code>Alta</code>) $\times$ Impacto (<code>Baixo</code>, <code>Médio</code>, <code>Alto</code>) com contagem por quadrante e escala visual de severidade, acompanhada do destaque automático do risco aberto de maior severidade (<code>Crítico</code> ou <code>Alto</code>) com seu prazo de mitigação.</li>
+<li><em>Responde:</em> quais ameaças operacionais ou orçamentárias estão abertas e com prazo correndo?</li>
+<li><strong>Card 4 — Comunicação e Conformidade de Divulgação</strong> <em>(barras horizontais empilhadas por IES)</em></li>
+<li><em>Substitui:</em> o antigo card <code>G. Comunicação e Divulgação (Gráfico por Idioma)</code>, que relegava o dado regulatório a um <em>badge</em>.</li>
+<li><em>KPIs no cabeçalho:</em> <code>N</code> ações registradas, <code>X de Y citam a CAPES</code> e alerta de links fora do ar.</li>
+<li><em>Gráfico:</em> uma barra por IES com o volume de ações segmentado em <strong>Com citação obrigatória à CAPES</strong> vs. <strong>Sem citação</strong> (cláusula de divulgação institucional do Anexo VIII, Cláusula 2.3, X), ordenado pelo maior déficit de conformidade, com <em>pills</em> de filtro por idioma (<code>Português</code>, <code>Inglês</code>, <code>Espanhol</code>, <code>Outro</code>) e <em>badge</em> de links quebrados por instituição.</li>
+<li><em>Responde:</em> as instituições estão dando visibilidade à Rede cumprindo a exigência de referência ao fomento da CAPES?</li>
+</ul>
+<p><strong>Realocações decorrentes do redesenho:</strong>
+* O antigo card <code>C. Pessoas da Rede</code> (busca nominal, <em>chips</em> por papel e lista de contatos) é um <strong>diretório operacional</strong>, não uma visualização analítica: passa a existir apenas no <strong>Painel de Estrutura da Rede</strong> (3.8.12, bloco de Comitês, Membros e Mandatos).
+* O antigo card <code>D. Plano de Governança</code> (barra de progresso de 7 itens e checklist por grupo) é absorvido pelo <strong>Card 1</strong> como pendência priorizada (<code>X de 7</code>), com o checklist completo mantido na aba <code>Plano de Governança (X/7)</code>.</p>
+<h3 id="4-registros-em-abas-tabelas-detalhadas">4. Registros em Abas (Tabelas Detalhadas)<a class="headerlink" href="#4-registros-em-abas-tabelas-detalhadas" title="Permanent link">&para;</a></h3>
+<p>Conjunto de <strong>8 abas</strong> na base do painel (filtradas pelos seletores globais), com contador por aba e ações de inclusão, edição e exportação: <code>PEI</code>, <code>Infraestrutura</code>, <code>Compartilhamento</code>, <code>Plano de Governança (X/7)</code>, <code>Riscos</code>, <code>Comunicação</code>, <code>Marcos CAPES</code> e <code>Reuniões e Checkpoints</code>.</p>
+<h2 id="382-painel-de-cooperacao-e-visibilidade-internacional-dimensao-2">3.8.2. Painel de Cooperação e Visibilidade Internacional (Dimensão 2)<a class="headerlink" href="#382-painel-de-cooperacao-e-visibilidade-internacional-dimensao-2" title="Permanent link">&para;</a></h2>
+<h3 id="1-filtros-do-painel_1">1. Filtros do Painel<a class="headerlink" href="#1-filtros-do-painel_1" title="Permanent link">&para;</a></h3>
+<p>Barra retrátil com <em>chips</em> removíveis dos filtros ativos e botão para limpar tudo:
+* <strong>Instituição (IES):</strong> <code>Todas as IES</code> ou uma instituição participante da rede.
+* <strong>Período (Ano):</strong> <code>Todos</code> ou um ano específico de início.
+* <strong>Status:</strong> <code>Todos os status</code>, <code>Vigente</code> ou <code>Encerrado</code>.
+* <strong>Tema Estratégico:</strong> <code>Todos os temas</code> ou um tema com contagem de registros.
+* <strong>Filtros cruzados interativos</strong> (ativados ao clicar nas barras, nos <em>pills</em> de continente/bloco ou nas séries anuais): <code>País</code>, <code>Continente</code>, <code>Bloco Econômico</code> (<code>União Europeia</code>, <code>BRICS</code>, <code>Mercosul</code>) e <code>Instrumento</code>.</p>
+<h3 id="2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_1">2. Roteiro Inicial (Onboarding Guiado) <em>(Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)</em><a class="headerlink" href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_1" title="Permanent link">&para;</a></h3>
+<p>Quando não há nenhum registro nas frentes da dimensão, o painel apresenta um roteiro em 5 etapas com botões diretos de cadastro:
+1. Acordos, convênios e cotutelas
+2. Bancas com participação internacional
+3. Projetos de cooperação internacional
+4. Redes e consórcios internacionais
+5. Eventos no exterior e visibilidade</p>
+<h3 id="3-cards-de-kpi-mapas-e-graficos">3. Cards de KPI, Mapas e Gráficos<a class="headerlink" href="#3-cards-de-kpi-mapas-e-graficos" title="Permanent link">&para;</a></h3>
+<p>Grade de <strong>4 cards</strong> ($2 \times 2$), conforme as diretrizes de 3.8.0:</p>
+<ul>
+<li><strong>Card 1 — Grau de Formalização das Parcerias por IES</strong> <em>(barras horizontais empilhadas 100% + linha consolidada da Rede)</em></li>
+<li><em>Funde:</em> os antigos cards <code>A. Síntese de Parcerias</code>, <code>B. Situação da Rede</code> e <code>E. Matriz Comparativa por IES</code>.</li>
+<li><em>KPIs e badges no cabeçalho:</em> total de parcerias no recorte, quantidade de países, <code>X de Y</code> IES com parcerias, parcerias com países <strong>BRICS</strong> e contador de pendências com ação direta (parcerias sem acordo formal, sem documento anexado ou sem ano de início; cotutelas sem PPG ou sem quantidade de discentes; frentes da dimensão sem registro; IES sem nenhuma parceria).</li>
+<li><em>Gráfico:</em> uma barra por IES (clicável para filtrar) dividida em <code>Formais</code> (acordo/convênio, cotutela/dupla titulação e memorando de entendimento), <code>Projetos financiados</code>, <code>Sem acordo formal</code> e <code>Em prospecção</code>, exibida em proporção 100% com colunas de contagem absoluta ao lado e <strong>linha consolidada da Rede</strong> como referência; observações automáticas no rodapé destacam instituições sem parceria formal ou com alta proporção de colaborações informais.</li>
+<li><em>Responde:</em> quais universidades possuem cooperação institucionalizada e quais dependem de colaborações informais?</li>
+<li><strong>Card 2 — Distribuição Geográfica dos Parceiros</strong> <em>(barras horizontais ranqueadas Top 10 + pills de continente e bloco)</em></li>
+<li><em>Substitui:</em> os antigos cards <code>C. Mapa-Múndi Interativo</code> e <code>D. Principais países</code>, que codificavam a mesma variável duas vezes. O mapa coroplético é <strong>descartado</strong> por distorcer a percepção em função da área territorial (países extensos com uma única parceria dominam a leitura, enquanto parceiros europeus desaparecem).</li>
+<li><em>KPIs e controles:</em> <em>badge</em> com total de países distintos (<code>de N</code>), <em>pills</em> clicáveis de continente (<code>América Latina/Caribe</code>, <code>América do Norte</code>, <code>Europa</code>, <code>Ásia</code>, <code>África</code>, <code>Oceania</code>) e de bloco econômico (<code>União Europeia</code>, <code>BRICS</code>, <code>Mercosul</code>), que filtram o painel.</li>
+<li><em>Gráfico:</em> ranking dos 10 principais países parceiros em barras horizontais clicáveis, com destaque visual para países <strong>BRICS</strong>, rótulo de contagem por barra e rodapé consolidando os países adicionais e os totais por continente.</li>
+<li><em>Responde:</em> em quais países e blocos geopolíticos a cooperação internacional da Rede está concentrada?</li>
+<li><strong>Card 3 — Evolução Histórica da Cooperação</strong> <em>(colunas empilhadas por ano + linha de tendência)</em></li>
+<li><em>Mantém:</em> o antigo card <code>F. Parcerias por ano de início</code>.</li>
+<li><em>Condição de exibição:</em> quando ao menos 50% dos acordos possuem ano de início informado (com nota de cobertura <code>X de Y acordos com ano informado</code>).</li>
+<li><em>Gráfico e interatividade:</em> colunas verticais empilhadas por IES ao longo dos anos (<code>2017–2031</code>), sobrepostas pela linha de tendência do total anual da Rede e com marcação visual do início da execução (<code>2026</code>); clique no ano filtra o painel e a legenda por IES permite ocultar/isolar séries.</li>
+<li><em>Responde:</em> qual é o ritmo de expansão das parcerias antes e durante a execução do projeto?</li>
+<li><strong>Card 4 — Atividades Acadêmicas Conjuntas por IES</strong> <em>(small multiples — 4 mini-barras horizontais sincronizadas)</em></li>
+<li><em>Substitui:</em> os antigos cards <code>G. Cotutela e dupla titulação</code>, <code>H. Projetos Conjuntos &amp; Redes</code> e <code>I. Bancas &amp; Visibilidade</code>, que misturavam unidades incompatíveis no mesmo eixo.</li>
+<li><em>Gráfico:</em> quatro mini-painéis alinhados pelas mesmas IES no eixo Y, <strong>cada um com escala própria</strong> — (1) <code>Cotutela / Dupla Titulação</code> (com KPI de discentes beneficiados e PPGs envolvidos), (2) <code>Projetos Financiados</code> (com <em>pills</em> de fomento <code>Nacional</code>, <code>Internacional</code>, <code>Misto</code>), (3) <code>Bancas com Estrangeiros</code> (<code>Doutorado</code> e <code>Mestrado</code>) e (4) <code>Redes &amp; Eventos no Exterior</code> (incluindo prêmios, cátedras e comitês editoriais).</li>
+<li><em>Responde:</em> quais instituições convertem acordos formais em resultados acadêmicos concretos?</li>
+</ul>
+<p><strong>Realocações decorrentes do redesenho:</strong>
+* O antigo card <code>J. Ainda sem registro</code> é absorvido pelos alertas do <strong>Card 1</strong> e pelo estado vazio do painel.
+* O <em>modo extraído de acordos</em> do antigo card <code>G</code> (tabela nominal de cotutelas com botão de completar registro) é uma superfície de entrada de dados: migra para a aba <code>Acordos e convênios internacionais</code>.</p>
+<h3 id="4-registros-em-abas-tabelas-detalhadas_1">4. Registros em Abas (Tabelas Detalhadas)<a class="headerlink" href="#4-registros-em-abas-tabelas-detalhadas_1" title="Permanent link">&para;</a></h3>
+<p>Conjunto de <strong>5 abas</strong> na base do painel com filtro aplicado, modal de detalhes e ações de cadastro, edição e exclusão: <code>Acordos e convênios internacionais</code>, <code>Bancas com Participação Internacional</code>, <code>Projetos de Cooperação Internacional</code>, <code>Redes e Consórcios Internacionais</code> e <code>Eventos no Exterior e Visibilidade Internacional</code>.</p>
+<h2 id="383-painel-de-internacionalizacao-do-curriculo-ioc-dimensao-3">3.8.3. Painel de Internacionalização do Currículo (IoC) — Dimensão 3<a class="headerlink" href="#383-painel-de-internacionalizacao-do-curriculo-ioc-dimensao-3" title="Permanent link">&para;</a></h2>
+<h3 id="acoes-da-barra-superior">Ações da Barra Superior<a class="headerlink" href="#acoes-da-barra-superior" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Ver diagnóstico desta dimensão:</strong> Abre janela comparativa por instituição da rede com colunas de <code>Base</code>, <code>Atual</code>, variação ($\Delta$) e barra visual de <code>Situação</code>, linha consolidada de <code>Média da Rede</code>, edição direta de notas (<code>0</code> a <code>100</code>) para perfis autorizados e lista de declarações preenchidas (<em>Disciplinas em língua estrangeira</em> e <em>Períodos letivos apurados</em>).</li>
+<li><strong>Menu Cadastrar:</strong> Atalho direto para abertura dos formulários de <em>Página de PPG em língua estrangeira</em>, <em>Disciplina em língua estrangeira</em> ou <em>Curso / Iniciativa Multilíngue</em>.</li>
+</ul>
+<h3 id="1-filtros-do-painel_2">1. Filtros do Painel<a class="headerlink" href="#1-filtros-do-painel_2" title="Permanent link">&para;</a></h3>
+<p>Barra retrátil de filtros com exibição de <em>chips</em> removíveis dos filtros ativos, botão para limpar a seleção e integração com os filtros globais de instituição e ano:
+* <strong>IES da Rede:</strong> <code>Todas as IES (com contagem)</code> ou uma instituição específica da rede.
+* <strong>Idioma:</strong> <code>Todos os idiomas</code> ou um idioma específico dentre os registrados (<code>Inglês</code>, <code>Espanhol</code>, <code>Francês</code>, <code>Português (PLE)</code>, <code>Alemão</code>, <code>Italiano</code>, <code>Libras</code>, <code>Outro</code>).
+* <strong>Ano:</strong> <code>Ano mais recente</code> (padrão para o comparativo de disciplinas; em cursos e iniciativas exibe todos os anos quando não selecionado) ou um ano específico extraído das disciplinas, cursos e iniciativas cadastrados.</p>
+<h3 id="2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_2">2. Roteiro Inicial (Onboarding Guiado) <em>(Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)</em><a class="headerlink" href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_2" title="Permanent link">&para;</a></h3>
+<p>Exibido quando ainda não há páginas de PPGs, disciplinas nem cursos/iniciativas cadastrados na dimensão, ocultando os demais cards do painel e apresentando um roteiro em 3 etapas com botão direto de cadastro:
+1. <strong>Páginas dos PPGs em língua estrangeira</strong> (exibe a contagem de PPGs da rede já disponíveis no sistema) — atalho para cadastro.
+2. <strong>Disciplinas em língua estrangeira</strong> — atalho para cadastro.
+3. <strong>Capacitação linguística e diversificação curricular</strong> — atalho para cadastro.</p>
+<h3 id="3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_1">3. Cards de KPI, Gráficos e Matrizes de Monitoramento<a class="headerlink" href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_1" title="Permanent link">&para;</a></h3>
+<p>Grade de <strong>4 cards</strong> ($2 \times 2$), conforme as diretrizes de 3.8.0:</p>
+<ul>
+<li><strong>Card 1 — Cobertura de Páginas dos PPGs em Língua Estrangeira</strong> <em>(barras horizontais empilhadas por IES + alerta por nota CAPES)</em></li>
+<li><em>Mantém:</em> o antigo card <code>A. Páginas dos PPGs em língua estrangeira</code>.</li>
+<li><em>KPI principal:</em> <code>X de Y PPGs com página verificada · Z%</code> (com atalho para cadastro).</li>
+<li><em>Gráfico:</em> uma barra por IES segmentada em <code>% Publicadas e ativas</code>, <code>% Em atualização/tradução</code> e <code>% Sem página</code>, ordenada pelo maior percentual de páginas verificadas, com a razão <code>verificadas / total</code> rotulada ao lado.</li>
+<li><em>Alerta embutido:</em> lista dos PPGs sem página ordenada da maior para a menor <strong>nota CAPES</strong>, destacando os de notas <code>5–7</code> ainda pendentes (limitada a 6 registros, com <code>Ver todos / Mostrar menos</code>, ou mensagem de conclusão quando não há pendências).</li>
+<li><em>Responde:</em> a contrapartida institucional de portais multilíngues dos PPGs está sendo cumprida, e quais programas de maior nota seguem descobertos?</li>
+<li><strong>Card 2 — Evolução de Disciplinas em Língua Estrangeira vs. Linha de Base</strong> <em>(gráfico de halteres / dumbbell plot por IES)</em></li>
+<li><em>Aperfeiçoa:</em> o antigo card <code>B. Disciplinas em língua estrangeira</code>, cujas barras duplas lado a lado dificultavam a leitura do ganho ou da queda frente ao diagnóstico.</li>
+<li><em>Condição de exibição:</em> quando há disciplinas cadastradas ou alguma instituição com linha de base registrada no diagnóstico.</li>
+<li><em>KPIs no cabeçalho:</em> total de disciplinas ofertadas no ano de referência e total de discentes matriculados.</li>
+<li><em>Gráfico:</em> para cada IES, um haltere conectando o ponto da <strong>Média da Linha de Base</strong> (média anual dos 4 períodos letivos apurados) ao ponto do <strong>Ano de Referência</strong>, com seta e cor indicando o sentido da variação ($\Delta$), rótulo numérico do delta e de discentes matriculados, ordenado pelo maior avanço; nota de rodapé explicando a apuração da média.</li>
+<li><em>Responde:</em> cada universidade ampliou ou reduziu a oferta de disciplinas em idioma estrangeiro em relação ao diagnóstico?</li>
+<li><strong>Card 3 — Diversidade Linguística</strong> <em>(barras horizontais agrupadas por idioma)</em></li>
+<li><em>Aperfeiçoa:</em> o antigo card <code>C. Idiomas de ensino</code>, que escondia os idiomas das páginas de PPG em um rodapé textual.</li>
+<li><em>Gráfico:</em> por idioma (<code>Inglês</code>, <code>Espanhol</code>, <code>Francês</code>, <code>Português (PLE)</code>, <code>Alemão</code>, <code>Italiano</code>, <code>Libras</code>, <code>Outros</code>), duas barras agrupadas comparando <code>Disciplinas ofertadas</code> e <code>Páginas de PPG ativas</code> — grandezas de mesma natureza (contagem de ofertas), ordenadas por volume decrescente, com contagem absoluta e percentual sobre o total.</li>
+<li><em>Responde:</em> o multilinguismo da Rede está concentrado no inglês ou contempla outros idiomas e o Português para Estrangeiros (PLE)?</li>
+<li><strong>Card 4 — Iniciativas Formativas e Público Alcançado</strong> <em>(barras horizontais empilhadas por categoria)</em></li>
+<li><em>Substitui:</em> a tabela densa do antigo card <code>D. Capacitação linguística e diversificação curricular</code>.</li>
+<li><em>KPIs no cabeçalho:</em> total de iniciativas (com indicação do ano quando filtrado), instituições participantes e atalho <code>Ver iniciativas</code> para a aba correspondente.</li>
+<li><em>Gráfico:</em> ranking das categorias (<code>Português (PLE / PLA)</code>, <code>Módulo internacional / COIL</code>, <code>Matriz curricular</code>, <code>Língua estrangeira</code>, <code>Interculturalidade</code>, <code>Gestão de RI</code> e <code>Outros</code>) pelo total de participantes, com cada barra segmentada em <code>Discentes</code>, <code>Docentes</code> e <code>Técnicos</code>.</li>
+<li><em>Responde:</em> quais ações de capacitação curricular alcançam maior público acadêmico e qual é a composição desse público?</li>
+</ul>
+<p><strong>Realocação decorrente do redesenho:</strong> a matriz consolidada por tipo (descrição da categoria e contagens de iniciativas, docentes, discentes e técnicos, com linha <code>Total</code>) permanece disponível na aba <code>Cursos e iniciativas</code>.</p>
+<h3 id="4-registros-em-abas-tabelas-detalhadas_2">4. Registros em Abas (Tabelas Detalhadas)<a class="headerlink" href="#4-registros-em-abas-tabelas-detalhadas_2" title="Permanent link">&para;</a></h3>
+<p>Conjunto de <strong>3 abas</strong> na base do painel (filtradas pelos seletores do painel), com contador por aba, campo de busca textual e ações de cadastro e edição:
+* <strong>Páginas dos PPGs:</strong> Colunas <code>PPG</code>, <code>IES</code>, <code>Nota</code>, <code>Idioma</code>, <code>Link</code> e <code>Data da verificação</code>.
+* <strong>Disciplinas:</strong> Colunas <code>Disciplina</code>, <code>PPG</code>, <code>Idioma</code>, <code>Ano</code>, <code>Semestre</code> e <code>Matriculados</code>.
+* <strong>Cursos e iniciativas:</strong> Colunas <code>Curso / Iniciativa</code>, <code>Tipo</code>, <code>IES</code>, <code>Início</code>, <code>Docentes</code>, <code>Discentes</code> e <code>Técnicos</code>.</p>
+<h2 id="384-painel-de-internacionalizacao-em-casa-iah-dimensao-4">3.8.4. Painel de Internacionalização em Casa (IaH) — Dimensão 4<a class="headerlink" href="#384-painel-de-internacionalizacao-em-casa-iah-dimensao-4" title="Permanent link">&para;</a></h2>
+<h3 id="acoes-da-barra-superior_1">Ações da Barra Superior<a class="headerlink" href="#acoes-da-barra-superior_1" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Ver diagnóstico desta dimensão:</strong> Abre janela comparativa por instituição da rede com colunas de <code>Base</code>, <code>Atual</code>, variação ($\Delta$) e barra visual de <code>Situação</code>, linha consolidada de <code>Média da Rede</code>, edição direta de notas (<code>0</code> a <code>100</code>) para perfis autorizados e status de preenchimento da declaração <em>Estrangeiros presentes na IES</em>.</li>
+<li><strong>Menu Cadastrar:</strong> Atalho direto para abertura dos formulários de <em>Evento no Campus / Virtual</em>, <em>Estrangeiro Presente na IES</em> ou <em>Programa / Ação de Acolhimento</em>.</li>
+</ul>
+<h3 id="1-filtros-do-painel_3">1. Filtros do Painel<a class="headerlink" href="#1-filtros-do-painel_3" title="Permanent link">&para;</a></h3>
+<p>Barra retrátil de filtros com exibição de <em>chips</em> removíveis dos filtros ativos, botão para limpar a seleção e integração com os filtros globais de instituição e ano:
+* <strong>IES da Rede:</strong> <code>Todas as IES (com contagem de instituições)</code> ou uma instituição específica da rede.
+* <strong>Ano:</strong> <code>Ano mais recente / presentes hoje</code> (padrão que considera o ano mais recente nos eventos, os estrangeiros presentes na data atual e todas as ações de acolhimento) ou um ano específico extraído dos registros de eventos, ações de acolhimento e início de permanência de estrangeiros.</p>
+<h3 id="2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_3">2. Roteiro Inicial (Onboarding Guiado) <em>(Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)</em><a class="headerlink" href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_3" title="Permanent link">&para;</a></h3>
+<p>Exibido quando ainda não há eventos, estrangeiros presentes nem ações de acolhimento cadastrados na dimensão, ocultando os demais cards e tabelas e apresentando um roteiro em 3 etapas com botão direto de cadastro:
+1. <strong>Eventos no campus</strong> — atalho para cadastro.
+2. <strong>Estrangeiros presentes</strong> — atalho para cadastro.
+3. <strong>Ações de acolhimento</strong> — atalho para cadastro.</p>
+<h3 id="3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_2">3. Cards de KPI, Gráficos e Matrizes de Monitoramento<a class="headerlink" href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_2" title="Permanent link">&para;</a></h3>
+<p>Grade de <strong>4 cards</strong> ($2 \times 2$), conforme as diretrizes de 3.8.0:</p>
+<ul>
+<li><strong>Card 1 — Eventos no Campus e Alcance Internacional</strong> <em>(barras horizontais empilhadas de público por IES + banner do Seminário Anual)</em></li>
+<li><em>Corrige:</em> o antigo card <code>A. Eventos no campus</code>, que colocava nº de eventos e nº de participantes na mesma escala de barras duplas, esmagando visualmente a série menor.</li>
+<li><em>Banner no topo:</em> status do <strong>Seminário Anual de Intercâmbio da Rede</strong> do ano de referência — <code>Realizado</code> (com título e instituição anfitriã) ou <code>Pendente</code> (Edital item 7.3).</li>
+<li><em>KPIs no cabeçalho:</em> total de eventos no ano de referência, total de participantes e quantidade/percentual de público estrangeiro (com atalho <code>Ver eventos</code>).</li>
+<li><em>Gráfico:</em> uma barra por IES com o <strong>público total</strong> segmentado em <code>Público Internacional</code> e <code>Público Local</code>, com o <strong>número de eventos anotado como rótulo ao lado da barra</strong> (fora da escala de público), ordenado por alcance internacional.</li>
+<li><em>Responde:</em> os eventos locais estão alcançando tanto estudantes brasileiros sem mobilidade quanto público estrangeiro?</li>
+<li><strong>Card 2 — Estrangeiros Ativos no Campus por IES e Perfil</strong> <em>(barras horizontais empilhadas por IES)</em></li>
+<li><em>Extrai:</em> a matriz por IES e categoria do antigo card <code>B. Estrangeiros na rede</code>, convertendo-a em gráfico comparativo.</li>
+<li><em>Regra de apuração:</em> considera estrangeiros presentes na data atual (ou no ano filtrado) e <strong>desconsidera vínculos de mobilidade formal</strong>, contabilizados na Dimensão 5.</li>
+<li><em>KPIs no cabeçalho:</em> total de estrangeiros presentes e atalho <code>Ver pessoas</code> para a aba correspondente.</li>
+<li><em>Gráfico:</em> uma barra por IES segmentada em <code>Docentes</code>, <code>Pesquisadores</code>, <code>Pós-graduandos</code> e <code>Técnicos</code>, ordenada pelo total de presentes.</li>
+<li><em>Responde:</em> qual é o grau de presença internacional permanente ou visitante em cada campus, e com que perfil?</li>
+<li><strong>Card 3 — Origem Geográfica dos Estrangeiros</strong> <em>(barras horizontais Top países + filtro regional)</em></li>
+<li><em>Separa:</em> o gráfico geográfico que estava embutido no antigo card <code>B</code>.</li>
+<li><em>KPI e controles:</em> total de países de origem representados e <em>pills</em> de região (<code>África</code>, <code>América do Norte</code>, <code>América Latina</code>, <code>Ásia</code>, <code>Europa</code>, <code>Oceania</code>, <code>Outros</code>) que filtram o painel.</li>
+<li><em>Gráfico:</em> ranking dos principais países de origem com identificação de região e destaque para <strong>BRICS</strong>, e indicação da quantidade de países adicionais no rodapé.</li>
+<li><em>Responde:</em> de quais países e regiões vêm os estrangeiros integrados às instituições da Rede?</li>
+<li><strong>Card 4 — Prontidão e Ações de Acolhimento</strong> <em>(heatmap IES $\times$ 5 eixos IaH + barra lateral de atendidos)</em></li>
+<li><em>Simplifica:</em> o antigo card <code>C. Acolhimento</code>, cuja matriz $6 \times 10$ cruzava estrutura e ações em uma única tabela extensa.</li>
+<li><em>KPI no cabeçalho:</em> total de estrangeiros atendidos pelas ações de acolhimento (com indicação do ano quando filtrado).</li>
+<li><em>Matriz:</em> linhas = IES da Rede; colunas = os 5 eixos (<code>Moradia (ALJ)</code>, <code>Auxílio (AUX)</code>, <code>Psicossocial (PSI)</code>, <code>Português (PLE)</code>, <code>Migração (VAM)</code>), com células codificadas em três estados — <code>Ação ativa</code>, <code>Apenas estrutura (Dimensão 1)</code> e <code>Ausente</code> — e <strong>barra lateral de <code>Estrangeiros Atendidos</code></strong> por instituição.</li>
+<li><em>Responde:</em> quais universidades têm lacunas críticas de suporte para receber estrangeiros?</li>
+</ul>
+<p><strong>Realocação decorrente do redesenho:</strong> o detalhamento da estrutura da IES por eixo (<code>Apoio ao estrangeiro</code>, <code>Boas-vindas</code>, <code>Imersão cultural</code>, <code>Delegações</code>, obtido do cadastro de infraestrutura da Dimensão 1) passa a ser exibido no <em>tooltip</em> e no <em>drill-down</em> das células do Card 4, com a tabela completa na aba <code>Acolhimento</code>.</p>
+<h3 id="4-registros-em-abas-tabelas-detalhadas_3">4. Registros em Abas (Tabelas Detalhadas)<a class="headerlink" href="#4-registros-em-abas-tabelas-detalhadas_3" title="Permanent link">&para;</a></h3>
+<p>Conjunto de <strong>3 abas</strong> na base do painel (filtradas pelos seletores do painel), com contador por aba, campo de busca textual e ações de cadastro e edição:
+* <strong>Eventos:</strong> Colunas <code>IES</code>, <code>Evento / Atividade</code>, <code>Tipo</code> (<code>Seminário</code>, <code>Congresso</code>, <code>Conferência</code>, <code>Reunião da Rede</code>, <code>Aula Magna</code>, <code>Colóquio</code>), <code>Data</code>, <code>Público Total</code> e <code>Público Int.</code>.
+* <strong>Estrangeiros:</strong> Colunas <code>IES</code>, <code>Nome</code>, <code>Categoria</code> (<code>Docente</code>, <code>Pesquisador</code>, <code>Pós-graduando</code>, <code>Técnico</code>), <code>País de Origem</code>, <code>Vínculo</code> (<code>Contratado no Quadro</code>, <code>Pós-Doutorado</code>, <code>Matriculado Regular</code>, <code>Cooperação sem Bolsa</code>, <code>Visitante Convidado</code>, <code>Mobilidade Formal</code>, <code>Outro</code>), <code>Desde</code> e <code>Até</code>. <em>(As linhas com <code>Vínculo = Mobilidade Formal</code> são originadas na <strong>Dimensão 5</strong> (<code>Formulários 5.3 e 5.4</code>) e exibidas nesta aba em <strong>modo somente leitura</strong>, sem edição ou exclusão local, e <strong>não</strong> compõem os totais do card <strong>B. Estrangeiros na rede</strong>, cuja regra de apuração desconsidera vínculos de mobilidade formal.)</em>
+* <strong>Acolhimento:</strong> Colunas <code>IES</code>, <code>Programa / Ação de Acolhimento</code>, <code>Eixo</code> (<code>Moradia (ALJ)</code>, <code>Auxílio (AUX)</code>, <code>Psicossocial (PSI)</code>, <code>Português (PLE)</code>, <code>Migração (VAM)</code>), <code>Periodicidade</code>, <code>Unidade Responsável</code>, <code>Atendidos</code> e <code>Início</code>.</p>
+<h2 id="385-painel-de-mobilidade-academica-internacional-dimensao-5">3.8.5. Painel de Mobilidade Acadêmica Internacional — Dimensão 5<a class="headerlink" href="#385-painel-de-mobilidade-academica-internacional-dimensao-5" title="Permanent link">&para;</a></h2>
+<h3 id="acoes-da-barra-superior_2">Ações da Barra Superior<a class="headerlink" href="#acoes-da-barra-superior_2" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Ver diagnóstico desta dimensão:</strong> Abre janela comparativa por instituição da rede com colunas de <code>Base</code>, <code>Atual</code>, variação ($\Delta$) e barra visual de <code>Situação</code>, linha consolidada de <code>Média da Rede</code>, edição direta de notas (<code>0</code> a <code>100</code>) para perfis autorizados e status de preenchimento da declaração <em>Linha de Base de Mobilidade Agregada (2017–2024)</em>.</li>
+<li><strong>Menu Cadastrar:</strong> Atalho direto para abertura dos formulários de <em>Linha de Base (Agregada)</em>, <em>Chamada Interna de Mobilidade</em> ou <em>Afastamento / Concessão</em>.</li>
+</ul>
+<h3 id="1-filtros-do-painel_4">1. Filtros do Painel<a class="headerlink" href="#1-filtros-do-painel_4" title="Permanent link">&para;</a></h3>
+<p>Barra retrátil de filtros com exibição de <em>chips</em> removíveis dos filtros ativos, botão para limpar a seleção, integração com o filtro global de instituição e filtros cruzados acionados por clique nos gráficos (<code>recorte temporal</code>, <code>fluxo</code>, <code>IES</code>, <code>PPG</code>, <code>continente</code> e <code>modalidade</code>):
+* <strong>Recorte Temporal (Escopo Principal):</strong> Alternância entre <code>Execução do Projeto (2026+)</code> (<strong>padrão</strong> na fase de execução), <code>Linha de Base (2017–2024)</code> e <code>Ambos</code> — aplicando o recorte selecionado aos gráficos de fluxo, IES, destino/origem, modalidades e formato.
+* <strong>IES da Rede:</strong> <code>Todas as IES (com contagem de instituições)</code> ou uma instituição específica da rede.
+* <strong>Programa de Pós-Graduação (PPG):</strong> <code>Todos os PPGs</code> ou um PPG específico vinculado à rede.
+* <strong>Sentido do Fluxo:</strong> <code>Todos os Fluxos (IN + OUT)</code>, <code>OUT — Saída (Brasileiro no Exterior)</code> ou <code>IN — Entrada (Estrangeiro no Brasil)</code>.
+* <strong>Continente / Bloco:</strong> <code>Todos os Continentes / Blocos</code>, <code>Europa</code>, <code>América Latina e Caribe</code>, <code>América do Norte</code>, <code>África</code>, <code>Oceania</code> ou <code>Ásia</code>.
+* <strong>Modalidade de Bolsa:</strong> <code>Todas as Modalidades</code> ou agrupamento de modalidades organizado em <code>Saída (OUT)</code> e <code>Entrada (IN)</code>.</p>
+<h3 id="2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_4">2. Roteiro Inicial (Onboarding Guiado) <em>(Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)</em><a class="headerlink" href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_4" title="Permanent link">&para;</a></h3>
+<p>Exibido quando não há registros na linha de base nem na execução (cotas, seleções internas, bolsas, afastamentos ou missões), ocultando os demais painéis e tabelas e apresentando um roteiro em 3 etapas com botão direto de cadastro:
+1. <strong>Linha de base (2017–2024)</strong> — atalho para cadastro.
+2. <strong>Seleções internas e chamadas</strong> — atalho para cadastro.
+3. <strong>Afastamentos, concessões e missões</strong> — atalho para cadastro.</p>
+<h3 id="3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_3">3. Cards de KPI, Gráficos e Matrizes de Monitoramento<a class="headerlink" href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_3" title="Permanent link">&para;</a></h3>
+<p>Grade de <strong>4 cards</strong> ($2 \times 2$), conforme as diretrizes de 3.8.0:</p>
+<ul>
+<li><strong>Card 1 — Funil de Execução <code>2026+</code> e Prazos Críticos</strong> <em>(funil de 5 etapas + watchlist de prazos)</em></li>
+<li><em>Funde:</em> os antigos cards <code>A. Execução do Projeto · 2026 em diante</code> e <code>B. Situação da Rede</code>.</li>
+<li><em>Controles no cabeçalho:</em> contador de bolsistas ativos e missões no período (ou <code>Não iniciada</code>), botões rápidos <code>Cadastrar seleção interna</code>, <code>Solicitar missão</code> e <code>Cadastrar afastamento externo</code>, e atalho <code>Beneficiários</code> (perfis de plataforma, comitês e workspace individual).</li>
+<li><em>Funil:</em> <code>Orçado</code> (valor aprovado na rubrica de bolsas e nº de linhas do exercício) $\rightarrow$ <code>Cotas</code> (distribuídas por IES e modalidade) $\rightarrow$ <code>Seleções</code> (editais internos, vagas e inscritos) $\rightarrow$ <code>Bolsistas &amp; Missões Ativos</code> (concessões em <code>5.4</code>, externas em <code>5.3</code> e missões em <code>5.5</code>) $\rightarrow$ <code>Retorno / Prestação</code> (monitorados na janela de 60 dias e em interstício <code>OUT</code>), com taxa de conversão entre etapas e alerta automático quando há orçamento previsto sem cotas distribuídas.</li>
+<li><em>Watchlist lateral:</em> apólice de seguro-saúde pendente em até <code>30 dias</code> da chegada; retornos previstos ou vencidos na janela de <code>60 dias</code> (com selo <code>retorno vencido</code>); bolsistas <code>OUT</code> com interstício em curso; bolsistas sem complementação cadastral (<code>Form 9.9</code>) ou sem prestação de contas (<code>Form 9.10</code>); registros da linha de base sem categoria ou formato; e cobertura institucional (IES sem mobilidade registrada).</li>
+<li><em>Responde:</em> qual é o ritmo de conversão do orçamento em mobilidade real e quais riscos de descumprimento de prazo são iminentes?</li>
+<li><strong>Card 2 — Reciprocidade de Mobilidade por IES</strong> <em>(barras divergentes <code>OUT</code> $\leftarrow 0 \rightarrow$ <code>IN</code>)</em></li>
+<li><em>Substitui:</em> os antigos cards <code>C. Síntese de Fluxo</code> e <code>E. Mobilidades por IES</code>, que empilhavam <code>OUT</code> e <code>IN</code> na mesma direção e escondiam o equilíbrio de reciprocidade exigido pelo Anexo III.</li>
+<li><em>KPIs e controles:</em> total de bolsas e missões no recorte, nº de instituições, alternância <code>Execução 2026+</code> / <code>Linha de Base 2017–2024</code> / <code>Ambos</code> e seletor de fonte (<code>Todas</code>, <code>CAPES</code>, <code>FAP</code>, <code>Outras</code>).</li>
+<li><em>Gráfico:</em> a partir de um <strong>eixo central zero</strong>, <code>Saída (OUT)</code> plotada à esquerda e <code>Entrada (IN)</code> à direita para cada IES (barras clicáveis para filtrar), com rótulos absolutos, razão <code>OUT:IN</code> por instituição e marcação das IES com desequilíbrio acentuado.</li>
+<li><em>Responde:</em> cada universidade está equilibrando o envio de brasileiros com a atração de estrangeiros?</li>
+<li><strong>Card 3 — Corredores Geográficos: Destino e Origem</strong> <em>(barras divergentes por continente + Top países)</em></li>
+<li><em>Substitui:</em> o antigo card <code>F. Para onde e de onde</code>.</li>
+<li><em>Gráfico:</em> eixo central zero com <code>OUT</code> (destinos) à esquerda e <code>IN</code> (origens) à direita, por continente (<code>Europa</code>, <code>América Latina e Caribe</code>, <code>América do Norte</code>, <code>África</code>, <code>Oceania</code>, <code>Ásia</code>) e, em segundo nível, pelos principais países, com destaque para <strong>BRICS</strong> e <em>drill-down</em> por clique.</li>
+<li><em>Responde:</em> qual é a direção geográfica dos fluxos de entrada e saída da Rede?</li>
+<li><strong>Card 4 — Distribuição por Modalidade de Bolsa e Missões</strong> <em>(barras horizontais comparativas em 2 colunas)</em></li>
+<li><em>Mantém:</em> o antigo card <code>G. Modalidades de Bolsa e Missões</code>.</li>
+<li><em>Gráfico:</em> duas colunas alinhadas — <code>Saída · brasileiros no exterior</code> (<code>Doutorado Sanduíche</code>, <code>PV Sênior</code>, <code>PV Júnior</code>, <code>Capacitação de Curta Duração</code>, <code>Missões de Trabalho</code>) e <code>Entrada · estrangeiros no Brasil</code> (<code>Professor Visitante no Brasil</code>, <code>Jovem Talento</code>, <code>Pós-Doutorado</code>, <code>Doutorado Sanduíche no Brasil</code>) — com barras clicáveis para filtrar e <em>pills</em> secundários de <code>Formato</code> (<code>Presencial</code>, <code>Virtual</code>, <code>Híbrido</code>) exibidos quando há formato informado.</li>
+<li><em>Responde:</em> quais modalidades concentram a demanda e a execução da Rede?</li>
+</ul>
+<p><strong>Realocações decorrentes do redesenho:</strong>
+* O antigo card <code>H. Formato</code> deixa de ocupar card próprio e passa a <em>pills</em> secundários no <strong>Card 4</strong>.
+* O antigo card <code>D. Completar a Linha de Base (Preenchimento em Lote)</code> é ferramenta de entrada de dados: migra para a aba <code>Linha de base (2017–2024)</code> como ação de atualização em lote, mantendo-se como item <strong>Pós-MVP</strong>.
+* O subpainel de <strong>Missões de Trabalho</strong> (total planejado/realizado, separação entre <strong>Missões Internacionais (CAPES)</strong> — sujeitas à trava de <code>7</code> a <code>20</code> dias — e <strong>Missões Nacionais (exclusivas FAP)</strong> — sem trava de duração, conforme o instrumento de cooperação —, participantes do Comitê Gestor/Administrativo vs. projetos e valor consolidado de diárias com regra de <code>0,5</code> no 1º e último dia e passagens) é distribuído entre a etapa <code>Bolsistas &amp; Missões Ativos</code> do <strong>Card 1</strong>, a série de missões do <strong>Card 4</strong> e a aba <code>Missões de trabalho</code>.</p>
+<h3 id="4-registros-em-abas-tabelas-detalhadas_4">4. Registros em Abas (Tabelas Detalhadas)<a class="headerlink" href="#4-registros-em-abas-tabelas-detalhadas_4" title="Permanent link">&para;</a></h3>
+<p>Seção recolhível na base do painel com barra unificada de busca textual, menu de exportação (<code>Excel (.xlsx)</code> e <code>CSV (.csv)</code>), menu de cadastro e <strong>4 abas</strong> (filtradas pelos seletores do painel) com contador dinâmico por aba:
+* <strong>Afastamentos e bolsas (Execução):</strong> Colunas <code>Beneficiário</code>, <code>IES</code>, <code>PPG</code>, <code>Categoria</code>, <code>Fluxo</code>, <code>Modalidade da Concessão</code>, <code>País</code>, <code>Duração</code>, <code>Início</code>, <code>Fim</code> e <code>Situação</code>.
+* <strong>Missões de trabalho:</strong> Colunas <code>Título da Missão</code>, <code>Participante</code>, <code>IES / Nível</code>, <code>Âmbito</code> (<code>Internacional</code> / <code>Nacional</code>), <code>Destino</code>, <code>Fonte</code> (<code>CAPES</code> / <code>FAP</code>), <code>Duração (dias)</code>, <code>Valor Total (R$)</code> e <code>Situação</code>.
+* <strong>Seleções e cotas:</strong> Colunas <code>Edital</code>, <code>Título da Chamada</code>, <code>IES</code>, <code>Fluxo</code>, <code>Modalidade</code>, <code>Cotas / Vagas</code>, <code>Situação</code>, <code>Publicação</code>, <code>Resultado</code> e <code>Edital (link)</code>.
+* <strong>Linha de base (2017–2024):</strong> Colunas <code>IES</code>, <code>Fluxo</code>, <code>Modalidade</code>, <code>País</code>, <code>Continente / Região</code>, <code>BRICS</code>, <code>Bolsas Totais</code>, <code>Bolsas CAPES</code>, <code>Outras Agências</code> e <code>Período</code>.</p>
+<h2 id="386-painel-de-producao-intelectual-internacionalizada-dimensao-6">3.8.6. Painel de Produção Intelectual Internacionalizada — Dimensão 6<a class="headerlink" href="#386-painel-de-producao-intelectual-internacionalizada-dimensao-6" title="Permanent link">&para;</a></h2>
+<h3 id="acoes-da-barra-superior_3">Ações da Barra Superior<a class="headerlink" href="#acoes-da-barra-superior_3" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Como a nota é calculada?:</strong> Abre janela explicativa com a <strong>metodologia de pontuação da plataforma</strong> para a dimensão (indicador gerencial interno, distinto dos critérios oficiais de avaliação da CAPES), detalhando a composição adotada pelo sistema (peso de <strong>60 pontos</strong> para Coautoria Internacional normalizada pela referência OCDE de 50% e peso de <strong>40 pontos</strong> para Veículo Internacional), os períodos de avaliação e exemplos práticos.</li>
+<li><strong>Ver diagnóstico desta dimensão:</strong> Abre janela comparativa por instituição da rede com colunas de <code>Base</code>, <code>Atual</code>, variação ($\Delta$) e barra visual de <code>Situação</code>, linha consolidada de <code>Média da Rede</code>, edição direta de notas (<code>0</code> a <code>100</code>) para perfis autorizados e atalho para a explicação do cálculo.</li>
+<li><strong>Botão Cadastrar:</strong> Atalho direto para abertura do formulário de <em>Produção Intelectual em Colaboração Internacional</em>.</li>
+<li><strong>Botão de Filtros:</strong> Expande/recolhe a barra de filtros exibindo o contador de filtros ativos.</li>
+</ul>
+<h3 id="1-filtros-do-painel_5">1. Filtros do Painel<a class="headerlink" href="#1-filtros-do-painel_5" title="Permanent link">&para;</a></h3>
+<p>Barra retrátil de filtros com botão para limpar a seleção, integração com os filtros globais e filtros cruzados por clique nas tabelas e séries:
+* <strong>Rede / Instituição (IES):</strong> <em>Pills</em> clicáveis para <code>Toda a Rede</code> ou uma instituição específica participante (destacando de forma atenuada as instituições que não integram diretamente o tema estratégico selecionado).
+* <strong>Tema Estratégico:</strong> <code>Todos os Temas Estratégicos (com contagem)</code> ou um tema estratégico específico da rede.</p>
+<h3 id="2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_5">2. Roteiro Inicial (Onboarding Guiado) <em>(Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)</em><a class="headerlink" href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_5" title="Permanent link">&para;</a></h3>
+<p>Exibido quando não há registros na linha de base agregada, na série anual nem nas produções cadastradas, ocultando os demais cards e tabelas e apresentando um roteiro em 2 etapas:
+1. <strong>Produções em colaboração internacional</strong> — atalho para cadastrar produção.
+2. <strong>Diagnóstico das IES e critérios da Nota D6 (índice da plataforma)</strong> — atalho para abrir o diagnóstico da dimensão.</p>
+<h3 id="3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_4">3. Cards de KPI, Gráficos e Matrizes de Monitoramento<a class="headerlink" href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_4" title="Permanent link">&para;</a></h3>
+<p>Grade de <strong>4 cards</strong> ($2 \times 2$), conforme as diretrizes de 3.8.0:</p>
+<ul>
+<li><strong>Card 1 — Índice Gerencial D6, Conformidade do Código 001 e Ativos de PI</strong> <em>(scorecard 60/40 + KPIs de conformidade)</em></li>
+<li><em>Consolida:</em> os antigos cards <code>A. Nota da Dimensão</code>, <code>B. Situação da Rede</code> e <code>J. Ativos de Propriedade Intelectual</code>.</li>
+<li><em>KPIs principais:</em> nota consolidada segundo a metodologia da plataforma (<code>0</code> a <code>100</code>, <strong>índice gerencial interno, sem caráter de avaliação oficial da CAPES</strong>), pontos faltantes para a nota máxima, total de produções e nº de instituições no recorte.</li>
+<li><em>Scorecard de componentes:</em> barra proporcional <code>60/40</code> detalhando <strong>Coautoria internacional</strong> (<code>X de 60 pts</code>, com quantas produções faltam ou a folga frente à referência OCDE de 50% adotada pela plataforma) e <strong>Veículo internacional</strong> (<code>Y de 40 pts</code>, com impacto unitário por produção).</li>
+<li><em>Conformidade e PI:</em> taxa de <strong>crédito obrigatório à CAPES (Código 001)</strong> nas produções da execução (<code>2026+</code>); resumo dos <strong>Ativos de PI</strong> (<code>Form 6.2</code>) por status (<code>Depositado</code>, <code>Concedido</code>, <code>Licenciado</code>, <code>Comercializado</code>) com ganhos econômicos vs. custos de depósito/manutenção; e contador de pendências com ação direta — produções sem veículo internacional nem coautoria estrangeira, produções sem ano de publicação, ativos de PI sem comunicação formal à CAPES ou sem registro no Lattes, instituições acima da cota de 3 destaques de impacto e IES sem produções registradas.</li>
+<li><em>Responde:</em> qual é a qualidade internacional da produção da Rede e o grau de cumprimento das cláusulas de crédito à CAPES e de propriedade intelectual?</li>
+<li><strong>Card 2 — Desempenho Comparativo por IES</strong> <em>(barras horizontais agrupadas com linha de meta em 50%)</em></li>
+<li><em>Promove:</em> o comparativo por instituição, que estava relegado a uma aba no rodapé, para card principal — em linha com o objetivo de redução de assimetrias do Edital.</li>
+<li><em>Gráfico:</em> para cada IES, barras agrupadas de <code>% Coautoria Internacional</code> (com <strong>linha vertical de referência em 50%</strong>, da OCDE) e <code>% Veículo Internacional</code>, com o total de produções rotulado ao lado e ordenação pela <code>Nota D6</code>; linha consolidada da Rede como referência e clique por linha para focar o painel em uma instituição.</li>
+<li><em>Responde:</em> quais instituições já atingem patamar internacional consolidado e quais apresentam assimetria a ser endereçada?</li>
+<li><strong>Card 3 — Evolução Anual da Produção e Crédito CAPES</strong> <em>(colunas empilhadas 2017–2031)</em></li>
+<li><em>Mantém:</em> o antigo card <code>D. Evolução Anual da Produção Internacionalizada</code>.</li>
+<li><em>Controles:</em> alternância entre os critérios <code>Coautoria internacional</code> e <code>Veículo internacional</code> e seletor segmentado por instituição (<code>Rede</code> ou IES individual).</li>
+<li><em>Gráfico:</em> colunas verticais anuais empilhadas comparando as produções que atendem ao critério escolhido frente às demais, com segmentação adicional entre <strong>Com Código 001</strong> e <strong>Sem Código 001 a partir de <code>2026</code></strong>, total acima da coluna, percentual na base, marcação do início da execução e nota de rodapé sobre produções sem ano (com atalho <code>completar o ano</code>).</li>
+<li><em>Responde:</em> qual é a trajetória histórica e pós-projeto da produção científica internacionalizada e do crédito ao fomento?</li>
+<li><strong>Card 4 — Países Parceiros e Tipologia da Produção</strong> <em>(barras horizontais duplas com alternância)</em></li>
+<li><em>Funde:</em> os antigos cards <code>E. Países da Internacionalização</code> e <code>F. Tipos de Produção</code>.</li>
+<li><em>Visualização:</em> à esquerda, <strong>Top 8 países</strong> com alternância entre <code>Coautores</code> (países dos coautores estrangeiros, excluindo o Brasil) e <code>Veículos</code> (país sede do veículo estrangeiro), com <em>badge</em> de total de países distintos; à direita, distribuição por <strong>Tipo/Subtipo oficial</strong> (classificação do Manual 6.2.5, agrupada em <code>Artigos</code>, <code>Livros e Capítulos</code>, <code>Trabalhos em anais</code>, <code>Teses e Dissertações</code>, <code>Patentes, Softwares e Produção Técnica</code> e <code>Artístico-cultural e Outros</code>) — cada metade com sua própria escala.</li>
+<li><em>Responde:</em> com quem publicamos e em quais formatos científicos, técnicos e culturais?</li>
+</ul>
+<p><strong>Realocações decorrentes do redesenho (auditorias diagnósticas fora da operação diária):</strong>
+* O antigo card <code>C. Fila de Revisão em Lote</code> (consulta DOI, edição em linha e prévia de nota em tempo real) migra para a aba <code>Base de produções</code> como ação em lote, mantendo-se <strong>Pós-MVP</strong>.
+* Os antigos cards <code>G. Cotas de Produção do Anexo II</code>, <code>H. Produção de Artigos Scopus (2017–2024)</code> e <code>I. Comparação de Totais Gerais por Base (Scopus × OpenAlex × Sucupira)</code> são <strong>auditorias diagnósticas da fase de inscrição e da linha de base</strong>: saem do painel operacional e passam a compor uma tela de auditoria acessível pela barra superior (<code>Ver auditoria diagnóstica da dimensão</code>), classificada como <strong>Pós-MVP</strong>, preservando integralmente as métricas e verificadores já especificados (teto global por porte da Rede — <code>4 IES: 60</code>, <code>5 IES: 75</code>, <code>6 IES: 90</code>; trava de no máximo 50% da IES Coordenadora; obrigatoriedade de representação de todas as IES; e até 3 destaques por IES, adicionais à amostra — Anexo II, 2.4.2).</p>
+<h3 id="4-registros-em-abas-indicadores-por-ies-base-de-producoes-e-propriedade-intelectual">4. Registros em Abas (Indicadores por IES, Base de Produções e Propriedade Intelectual)<a class="headerlink" href="#4-registros-em-abas-indicadores-por-ies-base-de-producoes-e-propriedade-intelectual" title="Permanent link">&para;</a></h3>
+<p>Conjunto de <strong>3 abas</strong> na base do painel (priorizando por padrão o recorte da <strong>Execução <code>2026+</code></strong> nos indicadores operacionais de coautoria e Código 001):
+* <strong>Desempenho por IES (com contador de instituições):</strong> Tabela ranqueada pela <code>Nota D6</code> (índice gerencial da plataforma; clicável por linha para focar o painel em uma instituição específica), exibindo <code>Instituição (IES)</code>, <code>Produções</code>, <code>Coautoria internacional (meta 50%)</code> (barra visual com marcador da referência adotada), <code>Veículo internacional</code> (barra visual), <code>Sem evidência</code>, <code>Destaques</code> e <code>Nota D6</code>, além da linha consolidada da Rede.
+* <strong>Base de produções (com contador de resultados):</strong> Barra própria de filtros (<code>Instituição (IES)</code>, <code>Ano</code> de <code>2017</code> a <code>2026+</code> com foco padrão na execução, <code>Buscar por título do artigo</code>, opção <code>Apenas coautoria int.</code> e botão <code>Filtrar</code>) e tabela paginada (15 registros por página) com colunas <code>Título da Produção</code> (com link externo e sinalização de <code>Sem evidência de internacionalização</code> ou <code>Sem Código 001</code> na execução), <code>Veículo / Periódico</code>, <code>IES</code>, <code>Ano</code>, <code>Coautoria int.</code> (com países) e <code>Veículo int.</code> (com país).
+* <strong>Propriedade intelectual (<code>Formulário 6.2</code>):</strong> Tabela com colunas <code>Tipo</code>, <code>Título</code>, <code>Nº de Depósito</code>, <code>Órgão / País</code>, <code>IES</code>, <code>Status</code>, <code>Comunicação CAPES</code>, <code>Lattes</code> e ações de cadastro/edição.</p>
+<h2 id="387-painel-de-acoes-com-o-setor-nao-academico-dimensao-7">3.8.7. Painel de Ações com o Setor Não Acadêmico — Dimensão 7<a class="headerlink" href="#387-painel-de-acoes-com-o-setor-nao-academico-dimensao-7" title="Permanent link">&para;</a></h2>
+<h3 id="acoes-da-barra-superior_4">Ações da Barra Superior<a class="headerlink" href="#acoes-da-barra-superior_4" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Ver diagnóstico desta dimensão:</strong> Abre janela comparativa por instituição da rede com colunas de <code>Base</code>, <code>Atual</code>, variação ($\Delta$) e barra visual de <code>Situação</code>, linha consolidada de <code>Média da Rede</code>, edição direta de notas (<code>0</code> a <code>100</code>) para perfis autorizados e status de preenchimento da declaração <em>Integração com a sociedade civil</em>.</li>
+<li><strong>Menu Cadastrar:</strong> Atalho direto para abertura dos formulários de <em>Parceria Intersetorial Ativa</em> ou <em>Produção / Tecnologia de Impacto Social</em>.</li>
+<li><strong>Botão de Filtros:</strong> Expande/recolhe a barra de filtros exibindo o contador de filtros ativos.</li>
+</ul>
+<h3 id="1-filtros-do-painel_6">1. Filtros do Painel<a class="headerlink" href="#1-filtros-do-painel_6" title="Permanent link">&para;</a></h3>
+<p>Barra retrátil de filtros com exibição de <em>chips</em> removíveis dos filtros ativos, botão para limpar a seleção, integração com os filtros globais de instituição e tema, e filtros cruzados acionados por clique na síntese, nos gráficos de barras e na matriz IES $\times$ Tema:
+* <strong>IES da Rede:</strong> <code>Todas as IES (com contagem de instituições)</code> ou uma instituição específica da rede.
+* <strong>Tipo de Parceiro:</strong> <code>Todos os Tipos de Ator</code>, <code>Sociedade Civil Organizada</code>, <code>Governo &amp; Órgãos Públicos</code>, <code>Empresas &amp; Setor Produtivo</code>, <code>Terceiro Setor &amp; Fundações</code>, <code>Polos de Inovação &amp; Parques</code>, <code>Polos de Desenvolvimento</code> ou <code>Instituições Culturais</code>.
+* <strong>Tema Estratégico:</strong> <code>Todos os Temas Estratégicos (com contagem)</code> ou um tema estratégico específico da rede.
+* <strong>Alcance:</strong> <code>Nacional e internacional</code>, <code>Somente internacionais</code> ou <code>Somente nacionais</code>.
+* <strong>Eixo de atuação</strong> (ativado via filtro cruzado nos gráficos): Um dos <strong>9 eixos do Anexo III</strong>.</p>
+<h3 id="2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_6">2. Roteiro Inicial (Onboarding Guiado) <em>(Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)</em><a class="headerlink" href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_6" title="Permanent link">&para;</a></h3>
+<p>Exibido quando ainda não há parcerias nem produções de impacto social cadastradas na dimensão, ocultando os demais painéis e tabelas e apresentando um roteiro em 2 etapas com botão direto de cadastro:
+1. <strong>Parcerias e acordos intersetoriais</strong> — atalho para cadastro.
+2. <strong>Produções e tecnologias de impacto social</strong> — atalho para cadastro.</p>
+<h3 id="3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_5">3. Cards de KPI, Gráficos e Matrizes de Monitoramento<a class="headerlink" href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_5" title="Permanent link">&para;</a></h3>
+<p>Grade de <strong>4 cards</strong> ($2 \times 2$), conforme as diretrizes de 3.8.0:</p>
+<ul>
+<li><strong>Card 1 — Cobertura Institucional e Temática</strong> <em>(heatmap IES $\times$ Tema Estratégico + strip de alertas)</em></li>
+<li><em>Funde:</em> os antigos cards <code>A. Síntese Executiva</code>, <code>B. Situação da Rede</code> e <code>D. Matriz de Calor por IES e tema</code>.</li>
+<li><em>KPIs e strip de alertas no cabeçalho:</em> total de parcerias no recorte, <code>X de Y</code> temas com ao menos uma parceria, cobertura de instituições e contador de pendências com ação direta — instituições sem parcerias (<code>Cadastrar</code>), parcerias sem eixos do Anexo III (<code>Classificar</code>), parceiros citados em produções e ausentes do cadastro (<code>Revisar</code>), parcerias sem instrumento de formalização ou sem período (<code>Listar</code>) e cobertura dos 7 tipos de ator (Anexo I, item 40).</li>
+<li><em>Matriz:</em> linhas = IES da Rede; colunas = Temas Estratégicos (<code>T1</code>, <code>T2</code>, ..., com legenda numerada abaixo), intensidade de cor proporcional ao número de parcerias, colunas e linha de totais, e clique em qualquer célula filtrando simultaneamente instituição e tema.</li>
+<li><em>Responde:</em> onde existem vazios de articulação intersetorial entre as instituições e os temas da Rede?</li>
+<li><strong>Card 2 — Ecossistema de Parceiros por Setor e Alcance</strong> <em>(barras horizontais empilhadas Nacional vs. Internacional)</em></li>
+<li><em>Funde:</em> o antigo card <code>C. Parcerias por tipo de ator</code> com a barra proporcional de alcance do antigo card <code>E</code>.</li>
+<li><em>KPI:</em> <em>badge</em> <code>X de 7 tipos ativos</code> no recorte.</li>
+<li><em>Gráfico:</em> os 7 tipos de ator (<code>Empresas &amp; setor produtivo</code>, <code>Governo &amp; órgãos públicos</code>, <code>Sociedade civil organizada</code>, <code>Polos de inovação &amp; parques científicos</code>, <code>Polos de desenvolvimento</code>, <code>Terceiro setor &amp; fundações</code>, <code>Instituições culturais</code>) em barras horizontais clicáveis ordenadas por volume, <strong>cada barra segmentada em <code>Nacionais</code> vs. <code>Internacionais</code></strong>, com contagem absoluta, percentual e nota explicativa sobre o critério de alcance internacional.</li>
+<li><em>Responde:</em> quais setores não acadêmicos são mais mobilizados e qual proporção dessa articulação envolve parceiros internacionais?</li>
+<li><strong>Card 3 — Foco das Ações Intersetoriais: os 9 Eixos do Anexo III</strong> <em>(barras horizontais ranqueadas)</em></li>
+<li><em>Mantém:</em> o antigo card <code>F. Eixos de atuação</code>.</li>
+<li><em>KPI:</em> <em>badge</em> <code>X de Y informadas</code> e resumo de quantos dos 9 eixos possuem ao menos uma parceria.</li>
+<li><em>Gráfico:</em> ranking dos 9 focos do Anexo III (<code>Ensino</code>, <code>Pesquisa</code>, <code>Extensão</code>, <code>Inovação</code>, <code>Liderança</code>, <code>Empreendedorismo</code>, <code>Economia criativa</code>, <code>Sustentabilidade econômica</code>, <code>Consciência social e ambiental</code>) em barras clicáveis com contagem e percentual; quando nenhuma parceria tiver eixo preenchido, exibe atalho <code>Classificar eixos</code>.</li>
+<li><em>Responde:</em> qual é a natureza substantiva da cooperação com a sociedade?</li>
+<li><strong>Card 4 — Alcance Internacional e Entregas de Impacto Social</strong> <em>(barras horizontais Top países + tipologia do Form 7.2)</em></li>
+<li><em>Combina:</em> o ranking de países do antigo card <code>E</code> com a visibilidade das <strong>Produções e Tecnologias de Impacto Social</strong> (<code>Formulário 7.2</code>), antes restritas às abas.</li>
+<li><em>KPIs:</em> nº de países distintos no recorte e total de produções/integrações de impacto registradas.</li>
+<li><em>Visualização:</em> à esquerda, os 8 principais países das entidades parceiras (com resumo dos países adicionais); à direita, distribuição das produções de impacto por tipo (<code>Tecnologia social</code>, <code>Política pública / norma</code>, <code>Patente / Software</code>, <code>Relatório técnico</code>, <code>Artigo aplicado</code>) — cada metade com sua própria escala.</li>
+<li><em>Responde:</em> de onde vêm os parceiros externos e quais resultados tangíveis foram entregues à sociedade?</li>
+</ul>
+<p><strong>Realocação decorrente do redesenho:</strong> o antigo card <code>G. Classificação em Lote — Eixos de atuação</code> é ferramenta de entrada de dados: migra para a aba <code>Parcerias e Acordos Ativos</code> como ação <code>Editar eixos em lote</code> (com contador de parcerias classificadas e alterações pendentes), mantendo-se como item <strong>Pós-MVP</strong>.</p>
+<h3 id="4-registros-em-abas-tabelas-detalhadas_5">4. Registros em Abas (Tabelas Detalhadas)<a class="headerlink" href="#4-registros-em-abas-tabelas-detalhadas_5" title="Permanent link">&para;</a></h3>
+<p>Seção unificada na base do painel com barra de busca textual, menu de exportação (<code>Excel (.xlsx)</code> e <code>CSV (.csv)</code>), menu <code>Cadastrar</code>, expansão por clique de textos longos e <strong>2 abas</strong> (filtradas pelos seletores do painel) com contador dinâmico por aba:
+* <strong>Parcerias e Acordos Ativos:</strong> Colunas <code>Parceiro</code>, <code>Tipo</code>, <code>IES</code>, <code>Tema</code>, <code>País</code>, <code>Eixos</code> e <code>Justificativa / Objeto</code>.
+* <strong>Produções e Integrações de Impacto Social:</strong> Colunas <code>Título</code>, <code>IES</code>, <code>Tipo</code>, <code>Parceiro</code>, <code>Ano</code> e <code>Impacto Gerado</code>.</p>
+<h2 id="388-painel-executivo-de-acompanhamento-da-rede-painel">3.8.8. Painel Executivo de Acompanhamento da Rede (<code>/painel/</code>)<a class="headerlink" href="#388-painel-executivo-de-acompanhamento-da-rede-painel" title="Permanent link">&para;</a></h2>
+<h3 id="acoes-da-barra-superior-e-contexto-de-filtros">Ações da Barra Superior e Contexto de Filtros<a class="headerlink" href="#acoes-da-barra-superior-e-contexto-de-filtros" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Exportar PDF:</strong> Gera e baixa a versão em PDF do painel executivo completo (expandindo automaticamente o detalhamento de conformidade durante a geração).</li>
+<li><strong>Filtros:</strong> O painel não possui barra de filtros própria no corpo da página, respondendo diretamente aos filtros globais de contexto da plataforma quando acionados.</li>
+</ul>
+<h3 id="1-apresentacao-e-linha-do-tempo-da-rede-topo">1. Apresentação e Linha do Tempo da Rede (Topo)<a class="headerlink" href="#1-apresentacao-e-linha-do-tempo-da-rede-topo" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Identidade da Rede:</strong> Período de vigência previsto, nome da rede, resumo quantitativo (total de instituições, regiões do país representadas, temas estratégicos e programas de pós-graduação) e listagem das siglas das instituições participantes (com a coordenadora destacada primeiro).</li>
+<li><strong>Régua do Projeto (Linha do Tempo):</strong> Linha do tempo horizontal derivada do Termo de Outorga, Ata Inicial e marcos cadastrados da rede, exibindo marcador de <code>Hoje</code>, pontos diferenciados por situação (<code>concluído</code>, <code>próximo prazo</code> e <code>pendente</code>), indicação em destaque do próximo prazo e data de encerramento da vigência.</li>
+</ul>
+<h3 id="2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_7">2. Roteiro Inicial (Onboarding Guiado) <em>(Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)</em><a class="headerlink" href="#2-roteiro-inicial-onboarding-guiado-pos-mvp-substituido-no-mvp-pelo-onboarding-unico-do-painel-de-estrutura-da-rede-3812_7" title="Permanent link">&para;</a></h3>
+<p>Exibido quando a rede ainda não possui notas de diagnóstico, temas, orçamento, marcos nem registros nas dimensões, ocultando os blocos de indicadores e apresentando barra de progresso em 4 etapas com links diretos:
+1. <strong>IES da rede e vigência</strong> (indica quantas instituições já estão cadastradas) — atalho para <em>Estrutura da Rede</em>.
+2. <strong>Governança da rede</strong> — atalho para o painel de <em>Governança</em>.
+3. <strong>Temas estratégicos e Plano de Ação</strong> — atalho para o <em>Plano de Ação</em>.
+4. <strong>Orçamento aprovado</strong> — atalho para o <em>Orçamento</em>.</p>
+<h3 id="3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_6">3. Cards de KPI, Gráficos e Matrizes de Monitoramento<a class="headerlink" href="#3-cards-de-kpi-graficos-e-matrizes-de-monitoramento_6" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>A. Precisa de atenção:</strong></li>
+<li><em>KPI:</em> Contador total de pendências abertas.</li>
+<li><em>Lista priorizada (<code>Crítico</code> antes de <code>Aviso</code>) com atalho direto:</em> Marcos da CAPES vencidos ou com vencimento em até 90 dias (atalho para <em>Governança</em>); Comitê Gestor sem membros ou com paridade incompleta por instituição (atalho para <em>Comitê Gestor</em>); e publicações validadas sem citação obrigatória à CAPES conforme a Portaria 206/2018 (atalho para <em>Produção Intelectual</em>).</li>
+<li><strong>B. Checklist de Saúde e Execução da Rede (<code>Conformidade com o edital</code>):</strong></li>
+<li><em>KPI e Gráfico:</em> Percentual consolidado de atendimento e quantidade (<code>X de 25 itens</code>), acompanhados de barra horizontal de progresso <em>(sem exibição de pesos de pontuação da etapa de seleção — <code>30/35/25/10 pts</code> —, visto que na fase de execução a CAPES avalia o cumprimento de ≥ 80% das metas do Plano de Ação, execução financeira sem glosas, entregas no prazo e evolução das 7 dimensões)</em>.</li>
+<li><em>Checklist expansível (<code>Ver itens por eixo</code> / <code>Ocultar itens</code>):</em> Agrupa <strong>25 verificações automáticas de saúde da Rede</strong> em <strong>4 eixos de acompanhamento</strong>:<ol>
+<li><strong>Coerência e adequação (<code>4 itens</code>):</strong> Temas estratégicos cadastrados; planos de ação vinculados aos temas; vinculação a pelo menos uma política pública prioritária (Anexo IV) <strong>ou</strong> a um ODS por tema (Manual do Formulário, p. 13); e representatividade regional parametrizada pelo porte da Rede (4 IES: ≥ 3 regiões; 5–6 IES: ≥ 4 regiões; e presença obrigatória nas regiões Norte, Nordeste ou Centro-Oeste — Edital itens 4.2 e 4.5).</li>
+<li><strong>Promoção da internacionalização (<code>12 itens</code>):</strong> PEI registrado (obrigatório na IES Coordenadora desde a inscrição — Alteração SEI nº 2685287 — e acompanhado como meta de vigência em construção nas IES Associadas — Edital item 7.2, III); convênios internacionais ativos; mobilidade de entrada e saída; disciplinas em língua estrangeira; capacitação linguística; produção científica validada; coautoria internacional; publicações que citam a CAPES; cotutela com beneficiados; eventos internacionais no campus; comunicação e divulgação da rede; e páginas de PPG em língua estrangeira.</li>
+<li><strong>Inclusão e redução de assimetrias (<code>5 itens</code>):</strong> Diagnóstico de linha de base das IES; IDH-M dos municípios dos PPGs; orçamento distribuído por IES; dados de diversidade dos beneficiários; e análise SWOT da rede.</li>
+<li><strong>Governança e monitoramento (<code>4 itens</code>):</strong> Comitê Gestor registrado; coordenador em cada tema; riscos com mitigação; e unidade de relações internacionais em cada IES.</li>
+</ol>
+</li>
+<li><strong>C. As 7 dimensões e Maturidade por dimensão:</strong></li>
+<li><em>Lista das 7 Dimensões (<code>D1</code> a <code>D7</code>):</em> Indicador visual de preenchimento (com ou sem registros), código e nome da dimensão, até 2 fatos quantitativos resumidos (infraestrutura, acordos, disciplinas, eventos, bolsas, produções, parceiros e PPGs com página em língua estrangeira) e link direto para o respectivo painel.</li>
+<li><em>Gráfico Radar — Maturidade por dimensão:</em> Gráfico hexagonal de <code>0%</code> a <code>100%</code> comparando a série de <code>Diagnóstico</code> (tracejada) e a série <code>Atual</code> (polígono sólido colorido por faixa de desempenho) para as Dimensões <code>1</code> a <code>6</code>, acompanhado de indicador próprio para a <code>Dimensão 7</code> (<em>Setor não acadêmico</em>), variação média global em pontos percentuais ($\pm X\text{ pp}$) desde o diagnóstico e atalho <code>Abrir Diagnóstico</code>.</li>
+<li><strong>D. Temas estratégicos:</strong></li>
+<li>Lista dos temas estratégicos ordenados por maior orçamento aprovado, exibindo nome do tema, coordenador, quantidade de ações vinculadas no Plano de Ação e valor aprovado (com link para o <em>Plano de Ação</em> ou atalho <code>Cadastrar temas</code> quando vazio).</li>
+<li><strong>E. Orçamento:</strong></li>
+<li><em>KPIs principais:</em> Valor total aprovado (em milhões de reais), percentual executado e percentual do teto do edital utilizado.</li>
+<li><em>Gráfico Proporcional:</em> Barra horizontal segmentada por rubrica (<code>Bolsas</code>, <code>Missões</code>, <code>Manutenção</code> e <code>Ações institucionais</code>) com legenda percentual, detalhamento de valores aprovados por exercício anual e link <code>Ver orçamento completo</code> (ou atalho <code>Cadastrar orçamento</code> quando não houver registros).</li>
+</ul>
+<h2 id="389-painel-de-orcamento-e-execucao-financeira-orcamento">3.8.9. Painel de Orçamento e Execução Financeira (<code>/orcamento/</code>)<a class="headerlink" href="#389-painel-de-orcamento-e-execucao-financeira-orcamento" title="Permanent link">&para;</a></h2>
+<h3 id="acoes-da-barra-superior-e-navegacao-principal">Ações da Barra Superior e Navegação Principal<a class="headerlink" href="#acoes-da-barra-superior-e-navegacao-principal" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Abas principais na barra superior:</strong> Alterna entre <code>Rubricas</code>, <code>Pedidos</code> (com contador total de pedidos), <code>Repasses &amp; Execução</code> (<code>AUXPE / Cartão BB / GRU</code>) e <code>Contrapartidas &amp; FAPs</code> (com contador somado de contrapartidas e aportes de FAP).</li>
+<li><strong>Botões de ação rápida:</strong> <code>Indicação de Bolsa</code>, <code>Solicitação de Custeio</code>, <code>Registrar Despesa</code> e botão para expandir/recolher os filtros (exibindo o contador de filtros ativos).</li>
+</ul>
+<h3 id="1-aba-rubricas-orcamento-e-execucao">1. Aba Rubricas (Orçamento e Execução)<a class="headerlink" href="#1-aba-rubricas-orcamento-e-execucao" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Filtros da Aba (barra retrátil integrada aos filtros globais de contexto):</strong></li>
+<li><strong>Origem do recurso:</strong> <code>CAPES-Global e outras origens</code>, <code>Só CAPES-Global</code> ou <code>Só outras agências e editais</code>.</li>
+<li><strong>Rubrica:</strong> <code>Todas as rubricas</code> ou uma rubrica específica presente no orçamento.</li>
+<li><strong>Programa de Pós-Graduação (PPG):</strong> <code>Todos os PPGs</code> ou um PPG específico vinculado à rede.</li>
+<li><strong>Exercício:</strong> <code>Todos os exercícios</code> ou um exercício específico (iniciando automaticamente no ano corrente, quando presente nos lançamentos).</li>
+<li><strong>Roteiro Inicial (Onboarding Guiado)</strong> <em>(Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)</em>:
+  Exibido quando não há linhas orçamentárias, pedidos nem repasses registrados, ocultando os demais blocos e apresentando barra de progresso em 3 etapas:</li>
+<li><strong>Envelopes orçamentários e rateio</strong> — atalho para a tela de <em>Estrutura da Rede</em>.</li>
+<li><strong>Solicitações de custeio</strong> — atalho para abrir solicitação de custeio.</li>
+<li><strong>Indicação de bolsas</strong> — atalho para indicar bolsista.</li>
+<li><strong>Alertas, KPIs e Matrizes de Monitoramento:</strong></li>
+<li><strong>Alertas Automáticos:</strong><ul>
+<li><em>Aviso de corte orçamentário:</em> Exibido quando o total aprovado fica abaixo do solicitado no recorte, informando o percentual de redução e a necessidade de readequação do Plano de Ação.</li>
+<li><em>Alerta de lançamentos em duplicidade:</em> Detecta linhas idênticas (mesmo exercício, escopo, tema/IES, rubrica, fonte e valor) lançadas mais de uma vez, informando o valor excedente e oferecendo o botão <code>Revisar lançamentos</code>.</li>
+</ul>
+</li>
+<li><strong>Onde está o dinheiro (Tabela Consolidada de Alocação e Uso):</strong><ul>
+<li><em>Controles no cabeçalho:</em> Indicação do exercício filtrado (ou todos os exercícios), seletor de agrupamento entre <code>Por IES</code>, <code>Por tema</code>, <code>Por PPG</code> e <code>Por rubrica</code>, e menu com ação <code>Informar repasse</code> (disponível para perfis aprovadores).</li>
+<li><em>Semântica da visão <code>Por PPG</code>:</em> consolida <strong>exclusivamente as reservas e a execução atribuídas ao PPG</strong> (bolsas com <code>PPG vinculado</code> no <strong>Formulário 9.4</strong> e pedidos de custeio com <code>PPG vinculado</code> no <strong>Formulário 9.3</strong>) e <strong>não</strong> representa teto orçamentário próprio do programa — não há Linha Orçamentária por PPG no <strong>Formulário 9.1</strong>. Por isso, nessa visão as colunas <code>Orçado</code> e <code>Livre</code> exibem <strong><code>—</code> (não aplicável)</strong> e a barra de <code>Uso</code> fica suprimida, apresentando-se apenas <code>Reservado</code> e <code>Executado</code> por programa, com linha <code>Sem PPG atribuído</code> para os lançamentos não vinculados a PPG. O teto continua sendo lido nas visões <code>Por IES</code>, <code>Por tema</code> e <code>Por rubrica</code>.</li>
+<li><em>Tabela e Indicadores:</em> Colunas <code>Orçado</code>, <code>Reservado</code> (pedidos aprovados ainda não iniciados), <code>Executado</code>, <code>Livre</code> (destacado quando negativo) e barra percentual de <code>Uso</code>, além de <em>badges</em> de alerta para valores vencidos ou a prestar contas e linha <code>Total</code> no rodapé. Na visão <code>Por IES</code>, organiza as linhas nos grupos <code>Comitê Gestor · sem tema nem IES</code>, <code>Instituições</code> e <code>Temas · orçamento executado pela rede, sem IES atribuída</code>.</li>
+</ul>
+</li>
+<li><strong>Visão Plurianual (3 Sub-abas):</strong><ol>
+<li><em>Rede (<code>Ano x Rubrica</code>):</em> Tabela cruzando exercícios anuais (com destaque para o exercício filtrado) pelas rubricas, exibindo totais por ano e por rubrica e coluna <code>Composição</code> com barra proporcional colorida e legenda.</li>
+<li><em>Comitê Gestor (<code>IES x Ano</code>):</em> Matriz comparativa cruzando instituição por exercício com valores aprovados e total acumulado.</li>
+<li><em>Temas / Projetos (<code>Tema x Ano</code>):</em> Matriz comparativa cruzando tema estratégico ou projeto por exercício com valores aprovados e total acumulado.</li>
+</ol>
+</li>
+</ul>
+<h3 id="2-aba-pedidos-central-de-solicitacoes-e-aprovacoes">2. Aba Pedidos (Central de Solicitações e Aprovações)<a class="headerlink" href="#2-aba-pedidos-central-de-solicitacoes-e-aprovacoes" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Roteiro Inicial</strong> <em>(Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)</em>: Exibido quando ainda não há pedidos cadastrados, apresentando 2 etapas com botões diretos (<code>Solicitações de custeio</code> e <code>Indicação de bolsas</code>, além do atalho <code>Beneficiários</code> para perfis autorizados).</li>
+<li><strong>Blocos de Monitoramento e Tabelas:</strong></li>
+<li><strong>Aguardando aprovação:</strong><ul>
+<li><em>KPI:</em> Contador de pedidos pendentes (<code>N pendentes</code>).</li>
+<li><em>Tabela:</em> Colunas <code>Código</code>, <code>Solicitante</code> (com instituição e projeto), <code>Item</code> (com rubrica), <code>Valor</code>, <code>Justificativa</code> e ações (<code>Detalhes</code>, <code>Aprovar</code> e <code>Rejeitar</code> para perfis aprovadores, ou <em>badge</em> <code>Em análise</code> + <code>Detalhes</code> para os demais perfis).</li>
+</ul>
+</li>
+<li><strong>Histórico de pedidos:</strong><ul>
+<li><em>Filtros próprios e Atalho:</em> Busca textual (código, solicitante, item ou IES), filtro de status (<code>Todos os status</code>, <code>Aprovado</code>, <code>Em execução</code>, <code>Prestação pendente</code>, <code>Concluído</code>, <code>Rejeitado / Devolvido</code>), contador de pedidos e link <code>Beneficiários</code> (para perfis de plataforma, comitê administrativo ou comitê gestor).</li>
+<li><em>Tabela:</em> Colunas <code>Código</code>, <code>Data</code>, <code>Solicitante</code>, <code>Item</code>, <code>Valor</code>, <code>Devolvido</code>, <code>Status</code> (<em>badge</em> colorido) e botão <code>Detalhes</code>.</li>
+</ul>
+</li>
+<li><strong>Painel Lateral de Detalhes do Pedido:</strong> Aberto ao clicar em <code>Detalhes</code>, exibindo código, valor solicitado, solicitante, IFES/Rede, rubrica, status, projeto/tema, justificativa e motivo da rejeição (quando aplicável).</li>
+</ul>
+<h3 id="3-aba-contrapartidas-faps">3. Aba Contrapartidas &amp; FAPs<a class="headerlink" href="#3-aba-contrapartidas-faps" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Roteiro Inicial</strong> <em>(Pós-MVP — substituído no MVP pelo onboarding único do Painel de Estrutura da Rede, 3.8.12)</em>: Exibido quando ainda não há contrapartidas nem aportes de FAP cadastrados, apresentando 2 etapas (<code>Contrapartidas institucionais das IES</code>, com botão de pré-carregamento dos compromissos assumidos na proposta e contrapartidas obrigatórias faltantes, e <code>Aportes das FAPs</code>).</li>
+<li><strong>Blocos de Monitoramento e Tabelas:</strong></li>
+<li><strong>Contrapartidas Institucionais das IES:</strong><ul>
+<li><em>Indicadores e Ações:</em> Contador de cobertura no exercício (<code>X de Y compromissos ofertados · Z comprovados</code>), somatório do valor estimado das contrapartidas, botão <code>Pré-carregar faltantes</code> (quando há itens pendentes entre compromissos da proposta ou contrapartidas obrigatórias) e botão <code>+ Registrar Contrapartida</code>.</li>
+<li><em>Matriz de Compromissos Assumidos na Proposta (<code>IES x Itens I a V</code>):</em> Grade interativa cruzando cada instituição com os <strong>5 compromissos assumidos na proposta</strong> (<code>I — Atividades letivas internacionais</code>, <code>II — Páginas dos PPGs em outros idiomas</code>, <code>III — Treinamento e capacitação</code>, <code>IV — Acolhimento a visitantes</code>, <code>V — Compartilhamento linguístico</code> — Edital item 12.1.12), com marcadores clicáveis (<code>Comprovada</code>, <code>Ofertada, sem comprovação</code>, <code>Não registrada</code> e <code>Não cumprida</code>) que abrem o registro correspondente.</li>
+<li><em>Contrapartidas Institucionais Obrigatórias do Edital (<code>Itens VI a VIII</code>):</em> Os itens <code>VI — Manutenção institucional</code>, <code>VII — Assinaturas e anuidades</code> e <code>VIII — Locação de equipamentos rotineiros</code> (Edital item 13.5 e Manual AUXPE) são sinalizados como <strong>contrapartidas institucionais obrigatórias do Edital</strong> (despesas vedadas ao custeio CAPES que devem ser mantidas pelas IES).</li>
+<li><em>Filtros próprios e Tabela Paginada (10 registros por página):</em> Seletores de <code>IES</code>, <code>Compromisso / Contrapartida</code> e <code>Status</code>; colunas <code>Compromisso / Contrapartida</code> (sinalizando <code>Compromisso da proposta (I–V)</code> ou <code>Contrapartida obrigatória do Edital (VI–VIII)</code>), <code>IES</code>, <code>Descrição</code>, <code>Exercício</code>, <code>Valor estimado</code>, <code>Status</code>, <code>Comprovação</code> e menu de ações (<code>Editar / Remover</code>).</li>
+</ul>
+</li>
+<li><strong>Aportes das Fundações de Amparo à Pesquisa (FAPs):</strong><ul>
+<li><em>KPIs de síntese:</em> Contador de registros e totais consolidados de <code>Estimado</code>, <code>Repassado</code> e <code>Executado</code>, com botão <code>+ Registrar Aporte FAP</code>.</li>
+<li><em>Tabela:</em> Colunas <code>FAP</code>, <code>IES beneficiária</code>, <code>Itens fomentados</code>, <code>Exercício</code>, <code>Estimado</code>, <code>Repassado</code>, <code>Executado</code>, <code>Status</code> (<code>Vigente</code>, <code>Em negociação</code>, <code>Encerrado</code>) e menu de ações (<code>Editar / Remover</code>).</li>
+</ul>
+</li>
+</ul>
+<h3 id="4-aba-repasses-execucao-formularios-95-96-910-e-911">4. Aba Repasses &amp; Execução (<code>Formulários 9.5, 9.6, 9.10 e 9.11</code>)<a class="headerlink" href="#4-aba-repasses-execucao-formularios-95-96-910-e-911" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>KPIs e Monitoramento do Cartão BB Pesquisa/CAPES:</strong></li>
+<li>Totais consolidados de <code>Repassado</code>, <code>Executado</code>, <code>Saldo em Conta / Cartão</code> e <code>Devolvido via GRU</code>, além de medidores de uso frente aos tetos operacionais do Cartão BB (<code>saques/dia</code> e <code>R$ 40.000/mês</code>; <code>boletos/GRU em TAA</code> e <code>R$ 120.000/mês</code>; prazo de <code>Habilitação para uso no exterior</code>).</li>
+<li><strong>Tabela de Repasses Financeiros (<code>Form 9.5</code>):</strong></li>
+<li>Colunas <code>Instrumento</code> (<code>AUXPE</code>, <code>TED</code>, <code>Convênio</code>), <code>Nº do Instrumento / Processo</code>, <code>Destinatário</code> (<code>Comitê Gestor</code> / <code>IES</code> / <code>Tema / Projeto</code>), <code>Exercício</code>, <code>Valor Líquido (R$)</code>, <code>Vigência</code>, <code>Prazo de Prestação de Contas</code>, <code>Situação</code> e ações (<code>Editar</code>, <code>Registrar Despesa</code>, <code>Registrar Devolução GRU</code>).</li>
+<li><strong>Extrato de Despesas e Devoluções (<code>Forms 9.6 e 9.11</code>):</strong></li>
+<li>Filtros por <code>Repasse</code>, <code>Subrubrica</code>, <code>Meio de pagamento</code>, <code>Exercício</code> e <code>Situação da prestação</code>;</li>
+<li>Tabela de despesas com <code>Data</code>, <code>Favorecido (CPF/CNPJ)</code>, <code>Subrubrica</code>, <code>Meio de Pagamento</code>, <code>Valor (R$)</code>, <code>Nota Fiscal (PDF)</code>, status de conformidade e ações (<code>Editar</code>, <code>Prestar Contas — Form 9.10</code>), além da sub-tabela de <strong>Devoluções via GRU (<code>Form 9.11</code>)</strong> com <code>Nº GRU</code>, <code>Motivo</code>, <code>Valor (R$)</code>, <code>Data</code> e <code>Comprovante (PDF)</code>.</li>
+</ul>
+<h2 id="3810-painel-de-relatorios-e-prestacao-de-contas-relatorios">3.8.10. Painel de Relatórios e Prestação de Contas (<code>/relatorios/</code>)<a class="headerlink" href="#3810-painel-de-relatorios-e-prestacao-de-contas-relatorios" title="Permanent link">&para;</a></h2>
+<h3 id="visibilidade-por-perfil-e-contexto">Visibilidade por Perfil e Contexto<a class="headerlink" href="#visibilidade-por-perfil-e-contexto" title="Permanent link">&para;</a></h3>
+<p>A tela adapta sua exibição conforme o perfil de acesso: perfis de gestão e plataforma visualizam o bloco de <strong>Prestação de Contas e Entregas à CAPES</strong>, enquanto perfis solicitantes da rede visualizam o bloco de <strong>Solicitações Individuais</strong> (<code>Comitê Gestor</code> e <code>Comitê Administrativo</code> visualizam ambos). Responde aos filtros globais de contexto da plataforma.</p>
+<h3 id="1-bloco-de-prestacao-de-contas-e-entregas-a-capes">1. Bloco de Prestação de Contas e Entregas à CAPES<a class="headerlink" href="#1-bloco-de-prestacao-de-contas-e-entregas-a-capes" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Ações da Barra Superior (Exportações Gerais):</strong> Menu suspenso para download consolidado em <code>Excel — Base completa (.xlsx)</code>, <code>CSV — Situação das peças (.csv)</code> e <code>CSV — Checklist geral (.csv)</code>.</li>
+<li><strong>Filtros do Painel:</strong> Seletor de <code>Situação</code> na tabela de <em>Todas as peças</em> (<code>Todas as situações</code>, <code>Vencidas</code>, <code>Vencem em 60 dias</code>, <code>No prazo</code>, <code>Entregues</code> ou <code>Sem prazo</code>).</li>
+<li><strong>Cards de KPI, Gráficos e Alertas de Monitoramento:</strong></li>
+<li><strong>A. Calendário de entregas à CAPES (Linha do Tempo):</strong><ul>
+<li><em>Condição sem vigência:</em> Quando o Termo de Outorga não está cadastrado, exibe aviso orientativo com botão <code>Cadastrar Termo de Outorga</code>.</li>
+<li><em>Linha do tempo horizontal:</em> Contada a partir da assinatura do Termo de Outorga, exibe marcador de <code>Hoje</code>, legenda de status (<code>Entregue</code>, <code>Vencido</code>, <code>A vencer</code>) e os marcos principais da rede (<code>Ata inicial do Comitê</code>, <code>Relatório anual · ano 1</code>, <code>Avaliação intermediária</code>, <code>Relatório anual · ano 3</code> e <code>Avaliação final</code>), além de nota sobre o caráter contínuo do <em>Formulário de indicadores de evolução (Anexo III)</em>.</li>
+</ul>
+</li>
+<li><strong>B. Peça em Foco (Atenção Imediata):</strong><ul>
+<li><em>Condição de exibição:</em> Quando há peça obrigatória da rede vencida ou com vencimento em até 60 dias.</li>
+<li><em>KPIs, Detalhamento e Ações:</em> Exibe contagem regressiva/atraso do prazo, base legal e impacto no edital, <code>Prontidão dos dados (%)</code> com barra de progresso e proporção de campos preenchidos, listagem de seções do relatório com barra de completude e links diretos para os módulos de origem, além dos botões <code>Prévia do relatório</code>, <code>Baixar dados (.xlsx)</code> e <code>Registrar envio à CAPES</code>.</li>
+</ul>
+</li>
+<li><strong>C. Alerta de Metas — Avaliação Intermediária (80%):</strong><ul>
+<li><em>Condição de exibição:</em> Enquanto a Avaliação Intermediária não tiver sido entregue.</li>
+<li><em>Indicadores:</em> Mostra metas do 2º ano cumpridas e percentual global frente à exigência mínima de <strong>80%</strong> do edital, alerta preventivo do 2º ano, <em>pills</em> de desempenho por tema estratégico e atalho para atualização no <em>Plano de Ação</em>.</li>
+</ul>
+</li>
+<li><strong>Tabelas Detalhadas e Modais:</strong></li>
+<li><strong>1. Todas as peças:</strong><ul>
+<li><em>Resumo e Agrupamento:</em> Contagem total, entregues e vencidas, divididas entre <strong>Rede · Edital 13/2025</strong> (<em>Ata inicial do Comitê Gestor, Relatório Anual anos 1 e 3, Avaliação Intermediária, Avaliação Final e Formulário de indicadores de evolução</em>) e <strong>Projetos e instrumentos de repasse · Portaria 08/2018 e Portaria CAPES nº 37/2026</strong> (<em>Relatório parcial, Relatório final, Prestação de contas anual e Prestação de contas final</em>).</li>
+<li><em>Colunas e Interatividade:</em> <code>Peça</code> (linha expansível com detalhamento por seção e links de preenchimento), <code>Prazo</code>, <code>Situação</code>, <code>Prontidão</code> (barra percentual), <code>Envio</code> (data, protocolo SEI e link do PDF) e menu de ações (<code>Registrar envio à CAPES</code>, <code>Prévia</code>, <code>Baixar PDF</code>, <code>Baixar dados (.xlsx)</code> e <code>Checklist de campos (.csv)</code>), acionando modais de <em>Prévia do Comprovante Institucional</em> e <em>Registro de Envio à CAPES</em>.</li>
+</ul>
+</li>
+<li><strong>2. Documentos comprobatórios:</strong><ul>
+<li><em>Controles e Tabela:</em> Contador de registros, busca textual, exportação e botão <code>Cadastrar</code>; colunas <code>Tipo</code>, <code>Escopo</code>, <code>Etapa</code>, <code>Obrigatório para</code>, <code>Prazo</code>, <code>Envio</code>, <code>Status</code> e <code>Arquivo (PDF)</code>, com ações de cadastro, edição e exclusão.</li>
+</ul>
+</li>
+</ul>
+<h3 id="2-bloco-de-solicitacoes-individuais-meus-pedidos">2. Bloco de Solicitações Individuais (Meus Pedidos)<a class="headerlink" href="#2-bloco-de-solicitacoes-individuais-meus-pedidos" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Exportação:</strong> Menu para exportar os pedidos do usuário em <code>Excel (.xlsx)</code>, <code>CSV (.csv)</code> ou <code>PDF com todos (.pdf)</code>.</li>
+<li><strong>Cards de KPI (5 Indicadores):</strong> <code>Total de Solicitações</code> (excluindo rascunhos), <code>Montante Solicitado</code> (soma acumulada), <code>Aprovados</code>, <code>Em Análise</code> e <code>Período</code> (intervalo entre a primeira e a última solicitação).</li>
+<li><strong>Tabela Detalhada:</strong> Colunas <code>#</code>, <code>Pedido</code> (item/rubrica, código e beneficiário), <code>Aberto em</code>, <code>Valor</code>, <code>Situação</code> (<em>badge</em> colorido) e botão <code>PDF</code> para emissão do dossiê individual completo.</li>
+</ul>
+<h2 id="3811-painel-de-plano-de-acao-temas-estrategicos-e-projetos-plano-acao">3.8.11. Painel de Plano de Ação, Temas Estratégicos e Projetos (<code>/plano-acao/</code>)<a class="headerlink" href="#3811-painel-de-plano-de-acao-temas-estrategicos-e-projetos-plano-acao" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Escopo e Formulários Integrados:</strong> Consolida a gestão executiva dos <strong>Formulários 8.1, 8.2 e 8.3</strong> (<code>Ações</code>, <code>Temas Estratégicos</code> e <code>Projetos de Cooperação</code>), respondendo aos filtros globais e filtros próprios por <code>Tema</code>, <code>IES</code>, <code>Status</code> e <code>Marco de Avaliação</code>.</li>
+<li><strong>Cards de KPI e Alertas de Metas:</strong></li>
+<li><em>Atingimento de Metas (2º e 5º Ano — Trava de 80%):</em> Barra de progresso e indicadores por Tema comparando metas cumpridas frente à exigência mínima de <strong>80%</strong> na Avaliação Intermediária (2º ano) e na Avaliação Final (5º ano), sinalizando ações sem justificativa de não execução quando abaixo do limiar.</li>
+<li><em>Alertas de Prazo e Atraso:</em> Destaca ações vencidas ou em atraso frente à data-limite cadastrada e projetos com afastamento/impedimento de coordenador ou pendência de declarações obrigatórias do Anexo X.</li>
+<li><strong>Visões em Abas:</strong></li>
+<li><em>Temas Estratégicos (<code>Form 8.2</code>):</em> Lista de temas com coordenador, CPF/vínculo validados, PPGs vinculados, alinhamento ODS/Anexo IV, orçamento alocado e AUXPE.</li>
+<li><em>Plano de Ação (<code>Form 8.1</code>):</em> Tabela de ações com <code>Tema</code>, <code>Título</code>, <code>IES Responsável</code>, <code>Tipo</code>, <code>Prazo</code>, <code>Progresso (%)</code>, <code>Orçamento Agregado</code>, <code>Situação</code> e ações (<code>Editar</code>, <code>Atualizar Progresso</code>).</li>
+<li><em>Projetos da Rede (<code>Form 8.3</code>):</em> Tabela de projetos com <code>Tema</code>, <code>Título</code>, <code>IES Executora</code>, <code>Coordenador</code>, <code>Nº AUXPE</code>, <code>Vigência</code>, <code>Conformidade Anexo X</code> e ações (<code>Editar</code>, <code>Registrar Ocorrência — Form 9.12</code>).</li>
+</ul>
+<h2 id="3812-painel-de-estrutura-da-rede-e-comites-estrutura">3.8.12. Painel de Estrutura da Rede e Comitês (<code>/estrutura/</code>)<a class="headerlink" href="#3812-painel-de-estrutura-da-rede-e-comites-estrutura" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Escopo e Formulários Integrados:</strong> Centraliza a configuração institucional da Rede, consolidando <strong>Formulários 10.1 a 10.10</strong> (incluindo os modos rápidos de <code>8.2</code>, <code>9.1</code> e o formulário unificado <code>1.8</code>).</li>
+<li><strong>Onboarding Único da Rede (MVP):</strong> Barra de progresso inicial consolidada (substituindo roteiros fragmentados nos painéis individuais no MVP) guiando: (1) Vigência (<code>2026–2031</code>) e IES participantes; (2) Termos de Adesão/Outorga (<code>Anexos VIII e IX</code>); (3) Comitê Gestor e Administrativo (paridade por IES); (4) Temas e PPGs vinculados; e (5) Rateio Orçamentário e Janelas de Indicação.</li>
+<li><strong>Blocos e Abas de Gestão:</strong></li>
+<li><em>IES, Vigência e Composição Regional (<code>Forms 10.1 e 10.2</code>):</em> Vigência da Rede, papel (<code>Coordenadora</code> vs. <code>Associadas</code>), validação automática da composição regional conforme porte (<code>4 IES: ≥ 3 regiões</code>; <code>5–6 IES: ≥ 4 regiões</code>; presença em <code>N/NE/CO</code>) e status de PEI.</li>
+<li><em>Comitês, Membros e Mandatos (<code>Forms 1.8, 10.8 e 10.9</code>):</em> Controle de paridade do Comitê Gestor (<code>1 Pró-Reitor + 1 RI</code> por IES), designação documental (alerta de 3 dias), atas/reuniões (<code>Form 1.8</code>) e fluxo de encerramento de mandato (<code>Form 10.9</code>) com cobrança de prestação de contas para Pró-Reitores (item 17.5). Inclui o <strong>diretório nominal de Pessoas da Rede</strong> (realocado do Painel de Governança): <code>N</code> pessoas com acesso ativo, busca por nome, IES, cargo ou e-mail, <em>chips</em> de filtro rápido por papel (<code>Todos</code>, <code>Comitê Gestor</code>, <code>Comitê Administrativo</code>, <code>Coordenação de Tema</code>, <code>Representante de Programa</code>, <code>Responsável pelo Plano de Ação</code>, <code>Beneficiário</code>) e lista expansível com iniciais, instituição, cargo/papel, e-mail e cópia rápida de e-mail.</li>
+<li><em>Temas, PPGs e Janelas (<code>Forms 8.2, 10.4 e 10.10</code>):</em> Vinculação de PPGs com trava para <code>Nota A</code> sem validação 2021–2024 e bloqueio de PPGs em desativação/desativados, sinalização de <code>IDH-M ≤ 0,699</code>, e parametrização de datas/cotas da <code>1ª</code> e <code>2ª janela</code> de bolsas (<code>Form 10.10</code>).</li>
+<li><em>Termos e Rateio Orçamentário (<code>Forms 9.1 e 10.6</code>):</em> Gestão dos Termos de Adesão/Outorga — com o marco base para cálculo dos prazos da CAPES contado <strong>exclusivamente a partir do <code>Termo de Outorga da Rede (Comitê Gestor)</code></strong> (Edital item 25.3), e não dos Termos de Adesão — e rateio orçamentário por exercício/rubrica.</li>
+</ul>
+<h2 id="3813-painel-de-gestao-de-beneficiarios-e-workspace-do-beneficiario-beneficiarios-e-minhas-bolsas">3.8.13. Painel de Gestão de Beneficiários e Workspace do Beneficiário (<code>/beneficiarios/</code> e <code>/minhas-bolsas/</code>)<a class="headerlink" href="#3813-painel-de-gestao-de-beneficiarios-e-workspace-do-beneficiario-beneficiarios-e-minhas-bolsas" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Visão de Gestão de Beneficiários (<code>/beneficiarios/</code> — perfis gestores e comitês):</strong></li>
+<li><em>Filtros e KPIs:</em> Busca por nome/CPF/ORCID, filtros por <code>IES</code>, <code>PPG</code>, <code>Categoria</code>, <code>Modalidade</code>, <code>Status cadastral</code> (<code>Aguardando beneficiário</code>, <code>Completo</code>, <code>Pendente seguro-saúde</code>, <code>Em interstício</code>, <code>Prestação pendente</code>) e indicadores de cobertura de diversidade e conformidade LGPD.</li>
+<li><em>Tabela Nominal:</em> Exibe <code>Beneficiário</code>, <code>IES / PPG</code>, <code>Modalidade / Missão</code>, <code>Dados Bancários &amp; LGPD</code> (<code>Form 9.9</code>), <code>Seguro-Saúde (30 dias)</code>, <code>Retorno (60 dias) / Interstício OUT</code> e <code>Prestação de Contas / GRU</code>, com acesso ao dossiê e histórico de ocorrências (<code>Form 9.12</code>).</li>
+<li><strong>Workspace do Beneficiário (<code>/minhas-bolsas/</code> — perfil Beneficiário):</strong></li>
+<li><em>Acompanhamento da Concessão:</em> Visão exclusiva para o bolsista ou participante indicado acompanhar o status da indicação (<code>Aguardando Beneficiário</code> → <code>Em Análise</code> → <code>Aprovado / Em Vigência</code>), vigência, valores previstos, prazos críticos (envio de apólice de seguro-saúde em até <code>30 dias</code> da chegada; retorno em até <code>60 dias</code>; contagem de interstício em bolsas <code>OUT</code> e aviso de atualização cadastral em <code>10 dias</code> após retorno).</li>
+<li><em>Ações Diretas do Beneficiário:</em> Preenchimento/atualização do <strong>Formulário 9.9</strong> (dados pessoais, bancários, LGPD, diversidade, titulação e anexos), solicitação de afastamento extraordinário ou comunicação de interrupção/desistência (<strong>Formulário 9.12</strong>) e envio de relatório técnico/comprovantes de prestação de contas individual ou GRU (<strong>Formulários 9.10 e 9.11</strong>).</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Rodapé" >
+        
+          
+          <a href="../04-formularios/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: 3.7. Formulários">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Anterior
+              </span>
+              <div class="md-ellipsis">
+                3.7. Formulários
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../06-regras-negocio/" class="md-footer__link md-footer__link--next" aria-label="Próximo: 4. Regras de Negócio e Dados">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Próximo
+              </span>
+              <div class="md-ellipsis">
+                4. Regras de Negócio e Dados
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../assets/req-forum.js"></script>
+      
+    
+  </body>
+</html>

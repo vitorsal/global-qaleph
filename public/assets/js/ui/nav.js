@@ -182,6 +182,10 @@
                 '<i class="fi fi-rr-user" aria-hidden="true"></i> ' + t('Meus dados') +
               '</a>'
             : '') +
+          '<hr class="navbar-avatar-menu-sep">' +
+          '<a class="navbar-avatar-menu-item" href="/requisitos/" target="_blank" rel="noopener noreferrer">' +
+            '<i class="fi fi-rr-document" aria-hidden="true"></i> ' + t('Requisitos do Sistema') +
+          '</a>' +
           devPerfilHTML() +
           '<button type="button" class="navbar-avatar-menu-item" id="cgt-avatar-sair">' +
             '<i class="fi fi-rr-sign-out-alt" aria-hidden="true"></i> ' + t('Sair') +

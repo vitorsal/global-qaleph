@@ -3,8 +3,8 @@
 Cria as tabelas req_threads e req_mensagens para o módulo de fórum de revisão
 inline de Requisitos do Sistema (/requisitos/).
 
-Revision ID: a0b1c2d3e4f5
-Revises: z7u8v9w0x1y2
+Revision ID: i6d7e8f9a0b1
+Revises: h5c6d7e8f9a0
 Create Date: 2026-11-30
 """
 
@@ -14,8 +14,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "a0b1c2d3e4f5"
-down_revision: str | Sequence[str] | None = "z7u8v9w0x1y2"
+revision: str = "i6d7e8f9a0b1"
+down_revision: str | Sequence[str] | None = "h5c6d7e8f9a0"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

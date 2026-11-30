@@ -6,7 +6,6 @@ Rota base: /api/requisitos
 Acesso permitido: Admin da Plataforma, Comitê Gestor, Comitê Administrativo (qualquer rede).
 """
 
-import asyncio
 import logging
 from datetime import UTC, datetime
 from typing import Any
@@ -20,7 +19,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado, obter_usuario_opcional, usuario_eh_plataforma
-from app.models.requisitos import ReqMensagem, ReqThread, STATUS_THREAD
+from app.models.requisitos import STATUS_THREAD, ReqMensagem, ReqThread
 from app.services.email_service import send_email_async
 
 
@@ -28,33 +27,24 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/requisitos", tags=["Requisitos"])
 
-_PAPEIS_PERMITIDOS = {"comite_gestor", "comite_administrativo"}
+# Moderação do documento (alterar status de thread) segue restrita a estes papéis.
+_PAPEIS_MODERACAO = {"comite_gestor", "comite_administrativo"}
+
+_ROTULOS_PAPEL = {
+    "comite_gestor": "Comitê Gestor",
+    "comite_administrativo": "Comitê Administrativo",
+    "coord_tema": "Coordenação de Tema",
+    "representante_programa": "Representante de Programa",
+    "responsavel_plano_acao": "Responsável pelo Plano de Ação",
+    "beneficiario": "Beneficiário",
+}
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
 
-def _tem_acesso_requisitos(user: dict[str, Any] | None, db: Session) -> bool:
-    """True se o usuário for Admin da Plataforma ou tiver papel CG/CA em qualquer rede ativa."""
-    if not user:
-        return False
-    if usuario_eh_plataforma(user):
-        return True
-    email = (user.get("email") or "").strip().lower()
-    if not email:
-        return False
-    row = db.execute(
-        text(
-            "SELECT 1 FROM membros_rede "
-            "WHERE email = :email AND papel IN ('comite_gestor','comite_administrativo') "
-            "AND ativo IS NOT FALSE LIMIT 1"
-        ),
-        {"email": email},
-    ).fetchone()
-    return row is not None
-
-
 def _perfil_label(user: dict[str, Any], db: Session) -> str:
+    """Rótulo legível do perfil do usuário, usado como snapshot no badge da mensagem."""
     if usuario_eh_plataforma(user):
         return "Admin"
     email = (user.get("email") or "").strip().lower()
@@ -67,18 +57,16 @@ def _perfil_label(user: dict[str, Any], db: Session) -> str:
             "ORDER BY CASE papel "
             "  WHEN 'comite_gestor' THEN 1 "
             "  WHEN 'comite_administrativo' THEN 2 "
-            "  ELSE 3 END LIMIT 1"
+            "  WHEN 'coord_tema' THEN 3 "
+            "  WHEN 'responsavel_plano_acao' THEN 4 "
+            "  WHEN 'representante_programa' THEN 5 "
+            "  ELSE 6 END LIMIT 1"
         ),
         {"email": email},
     ).fetchone()
     if not row:
         return "Membro"
-    papel = row[0]
-    if papel == "comite_gestor":
-        return "Comitê Gestor"
-    if papel == "comite_administrativo":
-        return "Comitê Administrativo"
-    return "Membro"
+    return _ROTULOS_PAPEL.get(row[0], "Membro")
 
 
 def _ies_do_usuario(user: dict[str, Any], db: Session) -> str | None:
@@ -143,7 +131,7 @@ def _thread_to_dict(thread: ReqThread, mensagens: list[ReqMensagem]) -> dict:
     }
 
 
-def _notificar_participantes(
+async def _notificar_participantes(
     thread: ReqThread,
     nova_mensagem: ReqMensagem,
     todos_mensagens: list[ReqMensagem],
@@ -169,14 +157,12 @@ def _notificar_participantes(
 
     for dest in participantes:
         try:
-            asyncio.get_event_loop().run_until_complete(
-                send_email_async(dest, subject, html_body)
-            )
+            await send_email_async(dest, subject, html_body)
         except Exception:
             logger.info("[requisitos] E-mail notificação (simulado/dev) para %s", dest)
 
 
-def _notificar_status(thread: ReqThread, novo_status: str, alterado_por: str) -> None:
+async def _notificar_status(thread: ReqThread, novo_status: str, alterado_por: str) -> None:
     """Notifica o autor da thread sobre alteração de status."""
     link = f"{settings.SITE_URL}/requisitos/{thread.page_slug}/#thread-{thread.id}"
     subject = f"[Requisitos] Status atualizado: {novo_status} — {thread.page_slug}"
@@ -186,9 +172,7 @@ def _notificar_status(thread: ReqThread, novo_status: str, alterado_por: str) ->
         f'<p><a href="{link}">Ver discussão</a></p>'
     )
     try:
-        asyncio.get_event_loop().run_until_complete(
-            send_email_async(thread.autor_email, subject, html_body)
-        )
+        await send_email_async(thread.autor_email, subject, html_body)
     except Exception:
         logger.info(
             "[requisitos] E-mail status (simulado/dev) para %s", thread.autor_email
@@ -235,19 +219,14 @@ class AlterarStatusBody(BaseModel):
 
 @router.get("/auth-check", summary="Verificação de acesso para Nginx auth_request")
 def auth_check(
-    request: Request,
-    db: Session = Depends(get_db),
+    user: dict[str, Any] | None = Depends(obter_usuario_opcional),
 ):
     """
-    Retorna 200 se o usuário tiver sessão válida e perfil autorizado.
-    Retorna 401 se não autenticado. Retorna 403 se autenticado sem permissão.
+    Retorna 200 para qualquer usuário com sessão válida e 401 se não autenticado.
     Usado exclusivamente pelo Nginx como auth_request para /requisitos/.
     """
-    user = obter_usuario_opcional(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autenticado.")
-    if not _tem_acesso_requisitos(user, db):
-        raise HTTPException(status_code=403, detail="Acesso negado ao módulo de Requisitos.")
     return {"ok": True}
 
 
@@ -257,8 +236,6 @@ def me(
     db: Session = Depends(get_db),
     user: dict = Depends(obter_usuario_logado),
 ):
-    if not _tem_acesso_requisitos(user, db):
-        raise HTTPException(status_code=403, detail="Acesso negado ao módulo de Requisitos.")
     perfil = _perfil_label(user, db)
     ies = _ies_do_usuario(user, db)
     return {
@@ -279,8 +256,6 @@ def listar_threads(
     db: Session = Depends(get_db),
     user: dict = Depends(obter_usuario_logado),
 ):
-    if not _tem_acesso_requisitos(user, db):
-        raise HTTPException(status_code=403, detail="Acesso negado ao módulo de Requisitos.")
 
     q = db.query(ReqThread)
     if page_slug:
@@ -315,8 +290,6 @@ def criar_thread(
     db: Session = Depends(get_db),
     user: dict = Depends(obter_usuario_logado),
 ):
-    if not _tem_acesso_requisitos(user, db):
-        raise HTTPException(status_code=403, detail="Acesso negado ao módulo de Requisitos.")
     if not body.corpo or not body.corpo.strip():
         raise HTTPException(status_code=422, detail="O campo 'corpo' não pode ser vazio.")
     if not body.page_slug or not body.page_slug.strip():
@@ -368,8 +341,6 @@ def adicionar_mensagem(
     db: Session = Depends(get_db),
     user: dict = Depends(obter_usuario_logado),
 ):
-    if not _tem_acesso_requisitos(user, db):
-        raise HTTPException(status_code=403, detail="Acesso negado ao módulo de Requisitos.")
     if not body.corpo or not body.corpo.strip():
         raise HTTPException(status_code=422, detail="O campo 'corpo' não pode ser vazio.")
 
@@ -417,8 +388,6 @@ def editar_mensagem(
     db: Session = Depends(get_db),
     user: dict = Depends(obter_usuario_logado),
 ):
-    if not _tem_acesso_requisitos(user, db):
-        raise HTTPException(status_code=403, detail="Acesso negado ao módulo de Requisitos.")
     if not body.corpo or not body.corpo.strip():
         raise HTTPException(status_code=422, detail="O campo 'corpo' não pode ser vazio.")
 
