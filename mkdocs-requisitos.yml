@@ -1,0 +1,75 @@
+site_name: Requisitos do Sistema · Qaleph Global
+site_description: Especificação de requisitos do sistema Qaleph Global — somente leitura com fórum de revisão inline.
+site_author: Qaleph Tecnologia
+
+docs_dir: docs-requisitos/docs
+site_dir: public/requisitos
+use_directory_urls: true
+
+theme:
+  name: material
+  language: pt-BR
+  logo: assets/capes-global.svg
+  favicon: assets/capes-global.svg
+  font:
+    text: Inter
+    code: JetBrains Mono
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Alternar para modo escuro
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Alternar para modo claro
+
+extra_css:
+  - assets/req-forum.css
+
+extra_javascript:
+  - assets/req-forum.js
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Visão Geral: index.md
+  - Requisitos:
+    - 01. Visão Geral do Sistema: 01-visao-geral.md
+    - 02. Perfis de Acesso: 02-perfis-acesso.md
+    - 03. Fluxos e Entidades: 03-fluxos-entidades.md
+    - 04. Formulários: 04-formularios.md
+    - 05. Painéis e Relatórios: 05-paineis.md
+    - 06. Regras de Negócio: 06-regras-negocio.md
+    - 07. Arquitetura e RNF: 07-arquitetura-rnf.md
+    - 08. Glossário: 08-glossario.md
+  - Painel de Discussões: discussoes.md
+  - Changelog: changelog.md
+
+extra:
+  generator: false

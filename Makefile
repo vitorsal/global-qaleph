@@ -2,7 +2,7 @@
 # Makefile — QAleph Global: DX (Developer Experience), Qualidade e DevOps
 # ==============================================================================
 
-.PHONY: help up down build restart logs ps lint format test coverage check migrate migrate-status backup pre-commit-install pre-commit-run audit e2e manual-build manual-serve
+.PHONY: help up down build restart logs ps lint format test coverage check migrate migrate-status backup pre-commit-install pre-commit-run audit e2e manual-build manual-serve requisitos-build requisitos-serve
 
 # ── Ajuda e Documentação de Comandos ──────────────────────────────────────────
 help:
@@ -110,4 +110,19 @@ manual-serve:
 		mkdocs serve -f manual/mkdocs.yml; \
 	else \
 		docker run --rm -p 8001:8000 -v "$(CURDIR):/docs" -w /docs squidfunk/mkdocs-material serve -f manual/mkdocs.yml -a 0.0.0.0:8000; \
+	fi
+
+# ── 7. Documentação de Requisitos (MkDocs isolado) ───────────────────────────
+requisitos-build:
+	@if command -v mkdocs >/dev/null 2>&1; then \
+		mkdocs build -f mkdocs-requisitos.yml; \
+	else \
+		docker run --rm --entrypoint mkdocs -v "$(CURDIR):/docs" -w /docs squidfunk/mkdocs-material build -f mkdocs-requisitos.yml; \
+	fi
+
+requisitos-serve:
+	@if command -v mkdocs >/dev/null 2>&1; then \
+		mkdocs serve -f mkdocs-requisitos.yml; \
+	else \
+		docker run --rm -p 8002:8000 -v "$(CURDIR):/docs" -w /docs squidfunk/mkdocs-material serve -f mkdocs-requisitos.yml -a 0.0.0.0:8000; \
 	fi

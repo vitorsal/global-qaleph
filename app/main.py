@@ -42,6 +42,7 @@ from app.routers import (
     producoes,
     redes,
     relatorios,
+    requisitos,
     uploads,
 )
 from app.services.hooks.hooks_init import registrar_hooks
@@ -203,3 +204,6 @@ app.include_router(lgpd.router)
 
 # Router relacional unificado (Onda 0)
 app.include_router(colecoes_relacionais.router)
+
+# Módulo de Revisão de Requisitos (isolado — apenas /api/requisitos/*)
+app.include_router(requisitos.router)
