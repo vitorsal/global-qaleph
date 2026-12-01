@@ -91,7 +91,22 @@ def obter(db: Session, rede: str, email: str) -> MembroRede | None:
     return (
         db.query(MembroRede)
         .filter(MembroRede.rede_id == _norm_rede(rede), MembroRede.email == _norm_email(email))
+        .order_by(MembroRede.criado_em.asc(), MembroRede.id.asc())
         .first()
+    )
+
+
+def listar_contextos(db: Session, rede: str, email: str) -> list[MembroRede]:
+    """Todos os vínculos ativos (perfis acumulados) de um e-mail na rede, do mais antigo ao mais novo."""
+    return (
+        db.query(MembroRede)
+        .filter(
+            MembroRede.rede_id == _norm_rede(rede),
+            MembroRede.email == _norm_email(email),
+            MembroRede.ativo.isnot(False),
+        )
+        .order_by(MembroRede.criado_em.asc(), MembroRede.id.asc())
+        .all()
     )
 
 

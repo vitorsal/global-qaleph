@@ -37,6 +37,7 @@ from app.routers import (
     membros,
     metadados,
     mobilidade,
+    ocorrencias,
     orcamento,
     planejamento,
     producoes,
@@ -189,6 +190,7 @@ app.include_router(cooperacao.router)
 app.include_router(curriculo.router)
 app.include_router(casa.router)
 app.include_router(mobilidade.router)
+app.include_router(ocorrencias.router)
 app.include_router(impacto.router)
 app.include_router(producoes.router)
 app.include_router(governanca.router)

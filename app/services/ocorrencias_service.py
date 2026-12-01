@@ -1,0 +1,178 @@
+"""Formulário 9.12 — regras de prazo, estorno proporcional e vínculo à GRU (9.11)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date
+from typing import Any
+
+from fastapi import HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.models.mobilidade import BolsaMobilidade
+from app.models.ocorrencia import TIPOS_OCORRENCIA, VINCULOS_OCORRENCIA, OcorrenciaBolsa
+from app.models.orcamento import Devolucao, Orcamento
+from app.services.duracao_canonica import dias_para_mensalidades
+
+# Prazo (dias corridos) por tipo. Afastamento extraordinário: ANTECEDÊNCIA mínima de 30 dias.
+PRAZO_DIAS = {
+    "afastamento_extraordinario": 30,
+    "caso_fortuito_forca_maior": 30,
+    "afastamento_coordenador_projeto": 15,
+    "interrupcao_desistencia": 30,
+}
+
+
+def _data(v: Any, campo: str, obrigatorio: bool = False) -> date | None:
+    if v in (None, ""):
+        if obrigatorio:
+            raise HTTPException(422, f"{campo} é obrigatório.")
+        return None
+    if isinstance(v, date):
+        return v
+    try:
+        return date.fromisoformat(str(v)[:10])
+    except ValueError as exc:
+        raise HTTPException(422, f"{campo} inválida (use AAAA-MM-DD).") from exc
+
+
+def calcular_estorno_proporcional(bolsa: BolsaMobilidade, data_ocorrencia: date) -> dict[str, Any]:
+    """Meses não utilizados e valor proporcional a estornar do Reservado.
+
+    Utilizado = mensalidades entre o início da bolsa e a ocorrência (passo 0,5, ≤15 dias = 0,5);
+    estorno = valor total da concessão × (não utilizadas ÷ total de mensalidades).
+    """
+    total = float(bolsa.duracao_mensalidades or 0)
+    if not total or not bolsa.data_inicio:
+        return {"mensalidades_nao_utilizadas": None, "valor_estorno": None}
+    dias_usados = max(0, (data_ocorrencia - bolsa.data_inicio).days + 1)
+    usadas = min(total, dias_para_mensalidades(dias_usados) or 0.0)
+    nao_usadas = round(max(0.0, total - usadas), 1)
+    valor_total = float(bolsa.valor_total_concessao or 0)
+    estorno = round(valor_total * (nao_usadas / total), 2) if valor_total else 0.0
+    return {"mensalidades_nao_utilizadas": nao_usadas, "valor_estorno": estorno}
+
+
+def _linha_orcamentaria_da_bolsa(db: Session, rede_id: str, bolsa: BolsaMobilidade) -> Orcamento | None:
+    q = db.query(Orcamento).filter(Orcamento.rede_id == rede_id, Orcamento.rubrica == "bolsas")
+    if bolsa.ano:
+        q = q.filter(Orcamento.exercicio == bolsa.ano)
+    if bolsa.projeto_id:
+        q = q.filter(Orcamento.projeto_id == bolsa.projeto_id)
+    elif bolsa.tema_id:
+        q = q.filter(Orcamento.tema_id == bolsa.tema_id)
+    else:
+        q = q.filter(Orcamento.instituicao_id == bolsa.instituicao_id)
+    linhas = q.all()
+    return linhas[0] if len(linhas) == 1 else None
+
+
+def registrar_ocorrencia(
+    db: Session, rede_id: str, payload: dict[str, Any], user: dict[str, Any], hoje: date | None = None
+) -> OcorrenciaBolsa:
+    hoje = hoje or date.today()
+    tipo = str(payload.get("tipo") or "").strip()
+    if tipo not in TIPOS_OCORRENCIA:
+        raise HTTPException(422, f"Tipo de ocorrência inválido. Use: {', '.join(TIPOS_OCORRENCIA)}.")
+    vinculo_tipo = str(payload.get("vinculo_tipo") or "").strip()
+    vinculo_id = str(payload.get("vinculo_id") or "").strip()
+    if vinculo_tipo not in VINCULOS_OCORRENCIA or not vinculo_id:
+        raise HTTPException(422, "Informe a bolsa, missão ou coordenação de projeto vinculada.")
+    justificativa = str(payload.get("justificativa") or "").strip()
+    if not justificativa:
+        raise HTTPException(422, "A justificativa formal é obrigatória.")
+    data_oc = _data(payload.get("data_ocorrencia"), "data_ocorrencia", True)
+    data_ini = _data(payload.get("data_inicio"), "data_inicio")
+    data_fim = _data(payload.get("data_termino"), "data_termino")
+    if data_ini and data_fim and data_fim < data_ini:
+        raise HTTPException(422, "A data de término não pode ser anterior à de início.")
+
+    prazo = PRAZO_DIAS[tipo]
+    fora = False
+    if tipo == "afastamento_extraordinario":
+        # Solicitação com antecedência mínima: início previsto − data da solicitação ≥ 30 dias.
+        if not data_ini:
+            raise HTTPException(422, "Informe a data de início do afastamento para validar a antecedência.")
+        if (data_ini - data_oc).days < prazo:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"Afastamento fora do plano exige solicitação com antecedência mínima de {prazo} dias "
+                f"(Anexos XI e XII).",
+            )
+    else:
+        fora = (hoje - data_oc).days > prazo
+
+    valores: dict[str, Any] = {
+        "mensalidades_nao_utilizadas": None,
+        "valor_estorno": None,
+        "orcamento_id": None,
+        "estorno_aplicado": False,
+        "exige_gru": False,
+    }
+    if tipo == "interrupcao_desistencia" and vinculo_tipo == "bolsa":
+        try:
+            bolsa = (
+                db.query(BolsaMobilidade)
+                .filter(BolsaMobilidade.rede_id == rede_id, BolsaMobilidade.id == uuid.UUID(vinculo_id))
+                .first()
+            )
+        except ValueError:
+            bolsa = None
+        if bolsa is None:
+            raise HTTPException(404, "Bolsa vinculada não encontrada.")
+        est = calcular_estorno_proporcional(bolsa, data_oc)
+        valores.update(est)
+        linha = _linha_orcamentaria_da_bolsa(db, rede_id, bolsa)
+        if linha is not None and est["valor_estorno"]:
+            # Estorno imediato de Reservado → Saldo Disponível (4.1 C.3 / 4.2 A.7).
+            linha.valor_empenhado = max(0.0, float(linha.valor_empenhado or 0) - est["valor_estorno"])
+            valores["orcamento_id"] = linha.id
+            valores["estorno_aplicado"] = True
+        bolsa.status = "desistencia"
+        # Já houve desembolso? Se há valor utilizado, a restituição segue pela GRU (9.11).
+        valores["exige_gru"] = bool(payload.get("exige_gru")) or bool(payload.get("valor_desembolsado"))
+
+    devolucao_id = None
+    if payload.get("devolucao_id"):
+        try:
+            devolucao_id = uuid.UUID(str(payload["devolucao_id"]))
+        except ValueError as exc:
+            raise HTTPException(422, "devolucao_id inválido.") from exc
+        if not db.query(Devolucao.id).filter(
+            Devolucao.rede_id == rede_id, Devolucao.id == devolucao_id
+        ).first():
+            raise HTTPException(404, "Devolução (GRU — Formulário 9.11) não encontrada.")
+
+    oc = OcorrenciaBolsa(
+        rede_id=rede_id,
+        vinculo_tipo=vinculo_tipo,
+        vinculo_id=vinculo_id,
+        tipo=tipo,
+        data_ocorrencia=data_oc,
+        data_inicio=data_ini,
+        data_termino=data_fim,
+        justificativa=justificativa,
+        arquivo_id=uuid.UUID(str(payload["arquivo_id"])) if payload.get("arquivo_id") else None,
+        prazo_dias=prazo,
+        data_comunicacao=hoje,
+        fora_do_prazo=fora,
+        devolucao_id=devolucao_id,
+        criado_por=user.get("email"),
+        **valores,
+    )
+    db.add(oc)
+    db.commit()
+    db.refresh(oc)
+    return oc
+
+
+def serializar(oc: OcorrenciaBolsa) -> dict[str, Any]:
+    out = {c.name: getattr(oc, c.name) for c in oc.__table__.columns}
+    for k, v in list(out.items()):
+        if isinstance(v, uuid.UUID):
+            out[k] = str(v)
+        elif isinstance(v, date):
+            out[k] = v.isoformat()
+        elif hasattr(v, "is_finite"):  # Decimal
+            out[k] = float(v)
+    return out

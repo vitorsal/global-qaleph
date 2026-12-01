@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRATION_HOURS: int = 168  # 7 dias
     GOOGLE_CLIENT_ID: str | None = ""
+    # Microsoft Entra ID (2.2): "common" aceita contas corporativas e pessoais.
+    MICROSOFT_CLIENT_ID: str | None = ""
+    MICROSOFT_TENANT_ID: str = "common"
     CPF_HMAC_KEY: str | None = None
     ADMIN_USER: str = "admin@qaleph.io"
     ADMIN_PASSWORD: str = "admin_temporario_2026"

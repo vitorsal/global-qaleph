@@ -96,7 +96,7 @@ class BolsaMobilidade(Base):
             name="ck_bolsas_origem_registro",
         ),
         CheckConstraint(
-            "ano IS NULL OR ano BETWEEN 2026 AND 2030",
+            "ano IS NULL OR ano BETWEEN 2026 AND 2031",
             name="ck_bolsas_mobilidade_ano",
         ),
         CheckConstraint(
@@ -257,11 +257,12 @@ class BolsaMobilidade(Base):
     data_retorno_previsto = Column(Date, Computed("data_fim + 60", persisted=True), nullable=True)
     # Onda 2.6: prazos derivados das datas da bolsa (Portaria 289/2018).
     # F-15 — 60 meses para integralizar o interstício (arts. 100-101).
-    intersticio_prazo_limite = Column(
-        Date,
-        Computed("(intersticio_inicio + INTERVAL '60 months')::date", persisted=True),
-        nullable=True,
-    )
+    # 4.1 A.4: o interstício tem a duração do financiamento concedido, contado do retorno;
+    # `intersticio_prazo_limite` = fim do interstício (antes: 60 meses fixos).
+    intersticio_prazo_limite = Column(Date, nullable=True)
+    # 4.1 B.1: conversão canônica (1 mensalidade = 30 dias; passo 0,5).
+    duracao_dias_corridos = Column(Integer, nullable=True)
+    duracao_mensalidades = Column(Numeric(6, 1), nullable=True)
     # F-17 — prestação de contas de chegada (30 d, arts. 21/96) e de retorno
     # (60 d, arts. 22/97). `prazo_pc_retorno` repete `data_retorno_previsto`,
     # mantida por compatibilidade com os jobs de prazo.
@@ -287,7 +288,23 @@ class MissaoTrabalho(Base):
     __tablename__ = "missoes_trabalho"
     __table_args__ = (
         CheckConstraint(
-            "duracao_dias >= 7 AND duracao_dias <= 20", name="ck_missoes_trabalho_duracao_dias"
+            "ambito IN ('internacional', 'nacional')", name="ck_missoes_trabalho_ambito"
+        ),
+        # 4.1 C.2: a trava de 7 a 20 dias vale apenas para missões internacionais.
+        CheckConstraint(
+            "(ambito = 'internacional' AND duracao_dias >= 7 AND duracao_dias <= 20) "
+            "OR (ambito = 'nacional' AND duracao_dias >= 1)",
+            name="ck_missoes_trabalho_duracao_dias",
+        ),
+        CheckConstraint(
+            "ambito <> 'nacional' OR (uf IS NOT NULL AND btrim(uf) <> '' "
+            "AND municipio IS NOT NULL AND btrim(municipio) <> '')",
+            name="ck_missoes_nacional_uf_municipio",
+        ),
+        # Edital 13.1.1/13.1.2: missão nacional não pode ser custeada com recurso CAPES.
+        CheckConstraint(
+            "ambito <> 'nacional' OR (fonte_recurso IS NOT NULL AND fonte_recurso <> 'capes')",
+            name="ck_missoes_nacional_sem_capes",
         ),
         CheckConstraint(
             "origem_registro IN ('SISTEMA_PEDIDOS', 'MANUAL_EXTERNO')",
@@ -300,11 +317,11 @@ class MissaoTrabalho(Base):
             name="ck_missoes_trabalho_nivel_exclusivo",
         ),
         CheckConstraint(
-            "ano IS NULL OR ano BETWEEN 2026 AND 2030",
+            "ano IS NULL OR ano BETWEEN 2026 AND 2031",
             name="ck_missoes_trabalho_ano",
         ),
         CheckConstraint(
-            "tipo_fluxo IN ('IN', 'OUT')",
+            "ambito = 'nacional' OR COALESCE(tipo_fluxo IN ('IN', 'OUT'), false)",
             name="ck_missoes_tipo_fluxo",
         ),
         CheckConstraint(
@@ -316,7 +333,8 @@ class MissaoTrabalho(Base):
             name="ck_missoes_fonte_recurso",
         ),
         CheckConstraint(
-            "(tipo_fluxo = 'OUT' AND pais_destino IS NOT NULL AND lower(btrim(pais_destino)) <> 'brasil') "
+            "ambito = 'nacional' "
+            "OR (tipo_fluxo = 'OUT' AND pais_destino IS NOT NULL AND lower(btrim(pais_destino)) <> 'brasil') "
             "OR (tipo_fluxo = 'IN' AND pais_origem IS NOT NULL)",
             name="ck_missoes_fluxo_pais",
         ),
@@ -387,7 +405,13 @@ class MissaoTrabalho(Base):
     declaracao_ausencia_parentesco = Column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
-    tipo_fluxo = Column(String(3), nullable=False, default="OUT", server_default=text("'OUT'"))
+    # Formulário 5.5: Âmbito da Missão. Nacional dispensa país/fluxo e exige UF + Município.
+    ambito = Column(
+        String(16), nullable=False, default="internacional", server_default=text("'internacional'")
+    )
+    uf = Column(String(2), nullable=True)
+    municipio = Column(String(120), nullable=True)
+    tipo_fluxo = Column(String(3), nullable=True, default="OUT", server_default=text("'OUT'"))
     pais_origem = Column(String(128), nullable=True)
     grupo_pais_portaria_132 = Column(String(1), nullable=True)
     valor_diaria_unitario = Column(Numeric(10, 2), nullable=True)

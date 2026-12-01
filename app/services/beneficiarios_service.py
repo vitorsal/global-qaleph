@@ -639,3 +639,105 @@ def enviar_lembrete_meus_dados(
             detail=f"Falha ao enviar lembrete para {email}. Verifique o serviço de e-mail.",
         )
     return {"ok": True, "mensagem": f"Lembrete encaminhado para {email}."}
+
+
+# ── Escopo de leitura e mascaramento LGPD (2.3) ───────────────────────────
+
+PAPEIS_GESTAO_NOMINAL = ("comite_administrativo", "comite_gestor", "plataforma")
+
+CAMPOS_SENSIVEIS_BENEFICIARIO = (
+    "passaporte",
+    "banco",
+    "agencia",
+    "conta",
+    "tipo_conta_bancaria",
+    "endereco_brasil",
+    "cep_brasil",
+    "cidade_brasil",
+    "uf_brasil",
+    "endereco_exterior",
+    "endereco_profissional",
+    "telefone",
+    "genero",
+    "raca_cor",
+    "pcd",
+    "faixa_socioeconomica",
+    "procurador_documento",
+)
+
+_SUFIXOS_EMAIL_INSTITUCIONAL = (".edu.br", ".gov.br", ".org.br", ".edu", ".gov")
+
+
+def _email_institucional(email: str) -> bool:
+    dominio = email.rsplit("@", 1)[-1].strip().lower()
+    return dominio.endswith(_SUFIXOS_EMAIL_INSTITUCIONAL)
+
+
+def filtrar_escopo_leitura_beneficiarios(db: Session, rede_id: str, ctx: dict[str, Any], query):
+    """Restringe a base nominal ao escopo de IES/Tema de quem consulta.
+
+    - Comitês e Plataforma: base inteira da rede.
+    - Representante de Programa: apenas a IES de origem (sem IES vinculada → nada).
+    - Coordenador de Tema: beneficiários do seu Tema, ou com pedido no seu Tema/Projetos do Tema.
+    """
+    from sqlalchemy import func, or_
+
+    from app.models.acesso import Pedido
+    from app.models.onda0_entidades import BeneficiarioRede
+    from app.models.rede import Projeto
+
+    papel = ctx.get("papel")
+    if ctx.get("plataforma") or papel in PAPEIS_GESTAO_NOMINAL:
+        return query
+    if papel == "representante_programa":
+        ies = (ctx.get("ies_origem") or "").strip()
+        if not ies:
+            return query.filter(False)
+        return query.filter(func.lower(BeneficiarioRede.ies) == ies.lower())
+    if papel == "coord_tema":
+        try:
+            tid = uuid.UUID(str(ctx.get("tema_id")))
+        except (ValueError, TypeError):
+            return query.filter(False)
+        projetos_tema = [p for (p,) in db.query(Projeto.id).filter(Projeto.tema_id == tid).all()]
+        cond_pedido = Pedido.tema_id == tid
+        if projetos_tema:
+            cond_pedido = or_(cond_pedido, Pedido.projeto_id.in_(projetos_tema))
+        ids_pedidos = (
+            db.query(Pedido.beneficiario_id)
+            .filter(Pedido.rede_id == rede_id, Pedido.beneficiario_id.isnot(None), cond_pedido)
+        )
+        return query.filter(
+            or_(BeneficiarioRede.tema_id == tid, BeneficiarioRede.id.in_(ids_pedidos))
+        )
+    return query.filter(False)
+
+
+def pode_ver_dados_sensiveis(ctx: dict[str, Any], linha: dict[str, Any]) -> bool:
+    """Gestão do registro: Comitês, Plataforma, Rep. da IES do registro ou o próprio titular."""
+    papel = ctx.get("papel")
+    if ctx.get("plataforma") or papel in PAPEIS_GESTAO_NOMINAL:
+        return True
+    email_u = str(ctx.get("email") or "").strip().lower()
+    if email_u and email_u == str(linha.get("email") or "").strip().lower():
+        return True
+    if papel == "representante_programa":
+        ies_u = str(ctx.get("ies_origem") or "").strip().lower()
+        return bool(ies_u) and ies_u == str(linha.get("ies") or "").strip().lower()
+    return False
+
+
+def mascarar_dados_sensiveis(ctx: dict[str, Any], linhas: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Remove dados pessoais/sensíveis das linhas fora do escopo de gestão de quem consulta."""
+    for linha in linhas:
+        if pode_ver_dados_sensiveis(ctx, linha):
+            continue
+        for campo in CAMPOS_SENSIVEIS_BENEFICIARIO:
+            if campo in linha:
+                linha[campo] = None
+        email = str(linha.get("email") or "")
+        if email and not _email_institucional(email):
+            linha["email"] = None
+            linha["email_oculto"] = True
+        linha["dados_sensiveis_ocultos"] = True
+    return linhas

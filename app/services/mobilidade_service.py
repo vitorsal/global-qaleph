@@ -1274,6 +1274,17 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
     )
 
     _validar_ppg_rede(db, rede_id, dados.ppg_id)
+    if status_efetivo != "rascunho":
+        from app.services.elegibilidade_service import validar_elegibilidade_complementar
+
+        validar_elegibilidade_complementar(
+            db,
+            rede_id,
+            ben=ben,
+            modalidade=dados.modalidade,
+            ppg_id=dados.ppg_id,
+            data_inicio=dados.data_inicio,
+        )
 
     # F-23: recalcula a duração acumulada pela cadeia bolsa_origem_id
     alerta_renovacao = None
@@ -1382,6 +1393,15 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
+    from app.services.duracao_canonica import aplicar_canonicos_bolsa
+
+    aplicar_canonicos_bolsa(nova)
+    from app.services.cotas_service import validar_saldo_cota
+
+    validar_saldo_cota(db, rede_id, nova)
+    from app.services.janelas_service import validar_janela_indicacao
+
+    validar_janela_indicacao(db, rede_id, nova)
     db.add(nova)
     db.flush()
 
@@ -1582,6 +1602,17 @@ def atualizar_bolsa(
             bolsa_origem_id=bolsa.bolsa_origem_id,
             bolsa_atual_id=bolsa.id,
         )
+        if (bolsa.status or "planejada") != "rascunho":
+            from app.services.elegibilidade_service import validar_elegibilidade_complementar
+
+            validar_elegibilidade_complementar(
+                db,
+                rede_id,
+                ben=ben_atual,
+                modalidade=bolsa.modalidade,
+                ppg_id=bolsa.ppg_id,
+                data_inicio=bolsa.data_inicio,
+            )
 
     if any(k in update_data for k in ("tipo_fluxo", "pais_destino", "pais_origem")):
         pais_ref = (
@@ -1594,17 +1625,17 @@ def atualizar_bolsa(
             bolsa.is_brics = is_pais_brics(pais_ref)
 
     if "data_inicio" in update_data and "ano" not in update_data and bolsa.data_inicio:
-        bolsa.ano = bolsa.data_inicio.year if 2026 <= bolsa.data_inicio.year <= 2030 else None
+        bolsa.ano = bolsa.data_inicio.year if 2026 <= bolsa.data_inicio.year <= 2031 else None
 
-    if any(k in update_data for k in ("data_retorno_brasil", "duracao_meses")) and (
-        bolsa.data_retorno_brasil is not None and bolsa.duracao_meses is not None
+    if any(
+        k in update_data for k in ("data_retorno_brasil", "duracao_meses", "duracao_dias")
     ):
-        from app.schemas.mobilidade import calcular_fim_intersticio_exato
+        from app.services.duracao_canonica import aplicar_canonicos_bolsa
 
-        bolsa.intersticio_inicio = bolsa.data_retorno_brasil
-        bolsa.intersticio_fim = calcular_fim_intersticio_exato(
-            bolsa.data_retorno_brasil, float(bolsa.duracao_meses)
-        )
+        aplicar_canonicos_bolsa(bolsa)
+        from app.services.cotas_service import validar_saldo_cota
+
+        validar_saldo_cota(db, rede_id, bolsa, excluir_bolsa_id=bolsa.id)
 
     alerta_renovacao = None
     if bolsa.bolsa_origem_id is not None and any(
@@ -1725,6 +1756,9 @@ def formatar_missao_response(missao: MissaoTrabalho) -> MissaoTrabalhoResponse:
         titulo=missao.titulo,
         descricao=missao.descricao,
         membro_nome=missao.membro_nome,
+        ambito=getattr(missao, "ambito", None) or "internacional",
+        uf=getattr(missao, "uf", None),
+        municipio=getattr(missao, "municipio", None),
         pais_destino=missao.pais_destino,
         duracao_dias=missao.duracao_dias,
         auxilio_deslocamento=missao.auxilio_deslocamento,
@@ -1747,7 +1781,8 @@ def formatar_missao_response(missao: MissaoTrabalho) -> MissaoTrabalhoResponse:
         else None,
         ano=getattr(missao, "ano", None),
         arquivo_id=getattr(missao, "arquivo_id", None),
-        tipo_fluxo=getattr(missao, "tipo_fluxo", None) or "OUT",
+        tipo_fluxo=getattr(missao, "tipo_fluxo", None)
+        or (None if getattr(missao, "ambito", None) == "nacional" else "OUT"),
         pais_origem=getattr(missao, "pais_origem", None),
         grupo_pais_portaria_132=getattr(missao, "grupo_pais_portaria_132", None),
         valor_diaria_unitario=float(missao.valor_diaria_unitario)
@@ -2017,6 +2052,9 @@ def criar_missao(db: Session, rede_id: str, dados: MissaoTrabalhoCreate) -> Miss
         titulo=dados.titulo,
         descricao=dados.descricao,
         membro_nome=dados.membro_nome,
+        ambito=dados.ambito,
+        uf=dados.uf,
+        municipio=dados.municipio,
         pais_destino=dados.pais_destino,
         continente=dados.continente,
         is_brics=bool(dados.is_brics) if dados.is_brics is not None else False,
@@ -2044,7 +2082,7 @@ def criar_missao(db: Session, rede_id: str, dados: MissaoTrabalhoCreate) -> Miss
         taxa_conversao_bc=getattr(dados, "taxa_conversao_bc", None),
         data_pagamento_diaria=getattr(dados, "data_pagamento_diaria", None),
         formato=getattr(dados, "formato", None) or "presencial",
-        tipo_fluxo=getattr(dados, "tipo_fluxo", None) or "OUT",
+        tipo_fluxo=None if dados.ambito == "nacional" else (getattr(dados, "tipo_fluxo", None) or "OUT"),
         pais_origem=getattr(dados, "pais_origem", None),
         grupo_pais_portaria_132=getattr(dados, "grupo_pais_portaria_132", None),
         valor_diaria_unitario=getattr(dados, "valor_diaria_unitario", None),
@@ -2062,6 +2100,33 @@ def criar_missao(db: Session, rede_id: str, dados: MissaoTrabalhoCreate) -> Miss
     db.commit()
     db.refresh(nova)
     return formatar_missao_response(nova)
+
+
+def _validar_ambito_missao_final(missao: MissaoTrabalho) -> None:
+    """Revalida o registro completo após atualização parcial (âmbito, duração, UF/município, fonte)."""
+    ambito = getattr(missao, "ambito", None) or "internacional"
+    fonte = (missao.fonte_recurso or "").strip().lower()
+    erro = None
+    if ambito == "internacional":
+        if not (missao.pais_destino or "").strip():
+            erro = "Missão internacional exige país de destino."
+        elif not 7 <= int(missao.duracao_dias or 0) <= 20:
+            erro = "A duração da missão internacional deve ser de 7 a 20 dias."
+        if not missao.tipo_fluxo:
+            missao.tipo_fluxo = "OUT"
+    else:
+        if not (missao.uf or "").strip() or not (missao.municipio or "").strip():
+            erro = "Missão nacional exige UF e Município."
+        elif int(missao.duracao_dias or 0) < 1:
+            erro = "A duração da missão deve ser de pelo menos 1 dia."
+        elif fonte in ("", "capes"):
+            erro = "Missão nacional não pode ser custeada com recurso CAPES (Edital 13.1.1/13.1.2)."
+        missao.tipo_fluxo = None
+        missao.pais_destino = None
+        missao.pais_origem = None
+        missao.uf = (missao.uf or "").strip().upper() or None
+    if erro:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=erro)
 
 
 def atualizar_missao(
@@ -2083,6 +2148,8 @@ def atualizar_missao(
     for campo, valor in update_data.items():
         if hasattr(missao, campo):
             setattr(missao, campo, valor)
+
+    _validar_ambito_missao_final(missao)
 
     # Validação do nível exclusivo se algum foi modificado
     niveis = [

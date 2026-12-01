@@ -5604,3 +5604,17 @@ html.darkmode .mb-btn-secundario:hover {
     background: transparent !important; box-shadow: none !important;
     text-align: right; font-variant-numeric: tabular-nums;
 }
+
+.cgt-gate-btn-microsoft {
+  width: 280px;
+  max-width: 100%;
+  height: 40px;
+  border: 1px solid #8c8c8c;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f1f1f;
+  font: 500 14px/1 inherit;
+  cursor: pointer;
+}
+.cgt-gate-btn-microsoft:hover { background: #f3f3f3; }
+.cgt-gate-btn-microsoft:focus-visible { outline: 2px solid #0067b8; outline-offset: 2px; }

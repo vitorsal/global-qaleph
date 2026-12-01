@@ -1170,3 +1170,85 @@ def atualizar_meus_dados(db: Session, rede: str, dados: Any, user: dict) -> dict
             logger.error("[membros] Falha ao despachar evento de beneficiarios: %s", e)
 
     return {"ok": True, "mensagem": "Dados atualizados com sucesso.", "dados": membro_dados}
+
+
+# ── Acúmulo de perfis (2.3) ───────────────────────────────────────────────
+
+
+def listar_contextos_usuario(db: Session, rede: str, user: dict) -> dict[str, Any]:
+    """Perfis (contextos) acumulados do usuário logado na rede e o contexto ativo."""
+    from app.core.security import resolver_contexto_acesso, verificar_pertencimento_rede
+
+    rede_norm = rede.strip().lower()
+    verificar_pertencimento_rede(db=db, user=user, rede_id=rede_norm)
+    ctx = resolver_contexto_acesso(db, user, rede_norm)
+    vinculos = membros_repo.listar_contextos(db, rede_norm, user.get("email") or "")
+    return {
+        "ativo": ctx.get("contexto_id"),
+        "papeis": ctx.get("papeis") or ([ctx["papel"]] if ctx.get("papel") else []),
+        "contextos": [
+            {
+                "id": str(m.id),
+                "papel": m.papel,
+                "funcao_rede": m.funcao_rede,
+                "ies_origem": m.ies_origem,
+                "tema_id": str(m.tema_id) if m.tema_id else None,
+            }
+            for m in vinculos
+        ],
+    }
+
+
+def adicionar_papel_membro(
+    db: Session, rede: str, email: str, papel: str, ies_origem: str | None,
+    tema_id: str | None, user: dict,
+) -> dict[str, Any]:
+    """Acrescenta um perfil a quem já é membro da rede (sem substituir os existentes)."""
+    import uuid as _uuid
+
+    from app.models.acesso import MembroRede
+
+    rede_norm = rede.strip().lower()
+    exigir_pode_gerir_rede(db, user, rede_norm)
+    email_n = (email or "").strip().lower()
+    if papel not in PAPEIS_VALIDOS:
+        raise HTTPException(status_code=400, detail=f"Papel '{papel}' inválido.")
+    if papel == "coord_tema" and not tema_id:
+        raise HTTPException(status_code=400, detail="Coordenação de Tema exige o tema.")
+    if papel == "representante_programa" and not ies_origem:
+        raise HTTPException(status_code=400, detail="Representante de Programa exige a IES.")
+    base = membros_repo.obter(db, rede_norm, email_n)
+    if not base:
+        raise HTTPException(status_code=404, detail="Membro não encontrado; cadastre-o primeiro.")
+    tid = _uuid.UUID(str(tema_id)) if tema_id else None
+    ja_existe = (
+        db.query(MembroRede)
+        .filter(
+            MembroRede.rede_id == rede_norm,
+            MembroRede.email == email_n,
+            MembroRede.papel == papel,
+            MembroRede.tema_id == tid,
+            MembroRede.ies_origem == (ies_origem or None),
+        )
+        .first()
+    )
+    if ja_existe:
+        raise HTTPException(status_code=409, detail="Este perfil já está atribuído ao membro.")
+    novo = MembroRede(
+        rede_id=rede_norm,
+        email=email_n,
+        nome=base.nome,
+        papel=papel,
+        funcao_rede=papel,
+        ies_origem=ies_origem or None,
+        tema_id=tid,
+        ativo=True,
+        cadastrado_por=user.get("email"),
+        historico=[
+            {"acao": "papel_adicional", "por": user.get("email"), "papel": papel,
+             "em": datetime.now(UTC).isoformat()}
+        ],
+    )
+    db.add(novo)
+    db.commit()
+    return {"ok": True, "id": str(novo.id), "papel": papel}

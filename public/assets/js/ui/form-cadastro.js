@@ -1177,15 +1177,7 @@
     if (c.tipo === 'arquivo') return undefined;
 
     if (c.visivelQuando) {
-      const reg = c.visivelQuando;
-      const gatilho = form.elements[reg.campo];
-      if (gatilho) {
-        const valGatilho = String(gatilho.value || '').trim();
-        const bateu = Array.isArray(reg.valores)
-          ? reg.valores.includes(valGatilho)
-          : (reg.valor === valGatilho);
-        if (!bateu) return undefined;
-      }
+      if (!condicaoBate(form, c.visivelQuando)) return undefined;
     }
 
     if (c.tipo === 'pares') {
@@ -1367,6 +1359,15 @@
     const resto = visiveis.filter(c => !naFrente(c));
 
     return frente.length ? [frente, resto] : [visiveis, []];
+  }
+
+  // Condição de campo; `e` encadeia uma segunda condição (E lógico).
+  function condicaoBate(form, reg) {
+    const gatilho = form.elements[reg.campo];
+    if (!gatilho) return true;
+    const v = String(gatilho.value || '').trim();
+    const ok = Array.isArray(reg.valores) ? reg.valores.includes(v) : (reg.valor === v);
+    return ok && (reg.e ? condicaoBate(form, reg.e) : true);
   }
 
   function render(host, cfg) {
@@ -2166,11 +2167,12 @@
 
           const valorGatilho = String(gatilho.value || '').trim();
           const numGatilho = valorGatilho === '' ? NaN : Number(valorGatilho);
-          const bateu = Array.isArray(reg.valores)
+          let bateu = Array.isArray(reg.valores)
             ? reg.valores.includes(valorGatilho)
             : (reg.menorQue !== undefined
                 ? (!Number.isNaN(numGatilho) && numGatilho < Number(reg.menorQue))
                 : (reg.valor === valorGatilho));
+          if (bateu && reg.e) bateu = condicaoBate(form, reg.e);
 
           if (c.visivelQuando && label) {
             label.style.display = bateu ? '' : 'none';
@@ -2212,7 +2214,10 @@
         }
       }
 
-      const gatilhos = new Set(condicionais.map(c => (c.visivelQuando || c.obrigatorioQuando).campo));
+      const gatilhos = new Set();
+      condicionais.forEach(c => {
+        for (let r = c.visivelQuando || c.obrigatorioQuando; r; r = r.e) gatilhos.add(r.campo);
+      });
       const talvez = (ev) => { if (gatilhos.has(ev.target.name)) reavaliar(); };
       form.addEventListener('input', talvez);
       form.addEventListener('change', talvez);

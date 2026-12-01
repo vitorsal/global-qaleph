@@ -692,10 +692,16 @@ def _aplicar_regras_anexos_vi_vii_bolsa(instancia: Any) -> None:
             "Retorno ao Brasil excede o prazo máximo de 60 dias após o término da bolsa (Anexo XI)."
         )
     if data_ret is not None:
-        dur_meses = getattr(instancia, "duracao_meses", None)
-        if dur_meses is not None:
+        from app.services.duracao_canonica import fim_intersticio
+
+        fim_i = fim_intersticio(
+            data_ret,
+            getattr(instancia, "duracao_meses", None),
+            getattr(instancia, "duracao_dias", None),
+        )
+        if fim_i is not None:
             instancia.intersticio_inicio = data_ret
-            instancia.intersticio_fim = calcular_fim_intersticio_exato(data_ret, float(dur_meses))
+            instancia.intersticio_fim = fim_i
 
 
 class BolsaMobilidadeBase(BaseModel):
@@ -883,10 +889,10 @@ class BolsaMobilidadeBase(BaseModel):
         ):
             raise ValueError("A data de fim não pode ser anterior à data de início.")
         if self.ano is None and self.data_inicio is not None:
-            if 2026 <= self.data_inicio.year <= 2030:
+            if 2026 <= self.data_inicio.year <= 2031:
                 self.ano = self.data_inicio.year
-        elif self.ano is not None and not (2026 <= self.ano <= 2030):
-            raise ValueError("Ano de referência da bolsa deve estar entre 2026 e 2030.")
+        elif self.ano is not None and not (2026 <= self.ano <= 2031):
+            raise ValueError("Ano de referência da bolsa deve estar entre 2026 e 2031.")
         return self
 
     @model_validator(mode="after")
@@ -941,11 +947,12 @@ class BolsaMobilidadeBase(BaseModel):
 
     @model_validator(mode="after")
     def calcular_intersticio(self):
-        if self.data_retorno_brasil is not None and self.duracao_meses is not None:
+        from app.services.duracao_canonica import fim_intersticio
+
+        fim_i = fim_intersticio(self.data_retorno_brasil, self.duracao_meses, self.duracao_dias)
+        if fim_i is not None:
             self.intersticio_inicio = self.data_retorno_brasil
-            self.intersticio_fim = calcular_fim_intersticio_exato(
-                self.data_retorno_brasil, float(self.duracao_meses)
-            )
+            self.intersticio_fim = fim_i
         return self
 
     @model_validator(mode="after")
@@ -1159,8 +1166,8 @@ class BolsaMobilidadeUpdate(BaseModel):
             and self.data_fim < self.data_inicio
         ):
             raise ValueError("A data de fim não pode ser anterior à data de início.")
-        if self.ano is not None and not (2026 <= self.ano <= 2030):
-            raise ValueError("Ano de referência da bolsa deve estar entre 2026 e 2030.")
+        if self.ano is not None and not (2026 <= self.ano <= 2031):
+            raise ValueError("Ano de referência da bolsa deve estar entre 2026 e 2031.")
         if self.modalidade is not None and (
             self.duracao_meses is not None or self.duracao_dias is not None
         ):
@@ -1192,6 +1199,8 @@ class BolsaMobilidadeResponse(BolsaMobilidadeBase):
     divergencias_catalogo: list[dict[str, Any]] = Field(default_factory=list)
     alerta_renovacao: str | None = None
     intersticio_prazo_limite: date | None = None
+    duracao_dias_corridos: int | None = None
+    duracao_mensalidades: float | None = None
     prazo_pc_chegada: date | None = None
     prazo_pc_retorno: date | None = None
     criado_em: datetime | None = None
@@ -1224,7 +1233,10 @@ _TETO_DIARIA_PORTARIA_132: dict[str, float] = {
 
 def _validar_regras_bol_004_missao(instancia: Any) -> None:
     """Validações da Portaria 132/2016 e Manual AUXPE 3.1 (BOL-004) em MissaoTrabalho."""
-    fluxo = (getattr(instancia, "tipo_fluxo", None) or "OUT").strip().upper()
+    nacional = getattr(instancia, "ambito", "internacional") == "nacional"
+    fluxo = (
+        "" if nacional else (getattr(instancia, "tipo_fluxo", None) or "OUT").strip().upper()
+    )
     pais_dest = getattr(instancia, "pais_destino", None)
     pais_orig = getattr(instancia, "pais_origem", None)
     fonte = (getattr(instancia, "fonte_recurso", None) or "").strip().lower()
@@ -1277,8 +1289,15 @@ class MissaoTrabalhoBase(BaseModel):
     )
     descricao: str | None = Field(None, description="Objetivos e atividades da missão")
     membro_nome: str | None = Field(None, description="Nome do docente/pesquisador participante")
-    pais_destino: str = Field(
-        ..., min_length=2, max_length=128, description="País estrangeiro de destino"
+    ambito: Literal["internacional", "nacional"] = Field(
+        "internacional", description="Âmbito da missão (Formulário 5.5)"
+    )
+    uf: str | None = Field(None, max_length=2, description="UF (obrigatória em missão nacional)")
+    municipio: str | None = Field(
+        None, max_length=120, description="Município (obrigatório em missão nacional)"
+    )
+    pais_destino: str | None = Field(
+        None, min_length=2, max_length=128, description="País estrangeiro de destino (internacional)"
     )
     continente: str | None = Field(None, description="Derivado automaticamente de pais_destino")
     is_brics: bool | None = Field(None, description="Derivado automaticamente de pais_destino")
@@ -1315,7 +1334,9 @@ class MissaoTrabalhoBase(BaseModel):
     )
     ano: int | None = Field(None, ge=2020, le=2040, description="Ano de referência da missão")
     arquivo_id: UUID | None = Field(None, description="ID do documento comprobatório (PDF)")
-    tipo_fluxo: str = Field("OUT", description="Sentido da missão: 'OUT' (saída) ou 'IN' (entrada)")
+    tipo_fluxo: str | None = Field(
+        None, description="Sentido da missão: 'OUT' (padrão no internacional) ou 'IN'; vazio no nacional"
+    )
     pais_origem: str | None = Field(None, description="País de origem (para missões IN)")
     grupo_pais_portaria_132: str | None = Field(
         None, description="Grupo do país na Portaria 132/2016: A, B, C ou D"
@@ -1356,17 +1377,35 @@ class MissaoTrabalhoBase(BaseModel):
             )
         return self
 
-    @field_validator("duracao_dias")
-    @classmethod
-    def validar_duracao_missao(cls, v: int) -> int:
-        if v < 7 or v > 20:
-            raise ValueError(
-                f"A duração da missão internacional deve ser estritamente entre 7 e 20 dias (Edital 13.2 e Manual AUXPE 3.1). Informado: {v} dias."
-            )
-        return v
+    @model_validator(mode="after")
+    def validar_ambito_e_duracao(self):
+        """Âmbito define quais campos/travas valem (Formulário 5.5; 4.1 C.2)."""
+        if self.ambito == "internacional":
+            if not (self.pais_destino or "").strip():
+                raise ValueError("Missão internacional exige 'pais_destino'.")
+            if not (self.tipo_fluxo or "").strip():
+                self.tipo_fluxo = "OUT"
+            if self.duracao_dias < 7 or self.duracao_dias > 20:
+                raise ValueError(
+                    f"A duração da missão internacional deve ser estritamente entre 7 e 20 dias (Edital 13.2 e Manual AUXPE 3.1). Informado: {self.duracao_dias} dias."
+                )
+        else:
+            if not (self.uf or "").strip() or not (self.municipio or "").strip():
+                raise ValueError("Missão nacional exige 'uf' e 'municipio'.")
+            if self.duracao_dias < 1:
+                raise ValueError("A duração da missão deve ser de pelo menos 1 dia.")
+            self.uf = self.uf.strip().upper()
+            self.tipo_fluxo = None
+            self.pais_destino = None
+            self.pais_origem = None
+        return self
 
     @model_validator(mode="after")
     def derivar_continente_brics(self):
+        if self.ambito == "nacional" or not self.pais_destino:
+            self.continente = None
+            self.is_brics = False
+            return self
         self.continente = derivar_continente_por_pais(self.pais_destino)
         self.is_brics = is_pais_brics(self.pais_destino)
         return self
@@ -1415,13 +1454,14 @@ class MissaoTrabalhoBase(BaseModel):
 
     @model_validator(mode="after")
     def vedar_missao_nacional_com_recurso_capes(self):
-        fluxo = (self.tipo_fluxo or "OUT").strip().upper()
         fonte = (self.fonte_recurso or "").strip().lower()
-        if (
-            fluxo == "OUT"
-            and self.pais_destino.strip().lower() in ("brasil", "brazil")
-            and fonte in ("", "capes")
-        ):
+        pais = (self.pais_destino or "").strip().lower()
+        if self.ambito == "nacional" and fonte in ("", "capes"):
+            raise ValueError(
+                "Missão nacional não pode ser custeada com recurso CAPES; informe a fonte "
+                "(FAP, contrapartida da IES ou outra) — Edital 13.1.1/13.1.2."
+            )
+        if self.ambito == "internacional" and pais in ("brasil", "brazil") and fonte in ("", "capes"):
             raise ValueError("Missão nacional com recurso CAPES é vedada (Manual AUXPE Seção 3.1).")
         return self
 
@@ -1453,6 +1493,9 @@ class MissaoTrabalhoUpdate(BaseModel):
     titulo: str | None = None
     descricao: str | None = None
     membro_nome: str | None = None
+    ambito: Literal["internacional", "nacional"] | None = None
+    uf: str | None = Field(None, max_length=2)
+    municipio: str | None = Field(None, max_length=120)
     pais_destino: str | None = None
     pais_origem: str | None = None
     tipo_fluxo: str | None = None
@@ -1492,14 +1535,15 @@ class MissaoTrabalhoUpdate(BaseModel):
     formato: Literal["presencial", "virtual", "hibrido"] | None = None
     origem_registro: Literal["SISTEMA_PEDIDOS", "MANUAL_EXTERNO"] | None = None
 
-    @field_validator("duracao_dias")
-    @classmethod
-    def validar_duracao_missao_upd(cls, v: int | None) -> int | None:
-        if v is not None and (v < 7 or v > 20):
-            raise ValueError(
-                f"A duração da missão internacional deve ser estritamente entre 7 e 20 dias. Informado: {v} dias."
-            )
-        return v
+    @model_validator(mode="after")
+    def validar_duracao_missao_upd(self):
+        # Sem o âmbito no payload parcial, a checagem final ocorre no serviço (registro completo).
+        if self.duracao_dias is not None and self.ambito == "internacional":
+            if self.duracao_dias < 7 or self.duracao_dias > 20:
+                raise ValueError(
+                    f"A duração da missão internacional deve ser estritamente entre 7 e 20 dias. Informado: {self.duracao_dias} dias."
+                )
+        return self
 
     @model_validator(mode="after")
     def validar_regras_auxpe_missao(self):

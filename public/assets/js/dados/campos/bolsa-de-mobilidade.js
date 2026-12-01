@@ -205,7 +205,7 @@
           "label": "Ano de Referência",
           "tipo": "numero",
           "min": 2026,
-          "max": 2030,
+          "max": 2031,
           "obrigatorio": true,
           "frente": true
         },

@@ -1,6 +1,25 @@
 
 (function () {
   'use strict';
+  // Propaga o contexto ativo (perfil escolhido) em toda chamada à API da própria origem.
+  const CHAVE_CONTEXTO = 'cgt_contexto_ativo';
+  if (!window.__cgtContextoFetch) {
+    window.__cgtContextoFetch = true;
+    const fetchOriginal = window.fetch.bind(window);
+    window.fetch = function (entrada, opcoes) {
+      try {
+        const url = typeof entrada === 'string' ? entrada : (entrada && entrada.url) || '';
+        const ctx = sessionStorage.getItem(CHAVE_CONTEXTO);
+        if (ctx && /^\/api\//.test(url.replace(location.origin, ''))) {
+          const cab = new Headers((opcoes && opcoes.headers) || (entrada && entrada.headers) || {});
+          if (!cab.has('X-Contexto-Ativo')) cab.set('X-Contexto-Ativo', ctx);
+          opcoes = Object.assign({}, opcoes, { headers: cab });
+        }
+      } catch (e) { /* segue sem o cabeçalho */ }
+      return fetchOriginal(entrada, opcoes);
+    };
+  }
+
 
   const MANUAL = !!window.CGT_GATE_MANUAL;
   const REDE = window.CGT_ROTAS ? window.CGT_ROTAS.rede() : '';
@@ -473,6 +492,7 @@
       '<div id="cgt-gate-google-wrapper" class="cgt-gate-google-wrapper">' +
         '<div class="cgt-gate-carregando">' + esc(t('Carregando botão do Google…')) + '</div>' +
       '</div>' +
+      '<div id="cgt-gate-microsoft-wrapper" class="cgt-gate-google-wrapper" hidden></div>' +
       '<p class="cgt-gate-nota">' +
         (REDE
           ? t('Acesso restrito aos membros autorizados da rede <strong>%{rede}</strong>.', { rede: esc(REDE) })
@@ -500,6 +520,8 @@
     return _gsiPromise;
   }
 
+  let _msClientId = '';
+  let _msTenant = 'common';
   let _clientId = null;
   let _adminLoginHabilitado = true;
   let _cfgCarregado = false;
@@ -515,6 +537,8 @@
       if (res.ok) {
         const data = await res.json();
         _clientId = data.google_client_id || window.GOOGLE_CLIENT_ID || '';
+        _msClientId = data.microsoft_client_id || '';
+        _msTenant = data.microsoft_tenant_id || 'common';
         _adminLoginHabilitado = data.admin_login_habilitado !== false;
         _cfgCarregado = true;
         return { google_client_id: _clientId, admin_login_habilitado: _adminLoginHabilitado };
@@ -651,6 +675,70 @@
     }
   }
 
+  let _msalPromise = null;
+  function carregarMSAL() {
+    if (window.msal) return Promise.resolve();
+    if (_msalPromise) return _msalPromise;
+    _msalPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js';
+      script.onload = resolve;
+      script.onerror = () => reject(new Error(t('Falha ao carregar o login Microsoft.')));
+      document.head.appendChild(script);
+    });
+    return _msalPromise;
+  }
+
+  async function entrarComMicrosoft() {
+    try {
+      await carregarMSAL();
+      const app = new window.msal.PublicClientApplication({
+        auth: {
+          clientId: _msClientId,
+          authority: 'https://login.microsoftonline.com/' + encodeURIComponent(_msTenant),
+          redirectUri: window.location.origin + '/',
+        },
+        cache: { cacheLocation: 'sessionStorage' },
+      });
+      if (app.initialize) await app.initialize();
+      const r = await app.loginPopup({ scopes: ['openid', 'profile', 'email'], prompt: 'select_account' });
+      if (!r || !r.idToken) throw new Error(t('Credencial da Microsoft não recebida.'));
+      carregando(t('Autenticando com o servidor…'));
+      const res = await fetch('/api/auth/microsoft', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential: r.idToken, rede: REDE || null }),
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || t('Falha ao autenticar no servidor.'));
+      }
+      const data = await res.json();
+      localStorage.removeItem('cgt_token');
+      localStorage.setItem('cgt_sessao_ativa', '1');
+      localStorage.setItem('cgt_usuario', JSON.stringify(data.usuario));
+      processarSessao(data.sessao);
+    } catch (e) {
+      if (e && e.errorCode === 'user_cancelled') { abrirLogin(); return; }
+      console.error('[CGT] Erro no login Microsoft:', e);
+      abrirLogin((e && e.message) || t('Erro ao processar autenticação.'));
+    }
+  }
+
+  function montarBotaoMicrosoft() {
+    const host = document.getElementById('cgt-gate-microsoft-wrapper');
+    if (!host || !_msClientId) return;
+    host.innerHTML = '';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cgt-gate-btn-microsoft';
+    btn.textContent = t('Entrar com Microsoft');
+    btn.addEventListener('click', entrarComMicrosoft);
+    host.appendChild(btn);
+    host.hidden = false;
+  }
+
   async function abrirLogin(erro) {
     telaLogin(erro);
     const wrapper = document.getElementById('cgt-gate-google-wrapper');
@@ -659,6 +747,7 @@
       const cfg = await obterAuthConfig();
       const clientId = cfg.google_client_id;
       adminHabilitado = cfg.admin_login_habilitado !== false;
+      montarBotaoMicrosoft();
       if (!clientId) {
         if (adminHabilitado) {
           renderFallbackAdmin(wrapper, true);

@@ -18,6 +18,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
@@ -273,7 +274,7 @@ class DespesaRede(Base):
             name="ck_despesas_ted_limite",
         ),
         CheckConstraint(
-            "exercicio IS NULL OR exercicio BETWEEN 2026 AND 2030",
+            "exercicio IS NULL OR exercicio BETWEEN 2026 AND 2031",
             name="ck_despesas_exercicio",
         ),
     )
@@ -678,7 +679,11 @@ class BolsaCota(Base):
     ano = Column(Integer, nullable=True)
     modalidade = Column(String, nullable=True)
     destino = Column(String, nullable=True)
-    duracao_meses = Column(Integer, nullable=True)
+    duracao_meses = Column(Numeric(5, 1), nullable=True)
+    # 4.1 B.1: Capacitação de Curta Duração é capturada em dias; demais em meses.
+    duracao_dias = Column(Integer, nullable=True)
+    duracao_dias_corridos = Column(Integer, nullable=True)
+    duracao_mensalidades = Column(Numeric(6, 1), nullable=True)
     quantidade = Column(Integer, nullable=True)
     valor_unitario = Column(Numeric(14, 2), nullable=True)
     valor_total = Column(Numeric(14, 2), nullable=True)
@@ -689,6 +694,42 @@ class BolsaCota(Base):
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
+    criado_por = Column(String(255), nullable=True)
+    atualizado_por = Column(String(255), nullable=True)
+    criado_em = Column(DateTime(timezone=True), default=agora_utc)
+    atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
+
+
+class JanelaIndicacao(Base):
+    """Formulário 10.10 — janelas de indicação de bolsas por exercício."""
+
+    __tablename__ = "janelas_indicacao"
+    __table_args__ = (
+        UniqueConstraint("rede_id", "exercicio", "janela", name="uq_janelas_indicacao_rede_ex_jan"),
+        CheckConstraint("exercicio BETWEEN 2026 AND 2031", name="ck_janelas_indicacao_exercicio"),
+        CheckConstraint("janela IN ('1_janela', '2_janela')", name="ck_janelas_indicacao_janela"),
+        CheckConstraint(
+            "data_encerramento >= data_abertura", name="ck_janelas_indicacao_periodo"
+        ),
+    )
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(
+        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    exercicio = Column(Integer, nullable=False)
+    janela = Column(String(16), nullable=False)
+    data_abertura = Column(Date, nullable=False)
+    data_encerramento = Column(Date, nullable=False)
+    # Reabertura pelo Comitê Gestor/Administrativo: indicações aceitas até esta data.
+    reaberta_ate = Column(Date, nullable=True)
+    cotas_previstas = Column(Integer, nullable=True)
+    regra_agrupamento_lotes = Column(Text, nullable=True)
     criado_por = Column(String(255), nullable=True)
     atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)

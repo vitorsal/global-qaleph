@@ -128,10 +128,10 @@
         const fim = parseInt(String(v.fim || '').slice(0, 4), 10);
         if (ini && fim && fim >= ini && fim - ini < 12) {
             const anos = [];
-            for (let a = Math.max(2026, ini); a <= Math.min(2030, fim); a++) anos.push(a);
+            for (let a = Math.max(2026, ini); a <= Math.min(2031, fim); a++) anos.push(a);
             if (anos.length) return anos;
         }
-        return [2026, 2027, 2028, 2029, 2030];
+        return [2026, 2027, 2028, 2029, 2030, 2031];
     }
 
     function moeda(el) {
@@ -5331,7 +5331,7 @@
     }
 
     const ano = anoDe(dados && dados.data_inicio);
-    out.ano = ano && ano >= 2026 && ano <= 2030 ? ano : null;
+    out.ano = ano && ano >= 2026 && ano <= 2031 ? ano : null;
 
     if (!dados || !dados.ppg_id) out.ppg_id = null;
     if (!dados || !dados.tema_id) out.tema_id = null;
@@ -5593,7 +5593,7 @@
 
       if (dicaAno) {
         const ano = anoDe(inpIni && inpIni.value);
-        dicaAno.textContent = ano && ano >= 2026 && ano <= 2030 ? tr('Entra em %{ano}.', { ano: ano }) : '';
+        dicaAno.textContent = ano && ano >= 2026 && ano <= 2031 ? tr('Entra em %{ano}.', { ano: ano }) : '';
         dicaAno.hidden = !dicaAno.textContent;
       }
 
@@ -9324,7 +9324,7 @@
             // Ano pela data de publicação e declaração booleana (edital-interno-a4.js).
             ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_EDITAL_INTERNO_A4.derivar(d))
           : (colecao === 'afastamentos' && window.CGT_AFASTAMENTO_A4)
-            // Duração por modalidade, país por fluxo e ano 2026-2030 (afastamento-a4.js).
+            // Duração por modalidade, país por fluxo e ano 2026-2031 (afastamento-a4.js).
             ? async (d) => Object.assign({}, meta.derivar ? (await meta.derivar(d)) || {} : {}, window.CGT_AFASTAMENTO_A4.derivar(d))
           : (colecao === 'convenios' && window.CGT_CONVENIOS_A4)
             // Região/BRICS (convenioCooperacao) + início, cotutela e PPG (convenios-a4.js).

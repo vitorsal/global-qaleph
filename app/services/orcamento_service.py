@@ -232,6 +232,10 @@ def id_despesa(numero_comprovante: str, documento_favorecido: str, sequencia=Non
     return f"{base}__{slug(sequencia)}" if sequencia else base
 
 
+NATUREZA_DEVOLUCAO_SALDO = "saldo_nao_executado"
+NATUREZA_DEVOLUCAO_EXECUTADO = "valor_ja_executado"
+
+
 def arredondar(v) -> float:
     return round(float(v or 0) * 100) / 100
 
@@ -1053,6 +1057,16 @@ def obter_resumo_financeiro(
     dev_registros = dev_query.all()
     total_devolvido_tabela = sum(float(getattr(d, "valor", 0.0) or 0.0) for d in dev_registros)
     total_devolvido = total_devolvido_tabela if total_devolvido_tabela > 0 else total_devolvido_orc
+    # 4.1 C.3: só a devolução de SALDO NÃO EXECUTADO abate o saldo. Devolução de valor já
+    # executado (glosa) já está em `Executado` e não pode ser abatida em dobro.
+    if total_devolvido_tabela > 0:
+        total_devolvido_saldo = sum(
+            float(getattr(d, "valor", 0.0) or 0.0)
+            for d in dev_registros
+            if (getattr(d, "natureza", None) or NATUREZA_DEVOLUCAO_SALDO) == NATUREZA_DEVOLUCAO_SALDO
+        )
+    else:
+        total_devolvido_saldo = total_devolvido_orc
 
     # Aportes FAP da tabela `faps` (FIN-011)
     fap_query = db.query(Fap).filter(Fap.rede_id == rede_id)
@@ -1071,7 +1085,11 @@ def obter_resumo_financeiro(
         for f in fap_registros
     )
 
-    saldo_remanescente = total_aprovado - total_executado - total_empenhado + total_devolvido
+    # 4.1 C.3: Saldo = Aprovado − Reservado − Executado − Devolvido à CAPES (saldo não executado).
+    # A devolução via GRU não recompõe o saldo (o recurso retornou à União).
+    saldo_remanescente = (
+        total_aprovado - total_empenhado - total_executado - total_devolvido_saldo
+    )
     percentual_executado = (total_executado / total_aprovado * 100) if total_aprovado > 0 else 0.0
 
     # Índice de equidade ponderado pelo número de PPGs por IES (FIN-009), default None
@@ -1137,6 +1155,7 @@ def obter_resumo_financeiro(
         total_empenhado=round(total_empenhado, 2),
         total_executado=round(total_executado, 2),
         total_devolvido=round(total_devolvido, 2),
+        total_devolvido_saldo_nao_executado=round(total_devolvido_saldo, 2),
         saldo_remanescente=round(saldo_remanescente, 2),
         percentual_executado=round(percentual_executado, 1),
         por_rubrica=por_rubrica,
@@ -1920,7 +1939,9 @@ def corrigir_lancamento(db: Session, rede: str, payload: dict, user: dict) -> di
     if colecao == "orcamento" and "aprovado" in patch:
         patch["aprovado"] = _exigir_valor(patch["aprovado"], "campos.aprovado")
         executado = float(atual.get("executado") or 0)
-        patch["saldo"] = arredondar(patch["aprovado"] - executado)
+        reservado = float(atual.get("valor_empenhado") or atual.get("empenhado") or 0)
+        devolvido_saldo = float(atual.get("devolvido") or 0)
+        patch["saldo"] = arredondar(patch["aprovado"] - reservado - executado - devolvido_saldo)
         patch["estourada"] = patch["aprovado"] < executado
 
     if cancelar:

@@ -76,7 +76,7 @@
           "frente": true,
           "colSpan": 4,
           "min": 2026,
-          "max": 2030
+          "max": 2031
         },
         {
           "nome": "valor_estimado",

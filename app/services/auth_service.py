@@ -26,11 +26,40 @@ def autenticar_google(payload: GoogleAuthPayload, db: Session) -> dict[str, Any]
     e resolve sua sessão de trabalho na rede informada.
     """
     id_info = security.verificar_token_google(payload.credential)
+    return _concluir_login_federado(
+        db=db,
+        email=id_info.get("email", ""),
+        nome=id_info.get("name"),
+        foto=id_info.get("picture"),
+        google_id=id_info.get("sub"),
+        rede=payload.rede,
+    )
 
-    email = id_info.get("email", "").lower().strip()
-    google_id = id_info.get("sub")
-    nome = id_info.get("name") or email
-    foto = id_info.get("picture")
+
+def autenticar_microsoft(payload: Any, db: Session) -> dict[str, Any]:
+    """Autentica pelo ID Token do Microsoft Entra ID (mesmo fluxo de sessão do Google)."""
+    claims = security.verificar_token_microsoft(payload.credential)
+    return _concluir_login_federado(
+        db=db,
+        email=claims["email"],
+        nome=claims.get("name"),
+        foto=None,
+        google_id=None,
+        rede=payload.rede,
+    )
+
+
+def _concluir_login_federado(
+    *,
+    db: Session,
+    email: str,
+    nome: str | None,
+    foto: str | None,
+    google_id: str | None,
+    rede: str | None,
+) -> dict[str, Any]:
+    email = (email or "").lower().strip()
+    nome = nome or email
     eh_admin_config = email in settings.admin_emails_set
 
     # Localiza ou cadastra o usuário no banco via SQLAlchemy
@@ -80,7 +109,7 @@ def autenticar_google(payload: GoogleAuthPayload, db: Session) -> dict[str, Any]
     # Resolve o contexto de membro na rede
     sessao = resolver_sessao_membro(
         email=usuario.email,
-        rede=payload.rede,
+        rede=rede,
         is_plataforma=is_plat,
         db=db,
         user_claims=usuario_dict,

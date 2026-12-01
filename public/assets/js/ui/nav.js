@@ -1,6 +1,8 @@
 
 (function () {
   'use strict';
+  const CHAVE_CONTEXTO = 'cgt_contexto_ativo';
+
 
   const BASE = window.CGT_ROTAS.base();
 
@@ -104,6 +106,7 @@
                 '<span class="cgt-rede-sigla">' + REDE + '</span>' +
               '</span>'
             : '') +
+          contextoHTML() +
           escopoHTML() +
           (cfg
             ? (REDE ? '<span class="nav-sep"></span>' : '') +
@@ -136,6 +139,16 @@
           '<option value="responsavel_plano_acao">' + t('Responsável pelo Plano de Ação') + '</option>' +
           '<option value="beneficiario">' + t('Beneficiário') + '</option>' +
         '</select>' +
+      '</div>';
+  }
+
+  function contextoHTML() {
+    if (!REDE) return '';
+    return '' +
+      '<div class="cgt-escopo cgt-contexto" id="cgt-contexto" hidden>' +
+        '<i class="fi fi-rr-users" aria-hidden="true"></i>' +
+        '<select class="cgt-escopo-sel" id="cgt-contexto-sel"' +
+          ' aria-label="' + t('Perfil ativo') + '"></select>' +
       '</div>';
   }
 
@@ -288,6 +301,7 @@
     if (!sessao.plataforma && meu === 'responsavel_plano_acao') casaDoResponsavelPlano();
     montarEscopo(sessao);
     montarSeletorDevPerfil(sessao);
+    montarSeletorContexto(sessao);
 
     GRUPOS.forEach(g => {
       const temItem = g.itens.some(i =>
@@ -340,6 +354,51 @@
         sel.disabled = false;
       }
     });
+  }
+
+  const ROTULO_PAPEL = {
+    comite_administrativo: 'Comitê Administrativo',
+    comite_gestor: 'Comitê Gestor',
+    coord_tema: 'Coordenação de Tema',
+    representante_programa: 'Representante de Programa',
+    responsavel_plano_acao: 'Responsável pelo Plano de Ação',
+    beneficiario: 'Beneficiário',
+  };
+
+  // Seletor de contexto ativo (2.3): só aparece para quem acumula perfis na rede.
+  async function montarSeletorContexto(sessao) {
+    const host = document.getElementById('cgt-contexto');
+    const sel = document.getElementById('cgt-contexto-sel');
+    if (!host || !sel || !REDE || !sessao || sessao.plataforma) return;
+    try {
+      const res = await fetch('/api/membros/' + encodeURIComponent(REDE) + '/contextos', {
+        credentials: 'same-origin',
+      });
+      if (!res.ok) return;
+      const dados = await res.json();
+      const ctxs = (dados && dados.contextos) || [];
+      if (ctxs.length < 2) {
+        sessionStorage.removeItem(CHAVE_CONTEXTO);
+        return;
+      }
+      sel.innerHTML = ctxs.map(c => {
+        const extra = c.ies_origem ? ' · ' + c.ies_origem : '';
+        return '<option value="' + esc(c.id) + '">' +
+          esc(t(ROTULO_PAPEL[c.papel] || c.papel) + extra) + '</option>';
+      }).join('');
+      const guardado = sessionStorage.getItem(CHAVE_CONTEXTO);
+      sel.value = (dados.ativo && ctxs.some(c => c.id === dados.ativo)) ? dados.ativo : ctxs[0].id;
+      if (guardado && guardado !== sel.value && ctxs.some(c => c.id === guardado)) {
+        sel.value = guardado;
+      }
+      host.hidden = false;
+      sel.addEventListener('change', () => {
+        sessionStorage.setItem(CHAVE_CONTEXTO, sel.value);
+        window.location.reload();
+      });
+    } catch (e) {
+      console.warn('[CGT] contexto ativo indisponível:', e);
+    }
   }
 
   function montarEscopo(sessao) {

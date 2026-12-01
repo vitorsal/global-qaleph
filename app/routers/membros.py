@@ -5,7 +5,7 @@ membros.py — Router para gestão de membros, solicitações ao Comitê Gestor 
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Body, Depends, Query, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -188,6 +188,34 @@ def listar_membros(
                 filtrados_ano.append(m)
         membros = filtrados_ano
     return membros
+
+
+@router.get("/{rede}/contextos", summary="Perfis acumulados do usuário e contexto ativo")
+def listar_contextos(
+    rede: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Alimenta o seletor de contexto ativo do cabeçalho (2.3)."""
+    return membros_service.listar_contextos_usuario(db=db, rede=rede, user=user)
+
+
+@router.post("/{rede}/papeis-adicionais", summary="Acrescenta um perfil a um membro existente")
+def adicionar_papel(
+    rede: str,
+    payload: dict[str, Any] = Body(...),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return membros_service.adicionar_papel_membro(
+        db=db,
+        rede=rede,
+        email=str(payload.get("email") or ""),
+        papel=str(payload.get("papel") or ""),
+        ies_origem=payload.get("ies_origem"),
+        tema_id=payload.get("tema_id"),
+        user=user,
+    )
 
 
 @router.get("/{rede}/meus-dados", summary="Obtém os dados do próprio membro na rede")

@@ -526,3 +526,4 @@ class DevolucaoRelatorioPayload(BaseModel):
     data: str | None = None
     comprovante_id: UUID | list[UUID] | None = None
     numero_gru: str | None = None
+    natureza: str | None = None  # saldo_nao_executado (padrão) | valor_ja_executado (glosa)

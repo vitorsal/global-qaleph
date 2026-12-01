@@ -465,6 +465,12 @@ def registrar_devolucao_relatorio(
 
     data = _data_passada(payload.get("data"), "data")
 
+    natureza = (payload.get("natureza") or "saldo_nao_executado").strip()
+    if natureza not in ("saldo_nao_executado", "valor_ja_executado"):
+        raise HTTPException(
+            400, "natureza deve ser 'saldo_nao_executado' ou 'valor_ja_executado' (glosa)."
+        )
+
     d = _obter_relatorio(db, rede, rel_id)
 
     if d.get("status") == "cancelado":
@@ -481,6 +487,7 @@ def registrar_devolucao_relatorio(
         "seq": len(atuais) + 1,
         "valor": valor,
         "motivo": motivo,
+        "natureza": natureza,
         "data": data,
         "comprovante": comprovante,
         "numero_gru": (payload.get("numero_gru") or "").strip() or None,

@@ -16,6 +16,13 @@ class GoogleAuthPayload(BaseModel):
     rede: str | None = Field(None, description="Slug da rede selecionada pelo usuário (ex: 'demo')")
 
 
+class MicrosoftAuthPayload(BaseModel):
+    """Payload com o ID Token emitido pelo Microsoft Entra ID (MSAL)."""
+
+    credential: str = Field(..., description="ID Token JWT assinado pela Microsoft")
+    rede: str | None = Field(None, description="Slug da rede selecionada pelo usuário")
+
+
 class LoginAdminPayload(BaseModel):
     """Payload para autenticação administrativa temporária por usuário e senha."""
 
@@ -103,4 +110,6 @@ class AuthConfigResponse(BaseModel):
     """Configurações públicas para inicialização do Google Identity Services no frontend."""
 
     google_client_id: str | None = ""
+    microsoft_client_id: str | None = ""
+    microsoft_tenant_id: str | None = "common"
     admin_login_habilitado: bool = True

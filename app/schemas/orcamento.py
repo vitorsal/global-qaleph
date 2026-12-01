@@ -345,6 +345,7 @@ class OrcamentoResumo(BaseModel):
     total_empenhado: float
     total_executado: float
     total_devolvido: float = 0.0
+    total_devolvido_saldo_nao_executado: float = 0.0
     saldo_remanescente: float
     percentual_executado: float
     por_rubrica: dict[str, dict[str, float]]
@@ -835,7 +836,7 @@ class ContrapartidaCreate(BaseModel):
     )
     descricao: str = Field(..., min_length=2, description="Descrição da contrapartida")
     valor_estimado: float = Field(0, ge=0, description="Valor financeiro estimado")
-    exercicio: int = Field(..., ge=2026, le=2030, description="Ano de exercício")
+    exercicio: int = Field(..., ge=2026, le=2031, description="Ano de exercício")
     responsavel: str | None = None
     status: str = Field(
         "ofertada", description="'ofertada', 'em_execucao', 'cumprida', 'nao_cumprida'"
@@ -898,7 +899,7 @@ class FapCreate(BaseModel):
     valor_estimado: float = Field(0, ge=0)
     valor_repassado: float | None = Field(0, ge=0)
     valor_executado: float | None = Field(0, ge=0)
-    exercicio: int = Field(..., ge=2026, le=2030)
+    exercicio: int = Field(..., ge=2026, le=2031)
     status: str = Field("vigente", description="'negociacao', 'vigente', 'encerrado'")
     tema_id: UUID | str | None = None
     numero_act: str | None = None
@@ -958,7 +959,10 @@ class BolsaCotaBase(BaseModel):
     ano: int | None = None
     modalidade: str | None = None
     destino: str | None = None
-    duracao_meses: int | None = None
+    duracao_meses: float | None = None
+    duracao_dias: int | None = None
+    duracao_dias_corridos: int | None = None
+    duracao_mensalidades: float | None = None
     quantidade: int | None = None
     valor_unitario: float | None = None
     valor_total: float | None = None
@@ -969,9 +973,17 @@ class BolsaCotaBase(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
+    @model_validator(mode="after")
+    def _duracao_canonica(self):
+        from app.services.duracao_canonica import normalizar_cota
+
+        normalizar_cota(self)
+        return self
+
     @field_validator(
         "ano",
         "duracao_meses",
+        "duracao_dias",
         "quantidade",
         "valor_unitario",
         "valor_total",

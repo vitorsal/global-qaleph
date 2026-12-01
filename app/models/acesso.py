@@ -48,7 +48,17 @@ class MembroRede(Base):
 
     __tablename__ = "membros_rede"
     __table_args__ = (
-        Index("uq_membros_rede_rede_email", "rede_id", "email", unique=True),
+        # 2.3: um e-mail pode acumular perfis na mesma rede; único por (papel, tema, IES).
+        Index(
+            "uq_membros_rede_rede_email_papel_escopo",
+            "rede_id",
+            "email",
+            "papel",
+            text("COALESCE(tema_id::text, '')"),
+            text("COALESCE(ies_origem, '')"),
+            unique=True,
+        ),
+        Index("ix_membros_rede_rede_email", "rede_id", "email"),
         CheckConstraint(
             "papel IN (" + ", ".join(f"'{p}'" for p in PAPEIS_MEMBRO) + ")",
             name="ck_membros_rede_papel",
@@ -183,4 +193,37 @@ class Pedido(Base):
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
 
-__all__ = ["MembroRede", "Notificacao", "Pedido", "PAPEIS_MEMBRO"]
+class VinculoParentesco(Base):
+    """Vínculo declarado de parentesco/conjugalidade entre duas pessoas (por e-mail).
+
+    Base da trava de segregação de funções (2.3 e 4.1 A.1): quem aprova não pode ser
+    solicitante, beneficiário nem parente até o 3º grau (grau 0 = cônjuge/companheiro).
+    """
+
+    __tablename__ = "vinculos_parentesco"
+    __table_args__ = (
+        CheckConstraint("grau BETWEEN 0 AND 3", name="ck_vinculos_parentesco_grau"),
+        CheckConstraint(
+            "email_a = LOWER(email_a) AND email_b = LOWER(email_b) AND email_a <> email_b",
+            name="ck_vinculos_parentesco_emails",
+        ),
+        Index("ix_vinculos_parentesco_rede_a", "rede_id", "email_a"),
+        Index("ix_vinculos_parentesco_rede_b", "rede_id", "email_b"),
+    )
+
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
+    )
+    rede_id = Column(String(64), ForeignKey("redes.id", ondelete="CASCADE"), nullable=False)
+    email_a = Column(String(255), nullable=False)
+    email_b = Column(String(255), nullable=False)
+    grau = Column(Integer, nullable=False)
+    tipo = Column(String(64), nullable=True)
+    declarado_por = Column(String(255), nullable=True)
+    criado_em = Column(DateTime(timezone=True), default=agora_utc, server_default=text("now()"))
+
+
+__all__ = ["MembroRede", "Notificacao", "Pedido", "VinculoParentesco", "PAPEIS_MEMBRO"]

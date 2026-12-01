@@ -203,7 +203,7 @@
           "label": "Exercício (Ano)",
           "tipo": "numero",
           "min": 2026,
-          "max": 2030,
+          "max": 2031,
           "frente": true,
           "dica": "Ano do exercício financeiro da despesa"
         },

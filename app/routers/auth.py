@@ -20,6 +20,7 @@ from app.schemas.auth import (
     AuthMeResponse,
     DevSimularPapelPayload,
     GoogleAuthPayload,
+    MicrosoftAuthPayload,
     LoginAdminPayload,
     MinhasRedesResponse,
 )
@@ -84,6 +85,8 @@ def auth_config() -> AuthConfigResponse:
     """Retorna as credenciais públicas para inicialização do Google Identity Services no frontend."""
     return AuthConfigResponse(
         google_client_id=settings.GOOGLE_CLIENT_ID,
+        microsoft_client_id=settings.MICROSOFT_CLIENT_ID,
+        microsoft_tenant_id=settings.MICROSOFT_TENANT_ID,
         admin_login_habilitado=not settings.eh_producao,
     )
 
@@ -101,6 +104,22 @@ def login_google(
     registra/atualiza o usuário no banco de dados e emite um JWT de sessão.
     """
     resultado = auth_service.autenticar_google(payload=payload, db=db)
+    _definir_cookie_sessao(response, resultado["token"])
+    return AuthLoginResponse(**resultado)
+
+
+@router.post(
+    "/microsoft",
+    response_model=AuthLoginResponse,
+    summary="Login com Microsoft (Entra ID) e emissão de JWT",
+)
+def login_microsoft(
+    payload: MicrosoftAuthPayload,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> AuthLoginResponse:
+    """Valida o ID Token da Microsoft, registra/atualiza o usuário e emite o JWT de sessão."""
+    resultado = auth_service.autenticar_microsoft(payload=payload, db=db)
     _definir_cookie_sessao(response, resultado["token"])
     return AuthLoginResponse(**resultado)
 

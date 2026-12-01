@@ -75,6 +75,7 @@ def _extrair_token_requisicao(request: Request | None, authorization: str | None
 def obter_usuario_logado(
     request: Request,
     authorization: str | None = Header(None),
+    x_contexto_ativo: str | None = Header(None),
 ) -> dict[str, Any]:
     """Dependência FastAPI que extrai e valida o JWT via Bearer header ou cookie HttpOnly."""
     token = _extrair_token_requisicao(request, authorization)
@@ -82,7 +83,12 @@ def obter_usuario_logado(
         raise HTTPException(
             status_code=401, detail="Credenciais de autenticação ausentes ou formato inválido."
         )
-    return decodificar_jwt(token)
+    user = decodificar_jwt(token)
+    # 2.3: contexto ativo (vínculo escolhido no seletor do cabeçalho), validado depois
+    # contra os vínculos reais do usuário em `resolver_contexto_acesso`.
+    if x_contexto_ativo and x_contexto_ativo.strip():
+        user["contexto_ativo"] = x_contexto_ativo.strip()
+    return user
 
 
 get_current_user = obter_usuario_logado
@@ -148,12 +154,12 @@ def verificar_pertencimento_rede(
     if isinstance(redes_token, list | tuple | set) and rede_norm in redes_token:
         return
 
-    row = db.execute(
-        sa_text(
-            "SELECT ativo FROM membros_rede WHERE rede_id = LOWER(:r) AND email = :email LIMIT 1"
-        ),
+    rows = db.execute(
+        sa_text("SELECT ativo FROM membros_rede WHERE rede_id = LOWER(:r) AND email = :email"),
         {"r": rede_norm, "email": email},
-    ).fetchone()
+    ).fetchall()
+    # Perfis acumulados (2.3): basta um vínculo ativo; se só houver inativos, mantém o 403.
+    row = next((r for r in rows if r[0] is not False), rows[0] if rows else None)
 
     if not row:
         raise HTTPException(
@@ -220,23 +226,40 @@ def resolver_contexto_acesso(
 
     if email and rede_norm:
         try:
-            row = db.execute(
+            rows = db.execute(
                 sa_text(
-                    "SELECT papel, funcao_rede, ies_origem, tema_id, nome FROM membros_rede "
-                    "WHERE rede_id = LOWER(:r) AND email = :email AND ativo IS NOT FALSE LIMIT 1"
+                    "SELECT papel, funcao_rede, ies_origem, tema_id, nome, id FROM membros_rede "
+                    "WHERE rede_id = LOWER(:r) AND email = :email AND ativo IS NOT FALSE "
+                    "ORDER BY criado_em ASC, id ASC"
                 ),
                 {"r": rede_norm, "email": email},
-            ).fetchone()
-            if row:
+            ).fetchall()
+            if rows:
+                escolhido = rows[0]
+                pedido = str((user or {}).get("contexto_ativo") or "").strip()
+                if pedido:
+                    escolhido = next((r for r in rows if str(r[5]) == pedido), rows[0])
                 return {
                     "plataforma": False,
-                    "papel": row[0],
-                    "funcao_rede": row[1],
-                    "ies_origem": row[2],
-                    "tema_id": str(row[3]) if row[3] else None,
+                    "papel": escolhido[0],
+                    "funcao_rede": escolhido[1],
+                    "ies_origem": escolhido[2],
+                    "tema_id": str(escolhido[3]) if escolhido[3] else None,
                     "email": email,
-                    "nome": (row[4] or nome),
+                    "nome": (escolhido[4] or nome),
                     "simulacao_ativa": False,
+                    "contexto_id": str(escolhido[5]),
+                    # União aditiva de permissões: todos os papéis acumulados do usuário.
+                    "papeis": sorted({r[0] for r in rows}),
+                    "contextos": [
+                        {
+                            "id": str(r[5]),
+                            "papel": r[0],
+                            "ies_origem": r[2],
+                            "tema_id": str(r[3]) if r[3] else None,
+                        }
+                        for r in rows
+                    ],
                 }
         except Exception:
             pass
@@ -269,7 +292,9 @@ def verificar_papeis(
     rede_norm = (rede_id or "").strip().lower()
     if papel is None and user and (user.get("rede") or "").strip().lower() == rede_norm:
         return ctx
-    if papel not in papeis_permitidos:
+    # Acúmulo de perfis (2.3): permissões são a união aditiva dos papéis do usuário.
+    papeis_usuario = set(ctx.get("papeis") or ([papel] if papel else []))
+    if not papeis_usuario.intersection(papeis_permitidos):
         raise HTTPException(
             status_code=403,
             detail="Seu perfil não possui permissão para realizar esta operação.",
@@ -340,6 +365,38 @@ def verificar_token_google(credential: str) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail="E-mail do Google não verificado.")
 
     return id_info
+
+
+def verificar_token_microsoft(credential: str) -> dict[str, Any]:
+    """Valida o ID Token do Microsoft Entra ID (assinatura via JWKS, audiência, emissor, validade)."""
+    client_id = (settings.MICROSOFT_CLIENT_ID or "").strip()
+    if not client_id:
+        raise HTTPException(status_code=503, detail="Login Microsoft não configurado.")
+    tenant = (settings.MICROSOFT_TENANT_ID or "common").strip()
+    try:
+        jwks = jwt.PyJWKClient(f"https://login.microsoftonline.com/{tenant}/discovery/v2.0/keys")
+        chave = jwks.get_signing_key_from_jwt(credential)
+        claims = jwt.decode(
+            credential,
+            chave.key,
+            algorithms=["RS256"],
+            audience=client_id,
+            options={"verify_iss": False},
+        )
+    except jwt.PyJWTError as e:
+        raise HTTPException(status_code=401, detail=f"ID Token da Microsoft inválido: {e}")
+
+    tid = str(claims.get("tid") or "")
+    if tenant.lower() not in ("common", "organizations", "consumers") and tid != tenant:
+        raise HTTPException(status_code=401, detail="Tenant Microsoft não autorizado.")
+    if claims.get("iss") != f"https://login.microsoftonline.com/{tid}/v2.0":
+        raise HTTPException(status_code=401, detail="Emissor do token Microsoft inválido.")
+
+    email = str(claims.get("email") or claims.get("preferred_username") or "").strip().lower()
+    if not email or "@" not in email:
+        raise HTTPException(status_code=400, detail="Token da Microsoft não contém e-mail.")
+    claims["email"] = email
+    return claims
 
 
 def gerar_hash_cpf(cpf: str) -> str:

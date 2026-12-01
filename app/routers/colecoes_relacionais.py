@@ -41,6 +41,7 @@ from app.models.onda0_entidades import (
     DiagnosticoSwot,
     DocumentoRede,
     EditalInterno,
+    JanelaIndicacao,
     PropriedadeIntelectual,
     RepasseRecurso,
     ReuniaoAnexo,
@@ -50,6 +51,7 @@ from app.models.onda0_entidades import (
 )
 from app.models.plataforma import Chamado, SolicitacaoComiteGestor
 from app.schemas.colecoes_onda0 import SCHEMAS_RELACIONAIS
+from app.services.aprovacao_pedidos import validar_decisao_pedido
 
 
 router = APIRouter(prefix="/api", tags=["Coleções Relacionais (Onda 0)"])
@@ -66,6 +68,7 @@ MODELOS_RELACIONAIS: dict[str, type] = {
     "documentos": DocumentoRede,
     "editais_internos": EditalInterno,
     "bolsas_cotas": BolsaCota,
+    "janelas_indicacao": JanelaIndicacao,
     "beneficiarios": BeneficiarioRede,
     "diagnostico_swot": DiagnosticoSwot,
     "pedidos": Pedido,
@@ -106,6 +109,7 @@ COLECOES_GESTAO_ESCRITA = {
     "termos",
     "repasses",
     "bolsas_cotas",
+    "janelas_indicacao",
     "beneficiarios",
     "diagnostico_swot",
 }
@@ -546,6 +550,10 @@ def listar_relacional(
     ies = request.query_params.get("ies")
     if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
         ies = exigir_escopo_ies(ctx, ies)
+    if colecao == "beneficiarios":
+        from app.services.beneficiarios_service import filtrar_escopo_leitura_beneficiarios
+
+        q = filtrar_escopo_leitura_beneficiarios(db, rede, ctx, q)
     if ies and hasattr(modelo, "ies"):
         q = q.filter(modelo.ies == ies)
     elif ies and hasattr(modelo, "instituicao_id"):
@@ -594,6 +602,9 @@ def listar_relacional(
         from app.services.beneficiarios_service import enriquecer_beneficiarios
 
         linhas = enriquecer_beneficiarios(db, rede, linhas)
+        from app.services.beneficiarios_service import mascarar_dados_sensiveis
+
+        linhas = mascarar_dados_sensiveis(ctx, linhas)
     if colecao == "pedidos" and ctx.get("papel") == "beneficiario":
         email_u = ctx.get("email") or ""
         linhas = [linha for linha in linhas if _pedido_pertence_ao_usuario(linha, email_u)]
@@ -624,6 +635,19 @@ def obter_relacional(
         from app.services.beneficiarios_service import enriquecer_beneficiarios
 
         item = enriquecer_beneficiarios(db, rede, [item])[0]
+        from app.services.beneficiarios_service import (
+            filtrar_escopo_leitura_beneficiarios,
+            mascarar_dados_sensiveis,
+        )
+
+        if (
+            filtrar_escopo_leitura_beneficiarios(db, rede, ctx, db.query(modelo))
+            .filter(modelo.id == row.id)
+            .first()
+            is None
+        ):
+            raise HTTPException(status_code=403, detail="Beneficiário fora do seu escopo de IES/Tema.")
+        item = mascarar_dados_sensiveis(ctx, [item])[0]
     if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
         ies_item = item.get("ies") or item.get("instituicao_id") or item.get("ies_emissora")
         if ies_item:
@@ -675,17 +699,8 @@ def criar_relacional(
             dados["solicitante_nome"] = nome_u
         if uid_u and not dados.get("solicitante_uid"):
             dados["solicitante_uid"] = uid_u
-        if ctx.get("papel") not in (
-            "comite_administrativo",
-            "comite_gestor",
-            "plataforma",
-        ):
-            status_novo = str(dados.get("status") or "").strip().lower()
-            if status_novo in STATUS_DECISAO_PEDIDO:
-                raise HTTPException(
-                    status_code=403,
-                    detail="Apenas Comitê Administrativo ou Comitê Gestor podem aprovar/rejeitar pedidos.",
-                )
+        if str(dados.get("status") or "").strip().lower() in STATUS_DECISAO_PEDIDO:
+            validar_decisao_pedido(db, rede, ctx, user, dados)
         if ctx.get("papel") == "beneficiario" and ctx.get("email"):
             dados.setdefault("criadoPor", ctx["email"])
     silenciar = bool(dados.get("silenciar_notificacoes"))
@@ -793,17 +808,11 @@ def atualizar_relacional(
         ies_payload = dados.get("ies") or dados.get("instituicao_id") or dados.get("ies_emissora")
         if ies_payload:
             exigir_escopo_ies(ctx, str(ies_payload))
-    if colecao == "pedidos" and ctx.get("papel") not in (
-        "comite_administrativo",
-        "comite_gestor",
-        "plataforma",
-    ):
-        status_novo = str(dados.get("status") or "").strip().lower()
-        if status_novo in STATUS_DECISAO_PEDIDO:
-            raise HTTPException(
-                status_code=403,
-                detail="Apenas Comitê Administrativo ou Comitê Gestor podem aprovar/rejeitar pedidos.",
-            )
+    if colecao == "pedidos" and str(dados.get("status") or "").strip().lower() in STATUS_DECISAO_PEDIDO:
+        _pedido_atual = (
+            db.query(modelo).filter(modelo.rede_id == rede, modelo.id == _parse_uuid(doc_id)).first()
+        )
+        validar_decisao_pedido(db, rede, ctx, user, dados, _pedido_atual)
     silenciar = bool(dados.get("silenciar_notificacoes"))
     schema_cls = SCHEMAS_RELACIONAIS.get(colecao)
     if schema_cls is not None:

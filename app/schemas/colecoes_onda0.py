@@ -529,10 +529,13 @@ class BolsaCotaPayload(_ColecaoBase):
     ies: str | None = None
     tema: str | None = None
     projeto_id: str | None = None
-    ano: int | None = Field(None, ge=2026, le=2030)
+    ano: int | None = Field(None, ge=2026, le=2031)
     modalidade: str | None = None
     destino: str | None = None
-    duracao_meses: int | None = Field(None, ge=0)
+    duracao_meses: float | None = Field(None, ge=0)
+    duracao_dias: int | None = Field(None, ge=0)
+    duracao_dias_corridos: int | None = None
+    duracao_mensalidades: float | None = None
     quantidade: int | None = Field(None, ge=0)
     valor_unitario: float | None = Field(None, ge=0)
     valor_total: float | None = Field(None, ge=0)
@@ -541,6 +544,41 @@ class BolsaCotaPayload(_ColecaoBase):
     alocacao_tema: str | None = None
     alocacao_projeto_id: str | None = None
     arquivo_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def normalizar_duracao_canonica(self):
+        from app.services.duracao_canonica import normalizar_cota
+
+        normalizar_cota(self)
+        return self
+
+
+class JanelaIndicacaoPayload(_ColecaoBase):
+    exercicio: int | None = Field(None, ge=2026, le=2031)
+    janela: str | None = None
+    data_abertura: date | None = None
+    data_encerramento: date | None = None
+    reaberta_ate: date | None = None
+    cotas_previstas: int | None = Field(None, ge=0)
+    regra_agrupamento_lotes: str | None = None
+
+    @field_validator("janela")
+    @classmethod
+    def _janela(cls, v):
+        if v is None:
+            return v
+        s = str(v).strip().lower().replace("ª", "a").replace(" ", "_")
+        if s in ("1_janela", "1a_janela"):
+            return "1_janela"
+        if s in ("2_janela", "2a_janela"):
+            return "2_janela"
+        raise ValueError("Janela inválida. Use '1_janela' ou '2_janela'.")
+
+    @model_validator(mode="after")
+    def _periodo(self):
+        if self.data_abertura and self.data_encerramento and self.data_encerramento < self.data_abertura:
+            raise ValueError("A data de encerramento não pode ser anterior à de abertura.")
+        return self
 
 
 class DiagnosticoSwotPayload(_ColecaoBase):
@@ -692,6 +730,7 @@ SCHEMAS_RELACIONAIS: dict[str, type[BaseModel]] = {
     "propriedade_intelectual": PropriedadeIntelectualPayload,
     "editais_internos": EditalInternoPayload,
     "bolsas_cotas": BolsaCotaPayload,
+    "janelas_indicacao": JanelaIndicacaoPayload,
     "diagnostico_swot": DiagnosticoSwotPayload,
     "pedidos": PedidoPayload,
     "chamados": ChamadoPayload,

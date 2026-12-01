@@ -112,21 +112,46 @@
           "frente": true
         },
         {
+          "nome": "ambito",
+          "label": "Âmbito da Missão",
+          "tipo": "select",
+          "obrigatorio": true,
+          "valorPadrao": "internacional",
+          "opcoes": [
+            { "valor": "internacional", "label": "Internacional" },
+            { "valor": "nacional", "label": "Nacional" }
+          ],
+          "frente": true,
+          "dica": "Nacional exige UF e Município, dispensa país/sentido e não admite recurso CAPES (Edital 13.1.1/13.1.2)."
+        },
+        {
+          "nome": "uf",
+          "label": "UF",
+          "tipo": "texto",
+          "maxLength": 2,
+          "visivelQuando": { "campo": "ambito", "valor": "nacional" },
+          "obrigatorioQuando": { "campo": "ambito", "valor": "nacional" },
+          "frente": true
+        },
+        {
+          "nome": "municipio",
+          "label": "Município",
+          "tipo": "texto",
+          "visivelQuando": { "campo": "ambito", "valor": "nacional" },
+          "obrigatorioQuando": { "campo": "ambito", "valor": "nacional" },
+          "frente": true
+        },
+        {
           "nome": "tipo_fluxo",
           "label": "Sentido da Missão",
           "tipo": "select",
-          "obrigatorio": true,
           "valorPadrao": "OUT",
           "opcoes": [
-            {
-              "valor": "OUT",
-              "label": "OUT — Saída (Brasil ao exterior)"
-            },
-            {
-              "valor": "IN",
-              "label": "IN — Entrada (estrangeiro no Brasil)"
-            }
+            { "valor": "OUT", "label": "OUT — Saída (Brasil ao exterior)" },
+            { "valor": "IN", "label": "IN — Entrada (estrangeiro no Brasil)" }
           ],
+          "visivelQuando": { "campo": "ambito", "valor": "internacional" },
+          "obrigatorioQuando": { "campo": "ambito", "valor": "internacional" },
           "frente": true,
           "dica": "Missões OUT (brasileiro ao exterior) ou IN (pesquisador estrangeiro no Brasil)."
         },
@@ -134,28 +159,16 @@
           "nome": "pais_destino",
           "label": "País de Destino",
           "tipo": "texto",
-          "visivelQuando": {
-            "campo": "tipo_fluxo",
-            "valor": "OUT"
-          },
-          "obrigatorioQuando": {
-            "campo": "tipo_fluxo",
-            "valor": "OUT"
-          },
+          "visivelQuando": { "campo": "tipo_fluxo", "valor": "OUT", "e": { "campo": "ambito", "valor": "internacional" } },
+          "obrigatorioQuando": { "campo": "tipo_fluxo", "valor": "OUT", "e": { "campo": "ambito", "valor": "internacional" } },
           "frente": true
         },
         {
           "nome": "pais_origem",
           "label": "País de Origem",
           "tipo": "texto",
-          "visivelQuando": {
-            "campo": "tipo_fluxo",
-            "valor": "IN"
-          },
-          "obrigatorioQuando": {
-            "campo": "tipo_fluxo",
-            "valor": "IN"
-          },
+          "visivelQuando": { "campo": "tipo_fluxo", "valor": "IN", "e": { "campo": "ambito", "valor": "internacional" } },
+          "obrigatorioQuando": { "campo": "tipo_fluxo", "valor": "IN", "e": { "campo": "ambito", "valor": "internacional" } },
           "frente": true,
           "dica": "Obrigatório para missões de entrada (IN — pesquisador estrangeiro no Brasil)."
         },
@@ -176,13 +189,12 @@
         },
         {
           "nome": "duracao_dias",
-          "label": "Duração (dias — 7 a 20)",
+          "label": "Duração (dias — 7 a 20 se internacional)",
           "tipo": "numero",
-          "min": 7,
-          "max": 20,
+          "min": 1,
           "obrigatorio": true,
           "frente": true,
-          "dica": "Regra normativa CAPES (Portaria 132/2016 e Anexo V): estritamente entre 7 e 20 dias."
+          "dica": "Missão internacional: estritamente entre 7 e 20 dias (Portaria 132/2016 e Anexo V). Nacional: a partir de 1 dia."
         },
         {
           "nome": "fonte_recurso",

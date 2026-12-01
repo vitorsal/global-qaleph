@@ -46,7 +46,7 @@ class Orcamento(Base):
             name="ck_orcamento_instrumento",
         ),
         CheckConstraint(
-            "exercicio IS NULL OR exercicio BETWEEN 2026 AND 2030",
+            "exercicio IS NULL OR exercicio BETWEEN 2026 AND 2031",
             name="ck_orcamento_exercicio",
         ),
         CheckConstraint(
@@ -111,7 +111,7 @@ class Contrapartida(Base):
             name="ck_contrapartidas_status",
         ),
         CheckConstraint(
-            "exercicio BETWEEN 2026 AND 2030",
+            "exercicio BETWEEN 2026 AND 2031",
             name="ck_contrapartidas_exercicio",
         ),
     )
@@ -152,7 +152,7 @@ class Fap(Base):
             name="ck_faps_status",
         ),
         CheckConstraint(
-            "exercicio BETWEEN 2026 AND 2030",
+            "exercicio BETWEEN 2026 AND 2031",
             name="ck_faps_exercicio",
         ),
     )
@@ -229,7 +229,13 @@ class Devolucao(Base):
     """Registros de devolução de recursos via GRU ao Tesouro/CAPES."""
 
     __tablename__ = "devolucoes"
-    __table_args__ = (CheckConstraint("valor > 0", name="ck_devolucoes_valor_positivo"),)
+    __table_args__ = (
+        CheckConstraint("valor > 0", name="ck_devolucoes_valor_positivo"),
+        CheckConstraint(
+            "natureza IN ('saldo_nao_executado', 'valor_ja_executado')",
+            name="ck_devolucoes_natureza",
+        ),
+    )
 
     id = Column(
         UUID(as_uuid=True),
@@ -251,6 +257,13 @@ class Devolucao(Base):
     exercicio = Column(Integer, nullable=False)
     valor = Column(Numeric(14, 2), nullable=False)
     motivo = Column(Text, nullable=False)
+    # 4.1 C.3: `saldo_nao_executado` abate o saldo; `valor_ja_executado` (glosa) não abate de novo.
+    natureza = Column(
+        String(32),
+        nullable=False,
+        default="saldo_nao_executado",
+        server_default=text("'saldo_nao_executado'"),
+    )
     numero_gru = Column(String(64), nullable=True)
     data_devolucao = Column(Date, nullable=False)
     comprovante_arquivo_id = Column(
