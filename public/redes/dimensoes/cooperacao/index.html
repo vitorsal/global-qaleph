@@ -93,49 +93,23 @@
         <div class="coop2-resumo" id="coop-resumo"><div class="ioc-loading-box" data-t>Carregando…</div></div>
         <div class="sna-pendencias" id="coop-situacao"></div>
     </section>
-    <div class="coop-grid-linha1">
-
-        <section class="tl-secao tl-card coop-card coop-card-mapa" id="dm-mapa-secao">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3 data-t>Onde estão os parceiros</h3>
-                </div>
-                <div class="cv-mapa-acoes">
-                    <div class="coop-modo-toggle" role="group" aria-label="Modo de visualização do mapa: Países, Continentes ou Blocos Econômicos" data-t-attr="aria-label">
-                        <button type="button" class="coop-btn-modo ativo" data-modo-mapa="paises" title="Visualizar por Países" data-t data-t-attr="title">Países</button>
-                        <button type="button" class="coop-btn-modo" data-modo-mapa="continentes" title="Visualizar por Continentes" data-t data-t-attr="title">Continentes</button>
-                        <button type="button" class="coop-btn-modo" data-modo-mapa="blocos" title="Visualizar por Blocos Econômicos" data-t data-t-attr="title">Blocos</button>
-                    </div>
-                    <span class="cv-mapa-pais-atual is-hidden" id="cv-mapa-pais-atual" hidden></span>
-                    <button type="button" class="cv-btn-secundario is-hidden" id="cv-mapa-voltar" hidden>
-                        <i class="fi fi-rr-arrow-left icon-xs" aria-hidden="true"></i> <span data-t>Mapa-múndi</span>
-                    </button>
-                </div>
-            </div>
-            <div class="cv-mapa-host" id="cv-mapa-host" role="img" aria-label="Mapa-múndi com os convênios cadastrados" data-t-attr="aria-label">
-                <div class="cv-mapa-vazio" id="cv-mapa-vazio" data-t>Carregando mapa-múndi…</div>
-            </div>
-
-            <div class="cv-mapa-legenda" id="cv-mapa-legenda">
-                <span class="ll" data-t>Parcerias por país</span>
-                <span class="li"><span class="sw" data-n="1"></span>1</span>
-                <span class="li"><span class="sw" data-n="2"></span>2</span>
-                <span class="li"><span class="sw" data-n="3"></span>3-4</span>
-                <span class="li"><span class="sw" data-n="5"></span>5+</span>
-            </div>
-            <div class="coop-regioes-barra is-hidden" id="cv-mapa-regioes-barra" role="group" aria-label="Filtro rápido por Continente ou Bloco Econômico" data-t-attr="aria-label"></div>
-        </section>
+    <!-- Grade fixa de 4 cards (3.8.0): 1 países · 2 IES × formalização · 3 evolução + programas conjuntos · 4 projetos/redes + bancas -->
+    <div class="coop-grade">
 
         <section class="tl-secao tl-card coop-card coop2-card-paises" id="coop-secao-paises" aria-labelledby="coop-paises-tit">
             <div class="coop-card-head">
-                <div class="coop-card-tit"><h3 id="coop-paises-tit" data-t>Principais países</h3></div>
+                <div class="coop-card-tit"><h3 id="coop-paises-tit" data-t>Principais países (Top 10)</h3></div>
                 <span class="coop2-sub" id="coop-paises-sub"></span>
             </div>
+            <div class="cv-mapa-acoes">
+                <div class="coop-modo-toggle" role="group" aria-label="Agrupar por Continente ou Bloco Econômico" data-t-attr="aria-label">
+                    <button type="button" class="coop-btn-modo ativo" data-modo-mapa="continentes" title="Filtrar por Continente" data-t data-t-attr="title">Continentes</button>
+                    <button type="button" class="coop-btn-modo" data-modo-mapa="blocos" title="Filtrar por Bloco Econômico" data-t data-t-attr="title">Blocos</button>
+                </div>
+            </div>
+            <div class="coop-regioes-barra" id="cv-mapa-regioes-barra" role="group" aria-label="Filtro rápido por Continente ou Bloco Econômico" data-t-attr="aria-label"></div>
             <div class="coop-chart-body" id="coop-chart-paises"></div>
         </section>
-    </div>
-
-    <div class="coop2-coluna">
 
         <section class="tl-secao tl-card coop-card coop-card-instrumentos" id="coop-secao-instrumentos">
             <div class="coop-card-head">
@@ -148,53 +122,44 @@
             </div>
         </section>
 
-        <section class="tl-secao tl-card coop-card coop-card-evolucao" id="coop-secao-evolucao" hidden>
+        <section class="tl-secao tl-card coop-card" id="coop-card-tempo" aria-labelledby="coop-tempo-tit">
             <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3 data-t>Parcerias por ano de início</h3>
+                <div class="coop-card-tit"><h3 id="coop-tempo-tit" data-t>Evolução e programas conjuntos</h3></div>
+            </div>
+            <div class="coop-subbloco coop-card-evolucao" id="coop-secao-evolucao" hidden>
+                <h4 class="coop-subtit" data-t>Parcerias por ano de início</h4>
+                <div class="coop-chart-body" id="coop-chart-evolucao">
+                    <div class="coop-chart-vazio" data-t>Carregando evolução temporal…</div>
                 </div>
             </div>
-            <div class="coop-chart-body" id="coop-chart-evolucao">
-                <div class="coop-chart-vazio" data-t>Carregando evolução temporal…</div>
+            <div class="coop-subbloco coop-card-cotutelas" id="coop-secao-cotutelas">
+                <h4 class="coop-subtit" data-t>Cotutela e dupla titulação</h4>
+                <div class="coop-chart-body" id="coop-chart-cotutelas">
+                    <div class="coop-chart-vazio" data-t>Carregando programas conjuntos…</div>
+                </div>
             </div>
         </section>
-        <section class="tl-secao tl-card coop-card coop-card-cotutelas" id="coop-secao-cotutelas">
+
+        <section class="tl-secao tl-card coop-card" id="coop-card-projetos" aria-labelledby="coop-projetos-tit">
             <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3 data-t>Programas conjuntos · cotutela e dupla titulação</h3>
+                <div class="coop-card-tit"><h3 id="coop-projetos-tit" data-t>Projetos, redes e visibilidade internacional</h3></div>
+            </div>
+            <div class="coop-subbloco coop-card-projetos-redes" id="coop-secao-projetos-redes">
+                <h4 class="coop-subtit" data-t>Projetos Conjuntos &amp; Redes Internacionais</h4>
+                <div class="coop-chart-body" id="coop-chart-projetos-redes">
+                    <div class="coop-chart-vazio" data-t>Carregando projetos e redes…</div>
                 </div>
             </div>
-            <div class="coop-chart-body" id="coop-chart-cotutelas">
-                <div class="coop-chart-vazio" data-t>Carregando programas conjuntos…</div>
+            <div class="coop-subbloco coop-card-bancas-visibilidade" id="coop-secao-bancas-visibilidade">
+                <h4 class="coop-subtit" data-t>Bancas &amp; Visibilidade Internacional</h4>
+                <div class="coop-chart-body" id="coop-chart-bancas-visibilidade">
+                    <div class="coop-chart-vazio" data-t>Carregando bancas e visibilidade…</div>
+                </div>
             </div>
         </section>
     </div>
 
     <section class="tl-secao tl-card gv-card coop2-sem-registro" id="coop-sem-registro" aria-labelledby="coop-sr-tit" hidden></section>
-    <div class="coop-grid-linha2 coop-grid-linha3">
-
-        <section class="tl-secao tl-card coop-card coop-card-projetos-redes" id="coop-secao-projetos-redes">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3 data-t>Projetos Conjuntos &amp; Redes Internacionais</h3>
-                </div>
-            </div>
-            <div class="coop-chart-body" id="coop-chart-projetos-redes">
-                <div class="coop-chart-vazio" data-t>Carregando projetos e redes…</div>
-            </div>
-        </section>
-
-        <section class="tl-secao tl-card coop-card coop-card-bancas-visibilidade" id="coop-secao-bancas-visibilidade">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3 data-t>Bancas &amp; Visibilidade Internacional</h3>
-                </div>
-            </div>
-            <div class="coop-chart-body" id="coop-chart-bancas-visibilidade">
-                <div class="coop-chart-vazio" data-t>Carregando bancas e visibilidade…</div>
-            </div>
-        </section>
-    </div>
 
     <section class="tl-secao tl-card ioc-tabs-card coop-card coop-tabs-card" id="coop-secao-tabelas" aria-labelledby="coop-tabs-tit">
         <header class="ioc-tabs-header">

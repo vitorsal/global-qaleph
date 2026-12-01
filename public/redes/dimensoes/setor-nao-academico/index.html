@@ -94,25 +94,13 @@
         <div class="sna-pendencias" id="sna-pendencias"></div>
     </section>
 
-    <div class="cv-row-2col ioc-row-2col">
-
-        <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-tipo-ator">
-            <header class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3 id="tit-tipo-ator" data-t>Parcerias por tipo de ator</h3>
-                    <p class="sna-card-sub" data-t>Anexo I, def. 40 · clique numa barra para filtrar</p>
-                </div>
-                <span class="tb-badge tb-neutro" id="sna-badge-tipo-ator">—</span>
-            </header>
-            <div class="ioc-card-body" id="sna-chart-tipo-ator">
-                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando perfil dos atores…</span></div>
-            </div>
-        </section>
+    <!-- Grade fixa de 4 cards (3.8.7): 1 cobertura IES × tema · 2 setor e alcance · 3 eixos · 4 países e entregas de impacto -->
+    <div class="cv-row-2col ioc-row-2col sna-grade">
 
         <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-parcerias-temas">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 id="tit-parcerias-temas" data-t>Parcerias por IES e tema estratégico</h3>
+                    <h3 id="tit-parcerias-temas" data-t>Cobertura institucional e temática</h3>
                     <p class="sna-card-sub" data-t>Clique numa célula para filtrar IES e tema</p>
                 </div>
                 <span class="tb-badge tb-neutro" id="sna-badge-temas">—</span>
@@ -121,28 +109,28 @@
                 <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando matriz IES × tema…</span></div>
             </div>
         </section>
-    </div>
 
-    <div class="cv-row-2col ioc-row-2col">
-
-        <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-alcance">
+        <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-tipo-ator">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 id="tit-alcance" data-t>Alcance geográfico</h3>
-                    <p class="sna-card-sub" data-t>Parceiros nacionais e internacionais, por país</p>
+                    <h3 id="tit-tipo-ator" data-t>Ecossistema de parceiros por setor e alcance</h3>
+                    <p class="sna-card-sub" data-t>Anexo I, def. 40 · clique numa barra para filtrar</p>
                 </div>
-                <span class="tb-badge tb-neutro" id="sna-badge-alcance">—</span>
+                <span class="tb-badge tb-neutro" id="sna-badge-tipo-ator">—</span>
             </header>
             <div class="ioc-card-body" id="sna-chart-alcance">
                 <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando alcance…</span></div>
+            </div>
+            <div class="ioc-card-body" id="sna-chart-tipo-ator">
+                <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando perfil dos atores…</span></div>
             </div>
         </section>
 
         <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-eixos">
             <header class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 id="tit-eixos" data-t>Eixos de atuação</h3>
-                    <p class="sna-card-sub" data-t>Os 9 focos do Anexo III · Dim. 7 (uma parceria pode ter vários)</p>
+                    <h3 id="tit-eixos" data-t>Foco das ações intersetoriais: os 9 eixos do Anexo III</h3>
+                    <p class="sna-card-sub" data-t>Uma parceria pode ter vários eixos</p>
                 </div>
                 <span class="tb-badge tb-neutro" id="sna-badge-eixos">—</span>
             </header>
@@ -150,9 +138,21 @@
                 <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando eixos…</span></div>
             </div>
         </section>
-    </div>
 
-    <section class="tl-secao tl-card gv-card sna2-classif-card" id="sna-classif" aria-labelledby="sna-classif-tit" hidden></section>
+        <section class="tl-secao tl-card coop-card ioc-card" aria-labelledby="tit-impacto">
+            <header class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3 id="tit-impacto" data-t>Alcance internacional e entregas de impacto social</h3>
+                    <p class="sna-card-sub" data-t>Top países das entidades parceiras · produções por tipo (Formulário 7.2)</p>
+                </div>
+                <span class="tb-badge tb-neutro" id="sna-badge-alcance">—</span>
+            </header>
+            <div class="sna-impacto-duplo">
+                <div class="ioc-card-body" id="sna-chart-paises"></div>
+                <div class="ioc-card-body" id="sna-chart-impacto"></div>
+            </div>
+        </section>
+    </div>
 
     <section class="tl-secao tl-card ioc-tabs-card mt-4" id="sna-tabs-secao" aria-label="Detalhamento Unificado em Abas" data-t-attr="aria-label">
         <header class="ioc-tabs-header sna-tabs-header">
@@ -212,6 +212,10 @@
         <div class="ioc-tabs-content-wrap ioc-blocos-tabbed">
             <div id="dm-blocos"></div>
         </div>
+        <details class="sna2-classif-det" id="sna-classif-det">
+            <summary class="sna2-classif-sum"><span data-t>Editar eixos em lote</span> <span class="tb-badge tb-neutro" data-t>Pós-MVP</span></summary>
+            <section class="tl-secao tl-card gv-card sna2-classif-card" id="sna-classif" aria-labelledby="sna-classif-tit" hidden></section>
+        </details>
     </section>
 
     <dialog class="mb-modal cv-modal prod-modal sna-modal" id="sna-modal-parceria" aria-labelledby="sna-modal-parceria-titulo">

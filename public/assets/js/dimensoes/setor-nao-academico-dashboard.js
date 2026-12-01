@@ -863,13 +863,17 @@
             +      seg('internacional', tr('Internacionais'), nIntl, 'is-intl')
             + '  </div>'
             + '  <p class="sna-alc-nota">' + tr('Internacional = entidade sediada fora do Brasil ou organismo internacional atuando no país.') + '</p>'
-            + '</div>'
-            + '<h4 class="sna-subtit">' + tr('Países das entidades parceiras') + '</h4>'
-            + barrasHTML(visiveis, 0, { attr: 'pais-info', selecionado: '' })
-            + (restoQtd ? '<p class="sna-mais">+ ' + restoPaisTxt + ' (' + parceriasTxt(restoQtd) + ')</p>' : '');
+            + '</div>';
+
+        const hostPaises = document.getElementById('sna-chart-paises');
+        if (hostPaises) {
+            hostPaises.innerHTML = '<h4 class="sna-subtit">' + tr('Países das entidades parceiras') + '</h4>'
+                + barrasHTML(visiveis, 0, { attr: 'pais-info', selecionado: '' })
+                + (restoQtd ? '<p class="sna-mais">+ ' + restoPaisTxt + ' (' + parceriasTxt(restoQtd) + ')</p>' : '');
+        }
 
         // Países são informativos (sem filtro); só os segmentos filtram.
-        host.querySelectorAll('[data-pais-info]').forEach(el => {
+        (hostPaises ? hostPaises : host).querySelectorAll('[data-pais-info]').forEach(el => {
             el.removeAttribute('role');
             el.removeAttribute('tabindex');
             el.removeAttribute('aria-pressed');
@@ -880,6 +884,39 @@
                 const cod = el.getAttribute('data-alcance');
                 aplicarFiltro({ filtroAlcance: estado.filtroAlcance === cod ? '' : cod });
             });
+        });
+    }
+
+
+    // Card 4 (metade direita): produções de impacto social por tipo (Formulário 7.2).
+    const ROTULO_TIPO_PRODUCAO = {
+        patente: tr('Patente / propriedade intelectual'),
+        tecnica: tr('Tecnologia social / técnica'),
+        artigo: tr('Artigo aplicado'),
+        software: tr('Software / solução digital'),
+    };
+
+    function renderImpacto(recorte) {
+        const host = document.getElementById('sna-chart-impacto');
+        if (!host) return;
+        const prods = recorte.prodFiltradas || recorte.todasProd || [];
+        const cont = new Map();
+        prods.forEach(p => {
+            const t = p.tipo_producao || '__sem__';
+            cont.set(t, (cont.get(t) || 0) + 1);
+        });
+        const linhas = Array.from(cont.entries())
+            .map(([cod, qtd]) => ({ cod, label: cod === '__sem__' ? tr('Sem tipo informado') : (ROTULO_TIPO_PRODUCAO[cod] || cod), qtd }))
+            .sort((a, b) => b.qtd - a.qtd);
+        host.innerHTML = '<h4 class="sna-subtit">' + tr('Produções e tecnologias de impacto social') + ' · ' + fmtInt(prods.length) + '</h4>'
+            + (linhas.length
+                ? barrasHTML(linhas, 0, { attr: 'impacto-info', selecionado: '' })
+                : vazio(tr('Nenhuma produção de impacto no recorte'), tr('Cadastre em Registros e Entregas.')));
+        host.querySelectorAll('[data-impacto-info]').forEach(el => {
+            el.removeAttribute('role');
+            el.removeAttribute('tabindex');
+            el.removeAttribute('aria-pressed');
+            el.classList.add('is-estatica');
         });
     }
 
@@ -1146,7 +1183,7 @@
         const roteiro = document.getElementById('sna-roteiro');
         const sintese = document.getElementById('sna-sintese');
         const sinteseTxt = document.getElementById('sna-sintese-texto');
-        const rows2col = document.querySelectorAll('.sna2-pagina .cv-row-2col');
+        const rows2col = document.querySelectorAll('.sna2-pagina .sna-grade');
         const secClassif = document.getElementById('sna-classif');
         const secTab = document.getElementById('sna-tabs-secao');
 
@@ -1175,6 +1212,7 @@
             renderMatrizIesTema(recorte);
             renderAlcance(recorte);
             renderEixos(recorte);
+            renderImpacto(recorte);
         }
         renderPendencias(recorte);
         renderClassificacao(recorte);

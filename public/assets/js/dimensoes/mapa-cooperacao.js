@@ -81,7 +81,7 @@
         diagnostico: [],
         coresPorIes: {},
         atualizarTabela: null,
-        modoMapa: 'paises',
+        modoMapa: 'continentes',
         iesOcultasEvol: new Set(),
         filtros: {
             ies: '',
@@ -712,49 +712,10 @@
         return mapaApi;
     }
 
+    // O mapa coroplético foi descartado (3.8.0 / 3.8.2): o Top 10 de países em barras, com
+    // pills de continente e bloco econômico, é a única codificação geográfica do painel.
     async function renderMapaCooperacao() {
-        const host = document.getElementById('cv-mapa-host');
-        if (!host) return;
-
         renderBarraRegioesMapa();
-
-        const docsParaMapa = filtrarDocs({ pais: true });
-
-        try {
-            const api = await ensureMapa();
-            if (typeof api.setModoVisao === 'function') {
-                api.setModoVisao(estadoDash.modoMapa, estadoDash.filtros.regiao);
-            }
-            await api.render(docsParaMapa);
-            const legenda = document.getElementById('cv-mapa-legenda');
-            const barra = document.getElementById('cv-mapa-regioes-barra');
-            if (estadoDash.modoMapa === 'paises') {
-                if (legenda) legenda.classList.remove('is-hidden');
-                if (barra) barra.classList.add('is-hidden');
-            } else {
-                if (legenda) legenda.classList.add('is-hidden');
-                if (barra) barra.classList.remove('is-hidden');
-            }
-
-            if (!docsParaMapa.length) {
-                avisoMapa(tr('Nenhum acordo encontrado para os filtros atuais.'), true);
-            } else {
-                avisoMapa('', false);
-            }
-
-            if (estadoDash.modoMapa === 'paises') {
-                const isoAlvo = estadoDash.filtros.pais;
-                const isoAtualMapa = typeof api.getPaisAtual === 'function' ? api.getPaisAtual() : null;
-                if (isoAlvo && paisesByIso[isoAlvo] && isoAtualMapa !== isoAlvo) {
-                    api.drillTo(isoAlvo);
-                } else if (!isoAlvo && isoAtualMapa) {
-                    api.back();
-                }
-            }
-        } catch (err) {
-            console.error('[mapa-cooperacao] erro ao desenhar mapa:', err);
-            avisoMapa(tr('Mapa-múndi indisponível no momento.'), false);
-        }
     }
 
     function renderGraficoEvolucao() {

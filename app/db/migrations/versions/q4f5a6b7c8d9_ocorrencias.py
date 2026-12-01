@@ -46,6 +46,7 @@ def upgrade() -> None:
         sa.Column("devolucao_id", postgresql.UUID(as_uuid=True),
                   sa.ForeignKey("devolucoes.id", ondelete="SET NULL"), nullable=True),
         sa.Column("exige_gru", sa.Boolean, nullable=False, server_default=sa.text("false")),
+        sa.Column("resolvida_em", sa.Date, nullable=True),
         sa.Column("criado_por", sa.String(255), nullable=True),
         sa.Column("criado_em", sa.DateTime(timezone=True), server_default=sa.text("now()")),
         sa.CheckConstraint(

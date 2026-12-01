@@ -1181,3 +1181,21 @@ html.darkmode .d6-comp-status.is-pend {
 .d6-comp-detalhes[open] > summary {
     margin-bottom: 10px;
 }
+
+/* Card 2 — Desempenho comparativo por IES (barras agrupadas + referência OCDE 50%) */
+.d6-desemp { position: relative; padding: 18px 0 4px 72px; }
+.d6-desemp-linha { display: grid; grid-template-columns: 1fr; position: relative; padding: 4px 0; }
+.d6-desemp-ies { position: absolute; left: -72px; width: 66px; text-align: right; font-weight: 700; font-size: 13px; top: 8px; }
+.d6-desemp-barras { display: flex; flex-direction: column; gap: 3px; }
+.d6-desemp-barra { height: 14px; border-radius: 3px; position: relative; min-width: 2px; }
+.d6-desemp-barra b { position: absolute; left: calc(100% + 6px); top: -1px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.d6-desemp-barra--coaut, .d6-sw--coaut { background: var(--gv-ink, #0f172a); }
+.d6-desemp-barra--veic, .d6-sw--veic { background: #64748b; }
+.d6-desemp-linha.is-sel .d6-desemp-ies { text-decoration: underline; }
+.d6-desemp-plot { position: relative; padding-top: 16px; }
+.d6-desemp-ref { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed #dc2626; pointer-events: none; }
+.d6-desemp-ref span { position: absolute; top: -2px; left: 4px; font-size: 11px; font-weight: 700; color: #dc2626; white-space: nowrap; }
+.d6-sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.d6-auditoria { margin-top: 16px; border-top: 1px solid var(--gv-linha, #e2e8f0); padding-top: 10px; }
+.d6-auditoria-sum { cursor: pointer; font-weight: 700; }
+.d6-auditoria > section { margin-top: 14px; }

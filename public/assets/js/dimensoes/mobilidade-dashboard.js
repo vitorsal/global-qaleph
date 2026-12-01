@@ -70,6 +70,8 @@
         filtroFluxo: '',
         filtroContinente: '',
         filtroModalidade: '',
+        filtroRecorte: '',
+        filtroPPG: '',
         metricaFluxo: 'bolsas',
         abaGeo: 'cont',
         abaAtiva: 0,
@@ -184,7 +186,12 @@
         const todosEditais = (estado.editais_internos || []).map(normalizarEdital);
         const todosAfastamentos = (estado.afastamentos || []).map(normalizarAfastamento);
 
+        // Recorte temporal (3.8.5): a linha de base (2017–2024) é agregada e não tem PPG;
+        // quando há filtro de PPG ou recorte "Execução", ela sai do cálculo.
+        const semBase = estado.filtroRecorte === 'execucao' || !!estado.filtroPPG;
+        const semExecucao = estado.filtroRecorte === 'linha_base';
         const mobFiltradas = todasMob.filter(m => {
+            if (semBase) return false;
             if (estado.filtroIES && m.instituicao_id !== estado.filtroIES) return false;
             if (estado.filtroFluxo && m.tipo_fluxo !== estado.filtroFluxo) return false;
             if (estado.filtroContinente && m.continente_cod !== estado.filtroContinente) return false;
@@ -193,6 +200,7 @@
         });
 
         const editaisFiltrados = todosEditais.filter(ed => {
+            if (semExecucao) return false;
             if (estado.filtroIES && ed.ies_emissora !== estado.filtroIES) return false;
             if (estado.filtroModalidade && !String(ed.modalidades || '').toLowerCase().includes(estado.filtroModalidade.toLowerCase())) return false;
             return true;
@@ -201,6 +209,8 @@
         const normFiltro = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
         const modFiltro = normFiltro(estado.filtroModalidade);
         const afastamentosFiltrados = todosAfastamentos.filter(af => {
+            if (semExecucao) return false;
+            if (estado.filtroPPG && String(af.ppg_id || '') !== estado.filtroPPG) return false;
             if (estado.filtroIES && af.instituicao_id !== estado.filtroIES) return false;
             if (estado.filtroFluxo && af.tipo_fluxo !== estado.filtroFluxo) return false;
             if (estado.filtroContinente && af.continente && af.continente !== estado.filtroContinente) return false;
@@ -230,6 +240,17 @@
         if (selFl) selFl.value = estado.filtroFluxo;
         const selCont = document.getElementById('mob-filtro-continente');
         if (selCont) selCont.value = estado.filtroContinente;
+        const selRec = document.getElementById('mob-filtro-recorte');
+        if (selRec) selRec.value = estado.filtroRecorte;
+        const selPpg = document.getElementById('mob-filtro-ppg');
+        if (selPpg) {
+            const ppgs = Array.from(new Set((estado.afastamentos || []).map(a => String(a.ppg_id || '')).filter(Boolean)))
+                .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            if (estado.filtroPPG && !ppgs.includes(estado.filtroPPG)) estado.filtroPPG = '';
+            selPpg.innerHTML = '<option value="">' + esc(tr('Todos os PPGs')) + '</option>'
+                + ppgs.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
+            selPpg.value = estado.filtroPPG;
+        }
         const selMod = document.getElementById('mob-filtro-modalidade');
         if (selMod) {
             const todas = (estado.diagnostico_mobilidade || []).map(normalizarMobilidade);
@@ -278,7 +299,7 @@
     }
 
     function contarFiltrosAtivos() {
-        return [estado.filtroIES, estado.filtroFluxo, estado.filtroContinente, estado.filtroModalidade]
+        return [estado.filtroIES, estado.filtroFluxo, estado.filtroContinente, estado.filtroModalidade, estado.filtroRecorte, estado.filtroPPG]
             .filter(Boolean).length;
     }
 
@@ -367,12 +388,31 @@
             });
         }
 
+        const selRecorte = document.getElementById('mob-filtro-recorte');
+        if (selRecorte) {
+            selRecorte.addEventListener('change', () => {
+                estado.filtroRecorte = selRecorte.value;
+                atualizarDashboard();
+            });
+        }
+        const selPpgEl = document.getElementById('mob-filtro-ppg');
+        if (selPpgEl) {
+            selPpgEl.addEventListener('change', () => {
+                estado.filtroPPG = selPpgEl.value;
+                atualizarDashboard();
+            });
+        }
+
         if (btnLimpar) {
             btnLimpar.addEventListener('click', () => {
                 estado.filtroIES = '';
                 estado.filtroFluxo = '';
                 estado.filtroContinente = '';
                 estado.filtroModalidade = '';
+                estado.filtroRecorte = '';
+                estado.filtroPPG = '';
+                if (selRecorte) selRecorte.value = '';
+                if (selPpgEl) selPpgEl.value = '';
                 if (selIES) selIES.value = '';
                 if (selFl) selFl.value = '';
                 if (selCont) selCont.value = '';
@@ -529,6 +569,12 @@
         if (estado.filtroModalidade) {
             chips.push({ tipo: 'modalidade', label: tr('Mod: %{valor}', { valor: tr(estado.filtroModalidade) }) });
         }
+        if (estado.filtroRecorte) {
+            chips.push({ tipo: 'recorte', label: tr('Recorte: %{valor}', { valor: estado.filtroRecorte === 'execucao' ? tr('Execução (2026+)') : tr('Linha de Base (2017–2024)') }) });
+        }
+        if (estado.filtroPPG) {
+            chips.push({ tipo: 'ppg', label: tr('PPG: %{valor}', { valor: estado.filtroPPG }) });
+        }
 
         if (chipsHost) {
             chipsHost.innerHTML = chips.map(c =>
@@ -556,6 +602,14 @@
                     } else if (t === 'modalidade') {
                         estado.filtroModalidade = '';
                         const s = document.getElementById('mob-filtro-modalidade');
+                        if (s) s.value = '';
+                    } else if (t === 'recorte') {
+                        estado.filtroRecorte = '';
+                        const s = document.getElementById('mob-filtro-recorte');
+                        if (s) s.value = '';
+                    } else if (t === 'ppg') {
+                        estado.filtroPPG = '';
+                        const s = document.getElementById('mob-filtro-ppg');
                         if (s) s.value = '';
                     }
                     atualizarDashboard();
@@ -626,39 +680,28 @@
         }
 
         linhas.sort((a, b) => b.total - a.total);
-        const maxTot = Math.max(1, ...linhas.map(l => l.total));
+        // Barras divergentes (3.8.5): OUT cresce para a esquerda e IN para a direita do mesmo eixo,
+        // na mesma escala — a assimetria entre as IES e entre os sentidos fica pré-atentiva.
+        const maxLado = Math.max(1, ...linhas.map(l => Math.max(l.valOut, l.valIn)));
 
         host.innerHTML = ''
-            + '<div class="ioc-bars-list casa-bars-list mob-ies-bars-list">'
+            + '<div class="mob-div-cab" aria-hidden="true"><span>' + esc(tr('Saída (OUT)')) + '</span><span></span><span>' + esc(tr('Entrada (IN)')) + '</span></div>'
+            + '<div class="ioc-bars-list casa-bars-list mob-ies-bars-list mob-div-lista">'
               + linhas.map(l => {
-                  const larguraTotalPct = l.total > 0 ? Math.max(1, (l.total / maxTot) * 100) : 0;
-                  const propOut = l.total > 0 ? (l.valOut / l.total) * larguraTotalPct : 0;
-                  const propIn = l.total > 0 ? (l.valIn / l.total) * larguraTotalPct : 0;
-
+                  const wOut = l.valOut > 0 ? Math.max(2, l.valOut / maxLado * 100) : 0;
+                  const wIn = l.valIn > 0 ? Math.max(2, l.valIn / maxLado * 100) : 0;
                   const isSel = estado.filtroIES === l.sigla;
                   const isDimmed = estado.filtroIES && !isSel;
-
-                  return '<div class="ioc-bar-row casa-bar-row' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
-                      + ' data-mob-ies="' + esc(l.sigla) + '"'
+                  return '<div class="ioc-bar-row casa-bar-row mob-div-linha' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
+                      + ' data-mob-ies="' + esc(l.sigla) + '" role="button" tabindex="0" aria-pressed="' + (isSel ? 'true' : 'false') + '"'
                       + ' title="' + esc(tr('%{sigla}: %{out} OUT, %{inn} IN', { sigla: l.sigla, out: fmtInt(l.valOut), inn: fmtInt(l.valIn) })) + '">'
-                      + '<div class="ioc-bar-label">'
-                        + '<strong class="ioc-ies-sigla">' + esc(l.sigla) + '</strong>'
+                      + '<strong class="ioc-ies-sigla">' + esc(l.sigla) + '</strong>'
+                      + '<div class="mob-div-lado mob-div-lado--out">'
+                        + (l.valOut > 0 ? '<span class="mob-div-val">' + fmtInt(l.valOut) + '</span><div class="mob-bar-seg mob-bar-seg-out" data-style-w="' + wOut.toFixed(1) + '%"></div>' : '')
                       + '</div>'
-                      + '<div class="ioc-bar-track casa-bar-track-stacked mob-bar-track-fluxo">'
-                        + (l.valOut > 0
-                            ? '<div class="mob-bar-seg mob-bar-seg-out" data-style-w="' + propOut.toFixed(1) + '%" title="' + esc(tr('Saída (OUT): %{n}', { n: fmtInt(l.valOut) })) + '">'
-                              + (propOut >= 11 ? '<span class="casa-bar-seg-val">' + fmtInt(l.valOut) + '</span>' : '')
-                              + '</div>'
-                            : '')
-                        + (l.valIn > 0
-                            ? '<div class="mob-bar-seg mob-bar-seg-in" data-style-w="' + propIn.toFixed(1) + '%" title="' + esc(tr('Entrada (IN): %{n}', { n: fmtInt(l.valIn) })) + '">'
-                              + (propIn >= 11 ? '<span class="casa-bar-seg-val">' + fmtInt(l.valIn) + '</span>' : '')
-                              + '</div>'
-                            : '')
-                      + '</div>'
-                      + '<div class="ioc-bar-value">'
-                        + '<strong>' + fmtInt(l.total) + '</strong>'
-                        + '<small>' + (somaTotal ? Math.round(l.total / somaTotal * 100) : 0) + '%</small>'
+                      + '<div class="mob-div-eixo" aria-hidden="true"></div>'
+                      + '<div class="mob-div-lado mob-div-lado--in">'
+                        + (l.valIn > 0 ? '<div class="mob-bar-seg mob-bar-seg-in" data-style-w="' + wIn.toFixed(1) + '%"></div><span class="mob-div-val">' + fmtInt(l.valIn) + '</span>' : '')
                       + '</div>'
                     + '</div>';
               }).join('')
@@ -670,6 +713,9 @@
             + '</div>';
 
         host.querySelectorAll('[data-mob-ies]').forEach(row => {
+            row.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); row.click(); }
+            });
             row.addEventListener('click', () => {
                 const sigla = row.getAttribute('data-mob-ies');
                 estado.filtroIES = (estado.filtroIES === sigla) ? '' : sigla;

@@ -580,7 +580,7 @@
         return lista.sort((a, b) => peso[a.nivel] - peso[b.nivel]);
     }
 
-    function renderPendencias(r) {
+    function htmlPendencias(r) {
         const lista = coletarPendencias(r);
         let corpo;
         if (!lista.length) {
@@ -595,12 +595,14 @@
                 + p.acao
                 + '</li>').join('') + '</ul>';
         }
-        mostrar('gv-pendencias', cabecalho('gv-pend-tit', lista.length ? tr('Pendências com o edital · %{n}', { n: lista.length }) : tr('Pendências com o edital')) + corpo);
+        return '<div class="gv-bloco"><h4 class="gv-bloco-tit">'
+            + esc(lista.length ? tr('Pendências com o edital · %{n}', { n: lista.length }) : tr('Pendências com o edital'))
+            + '</h4>' + corpo + '</div>';
     }
 
 
-    function renderPrazos(r) {
-        if (!r.marcos.length) { mostrar('gv-prazos', null); return; }
+    function htmlPrazos(r) {
+        if (!r.marcos.length) return '';
         const datas = r.marcos.map(m => parseData(m.limite));
         const h = hoje();
         const ini = new Date(Math.min(h, datas[0]) - 30 * 86400000);
@@ -635,67 +637,30 @@
         // Versão em lista para leitores de tela.
         const listaSR = '<ol class="gv-sr">' + r.marcos.map(m => '<li>' + esc(m.rotulo) + ': ' + esc(fmtData(m.limite)) + ', ' + esc(estadoMarco(m)[1]) + '</li>').join('') + '</ol>';
 
-        mostrar('gv-prazos', cabecalho('gv-prazos-tit', tr('Prazos CAPES do projeto'),
-            esc(tr('%{entregues} de %{total} marcos entregues', { entregues, total: r.marcos.length })),
-            botao(tr('Ver marcos'), 'aba:marcos_governanca')) + linha + listaSR);
+        return '<div class="gv-bloco"><h4 class="gv-bloco-tit">'
+            + esc(tr('Prazos CAPES do projeto · %{entregues} de %{total} marcos entregues', { entregues, total: r.marcos.length }))
+            + '</h4>' + linha + listaSR + '</div>';
     }
 
 
-    function pessoasFiltradas(r) {
-        const q = semAcento(estado.busca);
-        return r.pessoas.filter(p => (!estado.grupoPessoas || p.papel === estado.grupoPessoas)
-            && (!q || semAcento(p.nome + ' ' + p.ies + ' ' + p.cargo + ' ' + p.email).indexOf(q) >= 0));
-    }
-
-    function htmlListaPessoas(r) {
-        const todas = pessoasFiltradas(r);
-        if (!todas.length) return '<p class="gv-vazio">' + esc(tr('Ninguém encontrado com esse filtro.')) + '</p>';
-        const vis = estado.pessoasExpandido ? todas : todas.slice(0, PESSOAS_VISIVEIS);
-        const iniciais = (n) => n.split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-        return '<ul class="gv-pessoas">' + vis.map(p => '<li>'
-            + '<span class="gv-avatar" aria-hidden="true">' + esc(iniciais(p.nome)) + '</span>'
-            + '<div class="gv-pessoa-txt"><strong>' + esc(p.nome) + (p.ies ? ' <span>· ' + esc(p.ies) + '</span>' : '') + '</strong>'
-            + '<span>' + esc([p.cargo, ROTULO_PAPEL[p.papel] || p.papel].filter(Boolean).join(' · ')) + '</span></div>'
-            + (p.email
-                ? '<a class="gv-email" href="mailto:' + esc(p.email) + '">' + esc(p.email) + '</a>'
-                + '<button type="button" class="gv-btn-ico" data-gv-acao="copiar:' + esc(p.email) + '" aria-label="' + esc(tr('Copiar e-mail de %{nome}', { nome: p.nome })) + '" title="' + esc(tr('Copiar e-mail')) + '">' + icone('copiar') + '</button>'
-                : '')
-            + '</li>').join('') + '</ul>'
-            + (todas.length > PESSOAS_VISIVEIS
-                ? '<div class="gv-mais">' + botao(estado.pessoasExpandido ? tr('Mostrar menos') : tr('Ver todas (%{n})', { n: todas.length }), 'pessoas-mais') + '</div>'
-                : '');
-    }
-
-    function renderPessoas(r) {
-        if (!r.pessoas.length) { mostrar('gv-pessoas', null); return; }
-        const grupos = Object.keys(ROTULO_PAPEL).filter(p => r.pessoas.some(x => x.papel === p));
-        const chips = [['', tr('Todos')]].concat(grupos.map(g => [g, ROTULO_PAPEL[g]]));
-        const subPessoas = r.pessoas.length === 1
-            ? tr('1 pessoa com acesso ativo')
-            : tr('%{n} pessoas com acesso ativo', { n: r.pessoas.length });
-        const phBusca = tr('Buscar por nome, IES, cargo ou e-mail');
-        const html = cabecalho('gv-pessoas-tit', tr('Pessoas da rede'), esc(subPessoas))
-            + '<label class="gv-sr" for="gv-busca-pessoa">' + esc(phBusca) + '</label>'
-            + '<input type="search" id="gv-busca-pessoa" class="gv-busca" placeholder="' + esc(phBusca) + '" value="' + esc(estado.busca) + '" autocomplete="off">'
-            + '<div class="gv-chips" role="group" aria-label="' + esc(tr('Filtrar por papel')) + '">'
-            + chips.map(([v, rot]) => '<button type="button" class="gv-chip' + (estado.grupoPessoas === v ? ' on' : '') + '" aria-pressed="' + (estado.grupoPessoas === v) + '" data-gv-acao="grupo:' + esc(v) + '">' + esc(rot) + '</button>').join('')
-            + '</div>'
-            + '<div id="gv-pessoas-lista">' + htmlListaPessoas(r) + '</div>';
-        mostrar('gv-pessoas', html);
-    }
-
-
-    function renderPlano(r) {
+    function htmlPlano(r) {
         const pct = Math.round(r.preenchidas / TOTAL_SECOES * 100);
         const subPlano = tr('%{preenchidas} de %{total} itens preenchidos', { preenchidas: r.preenchidas, total: TOTAL_SECOES });
-        const html = cabecalho('gv-plano-tit', tr('Plano de Governança'), esc(subPlano), botao(r.preenchidas ? tr('Editar') : tr('Preencher'), 'cad:governanca'))
+        const faltam = r.secoes.reduce((n, g) => n + g.itens.filter(i => !i.ok).length, 0);
+        return '<div class="gv-bloco"><h4 class="gv-bloco-tit">' + esc(tr('Plano de Governança')) + ' · ' + esc(subPlano) + '</h4>'
             + '<div class="gv-barra" role="img" aria-label="' + esc(subPlano) + '"><span data-style-w="' + pct + '%"></span></div>'
-            + r.secoes.map(g => '<div class="gv-plano-grupo"><h4>' + esc(g.grupo) + '</h4><ul>'
-                + g.itens.map(i => '<li class="' + (i.ok ? 'ok' : '') + '">'
-                    + '<span role="img" aria-label="' + esc(i.ok ? tr('Preenchida') : tr('Em branco')) + '">' + icone(i.ok ? 'check' : 'circulo') + '</span>'
-                    + esc(i.rotulo) + '</li>').join('')
-                + '</ul></div>').join('');
-        mostrar('gv-plano', html);
+            + (faltam ? '<p class="gv-sub">' + esc(tr('%{n} itens em branco', { n: faltam })) + '</p>' : '')
+            + '<div class="gv-mais">' + botao(r.preenchidas ? tr('Editar plano') : tr('Preencher plano'), 'cad:governanca') + '</div>'
+            + '</div>';
+    }
+
+    // Card 1: linha do tempo + lista priorizada + progresso do plano (3.8.1).
+    function renderCard1(r) {
+        const marcosFeitos = r.marcos.filter(m => m.feito).length;
+        mostrar('gv-card1', cabecalho('gv-card1-tit', tr('Prazos e pendências'),
+            esc(tr('%{entregues} de %{total} marcos entregues', { entregues: marcosFeitos, total: r.marcos.length })),
+            botao(tr('Ver marcos'), 'aba:marcos_governanca'))
+            + htmlPrazos(r) + htmlPendencias(r) + htmlPlano(r));
     }
 
 
@@ -1004,14 +969,6 @@
             const ok = () => alertar(tr('E-mail copiado: %{email}', { email: arg }));
             if (navigator.clipboard) navigator.clipboard.writeText(arg).then(ok, () => alertar(arg));
             else alertar(arg);
-        } else if (tipo === 'grupo') {
-            estado.grupoPessoas = arg;
-            estado.pessoasExpandido = false;
-            renderPessoas(estado.recorte);
-        } else if (tipo === 'pessoas-mais') {
-            estado.pessoasExpandido = !estado.pessoasExpandido;
-            const lista = document.getElementById('gv-pessoas-lista');
-            if (lista) lista.innerHTML = htmlListaPessoas(estado.recorte);
         } else if (tipo === 'limpar') {
             if (arg === 'ies') estado.filtroIES = '';
             if (arg === 'ano') estado.filtroAno = '';
@@ -1028,13 +985,6 @@
         const main = document.getElementById('conteudo');
         if (main) {
             main.addEventListener('click', aoClicar);
-            main.addEventListener('input', (ev) => {
-                if (ev.target && ev.target.id === 'gv-busca-pessoa') {
-                    estado.busca = ev.target.value;
-                    const lista = document.getElementById('gv-pessoas-lista');
-                    if (lista) lista.innerHTML = htmlListaPessoas(estado.recorte);
-                }
-            });
         }
 
         const liga = (id, campo) => {
@@ -1074,16 +1024,13 @@
         const vazia = baseVazia(r);
         if (vazia) {
             renderOnboarding(r);
-            ['gv-pendencias', 'gv-prazos', 'gv-plano', 'gv-riscos', 'gv-comunicacao'].forEach(id => mostrar(id, null));
+            ['gv-card1', 'gv-riscos', 'gv-comunicacao'].forEach(id => mostrar(id, null));
         } else {
             mostrar('gv-onboarding', null);
-            renderPendencias(r);
-            renderPrazos(r);
-            renderPlano(r);
+            renderCard1(r);
             renderRiscos(r);
             renderComunicacao(r);
         }
-        renderPessoas(r);
         renderInfra(r);
     }
 

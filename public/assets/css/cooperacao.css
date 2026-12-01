@@ -1493,3 +1493,15 @@ html.darkmode .coop2-pagina .coop-modo-toggle, html.darkmode .coop2-pagina #coop
 }
 .coop2-pagina #coop-chart-instrumentos, .coop2-pagina #coop-chart-cotutelas, .coop2-pagina #coop-chart-paises { display: block !important; height: auto !important; min-height: 0 !important; }
 .coop2-pagina .coop-card-instrumentos, .coop2-pagina .coop-card-cotutelas { height: auto !important; }
+
+/* Grade fixa de 4 cards (3.8.0): 2 × 2 */
+.coop-grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
+    gap: 20px;
+    margin: 20px 0;
+    align-items: start;
+}
+.coop-subbloco[hidden] { display: none; }
+.coop-subbloco + .coop-subbloco { margin-top: 18px; }
+.coop-subtit { margin: 0 0 8px; font-size: var(--fs-body); font-weight: 700; }

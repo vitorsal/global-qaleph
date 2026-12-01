@@ -163,7 +163,47 @@ def registrar_ocorrencia(
     db.add(oc)
     db.commit()
     db.refresh(oc)
+    _notificar_ocorrencia(db, rede_id, oc, user)
     return oc
+
+
+_EVENTO_DA_OCORRENCIA = {
+    "afastamento_extraordinario": "VIAGEM_FORA_DO_PLANO",
+    "caso_fortuito_forca_maior": "CASO_FORTUITO_INTERRUPCAO",
+    "afastamento_coordenador_projeto": "AFASTAMENTO_COORDENADOR",
+    "interrupcao_desistencia": "CASO_FORTUITO_INTERRUPCAO",
+}
+
+
+def _notificar_ocorrencia(db: Session, rede_id: str, oc: OcorrenciaBolsa, user: dict[str, Any]) -> None:
+    """Aviso imediato ao registro (matriz 4.4): destinatários próprios de cada evento."""
+    try:
+        from app.core.config import settings
+        from app.services.notificacao_service import AlvoNotificacao, Mensagem, notificar
+        from app.tasks.monitoring.regua_alertas import REGUA
+
+        evento = REGUA[_EVENTO_DA_OCORRENCIA[oc.tipo]]
+        titulo = f"{evento.titulo} registrada"
+        resumo = (
+            f"{evento.titulo} ({evento.base_legal}) em {oc.data_ocorrencia:%d/%m/%Y}"
+            + (" — comunicação fora do prazo normativo." if oc.fora_do_prazo else ".")
+        )
+        extras = [{"email": user.get("email"), "uid": user.get("email")}] if user.get("email") else []
+        notificar(
+            db,
+            AlvoNotificacao(rede=rede_id, papeis=list(evento.papeis), extras=extras),
+            Mensagem(
+                tipo=f"regua_{evento.chave.lower()}",
+                titulo=titulo,
+                resumo=resumo,
+                corpo_html=f"<p>{resumo}</p><p>{oc.justificativa}</p>",
+                link=f"{settings.SITE_URL}/redes/{rede_id}/painel",
+                assunto=titulo,
+                meta={"ocorrencia_id": str(oc.id), "evento": evento.chave},
+            ),
+        )
+    except Exception:  # aviso é best-effort; o registro da ocorrência já foi persistido
+        db.rollback()
 
 
 def serializar(oc: OcorrenciaBolsa) -> dict[str, Any]:

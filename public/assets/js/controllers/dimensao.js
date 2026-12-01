@@ -2273,7 +2273,6 @@
               + '<div class="sna-pendencias" id="d6-situacao"></div>'
             + '</section>'
 
-            + '<section class="tl-secao tl-card gv-card d6-fila" id="d6-fila" aria-labelledby="d6-fila-tit" hidden></section>'
 
             + '<section class="tl-secao tl-card cv-chart-card coop-card d6-card-evolucao" id="d6-card-evolucao">'
               + '<div class="coop-card-head">'
@@ -2294,8 +2293,42 @@
               + '<div class="d6-chart-footer" id="d6-chart-footer"></div>'
             + '</section>'
 
+            + '<section class="tl-secao tl-card cv-chart-card coop-card d6-card-desempenho" id="d6-card-desempenho" aria-labelledby="d6-desemp-tit">'
+              + '<div class="coop-card-head">'
+                + '<div class="coop-card-tit">'
+                  + '<h3 id="d6-desemp-tit">' + esc(tr('Desempenho comparativo por IES')) + '</h3>'
+                  + '<p class="sna-card-sub">' + esc(tr('Coautoria internacional e veículo internacional (% das produções) · referência OCDE: 50%')) + '</p>'
+                + '</div>'
+              + '</div>'
+              + '<div class="cv-chart-body" id="d6-desemp-body"></div>'
+            + '</section>'
+
             + '<div id="d6-slot-distribuicao"></div>'
 
+
+
+            + '<section class="tl-secao tl-card ioc-tabs-card coop-card d6-tabs-card" id="d6-secao-tabelas">'
+              + '<div class="ioc-tabs-header">'
+                + '<div class="coop-card-tit ioc-tabs-title-wrap">'
+                  + '<h3>' + esc(tr('Indicadores por IES e base de produções')) + '</h3>'
+                + '</div>'
+                + '<div class="ioc-tabs-nav" id="d6-tabs-nav" role="tablist" aria-label="' + esc(tr('Abas de Produção Intelectual')) + '">'
+                  + '<button type="button" class="ioc-tab-btn active" role="tab" aria-selected="true" data-d6-tab="0" id="d6-tab-btn-0">'
+                    + '<i class="fi fi-rr-chart-Kanban" aria-hidden="true"></i>'
+                    + '<span>' + esc(tr('Desempenho por IES')) + '</span>'
+                    + '<span class="ioc-tab-count" id="d6-tab-count-0">' + esc(tr('%{n} IES', { n: 0 })) + '</span>'
+                  + '</button>'
+                  + '<button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-d6-tab="1" id="d6-tab-btn-1">'
+                    + '<span>' + esc(tr('Base de produções')) + '</span>'
+                    + '<span class="ioc-tab-count" id="d6-tab-count-1">—</span>'
+                  + '</button>'
+                + '</div>'
+              + '</div>'
+              + '<div class="d6-tab-pane active" id="d6-tab-pane-0"></div>'
+              + '<div class="d6-tab-pane is-hidden" id="d6-tab-pane-1"></div>'
+            + '<details class="d6-auditoria" id="d6-auditoria">'
+              + '<summary class="d6-auditoria-sum">' + esc(tr('Auditoria diagnóstica e análises complementares')) + ' <span class="tb-badge tb-neutro">' + esc(tr('Pós-MVP')) + '</span></summary>'
+            + '<section class="tl-secao tl-card gv-card d6-fila" id="d6-fila" aria-labelledby="d6-fila-tit" hidden></section>'
             + '<section class="tl-secao tl-card ioc-tabs-card coop-card d6-analise-card" id="d6-card-analise-scopus" aria-labelledby="d6-analise-tit">'
               + '<div class="ioc-tabs-header">'
                 + '<div class="coop-card-tit ioc-tabs-title-wrap">'
@@ -2318,7 +2351,6 @@
               + '<div class="d6-tab-pane is-hidden" role="tabpanel" aria-labelledby="d6-analise-tab-1" id="d6-analise-pane-1"></div>'
               + '<div class="d6-tab-pane is-hidden" role="tabpanel" aria-labelledby="d6-analise-tab-2" id="d6-analise-pane-2"></div>'
             + '</section>'
-
             + '<section class="tl-secao tl-card coop-card d6-comparativo-card" id="d6-card-comparativo-bases" aria-labelledby="d6-comp-tit">'
               + '<div class="coop-card-head">'
                 + '<div class="coop-card-tit">'
@@ -2329,26 +2361,8 @@
               + '</div>'
               + '<div id="d6-comparativo-body"><div class="tb-carregando tb-carregando--pad"><i class="fi fi-rr-spinner fi-spin icon-mr-sm"></i>' + esc(tr('Carregando comparativo das bases...')) + '</div></div>'
             + '</section>'
-
-            + '<section class="tl-secao tl-card ioc-tabs-card coop-card d6-tabs-card" id="d6-secao-tabelas">'
-              + '<div class="ioc-tabs-header">'
-                + '<div class="coop-card-tit ioc-tabs-title-wrap">'
-                  + '<h3>' + esc(tr('Indicadores por IES e base de produções')) + '</h3>'
-                + '</div>'
-                + '<div class="ioc-tabs-nav" id="d6-tabs-nav" role="tablist" aria-label="' + esc(tr('Abas de Produção Intelectual')) + '">'
-                  + '<button type="button" class="ioc-tab-btn active" role="tab" aria-selected="true" data-d6-tab="0" id="d6-tab-btn-0">'
-                    + '<i class="fi fi-rr-chart-Kanban" aria-hidden="true"></i>'
-                    + '<span>' + esc(tr('Desempenho por IES')) + '</span>'
-                    + '<span class="ioc-tab-count" id="d6-tab-count-0">' + esc(tr('%{n} IES', { n: 0 })) + '</span>'
-                  + '</button>'
-                  + '<button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-d6-tab="1" id="d6-tab-btn-1">'
-                    + '<span>' + esc(tr('Base de produções')) + '</span>'
-                    + '<span class="ioc-tab-count" id="d6-tab-count-1">—</span>'
-                  + '</button>'
-                + '</div>'
-              + '</div>'
-              + '<div class="d6-tab-pane active" id="d6-tab-pane-0"></div>'
-              + '<div class="d6-tab-pane is-hidden" id="d6-tab-pane-1"></div>'
+              + '<div id="d6-slot-cotas"></div>'
+            + '</details>'
             + '</section>';
 
         // Os cards de distribuição (países e tipos) vivem no HTML da página e são
@@ -2357,6 +2371,10 @@
         const slotDistrib = host.querySelector('#d6-slot-distribuicao');
         const rowDistrib = document.getElementById('prd-row-distribuicao');
         if (slotDistrib && rowDistrib) slotDistrib.appendChild(rowDistrib);
+        // Cotas do Anexo II: auditoria diagnóstica (Pós-MVP), fora da grade de 4 cards.
+        const cotasSec = document.getElementById('prd-secao-cotas');
+        const slotCotas = host.querySelector('#d6-slot-cotas');
+        if (cotasSec && slotCotas) slotCotas.appendChild(cotasSec);
 
         function obterTemaObjeto() {
             if (!estadoD6.temaSelecionado) return null;
@@ -3107,6 +3125,33 @@
                     + '</table></div></details>' : '');
         }
 
+        // Card 2 (3.8.6): barras agrupadas por IES — % de coautoria e de veículo internacional —
+        // com linha de referência em 50% (meta OCDE de coautoria).
+        function renderCardDesempenhoComparativo() {
+            const body = host.querySelector('#d6-desemp-body');
+            if (!body) return;
+            const itens = (obterConsolidadoRecorte().itens || []).slice()
+                .sort((a, b) => Number(b.pct_coautoria || 0) - Number(a.pct_coautoria || 0));
+            if (!itens.length) {
+                body.innerHTML = '<p class="cgt-sem-registro">' + esc(tr('Nenhuma instituição encontrada para o filtro selecionado.')) + '</p>';
+                return;
+            }
+            const teto = Math.max(60, ...itens.map(i => Math.max(Number(i.pct_coautoria || 0), Number(i.pct_veiculo || 0))));
+            const largura = (v) => Math.min(100, Math.max(0, Number(v || 0) / teto * 100)).toFixed(1) + '%';
+            const refPos = (50 / teto * 100).toFixed(1) + '%';
+            body.innerHTML = '<div class="d6-desemp" role="img" aria-label="' + esc(tr('Barras agrupadas por IES com linha de referência em 50%')) + '">'
+                + '<div class="d6-desemp-plot"><div class="d6-desemp-ref" data-style-left="' + refPos + '"><span>' + esc(tr('OCDE 50%')) + '</span></div>'
+                + itens.map(i => '<div class="d6-desemp-linha' + (estadoD6.iesSelecionada === i.ies ? ' is-sel' : '') + '">'
+                    + '<span class="d6-desemp-ies">' + esc(i.ies) + '</span>'
+                    + '<div class="d6-desemp-barras">'
+                      + '<div class="d6-desemp-barra d6-desemp-barra--coaut" data-style-w="' + largura(i.pct_coautoria) + '" title="' + esc(tr('Coautoria internacional: %{p}%', { p: fmtDec(i.pct_coautoria) })) + '"><b>' + fmtDec(i.pct_coautoria) + '%</b></div>'
+                      + '<div class="d6-desemp-barra d6-desemp-barra--veic" data-style-w="' + largura(i.pct_veiculo) + '" title="' + esc(tr('Veículo internacional: %{p}%', { p: fmtDec(i.pct_veiculo) })) + '"><b>' + fmtDec(i.pct_veiculo) + '%</b></div>'
+                    + '</div></div>').join('')
+                + '</div></div>'
+                + '<div class="gv-legenda" aria-hidden="true"><span><span class="d6-sw d6-sw--coaut"></span>' + esc(tr('Coautoria internacional')) + '</span>'
+                + '<span><span class="d6-sw d6-sw--veic"></span>' + esc(tr('Veículo internacional')) + '</span></div>';
+        }
+
         function renderAbaDesempenhoIES() {
             const pane0 = host.querySelector('#d6-tab-pane-0');
             const tabCount0 = host.querySelector('#d6-tab-count-0');
@@ -3610,6 +3655,7 @@
             renderCardAnaliseScopus();
             renderCardComparativoBases();
             renderAbaDesempenhoIES();
+            renderCardDesempenhoComparativo();
             renderFilaD6();
             document.dispatchEvent(new CustomEvent('cgt:d6-recorte', {
                 detail: { ies: estadoD6.iesSelecionada, iesTema: obterIESParticipantesAtivas() },

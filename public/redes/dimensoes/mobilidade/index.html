@@ -69,6 +69,20 @@
                     <option value="ASIA" data-t>Ásia</option>
                 </select>
             </div>
+            <div class="cv-filtro-grupo">
+                <label for="mob-filtro-recorte" data-t>Recorte Temporal</label>
+                <select id="mob-filtro-recorte" class="cv-select">
+                    <option value="" data-t>Ambos</option>
+                    <option value="execucao" data-t>Execução (2026 em diante)</option>
+                    <option value="linha_base" data-t>Linha de Base (2017–2024)</option>
+                </select>
+            </div>
+            <div class="cv-filtro-grupo">
+                <label for="mob-filtro-ppg" data-t>PPG</label>
+                <select id="mob-filtro-ppg" class="cv-select">
+                    <option value="" data-t>Todos os PPGs</option>
+                </select>
+            </div>
             <div class="cv-filtro-grupo mob-filtro-mod-grupo">
                 <label for="mob-filtro-modalidade" data-t>Modalidade de Bolsa</label>
                 <select id="mob-filtro-modalidade" class="cv-select">
@@ -94,6 +108,9 @@
         <div class="sna-pendencias" id="mob-situacao"></div>
     </section>
 
+    <section class="tl-secao tl-card gv-card mob2-completar" id="mob-completar" aria-labelledby="mob-completar-tit" hidden></section>
+    <!-- Grade fixa de 4 cards (3.8.5): 1 funil + watchlist · 2 OUT/IN por IES · 3 corredores geográficos · 4 modalidades + formato -->
+    <div class="mob-grade">
     <section class="tl-secao tl-card cv-chart-card coop-card mob-exec-card" id="mob-secao-execucao">
         <div class="coop-card-head">
             <div class="coop-card-tit">
@@ -111,8 +128,6 @@
             <div id="mob-retorno-body"></div>
         </div>
     </section>
-    <section class="tl-secao tl-card gv-card mob2-completar" id="mob-completar" aria-labelledby="mob-completar-tit" hidden></section>
-    <div class="cv-row-2col ioc-row-2col">
 
         <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-secao-fluxo-ies">
             <div class="coop-card-head">
@@ -146,9 +161,7 @@
 <p class="mob2-rodape" data-t>BRICS: a linha de base não tem país. Passa a ser contado nas bolsas da execução, que registram o país de destino ou de origem.</p>
         </section>
 
-    </div>
-
-    <section class="tl-secao tl-card cv-chart-card coop-card mob-card-largo" id="mob-secao-modalidades">
+    <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-secao-modalidades">
         <div class="coop-card-head">
             <div class="coop-card-tit">
                 <h3 data-t>Modalidades de bolsa</h3>
@@ -157,20 +170,23 @@
             <span class="tb-badge tb-neutro" id="mob-badge-modalidades">—</span>
         </div>
         <div class="cv-chart-body" id="mob-chart-modalidades"></div>
-    </section>
-
-    <section class="tl-secao tl-card cv-chart-card coop-card mob-card-largo" id="mob-secao-formato" aria-label="Formato da Mobilidade" data-t-attr="aria-label" hidden>
-        <div class="coop-card-head">
-            <div class="coop-card-tit">
-                <h3 data-t>Formato</h3>
-                <p class="sna-card-sub" data-t>Presencial, virtual ou híbrido</p>
+        <div class="mob-subbloco" id="mob-secao-formato" aria-label="Formato da Mobilidade" data-t-attr="aria-label" hidden>
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h4 class="mob-subtit" data-t>Formato</h4>
+                    <p class="sna-card-sub" data-t>Presencial, virtual ou híbrido</p>
+                </div>
+                <span class="tb-badge tb-neutro" id="mob-badge-formato">—</span>
             </div>
-            <span class="tb-badge tb-neutro" id="mob-badge-formato">—</span>
+            <div class="cv-chart-body mob-formato-body" id="mob-chart-formato"></div>
         </div>
-        <div class="cv-chart-body mob-formato-body" id="mob-chart-formato"></div>
     </section>
 
 
+
+
+
+    </div>
 
     <section class="tl-secao tl-card ioc-tabs-card coop-card" id="mob-secao-tabelas">
         <div class="ioc-tabs-header mob-tabs-header">

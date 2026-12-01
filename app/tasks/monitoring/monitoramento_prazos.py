@@ -42,6 +42,13 @@ from app.services.hooks.reuniao_hooks import (
     url_reuniao,
 )
 from app.services.notificacao_service import resolver_destinatarios
+from app.tasks.monitoring.regua_alertas import (
+    JANELAS_PADRAO,
+    REGUA,
+    executar_regua,
+    offsets_do_marco,
+    registrar_disparo,
+)
 from app.services.relatorios_service import (
     TITULOS_RELATORIOS,
     calcular_completude_relatorio,
@@ -51,7 +58,8 @@ from app.services.relatorios_service import (
 
 logger = logging.getLogger(__name__)
 
-# Janelas regulamentares de aviso proativo
+# Fallback (marcos/relatórios sem evento próprio na matriz 4.4). A régua por evento
+# (deslocamentos e destinatários próprios) vive em `regua_alertas.REGUA`.
 JANELAS_DIAS_ALERTA = {30, 15, 7}
 
 MAPA_MARCO_PARA_RELATORIO = {
@@ -73,6 +81,18 @@ _TITULOS_MARCOS_EXTRAS = {
     "RELATORIO_PARCIAL_PROJETO": "Relatório Parcial de Projeto",
     "DESISTENCIA_30_DIAS": "Prazo de Desistência / Aceite (30 dias)",
 }
+
+
+def _janelas_marco(tipo_marco: str) -> set[int]:
+    """Valores de `dias_restantes` que disparam alerta para o marco (régua por evento, 4.4)."""
+    return {-o for o in offsets_do_marco(tipo_marco)}
+
+
+def _janelas_relatorio(tipo_relatorio: str) -> set[int]:
+    for marco, rel in MAPA_MARCO_PARA_RELATORIO.items():
+        if rel == tipo_relatorio:
+            return _janelas_marco(marco)
+    return {-o for o in JANELAS_PADRAO}
 
 
 async def verificar_prazos_relatorios_async(
@@ -113,7 +133,7 @@ async def verificar_prazos_relatorios_async(
 
         for marco in marcos_pendentes:
             dias_restantes = (marco.data_limite_capes - hoje_ref).days
-            if dias_restantes in JANELAS_DIAS_ALERTA or forcar_disparo:
+            if dias_restantes in _janelas_marco(marco.tipo_marco) or forcar_disparo:
                 tipo_rel = MAPA_MARCO_PARA_RELATORIO.get(
                     marco.tipo_marco, "PRESTACAO_CONTAS_FINANCEIRA"
                 )
@@ -149,7 +169,9 @@ async def verificar_prazos_relatorios_async(
 
         for rel in relatorios_pendentes:
             dias_restantes = (rel.prazo_limite - hoje_ref).days
-            if (dias_restantes in JANELAS_DIAS_ALERTA or forcar_disparo) and not any(
+            if (
+                dias_restantes in _janelas_relatorio(rel.tipo_relatorio) or forcar_disparo
+            ) and not any(
                 it["tipo_relatorio"] == rel.tipo_relatorio for it in itens_a_verificar
             ):
                 itens_a_verificar.append(
@@ -175,6 +197,17 @@ async def verificar_prazos_relatorios_async(
             else:
                 preenchidos, total, pct = 0, 1, 0.0
                 pendentes = [item["nome_peca"]]
+
+            # Trava de deduplicação por marco (4.4): não repete o aviso do mesmo marco.
+            if (
+                not dry_run
+                and not forcar_disparo
+                and (pct < 100.0)
+                and not registrar_disparo(
+                    db, rede_id, f"PECA:{tipo_rel}", item["id"], -int(item["dias_restantes"])
+                )
+            ):
+                continue
 
             # Regra de negócio: Alerta enfático quando completude < 100% (ou se forçado para teste)
             if pct < 100.0 or forcar_disparo:
@@ -265,6 +298,13 @@ async def verificar_prazos_relatorios_async(
         )
         alertas_gerados.extend(alertas_reunioes)
 
+        # 8. Régua por evento da matriz 4.4 (designação, pós-retorno, afastamento de
+        #    coordenador, desistência da Rede, prestação de contas de repasses)
+        alertas_regua = executar_regua(
+            db, rede_id, nome_rede, hoje_ref, dry_run=dry_run, forcar=forcar_disparo
+        )
+        alertas_gerados.extend(alertas_regua)
+
     return alertas_gerados
 
 
@@ -312,7 +352,9 @@ async def _verificar_janelas_complementares_async(
                     if not dry_run:
                         db.add(b)
                         db.commit()
-                if dias_rest in (JANELAS_DIAS_ALERTA | {-1}) or forcar_disparo:
+                # Régua do evento (4.4): D-30 do fim da bolsa, D+30, D+45 e D+60.
+                desloc_fim = (hoje_ref - data_fim).days if isinstance(data_fim, date) else None
+                if desloc_fim in REGUA["RETORNO_BOLSA"].offsets or forcar_disparo:
                     eventos.append(
                         {
                             "categoria": "RETORNO_BOLSA_60_DIAS",
@@ -386,7 +428,9 @@ async def _verificar_janelas_complementares_async(
                 {"comprovante_chegada", "apolice_seguro"} & docs_entregues
             ):
                 dias_chegada = (limite_chegada - hoje_ref).days
-                if dias_chegada in (JANELAS_DIAS_ALERTA | {-1}) or forcar_disparo:
+                # Régua do seguro-saúde (4.4): D+15, D+25 e D+30 da chegada.
+                desloc_chegada = (hoje_ref - data_inicio).days if isinstance(data_inicio, date) else None
+                if desloc_chegada in REGUA["SEGURO_SAUDE"].offsets or forcar_disparo:
                     eventos.append(
                         {
                             "categoria": "PRESTACAO_CONTAS_CHEGADA_30_DIAS",

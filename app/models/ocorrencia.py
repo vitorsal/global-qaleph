@@ -74,5 +74,7 @@ class OcorrenciaBolsa(Base):
         UUID(as_uuid=True), ForeignKey("devolucoes.id", ondelete="SET NULL"), nullable=True
     )
     exige_gru = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    # Afastamento de coordenador: preenchida quando o substituto é indicado (encerra o alerta diário).
+    resolvida_em = Column(Date, nullable=True)
     criado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc, server_default=text("now()"))

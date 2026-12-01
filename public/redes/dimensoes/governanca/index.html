@@ -70,26 +70,18 @@
     <!-- Base ainda vazia: roteiro de primeiros passos -->
     <section class="tl-secao tl-card coop-card gv-card" id="gv-onboarding" aria-labelledby="gv-onb-tit" hidden></section>
 
-    <!-- Pendências com o edital -->
-    <section class="tl-secao tl-card coop-card gv-card" id="gv-pendencias" aria-labelledby="gv-pend-tit">
-        <div class="gv-loading"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando pendências…</span></div>
-    </section>
+    <!-- Grade fixa de 4 cards (3.8.0): 1 prazos+pendências+plano · 2 infraestrutura · 3 riscos · 4 comunicação -->
+    <div class="gv-grade">
+        <section class="tl-secao tl-card coop-card gv-card gv-card--largo" id="gv-card1" aria-labelledby="gv-card1-tit">
+            <div class="gv-loading"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando prazos e pendências…</span></div>
+        </section>
 
-    <!-- Prazos CAPES -->
-    <section class="tl-secao tl-card coop-card gv-card" id="gv-prazos" aria-labelledby="gv-prazos-tit" hidden></section>
+        <section class="tl-secao tl-card coop-card gv-card" id="gv-infra" aria-labelledby="gv-infra-tit">
+            <div class="gv-loading"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando infraestrutura…</span></div>
+        </section>
 
-    <div class="gv-row">
-        <section class="tl-secao tl-card coop-card gv-card" id="gv-pessoas" aria-labelledby="gv-pessoas-tit" hidden></section>
-        <section class="tl-secao tl-card coop-card gv-card" id="gv-plano" aria-labelledby="gv-plano-tit" hidden></section>
-    </div>
-
-    <!-- Infraestrutura das IES -->
-    <section class="tl-secao tl-card coop-card gv-card" id="gv-infra" aria-labelledby="gv-infra-tit">
-        <div class="gv-loading"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando infraestrutura…</span></div>
-    </section>
-
-    <div class="gv-row">
         <section class="tl-secao tl-card coop-card gv-card" id="gv-riscos" aria-labelledby="gv-riscos-tit" hidden></section>
+
         <section class="tl-secao tl-card coop-card gv-card" id="gv-comunicacao" aria-labelledby="gv-com-tit" hidden></section>
     </div>
 

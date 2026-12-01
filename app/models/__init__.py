@@ -7,6 +7,7 @@ Estrutura modularizada por domínio (rede, governanca, cooperacao, curriculo, ca
 from app.models.acesso import MembroRede, Notificacao, Pedido, VinculoParentesco
 from app.models.arquivo import Arquivo
 from app.models.ocorrencia import OcorrenciaBolsa
+from app.models.regua_alerta import AlertaReguaDisparo
 from app.models.auditoria import AuditoriaAcessoDados, AuditoriaMutacao
 from app.models.base import Base
 from app.models.casa import (
@@ -218,6 +219,7 @@ __all__ = [
     "DiagnosticoSwot",
     "MembroRede",
     "OcorrenciaBolsa",
+    "AlertaReguaDisparo",
     "VinculoParentesco",
     "Notificacao",
     "Pedido",

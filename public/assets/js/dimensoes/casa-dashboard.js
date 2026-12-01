@@ -41,6 +41,8 @@
         governancaIES: [],
         diagnostico: [],
         regiaoPorPais: null,
+        bricsPorPais: null,
+        regiaoOrigem: '',
         atualizarBlocos: null,
         filtros: { ies: '', ano: '' },
         filtroAberto: false,
@@ -86,7 +88,8 @@
         estado.regiaoPorPais = {};
         try {
             const j = await fetch('/assets/dados/paises.json').then(r => r.json());
-            (j.paises || []).forEach(p => { estado.regiaoPorPais[semAcento(p.nome)] = p.regiao; });
+            estado.bricsPorPais = {};
+            (j.paises || []).forEach(p => { estado.regiaoPorPais[semAcento(p.nome)] = p.regiao; estado.bricsPorPais[semAcento(p.nome)] = !!p.brics; });
         } catch (e) {
             console.warn('[casa] países sem região', e);
         }
@@ -238,8 +241,14 @@
     }
 
 
+    function regiaoDe(x) { return (estado.regiaoPorPais || {})[semAcento(x.pais)] || 'outros'; }
+
+    function presentesNaRegiao(r) {
+        return estado.regiaoOrigem ? r.presentes.filter(x => regiaoDe(x) === estado.regiaoOrigem) : r.presentes;
+    }
+
     function renderEstrangeiros(r) {
-        const p = r.presentes;
+        const p = presentesNaRegiao(r);
         const quando = estado.filtros.ano ? tr('em %{ano}', { ano: estado.filtros.ano }) : tr('agora');
         const paisesCont = {};
         p.forEach(x => { if (x.pais) paisesCont[x.pais] = (paisesCont[x.pais] || 0) + 1; });
@@ -253,7 +262,7 @@
         const sub = pPaises ? pPres + ' · ' + pPaises : pPres;
 
         if (!p.length) {
-            mostrar('cs-estrangeiros', cabecalho('cs-es-tit', tr('Estrangeiros na rede'), esc(sub), botao(tr('Ver pessoas'), 'aba:1'))
+            mostrar('cs-estrangeiros', cabecalho('cs-es-tit', tr('Estrangeiros ativos por IES e perfil'), esc(sub), botao(tr('Ver pessoas'), 'aba:1'))
                 + '<p class="gv-vazio">' + esc(tr('Nenhum estrangeiro presente %{quando}. Mobilidade formal é contada na Dimensão 5.', { quando })) + '</p>');
             return;
         }
@@ -271,74 +280,100 @@
                 + '<td><strong>' + l.total + '</strong></td></tr>').join('')
             + '</tbody></table></div>';
 
-        const maxP = Math.max(1, ...paises.map(x => x[1]));
-        const reg = {};
-        p.forEach(x => {
-            const rg = (estado.regiaoPorPais || {})[semAcento(x.pais)];
-            const nome = REGIAO[rg] || tr('Outros');
-            reg[nome] = (reg[nome] || 0) + 1;
-        });
-        const resumoReg = Object.entries(reg).sort((a, b) => b[1] - a[1]).map(([n, q]) => n + ' ' + q).join(' · ');
-
-        const origem = '<div class="cs-origem"><h4 class="cr-lbl">' + esc(tr('Países de origem')) + '</h4><div class="cr-linhas">'
-            + paises.slice(0, 6).map(([nome, q]) => '<div class="cr-linha cr-linha--larga"><span>' + esc(nome) + '</span>'
-                + '<div class="gv-barra" role="img" aria-label="' + esc(nome + ': ' + q) + '"><span data-style-w="' + (q / maxP * 100) + '%"></span></div>'
-                + '<span class="cr-n">' + q + '</span></div>').join('')
-            + '</div>'
-            + (paises.length > 6 ? '<p class="cr-nota-rodape">' + esc(paises.length - 6 === 1 ? tr('E mais 1 país.') : tr('E mais %{n} países.', { n: fmtInt(paises.length - 6) })) + '</p>' : '')
-            + (resumoReg ? '<p class="cr-nota-rodape">' + esc(resumoReg) + '</p>' : '')
-            + '</div>';
-
-        mostrar('cs-estrangeiros', cabecalho('cs-es-tit', tr('Estrangeiros na rede'), esc(sub), botao(tr('Ver pessoas'), 'aba:1')) + tabela + origem);
+        mostrar('cs-estrangeiros', cabecalho('cs-es-tit', tr('Estrangeiros ativos por IES e perfil'), esc(sub), botao(tr('Ver pessoas'), 'aba:1')) + tabela);
     }
 
 
-    function renderAcolhimento(r, vazia) {
+    // Card 3 — Origem geográfica: Top países em barras, pills de região e destaque BRICS.
+    function renderOrigem(r) {
+        const todos = r.presentes;
+        if (!todos.length) { mostrar('cs-origem', null); return; }
+        const contReg = {};
+        todos.forEach(x => { const rg = regiaoDe(x); contReg[rg] = (contReg[rg] || 0) + 1; });
+        const nomeReg = (k) => REGIAO[k] || tr('Outros');
+        const ordemReg = Object.keys(REGIAO).concat(['outros']);
+        const pills = '<div class="gv-chips" role="group" aria-label="' + esc(tr('Filtrar por região')) + '">'
+            + '<button type="button" class="gv-chip' + (estado.regiaoOrigem ? '' : ' on') + '" aria-pressed="' + (!estado.regiaoOrigem) + '" data-cs-regiao="">' + esc(tr('Todas')) + '</button>'
+            + ordemReg.filter(k => contReg[k]).map(k => '<button type="button" class="gv-chip' + (estado.regiaoOrigem === k ? ' on' : '') + '" aria-pressed="' + (estado.regiaoOrigem === k) + '" data-cs-regiao="' + esc(k) + '">'
+                + esc(nomeReg(k)) + ' · ' + contReg[k] + '</button>').join('')
+            + '</div>';
+
+        const p = presentesNaRegiao(r);
+        const cont = {};
+        p.forEach(x => { if (x.pais) cont[x.pais] = (cont[x.pais] || 0) + 1; });
+        const paises = Object.entries(cont).sort((a, b) => b[1] - a[1]);
+        const maxP = Math.max(1, ...paises.map(x => x[1]));
+        const TOP = 8;
+        const brics = (nome) => !!(estado.bricsPorPais || {})[semAcento(nome)];
+        const barras = paises.slice(0, TOP).map(([nome, q]) => '<div class="cr-linha cr-linha--larga' + (brics(nome) ? ' cs-brics' : '') + '"><span>'
+            + esc(nome) + (brics(nome) ? ' <span class="cs-tag-brics" title="' + esc(tr('País membro do BRICS')) + '">BRICS</span>' : '')
+            + ' <small class="mudo">' + esc(nomeReg(regiaoDe({ pais: nome }))) + '</small></span>'
+            + '<div class="gv-barra" role="img" aria-label="' + esc(nome + ': ' + q) + '"><span data-style-w="' + (q / maxP * 100) + '%"></span></div>'
+            + '<span class="cr-n">' + q + '</span></div>').join('');
+        const totalBrics = p.filter(x => brics(x.pais)).length;
+        const sub = tr('%{n} países de origem', { n: fmtInt(Object.keys(contReg).length ? new Set(todos.map(x => x.pais).filter(Boolean)).size : 0) })
+            + (totalBrics ? ' · ' + tr('%{n} de países BRICS', { n: fmtInt(totalBrics) }) : '');
+        mostrar('cs-origem', cabecalho('cs-or-tit', tr('Origem geográfica dos estrangeiros'), esc(sub), botao(tr('Ver pessoas'), 'aba:1'))
+            + pills
+            + '<div class="cs-origem"><div class="cr-linhas">' + (barras || '<p class="gv-vazio">' + esc(tr('Nenhum estrangeiro nesta região.')) + '</p>') + '</div>'
+            + (paises.length > TOP ? '<p class="cr-nota-rodape">' + esc(paises.length - TOP === 1 ? tr('E mais 1 país.') : tr('E mais %{n} países.', { n: fmtInt(paises.length - TOP) })) + '</p>' : '')
+            + '</div>');
+    }
+
+
+    // Card 4 — Prontidão e ações de acolhimento: heatmap IES × 5 eixos + barra lateral de atendidos.
+    // Estados da célula: Ação ativa · Apenas estrutura (Dimensão 1) · Ausente.
+    const ESTRUTURA_DO_EIXO = { ALJ: null, AUX: 0, PSI: null, PLE: null, VAM: 3 };
+
+    function renderAcolhimento(r) {
         const est = r.estrutura;
         const atendidos = r.acolhimentos.reduce((n, a) => n + a.atendidos, 0);
-        const comApoio = r.iesLista.filter(s => est[chave(s)] && est[chave(s)][0]).length;
         const pAtend = atendidos === 1 ? tr('1 estrangeiro atendido') : tr('%{n} estrangeiros atendidos', { n: fmtInt(atendidos) });
-        const sub = vazia
-            ? tr('%{comApoio} de %{total} IES com centro de apoio a estrangeiros · nenhuma ação de acolhimento registrada', { comApoio, total: r.iesLista.length })
-            : (estado.filtros.ano
-                ? tr('Estrutura de cada IES e ações registradas por eixo · %{atend} em %{ano}', { atend: pAtend, ano: estado.filtros.ano })
-                : tr('Estrutura de cada IES e ações registradas por eixo · %{atend}', { atend: pAtend }));
+        const sub = estado.filtros.ano ? pAtend + ' · ' + estado.filtros.ano : pAtend;
 
         const linhas = r.iesLista.map(s => {
             const k = chave(s);
             const acoes = r.acolhimentos.filter(a => chave(a.ies) === k);
-            return {
-                s,
-                estr: est[k] || null,
-                eixos: EIXOS.map(e => acoes.some(a => a.eixo === e.id)),
-                atend: acoes.reduce((n, a) => n + a.atendidos, 0),
-                temAcao: acoes.length > 0,
-            };
-        }).sort((a, b) => b.atend - a.atend || (b.estr ? b.estr.filter(Boolean).length : 0) - (a.estr ? a.estr.filter(Boolean).length : 0));
+            const e = est[k] || null;
+            const celulas = EIXOS.map(eixo => {
+                const ativa = acoes.some(a => a.eixo === eixo.id);
+                const idxEstr = ESTRUTURA_DO_EIXO[eixo.id];
+                // Estrutura geral de apoio ao estrangeiro (Dimensão 1) vale como prontidão mínima no eixo.
+                const estrutura = !!(e && (e[0] || (idxEstr != null && e[idxEstr])));
+                const estado_ = ativa ? 'ativa' : (estrutura ? 'estrutura' : 'ausente');
+                const detalhe = e ? ESTRUTURA.filter((x, i) => e[i]).map(x => x.rotulo).join(', ') : '';
+                return { estado: estado_, detalhe, acoes: acoes.filter(a => a.eixo === eixo.id).length };
+            });
+            return { s, celulas, atend: acoes.reduce((n, a) => n + a.atendidos, 0) };
+        }).sort((a, b) => b.atend - a.atend || a.s.localeCompare(b.s, 'pt-BR'));
 
-        const legenda = '<div class="gv-legenda" aria-hidden="true"><span><span class="gv-m gv-m--on"></span>' + esc(tr('Possui')) + '</span><span><span class="gv-m gv-m--off"></span>' + esc(tr('Não possui')) + '</span></div>';
-        const cabecalhoTabela = '<thead><tr class="gv-grupo"><td></td><th scope="colgroup" colspan="' + ESTRUTURA.length + '">' + esc(tr('Estrutura da IES')) + '</th>'
-            + (vazia ? '' : '<td></td><th scope="colgroup" colspan="' + EIXOS.length + '">' + esc(tr('Ações registradas por eixo')) + '</th><td></td>')
-            + '</tr><tr><th scope="col" class="l">' + esc(tr('IES')) + '</th>'
-            + ESTRUTURA.map(e => '<th scope="col">' + esc(e.rotulo) + '</th>').join('')
-            + (vazia ? '' : '<td class="gv-sep"></td>' + EIXOS.map(e => '<th scope="col" title="' + esc(e.desc) + '">' + esc(e.rotulo) + '<br><span class="cs-sigla">' + e.id + '</span></th>').join('')
-                + '<th scope="col" class="n">' + esc(tr('Atendidos')) + '</th>')
-            + '</tr></thead>';
+        const maxAt = Math.max(1, ...linhas.map(l => l.atend));
+        const rotuloEstado = { ativa: tr('Ação ativa'), estrutura: tr('Apenas estrutura (Dimensão 1)'), ausente: tr('Ausente') };
+        const legenda = '<div class="gv-legenda" aria-hidden="true">'
+            + ['ativa', 'estrutura', 'ausente'].map(k => '<span><span class="cs-hm cs-hm--' + k + '"></span>' + esc(rotuloEstado[k]) + '</span>').join('')
+            + '</div>';
+        const cab = '<thead><tr><th scope="col" class="l">' + esc(tr('IES')) + '</th>'
+            + EIXOS.map(e => '<th scope="col" title="' + esc(e.desc) + '">' + esc(e.rotulo) + '<br><span class="cs-sigla">' + e.id + '</span></th>').join('')
+            + '<th scope="col" class="n">' + esc(tr('Estrangeiros atendidos')) + '</th></tr></thead>';
         const corpo = '<tbody>' + linhas.map(l => '<tr><th scope="row">' + esc(l.s) + '</th>'
-            + (l.estr ? ESTRUTURA.map((e, i) => '<td class="c">' + marca(l.estr[i], e.rotulo) + '</td>').join('')
-                : '<td class="c mudo" colspan="' + ESTRUTURA.length + '">' + esc(tr('Infraestrutura não cadastrada')) + '</td>')
-            + (vazia ? '' : '<td class="gv-sep"></td>' + EIXOS.map((e, i) => '<td class="c">' + marca(l.eixos[i], e.rotulo) + '</td>').join('')
-                + '<td class="n' + (l.temAcao ? '' : ' mudo') + '">' + (l.temAcao ? fmtInt(l.atend) : '—') + '</td>')
+            + l.celulas.map((c, i) => '<td class="c"><span class="cs-hm cs-hm--' + c.estado + '" role="img" tabindex="0" title="'
+                + esc(EIXOS[i].rotulo + ': ' + rotuloEstado[c.estado] + (c.acoes ? ' (' + c.acoes + ')' : '') + (c.detalhe && c.estado !== 'ausente' ? ' — ' + c.detalhe : ''))
+                + '" aria-label="' + esc(EIXOS[i].rotulo + ': ' + rotuloEstado[c.estado]) + '"></span></td>').join('')
+            + '<td class="n"><div class="cs-lateral"><span class="cs-lateral-barra" data-style-w="' + (l.atend / maxAt * 100) + '%"></span><b>' + (l.atend ? fmtInt(l.atend) : '—') + '</b></div></td>'
             + '</tr>').join('') + '</tbody>';
 
-        const html = '<header class="gv-head"><div><h3 class="gv-tit" id="cs-ac-tit">' + esc(vazia ? tr('Estrutura de acolhimento das IES') : tr('Acolhimento')) + '</h3>'
+        mostrar('cs-acolhimento', '<header class="gv-head"><div><h3 class="gv-tit" id="cs-ac-tit">' + esc(tr('Prontidão e ações de acolhimento')) + '</h3>'
             + '<p class="gv-sub">' + esc(sub) + '</p></div>' + legenda + '</header>'
-            + '<div class="gv-tabela-scroll"><table class="gv-infra cs-acolh' + (vazia ? ' cs-acolh--estrutura' : '') + '">' + cabecalhoTabela + corpo + '</table></div>'
-            + '<p class="cr-nota-rodape">' + esc(tr('A estrutura vem do cadastro de infraestrutura de cada IES (Governança).')) + ' '
-            + esc(vazia ? tr('As ações por eixo aparecem aqui quando forem registradas.') : tr('As ações vêm dos registros de acolhimento.')) + '</p>';
-        mostrar('cs-acolhimento', html);
+            + '<div class="gv-tabela-scroll"><table class="gv-infra cs-acolh">' + cab + corpo + '</table></div>'
+            + '<p class="cr-nota-rodape">' + esc(tr('Passe o mouse (ou foque) em uma célula para ver a estrutura da IES; a tabela completa está na aba Acolhimento.')) + '</p>');
     }
 
+    function aoClicarRegiao(ev) {
+        const b = ev.target.closest('[data-cs-regiao]');
+        if (!b) return;
+        estado.regiaoOrigem = b.getAttribute('data-cs-regiao') || '';
+        atualizarTudo();
+    }
 
     function renderAbas(r) {
         const nav = document.getElementById('casa-tabs-nav');
@@ -457,6 +492,7 @@
         injetarBotaoFiltros();
         const main = document.getElementById('conteudo');
         if (main) main.addEventListener('click', aoClicar);
+            main.addEventListener('click', aoClicarRegiao);
         [['casa-filtro-ies', 'ies'], ['casa-filtro-ano', 'ano']].forEach(([id, campo]) => {
             const el = document.getElementById(id);
             if (el) el.addEventListener('change', () => { estado.filtros[campo] = el.value; atualizarTudo(); });
@@ -487,13 +523,14 @@
         const secTab = document.getElementById('casa-secao-tabelas');
         if (vazia) {
             renderRoteiro();
-            ['cs-eventos', 'cs-estrangeiros', 'cs-acolhimento'].forEach(id => mostrar(id, null));
+            ['cs-eventos', 'cs-estrangeiros', 'cs-origem', 'cs-acolhimento'].forEach(id => mostrar(id, null));
             if (secTab) secTab.hidden = true;
         } else {
             mostrar('cs-roteiro', null);
             renderEventos(r);
             renderEstrangeiros(r);
-            renderAcolhimento(r, false);
+            renderOrigem(r);
+            renderAcolhimento(r);
             if (secTab) secTab.hidden = false;
         }
         renderAbas(r);

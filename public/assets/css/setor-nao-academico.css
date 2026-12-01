@@ -597,3 +597,8 @@ html.darkmode .sna2-pagina #sna-tabs-nav .ioc-tab-btn.active { background: rgba(
 .sna2-classif .sna2-c { width: 64px; } .sna2-classif .sna2-c-ies { width: 72px; }
 .sna2-classif thead th { white-space: normal !important; } .sna2-classif thead abbr { text-decoration: none; }
 .sna2-classif { min-width: 860px; }
+
+/* Card 4 (3.8.7): países à esquerda, produções de impacto à direita — cada metade com sua escala */
+.sna-impacto-duplo { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+.sna2-classif-det { margin-top: 16px; }
+.sna2-classif-sum { cursor: pointer; font-weight: 700; }
