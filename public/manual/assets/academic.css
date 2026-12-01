@@ -1,0 +1,666 @@
+/* ==========================================================================
+   academic.css — Visual de artigo científico / publicação acadêmica
+   Inspirado em LaTeX (Computer Modern / Booktabs) e Tufte CSS.
+
+   Carregado por último em `extra_css` (mkdocs-requisitos.yml): sobrepõe os
+   tokens de `stylesheets/capes-global.css` sem alterá-lo, preservando o tema
+   compartilhado com o Manual.
+   ========================================================================== */
+
+/* ── 1. Paleta de papel e tinta ───────────────────────────────────────── */
+
+:root,
+[data-md-color-scheme="default"] {
+  /* Papel e tinta */
+  --md-default-bg-color:          #fcfcfa;
+  --md-default-bg-color--light:   #fcfcfa;
+  --md-default-bg-color--lighter: #f5f4ef;
+  --md-default-fg-color:          #1c1c1c;
+  --md-default-fg-color--light:   #5c5a54;
+  --md-default-fg-color--lighter: #8c8a82;
+  --md-default-fg-color--lightest:#e2e0d8;
+
+  /* Destaque: bordô discreto */
+  --md-accent-fg-color:             #8b1e24;
+  --md-accent-fg-color--transparent: rgba(139, 30, 36, 0.08);
+  --md-typeset-a-color:             #8b1e24;
+
+  /* Cabeçalho em papel branco */
+  --md-primary-fg-color:        #fcfcfa;
+  --md-primary-fg-color--light: #ffffff;
+  --md-primary-fg-color--dark:  #e2e0d8;
+  --md-primary-bg-color:        #1c1c1c;
+  --md-primary-bg-color--light: #5c5a54;
+
+  /* Código e rodapé */
+  --md-code-bg-color:    #f5f4ef;
+  --md-code-fg-color:    #1c1c1c;
+  --md-footer-bg-color:  #f5f4ef;
+  --md-footer-bg-color--dark: #efeee8;
+  --md-footer-fg-color:  #1c1c1c;
+  --md-footer-fg-color--light:   #5c5a54;
+  --md-footer-fg-color--lighter: #8c8a82;
+
+  /* Tokens tipográficos próprios */
+  --ac-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --ac-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Pilha para blocos de código e diagramas ASCII. Exclui a JetBrains Mono de
+     propósito: a versão servida pelo Google Fonts não cobre os glifos de
+     desenho de caixa (U+2500–U+257F), então as letras saem com avanço de
+     8,000px e os traços caem num fallback de 7,705px — ~0,3px de deriva por
+     caractere, o bastante para desalinhar as caixas. As fontes abaixo têm
+     letras e traços no mesmo avanço. A JetBrains Mono segue no código inline,
+     que não usa esses glifos. */
+  --ac-mono-block: ui-monospace, "DejaVu Sans Mono", Consolas, "Liberation Mono", "Noto Sans Mono", monospace;
+  --ac-rule-strong: #1c1c1c;
+  --ac-rule-medium: #d6d3c9;
+  --ac-rule-hair: #eceae2;
+  --ac-paper-tint: #f5f4ef;
+}
+
+/* Cabeçalho limpo, sem sombra de elevação */
+.md-header {
+  background-color: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+  border-bottom: 1px solid #e2e0d8;
+  box-shadow: none;
+}
+
+.md-header--shadow {
+  box-shadow: none;
+}
+
+/* Sem marca no cabeçalho: folha de rosto de artigo não leva logotipo.
+   O `theme.logo` segue declarado no mkdocs.yml porque removê-lo faria o
+   Material cair no ícone genérico dele; o `favicon` da aba é preservado. */
+.md-header__button.md-logo {
+  display: none;
+}
+
+.md-header__title,
+.md-header__topic {
+  font-family: var(--ac-serif);
+  font-weight: 600;
+}
+
+/* Compensa a margem que o logotipo ocupava à esquerda do título */
+.md-header__title {
+  margin-left: 0.6rem;
+}
+
+/* Barra de busca sobre papel */
+.md-search__form {
+  background-color: var(--ac-paper-tint);
+  box-shadow: none;
+}
+
+.md-search__form:hover {
+  background-color: #efeee8;
+}
+
+.md-tabs {
+  background-color: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+  border-bottom: 1px solid #e2e0d8;
+}
+
+/* ── 2. Mancha gráfica e corpo de texto ───────────────────────────────── */
+
+/* Grade mais larga que os 61rem do Material: com a coluna de texto medida em
+   `ch`, as sobras laterais viravam gutters vazios grandes demais. */
+.md-grid {
+  max-width: 68rem;
+}
+
+/* ATENÇÃO: no Material, `.md-content__inner` e `.md-typeset` são o MESMO
+   elemento (<div class="md-content__inner md-typeset">). Declarar
+   `font-size` nos dois seletores faz o último vencer no cascade — foi o que
+   derrubava o corpo para o 11px herdado de `.md-content` e encolhia a
+   mancha de ~72ch para ~432px. O tamanho é declarado UMA vez, aqui. */
+.md-content__inner,
+.md-typeset {
+  font-family: var(--ac-serif);
+  font-size: 0.88rem;
+  line-height: 1.72;
+}
+
+.md-content__inner {
+  max-width: 76ch;
+  margin: 0 auto;
+  padding-bottom: 3rem;
+}
+
+.md-typeset p,
+.md-typeset li {
+  text-align: justify;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
+.md-typeset code,
+.md-typeset kbd,
+.md-typeset pre {
+  font-family: var(--ac-mono);
+  -webkit-hyphens: none;
+  hyphens: none;
+}
+
+/* Blocos de código e diagramas ASCII: figura, não prosa. Podem exceder a
+   medida de 76ch até a largura da coluna de conteúdo, porque um diagrama de
+   caixas quebra o sentido se envolver linha. Nunca justificados nem
+   hifenizados, e sem quebra automática. */
+.md-typeset pre {
+  text-align: left;
+  max-width: none;
+  /* Sangria limitada: alarga a figura além dos 76ch do texto sem escapar da
+     coluna de conteúdo (evita invadir o sumário e o índice laterais). */
+  margin-left: -1.2rem;
+  margin-right: -1.2rem;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+@media screen and (max-width: 76.1875em) {
+  .md-typeset pre {
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+.md-typeset pre > code {
+  font-family: var(--ac-mono-block);
+  font-variant-ligatures: none;
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+  width: -moz-fit-content;
+  width: fit-content;
+  white-space: pre;
+  overflow-x: auto;
+  text-align: left;
+  background-color: var(--ac-paper-tint);
+  border-left: 3px solid var(--ac-rule-medium);
+  border-radius: 0;
+  font-size: 0.64rem;
+  line-height: 1.45;
+  padding: 0.8rem 1rem;
+}
+
+/* Código inline discreto, sem aparência de "chip" de UI */
+.md-typeset code {
+  font-size: 0.82em;
+  background-color: var(--ac-paper-tint);
+  border-radius: 2px;
+  padding: 0.1em 0.3em;
+}
+
+.md-typeset a {
+  color: var(--md-accent-fg-color);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.md-typeset a:hover {
+  text-decoration: underline;
+}
+
+/* ── 3. Título principal ──────────────────────────────────────────────── */
+
+.md-typeset h1 {
+  counter-reset: h2counter;
+  font-family: var(--ac-serif);
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--md-default-fg-color);
+  letter-spacing: -0.005em;
+  margin: 1rem 0 2.25rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 2px solid #1c1c1c;
+  position: relative;
+}
+
+/* Segunda régua fina: fecha o cabeçalho em linha dupla, como em folha de rosto */
+.md-typeset h1::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  border-bottom: 1px solid #1c1c1c;
+}
+
+/* ── 4. Numeração automática de seções (CSS Counters) ─────────────────── */
+/* ATENÇÃO — interruptor desligado por padrão.
+   As páginas deste portal são fatias geradas de `docs/specs/requisitos.md`
+   (scripts/gerar_docs_requisitos.py) e seus headings já carregam a numeração
+   oficial da especificação (`## 3.7.1.`, `### 3.8.5.` ...), que é:
+     (a) usada em referências cruzadas por todo o documento e nos rótulos do
+         `nav`; e
+     (b) a origem dos ids/âncoras dos headings — e o fórum de revisão inline
+         ancora cada thread por `section_anchor = h.id`.
+   Contadores CSS reiniciam por página e desconhecem o nível da fatia, logo
+   renderizariam "1., 2., 3." onde a spec diz "3.7.1, 3.7.2, 3.7.3".
+   Para ativar a numeração automática (e então remover a numeração manual dos
+   headings na fonte), troque o seletor abaixo por `:root`. */
+
+html[data-ac-autonumber="on"] .md-typeset h2::before {
+  content: counter(h2counter) ". ";
+  font-weight: 700;
+  font-style: normal;
+}
+
+html[data-ac-autonumber="on"] .md-typeset h3::before {
+  content: counter(h2counter) "." counter(h3counter) " ";
+  font-style: normal;
+  font-weight: 600;
+}
+
+.md-typeset h2 {
+  counter-increment: h2counter;
+  counter-reset: h3counter;
+  font-family: var(--ac-serif);
+  font-weight: 700;
+  font-size: 1.4rem;
+  line-height: 1.3;
+  color: var(--md-default-fg-color);
+  margin: 2.75rem 0 1rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid #d6d3c9;
+}
+
+.md-typeset h3 {
+  counter-increment: h3counter;
+  font-family: var(--ac-serif);
+  font-weight: 600;
+  font-size: 1.18rem;
+  line-height: 1.35;
+  font-style: italic;
+  color: var(--md-default-fg-color);
+  margin: 2rem 0 0.75rem;
+}
+
+.md-typeset h4 {
+  font-family: var(--ac-serif);
+  font-weight: 600;
+  font-size: 1.02rem;
+  font-style: italic;
+  margin: 1.5rem 0 0.5rem;
+}
+
+/* O permalink "§" não entra na numeração nem herda o itálico dos títulos */
+.md-typeset .headerlink {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--md-default-fg-color--lighter);
+}
+
+/* ── 5. Tabelas estilo Booktabs (LaTeX) ───────────────────────────────── */
+
+.md-typeset table:not([class]) {
+  display: table;
+  width: 100%;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  border: 0;
+  border-top: 2px solid #1c1c1c;
+  border-bottom: 2px solid #1c1c1c;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 1.75rem 0;
+}
+
+.md-typeset table:not([class]) th,
+.md-typeset table:not([class]) td {
+  border-left: 0;
+  border-right: 0;
+  background-color: transparent !important;
+  padding: 0.5rem 0.7rem;
+  text-align: left;
+  vertical-align: top;
+  -webkit-hyphens: none;
+  hyphens: none;
+}
+
+.md-typeset table:not([class]) th {
+  font-family: var(--ac-serif);
+  font-weight: 700;
+  font-size: 0.84rem;
+  color: var(--md-default-fg-color);
+  border-top: 0;
+  border-bottom: 1px solid #1c1c1c;
+}
+
+.md-typeset table:not([class]) td {
+  border-top: 0;
+  border-bottom: 1px solid #eceae2;
+}
+
+/* Sem listra zebrada nem realce de hover: a régua horizontal já separa */
+.md-typeset table:not([class]) tbody tr {
+  background-color: transparent !important;
+  transition: none;
+}
+
+.md-typeset table:not([class]) tbody tr:hover,
+.md-typeset table:not([class]) tbody tr:nth-child(even),
+.md-typeset table:not([class]) tbody tr:nth-child(odd) {
+  background-color: transparent !important;
+  box-shadow: none;
+}
+
+/* Última linha encosta na régua inferior de 2px, sem hairline duplicada */
+.md-typeset table:not([class]) tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ── 6. Resumo (abstract), admonitions e citações ─────────────────────── */
+
+.md-typeset .admonition.abstract,
+.md-typeset details.abstract {
+  background-color: #f5f4ef;
+  border: 0;
+  border-left: 3px solid #8b1e24;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 1.5rem 2rem;
+  padding: 0.2rem 1.1rem 0.6rem;
+  font-size: 0.95rem;
+}
+
+.md-typeset .admonition.abstract > .admonition-title,
+.md-typeset details.abstract > summary {
+  background-color: transparent;
+  border: 0;
+  font-family: var(--ac-serif);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8b1e24;
+  padding-left: 0;
+  margin-bottom: 0.3rem;
+}
+
+.md-typeset .admonition.abstract > .admonition-title::before,
+.md-typeset details.abstract > summary::before {
+  display: none;
+}
+
+/* Demais admonitions (`note`, `info`, `tip`, `warning`): nota de rodapé /
+   nota de margem, não cartão de UI. Sem preenchimento, sem ícone e sem a cor
+   por tipo do Material — apenas um fio fino, corpo menor que o do texto e
+   título em versalete. As regras por tipo do Material (borda e ícone em
+   turquesa, âmbar etc.) são explicitamente neutralizadas abaixo. */
+.md-typeset .admonition,
+.md-typeset details {
+  border: 0;
+  border-left: 1px solid var(--ac-rule-medium);
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--md-default-fg-color--light);
+  margin: 1.75rem 0 1.75rem 1.5rem;
+  padding: 0 0 0 1.1rem;
+}
+
+.md-typeset .admonition > .admonition-title,
+.md-typeset details > summary {
+  background-color: transparent;
+  border: 0;
+  margin: 0 0 0.35rem;
+  padding: 0;
+  font-family: var(--ac-serif);
+  font-weight: 700;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--md-default-fg-color--light);
+}
+
+/* Remove o ícone (quadrado mascarado) que o Material injeta em cada tipo */
+.md-typeset .admonition > .admonition-title::before,
+.md-typeset details > summary::before,
+.md-typeset .admonition > .admonition-title::after,
+.md-typeset details > summary::after {
+  display: none;
+}
+
+.md-typeset .admonition > :last-child,
+.md-typeset details > :last-child {
+  margin-bottom: 0;
+}
+
+/* O Material define a cor da borda por tipo com especificidade (0,3,0)
+   — `.md-typeset .admonition.tip{border-color:#00bfa5}` — que vence a regra
+   genérica acima. Estes seletores empatam em especificidade e, como
+   academic.css carrega por último, prevalecem. */
+.md-typeset .admonition.note,
+.md-typeset .admonition.info,
+.md-typeset .admonition.tip,
+.md-typeset .admonition.success,
+.md-typeset .admonition.question,
+.md-typeset .admonition.failure,
+.md-typeset .admonition.bug,
+.md-typeset .admonition.example,
+.md-typeset .admonition.quote,
+.md-typeset details.note,
+.md-typeset details.info,
+.md-typeset details.tip,
+.md-typeset details.question,
+.md-typeset details.example,
+.md-typeset details.quote {
+  border-left-color: var(--ac-rule-medium);
+}
+
+/* Única exceção: avisos mantêm o fio em bordô, para não perder a hierarquia
+   de severidade ao abrir mão da codificação por cor. */
+.md-typeset .admonition.warning,
+.md-typeset .admonition.danger,
+.md-typeset .admonition.caution,
+.md-typeset details.warning,
+.md-typeset details.danger {
+  border-left-color: var(--md-accent-fg-color);
+}
+
+.md-typeset blockquote {
+  font-style: italic;
+  color: var(--md-default-fg-color--light);
+  border-left: 2px solid #8b1e24;
+  margin: 1.5rem 0 1.5rem 1.5rem;
+  padding-left: 1.1rem;
+}
+
+/* Notas de rodapé no corpo da página, em corpo menor */
+.md-typeset .footnote {
+  font-size: 0.86rem;
+  border-top: 1px solid var(--ac-rule-medium);
+  margin-top: 3rem;
+  padding-top: 0.5rem;
+}
+
+.md-typeset .footnote-backref {
+  color: var(--md-accent-fg-color);
+}
+
+/* Fórmulas em exibição, centralizadas e com respiro de equação numerada */
+.md-typeset div.arithmatex {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+}
+
+/* ── 7. Sumário lateral e navegação ───────────────────────────────────── */
+/* Aparato de leitura (sumário, índice, rodapé), não corpo do artigo: mesma
+   serifada e mesma tinta do texto, em corpo menor e sem justificação, como
+   o sumário de um periódico. */
+
+.md-nav,
+.md-sidebar {
+  font-family: var(--ac-serif);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--md-default-fg-color);
+}
+
+.md-nav__link {
+  color: var(--md-default-fg-color--light);
+  -webkit-hyphens: none;
+  hyphens: none;
+}
+
+.md-nav__link:hover,
+.md-nav__link:focus {
+  color: var(--md-accent-fg-color);
+}
+
+/* Seção corrente: bordô e peso, com régua fina à esquerda no lugar do realce
+   em bloco do tema padrão. */
+.md-nav__link--active,
+.md-nav__item .md-nav__link--active {
+  color: var(--md-accent-fg-color);
+  font-weight: 600;
+}
+
+/* Rótulos de agrupamento do nav ("Especificação") em versalete */
+.md-nav__title,
+.md-nav--secondary .md-nav__title {
+  font-family: var(--ac-serif);
+  font-weight: 700;
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-nav__item--section > .md-nav__link {
+  font-weight: 700;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--md-default-fg-color--light);
+}
+
+/* Índice da direita: régua vertical discreta, como fio de margem */
+.md-sidebar--secondary .md-nav {
+  border-left: 1px solid var(--ac-rule-medium);
+  padding-left: 0.7rem;
+}
+
+.md-footer-meta,
+.md-footer {
+  font-family: var(--ac-serif);
+}
+
+/* ── 8. Isolamento da UI interativa (fórum de revisão inline) ─────────── */
+/* O fórum injeta elementos `#req-*` / `.req-*` dentro de `.md-typeset`:
+   são componentes de aplicação, não texto do artigo, e devem permanecer
+   em fonte de sistema e alinhamento à esquerda. */
+
+/* O fórum deriva seu destaque de `--md-primary-fg-color`
+   (`--req-accent: var(--md-primary-fg-color, #2E7D32)`). Como o cabeçalho
+   acadêmico tornou esse token o branco do papel, o destaque do fórum sumiu:
+   aba ativa branca sobre fundo branco, e botões primários sem preenchimento.
+   O fórum passa a usar o bordô diretamente, sem depender do cabeçalho. */
+:root {
+  --req-accent: #8b1e24;
+  --req-accent-soft: rgba(139, 30, 36, 0.10);
+}
+
+/* `.req-btn-primary` (enviar comentário) continua preenchido em bordô: é uma
+   ação de envio dentro do painel, não um elemento sobreposto ao documento.
+   Ela usa `--md-primary-bg-color` como cor do texto — que no cabeçalho é a
+   tinta escura e ficaria ilegível sobre o bordô —, então o token é
+   redefinido apenas nela. */
+.req-btn-primary {
+  --md-primary-bg-color: #fcfcfa;
+}
+
+/* Os dois botões flutuantes ficam SOBRE o documento. Preenchidos em bordô
+   saturado, competiam com o texto; em contorno, o destaque segue legível sem
+   virar um bloco de cor na página. */
+#req-drawer-toggle,
+#req-comment-float {
+  background: var(--md-default-bg-color);
+  color: var(--md-accent-fg-color);
+  border: 1px solid var(--md-accent-fg-color);
+  box-shadow: 0 2px 10px rgba(28, 28, 28, 0.10);
+}
+
+#req-drawer-toggle:hover,
+#req-comment-float:hover {
+  background: var(--md-accent-fg-color--transparent);
+  filter: none;
+}
+
+/* O contador vinha com fundo branco translúcido, pensado para o botão cheio:
+   sobre papel ficaria invisível. */
+#req-drawer-count {
+  background: var(--md-accent-fg-color--transparent);
+  color: var(--md-accent-fg-color);
+}
+
+#req-drawer,
+#req-overlay,
+#req-drawer-toggle,
+#req-comment-float,
+#req-discussoes-panel,
+[class^="req-"],
+[class*=" req-"] {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif !important;
+  text-align: left !important;
+  -webkit-hyphens: none !important;
+  hyphens: none !important;
+}
+
+#req-drawer p,
+#req-drawer li,
+#req-discussoes-panel p,
+#req-discussoes-panel li,
+[class^="req-"] p,
+[class^="req-"] li,
+[class*=" req-"] p,
+[class*=" req-"] li {
+  text-align: left;
+  -webkit-hyphens: none;
+  hyphens: none;
+}
+
+/* Tabelas do painel de discussões mantêm a aparência de UI, não de Booktabs */
+.md-typeset .req-panel-table,
+.md-typeset .req-panel-table th,
+.md-typeset .req-panel-table td {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* Os botões de comentário por seção não participam da numeração automática */
+.md-typeset h2 .req-section-btn::before,
+.md-typeset h3 .req-section-btn::before,
+.md-typeset h4 .req-section-btn::before {
+  content: none;
+}
+
+.md-typeset .req-section-btn {
+  font-style: normal;
+}
+
+/* ── 9. Impressão: folha A4 de artigo ─────────────────────────────────── */
+
+@media print {
+  .md-content__inner {
+    max-width: none;
+  }
+
+  .md-header,
+  .md-sidebar,
+  .md-footer,
+  #req-drawer,
+  #req-drawer-toggle,
+  #req-comment-float,
+  #req-overlay,
+  .req-section-btn {
+    display: none !important;
+  }
+}

@@ -12,7 +12,7 @@ theme:
   logo: assets/capes-global.svg
   favicon: assets/capes-global.svg
   font:
-    text: Inter
+    text: Source Serif 4
     code: JetBrains Mono
   features:
     - navigation.sections
@@ -24,31 +24,27 @@ theme:
     - content.code.copy
     - toc.follow
   palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      primary: custom
-      accent: custom
-      toggle:
-        icon: material/weather-night
-        name: Alternar para modo escuro
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      primary: custom
-      accent: custom
-      toggle:
-        icon: material/weather-sunny
-        name: Alternar para modo claro
+    scheme: default
+    primary: white
+    accent: red
 
 extra_css:
   - stylesheets/capes-global.css
+  - assets/academic.css
+
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
 
 markdown_extensions:
   - admonition
   - attr_list
+  - footnotes
   - md_in_html
   - tables
   - toc:
-      permalink: true
+      permalink: "§"
+  - pymdownx.arithmatex:
+      generic: true
   - pymdownx.details
   - pymdownx.superfences
   - pymdownx.tabbed:

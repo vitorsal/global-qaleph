@@ -524,7 +524,7 @@ Para garantir agilidade na entrega da primeira versão, os seguintes itens **nã
 * **Âmbito da Missão:** Seleção (obrigatório) — *Opções:* `Internacional` (padrão; única admitida para a fonte `CAPES`) e `Nacional` (restrito às fontes `FAP`, `Contrapartida da IES` ou `Outra`, conforme FAQ CAPES-Global.edu, item 25)
 * **Fluxo e Localização:** Sentido (`OUT — Saída` ou `IN — Entrada` — **condicional: obrigatório apenas quando `Âmbito = Internacional`**), País de Destino/Origem (condicional ao sentido, aplicável somente ao âmbito internacional), `UF` e `Município` (**condicionais: obrigatórios quando `Âmbito = Nacional`**), Continente (opcional), Formato (`Presencial`, `Virtual`, `Híbrido` — opcional), Grupo do País Portaria 132/2016 (`A`, `B`, `C`, `D` — opcional, aplicável somente ao âmbito internacional)
 * **Duração e Datas:** Duração em dias (inteiro obrigatório; a trava de **`7` a `20` dias** do Edital item 13.2 aplica-se **exclusivamente quando `Âmbito = Internacional`** — missões nacionais apoiadas por FAP seguem a duração prevista no instrumento de cooperação pactuado com a Rede), Ano de Referência (obrigatório), Data de Início e Data de Fim (opcionais)
-* **Detalhamento Financeiro e Diárias:** Fonte de Recurso (`CAPES`, `FAP`, `Contrapartida da IES`, `Internacional`, `Outra` — obrigatório, com trava sistêmica que veda a fonte `CAPES` quando `Âmbito = Nacional`), Moeda da Diária (`USD`, `EUR`, `GBP`, `CHF`, `CAD`, `AUD`, `JPY`, `BRL`), Taxa de Conversão (BCB/BB), Valor Unitário da Diária, Quantidade de Diárias (com regra de 0,5 no 1º e último dia), Diárias Equivalentes AUXPE, flag `Recebe Diária de Outra Fonte?`, Auxílio Deslocamento, Seguro Viagem, trava `Seguro Viagem Cortesia? (vedado)`, Valor Passagens (R$), Valor Diárias (R$), Valor Seguro Viagem (R$) e Valor Total (R$)
+* **Detalhamento Financeiro e Diárias:** Fonte de Recurso (`CAPES`, `FAP`, `Contrapartida da IES`, `Internacional`, `Outra` — obrigatório, com trava sistêmica que veda a fonte `CAPES` quando `Âmbito = Nacional`), Moeda da Diária (`USD`, `EUR`, `GBP`, `CHF`, `CAD`, `AUD`, `JPY`, `BRL`), Taxa de Conversão (BCB/BB), Valor Unitário da Diária, Quantidade de Diárias (com regra de 0,5 no 1º e último dia), Diárias Equivalentes AUXPE, flag `Recebe Diária de Outra Fonte?`, Auxílio Deslocamento, Seguro Viagem, trava `Seguro Viagem Cortesia? (vedado)`, Valor Passagens (R\$), Valor Diárias (R\$), Valor Seguro Viagem (R\$) e Valor Total (R\$)
 * **Governança e Conformidade:** Membro do Comitê Gestor, Vinculada a Acordo Formal?, Acordo Vinculado, Declaração de Ausência de Parentesco (Decreto 7.203/2010 — booleano obrigatório), Objetivos e Atividades da Missão, Origem do Registro
 * **Documentos Comprobatórios (PDF):** Relatório / Comprovantes da Missão (`.pdf` opcional) e Portaria / Ato de Afastamento com Ônus CAPES (`.pdf` condicional)
 
@@ -560,7 +560,7 @@ Para garantir agilidade na entrega da primeira versão, os seguintes itens **nã
 ##### Formulário 6.2 — Ativo de Propriedade Intelectual (PI)
 * **Identificação e Registro:** Tipo (`Patente de invenção`, `Modelo de utilidade`, `Desenho industrial`, `Programa de computador`, `Cultivar`, `Topografia`, `Marca`), Título, Número de depósito, Data de depósito, Órgão, País, Projeto vinculado, Status (`Depositado`, `Concedido`, `Licenciado`, `Comercializado`) — (opcionais)
 * **Conformidade e Comunicação CAPES (Cláusula de PI):** Vantagens auferidas (texto longo), Data de comunicação à CAPES (data), Data de comunicação do licenciamento (data), `Registrado no Lattes?` (booleano), `Possui Crédito / Apoio CAPES?` (booleano) — (opcionais)
-* **Gestão Econômica e Vínculo:** IES, Tema Estratégico, Ano de Referência, Custo de Depósito (R$), Custo de Manutenção (R$), Fonte de Custeio, Participação dos Criadores (%), Norma Interna de Referência, Ganho Econômico (R$) — (opcionais)
+* **Gestão Econômica e Vínculo:** IES, Tema Estratégico, Ano de Referência, Custo de Depósito (R\$), Custo de Manutenção (R\$), Fonte de Custeio, Participação dos Criadores (%), Norma Interna de Referência, Ganho Econômico (R\$) — (opcionais)
 * **Comprovante de Depósito / Registro (PDF):** Upload de arquivo `.pdf` (opcional)
 
 
@@ -1068,7 +1068,7 @@ Grade de **4 cards** ($2 \times 2$), conforme as diretrizes de 3.8.0:
 ##### 4. Registros em Abas (Tabelas Detalhadas)
 Conjunto de **3 abas** na base do painel (filtradas pelos seletores do painel), com contador por aba, campo de busca textual e ações de cadastro e edição:
 * **Eventos:** Colunas `IES`, `Evento / Atividade`, `Tipo` (`Seminário`, `Congresso`, `Conferência`, `Reunião da Rede`, `Aula Magna`, `Colóquio`), `Data`, `Público Total` e `Público Int.`.
-* **Estrangeiros:** Colunas `IES`, `Nome`, `Categoria` (`Docente`, `Pesquisador`, `Pós-graduando`, `Técnico`), `País de Origem`, `Vínculo` (`Contratado no Quadro`, `Pós-Doutorado`, `Matriculado Regular`, `Cooperação sem Bolsa`, `Visitante Convidado`, `Mobilidade Formal`, `Outro`), `Desde` e `Até`. *(As linhas com `Vínculo = Mobilidade Formal` são originadas na **Dimensão 5** (`Formulários 5.3 e 5.4`) e exibidas nesta aba em **modo somente leitura**, sem edição ou exclusão local, e **não** compõem os totais do card **B. Estrangeiros na rede**, cuja regra de apuração desconsidera vínculos de mobilidade formal.)*
+* **Estrangeiros:** Colunas `IES`, `Nome`, `Categoria` (`Docente`, `Pesquisador`, `Pós-graduando`, `Técnico`), `País de Origem`, `Vínculo` (`Contratado no Quadro`, `Pós-Doutorado`, `Matriculado Regular`, `Cooperação sem Bolsa`, `Visitante Convidado`, `Mobilidade Formal`, `Outro`), `Desde` e `Até`. *(As linhas com `Vínculo = Mobilidade Formal` são originadas na **Dimensão 5** (`Formulários 5.3 e 5.4`) e exibidas nesta aba em **modo somente leitura**, sem edição ou exclusão local, e **não** compõem os totais do **Card 2 — Estrangeiros Ativos no Campus por IES e Perfil**, cuja regra de apuração desconsidera vínculos de mobilidade formal.)*
 * **Acolhimento:** Colunas `IES`, `Programa / Ação de Acolhimento`, `Eixo` (`Moradia (ALJ)`, `Auxílio (AUX)`, `Psicossocial (PSI)`, `Português (PLE)`, `Migração (VAM)`), `Periodicidade`, `Unidade Responsável`, `Atendidos` e `Início`.
 
 
@@ -1557,6 +1557,7 @@ Para assegurar uniformidade operacional e evitar glosas ou inadimplência perant
 ### 5.2. Arquitetura Técnica e Stack Tecnológica
 O sistema será hospedado em **Máquina Virtual (VM) institucional da universidade**, utilizando conteinerização via **Docker & Docker Compose** com a seguinte topologia e stack:
 
+```text
 [ Navegador / Cliente ]
          │
          ▼
@@ -1568,13 +1569,14 @@ O sistema será hospedado em **Máquina Virtual (VM) institucional da universida
          ▼
 ┌──────────────────┐      ┌─────────────────────────────┐
 │  FastAPI (App)   │ ───► │  PostgreSQL 17              │
-│  (Porta 8000)    │      │  - tabelas relacionais   │
+│  (Porta 8000)    │      │  - tabelas relacionais      │
 └────────┬─────────┘      │  - Schema 100% tipado (SQL) │
          │                └─────────────────────────────┘
          ▼
 ┌──────────────────┐
 │   APScheduler    │ ───► Coletores (OpenAlex, ORCID, PTAX, ROR, Sucupira, DOU, Dimensões)
 └──────────────────┘
+```
 
 | Camada | Tecnologia / Especificação |
 | :--- | :--- |

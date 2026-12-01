@@ -48,12 +48,14 @@
         
         
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
-        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Serif+4:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Source Serif 4";--md-code-font:"JetBrains Mono"}</style>
       
     
     
       <link rel="stylesheet" href="../stylesheets/capes-global.css">
+    
+      <link rel="stylesheet" href="../assets/academic.css">
     
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -66,12 +68,10 @@
   
     
     
-      
     
     
     
-    
-    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red">
   
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
@@ -123,33 +123,7 @@
     </div>
     
       
-        <form class="md-header__option" data-md-component="palette">
-  
     
-    
-    
-    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Alternar para modo escuro"  type="radio" name="__palette" id="__palette_0">
-    
-      <label class="md-header__button md-icon" title="Alternar para modo escuro" for="__palette_1" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
-      </label>
-    
-  
-    
-    
-    
-    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Alternar para modo claro"  type="radio" name="__palette" id="__palette_1">
-    
-      <label class="md-header__button md-icon" title="Alternar para modo claro" for="__palette_0" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
-      </label>
-    
-  
-</form>
-      
-    
-    
-      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
     
     
     
@@ -808,10 +782,10 @@
 
 
 
-<h1 id="primeiros-passos-estrutura-da-rede">Primeiros Passos (Estrutura da Rede)<a class="headerlink" href="#primeiros-passos-estrutura-da-rede" title="Permanent link">&para;</a></h1>
+<h1 id="primeiros-passos-estrutura-da-rede">Primeiros Passos (Estrutura da Rede)<a class="headerlink" href="#primeiros-passos-estrutura-da-rede" title="Permanent link">§</a></h1>
 <p>A página <strong>Estrutura da Rede</strong> (<code>/{rede}/estrutura/</code>) concentra os cadastros fundacionais necessários para colocar a rede em operação. Ela é organizada em <strong>3 abas</strong> no cabeçalho superior.</p>
 <hr />
-<h2 id="roteiro-de-implantacao-primeiros-passos-da-rede">Roteiro de Implantação ("Primeiros passos da Rede")<a class="headerlink" href="#roteiro-de-implantacao-primeiros-passos-da-rede" title="Permanent link">&para;</a></h2>
+<h2 id="roteiro-de-implantacao-primeiros-passos-da-rede">Roteiro de Implantação ("Primeiros passos da Rede")<a class="headerlink" href="#roteiro-de-implantacao-primeiros-passos-da-rede" title="Permanent link">§</a></h2>
 <p>Enquanto a implantação inicial estiver em andamento, o sistema acompanha automaticamente os 6 marcos iniciais no modal <strong>Primeiros passos da Rede</strong> (acessível pelo sino de avisos ou no Painel):</p>
 <ol>
 <li><strong>Registrar o Termo de Outorga da Rede assinado</strong> <em>(direciona para <code>/estrutura/?aba=3</code>)</em>.</li>
@@ -822,24 +796,24 @@
 <li><strong>Escrever as ações dos temas</strong> <em>(Plano de Ação)</em>.</li>
 </ol>
 <hr />
-<h2 id="aba-1-instituicoes-e-temas">Aba 1 — Instituições e temas<a class="headerlink" href="#aba-1-instituicoes-e-temas" title="Permanent link">&para;</a></h2>
-<h3 id="1-ies-da-rede">1. IES da Rede<a class="headerlink" href="#1-ies-da-rede" title="Permanent link">&para;</a></h3>
+<h2 id="aba-1-instituicoes-e-temas">Aba 1 — Instituições e temas<a class="headerlink" href="#aba-1-instituicoes-e-temas" title="Permanent link">§</a></h2>
+<h3 id="1-ies-da-rede">1. IES da Rede<a class="headerlink" href="#1-ies-da-rede" title="Permanent link">§</a></h3>
 <ul>
 <li>Cadastre a <strong>IES Coordenadora</strong> e todas as <strong>IES Associadas</strong>.</li>
 <li>Quando a rede possui lista prevista no edital, o sistema exibe chips de sugestão para agilizar o preenchimento das instituições faltantes.</li>
 <li>Pelo menu <code>⋮</code> de cada instituição, acesse <strong>Ficha da IES</strong> para preencher no formato A4 dados completos como CNPJ, natureza jurídica, endereço da sede, região e dirigente máximo.</li>
 </ul>
-<h3 id="2-temas-estrategicos">2. Temas Estratégicos<a class="headerlink" href="#2-temas-estrategicos" title="Permanent link">&para;</a></h3>
+<h3 id="2-temas-estrategicos">2. Temas Estratégicos<a class="headerlink" href="#2-temas-estrategicos" title="Permanent link">§</a></h3>
 <ul>
 <li>Cadastre os temas científicos da rede com nome, coordenador, objetivo, justificativa, IES participantes, ODS vinculados e Políticas Nacionais (Anexo IV).</li>
 </ul>
-<h3 id="3-programas-de-pos-graduacao-ppgs-vinculados">3. Programas de Pós-Graduação (PPGs) Vinculados<a class="headerlink" href="#3-programas-de-pos-graduacao-ppgs-vinculados" title="Permanent link">&para;</a></h3>
+<h3 id="3-programas-de-pos-graduacao-ppgs-vinculados">3. Programas de Pós-Graduação (PPGs) Vinculados<a class="headerlink" href="#3-programas-de-pos-graduacao-ppgs-vinculados" title="Permanent link">§</a></h3>
 <ul>
 <li>Utilize <strong>+ Vincular PPG</strong> para associar cada programa da Plataforma Sucupira a uma <strong>IES</strong> da rede, um <strong>Tema Estratégico</strong>, código Sucupira, nome do programa e <strong>Nota CAPES</strong> (3 a 7).</li>
 <li>Use os filtros por IES, tema e nota para conferir a cobertura da rede.</li>
 </ul>
 <hr />
-<h2 id="aba-2-rateio-orcamentario">Aba 2 — Rateio orçamentário<a class="headerlink" href="#aba-2-rateio-orcamentario" title="Permanent link">&para;</a></h2>
+<h2 id="aba-2-rateio-orcamentario">Aba 2 — Rateio orçamentário<a class="headerlink" href="#aba-2-rateio-orcamentario" title="Permanent link">§</a></h2>
 <ul>
 <li>Clique em <strong>+ Cadastrar orçamento</strong> para abrir o formulário A4 de rateio orçamentário.</li>
 <li>Informe o destino do recurso:</li>
@@ -848,13 +822,13 @@
 <li>Especifique o exercício (ano), a fonte (<code>CAPES</code>, <code>CNPq</code>, <code>FAPEG</code>, outra FAP estadual ou outra fonte) e os valores aprovados/solicitados.</li>
 </ul>
 <hr />
-<h2 id="aba-3-governanca-e-comites">Aba 3 — Governança e comitês<a class="headerlink" href="#aba-3-governanca-e-comites" title="Permanent link">&para;</a></h2>
-<h3 id="1-termos-de-outorga-e-adesao">1. Termos de Outorga e Adesão<a class="headerlink" href="#1-termos-de-outorga-e-adesao" title="Permanent link">&para;</a></h3>
+<h2 id="aba-3-governanca-e-comites">Aba 3 — Governança e comitês<a class="headerlink" href="#aba-3-governanca-e-comites" title="Permanent link">§</a></h2>
+<h3 id="1-termos-de-outorga-e-adesao">1. Termos de Outorga e Adesão<a class="headerlink" href="#1-termos-de-outorga-e-adesao" title="Permanent link">§</a></h3>
 <ul>
 <li>Cadastre o termo da coordenadora (<strong>Anexo VIII</strong>) e os termos das associadas (<strong>Anexo IX</strong>), anexando o PDF assinado (até 5 MB).</li>
 <li>A <strong>data de assinatura</strong> do termo da coordenadora define o marco zero usado pelo sistema para calcular todos os prazos da rede.</li>
 </ul>
-<h3 id="2-reunioes-atas-e-checkpoints-formato-a4">2. Reuniões, Atas e Checkpoints (Formato A4)<a class="headerlink" href="#2-reunioes-atas-e-checkpoints-formato-a4" title="Permanent link">&para;</a></h3>
+<h3 id="2-reunioes-atas-e-checkpoints-formato-a4">2. Reuniões, Atas e Checkpoints (Formato A4)<a class="headerlink" href="#2-reunioes-atas-e-checkpoints-formato-a4" title="Permanent link">§</a></h3>
 <p>Ao clicar em <strong>+ Cadastrar reunião / checkpoint</strong> (ou <strong>Editar</strong> no menu <code>⋮</code> da linha), o sistema abre o formulário dedicado em formato <strong>Folha A4</strong>, estruturado em quatro blocos:</p>
 <ol>
 <li><strong>Classificação e escopo</strong>: escolha o tipo (<code>Ordinária</code>, <code>Extraordinária</code>, <code>Checkpoint Semestral</code>, <code>Checkpoint Trimestral de Tema</code> ou <code>Comitê de Internacionalização</code>), período de referência (ex.: <code>2026-S1</code> ou <code>2026-T2</code>), instância, IES, tema estratégico (obrigatório em checkpoints trimestrais de tema) e indicação se é a <strong>1ª reunião do Comitê Gestor</strong> (marco dos 60 dias do Edital 13/2025, item 25.3).</li>
@@ -862,7 +836,7 @@
 <li><strong>Pauta, participantes e deliberações</strong>: registre os assuntos tratados, encaminhamentos e lista de participantes separados por vírgula.</li>
 <li><strong>Ata, comprovantes e gravação</strong>: anexe o PDF da ata assinada (até 10 MB), comprovantes complementares (lista de presença, slides, relatórios — múltiplos arquivos permitidos) e link da gravação.</li>
 </ol>
-<h3 id="3-membros-e-equipe-da-rede">3. Membros e Equipe da Rede<a class="headerlink" href="#3-membros-e-equipe-da-rede" title="Permanent link">&para;</a></h3>
+<h3 id="3-membros-e-equipe-da-rede">3. Membros e Equipe da Rede<a class="headerlink" href="#3-membros-e-equipe-da-rede" title="Permanent link">§</a></h3>
 <ul>
 <li>Cadastre e gerencie os membros da rede com e-mail institucional, IES, função (Comitê Gestor PRPG/RI, Comitê Administrativo, Coordenação de Tema, Representante de Programa, Responsável pelo Plano de Ação ou Beneficiário), titularidade, mandato e documento de indicação.</li>
 </ul>
@@ -960,6 +934,8 @@
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
       
     
   </body>

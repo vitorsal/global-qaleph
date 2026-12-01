@@ -48,14 +48,16 @@
         
         
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
-        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Serif+4:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Source Serif 4";--md-code-font:"JetBrains Mono"}</style>
       
     
     
       <link rel="stylesheet" href="../stylesheets/capes-global.css">
     
       <link rel="stylesheet" href="../assets/req-forum.css">
+    
+      <link rel="stylesheet" href="../assets/academic.css">
     
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -68,12 +70,10 @@
   
     
     
-      
     
     
     
-    
-    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red">
   
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
@@ -125,33 +125,7 @@
     </div>
     
       
-        <form class="md-header__option" data-md-component="palette">
-  
     
-    
-    
-    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Alternar para modo escuro"  type="radio" name="__palette" id="__palette_0">
-    
-      <label class="md-header__button md-icon" title="Alternar para modo escuro" for="__palette_1" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
-      </label>
-    
-  
-    
-    
-    
-    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Alternar para modo claro"  type="radio" name="__palette" id="__palette_1">
-    
-      <label class="md-header__button md-icon" title="Alternar para modo claro" for="__palette_0" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
-      </label>
-    
-  
-</form>
-      
-    
-    
-      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
     
     
     
@@ -954,10 +928,10 @@
 <!-- GERADO AUTOMATICAMENTE por scripts/gerar_docs_requisitos.py
      Fonte: docs/specs/requisitos.md — não edite este arquivo à mão. -->
 
-<h1 id="4-regras-de-negocio-e-dados">4. Regras de Negócio e Dados<a class="headerlink" href="#4-regras-de-negocio-e-dados" title="Permanent link">&para;</a></h1>
-<h2 id="41-regras-de-negocio-criticas-e-validacoes-automaticas-fase-de-execucao">4.1. Regras de Negócio Críticas e Validações Automáticas (Fase de Execução)<a class="headerlink" href="#41-regras-de-negocio-criticas-e-validacoes-automaticas-fase-de-execucao" title="Permanent link">&para;</a></h2>
+<h1 id="4-regras-de-negocio-e-dados">4. Regras de Negócio e Dados<a class="headerlink" href="#4-regras-de-negocio-e-dados" title="Permanent link">§</a></h1>
+<h2 id="41-regras-de-negocio-criticas-e-validacoes-automaticas-fase-de-execucao">4.1. Regras de Negócio Críticas e Validações Automáticas (Fase de Execução)<a class="headerlink" href="#41-regras-de-negocio-criticas-e-validacoes-automaticas-fase-de-execucao" title="Permanent link">§</a></h2>
 <p>Como as Redes já estão aprovadas, o motor de regras do Qaleph Global atua para prevenir glosas financeiras, inconsistências acadêmicas e descumprimento de prazos normativos da CAPES:</p>
-<h3 id="a-elegibilidade-e-restricoes-de-beneficiarios-e-coordenadores">A. Elegibilidade e Restrições de Beneficiários e Coordenadores<a class="headerlink" href="#a-elegibilidade-e-restricoes-de-beneficiarios-e-coordenadores" title="Permanent link">&para;</a></h3>
+<h3 id="a-elegibilidade-e-restricoes-de-beneficiarios-e-coordenadores">A. Elegibilidade e Restrições de Beneficiários e Coordenadores<a class="headerlink" href="#a-elegibilidade-e-restricoes-de-beneficiarios-e-coordenadores" title="Permanent link">§</a></h3>
 <ol>
 <li><strong>Vedação ao Nepotismo e Autoindicação (Anexo X e Edital Itens 17.5 a 17.7):</strong></li>
 <li>O sistema deve barrar a indicação de bolsistas ou contratação de serviços (inclusive aquisição de produtos/serviços de empresas cujos sócios sejam parentes) de pessoas físicas/jurídicas que possuam vínculo de cônjuge, companheiro ou parentesco (até 3º grau) com o coordenador do projeto, equipe de seleção ou portador do AUXPE.</li>
@@ -979,15 +953,15 @@
 <li><strong>Interstício exclusivo para bolsas <code>OUT</code> (Anexo XI):</strong> Após o término de bolsa no exterior (<code>OUT</code>), calcular automaticamente o <strong>período de interstício</strong> obrigatório no Brasil (igual ao tempo de financiamento concedido, contado a partir da data de retorno, que deve ocorrer em até 60 dias após o fim da bolsa), impedindo nova saída incompatível. Bolsistas estrangeiros das modalidades <strong><code>IN</code> (Brasil — Anexo XII)</strong> devem retornar ao país de origem em até 60 dias, mas <strong>não cumprem interstício no Brasil</strong>.</li>
 <li><strong>Elegibilidade de PPGs em Execução (FAQ / Alteração Edital):</strong></li>
 <li>PPGs em desativação ou desativados são bloqueados.</li>
-<li>PPGs com conceito "A" na proposta só podem receber fomento após comprovação de nota $\ge 3$ na Avaliação Quadrienal (2021–2024).</li>
+<li>PPGs com conceito "A" na proposta só podem receber fomento após comprovação de nota <span class="arithmatex">\(\ge 3\)</span> na Avaliação Quadrienal (2021–2024).</li>
 </ol>
-<h3 id="b-regras-de-duracao-fracionamento-e-beneficios-de-bolsas">B. Regras de Duração, Fracionamento e Benefícios de Bolsas<a class="headerlink" href="#b-regras-de-duracao-fracionamento-e-beneficios-de-bolsas" title="Permanent link">&para;</a></h3>
+<h3 id="b-regras-de-duracao-fracionamento-e-beneficios-de-bolsas">B. Regras de Duração, Fracionamento e Benefícios de Bolsas<a class="headerlink" href="#b-regras-de-duracao-fracionamento-e-beneficios-de-bolsas" title="Permanent link">§</a></h3>
 <ol>
 <li><strong>Limites de Vigência por Modalidade (Edital Item 13.3 e 13.4):</strong></li>
 <li><em>Doutorado Sanduíche (Exterior):</em> 4 a 9 meses.</li>
 <li><em>Professor Visitante Sênior / Júnior (Exterior):</em> 2 a 10 meses.</li>
 <li><em>Capacitação de Curta Duração (Exterior):</em> 15 dias a 3 meses.</li>
-<li><em>Professor Visitante no Brasil (Inbound):</em> Até 12 meses, podendo ser fracionado em <strong>no máximo 3 períodos</strong> dentro de 1 ano (auxílio deslocamento e instalação pagos <strong>apenas uma vez</strong>; mensalidades apenas nos meses de efetiva estadia; estadias $\le 15$ dias computam $0,5$ cota/mensalidade).</li>
+<li><em>Professor Visitante no Brasil (Inbound):</em> Até 12 meses, podendo ser fracionado em <strong>no máximo 3 períodos</strong> dentro de 1 ano (auxílio deslocamento e instalação pagos <strong>apenas uma vez</strong>; mensalidades apenas nos meses de efetiva estadia; estadias <span class="arithmatex">\(\le 15\)</span> dias computam <span class="arithmatex">\(0,5\)</span> cota/mensalidade).</li>
 <li><em>Jovem Talento / Pós-Doutorado no Brasil (Inbound):</em> 6 a 12 meses, renováveis até o teto de 36 meses (respeitando a vigência da Rede).</li>
 <li><em>Doutorado Sanduíche no Brasil (Inbound):</em> 6 a 10 meses.</li>
 <li><strong>Seguro-Saúde Obrigatório (Anexos XI e XII):</strong></li>
@@ -997,7 +971,7 @@
 <li><strong>Janelas de Indicação de Bolsas (Formulários 9.4 e 10.10):</strong></li>
 <li>Exigir vínculo à janela ativa (<code>1ª janela</code> ou <code>2ª janela</code>) parametrizada por exercício no <strong>Formulário 10.10</strong>, bloqueando submissões fora do período definido e priorizando a chamada do <code>Cadastro reserva</code> da <code>1ª janela</code> antes da abertura ou realocação de saldo para a <code>2ª janela</code>.</li>
 </ol>
-<h3 id="c-regras-financeiras-missoes-e-vedacoes-de-custeio">C. Regras Financeiras, Missões e Vedações de Custeio<a class="headerlink" href="#c-regras-financeiras-missoes-e-vedacoes-de-custeio" title="Permanent link">&para;</a></h3>
+<h3 id="c-regras-financeiras-missoes-e-vedacoes-de-custeio">C. Regras Financeiras, Missões e Vedações de Custeio<a class="headerlink" href="#c-regras-financeiras-missoes-e-vedacoes-de-custeio" title="Permanent link">§</a></h3>
 <ol>
 <li><strong>Bloqueio de Despesas Vedadas (Edital Item 13.5, Portaria CAPES nº 37/2026 e Manual AUXPE):</strong> O sistema deve impedir o cadastro/aprovação de despesas nas seguintes categorias:</li>
 <li>Despesas de capital (aquisição de bens permanentes) e obras/reformas;</li>
@@ -1019,7 +993,7 @@
 <li><strong>Equilíbrio, Execução Financeira e Saldo Orçamentário (Edital Itens 6.2, 8.1, 12.1.19, 13.1 e 14.5; FAQ Item 29; Portaria CAPES nº 37/2026):</strong></li>
 <li>Observar as condições gerais para concessão, utilização e prestação de contas de recursos financeiros previstas na <strong>Portaria CAPES nº 37/2026</strong> (em conjunto com as Portarias CAPES nº 59/2013, nº 132/2016 e nº 08/2018 e o Manual AUXPE), aplicáveis aos repasses de Temas/Projetos e aos repasses via AUXPE, TED ou Convênio no âmbito do Comitê Gestor.</li>
 <li><strong>Vigência de 5 anos vs. Repasses em 4 anos:</strong> Os projetos possuem vigência de <strong>5 anos (<code>2026–2031</code>)</strong>, enquanto os repasses ocorrem nos <strong>4 primeiros anos (<code>2026–2029</code>)</strong>, permitindo a execução de saldos remanescentes até o encerramento do 5º ano (<code>2031</code>).</li>
-<li>Bloquear qualquer reserva ou lançamento financeiro superior ao saldo disponível na respectiva <strong>Linha Orçamentária</strong>, apurado como $\text{Saldo Disponível} = \text{Aprovado} - \text{Reservado} - \text{Executado} - \text{Devolvido à CAPES (saldo não executado)}$.
+<li>Bloquear qualquer reserva ou lançamento financeiro superior ao saldo disponível na respectiva <strong>Linha Orçamentária</strong>, apurado como <span class="arithmatex">\(\text{Saldo Disponível} = \text{Aprovado} - \text{Reservado} - \text{Executado} - \text{Devolvido à CAPES (saldo não executado)}\)</span>.
      A parcela <code>Devolvido à CAPES</code> entra na fórmula <strong>apenas quando a GRU restitui saldo não executado</strong> (saldo remanescente, desistência ou interrupção). Quando a GRU decorrer de <strong>glosa sobre valor já contabilizado em <code>Executado</code></strong>, o lançamento é marcado como <code>Devolução de valor já executado</code> e <strong>não</strong> é subtraído novamente, evitando abatimento em dobro.</li>
 <li><strong>Devoluções via GRU não recompõem o Saldo Disponível:</strong> Valores efetivamente devolvidos à CAPES por GRU (<strong>Formulário 9.11</strong>) retornam à União/CAPES e, portanto, <strong>não</strong> voltam a compor o <code>Saldo Disponível</code> da Linha Orçamentária; são registrados no campo <code>Devolvido à CAPES</code> (<strong>Formulário 9.1</strong>) e, quando referentes a <strong>saldo não executado</strong>, abatidos na fórmula do <code>Saldo Disponível</code> acima, reduzindo o valor executável do exercício. Isso difere do <strong>estorno de saldo ainda apenas <code>Reservado</code></strong> (pedido cancelado, glosa ou execução inferior à reserva <strong>antes do desembolso</strong>), que retorna integralmente ao saldo livre da Linha Orçamentária.</li>
 <li>Monitorar a <strong>Distribuição Equitativa</strong> (Item 14.5), alertando quando um Tema ou o Comitê Gestor não contemplar beneficiários de todas as IES/IP participantes da Rede.</li>
@@ -1032,12 +1006,12 @@
 <li>Validar os tetos operacionais de movimentação: máximo de <strong>5 saques/dia</strong> de até <strong>R$ 1.000,00</strong> cada com teto mensal de <strong>R$ 40.000,00</strong> em TAA BB; pagamento de boletos/títulos/GRU Simples em TAA BB até <strong>R$ 20.000,00/dia</strong> com teto mensal de <strong>R$ 120.000,00</strong>; e TED em TAA BB até <strong>R$ 20.000,00/dia</strong>;</li>
 <li>Vedar <strong>compras parceladas</strong> e operações na <strong>função débito</strong> (uso restrito à função crédito à vista).</li>
 </ol>
-<h3 id="d-prazos-normativos-de-governanca-e-prestacao-de-contas">D. Prazos Normativos de Governança e Prestação de Contas<a class="headerlink" href="#d-prazos-normativos-de-governanca-e-prestacao-de-contas" title="Permanent link">&para;</a></h3>
+<h3 id="d-prazos-normativos-de-governanca-e-prestacao-de-contas">D. Prazos Normativos de Governança e Prestação de Contas<a class="headerlink" href="#d-prazos-normativos-de-governanca-e-prestacao-de-contas" title="Permanent link">§</a></h3>
 <ol>
 <li><strong>Marcos Obrigatórios da Rede (Edital Item 27.3):</strong></li>
 <li><strong>Relatórios Anuais:</strong> Término do 1º e 3º ano de execução.</li>
 <li><strong>Avaliação Intermediária (2º ano):</strong> Monitorar o atingimento mínimo de <strong>80% das metas</strong> do Plano de Ação (ou exigir justificativa fundamentada) como condição de continuidade.</li>
-<li><strong>Avaliação Final:</strong> Até <strong>90 dias</strong> após o encerramento da vigência da Rede (exigindo $\ge 80\%$ das metas ou justificativa).</li>
+<li><strong>Avaliação Final:</strong> Até <strong>90 dias</strong> após o encerramento da vigência da Rede (exigindo <span class="arithmatex">\(\ge 80\%\)</span> das metas ou justificativa).</li>
 <li><strong>Prazos de Ocorrências e Alterações (Termos de Outorga):</strong></li>
 <li>Viagens/afastamentos do bolsista fora do plano: solicitação com <strong>antecedência mínima de 30 dias</strong>.</li>
 <li>Comunicação de caso fortuito, força maior ou interrupção: <strong>até 30 dias</strong> da ocorrência.</li>
@@ -1047,8 +1021,8 @@
 <li><strong>Prestação de Contas dos Instrumentos de Repasse (Portaria CAPES nº 08/2018 e Portaria CAPES nº 37/2026):</strong></li>
 <li>Controlar relatórios parciais/finais e prestações de contas anuais/finais dos repasses (AUXPE, TED, Convênio e demais instrumentos) em conformidade com as condições gerais de concessão, utilização e prestação de contas da <strong>Portaria CAPES nº 37/2026</strong> e da <strong>Portaria CAPES nº 08/2018</strong>.</li>
 </ol>
-<h2 id="42-ciclo-de-vida-e-maquina-de-estados-pedidos-e-prestacao-de-contas">4.2. Ciclo de Vida e Máquina de Estados (Pedidos e Prestação de Contas)<a class="headerlink" href="#42-ciclo-de-vida-e-maquina-de-estados-pedidos-e-prestacao-de-contas" title="Permanent link">&para;</a></h2>
-<h3 id="a-estados-do-pedido-indicacao-de-bolsa-ou-solicitacao-de-custeio">A. Estados do Pedido (Indicação de Bolsa ou Solicitação de Custeio)<a class="headerlink" href="#a-estados-do-pedido-indicacao-de-bolsa-ou-solicitacao-de-custeio" title="Permanent link">&para;</a></h3>
+<h2 id="42-ciclo-de-vida-e-maquina-de-estados-pedidos-e-prestacao-de-contas">4.2. Ciclo de Vida e Máquina de Estados (Pedidos e Prestação de Contas)<a class="headerlink" href="#42-ciclo-de-vida-e-maquina-de-estados-pedidos-e-prestacao-de-contas" title="Permanent link">§</a></h2>
+<h3 id="a-estados-do-pedido-indicacao-de-bolsa-ou-solicitacao-de-custeio">A. Estados do Pedido (Indicação de Bolsa ou Solicitação de Custeio)<a class="headerlink" href="#a-estados-do-pedido-indicacao-de-bolsa-ou-solicitacao-de-custeio" title="Permanent link">§</a></h3>
 <ol>
 <li><strong><code>Rascunho</code>:</strong> Iniciado pelo solicitante (Representante de PPG, Coordenação de Tema ou Coordenador de Projeto, conforme o item 2.3), ainda editável e sem impacto no saldo orçamentário.</li>
 <li><strong><code>Aguardando Beneficiário</code> (apenas Bolsas):</strong> Após a indicação pelo PPG, o sistema aguarda o bolsista preencher seus dados e anexar documentos. Ainda não bloqueia saldo.</li>
@@ -1062,19 +1036,19 @@
 <li>O sistema exige justificativa formal e registro de eventual devolução (GRU).</li>
 <li><strong>Regra de Saldo:</strong> O valor proporcional aos meses/diárias <strong>não utilizados</strong> é imediatamente estornado do status <em>Reservado</em> para <em>Saldo Disponível</em> na Linha Orçamentária.</li>
 </ol>
-<h3 id="b-etapas-de-prestacao-de-contas-apos-encerramento-da-vigencia">B. Etapas de Prestação de Contas (Após Encerramento da Vigência)<a class="headerlink" href="#b-etapas-de-prestacao-de-contas-apos-encerramento-da-vigencia" title="Permanent link">&para;</a></h3>
+<h3 id="b-etapas-de-prestacao-de-contas-apos-encerramento-da-vigencia">B. Etapas de Prestação de Contas (Após Encerramento da Vigência)<a class="headerlink" href="#b-etapas-de-prestacao-de-contas-apos-encerramento-da-vigencia" title="Permanent link">§</a></h3>
 <p>Assim que a data final da bolsa ou ação é atingida, o registro entra automaticamente no ciclo de prestação de contas:
 1. <strong><code>Pendente de Prestação de Contas</code>:</strong> Dispara alertas automáticos ao Beneficiário ou Responsável pela Ação para envio de relatórios, bilhetes/cartões de embarque, notas fiscais e comprovantes.
 2. <strong><code>Prestação de Contas em Análise</code>:</strong> Documentação submetida e em conferência pelo Comitê Administrativo (e Coordenação de Tema, quanto ao mérito técnico).
 3. <strong><code>Em Diligência / Pendência</code>:</strong> Identificada glosa, falta de comprovante ou necessidade de devolução de saldo remanescente via GRU.
 4. <strong><code>Concluído / Aprovado</code>:</strong> Prestação de contas validada. <strong>Regra de Saldo:</strong> O valor efetivamente gasto é consolidado como <strong>Executado</strong> e a diferença entre o valor <em>Reservado</em> e o <em>Executado</em> é baixada da reserva. Essa diferença <strong>retorna ao <code>Saldo Disponível</code> da Linha Orçamentária somente quando não tiver sido restituída à CAPES</strong>: se o saldo remanescente foi devolvido via GRU (<strong>Formulário 9.11</strong>), o valor é registrado em <code>Devolvido à CAPES</code> e permanece <strong>fora</strong> do <code>Saldo Disponível</code>, pois o recurso retornou à União/CAPES (ver 4.1 C.3).</p>
-<h2 id="43-historico-de-alteracoes-e-trilha-de-auditoria">4.3. Histórico de Alterações e Trilha de Auditoria<a class="headerlink" href="#43-historico-de-alteracoes-e-trilha-de-auditoria" title="Permanent link">&para;</a></h2>
+<h2 id="43-historico-de-alteracoes-e-trilha-de-auditoria">4.3. Histórico de Alterações e Trilha de Auditoria<a class="headerlink" href="#43-historico-de-alteracoes-e-trilha-de-auditoria" title="Permanent link">§</a></h2>
 <p>O sistema manterá uma trilha de auditoria imutável (<em>audit log</em>) para garantir rastreabilidade administrativa, financeira e conformidade com a LGPD, registrando obrigatoriamente:
 * <strong>Mutações de Dados Críticos:</strong> Criação, edição e exclusão lógica de registros financeiros (linhas orçamentárias, despesas, devoluções), indicações de bolsas, solicitações de custeio, cadastros de dimensões e alterações de permissões de usuários.
 * <strong>Transições de Status e Aprovações:</strong> Histórico cronológico completo de mudanças na máquina de estados (quem enviou, devolveu, aprovou, interrompeu ou validou a prestação de contas), acompanhado de data/hora, perfil atuante e parecer/justificativa.
 * <strong>Rastreamento de Acesso a Dados Sensíveis (LGPD):</strong> Registro de visualização e exportação de dados pessoais sensíveis ou bancários dos beneficiários.
 * <strong>Metadados de Auditoria:</strong> Cada evento armazenará identificador do usuário, perfil ativo no momento da ação, timestamp (UTC), endereço IP, entidade afetada e valores anteriores/novos (<em>before/after</em>).</p>
-<h2 id="44-matriz-consolidada-de-prazos-regua-de-alertas-e-destinatarios">4.4. Matriz Consolidada de Prazos, Régua de Alertas e Destinatários<a class="headerlink" href="#44-matriz-consolidada-de-prazos-regua-de-alertas-e-destinatarios" title="Permanent link">&para;</a></h2>
+<h2 id="44-matriz-consolidada-de-prazos-regua-de-alertas-e-destinatarios">4.4. Matriz Consolidada de Prazos, Régua de Alertas e Destinatários<a class="headerlink" href="#44-matriz-consolidada-de-prazos-regua-de-alertas-e-destinatarios" title="Permanent link">§</a></h2>
 <p>Para assegurar uniformidade operacional e evitar glosas ou inadimplência perante a CAPES, o motor de notificações (<code>APScheduler</code> + <code>SMTP</code> + alertas <em>in-app</em>) aplica a régua consolidada abaixo com trava de deduplicação por marco:</p>
 <table>
 <thead>
@@ -1165,14 +1139,14 @@
 <td style="text-align: left;">Inicia contagem do <strong>interstício</strong> (<code>OUT</code>) ou aplica selo <code>Retorno vencido</code> (<code>3.8.5</code> e <code>3.8.13</code>).</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Relatórios Anuais (1º e 3º ano) e Avaliação Intermediária (2º ano — meta $\ge 80\%$)</strong></td>
+<td style="text-align: left;"><strong>Relatórios Anuais (1º e 3º ano) e Avaliação Intermediária (2º ano — meta <span class="arithmatex">\(\ge 80\%\)</span>)</strong></td>
 <td style="text-align: left;">Término do <strong>1º, 2º e 3º ano</strong> de vigência (<code>Edital, item 27.3, I e II</code>)</td>
 <td style="text-align: left;"><code>D-60</code>, <code>D-30</code>, <code>D-10</code></td>
 <td style="text-align: left;">Comitê Gestor, Comitê Administrativo e Coordenações de Tema</td>
 <td style="text-align: left;">Avaliação Intermediária condiciona a <strong>continuidade do financiamento</strong> da Rede.</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Avaliação Final da Rede</strong> (cumprimento de $\ge 80\%$ das metas dos 5 anos)</td>
+<td style="text-align: left;"><strong>Avaliação Final da Rede</strong> (cumprimento de <span class="arithmatex">\(\ge 80\%\)</span> das metas dos 5 anos)</td>
 <td style="text-align: left;"><strong>Até 90 dias</strong> após o encerramento da vigência da Rede (<code>Edital, item 27.3, III</code>)</td>
 <td style="text-align: left;"><code>D-60</code>, <code>D-30</code>, <code>D-10</code></td>
 <td style="text-align: left;">Comitê Gestor e Comitê Administrativo</td>
@@ -1283,6 +1257,8 @@
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../assets/req-forum.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
       
     
   </body>

@@ -48,14 +48,16 @@
         
         
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
-        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Serif+4:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Source Serif 4";--md-code-font:"JetBrains Mono"}</style>
       
     
     
       <link rel="stylesheet" href="../stylesheets/capes-global.css">
     
       <link rel="stylesheet" href="../assets/req-forum.css">
+    
+      <link rel="stylesheet" href="../assets/academic.css">
     
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -68,12 +70,10 @@
   
     
     
-      
     
     
     
-    
-    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red">
   
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
@@ -125,33 +125,7 @@
     </div>
     
       
-        <form class="md-header__option" data-md-component="palette">
-  
     
-    
-    
-    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Alternar para modo escuro"  type="radio" name="__palette" id="__palette_0">
-    
-      <label class="md-header__button md-icon" title="Alternar para modo escuro" for="__palette_1" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
-      </label>
-    
-  
-    
-    
-    
-    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Alternar para modo claro"  type="radio" name="__palette" id="__palette_1">
-    
-      <label class="md-header__button md-icon" title="Alternar para modo claro" for="__palette_0" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
-      </label>
-    
-  
-</form>
-      
-    
-    
-      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
     
     
     
@@ -2260,9 +2234,9 @@
 <!-- GERADO AUTOMATICAMENTE por scripts/gerar_docs_requisitos.py
      Fonte: docs/specs/requisitos.md — não edite este arquivo à mão. -->
 
-<h1 id="37-especificacao-de-formularios-inputs-e-validacoes-de-tela">3.7. Especificação de Formulários (Inputs e Validações de Tela)<a class="headerlink" href="#37-especificacao-de-formularios-inputs-e-validacoes-de-tela" title="Permanent link">&para;</a></h1>
-<h2 id="371-dimensao-1-governanca-e-compromisso-institucional">3.7.1. Dimensão 1 — Governança e Compromisso Institucional<a class="headerlink" href="#371-dimensao-1-governanca-e-compromisso-institucional" title="Permanent link">&para;</a></h2>
-<h3 id="formulario-11-planos-estrategicos-de-internacionalizacao-pei-pdi">Formulário 1.1 — Planos Estratégicos de Internacionalização (PEI / PDI)<a class="headerlink" href="#formulario-11-planos-estrategicos-de-internacionalizacao-pei-pdi" title="Permanent link">&para;</a></h3>
+<h1 id="37-especificacao-de-formularios-inputs-e-validacoes-de-tela">3.7. Especificação de Formulários (Inputs e Validações de Tela)<a class="headerlink" href="#37-especificacao-de-formularios-inputs-e-validacoes-de-tela" title="Permanent link">§</a></h1>
+<h2 id="371-dimensao-1-governanca-e-compromisso-institucional">3.7.1. Dimensão 1 — Governança e Compromisso Institucional<a class="headerlink" href="#371-dimensao-1-governanca-e-compromisso-institucional" title="Permanent link">§</a></h2>
+<h3 id="formulario-11-planos-estrategicos-de-internacionalizacao-pei-pdi">Formulário 1.1 — Planos Estratégicos de Internacionalização (PEI / PDI)<a class="headerlink" href="#formulario-11-planos-estrategicos-de-internacionalizacao-pei-pdi" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>IES da rede:</strong> Seleção (obrigatório)</li>
 <li><strong>Status de aprovação:</strong> Seleção (obrigatório; obrigatório estar publicado/enviado desde a inscrição para a <strong>IES Coordenadora</strong> conforme Alteração SEI nº 2685287, e acompanhado como documento complementar / meta de vigência nas <strong>IES Associadas</strong> conforme Edital item 7.2, III) — <em>Opções:</em> <code>Publicado e integrado ao PDI</code>, <code>Publicado (aguardando integração ao PDI)</code>, <code>Em elaboração</code>, <code>Não possui</code></li>
@@ -2282,7 +2256,7 @@
 <li><strong>Data da Anuência:</strong> Data (opcional)</li>
 <li><strong>Termo de Anuência Assinado (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</li>
 </ul>
-<h3 id="formulario-12-infraestrutura-institucional-da-ies">Formulário 1.2 — Infraestrutura Institucional da IES<a class="headerlink" href="#formulario-12-infraestrutura-institucional-da-ies" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-12-infraestrutura-institucional-da-ies">Formulário 1.2 — Infraestrutura Institucional da IES<a class="headerlink" href="#formulario-12-infraestrutura-institucional-da-ies" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>IES da rede:</strong> Seleção (obrigatório)</li>
 <li><strong>Ano de referência:</strong> Seleção/número, <code>2025</code> a <code>2031</code> (obrigatório — cobrindo os 5 anos da vigência até 2031)</li>
@@ -2295,7 +2269,7 @@
 <li><strong>Quantitativo de PPGs por nota (3, 4, 5, 6 e 7):</strong> Número inteiro (opcional)</li>
 <li><strong>Observações:</strong> Texto longo (opcional)</li>
 </ul>
-<h3 id="formulario-13-compartilhamento-de-infraestrutura-entre-ies-edital-71-ii">Formulário 1.3 — Compartilhamento de Infraestrutura entre IES (Edital 7.1, II)<a class="headerlink" href="#formulario-13-compartilhamento-de-infraestrutura-entre-ies-edital-71-ii" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-13-compartilhamento-de-infraestrutura-entre-ies-edital-71-ii">Formulário 1.3 — Compartilhamento de Infraestrutura entre IES (Edital 7.1, II)<a class="headerlink" href="#formulario-13-compartilhamento-de-infraestrutura-entre-ies-edital-71-ii" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>IES Cedente / IES Beneficiária:</strong> Seleção (obrigatórios)</li>
 <li><strong>Tema Estratégico:</strong> Seleção (opcional)</li>
@@ -2304,7 +2278,7 @@
 <li><strong>Descrição do Uso Compartilhado:</strong> Texto longo (opcional)</li>
 <li><strong>Documento / Evidência (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</li>
 </ul>
-<h3 id="formulario-14-plano-de-governanca-da-rede">Formulário 1.4 — Plano de Governança da Rede<a class="headerlink" href="#formulario-14-plano-de-governanca-da-rede" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-14-plano-de-governanca-da-rede">Formulário 1.4 — Plano de Governança da Rede<a class="headerlink" href="#formulario-14-plano-de-governanca-da-rede" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Organograma Deliberativo e Atribuições:</strong> Texto longo (obrigatório)</li>
 <li><strong>Política de Distribuição Equitativa de Recursos:</strong> Texto longo (obrigatório)</li>
@@ -2317,7 +2291,7 @@
 <li><em>Campos adicionais de detalhamento institucional (opcionais):</em></li>
 <li>Justificativa da Composição da Rede; Responsabilidades do Comitê Gestor; Responsabilidades do Comitê Administrativo; Responsabilidades dos Coordenadores de Temas; Controle e Monitoramento de Metas; Compartilhamento de Conhecimento com a Sociedade; Compartilhamento de Práticas de Gestão entre IES (todos em texto longo).</li>
 </ul>
-<h3 id="formulario-15-registro-de-riscos-institucionais">Formulário 1.5 — Registro de Riscos Institucionais<a class="headerlink" href="#formulario-15-registro-de-riscos-institucionais" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-15-registro-de-riscos-institucionais">Formulário 1.5 — Registro de Riscos Institucionais<a class="headerlink" href="#formulario-15-registro-de-riscos-institucionais" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Descrição do risco:</strong> Texto (obrigatório)</li>
 <li><strong>Categoria:</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Operacional e Sistêmico</code>, <code>Contextual e Ambiental</code>, <code>Orçamentário e Financeiro</code>, <code>Logístico e Migratório</code>, <code>Acadêmico e Institucional</code></li>
@@ -2330,7 +2304,7 @@
 <li><strong>Prazo da mitigação:</strong> Data (opcional)</li>
 <li><strong>Evidência:</strong> Upload de arquivo (opcional)</li>
 </ul>
-<h3 id="formulario-16-acao-de-comunicacao-e-divulgacao">Formulário 1.6 — Ação de Comunicação e Divulgação<a class="headerlink" href="#formulario-16-acao-de-comunicacao-e-divulgacao" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-16-acao-de-comunicacao-e-divulgacao">Formulário 1.6 — Ação de Comunicação e Divulgação<a class="headerlink" href="#formulario-16-acao-de-comunicacao-e-divulgacao" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Título:</strong> Texto (obrigatório)</li>
 <li><strong>Tipo:</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Site institucional</code>, <code>Rede social</code>, <code>Imprensa</code>, <code>Evento</code>, <code>Outro</code></li>
@@ -2344,7 +2318,7 @@
 <li><strong>Autor ou setor / Resumo:</strong> Texto / Texto longo (opcionais)</li>
 <li><strong>Destacar no portal da rede:</strong> Caixa de seleção (opcional)</li>
 </ul>
-<h3 id="formulario-17-marcos-de-governanca-entregas-capes">Formulário 1.7 — Marcos de Governança &amp; Entregas CAPES<a class="headerlink" href="#formulario-17-marcos-de-governanca-entregas-capes" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-17-marcos-de-governanca-entregas-capes">Formulário 1.7 — Marcos de Governança &amp; Entregas CAPES<a class="headerlink" href="#formulario-17-marcos-de-governanca-entregas-capes" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Tipo de Marco:</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Ata inicial (60 dias)</code>, <code>Relatório anual (Ano 1)</code>, <code>Avaliação intermediária (Ano 2)</code>, <code>Relatório anual (Ano 3)</code>, <code>Avaliação final (Ano 5)</code>, <code>Indicadores de evolução</code>, <code>Prestação de contas anual</code>, <code>Prestação de contas final</code>, <code>Relatório parcial de projeto</code>, <code>Relatório final de projeto (30 dias)</code>, <code>Desistência / encerramento (30 dias)</code></li>
 <li><strong>Data-limite CAPES / Data de Entrega Efetiva:</strong> Data (prazo obrigatório, calculado automaticamente a partir do Termo de Outorga para os marcos da Rede; entrega efetiva opcional)</li>
@@ -2356,7 +2330,7 @@
 <li><strong>Liberação de Recursos Suspensa?:</strong> Booleano (opcional)</li>
 <li><strong>Arquivo Comprobatório (PDF) / Observações:</strong> Upload de <code>.pdf</code> / Texto longo (opcionais)</li>
 </ul>
-<h3 id="formulario-18-reunioes-atas-e-checkpoints">Formulário 1.8 — Reuniões, Atas e Checkpoints<a class="headerlink" href="#formulario-18-reunioes-atas-e-checkpoints" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-18-reunioes-atas-e-checkpoints">Formulário 1.8 — Reuniões, Atas e Checkpoints<a class="headerlink" href="#formulario-18-reunioes-atas-e-checkpoints" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Tipo de Reunião / Checkpoint:</strong> Seleção (opcional) — <em>Opções:</em> <code>Ordinária</code>, <code>Extraordinária</code>, <code>Checkpoint Semestral</code>, <code>Checkpoint Trimestral de Tema</code>, <code>Comitê de Internacionalização</code></li>
 <li><strong>Período de Referência / Ano de Referência:</strong> Texto / Número (opcionais)</li>
@@ -2371,7 +2345,7 @@
 <li><strong>Ata da Reunião (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</li>
 <li><strong>Comprovantes Complementares (lista de presença, slides, painel):</strong> Upload de arquivo (opcional)</li>
 </ul>
-<h3 id="formulario-19-documentos-comprobatorios-checklist-de-entregas">Formulário 1.9 — Documentos Comprobatórios (Checklist de Entregas)<a class="headerlink" href="#formulario-19-documentos-comprobatorios-checklist-de-entregas" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-19-documentos-comprobatorios-checklist-de-entregas">Formulário 1.9 — Documentos Comprobatórios (Checklist de Entregas)<a class="headerlink" href="#formulario-19-documentos-comprobatorios-checklist-de-entregas" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Tipo:</strong> Seleção/texto (obrigatório — ex.: <code>Comprovante de chegada</code>, <code>Apólice de seguro-saúde</code>, <code>Comprovante de matrícula</code>, <code>Comprovante de retorno</code>, <code>Certidão de movimentos migratórios</code>, <code>Ata</code>, <code>Termo assinado</code>, <code>Outro</code>)</li>
 <li><strong>Escopo:</strong> Seleção (obrigatório — ex.: <code>Rede</code>, <code>IES</code>, <code>Tema Estratégico</code>, <code>Projeto</code>, <code>Bolsa / Missão</code>)</li>
@@ -2381,7 +2355,7 @@
 <li><strong>Status:</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Pendente</code>, <code>Enviado</code>, <code>Validado</code>, <code>Rejeitado</code>, <code>Vencido</code></li>
 <li><strong>Arquivo (PDF):</strong> Upload de arquivo <code>.pdf</code> (condicional/obrigatório ao marcar como enviado)</li>
 </ul>
-<h3 id="formulario-110-diagnostico-das-dimensoes-notas-baseatual-e-swot-da-rede">Formulário 1.10 — Diagnóstico das Dimensões, Notas (Base/Atual) e SWOT da Rede<a class="headerlink" href="#formulario-110-diagnostico-das-dimensoes-notas-baseatual-e-swot-da-rede" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-110-diagnostico-das-dimensoes-notas-baseatual-e-swot-da-rede">Formulário 1.10 — Diagnóstico das Dimensões, Notas (Base/Atual) e SWOT da Rede<a class="headerlink" href="#formulario-110-diagnostico-das-dimensoes-notas-baseatual-e-swot-da-rede" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Diagnóstico por IES e Dimensão (Notas <code>Base</code> e <code>Atual</code>):</strong></li>
 <li><strong>IES da Rede / Dimensão (<code>D1</code> a <code>D7</code>):</strong> Seleção (obrigatórios para perfis autorizados)</li>
@@ -2393,8 +2367,8 @@
 <li><strong>Oportunidades:</strong> Texto longo (opcional)</li>
 <li><strong>Ameaças:</strong> Texto longo (opcional)</li>
 </ul>
-<h2 id="372-dimensao-2-cooperacao-e-visibilidade-internacional">3.7.2. Dimensão 2 — Cooperação e Visibilidade Internacional<a class="headerlink" href="#372-dimensao-2-cooperacao-e-visibilidade-internacional" title="Permanent link">&para;</a></h2>
-<h3 id="formulario-21-acordos-e-convenios-internacionais-registro-unificado-incluindo-cotutela-e-dupla-titulacao">Formulário 2.1 — Acordos e Convênios Internacionais <em>(registro unificado, incluindo Cotutela e Dupla Titulação)</em><a class="headerlink" href="#formulario-21-acordos-e-convenios-internacionais-registro-unificado-incluindo-cotutela-e-dupla-titulacao" title="Permanent link">&para;</a></h3>
+<h2 id="372-dimensao-2-cooperacao-e-visibilidade-internacional">3.7.2. Dimensão 2 — Cooperação e Visibilidade Internacional<a class="headerlink" href="#372-dimensao-2-cooperacao-e-visibilidade-internacional" title="Permanent link">§</a></h2>
+<h3 id="formulario-21-acordos-e-convenios-internacionais-registro-unificado-incluindo-cotutela-e-dupla-titulacao">Formulário 2.1 — Acordos e Convênios Internacionais <em>(registro unificado, incluindo Cotutela e Dupla Titulação)</em><a class="headerlink" href="#formulario-21-acordos-e-convenios-internacionais-registro-unificado-incluindo-cotutela-e-dupla-titulacao" title="Permanent link">§</a></h3>
 <p><em>(Elimina o formulário isolado de cotutela: quando o vínculo ou finalidade for <code>Cotutela / dupla titulação</code>, os campos específicos de titulação e discentes beneficiados são habilitados diretamente neste formulário, evitando duplicidade no <code>Card 4</code> do Painel 3.8.2.)</em>
 * <strong>Instituição da rede:</strong> Seleção (obrigatório)
 * <strong>Parceiro:</strong> Texto (obrigatório)
@@ -2411,7 +2385,7 @@
 * <strong>Fim:</strong> Data (opcional; em branco indica sem prazo)
 * <strong>Objeto / Tema:</strong> Texto longo / Seleção (opcionais)
 * <strong>Instrumento assinado (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</p>
-<h3 id="formulario-22-bancas-com-participacao-internacional">Formulário 2.2 — Bancas com Participação Internacional<a class="headerlink" href="#formulario-22-bancas-com-participacao-internacional" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-22-bancas-com-participacao-internacional">Formulário 2.2 — Bancas com Participação Internacional<a class="headerlink" href="#formulario-22-bancas-com-participacao-internacional" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Programa (PPG):</strong> Seleção (obrigatório)</li>
 <li><strong>Nível:</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Mestrado</code>, <code>Doutorado</code></li>
@@ -2423,7 +2397,7 @@
 <li><strong>Formato:</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Presencial</code>, <code>Remota</code>, <code>Híbrida</code></li>
 <li><strong>Tema / Ata da defesa (PDF):</strong> Seleção / Upload de arquivo <code>.pdf</code> (opcionais)</li>
 </ul>
-<h3 id="formulario-23-projetos-de-cooperacao-internacional">Formulário 2.3 — Projetos de Cooperação Internacional<a class="headerlink" href="#formulario-23-projetos-de-cooperacao-internacional" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-23-projetos-de-cooperacao-internacional">Formulário 2.3 — Projetos de Cooperação Internacional<a class="headerlink" href="#formulario-23-projetos-de-cooperacao-internacional" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Instituição da rede:</strong> Seleção (obrigatório)</li>
 <li><strong>Programa (PPG):</strong> Seleção (opcional; institucional se não informado)</li>
@@ -2436,7 +2410,7 @@
 <li><strong>Data de assinatura / Data de término:</strong> Data (opcionais)</li>
 <li><strong>Descrição do projeto / Tema / Termo do projeto (PDF):</strong> Texto longo / Seleção / Upload de arquivo <code>.pdf</code> (opcionais)</li>
 </ul>
-<h3 id="formulario-24-redes-e-consorcios-internacionais">Formulário 2.4 — Redes e Consórcios Internacionais<a class="headerlink" href="#formulario-24-redes-e-consorcios-internacionais" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-24-redes-e-consorcios-internacionais">Formulário 2.4 — Redes e Consórcios Internacionais<a class="headerlink" href="#formulario-24-redes-e-consorcios-internacionais" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Nome da rede ou consórcio / Sigla:</strong> Texto (nome obrigatório; sigla opcional)</li>
 <li><strong>Instituição da rede / Programa (PPG):</strong> Seleção (IES obrigatório; PPG opcional)</li>
@@ -2447,7 +2421,7 @@
 <li><strong>Ano de ingresso:</strong> Número de ano, <code>1950</code> a <code>2035</code> (obrigatório)</li>
 <li><strong>Tema / Comprovante de adesão (PDF):</strong> Seleção / Upload de arquivo <code>.pdf</code> (opcionais)</li>
 </ul>
-<h3 id="formulario-25-eventos-no-exterior-e-visibilidade-internacional">Formulário 2.5 — Eventos no Exterior e Visibilidade Internacional<a class="headerlink" href="#formulario-25-eventos-no-exterior-e-visibilidade-internacional" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-25-eventos-no-exterior-e-visibilidade-internacional">Formulário 2.5 — Eventos no Exterior e Visibilidade Internacional<a class="headerlink" href="#formulario-25-eventos-no-exterior-e-visibilidade-internacional" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Tipo de registro:</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Evento no exterior</code>, <code>Prêmio internacional</code>, <code>Cátedra internacional</code>, <code>Comitê editorial</code>, <code>Outro marco</code></li>
 <li><strong>Título do evento ou marco:</strong> Texto (obrigatório)</li>
@@ -2458,8 +2432,8 @@
 <li><strong>Data:</strong> Data (obrigatório)</li>
 <li><strong>Público estimado / Descrição / Tema / Comprovante ou programação (PDF):</strong> Número inteiro / Texto longo / Seleção / Upload de arquivo <code>.pdf</code> (opcionais)</li>
 </ul>
-<h2 id="373-dimensao-3-internacionalizacao-do-curriculo-ioc">3.7.3. Dimensão 3 — Internacionalização do Currículo (IoC)<a class="headerlink" href="#373-dimensao-3-internacionalizacao-do-curriculo-ioc" title="Permanent link">&para;</a></h2>
-<h3 id="formulario-31-pagina-do-programa-de-pos-graduacao-ppg-em-lingua-estrangeira">Formulário 3.1 — Página do Programa de Pós-Graduação (PPG) em Língua Estrangeira<a class="headerlink" href="#formulario-31-pagina-do-programa-de-pos-graduacao-ppg-em-lingua-estrangeira" title="Permanent link">&para;</a></h3>
+<h2 id="373-dimensao-3-internacionalizacao-do-curriculo-ioc">3.7.3. Dimensão 3 — Internacionalização do Currículo (IoC)<a class="headerlink" href="#373-dimensao-3-internacionalizacao-do-curriculo-ioc" title="Permanent link">§</a></h2>
+<h3 id="formulario-31-pagina-do-programa-de-pos-graduacao-ppg-em-lingua-estrangeira">Formulário 3.1 — Página do Programa de Pós-Graduação (PPG) em Língua Estrangeira<a class="headerlink" href="#formulario-31-pagina-do-programa-de-pos-graduacao-ppg-em-lingua-estrangeira" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Instituição da rede:</strong> Seleção (obrigatório)</li>
 <li><strong>Programa (PPG):</strong> Seleção (obrigatório)</li>
@@ -2471,7 +2445,7 @@
 <li><strong>Conteúdos disponíveis e observações:</strong> Texto longo, até 500 caracteres (opcional)</li>
 <li><strong>Tema:</strong> Seleção (opcional)</li>
 </ul>
-<h3 id="formulario-32-disciplina-em-lingua-estrangeira">Formulário 3.2 — Disciplina em Língua Estrangeira<a class="headerlink" href="#formulario-32-disciplina-em-lingua-estrangeira" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-32-disciplina-em-lingua-estrangeira">Formulário 3.2 — Disciplina em Língua Estrangeira<a class="headerlink" href="#formulario-32-disciplina-em-lingua-estrangeira" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Nome da disciplina:</strong> Texto (obrigatório)</li>
 <li><strong>Instituição da rede:</strong> Seleção (obrigatório)</li>
@@ -2484,7 +2458,7 @@
 <li><strong>Tema:</strong> Seleção (opcional)</li>
 <li><strong>Ementa ou plano de ensino (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</li>
 </ul>
-<h3 id="formulario-33-curso-ou-iniciativa-formativa-cursos-e-iniciativas-de-multilinguismo">Formulário 3.3 — Curso ou Iniciativa Formativa (Cursos e Iniciativas de Multilinguismo)<a class="headerlink" href="#formulario-33-curso-ou-iniciativa-formativa-cursos-e-iniciativas-de-multilinguismo" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-33-curso-ou-iniciativa-formativa-cursos-e-iniciativas-de-multilinguismo">Formulário 3.3 — Curso ou Iniciativa Formativa (Cursos e Iniciativas de Multilinguismo)<a class="headerlink" href="#formulario-33-curso-ou-iniciativa-formativa-cursos-e-iniciativas-de-multilinguismo" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Nome do curso ou iniciativa:</strong> Texto (obrigatório)</li>
 <li><strong>Tipo:</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Português como Língua Estrangeira / Adicional (PLE/PLA)</code>, <code>Curso de Língua Estrangeira</code>, <code>Reforma de Matriz Curricular / Ementas Bilíngues</code>, <code>Módulo Internacional / COIL</code>, <code>Capacitação em Interculturalidade</code>, <code>Capacitação em Gestão de RI</code></li>
@@ -2495,8 +2469,8 @@
 <li><strong>Tema:</strong> Seleção (opcional)</li>
 <li><strong>Certificado ou programa (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</li>
 </ul>
-<h2 id="374-dimensao-4-internacionalizacao-em-casa-iah">3.7.4. Dimensão 4 — Internacionalização em Casa (IaH)<a class="headerlink" href="#374-dimensao-4-internacionalizacao-em-casa-iah" title="Permanent link">&para;</a></h2>
-<h3 id="formulario-41-eventos-no-campus-e-atividades-virtuais">Formulário 4.1 — Eventos no Campus e Atividades Virtuais<a class="headerlink" href="#formulario-41-eventos-no-campus-e-atividades-virtuais" title="Permanent link">&para;</a></h3>
+<h2 id="374-dimensao-4-internacionalizacao-em-casa-iah">3.7.4. Dimensão 4 — Internacionalização em Casa (IaH)<a class="headerlink" href="#374-dimensao-4-internacionalizacao-em-casa-iah" title="Permanent link">§</a></h2>
+<h3 id="formulario-41-eventos-no-campus-e-atividades-virtuais">Formulário 4.1 — Eventos no Campus e Atividades Virtuais<a class="headerlink" href="#formulario-41-eventos-no-campus-e-atividades-virtuais" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Título do evento ou atividade:</strong> Texto (obrigatório)</li>
 <li><strong>Tipo de evento:</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Seminário</code>, <code>Congresso</code>, <code>Conferência</code>, <code>Reunião da rede</code>, <code>Aula magna</code>, <code>Colóquio</code></li>
@@ -2508,7 +2482,7 @@
 <li><strong>Tema:</strong> Seleção (opcional)</li>
 <li><strong>Programação ou lista de presença (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</li>
 </ul>
-<h3 id="formulario-42-estrangeiros-presentes-nas-ies">Formulário 4.2 — Estrangeiros Presentes nas IES<a class="headerlink" href="#formulario-42-estrangeiros-presentes-nas-ies" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-42-estrangeiros-presentes-nas-ies">Formulário 4.2 — Estrangeiros Presentes nas IES<a class="headerlink" href="#formulario-42-estrangeiros-presentes-nas-ies" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Nome completo:</strong> Texto (obrigatório)</li>
 <li><strong>País de origem:</strong> Seleção de países (obrigatório; deriva automaticamente região geográfica e indicador <strong>BRICS</strong>)</li>
@@ -2521,7 +2495,7 @@
 <li><strong>Observação / Tema:</strong> Texto longo / Seleção (opcionais)</li>
 <li><strong>Comprovante ou termo (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</li>
 </ul>
-<h3 id="formulario-43-programas-e-acoes-de-acolhimento-iah">Formulário 4.3 — Programas e Ações de Acolhimento (IaH)<a class="headerlink" href="#formulario-43-programas-e-acoes-de-acolhimento-iah" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-43-programas-e-acoes-de-acolhimento-iah">Formulário 4.3 — Programas e Ações de Acolhimento (IaH)<a class="headerlink" href="#formulario-43-programas-e-acoes-de-acolhimento-iah" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Título da ação ou programa:</strong> Texto (obrigatório)</li>
 <li><strong>Eixo de acolhimento:</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Moradia (ALJ)</code>, <code>Auxílio (AUX)</code>, <code>Psicossocial (PSI)</code>, <code>Português (PLE)</code>, <code>Migração (VAM)</code></li>
@@ -2534,8 +2508,8 @@
 <li><strong>Descrição / Tema:</strong> Texto longo / Seleção (opcionais)</li>
 <li><strong>Regulamento ou comprovante (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</li>
 </ul>
-<h2 id="375-dimensao-5-mobilidade-academica-internacional">3.7.5. Dimensão 5 — Mobilidade Acadêmica Internacional<a class="headerlink" href="#375-dimensao-5-mobilidade-academica-internacional" title="Permanent link">&para;</a></h2>
-<h3 id="formulario-51-diagnostico-da-linha-de-base-de-mobilidade-20172024">Formulário 5.1 — Diagnóstico da Linha de Base de Mobilidade (2017–2024)<a class="headerlink" href="#formulario-51-diagnostico-da-linha-de-base-de-mobilidade-20172024" title="Permanent link">&para;</a></h3>
+<h2 id="375-dimensao-5-mobilidade-academica-internacional">3.7.5. Dimensão 5 — Mobilidade Acadêmica Internacional<a class="headerlink" href="#375-dimensao-5-mobilidade-academica-internacional" title="Permanent link">§</a></h2>
+<h3 id="formulario-51-diagnostico-da-linha-de-base-de-mobilidade-20172024">Formulário 5.1 — Diagnóstico da Linha de Base de Mobilidade (2017–2024)<a class="headerlink" href="#formulario-51-diagnostico-da-linha-de-base-de-mobilidade-20172024" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Instituição (IES):</strong> Seleção (obrigatório)</li>
 <li><strong>Sentido do Fluxo:</strong> Seleção (obrigatório) — <em>Opções:</em> <code>IN — Entrada (estrangeiro no Brasil)</code>, <code>OUT — Saída (brasileiro ao exterior)</code></li>
@@ -2547,7 +2521,7 @@
 <li><strong>Vinculada a Acordo Formal? / Ano de Referência (2017–2024) / Tema Estratégico:</strong> Booleano / Número / Seleção (opcionais)</li>
 <li><em>Campos adicionais no catálogo completo:</em> Continente, Mantenedora da IES, País BRICS? e Documento Comprobatório (<code>.pdf</code>).</li>
 </ul>
-<h3 id="formulario-52-chamada-interna-de-mobilidade-selecoes-internas">Formulário 5.2 — Chamada Interna de Mobilidade (Seleções Internas)<a class="headerlink" href="#formulario-52-chamada-interna-de-mobilidade-selecoes-internas" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-52-chamada-interna-de-mobilidade-selecoes-internas">Formulário 5.2 — Chamada Interna de Mobilidade (Seleções Internas)<a class="headerlink" href="#formulario-52-chamada-interna-de-mobilidade-selecoes-internas" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Número do edital / Título da chamada:</strong> Texto (obrigatórios)</li>
 <li><strong>IES emissora:</strong> Seleção (obrigatório)</li>
@@ -2560,7 +2534,7 @@
 <li><strong>Recursos Administrativos:</strong> Prazo para recurso em dias (inteiro), Data limite (data), Recursos interpostos (inteiro), Resposta aos recursos (data), Decisão dos recursos (<code>.pdf</code>) — (opcionais)</li>
 <li><strong>Tema:</strong> Seleção (opcional)</li>
 </ul>
-<h3 id="formulario-53-afastamento-concessao-externa-outras-fontes-ex-fap-ou-recursos-proprios">Formulário 5.3 — Afastamento / Concessão Externa <em>(outras fontes, ex.: FAP ou recursos próprios)</em><a class="headerlink" href="#formulario-53-afastamento-concessao-externa-outras-fontes-ex-fap-ou-recursos-proprios" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-53-afastamento-concessao-externa-outras-fontes-ex-fap-ou-recursos-proprios">Formulário 5.3 — Afastamento / Concessão Externa <em>(outras fontes, ex.: FAP ou recursos próprios)</em><a class="headerlink" href="#formulario-53-afastamento-concessao-externa-outras-fontes-ex-fap-ou-recursos-proprios" title="Permanent link">§</a></h3>
 <p><em>(Ciclo único de bolsas: bolsas financiadas pelo Programa CAPES-Global não devem ser recadastradas aqui — a indicação aprovada no <strong>Formulário 9.4</strong> evolui automaticamente para a ficha de execução no <strong>Formulário 5.4</strong>. Este formulário simplificado é restrito a mobilidades e afastamentos custeados por outras fontes.)</em>
 * <strong>Nome do Beneficiário:</strong> Texto (obrigatório)
 * <strong>Categoria do Beneficiário:</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Pós-Graduando (Mestrado/Doutorado)</code>, <code>Docente</code>, <code>Pesquisador</code>, <code>Gestor</code>, <code>Técnico Administrativo</code>
@@ -2577,7 +2551,7 @@
 * <strong>Situação:</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Planejada</code>, <code>Concedida</code>, <code>Implementada</code>, <code>Em andamento</code>, <code>Suspensa (licença parental)</code>, <code>Concluída</code>, <code>Em interstício</code>, <code>Finalizada</code>, <code>Cancelada</code>, <code>Desistência</code>, <code>Rascunho</code>
 * <strong>Fonte de Recurso:</strong> Seleção (obrigatório) — <em>Opções:</em> <code>CAPES (outros programas/editais)</code>, <code>FAP</code>, <code>Contrapartida da IES</code>, <code>Financiamento Internacional</code>, <code>Outra fonte</code> — <em>(a opção CAPES cobre apenas concessões de outros programas/editais da Agência; bolsas do Programa CAPES-Global.edu não são cadastradas neste formulário, pois seguem o ciclo único <strong>Formulário 9.4 → 5.4</strong>)</em>
 * <strong>Tema Estratégico / Comprovante ou Portaria (PDF):</strong> Seleção / Upload de <code>.pdf</code> (opcionais)</p>
-<h3 id="formulario-54-bolsa-de-mobilidade-ficha-completa-de-concessao-e-execucao-evolucao-automatica-do-form-94">Formulário 5.4 — Bolsa de Mobilidade <em>(Ficha Completa de Concessão e Execução — evolução automática do Form 9.4)</em><a class="headerlink" href="#formulario-54-bolsa-de-mobilidade-ficha-completa-de-concessao-e-execucao-evolucao-automatica-do-form-94" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-54-bolsa-de-mobilidade-ficha-completa-de-concessao-e-execucao-evolucao-automatica-do-form-94">Formulário 5.4 — Bolsa de Mobilidade <em>(Ficha Completa de Concessão e Execução — evolução automática do Form 9.4)</em><a class="headerlink" href="#formulario-54-bolsa-de-mobilidade-ficha-completa-de-concessao-e-execucao-evolucao-automatica-do-form-94" title="Permanent link">§</a></h3>
 <p><em>(Estende os campos do registro originado no <strong>Formulário 9.4</strong> — ou do Formulário 5.3 quando de outras fontes — com controles financeiros, normativos e de interstício)</em>
 * <strong>Vínculos e Rastreabilidade:</strong> Projeto, ID/CPF do Beneficiário (protegido por <em>hash</em>), Edital Interno Vinculado, Acordo de Cooperação Vinculado, Origem do Registro (<code>Manual / Externo</code> ou <code>Sistema de Pedidos</code>) — (opcionais)
 * <strong>Geografia:</strong> Continente (<code>África</code>, <code>América do Norte</code>, <code>América Latina e Caribe</code>, <code>Ásia</code>, <code>Europa</code>, <code>Oceania</code> — obrigatório) e indicador <code>País BRICS?</code> (opcional)
@@ -2589,7 +2563,7 @@
   * <em>Atualização Cadastral Pós-Retorno (<code>OUT</code>):</em> Controle do prazo de <strong>10 dias</strong> após o retorno ao Brasil para o ex-bolsista comunicar à CAPES eventuais alterações de endereço, telefone e e-mail/domicílio eletrônico (Anexo XI, Cláusula 6ª, XXV) (opcional).
 * <strong>Licença Parental / Maternidade e Paternidade (Lei nº 14.925/2024 e portarias da CAPES, como a Portaria nº 248/2011):</strong> Data da Suspensão (condicional), Data Prevista de Retomada e Motivo da Suspensão — (opcionais)
 * <strong>Declarações Normativas:</strong> Declaração de Ausência de Parentesco (Decreto 7.203/2010 — booleano obrigatório) e Declaração de Não Acumulação de Bolsa (booleano obrigatório)</p>
-<h3 id="formulario-55-missao-de-trabalho-internacional-execucao-derivada-da-aprovacao-do-form-93-ou-registro-de-outras-fontes">Formulário 5.5 — Missão de Trabalho Internacional <em>(execução derivada da aprovação do Form 9.3 ou registro de outras fontes)</em><a class="headerlink" href="#formulario-55-missao-de-trabalho-internacional-execucao-derivada-da-aprovacao-do-form-93-ou-registro-de-outras-fontes" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-55-missao-de-trabalho-internacional-execucao-derivada-da-aprovacao-do-form-93-ou-registro-de-outras-fontes">Formulário 5.5 — Missão de Trabalho Internacional <em>(execução derivada da aprovação do Form 9.3 ou registro de outras fontes)</em><a class="headerlink" href="#formulario-55-missao-de-trabalho-internacional-execucao-derivada-da-aprovacao-do-form-93-ou-registro-de-outras-fontes" title="Permanent link">§</a></h3>
 <p><em>(A aprovação de um pedido de missão no <strong>Formulário 9.3</strong> cria/atualiza automaticamente o registro de execução correspondente neste formulário, evitando digitação duplicada.)</em>
 * <strong>Identificação:</strong> Título da Missão (texto obrigatório), Nome do Participante (texto obrigatório), Categoria (<code>Docente</code>, <code>Pesquisador</code>, <code>Técnico</code>, <code>Gestor</code> — opcional), Tipo de Missão (<code>Prospecção de parceria</code>, <code>Pesquisa de campo</code>, <code>Reunião de rede</code>, <code>Evento científico</code> — opcional)
 * <strong>Nível de Alocação (Exclusivo):</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Comitê Gestor / IES</code>, <code>Tema Estratégico</code>, <code>Projeto de Cooperação</code> (habilita o campo condicional correspondente: IES, Tema ou Projeto)
@@ -2599,8 +2573,8 @@
 * <strong>Detalhamento Financeiro e Diárias:</strong> Fonte de Recurso (<code>CAPES</code>, <code>FAP</code>, <code>Contrapartida da IES</code>, <code>Internacional</code>, <code>Outra</code> — obrigatório, com trava sistêmica que veda a fonte <code>CAPES</code> quando <code>Âmbito = Nacional</code>), Moeda da Diária (<code>USD</code>, <code>EUR</code>, <code>GBP</code>, <code>CHF</code>, <code>CAD</code>, <code>AUD</code>, <code>JPY</code>, <code>BRL</code>), Taxa de Conversão (BCB/BB), Valor Unitário da Diária, Quantidade de Diárias (com regra de 0,5 no 1º e último dia), Diárias Equivalentes AUXPE, flag <code>Recebe Diária de Outra Fonte?</code>, Auxílio Deslocamento, Seguro Viagem, trava <code>Seguro Viagem Cortesia? (vedado)</code>, Valor Passagens (R$), Valor Diárias (R$), Valor Seguro Viagem (R$) e Valor Total (R$)
 * <strong>Governança e Conformidade:</strong> Membro do Comitê Gestor, Vinculada a Acordo Formal?, Acordo Vinculado, Declaração de Ausência de Parentesco (Decreto 7.203/2010 — booleano obrigatório), Objetivos e Atividades da Missão, Origem do Registro
 * <strong>Documentos Comprobatórios (PDF):</strong> Relatório / Comprovantes da Missão (<code>.pdf</code> opcional) e Portaria / Ato de Afastamento com Ônus CAPES (<code>.pdf</code> condicional)</p>
-<h2 id="376-dimensao-6-producao-intelectual-internacionalizada">3.7.6. Dimensão 6 — Produção Intelectual Internacionalizada<a class="headerlink" href="#376-dimensao-6-producao-intelectual-internacionalizada" title="Permanent link">&para;</a></h2>
-<h3 id="formulario-61-producao-intelectual-em-colaboracao-internacional">Formulário 6.1 — Produção Intelectual em Colaboração Internacional<a class="headerlink" href="#formulario-61-producao-intelectual-em-colaboracao-internacional" title="Permanent link">&para;</a></h3>
+<h2 id="376-dimensao-6-producao-intelectual-internacionalizada">3.7.6. Dimensão 6 — Produção Intelectual Internacionalizada<a class="headerlink" href="#376-dimensao-6-producao-intelectual-internacionalizada" title="Permanent link">§</a></h2>
+<h3 id="formulario-61-producao-intelectual-em-colaboracao-internacional">Formulário 6.1 — Produção Intelectual em Colaboração Internacional<a class="headerlink" href="#formulario-61-producao-intelectual-em-colaboracao-internacional" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Vinculação:</strong> IES de vínculo (seleção obrigatório), Programa de Pós-Graduação — PPG (seleção opcional), Tema estratégico da rede (seleção obrigatório), Fase do projeto (<code>Execução da vigência</code>, <code>Diagnóstico (2017–2024)</code> — obrigatório)</li>
 <li><strong>Tipologia e Classificação:</strong></li>
@@ -2630,15 +2604,15 @@
 <li><strong>Campos complementares (opcionais na tela simplificada / obrigatórios no catálogo completo):</strong> <code>Registrado no Lattes ou INPI?</code> (booleano), <code>Agências fomentadoras</code> (texto), <code>Descrição / resumo da produção</code> (texto longo), <code>Resultados obtidos ou esperados</code> (texto longo), <code>Impactos obtidos ou esperados</code> (texto longo)</li>
 <li><strong>Comprovante em PDF:</strong> Upload de arquivo <code>.pdf</code> (opcional)</li>
 </ul>
-<h3 id="formulario-62-ativo-de-propriedade-intelectual-pi">Formulário 6.2 — Ativo de Propriedade Intelectual (PI)<a class="headerlink" href="#formulario-62-ativo-de-propriedade-intelectual-pi" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-62-ativo-de-propriedade-intelectual-pi">Formulário 6.2 — Ativo de Propriedade Intelectual (PI)<a class="headerlink" href="#formulario-62-ativo-de-propriedade-intelectual-pi" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Identificação e Registro:</strong> Tipo (<code>Patente de invenção</code>, <code>Modelo de utilidade</code>, <code>Desenho industrial</code>, <code>Programa de computador</code>, <code>Cultivar</code>, <code>Topografia</code>, <code>Marca</code>), Título, Número de depósito, Data de depósito, Órgão, País, Projeto vinculado, Status (<code>Depositado</code>, <code>Concedido</code>, <code>Licenciado</code>, <code>Comercializado</code>) — (opcionais)</li>
 <li><strong>Conformidade e Comunicação CAPES (Cláusula de PI):</strong> Vantagens auferidas (texto longo), Data de comunicação à CAPES (data), Data de comunicação do licenciamento (data), <code>Registrado no Lattes?</code> (booleano), <code>Possui Crédito / Apoio CAPES?</code> (booleano) — (opcionais)</li>
 <li><strong>Gestão Econômica e Vínculo:</strong> IES, Tema Estratégico, Ano de Referência, Custo de Depósito (R$), Custo de Manutenção (R$), Fonte de Custeio, Participação dos Criadores (%), Norma Interna de Referência, Ganho Econômico (R$) — (opcionais)</li>
 <li><strong>Comprovante de Depósito / Registro (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</li>
 </ul>
-<h2 id="377-dimensao-7-acoes-de-internacionalizacao-com-setor-nao-academico">3.7.7. Dimensão 7 — Ações de Internacionalização com Setor Não Acadêmico<a class="headerlink" href="#377-dimensao-7-acoes-de-internacionalizacao-com-setor-nao-academico" title="Permanent link">&para;</a></h2>
-<h3 id="formulario-71-parceria-acordo-intersetorial">Formulário 7.1 — Parceria / Acordo Intersetorial<a class="headerlink" href="#formulario-71-parceria-acordo-intersetorial" title="Permanent link">&para;</a></h3>
+<h2 id="377-dimensao-7-acoes-de-internacionalizacao-com-setor-nao-academico">3.7.7. Dimensão 7 — Ações de Internacionalização com Setor Não Acadêmico<a class="headerlink" href="#377-dimensao-7-acoes-de-internacionalizacao-com-setor-nao-academico" title="Permanent link">§</a></h2>
+<h3 id="formulario-71-parceria-acordo-intersetorial">Formulário 7.1 — Parceria / Acordo Intersetorial<a class="headerlink" href="#formulario-71-parceria-acordo-intersetorial" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Vinculação:</strong> IES da rede (seleção obrigatório), Tema estratégico (seleção obrigatório)</li>
 <li><strong>Entidade Parceira:</strong></li>
@@ -2654,7 +2628,7 @@
 <li><strong>Justificativa / objeto:</strong> Texto longo (obrigatório)</li>
 <li><strong>Instrumento ou carta de apoio (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</li>
 </ul>
-<h3 id="formulario-72-producao-ou-tecnologia-de-impacto-na-sociedade-sem-producao-previa-em-d6">Formulário 7.2 — Produção ou Tecnologia de Impacto na Sociedade <em>(sem produção prévia em D6)</em><a class="headerlink" href="#formulario-72-producao-ou-tecnologia-de-impacto-na-sociedade-sem-producao-previa-em-d6" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-72-producao-ou-tecnologia-de-impacto-na-sociedade-sem-producao-previa-em-d6">Formulário 7.2 — Produção ou Tecnologia de Impacto na Sociedade <em>(sem produção prévia em D6)</em><a class="headerlink" href="#formulario-72-producao-ou-tecnologia-de-impacto-na-sociedade-sem-producao-previa-em-d6" title="Permanent link">§</a></h3>
 <p><em>(Produções cadastradas em D6 no <strong>Formulário 6.1</strong> marcadas com <code>Destaque de impacto na sociedade</code> ou vinculadas a parceiro não acadêmico espelham automaticamente no Painel 3.8.7, evitando cadastro duplo; utilize este formulário apenas para tecnologias sociais, políticas públicas ou entregas sem registro bibliográfico/PI em D6.)</em>
 * <strong>Vinculação:</strong> IES participante (seleção obrigatório), Tema estratégico (seleção obrigatório), Parceria cadastrada (seleção vinculada às parcerias da Dimensão 7 — opcional), Entidade parceira em texto livre (opcional)
 * <strong>Identificação da Produção:</strong>
@@ -2665,8 +2639,8 @@
 * <strong>Evidência e Resultados:</strong>
   * <strong>Impacto gerado na sociedade / economia:</strong> Texto longo (obrigatório)
   * <strong>Comprovante / evidência (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</p>
-<h2 id="378-governanca-executiva-temas-estrategicos-projetos-e-planos-de-acao">3.7.8. Governança Executiva — Temas Estratégicos, Projetos e Planos de Ação<a class="headerlink" href="#378-governanca-executiva-temas-estrategicos-projetos-e-planos-de-acao" title="Permanent link">&para;</a></h2>
-<h3 id="formulario-81-acao-do-plano-de-acao">Formulário 8.1 — Ação do Plano de Ação<a class="headerlink" href="#formulario-81-acao-do-plano-de-acao" title="Permanent link">&para;</a></h3>
+<h2 id="378-governanca-executiva-temas-estrategicos-projetos-e-planos-de-acao">3.7.8. Governança Executiva — Temas Estratégicos, Projetos e Planos de Ação<a class="headerlink" href="#378-governanca-executiva-temas-estrategicos-projetos-e-planos-de-acao" title="Permanent link">§</a></h2>
+<h3 id="formulario-81-acao-do-plano-de-acao">Formulário 8.1 — Ação do Plano de Ação<a class="headerlink" href="#formulario-81-acao-do-plano-de-acao" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Identificação e Responsabilidade:</strong></li>
 <li><strong>Tema Estratégico:</strong> Seleção (obrigatório)</li>
@@ -2693,7 +2667,7 @@
 <li><strong>Indicadores &amp; Metas (detalhamento):</strong> Lista estruturada de indicadores quantitativos e qualitativos (opcional)</li>
 <li><strong>Evidência / Documento Comprobatório (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</li>
 </ul>
-<h3 id="formulario-82-tema-estrategico">Formulário 8.2 — Tema Estratégico<a class="headerlink" href="#formulario-82-tema-estrategico" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-82-tema-estrategico">Formulário 8.2 — Tema Estratégico<a class="headerlink" href="#formulario-82-tema-estrategico" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Cadastro Principal:</strong></li>
 <li><strong>Nome do tema:</strong> Texto (obrigatório na criação/edição)</li>
@@ -2705,7 +2679,7 @@
 <li><strong>Declarações Normativas (Anexo X):</strong> <code>Declaração de Ausência de Restrição no CADIN</code> (booleano), <code>Declaração de Adimplência CAPES</code> (booleano) — (opcionais)</li>
 <li><strong>Documento Comprobatório (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</li>
 </ul>
-<h3 id="formulario-83-projeto-da-rede">Formulário 8.3 — Projeto da Rede<a class="headerlink" href="#formulario-83-projeto-da-rede" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-83-projeto-da-rede">Formulário 8.3 — Projeto da Rede<a class="headerlink" href="#formulario-83-projeto-da-rede" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Dados Gerais e Coordenação:</strong></li>
 <li><strong>Tema Estratégico / Título do Projeto:</strong> Seleção / Texto (obrigatórios)</li>
@@ -2726,8 +2700,8 @@
 <li><strong>Número do AUXPE:</strong> Texto (opcional)</li>
 <li><strong>Termo / Projeto de Cooperação (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</li>
 </ul>
-<h2 id="379-fluxos-operacionais-e-financeiros-bolsas-custeio-orcamento-e-execucao">3.7.9. Fluxos Operacionais e Financeiros (Bolsas, Custeio, Orçamento e Execução)<a class="headerlink" href="#379-fluxos-operacionais-e-financeiros-bolsas-custeio-orcamento-e-execucao" title="Permanent link">&para;</a></h2>
-<h3 id="formulario-91-linha-orcamentaria">Formulário 9.1 — Linha Orçamentária<a class="headerlink" href="#formulario-91-linha-orcamentaria" title="Permanent link">&para;</a></h3>
+<h2 id="379-fluxos-operacionais-e-financeiros-bolsas-custeio-orcamento-e-execucao">3.7.9. Fluxos Operacionais e Financeiros (Bolsas, Custeio, Orçamento e Execução)<a class="headerlink" href="#379-fluxos-operacionais-e-financeiros-bolsas-custeio-orcamento-e-execucao" title="Permanent link">§</a></h2>
+<h3 id="formulario-91-linha-orcamentaria">Formulário 9.1 — Linha Orçamentária<a class="headerlink" href="#formulario-91-linha-orcamentaria" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Nível de Alocação (Exclusivo):</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Comitê Gestor / IES</code>, <code>Tema Estratégico</code>, <code>Projeto de Cooperação</code> (habilita o campo condicional correspondente: IES, Tema ou Projeto)</li>
 <li><strong>Classificação Orçamentária:</strong></li>
@@ -2742,12 +2716,12 @@
 <li><code>Permitir Remanejamento Interno (Manutenção de Projeto)?</code> (booleano — condicional/restrito: habilitado <strong>apenas</strong> para a rubrica <code>Manutenção de projetos</code> no <strong>mesmo exercício financeiro</strong>, com trava sistêmica que bloqueia remanejamento entre anos/exercícios distintos e nas demais rubricas)</li>
 <li><code>Nº da Autorização Prévia da CAPES</code> (texto — condicional: obrigatório quando remanejamento interno = <code>Sim</code>), <code>Data da Autorização Prévia</code> (data), <code>Ofício de Autorização Prévia (PDF)</code> e <code>Documento Comprobatório (PDF)</code> — (opcionais)</li>
 </ul>
-<h3 id="formulario-92-cota-de-bolsa">Formulário 9.2 — Cota de Bolsa<a class="headerlink" href="#formulario-92-cota-de-bolsa" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-92-cota-de-bolsa">Formulário 9.2 — Cota de Bolsa<a class="headerlink" href="#formulario-92-cota-de-bolsa" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Parametrização da Cota:</strong> <code>Ano</code> (número), <code>Modalidade</code> (texto/seleção), <code>Destino</code> (<code>Exterior</code>, <code>Brasil</code>), <code>Duração (meses)</code> (número), <code>Quantidade</code> (inteiro), <code>Valor unitário (R$)</code>, <code>Valor total (R$)</code>, <code>Valor original aprovado (R$)</code> — (opcionais)</li>
 <li><strong>Alocação:</strong> <code>Instância de alocação</code> (<code>Comitê Gestor</code>, <code>Tema</code>, <code>Projeto</code>), <code>IES</code>, <code>Tema de alocação</code>, <code>Projeto de alocação</code> — (opcionais)</li>
 </ul>
-<h3 id="formulario-93-pedido-de-custeio-auxilio-solicitacao-de-recursos">Formulário 9.3 — Pedido de Custeio / Auxílio (Solicitação de Recursos)<a class="headerlink" href="#formulario-93-pedido-de-custeio-auxilio-solicitacao-de-recursos" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-93-pedido-de-custeio-auxilio-solicitacao-de-recursos">Formulário 9.3 — Pedido de Custeio / Auxílio (Solicitação de Recursos)<a class="headerlink" href="#formulario-93-pedido-de-custeio-auxilio-solicitacao-de-recursos" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Enquadramento:</strong> <code>Instituição</code> (seleção obrigatório), <code>Exercício</code> (seleção de ano obrigatório), <code>Tema estratégico</code> (seleção obrigatório), <code>Plano de ação</code> (seleção vinculada ao tema obrigatório), <code>PPG vinculado</code> (seleção <strong>opcional</strong> — atribui o pedido a um Programa de Pós-Graduação para efeito do filtro e do agrupamento <code>Por PPG</code> em <strong>3.8.9</strong>; sem PPG o lançamento é consolidado como <code>Sem PPG atribuído</code>), <code>Fonte de recurso</code> (<code>CAPES</code>, <code>FAP</code>, <code>Contrapartida da IES</code>, <code>Outra</code> — obrigatório)</li>
 <li><strong>Rubrica e Categoria:</strong> <code>Rubrica de custeio</code> (<code>Missões de trabalho</code>, <code>Manutenção de projetos</code> — obrigatório no MVP), <code>Categoria de custeio</code> (seleção filtrada pela rubrica — obrigatório)</li>
@@ -2760,7 +2734,7 @@
 <li><code>Nome completo do viajante / beneficiário</code>, <code>CPF ou passaporte</code>, <code>E-mail institucional / Google do beneficiário</code>, <code>Vínculo com a instituição</code></li>
 <li><strong>Anexos e Observações:</strong> Uploads dinâmicos exigidos por rubrica/categoria (<code>.pdf</code> ou imagem, até 10 MB) e <code>Observações</code> (texto longo opcional)</li>
 </ul>
-<h3 id="formulario-94-indicacao-de-bolsa-fluxo-de-pedidos">Formulário 9.4 — Indicação de Bolsa (Fluxo de Pedidos)<a class="headerlink" href="#formulario-94-indicacao-de-bolsa-fluxo-de-pedidos" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-94-indicacao-de-bolsa-fluxo-de-pedidos">Formulário 9.4 — Indicação de Bolsa (Fluxo de Pedidos)<a class="headerlink" href="#formulario-94-indicacao-de-bolsa-fluxo-de-pedidos" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Vínculo e Seleção:</strong></li>
 <li><code>IES proponente</code> (obrigatório), <code>Instância de alocação da cota</code> (<code>Comitê Gestor</code>, <code>Tema Estratégico</code>, <code>Projeto de Cooperação</code> — obrigatório, espelhando o <strong>Formulário 9.2</strong> e o Edital item 13.6), <code>Tema estratégico</code> (<strong>condicional: obrigatório quando a instância é <code>Tema Estratégico</code> ou <code>Projeto de Cooperação</code>; não aplicável às cotas alocadas diretamente no Comitê Gestor</strong>), <code>Projeto vinculado</code> (condicional à instância <code>Projeto de Cooperação</code>), <code>PPG vinculado</code> (<strong>condicional: obrigatório quando a cota é indicada por PPG</strong>; opcional nas cotas geridas diretamente pelo Comitê Gestor ou pelo Tema, alimentando o agrupamento <code>Por PPG</code> de <strong>3.8.9</strong>)</li>
@@ -2777,7 +2751,7 @@
 <li><em>Exterior (OUT):</em> Plano de Trabalho no Exterior, Carta de Aceite da Instituição Parceira, Comprovante de Apólice de Seguro-Saúde com Repatriação, Autorização de Afastamento Assinada pelo Dirigente, Termo de Outorga e Aceite de Bolsa (Anexo XI)</li>
 <li><em>Brasil (IN):</em> Plano de Atividades no Brasil, Termo de Outorga e Aceite para Estrangeiro/Visitante (Anexo XII), Cópia do Passaporte e Visto de Entrada</li>
 </ul>
-<h3 id="formulario-95-repasse-financeiro">Formulário 9.5 — Repasse Financeiro<a class="headerlink" href="#formulario-95-repasse-financeiro" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-95-repasse-financeiro">Formulário 9.5 — Repasse Financeiro<a class="headerlink" href="#formulario-95-repasse-financeiro" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Dados Principais (Modal Rápido / Obrigatórios):</strong></li>
 <li><code>Valor do repasse (R$)</code> (valor monetário obrigatório), <code>Data do repasse (crédito em conta)</code> (data obrigatório no modal rápido)</li>
@@ -2788,7 +2762,7 @@
 <li><code>Situação</code>: <code>Em preenchimento</code>, <code>Em análise</code>, <code>Em diligência</code>, <code>Inadimplente</code>, <code>Aprovado</code>, <code>Aprovado com ressalva</code>, <code>Concluído</code>, <code>Cobrança administrativa</code>, <code>Em cadastramento</code>, <code>Em execução</code>, <code>RCO em análise</code>, <code>Arquivado</code></li>
 <li><strong>Execução Bancária e Prazos:</strong> <code>Valor Bruto (R$)</code>, <code>Valor Líquido (R$)</code>, <code>Número da Ordem Bancária</code>, <code>Início da Vigência</code>, <code>Fim da Vigência</code>, <code>Prazo de Prestação de Contas</code>, <code>Habilitação para Uso no Exterior até</code>, <code>Cronograma de Desembolso por Exercício</code> (lista de parcelas) e <code>Termo / Extrato AUXPE (PDF)</code></li>
 </ul>
-<h3 id="formulario-96-despesa-execucao-financeira">Formulário 9.6 — Despesa (Execução Financeira)<a class="headerlink" href="#formulario-96-despesa-execucao-financeira" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-96-despesa-execucao-financeira">Formulário 9.6 — Despesa (Execução Financeira)<a class="headerlink" href="#formulario-96-despesa-execucao-financeira" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Vinculação e Conformidade:</strong> <code>Repasse / Termo Vinculado</code> (seleção obrigatório), <code>Data da despesa</code> (data opcional), <code>Declaração de ausência de parentesco</code> (booleano obrigatório — abrangendo pessoa física e empresas cujos sócios sejam cônjuge, companheiro ou parentes até 3º grau, conforme Manual AUXPE, p. 13)</li>
 <li><strong>Meio de Pagamento (Cartão BB / AUXPE — obrigatório; vedados parcelamento e função débito):</strong></li>
@@ -2803,7 +2777,7 @@
 <li>Em vez da marcação manual de 22 caixas individuais, o sistema valida automaticamente as vedações por meio da <code>Subrubrica Oficial</code>, dos campos objetivos (<code>CPF/CNPJ</code> do favorecido vs. vínculo ativo/parentesco até 3º grau, tetos de saque/TED do Cartão BB e vedação de remuneração a palestras/consultorias independentemente de vínculo) e exige apenas <strong>uma declaração única de ciência</strong> das vedações do Edital (item 13.5) e do Manual AUXPE (p. 8 e 12–13, mantendo separados os itens III e IV).</li>
 <li><strong>Nota Fiscal / Comprovante (PDF):</strong> Upload de arquivo <code>.pdf</code> (opcional)</li>
 </ul>
-<h3 id="formulario-97-contrapartida-institucional">Formulário 9.7 — Contrapartida Institucional<a class="headerlink" href="#formulario-97-contrapartida-institucional" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-97-contrapartida-institucional">Formulário 9.7 — Contrapartida Institucional<a class="headerlink" href="#formulario-97-contrapartida-institucional" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>IES participante / Exercício / Descrição / Status:</strong> Seleção IES (obrigatório), Número Exercício (obrigatório), Texto longo Descrição (obrigatório), Seleção Status (<code>Ofertada</code>, <code>Em execução</code>, <code>Cumprida</code>, <code>Não cumprida</code> — obrigatório)</li>
 <li><strong>Compromisso (seleção obrigatório):</strong></li>
@@ -2817,7 +2791,7 @@
 <li><code>VIII — Locação de equipamentos rotineiros</code></li>
 <li><strong>Complementos (Opcionais):</strong> <code>Valor estimado (R$)</code>, <code>Tema estratégico</code>, <code>Responsável</code>, <code>Comprovação</code> (texto) e <code>Comprovante (PDF)</code></li>
 </ul>
-<h3 id="formulario-98-adesao-aporte-de-fap">Formulário 9.8 — Adesão / Aporte de FAP<a class="headerlink" href="#formulario-98-adesao-aporte-de-fap" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-98-adesao-aporte-de-fap">Formulário 9.8 — Adesão / Aporte de FAP<a class="headerlink" href="#formulario-98-adesao-aporte-de-fap" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Dados Principais:</strong></li>
 <li><code>FAP (Sigla / Nome)</code> (texto obrigatório no modal rápido), <code>IES Beneficiária</code> (seleção obrigatório), <code>Exercício (Ano)</code> (<code>2026</code> a <code>2031</code> — obrigatório)</li>
@@ -2826,7 +2800,7 @@
 <li><code>Status</code> (<code>Vigente</code>, <code>Em negociação</code>, <code>Encerrado</code> — obrigatório no modal rápido)</li>
 <li><strong>Formalização no Cadastro Completo (Opcionais):</strong> <code>Tema Estratégico</code>, <code>Número do Acordo de Cooperação Técnica (ACT)</code>, datas (<code>Assinatura</code>, <code>Início da Vigência</code>, <code>Fim da Vigência</code>) e uploads <code>.pdf</code> (<code>Termo do ACT Assinado</code>, <code>Plano de Trabalho da FAP</code>, <code>Carta de Anuência / Termo FAP</code>)</li>
 </ul>
-<h3 id="formulario-99-cadastro-complementar-do-beneficiario-preenchido-pelo-proprio-beneficiario-apos-indicacao-no-form-94">Formulário 9.9 — Cadastro Complementar do Beneficiário <em>(preenchido pelo próprio Beneficiário após indicação no Form 9.4)</em><a class="headerlink" href="#formulario-99-cadastro-complementar-do-beneficiario-preenchido-pelo-proprio-beneficiario-apos-indicacao-no-form-94" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-99-cadastro-complementar-do-beneficiario-preenchido-pelo-proprio-beneficiario-apos-indicacao-no-form-94">Formulário 9.9 — Cadastro Complementar do Beneficiário <em>(preenchido pelo próprio Beneficiário após indicação no Form 9.4)</em><a class="headerlink" href="#formulario-99-cadastro-complementar-do-beneficiario-preenchido-pelo-proprio-beneficiario-apos-indicacao-no-form-94" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Identificação Pessoal e Acadêmica:</strong></li>
 <li><code>Nome completo</code>, <code>CPF</code> (protegido por <em>hash</em> criptográfico) ou <code>Passaporte</code> (para estrangeiros), <code>Data de nascimento</code>, <code>Nacionalidade</code>, <code>País de residência</code>, <code>E-mail institucional</code>, <code>Telefone de contato</code>, <code>Endereço no Brasil / no exterior</code> (CEP, cidade, UF), <code>Endereço profissional</code></li>
@@ -2841,7 +2815,7 @@
 <li><strong>Consentimento LGPD e Domicílio Eletrônico (obrigatórios):</strong> <code>Data do consentimento LGPD</code> e <code>Aceite de domicílio eletrônico</code> (booleano obrigatório para comunicações oficiais da CAPES). A <code>Base legal de tratamento (LGPD Art. 7º)</code> e a <code>Finalidade do tratamento</code> <strong>não são campos preenchidos pelo beneficiário</strong>: constituem definições institucionais do controlador, exibidas como <strong>texto informativo fixo</strong> no termo de aceite (parametrizado pelo Administrador do Sistema) e gravadas no log de consentimento junto da versão do termo aceito</li>
 <li><strong>Documentos Pré e Pós-Chegada (<code>.pdf</code>):</strong> <code>Cartas de anuência (Brasil / Exterior)</code>, <code>Comprovante de chegada</code>, <code>Apólice de seguro-saúde</code> (exigida em <strong>até 30 dias</strong> da chegada ao destino, com cobertura de repatriação funerária e acompanhamento familiar), <code>Comprovante de matrícula</code> e <code>Comprovante de retorno / Certidão de movimentos migratórios</code></li>
 </ul>
-<h3 id="formulario-910-prestacao-de-contas-de-bolsa-missao-ou-pedido-de-custeio">Formulário 9.10 — Prestação de Contas de Bolsa, Missão ou Pedido de Custeio<a class="headerlink" href="#formulario-910-prestacao-de-contas-de-bolsa-missao-ou-pedido-de-custeio" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-910-prestacao-de-contas-de-bolsa-missao-ou-pedido-de-custeio">Formulário 9.10 — Prestação de Contas de Bolsa, Missão ou Pedido de Custeio<a class="headerlink" href="#formulario-910-prestacao-de-contas-de-bolsa-missao-ou-pedido-de-custeio" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Vínculo da Concessão / Pedido:</strong> <code>Pedido / Bolsa / Missão vinculado</code> (seleção obrigatório), <code>Tipo de prestação</code> (<code>Relatório parcial</code>, <code>Relatório final</code>, <code>Prestação de contas financeira</code>, <code>Comprovação de missão</code>), <code>Protocolo SEI</code> (texto opcional)</li>
 <li><strong>Execução Física e Apuração Financeira:</strong></li>
@@ -2853,7 +2827,7 @@
 <li><code>Situação da prestação</code> (<code>Enviada</code>, <code>Em análise</code>, <code>Em diligência</code>, <code>Aprovada</code>, <code>Aprovada com ressalva</code>, <code>Rejeitada / Inadimplente</code>)</li>
 <li><code>Parecer de diligência ou aprovação</code> (texto longo — obrigatório em diligência, ressalva ou rejeição) e <code>Prazo de resposta à diligência</code> (data condicional)</li>
 </ul>
-<h3 id="formulario-911-devolucao-de-recursos-via-gru">Formulário 9.11 — Devolução de Recursos via GRU<a class="headerlink" href="#formulario-911-devolucao-de-recursos-via-gru" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-911-devolucao-de-recursos-via-gru">Formulário 9.11 — Devolução de Recursos via GRU<a class="headerlink" href="#formulario-911-devolucao-de-recursos-via-gru" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Vínculo Orçamentário:</strong> <code>Linha orçamentária / Repasse vinculado</code> (seleção obrigatório), <code>Relatório / Prestação de contas vinculada</code> (opcional), <code>IES</code>, <code>Tema estratégico</code>, <code>Exercício (Ano)</code> (obrigatório)</li>
 <li><strong>Dados da Guia e Restituição:</strong></li>
@@ -2863,7 +2837,7 @@
 <li><code>Motivo da devolução</code> (texto longo obrigatório — ex.: saldo não utilizado, glosa, desistência ou descumprimento de interstício)</li>
 <li><code>Comprovante da GRU paga (PDF)</code> (upload <code>.pdf</code> obrigatório)</li>
 </ul>
-<h3 id="formulario-912-ocorrencias-afastamento-extraordinario-e-interrupcao-desistencia">Formulário 9.12 — Ocorrências, Afastamento Extraordinário e Interrupção / Desistência<a class="headerlink" href="#formulario-912-ocorrencias-afastamento-extraordinario-e-interrupcao-desistencia" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-912-ocorrencias-afastamento-extraordinario-e-interrupcao-desistencia">Formulário 9.12 — Ocorrências, Afastamento Extraordinário e Interrupção / Desistência<a class="headerlink" href="#formulario-912-ocorrencias-afastamento-extraordinario-e-interrupcao-desistencia" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Vínculo:</strong> <code>Bolsa / Missão / Coordenação de projeto vinculada</code> (seleção obrigatório)</li>
 <li><strong>Tipo de Ocorrência (seleção obrigatório):</strong></li>
@@ -2874,13 +2848,13 @@
 <li><strong>Detalhamento e Documentação:</strong> <code>Data da ocorrência / solicitação</code> (obrigatório), <code>Data de início / término previsto</code> (opcionais/condicionais), <code>Justificativa formal</code> (texto longo obrigatório) e <code>Documento comprobatório (PDF)</code> (upload <code>.pdf</code> opcional/condicional)</li>
 <li><strong>Estorno Proporcional do Saldo Reservado (Interrupção / Desistência):</strong> Cálculo automático dos meses ou diárias <strong>não utilizados</strong>, efetuando estorno imediato de <em>Reservado</em> para <em>Saldo Disponível</em> na Linha Orçamentária e habilitando vínculo ao <strong>Formulário 9.11 (GRU)</strong> caso haja valores já desembolsados a restituir</li>
 </ul>
-<h2 id="3710-estruturacao-da-rede-instrumentos-juridicos-e-gestao-de-membros">3.7.10. Estruturação da Rede, Instrumentos Jurídicos e Gestão de Membros<a class="headerlink" href="#3710-estruturacao-da-rede-instrumentos-juridicos-e-gestao-de-membros" title="Permanent link">&para;</a></h2>
-<h3 id="formulario-101-vigencia-da-rede-edital">Formulário 10.1 — Vigência da Rede (Edital)<a class="headerlink" href="#formulario-101-vigencia-da-rede-edital" title="Permanent link">&para;</a></h3>
+<h2 id="3710-estruturacao-da-rede-instrumentos-juridicos-e-gestao-de-membros">3.7.10. Estruturação da Rede, Instrumentos Jurídicos e Gestão de Membros<a class="headerlink" href="#3710-estruturacao-da-rede-instrumentos-juridicos-e-gestao-de-membros" title="Permanent link">§</a></h2>
+<h3 id="formulario-101-vigencia-da-rede-edital">Formulário 10.1 — Vigência da Rede (Edital)<a class="headerlink" href="#formulario-101-vigencia-da-rede-edital" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Início:</strong> Mês/Ano no formato <code>MM/AAAA</code> (obrigatório)</li>
 <li><strong>Fim:</strong> Mês/Ano no formato <code>MM/AAAA</code> (obrigatório)</li>
 </ul>
-<h3 id="formulario-102-instituicao-da-rede-ies">Formulário 10.2 — Instituição da Rede (IES)<a class="headerlink" href="#formulario-102-instituicao-da-rede-ies" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-102-instituicao-da-rede-ies">Formulário 10.2 — Instituição da Rede (IES)<a class="headerlink" href="#formulario-102-instituicao-da-rede-ies" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Cadastro Rápido na Estrutura:</strong></li>
 <li><strong>Instituição (Sigla):</strong> Seleção (obrigatório)</li>
@@ -2889,12 +2863,12 @@
 <li><strong>Identificação e Localização:</strong> <code>Sigla da IES</code> (seleção obrigatório), <code>Nome Completo da IES</code> (texto), <code>CNPJ</code> (texto), <code>Natureza Jurídica</code> (<code>Pública Federal</code>, <code>Pública Estadual</code>, <code>Pública Municipal</code>, <code>Privada sem fins lucrativos</code>, <code>IP Pública</code>, <code>IP Privada sem fins lucrativos</code>), <code>UF da Sede</code> (seleção de UF), <code>Município da Sede</code> (texto), <code>Região Geográfica</code> (<code>Norte</code>, <code>Nordeste</code>, <code>Centro-Oeste</code>, <code>Sudeste</code>, <code>Sul</code>), <code>Endereço da Sede</code> (texto), <code>Dirigente Máximo</code> (texto) — (opcionais)</li>
 <li><strong>Situação e Vínculos:</strong> <code>Papel na rede</code> (<code>Coordenadora</code>, <code>Associada</code>), <code>Status</code> (<code>Rascunho</code>, <code>Enviado</code>, <code>Validado</code>), <code>Data de envio</code> (data), <code>Outras iniciativas</code> (texto), <code>Períodos apurados</code> (lista), <code>Programas institucionais e temas dos PPGs</code> (listas vinculadas) — (opcionais)</li>
 </ul>
-<h3 id="formulario-103-tema-estrategico-modo-criacao-rapida-do-formulario-82">Formulário 10.3 — Tema Estratégico <em>(Modo Criação Rápida do Formulário 8.2)</em><a class="headerlink" href="#formulario-103-tema-estrategico-modo-criacao-rapida-do-formulario-82" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-103-tema-estrategico-modo-criacao-rapida-do-formulario-82">Formulário 10.3 — Tema Estratégico <em>(Modo Criação Rápida do Formulário 8.2)</em><a class="headerlink" href="#formulario-103-tema-estrategico-modo-criacao-rapida-do-formulario-82" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Modo Criação Rápida:</strong> <code>Nome do tema</code> (texto obrigatório) e <code>Coordenador do tema</code> (texto opcional).</li>
 <li><strong>Modo Edição Completa:</strong> Aciona diretamente o <strong>Formulário 8.2 — Tema Estratégico</strong> (consolidado como formulário único, com objetivos, justificativa, IES participantes, ODS, políticas nacionais, CPF/vínculo/titulação do coordenador, declarações e AUXPE).</li>
 </ul>
-<h3 id="formulario-104-vincular-ppg-ao-tema">Formulário 10.4 — Vincular PPG ao Tema<a class="headerlink" href="#formulario-104-vincular-ppg-ao-tema" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-104-vincular-ppg-ao-tema">Formulário 10.4 — Vincular PPG ao Tema<a class="headerlink" href="#formulario-104-vincular-ppg-ao-tema" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>IES:</strong> Seleção das instituições da rede (obrigatório)</li>
 <li><strong>Tema:</strong> Seleção dos temas cadastrados (obrigatório)</li>
@@ -2905,11 +2879,11 @@
 <li><strong>Modalidade / Forma de Oferta:</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Acadêmico</code>, <code>Profissional</code>, <code>Em Rede</code> <em>(quando <code>Em Rede</code>, habilita a indicação da IES representante na Plataforma Sucupira)</em></li>
 <li><strong>Município / UF / IDH-M:</strong> Texto / Seleção UF / Número decimal (opcionais; sinaliza automaticamente municípios com <code>IDH-M ≤ 0,699</code> para monitoramento de redução de assimetrias, conforme Anexo II, item 3.1.2)</li>
 </ul>
-<h3 id="formulario-105-rateio-orcamentario-modo-criacao-rapida-do-formulario-91">Formulário 10.5 — Rateio Orçamentário <em>(Modo Criação Rápida do Formulário 9.1)</em><a class="headerlink" href="#formulario-105-rateio-orcamentario-modo-criacao-rapida-do-formulario-91" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-105-rateio-orcamentario-modo-criacao-rapida-do-formulario-91">Formulário 10.5 — Rateio Orçamentário <em>(Modo Criação Rápida do Formulário 9.1)</em><a class="headerlink" href="#formulario-105-rateio-orcamentario-modo-criacao-rapida-do-formulario-91" title="Permanent link">§</a></h3>
 <ul>
 <li>Consolida os modos <strong>Criação Rápida</strong> (alocação inicial de <code>Nível</code>, <code>Exercício</code>, <code>Rubrica</code>, <code>Valor aprovado</code>) e <strong>Edição Completa</strong> diretamente no <strong>Formulário 9.1 — Linha Orçamentária</strong>, sem duplicar especificação de campos.</li>
 </ul>
-<h3 id="formulario-106-termo-de-adesao-outorga">Formulário 10.6 — Termo de Adesão / Outorga<a class="headerlink" href="#formulario-106-termo-de-adesao-outorga" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-106-termo-de-adesao-outorga">Formulário 10.6 — Termo de Adesão / Outorga<a class="headerlink" href="#formulario-106-termo-de-adesao-outorga" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Termo (Tipo):</strong> Seleção (obrigatório) — <em>Opções:</em> <code>Termo de Adesão da coordenadora — Anexo VIII</code>, <code>Termo de Adesão de associada — Anexo IX</code>, <code>Termo de Outorga da Rede (Comitê Gestor)</code> <em>(no cadastro completo inclui também termos de outorga de projetos, bolsistas e repasse institucional)</em></li>
 <li><strong>Instituição associada (Parte):</strong> Seleção (opcional/condicional conforme o tipo)</li>
@@ -2918,11 +2892,11 @@
 <li><strong>Marco Base dos Prazos da Rede (trava de disparo):</strong> O cálculo automático do calendário de prazos de implementação da Rede — como os <strong>60 dias</strong> para envio da cópia da ata da 1ª reunião do Comitê Gestor (<strong>Edital item 25.3</strong> e Manual AUXPE, p. 16) — é disparado <strong>exclusivamente</strong> pelo registro do tipo <code>Termo de Outorga da Rede (Comitê Gestor)</code>, contado da <strong>data de assinatura e envio</strong> desse Termo. Os <strong>Termos de Adesão (<code>Anexos VIII e IX</code>)</strong> são pré-requisitos documentais de implementação e <strong>não</strong> iniciam a contagem desses prazos.</li>
 <li><strong>PDF assinado:</strong> Upload de arquivo <code>.pdf</code> (obrigatório)</li>
 </ul>
-<h3 id="formulario-107-reunioes-atas-e-checkpoints-formulario-unificado-com-18">Formulário 10.7 — Reuniões, Atas e Checkpoints <em>(formulário unificado com 1.8)</em><a class="headerlink" href="#formulario-107-reunioes-atas-e-checkpoints-formulario-unificado-com-18" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-107-reunioes-atas-e-checkpoints-formulario-unificado-com-18">Formulário 10.7 — Reuniões, Atas e Checkpoints <em>(formulário unificado com 1.8)</em><a class="headerlink" href="#formulario-107-reunioes-atas-e-checkpoints-formulario-unificado-com-18" title="Permanent link">§</a></h3>
 <ul>
 <li>Reutiliza integralmente o <strong>Formulário 1.8 — Reuniões, Atas e Checkpoints</strong> no contexto da aba de Estrutura da Rede, evitando duplicidade de cadastro e mantendo os campos de <code>Primeira reunião</code> e <code>Participantes</code> em uma única especificação.</li>
 </ul>
-<h3 id="formulario-108-cadastro-e-edicao-de-membro-da-rede-governanca-e-comites">Formulário 10.8 — Cadastro e Edição de Membro da Rede (Governança e Comitês)<a class="headerlink" href="#formulario-108-cadastro-e-edicao-de-membro-da-rede-governanca-e-comites" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-108-cadastro-e-edicao-de-membro-da-rede-governanca-e-comites">Formulário 10.8 — Cadastro e Edição de Membro da Rede (Governança e Comitês)<a class="headerlink" href="#formulario-108-cadastro-e-edicao-de-membro-da-rede-governanca-e-comites" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>E-mail institucional:</strong> E-mail (obrigatório)</li>
 <li><strong>Instituição (IES):</strong> Seleção (obrigatório conforme a função)</li>
@@ -2932,7 +2906,7 @@
 <li><strong>Documento de designação (tipo):</strong> Seleção na edição (opcional) — <em>Opções:</em> <code>Ata</code>, <code>Portaria</code>, <code>Ofício</code>, <code>Enviar depois</code> <em>(gera alerta/prazo de 3 dias para Comitês e Coordenação de Tema)</em></li>
 <li><strong>Arquivo do documento de designação:</strong> Upload de <code>.pdf</code> ou imagem, até 10 MB (condicional ao tipo de documento escolhido)</li>
 </ul>
-<h3 id="formulario-109-encerramento-de-mandato-vinculo-de-membro">Formulário 10.9 — Encerramento de Mandato / Vínculo de Membro<a class="headerlink" href="#formulario-109-encerramento-de-mandato-vinculo-de-membro" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-109-encerramento-de-mandato-vinculo-de-membro">Formulário 10.9 — Encerramento de Mandato / Vínculo de Membro<a class="headerlink" href="#formulario-109-encerramento-de-mandato-vinculo-de-membro" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Data de término:</strong> Data (obrigatório)</li>
 <li><strong>Motivo do encerramento:</strong> Texto (obrigatório)</li>
@@ -2940,7 +2914,7 @@
 <li><code>Situação da Prestação de Contas dos Recursos Geridos</code> (<code>Registrada / Enviada à CAPES</code>, <code>Pendente de envio</code> — obrigatório no encerramento de mandato de Pró-Reitor no Comitê Gestor, gerando cobrança/alerta automático até regularização)</li>
 <li><code>Comprovante / Protocolo de Prestação de Contas (PDF)</code> (upload <code>.pdf</code> opcional)</li>
 </ul>
-<h3 id="formulario-1010-parametrizacao-de-janelas-de-indicacao-de-bolsas">Formulário 10.10 — Parametrização de Janelas de Indicação de Bolsas<a class="headerlink" href="#formulario-1010-parametrizacao-de-janelas-de-indicacao-de-bolsas" title="Permanent link">&para;</a></h3>
+<h3 id="formulario-1010-parametrizacao-de-janelas-de-indicacao-de-bolsas">Formulário 10.10 — Parametrização de Janelas de Indicação de Bolsas<a class="headerlink" href="#formulario-1010-parametrizacao-de-janelas-de-indicacao-de-bolsas" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Exercício (Ano) / Janela:</strong> Número (<code>2026</code> a <code>2031</code> — obrigatório) e <code>Identificação da Janela</code> (<code>1ª janela</code>, <code>2ª janela</code> — obrigatório)</li>
 <li><strong>Período de Submissão:</strong> <code>Data de abertura</code> e <code>Data de encerramento</code> (datas obrigatórias — bloqueiam novas indicações no <strong>Formulário 9.4</strong> fora do período vigente, salvo reabertura pelo Comitê Gestor/Administrativo)</li>
@@ -3042,6 +3016,8 @@
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../assets/req-forum.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
       
     
   </body>

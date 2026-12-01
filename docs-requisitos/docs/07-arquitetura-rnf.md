@@ -10,6 +10,7 @@
 ## 5.2. Arquitetura Técnica e Stack Tecnológica
 O sistema será hospedado em **Máquina Virtual (VM) institucional da universidade**, utilizando conteinerização via **Docker & Docker Compose** com a seguinte topologia e stack:
 
+```text
 [ Navegador / Cliente ]
          │
          ▼
@@ -21,13 +22,14 @@ O sistema será hospedado em **Máquina Virtual (VM) institucional da universida
          ▼
 ┌──────────────────┐      ┌─────────────────────────────┐
 │  FastAPI (App)   │ ───► │  PostgreSQL 17              │
-│  (Porta 8000)    │      │  - tabelas relacionais   │
+│  (Porta 8000)    │      │  - tabelas relacionais      │
 └────────┬─────────┘      │  - Schema 100% tipado (SQL) │
          │                └─────────────────────────────┘
          ▼
 ┌──────────────────┐
 │   APScheduler    │ ───► Coletores (OpenAlex, ORCID, PTAX, ROR, Sucupira, DOU, Dimensões)
 └──────────────────┘
+```
 
 | Camada | Tecnologia / Especificação |
 | :--- | :--- |

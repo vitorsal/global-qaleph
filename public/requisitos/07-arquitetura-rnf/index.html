@@ -48,14 +48,16 @@
         
         
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
-        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Serif+4:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Source Serif 4";--md-code-font:"JetBrains Mono"}</style>
       
     
     
       <link rel="stylesheet" href="../stylesheets/capes-global.css">
     
       <link rel="stylesheet" href="../assets/req-forum.css">
+    
+      <link rel="stylesheet" href="../assets/academic.css">
     
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -68,12 +70,10 @@
   
     
     
-      
     
     
     
-    
-    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="red">
   
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
@@ -125,33 +125,7 @@
     </div>
     
       
-        <form class="md-header__option" data-md-component="palette">
-  
     
-    
-    
-    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Alternar para modo escuro"  type="radio" name="__palette" id="__palette_0">
-    
-      <label class="md-header__button md-icon" title="Alternar para modo escuro" for="__palette_1" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
-      </label>
-    
-  
-    
-    
-    
-    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Alternar para modo claro"  type="radio" name="__palette" id="__palette_1">
-    
-      <label class="md-header__button md-icon" title="Alternar para modo claro" for="__palette_0" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
-      </label>
-    
-  
-</form>
-      
-    
-    
-      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
     
     
     
@@ -920,15 +894,15 @@
 <!-- GERADO AUTOMATICAMENTE por scripts/gerar_docs_requisitos.py
      Fonte: docs/specs/requisitos.md — não edite este arquivo à mão. -->
 
-<h1 id="5-arquitetura-integracoes-e-requisitos-nao-funcionais">5. Arquitetura, Integrações e Requisitos Não Funcionais<a class="headerlink" href="#5-arquitetura-integracoes-e-requisitos-nao-funcionais" title="Permanent link">&para;</a></h1>
-<h2 id="51-formato-da-aplicacao-e-interface">5.1. Formato da Aplicação e Interface<a class="headerlink" href="#51-formato-da-aplicacao-e-interface" title="Permanent link">&para;</a></h2>
+<h1 id="5-arquitetura-integracoes-e-requisitos-nao-funcionais">5. Arquitetura, Integrações e Requisitos Não Funcionais<a class="headerlink" href="#5-arquitetura-integracoes-e-requisitos-nao-funcionais" title="Permanent link">§</a></h1>
+<h2 id="51-formato-da-aplicacao-e-interface">5.1. Formato da Aplicação e Interface<a class="headerlink" href="#51-formato-da-aplicacao-e-interface" title="Permanent link">§</a></h2>
 <ul>
 <li><strong>Plataforma Web Responsiva:</strong> Aplicação web acessível via navegadores modernos (Chrome, Firefox, Edge, Safari) com layout adaptável tanto para uso administrativo intensivo em <strong>desktop</strong> quanto para consultas e envios rápidos pelo beneficiário em <strong>dispositivos móveis</strong> (smartphones e tablets).</li>
 <li><strong>Suporte Bilíngue (Português / Inglês) no Workspace do Beneficiário (MVP):</strong> Em alinhamento com o <em>Anexo XII (Grant and Acceptance of Scholarship Agreement)</em>, o ambiente de acesso do perfil <strong>Beneficiário</strong> (<code>/minhas-bolsas/</code>), os formulários de preenchimento individual (<strong>Formulário 9.9 — Cadastro Complementar</strong>, <strong>Formulário 9.10 — Prestação de Contas</strong> e <strong>Formulário 9.12 — Ocorrências</strong>) e os e-mails transacionais direcionados a modalidades <em>inbound</em> contarão no MVP com seletor de idioma <strong>Português (PT-BR) / Inglês (EN)</strong>. Os painéis administrativos, financeiros e de governança da Rede permanecem em Português.</li>
 </ul>
-<h2 id="52-arquitetura-tecnica-e-stack-tecnologica">5.2. Arquitetura Técnica e Stack Tecnológica<a class="headerlink" href="#52-arquitetura-tecnica-e-stack-tecnologica" title="Permanent link">&para;</a></h2>
+<h2 id="52-arquitetura-tecnica-e-stack-tecnologica">5.2. Arquitetura Técnica e Stack Tecnológica<a class="headerlink" href="#52-arquitetura-tecnica-e-stack-tecnologica" title="Permanent link">§</a></h2>
 <p>O sistema será hospedado em <strong>Máquina Virtual (VM) institucional da universidade</strong>, utilizando conteinerização via <strong>Docker &amp; Docker Compose</strong> com a seguinte topologia e stack:</p>
-<p>[ Navegador / Cliente ]
+<div class="highlight"><pre><span></span><code>[ Navegador / Cliente ]
          │
          ▼
 ┌──────────────────┐
@@ -939,13 +913,14 @@
          ▼
 ┌──────────────────┐      ┌─────────────────────────────┐
 │  FastAPI (App)   │ ───► │  PostgreSQL 17              │
-│  (Porta 8000)    │      │  - tabelas relacionais   │
+│  (Porta 8000)    │      │  - tabelas relacionais      │
 └────────┬─────────┘      │  - Schema 100% tipado (SQL) │
          │                └─────────────────────────────┘
          ▼
 ┌──────────────────┐
 │   APScheduler    │ ───► Coletores (OpenAlex, ORCID, PTAX, ROR, Sucupira, DOU, Dimensões)
-└──────────────────┘</p>
+└──────────────────┘
+</code></pre></div>
 <table>
 <thead>
 <tr>
@@ -980,7 +955,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="53-integracoes-externas-e-coletores-de-dados">5.3. Integrações Externas e Coletores de Dados<a class="headerlink" href="#53-integracoes-externas-e-coletores-de-dados" title="Permanent link">&para;</a></h2>
+<h2 id="53-integracoes-externas-e-coletores-de-dados">5.3. Integrações Externas e Coletores de Dados<a class="headerlink" href="#53-integracoes-externas-e-coletores-de-dados" title="Permanent link">§</a></h2>
 <ul>
 <li><strong>Autenticação Federada:</strong> Google OAuth 2.0 e Microsoft OAuth 2.0 (com suporte planejado para Gov.br em versão futura).</li>
 <li><strong>Coletores Automatizados (APScheduler):</strong></li>
@@ -992,7 +967,7 @@
 <li><strong>Serviço de Mensageria:</strong> Integração com servidor SMTP institucional/transacional para envio de notificações e alertas de prazos.</li>
 <li><strong>Contingência Manual e Tolerância a Falhas nas Integrações Externas:</strong> Indisponibilidades, limites de requisição ou mudanças de estrutura em serviços externos (<code>PTAX/BCB</code>, <code>OpenAlex</code>, <code>ORCID</code>, <code>ROR</code>, <code>Plataforma Sucupira</code> e <code>DOU</code>) <strong>não bloqueiam</strong> a operação do sistema. Toda rotina alimentada por fonte externa dispõe de <strong>fallback manual ou importação assistida via planilha (<code>CSV</code> / <code>XLSX</code>)</strong> — incluindo digitação manual da taxa de câmbio nos <strong>Formulários 9.3 e 5.5</strong> (registrando fonte e data de referência) quando a API do Banco Central falhar, preenchimento manual de metadados bibliográficos no <strong>Formulário 6.1</strong> quando a consulta por DOI estiver indisponível e carga/atualização em lote de PPGs e produções via planilhas padronizadas.</li>
 </ul>
-<h2 id="54-volumetria-escala-e-arquitetura-multi-rede">5.4. Volumetria, Escala e Arquitetura Multi-Rede<a class="headerlink" href="#54-volumetria-escala-e-arquitetura-multi-rede" title="Permanent link">&para;</a></h2>
+<h2 id="54-volumetria-escala-e-arquitetura-multi-rede">5.4. Volumetria, Escala e Arquitetura Multi-Rede<a class="headerlink" href="#54-volumetria-escala-e-arquitetura-multi-rede" title="Permanent link">§</a></h2>
 <ul>
 <li><strong>Modelo Multi-Tenant (Multi-Rede):</strong> A arquitetura e o banco de dados são estruturados para operar de forma <strong>multi-rede</strong>, permitindo que múltiplas Redes aprovadas no Programa CAPES-Global.edu utilizem a plataforma simultaneamente com isolamento lógico de dados por Rede.</li>
 <li><strong>Dimensionamento Inicial (Fase 1 / Ano 1):</strong></li>
@@ -1000,24 +975,24 @@
 <li><strong>Base de Usuários:</strong> Aproximadamente <strong>80 usuários cadastrados</strong> (entre gestores, coordenadores de tema, representantes de PPGs e beneficiários), com baixa concorrência simultânea (picos estimados de 15 a 30 sessões ativas).</li>
 <li><strong>Volume Histórico de Dados:</strong> Carga histórica consolidada de <strong>2017 até o momento atual (2026+)</strong> abrangendo todas as 6 universidades da Rede (PPGs, publicações internacionais, acordos, mobilidade e linha de base das 7 dimensões), além dos registros operacionais e anexos documentais gerados ao longo da execução.</li>
 </ul>
-<h2 id="55-requisitos-nao-funcionais-seguranca-lgpd-backup-e-cronograma">5.5. Requisitos Não Funcionais: Segurança, LGPD, Backup e Cronograma<a class="headerlink" href="#55-requisitos-nao-funcionais-seguranca-lgpd-backup-e-cronograma" title="Permanent link">&para;</a></h2>
-<h3 id="seguranca-e-conformidade-com-a-lgpd">Segurança e Conformidade com a LGPD<a class="headerlink" href="#seguranca-e-conformidade-com-a-lgpd" title="Permanent link">&para;</a></h3>
+<h2 id="55-requisitos-nao-funcionais-seguranca-lgpd-backup-e-cronograma">5.5. Requisitos Não Funcionais: Segurança, LGPD, Backup e Cronograma<a class="headerlink" href="#55-requisitos-nao-funcionais-seguranca-lgpd-backup-e-cronograma" title="Permanent link">§</a></h2>
+<h3 id="seguranca-e-conformidade-com-a-lgpd">Segurança e Conformidade com a LGPD<a class="headerlink" href="#seguranca-e-conformidade-com-a-lgpd" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Proteção de Dados Pessoais e Sensíveis:</strong> Armazenamento de identificadores pessoais (como CPF) protegido por <em>hash</em> criptográfico e controle estrito de acesso a dados bancários e documentais dos beneficiários.</li>
 <li><strong>Consentimento e Rastreabilidade:</strong> Registro explícito do termo de consentimento LGPD no primeiro acesso/cadastro do beneficiário e log de auditoria para visualização ou exportação de dados pessoais sensíveis.</li>
 <li><strong>Segurança de Transporte e Sessão:</strong> Comunicação cifrada via HTTPS/TLS no Nginx Proxy, autenticação delegada via provedores OAuth 2.0 confiáveis (Google/Microsoft) e controle de acesso baseado em perfil e escopo (RBAC/ABAC) validado em todas as rotas <code>/api/*</code>.</li>
 <li><strong>Proteção de Arquivos:</strong> Upload de comprovantes e termos armazenados fora da raiz pública direta, servidos mediante verificação de permissão de acesso.</li>
 </ul>
-<h3 id="politica-de-backup-e-continuidade">Política de Backup e Continuidade<a class="headerlink" href="#politica-de-backup-e-continuidade" title="Permanent link">&para;</a></h3>
+<h3 id="politica-de-backup-e-continuidade">Política de Backup e Continuidade<a class="headerlink" href="#politica-de-backup-e-continuidade" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Backup Automatizado em Nuvem (Google Drive):</strong> Rotina agendada (via cron/APScheduler) para geração de <em>dumps</em> compactados e criptografados do banco <strong>PostgreSQL 17</strong> e sincronização incremental dos arquivos enviados (<code>/uploads/</code>), com envio automático para repositório institucional dedicado no <strong>Google Drive</strong>.</li>
 <li><strong>Retenção e Recuperação:</strong> Manutenção de cópias diárias e semanais para garantir rápida restauração do ambiente Docker Compose na VM institucional em caso de falha.</li>
 </ul>
-<h3 id="cronograma-de-entrega-marco-mvp">Cronograma de Entrega (Marco MVP)<a class="headerlink" href="#cronograma-de-entrega-marco-mvp" title="Permanent link">&para;</a></h3>
+<h3 id="cronograma-de-entrega-marco-mvp">Cronograma de Entrega (Marco MVP)<a class="headerlink" href="#cronograma-de-entrega-marco-mvp" title="Permanent link">§</a></h3>
 <ul>
 <li><strong>Entrega da Primeira Versão (MVP):</strong> <strong>07 de dezembro de 2026</strong>, contemplando a infraestrutura base multi-rede, operação inicial da primeira Rede (6 IES e ~80 usuários), fluxo completo de indicação de bolsas e custeio dos temas, painéis operacionais e carga histórica (2017–2026).</li>
 </ul>
-<h3 id="sintese-de-priorizacao-mvp-vs-pos-mvp">Síntese de Priorização (MVP vs. Pós-MVP)<a class="headerlink" href="#sintese-de-priorizacao-mvp-vs-pos-mvp" title="Permanent link">&para;</a></h3>
+<h3 id="sintese-de-priorizacao-mvp-vs-pos-mvp">Síntese de Priorização (MVP vs. Pós-MVP)<a class="headerlink" href="#sintese-de-priorizacao-mvp-vs-pos-mvp" title="Permanent link">§</a></h3>
 <ol>
 <li><strong>Essenciais para o MVP (<code>07/12/2026</code> — Execução e Gestão da Rede):</strong></li>
 <li><strong>Novos fluxos e painéis operacionais:</strong> Cadastro Complementar e Workspace do Beneficiário (<strong>Formulário 9.9</strong> e <strong>3.8.13</strong>), Prestação de Contas Individual / GRU / Ocorrências (<strong>Formulários 9.10 a 9.12</strong>), Painel de Plano de Ação e Projetos (<code>/plano-acao/</code>, <strong>3.8.11</strong>), Painel de Estrutura e Comitês (<code>/estrutura/</code>, <strong>3.8.12</strong>) e aba <code>Repasses &amp; Execução</code> (<code>AUXPE / Cartão BB / GRU</code>) em <code>/orcamento/</code> (<strong>3.8.9</strong>).</li>
@@ -1129,6 +1104,8 @@
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../assets/req-forum.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
       
     
   </body>
