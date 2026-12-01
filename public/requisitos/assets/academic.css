@@ -120,8 +120,8 @@
 .md-content__inner,
 .md-typeset {
   font-family: var(--ac-serif);
-  font-size: 0.88rem;
-  line-height: 1.72;
+  font-size: 0.70rem;
+  line-height: 1.68;
 }
 
 .md-content__inner {
@@ -181,7 +181,7 @@
   background-color: var(--ac-paper-tint);
   border-left: 3px solid var(--ac-rule-medium);
   border-radius: 0;
-  font-size: 0.64rem;
+  font-size: 0.56rem;
   line-height: 1.45;
   padding: 0.8rem 1rem;
 }
@@ -210,13 +210,13 @@
   counter-reset: h2counter;
   font-family: var(--ac-serif);
   font-weight: 700;
-  font-size: 2rem;
-  line-height: 1.25;
+  font-size: 1.2rem;
+  line-height: 1.3;
   text-align: center;
   color: var(--md-default-fg-color);
   letter-spacing: -0.005em;
-  margin: 1rem 0 2.25rem;
-  padding-bottom: 0.55rem;
+  margin: 0.8rem 0 1.8rem;
+  padding-bottom: 0.4rem;
   border-bottom: 2px solid #1c1c1c;
   position: relative;
 }
@@ -257,36 +257,86 @@ html[data-ac-autonumber="on"] .md-typeset h3::before {
   font-weight: 600;
 }
 
+/* Hierarquia de seções no modelo LaTeX `article`: o salto de corpo entre
+   nível e nível é pequeno (h2 ~1,2x o texto; h4 igual ao texto) e quem marca
+   a hierarquia é o PESO e o ESPAÇO ACIMA do título, não o tamanho. Todos
+   alinhados à esquerda, sem régua horizontal — a seção se destaca do corpo
+   por ser a única linha em negrito. */
+
 .md-typeset h2 {
   counter-increment: h2counter;
   counter-reset: h3counter;
   font-family: var(--ac-serif);
   font-weight: 700;
-  font-size: 1.4rem;
-  line-height: 1.3;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  text-align: left;
   color: var(--md-default-fg-color);
-  margin: 2.75rem 0 1rem;
-  padding-bottom: 0.3rem;
-  border-bottom: 1px solid #d6d3c9;
+  margin: 2rem 0 0.5rem;
 }
 
 .md-typeset h3 {
   counter-increment: h3counter;
   font-family: var(--ac-serif);
-  font-weight: 600;
-  font-size: 1.18rem;
-  line-height: 1.35;
-  font-style: italic;
+  font-weight: 700;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  text-align: left;
   color: var(--md-default-fg-color);
-  margin: 2rem 0 0.75rem;
+  margin: 1.4rem 0 0.4rem;
 }
 
+/* Quarto nível no corpo do texto: mesmo tamanho do parágrafo, distinguido
+   só pelo negrito e pelo itálico, como o `\paragraph` do LaTeX. */
 .md-typeset h4 {
   font-family: var(--ac-serif);
-  font-weight: 600;
-  font-size: 1.02rem;
+  font-weight: 700;
+  font-size: 0.70rem;
   font-style: italic;
-  margin: 1.5rem 0 0.5rem;
+  text-align: left;
+  margin: 1.1rem 0 0.3rem;
+}
+
+/* ── 4b. Listas e ênfase ──────────────────────────────────────────────── */
+/* Numa publicação, a lista é recurso ocasional e o negrito é exceção. Como a
+   fonte destes documentos é densa em itens e em termos destacados, o estilo
+   reduz o PESO VISUAL de ambos sem mexer no conteúdo: marcador de traço em
+   tinta clara no lugar do disco preto, recuo curto, e negrito em 600 (semi)
+   em vez de 700. */
+
+.md-typeset ul,
+.md-typeset ol {
+  margin: 0.7rem 0;
+  padding-left: 1.3rem;
+}
+
+/* Traço no lugar do disco: o "•" preto do Material pontilhava a mancha.
+   Navegador sem suporte a string em `list-style-type` cai no disco padrão. */
+.md-typeset ul {
+  list-style-type: "\2013\00a0";
+}
+
+.md-typeset li::marker {
+  color: var(--md-default-fg-color--lighter);
+  font-weight: 400;
+}
+
+/* Material separa os itens com 0.5em; num texto corrido isso abre buracos
+   entre linhas que deveriam ler como um parágrafo só. */
+.md-typeset li {
+  margin-bottom: 0.3em;
+}
+
+.md-typeset li > ul,
+.md-typeset li > ol {
+  margin: 0.3rem 0;
+}
+
+/* Negrito semi: em serifada, 700 sobre corpo 14px vira mancha escura. O 600
+   ainda separa o termo da definição sem puxar o olho para fora da linha. */
+.md-typeset strong,
+.md-typeset b {
+  font-weight: 600;
 }
 
 /* O permalink "§" não entra na numeração nem herda o itálico dos títulos */
@@ -301,14 +351,14 @@ html[data-ac-autonumber="on"] .md-typeset h3::before {
 .md-typeset table:not([class]) {
   display: table;
   width: 100%;
-  font-size: 0.86rem;
+  font-size: 0.70rem;
   line-height: 1.5;
   border: 0;
   border-top: 2px solid #1c1c1c;
   border-bottom: 2px solid #1c1c1c;
   border-radius: 0;
   box-shadow: none;
-  margin: 1.75rem 0;
+  margin: 1.4rem 0;
 }
 
 .md-typeset table:not([class]) th,
@@ -316,7 +366,7 @@ html[data-ac-autonumber="on"] .md-typeset h3::before {
   border-left: 0;
   border-right: 0;
   background-color: transparent !important;
-  padding: 0.5rem 0.7rem;
+  padding: 0.4rem 0.56rem;
   text-align: left;
   vertical-align: top;
   -webkit-hyphens: none;
@@ -326,7 +376,7 @@ html[data-ac-autonumber="on"] .md-typeset h3::before {
 .md-typeset table:not([class]) th {
   font-family: var(--ac-serif);
   font-weight: 700;
-  font-size: 0.84rem;
+  font-size: 0.68rem;
   color: var(--md-default-fg-color);
   border-top: 0;
   border-bottom: 1px solid #1c1c1c;
@@ -364,9 +414,9 @@ html[data-ac-autonumber="on"] .md-typeset h3::before {
   border-left: 3px solid #8b1e24;
   border-radius: 0;
   box-shadow: none;
-  margin: 1.5rem 2rem;
-  padding: 0.2rem 1.1rem 0.6rem;
-  font-size: 0.95rem;
+  margin: 1.2rem 1.6rem;
+  padding: 0.16rem 0.9rem 0.5rem;
+  font-size: 0.78rem;
 }
 
 .md-typeset .admonition.abstract > .admonition-title,
@@ -375,7 +425,7 @@ html[data-ac-autonumber="on"] .md-typeset h3::before {
   border: 0;
   font-family: var(--ac-serif);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.70rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #8b1e24;
@@ -400,11 +450,11 @@ html[data-ac-autonumber="on"] .md-typeset h3::before {
   border-radius: 0;
   box-shadow: none;
   background-color: transparent;
-  font-size: 0.78rem;
+  font-size: 0.64rem;
   line-height: 1.6;
   color: var(--md-default-fg-color--light);
-  margin: 1.75rem 0 1.75rem 1.5rem;
-  padding: 0 0 0 1.1rem;
+  margin: 1.4rem 0 1.4rem 1.2rem;
+  padding: 0 0 0 0.9rem;
 }
 
 .md-typeset .admonition > .admonition-title,
@@ -415,7 +465,7 @@ html[data-ac-autonumber="on"] .md-typeset h3::before {
   padding: 0;
   font-family: var(--ac-serif);
   font-weight: 700;
-  font-size: 0.74rem;
+  font-size: 0.62rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--md-default-fg-color--light);
@@ -470,13 +520,13 @@ html[data-ac-autonumber="on"] .md-typeset h3::before {
   font-style: italic;
   color: var(--md-default-fg-color--light);
   border-left: 2px solid #8b1e24;
-  margin: 1.5rem 0 1.5rem 1.5rem;
-  padding-left: 1.1rem;
+  margin: 1.2rem 0 1.2rem 1.2rem;
+  padding-left: 0.9rem;
 }
 
 /* Notas de rodapé no corpo da página, em corpo menor */
 .md-typeset .footnote {
-  font-size: 0.86rem;
+  font-size: 0.70rem;
   border-top: 1px solid var(--ac-rule-medium);
   margin-top: 3rem;
   padding-top: 0.5rem;
@@ -500,7 +550,7 @@ html[data-ac-autonumber="on"] .md-typeset h3::before {
 .md-nav,
 .md-sidebar {
   font-family: var(--ac-serif);
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   line-height: 1.5;
   color: var(--md-default-fg-color);
 }
@@ -529,7 +579,7 @@ html[data-ac-autonumber="on"] .md-typeset h3::before {
 .md-nav--secondary .md-nav__title {
   font-family: var(--ac-serif);
   font-weight: 700;
-  font-size: 0.66rem;
+  font-size: 0.60rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--md-default-fg-color--light);
@@ -537,7 +587,7 @@ html[data-ac-autonumber="on"] .md-typeset h3::before {
 
 .md-nav__item--section > .md-nav__link {
   font-weight: 700;
-  font-size: 0.68rem;
+  font-size: 0.62rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--md-default-fg-color--light);

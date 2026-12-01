@@ -4,54 +4,60 @@
 # 3. Escopo Funcional e Fluxos Principais
 
 ## 3.1. Funcionalidades Essenciais (Core / MVP)
-1. **Gestão e Cadastro Manual das 7 Dimensões da Internacionalização:** Formulários estruturados para coleta, registro e acompanhamento da evolução do nível de maturidade institucional nas sete dimensões definidas pelo Programa CAPES-Global.edu (permitindo avaliar a redução de assimetrias entre as IES/IP da Rede).
-2. **Automatização da Alimentação de Dados das Dimensões:** Rotinas de importação e integração automatizada (via planilhas padronizadas, APIs acadêmicas/bibliográficas ou extrações da Plataforma Sucupira/ORCID/OpenAlex) para alimentar indicadores como produção intelectual internacionalizada, acordos e mobilidade.
-3. **Gestão de Indicações de Bolsas e Pedidos de Custeio:** Fluxo completo de solicitação (pelo Representante de PPG ou Comitê Gestor), complementação cadastral e envio de documentos (pelo Beneficiário), análise/aprovação (pela Coordenação de Tema ou Comitê Administrativo) e reserva automática de saldo orçamentário.
-4. **Dashboard Consolidado da Rede:** Painéis visuais e interativos apresentando a situação da Rede em tempo real:
-   * **Execução Orçamentária:** Orçamento total disponível, reservado e gasto por rubrica, tema estratégico, PPG e IES.
-   * **Maturidade nas 7 Dimensões:** Evolução comparativa das instituições da Rede em cada dimensão, fluxos de mobilidade (*inbound* e *outbound*, presencial e virtual), produção intelectual em coautoria estrangeira e parcerias não acadêmicas.
-5. **Motor de Avisos e Notificações:** Disparo automatizado de alertas sobre indicações pendentes, prazos de envio documental, vencimentos de bolsas/missões, etapas de aprovação e prestação de contas.
+
+### Eixo 1 — Evolução das 7 Dimensões da Internacionalização
+1. **Registro e Monitoramento das 7 Dimensões:** Formulários estruturados para coleta contínua de dados institucionais, acadêmicos e de impacto (D1 a D7), acompanhando o nível de maturidade e a redução de assimetrias entre as IES da Rede.
+2. **Carga e Enriquecimento de Dados:** Importação assistida via planilhas padronizadas (`CSV`/`XLSX`) para linha de base (`2017–2024`), PPGs e produções, além de consulta sob demanda por DOI/OpenAlex e cotação cambial automática (API PTAX/BCB).
+3. **Painéis Comparativos das Dimensões:** Dashboards em grade fixa de 4 cards por dimensão, com filtros cruzados e comparação direta entre as instituições participantes.
+
+### Eixo 2 — Cumprimento de Metas, Prazos e Governança
+4. **Estruturação da Rede e Comitês:** Cadastro de IES participantes, vinculação de PPGs aos Temas Estratégicos (com travas de elegibilidade e IDH-M), controle de composição paritária dos Comitês Gestor e Administrativo e gestão de mandatos.
+5. **Gestão de Temas, Projetos e Planos de Ação:** Acompanhamento de metas anuais e marcos de avaliação, monitorando automaticamente o limiar mínimo de **80% de execução** na Avaliação Intermediária (2º ano) e Final (5º ano).
+6. **Régua de Prazos e Motor de Notificações:** Calendário normativo contado a partir do Termo de Outorga e disparo automatizado de alertas por e-mail e no painel (designações, seguro-saúde em 30 dias, retorno em 60 dias, interstício, relatórios e vencimentos).
+
+### Eixo 3 — Execução Financeira, Bolsas e Prestação de Contas
+7. **Orçamento e Rateio Plurianual:** Controle de linhas orçamentárias por exercício, rubrica e instância de alocação (Comitê Gestor, Tema ou Projeto), com travas contra remanejamento entre exercícios e acompanhamento de contrapartidas institucionais e aportes de FAPs.
+8. **Ciclo Ponta a Ponta de Bolsas e Missões:** Parametrização de janelas de seleção, indicação de bolsistas, cadastro complementar bilíngue (`PT-BR`/`EN`) pelo beneficiário, aprovação por alçada, reserva automática de saldo, controle de interstício e gestão de ocorrências (afastamentos e desistências).
+9. **Pedidos de Custeio, Repasses e Despesas:** Fluxo de solicitação e aprovação de custeio, registro de repasses (`AUXPE`/`TED`/`Convênio`), lançamento de despesas com validação automática de vedações do edital e limites operacionais do Cartão BB Pesquisa/CAPES.
+10. **Prestação de Contas, GRU e Relatórios:** Submissão e análise de prestações de contas individuais e institucionais, registro de devoluções via GRU com estorno/abatimento de saldo, trilha de auditoria LGPD e exportação consolidada em **PDF, XLSX e CSV**.
 
 ## 3.2. Estrutura das Sete Dimensões da Internacionalização
-O sistema organizará o monitoramento e a avaliação de impacto da Rede nas seguintes sete dimensões oficiais:
+O sistema organiza o monitoramento da Rede nas sete dimensões oficiais do Programa:
 
-1. **Dimensão 1 — Governança e Compromisso Institucional:**
-   * *Foco:* Políticas, planos estratégicos de internacionalização (articulados ao PDI), regulamentos internos, estrutura física, equipes dedicadas à internacionalização e alocação de recursos próprios/institucionais.
-2. **Dimensão 2 — Cooperação e Visibilidade Internacional:**
-   * *Foco:* Acordos de cooperação formalizados, projetos de pesquisa conjuntos, participação em redes internacionais, bancas de teses/dissertações com membros estrangeiros e participação em eventos internacionais (no Brasil ou exterior).
-3. **Dimensão 3 — Internacionalização do Currículo (IoC):**
-   * *Foco:* Disciplinas, cursos ou atividades ofertadas em língua estrangeira, cursos de português para estrangeiros, ementas/matrizes curriculares com perspectiva global e práticas interculturais de ensino-aprendizagem.
-4. **Dimensão 4 — Internacionalização em Casa:**
-   * *Foco:* Atividades realizadas no campus das IES/IP brasileiras sem mobilidade de saída (seminários, congressos, conferências, reuniões de rede, aulas magnas, colóquios e ações de acolhimento/inclusão de estrangeiros).
-5. **Dimensão 5 — Mobilidade Acadêmica Internacional:**
-   * *Foco:* Circulação de pós-graduandos, docentes, pesquisadores, gestores e técnicos entre instituições nacionais e estrangeiras, contemplando fluxos **inbound** (entrada) e **outbound** (saída), nas modalidades **presencial** e **virtual**.
-6. **Dimensão 6 — Produção Intelectual Internacionalizada:**
-   * *Foco:* Artigos em periódicos, trabalhos em anais de eventos científicos, livros, capítulos de livros, produção técnica/tecnológica e produção artístico-cultural publicados em veículos internacionais ou em coautoria com pesquisadores estrangeiros.
-7. **Dimensão 7 — Ações de Internacionalização com Setor Não Acadêmico:**
-   * *Foco:* Parcerias e ações conjuntas com empresas, governos, órgãos públicos, sociedade civil organizada, polos de inovação e instituições culturais voltadas a ensino, pesquisa, extensão, inovação, empreendedorismo, economia criativa e sustentabilidade socioambiental.
+1. **Dimensão 1 — Governança e Compromisso Institucional:** Políticas e planos estratégicos articulados ao PDI, regulamentos internos, infraestrutura física, equipes de relações internacionais e alocação de recursos institucionais.
+2. **Dimensão 2 — Cooperação e Visibilidade Internacional:** Acordos formais, projetos conjuntos, redes internacionais, bancas com membros estrangeiros e participação em eventos internacionais.
+3. **Dimensão 3 — Internacionalização do Currículo (IoC):** Disciplinas e cursos em língua estrangeira, ensino de português para estrangeiros, matrizes curriculares globais e práticas interculturais.
+4. **Dimensão 4 — Internacionalização em Casa (IaH):** Atividades no campus sem mobilidade de saída (seminários, congressos, conferências, aulas magnas, colóquios) e ações de acolhimento a estrangeiros.
+5. **Dimensão 5 — Mobilidade Acadêmica Internacional:** Circulação de pós-graduandos, docentes, pesquisadores, gestores e técnicos nos fluxos *inbound* (entrada) e *outbound* (saída), nas modalidades presencial e virtual.
+6. **Dimensão 6 — Produção Intelectual Internacionalizada:** Publicações bibliográficas, técnicas/tecnológicas e artístico-culturais em veículos internacionais ou em coautoria com pesquisadores estrangeiros.
+7. **Dimensão 7 — Ações de Internacionalização com Setor Não Acadêmico:** Parcerias com empresas, governos, sociedade civil, polos de inovação e instituições culturais voltadas a ensino, pesquisa, extensão, inovação, empreendedorismo, economia criativa e sustentabilidade.
 
 
-## 3.3. Fluxos Operacionais Principais (Ponta a Ponta)
+## 3.3. Fluxos Operacionais Principais
 
-### A. Fluxo de Indicação e Acompanhamento de Bolsas
-1. **Indicação Inicial:** O **Representante de Programa (PPG)** seleciona a modalidade de bolsa, a **instância de alocação da cota** (`Comitê Gestor`, `Tema Estratégico` ou `Projeto de Cooperação` — Edital item 13.6, I a III), o Tema Estratégico vinculado (quando a cota não estiver alocada diretamente no Comitê Gestor) e realiza a pré-indicação do beneficiário no sistema.
-2. **Notificação ao Beneficiário:** O sistema dispara automaticamente um alerta por e-mail ao **Beneficiário** com o link de acesso e prazo para preenchimento.
-3. **Complementação Cadastral e Documental:** O **Beneficiário** acessa a plataforma (via Google/Microsoft OAuth), preenche seus dados pessoais/acadêmicos, informa o período de vigência e anexa a documentação comprobatória exigida.
-4. **Análise e Aprovação (aprovador conforme a instância da cota):** Indicações de cotas alocadas em **Tema Estratégico** ou **Projeto de Cooperação** são analisadas pela **Coordenação de Tema Estratégico**; indicações de cotas alocadas diretamente no **Comitê Gestor** (Edital item 13.6, I; FAQ CAPES-Global.edu, item 23) são analisadas pelo **Comitê Administrativo**, que já detém a competência de aprovar gastos vinculados ao Comitê Gestor (item 2.3), com deliberação do Comitê Gestor quando exigida. O aprovador competente avalia a indicação e a documentação enviada, aprovando ou solicitando ajustes.
-5. **Reserva Orçamentária e Vigência:** Com a aprovação do responsável pela instância (Coordenação de Tema ou Comitê Administrativo), o sistema **reserva automaticamente o saldo** correspondente na cota/orçamento da respectiva instância de alocação (Comitê Gestor, Tema ou Projeto) e inicia o acompanhamento do período de vigência da bolsa.
-6. **Encerramento e Prestação de Contas:** Ao término do período de vigência previsto, o sistema dispara alertas automáticos ao **Beneficiário** para submissão do relatório/documentos de prestação de contas, que passam por validação final.
+### A. Estruturação Inicial da Rede (Primeiros Passos)
+1. **Vigência, IES e Termos:** O **Administrador** registra a vigência (`2026–2031`), as IES participantes (`Coordenadora` e `Associadas`) e os Termos de Adesão e Outorga — disparando automaticamente o calendário de prazos da CAPES.
+2. **Governança e Membros:** Cadastro dos integrantes do Comitê Gestor, Comitê Administrativo, Coordenações de Tema e Representantes de PPG, com envio automático de convite de acesso (OAuth).
+3. **Temas, PPGs e Plano de Ação:** Criação dos Temas Estratégicos, vinculação dos PPGs elegíveis (com trava para nota mínima e sinalização de IDH-M) e definição das ações, metas (2º e 5º ano) e prazos.
+4. **Orçamento e Cotas:** Lançamento das linhas orçamentárias por exercício, rubrica e instância (Comitê Gestor, Tema ou Projeto), distribuição das cotas de bolsas e abertura das janelas de indicação (`1ª` e `2ª janela`).
 
-### B. Fluxo de Pedidos de Recursos de Custeio
-O controle de custeio divide-se conforme a origem e gestão do recurso:
+### B. Indicação e Acompanhamento de Bolsas
+1. **Pré-indicação:** O **Representante de PPG** seleciona a modalidade, a janela ativa, a instância da cota (`Comitê Gestor`, `Tema Estratégico` ou `Projeto` — Edital, item 13.6) e indica o beneficiário.
+2. **Notificação:** O sistema envia e-mail automático ao **Beneficiário** com link de acesso e prazo de preenchimento.
+3. **Complementação:** O **Beneficiário** autentica-se (Google/Microsoft OAuth), preenche dados pessoais/acadêmicos, informa a vigência e anexa os documentos exigidos.
+4. **Análise e Aprovação:** Cotas alocadas em **Tema** ou **Projeto** são avaliadas pela **Coordenação de Tema Estratégico**; cotas do **Comitê Gestor** são analisadas pelo **Comitê Administrativo** (com deliberação do Comitê Gestor quando exigida). O aprovador valida o pedido ou solicita ajustes.
+5. **Reserva e Vigência:** Com a aprovação, o sistema reserva automaticamente o saldo na instância correspondente e inicia o monitoramento de vigência, retorno (60 dias) e interstício (`OUT`).
 
-* **Custeio Vinculado aos Temas Estratégicos:**
-  1. **Solicitação:** A **Coordenação de Tema Estratégico**, o **Coordenador de Projeto** vinculado ou o **Representante de Programa (PPG)** — conforme a matriz de permissões do item 2.3, neste último caso restrito ao escopo do próprio PPG/IES e sempre vinculado a um Tema Estratégico — cadastra o pedido de custeio detalhando a ação, justificativa, rubrica (vedadas despesas de capital) e valor estimado.
-  2. **Análise e Aprovação:** O **Comitê Administrativo** avalia a conformidade administrativa e orçamentária do pedido e realiza a aprovação.
-  3. **Reserva Orçamentária:** Após a aprovação do Comitê Administrativo, o saldo é **reservado automaticamente** no orçamento do respectivo tema.
-  4. **Execução e Prestação de Contas:** Após a realização da ação, o responsável submete os comprovantes para prestação de contas e baixa/ajuste do saldo efetivamente gasto.
+### C. Pedidos de Custeio e Execução Financeira
+1. **Solicitação:** A **Coordenação de Tema**, o **Coordenador de Projeto** (restrito ao saldo do seu Projeto, nas rubricas `Manutenção de projetos` e `Missões de trabalho`) ou o **Representante de PPG** (restrito ao seu programa e vinculado a um tema) cadastra o pedido com ação, justificativa, rubrica (vedadas despesas de capital) e valor estimado. **Origem do saldo:** se o Tema selecionado possuir orçamento descentralizado em Projetos de Cooperação (**Formulário 9.1**, nível `Projeto de Cooperação`), o campo `Projeto vinculado` é exibido e exigido, e o pedido debita a linha do Projeto; caso contrário, o pedido consome diretamente o saldo da linha do **Tema Estratégico** vinculado ao Plano de Ação.
+2. **Aprovação e Reserva:** O **Comitê Administrativo** verifica a conformidade administrativa e orçamentária; aprovado o pedido, o sistema bloqueia o saldo na linha orçamentária do tema.
+3. **Repasses e Despesas:** O gestor registra os repasses (`AUXPE`, `TED` ou `Convênio`) e lança as despesas executadas, com validação automática das vedações do edital e dos limites operacionais do Cartão BB Pesquisa/CAPES.
+4. **Prestação de Contas e GRU:** Encerrada a bolsa, missão ou ação, o responsável envia o relatório e os comprovantes finais. Saldos reservados não utilizados retornam ao saldo livre; valores já desembolsados e restituídos via **GRU** são abatidos sem recompor o saldo disponível.
 
-* **Custeio Vinculado ao Comitê Gestor:**
-  * Recurso gerido diretamente pela instância central de governança da Rede, com aprovação operacional pelo Comitê Administrativo *(fluxo detalhado a ser definido/refinado em etapa posterior)*.
+### D. Monitoramento das Dimensões e Avaliações CAPES
+1. **Alimentação das 7 Dimensões:** Gestores e representantes registram continuamente os indicadores de D1 a D7 via formulários, importação assistida (`CSV`/`XLSX`) ou consulta sob demanda por DOI/OpenAlex.
+2. **Acompanhamento de Metas:** O sistema consolida a evolução comparativa entre as IES e verifica o cumprimento do limiar mínimo de **80% das metas** do Plano de Ação para a Avaliação Intermediária (2º ano) e Final (5º ano).
+3. **Entregas Formais:** Com base na régua de prazos e na prontidão dos dados, o Comitê Gestor e o Comitê Administrativo emitem e registram o envio dos relatórios anuais, avaliações e prestações de contas à CAPES[cite: 3].
 
 
 ## 3.4. Modelo de Entidades e Cadastros Básicos

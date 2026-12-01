@@ -1,12 +1,8 @@
-# Portal de Revisão de Requisitos · Qaleph Global
+# Especificação de Requisitos · Qaleph Global
 
-Este portal publica a **Especificação de Requisitos do Qaleph Global** para leitura e revisão
-colaborativa. O texto é somente leitura: as contribuições acontecem por comentários ancorados
-no próprio documento, sem alterá-lo.
+Documento aberto para leitura e revisão colaborativa. O texto é somente leitura; as contribuições são feitas por meio de comentários ancorados, sem alterar o conteúdo original.
 
-O acesso é aberto a qualquer pessoa com login no sistema. Todos podem ler e comentar; a
-decisão sobre o que será incorporado cabe ao Comitê Gestor, ao Comitê Administrativo e à
-administração do sistema.
+Qualquer usuário autenticado no sistema pode ler e comentar. A incorporação das sugestões cabe aos Comitês Gestor e Administrativo e à administração do sistema.
 
 ---
 
@@ -14,24 +10,19 @@ administração do sistema.
 
 ### Comentar um trecho
 
-Selecione qualquer texto dentro do conteúdo de uma página. Aparecerá um botão flutuante
-**Comentar trecho** — clique nele para abrir o painel lateral já preenchido com a citação
-do trecho selecionado. Escreva seu comentário e clique em **Enviar**.
+Selecione qualquer trecho do texto, clique no botão flutuante **Comentar trecho**, escreva sua observação no painel lateral e clique em **Enviar**.
 
 ### Comentar uma seção inteira
 
-Ao lado de cada título há um botão discreto com o ícone de balão. Quando a seção já tem
-discussões, o botão mostra quantas. Clique para abrir o painel lateral filtrado por ela.
+Clique no ícone de balão ao lado do título da seção desejada (o número indica discussões existentes), escreva seu comentário no painel lateral e clique em **Enviar**.
 
 ### Ver todas as discussões da página
 
-Use o botão **Discussões** no canto inferior direito. As abas **Abertas**, **Em análise**,
-**Resolvidas** e **Todas** filtram a lista.
+Clique no botão **Discussões** (no canto inferior direito) para abrir o painel lateral com todos os comentários da página atual.
 
 ### Ver discussões de todo o portal
 
-A página [Painel de Discussões](discussoes.md) consolida as threads de todas as seções,
-com filtros por status e página e busca textual.
+Acesse **Discussões gerais** no menu de navegação para listar os comentários de todas as páginas em um único lugar.
 
 ---
 

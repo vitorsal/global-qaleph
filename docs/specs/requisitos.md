@@ -3,31 +3,44 @@
 ## 1. Visão Geral do Sistema
 
 ### 1.1. Identificação e Objetivo Central
-* **Nome do Sistema:** Qaleph Global
-* **Objetivo:** Plataforma para gestão e acompanhamento das ações e indicadores de internacionalização, com foco inicial no atendimento e monitoramento do **Edital CAPES Global**.
+O **Qaleph Global** é a plataforma de gestão e monitoramento de ações e indicadores de internacionalização, com foco inicial no atendimento ao **Edital CAPES-Global.edu**. Suas funcionalidades estruturam-se em três eixos centrais:
 
-### 1.2. Problemas Resolvidos (Contexto Atual)
-O sistema substitui processos manuais e descentralizados na gestão do Edital CAPES Global, eliminando:
-* **Controle manual por planilhas:** Substituição do monitoramento fragmentado em arquivos locais.
-* **Recebimento informal de documentos:** Centralização da entrega de documentação dos beneficiários, eliminando envios via e-mail ou WhatsApp.
-* **Ausência de alertas de prazos:** Automatização de avisos e notificações preventivas sobre vencimentos, entregas e etapas críticas.
-* **Dispersão de informações:** Consolidação dos dados que hoje estão espalhados em múltiplos sistemas e canais.
-* **Falta de transparência:** Garantia de visibilidade clara e rastreável sobre o andamento das ações, recursos e status dos processos para os envolvidos.
+1. **Evolução das 7 Dimensões:** Monitorar o avanço da maturidade institucional e a redução de assimetrias entre as instituições da Rede.
 
-### 1.3. Partes Interessadas (Stakeholders)
-* **Pró-Reitorias (ex.: Pós-Graduação / Relações Internacionais):** Acompanham o panorama institucional da internacionalização e avaliam o desempenho dos programas vinculados.
-* **Programas de Pós-Graduação (PPGs):** Monitoram com clareza a execução de seus orçamentos e as ações de mobilidade/internacionalização de seus docentes e discentes.
-* **Beneficiários (Docentes e Discentes):** Utilizam um canal único e simplificado para complementar dados, enviar documentação comprobatória e consultar o status da própria situação no edital.
+2. **Cumprimento de Metas:** Acompanhar o Plano de Ação, os prazos normativos e o atingimento do limiar mínimo de execução exigido nas avaliações da CAPES.
 
-### 1.4. Critérios de Sucesso (KPIs de Implantação)
-O sistema será considerado bem-sucedido quando atender aos seguintes marcos operacionais e gerenciais:
-1. **Fluxo Completo de Indicação e Reserva Orçamentária:** Representantes de programas conseguem indicar bolsistas pela plataforma, o bolsista recebe notificação automática e preenche seus dados, o coordenador de tema aprova a indicação e o saldo correspondente é reservado automaticamente.
-2. **Painéis Consolidados de Internacionalização:** Todas as dimensões da internacionalização estão centralizadas em dashboards simples e visuais que respondem em tempo real:
-   * **Execução Financeira:** Orçamento total disponível, valor já executado e detalhamento de onde os recursos foram gastos.
-   * **Fluxo de Mobilidade:** Origem dos pesquisadores/discentes recebidos (inbound) e destino dos enviados (outbound).
-   * **Produção Científica Internacional:** Volume e evolução de publicações com coautores estrangeiros e em periódicos internacionais.
-3. **Confiabilidade nas Notificações:** Alertas e avisos automatizados chegam de forma pontual e assertiva aos respectivos destinatários em cada etapa ou vencimento.
-4. **Automação de Relatórios:** Relatórios institucionais e de prestação de contas são gerados de forma pré-pronta diretamente a partir dos dados inseridos no sistema, eliminando compilação manual.
+3. **Execução Financeira:** Gerir o fluxo ponta a ponta de indicação de bolsas, pedidos de custeio a prestação de contas.
+
+### 1.2. Problemas Resolvidos
+O sistema substitui processos manuais e descentralizados na gestão do Edital CAPES-Global.edu, eliminando:
+
+* **Controle por planilhas:** Substituição do monitoramento fragmentado em arquivos locais.
+
+* **Fluxo informal de documentos:** Centralização das entregas na plataforma, eliminando envios por e-mail ou WhatsApp.
+
+* **Ausência de alertas:** Automatização de notificações preventivas para prazos, entregas e etapas críticas.
+
+* **Dispersão de dados:** Consolidação de informações espalhadas em múltiplos sistemas e canais.
+
+* **Baixa transparência:** Rastreabilidade do andamento de ações, recursos e processos para todos os envolvidos.
+
+### 1.3. Partes Interessadas
+* **Pró-Reitorias (Pós-Graduação / Relações Internacionais):** Acompanham o panorama institucional de internacionalização e o desempenho dos programas vinculados.
+
+* **Programas de Pós-Graduação (PPGs):** Monitoram a execução orçamentária e as ações de mobilidade de seus docentes, discentes e técnicos.
+
+* **Beneficiários:** Utilizam um canal único para complementar o cadastro, enviar comprovantes e consultar sua situação no edital.
+
+### 1.4. Critérios de Sucesso
+A implantação será considerada bem-sucedida quando o sistema operar de forma integrada nos três eixos:
+
+1. **Monitoramento das 7 Dimensões:** Painéis consolidados em tempo real refletem a evolução institucional, os fluxos de mobilidade (*inbound* e *outbound*) e a produção científica internacional da Rede.
+
+2. **Controle de Metas e Prazos:** O Plano de Ação e o calendário normativo da CAPES são rastreados automaticamente, alertando prazos críticos e o atingimento mínimo de 80% das metas nas avaliações intermediária e final.
+
+3. **Fluxo Financeiro e Orçamentário Ponta a Ponta:** Indicações de bolsas e pedidos de custeio percorrem todo o ciclo (solicitação, complementação pelo beneficiário, aprovação e reserva automática de saldo), com registro de despesas e saldos atualizados sem planilhas paralelas.
+
+4. **Automação de Alertas e Relatórios:** Notificações preventivas chegam no prazo aos destinatários e os relatórios institucionais e de prestação de contas (PDF, XLSX e CSV) são gerados diretamente pela plataforma.
 
 ---
 
@@ -65,7 +78,7 @@ O sistema contemplará sete perfis distintos de acesso, alinhados à estrutura d
 | **Comitê Administrativo** | Toda a Rede | Operacionaliza editais e bolsas; **aprova os pedidos de custeio dos Temas e Projetos** (item 3.3 B), os **gastos vinculados ao Comitê Gestor** e as **indicações de bolsas de cotas alocadas no Comitê Gestor** (item 3.3 A.4); confere documentos e gera relatórios. |
 | **Coordenação de Tema Estratégico** | Seu Tema Estratégico | Visualiza saldos, ações e gastos do seu tema; **aprova indicações de bolsas e ações** vinculadas ao tema; indica coordenadores de projeto. |
 | **Representante de Programa (PPG)** | Seu PPG / IES | Visualiza orçamento e ações do seu programa; **realiza indicações de bolsistas e pedidos de custeio**. |
-| **Coordenador de Projeto / Ação** | Seu Projeto / Ação | Gerencia atividades e recursos de custeio/auxílio da sua ação e submete a prestação de contas. |
+| **Coordenador de Projeto / Ação** | Seu Projeto / Ação | Gerencia atividades e recursos de custeio/auxílio da sua ação; **solicita recursos de custeio** nas rubricas `Manutenção de projetos` e `Missões de trabalho` temáticas (**Formulário 9.3**, item 3.3 B), restrito ao saldo do seu Projeto; acompanha saldos e submete a prestação de contas (**Formulários 9.10 e 9.11**). *Quando a Rede ainda não possuir Projetos de Cooperação cadastrados no exercício, o perfil **não é habilitado** e sua permissão operacional permanece **unificada sob a Coordenação de Tema Estratégico**, que solicita diretamente no saldo do Tema.* |
 | **Beneficiário** | Próprio Cadastro | Após receber aviso de indicação, **cadastra/complementa seus dados pessoais**, anexa documentos comprobatórios e acompanha seu status. |
 
 #### Regras de Acumulação de Perfis, Segregação de Funções e Privacidade (LGPD)
@@ -80,54 +93,60 @@ O sistema contemplará sete perfis distintos de acesso, alinhados à estrutura d
 ## 3. Escopo Funcional e Fluxos Principais
 
 ### 3.1. Funcionalidades Essenciais (Core / MVP)
-1. **Gestão e Cadastro Manual das 7 Dimensões da Internacionalização:** Formulários estruturados para coleta, registro e acompanhamento da evolução do nível de maturidade institucional nas sete dimensões definidas pelo Programa CAPES-Global.edu (permitindo avaliar a redução de assimetrias entre as IES/IP da Rede).
-2. **Automatização da Alimentação de Dados das Dimensões:** Rotinas de importação e integração automatizada (via planilhas padronizadas, APIs acadêmicas/bibliográficas ou extrações da Plataforma Sucupira/ORCID/OpenAlex) para alimentar indicadores como produção intelectual internacionalizada, acordos e mobilidade.
-3. **Gestão de Indicações de Bolsas e Pedidos de Custeio:** Fluxo completo de solicitação (pelo Representante de PPG ou Comitê Gestor), complementação cadastral e envio de documentos (pelo Beneficiário), análise/aprovação (pela Coordenação de Tema ou Comitê Administrativo) e reserva automática de saldo orçamentário.
-4. **Dashboard Consolidado da Rede:** Painéis visuais e interativos apresentando a situação da Rede em tempo real:
-   * **Execução Orçamentária:** Orçamento total disponível, reservado e gasto por rubrica, tema estratégico, PPG e IES.
-   * **Maturidade nas 7 Dimensões:** Evolução comparativa das instituições da Rede em cada dimensão, fluxos de mobilidade (*inbound* e *outbound*, presencial e virtual), produção intelectual em coautoria estrangeira e parcerias não acadêmicas.
-5. **Motor de Avisos e Notificações:** Disparo automatizado de alertas sobre indicações pendentes, prazos de envio documental, vencimentos de bolsas/missões, etapas de aprovação e prestação de contas.
+
+#### Eixo 1 — Evolução das 7 Dimensões da Internacionalização
+1. **Registro e Monitoramento das 7 Dimensões:** Formulários estruturados para coleta contínua de dados institucionais, acadêmicos e de impacto (D1 a D7), acompanhando o nível de maturidade e a redução de assimetrias entre as IES da Rede.
+2. **Carga e Enriquecimento de Dados:** Importação assistida via planilhas padronizadas (`CSV`/`XLSX`) para linha de base (`2017–2024`), PPGs e produções, além de consulta sob demanda por DOI/OpenAlex e cotação cambial automática (API PTAX/BCB).
+3. **Painéis Comparativos das Dimensões:** Dashboards em grade fixa de 4 cards por dimensão, com filtros cruzados e comparação direta entre as instituições participantes.
+
+#### Eixo 2 — Cumprimento de Metas, Prazos e Governança
+4. **Estruturação da Rede e Comitês:** Cadastro de IES participantes, vinculação de PPGs aos Temas Estratégicos (com travas de elegibilidade e IDH-M), controle de composição paritária dos Comitês Gestor e Administrativo e gestão de mandatos.
+5. **Gestão de Temas, Projetos e Planos de Ação:** Acompanhamento de metas anuais e marcos de avaliação, monitorando automaticamente o limiar mínimo de **80% de execução** na Avaliação Intermediária (2º ano) e Final (5º ano).
+6. **Régua de Prazos e Motor de Notificações:** Calendário normativo contado a partir do Termo de Outorga e disparo automatizado de alertas por e-mail e no painel (designações, seguro-saúde em 30 dias, retorno em 60 dias, interstício, relatórios e vencimentos).
+
+#### Eixo 3 — Execução Financeira, Bolsas e Prestação de Contas
+7. **Orçamento e Rateio Plurianual:** Controle de linhas orçamentárias por exercício, rubrica e instância de alocação (Comitê Gestor, Tema ou Projeto), com travas contra remanejamento entre exercícios e acompanhamento de contrapartidas institucionais e aportes de FAPs.
+8. **Ciclo Ponta a Ponta de Bolsas e Missões:** Parametrização de janelas de seleção, indicação de bolsistas, cadastro complementar bilíngue (`PT-BR`/`EN`) pelo beneficiário, aprovação por alçada, reserva automática de saldo, controle de interstício e gestão de ocorrências (afastamentos e desistências).
+9. **Pedidos de Custeio, Repasses e Despesas:** Fluxo de solicitação e aprovação de custeio, registro de repasses (`AUXPE`/`TED`/`Convênio`), lançamento de despesas com validação automática de vedações do edital e limites operacionais do Cartão BB Pesquisa/CAPES.
+10. **Prestação de Contas, GRU e Relatórios:** Submissão e análise de prestações de contas individuais e institucionais, registro de devoluções via GRU com estorno/abatimento de saldo, trilha de auditoria LGPD e exportação consolidada em **PDF, XLSX e CSV**.
 
 ### 3.2. Estrutura das Sete Dimensões da Internacionalização
-O sistema organizará o monitoramento e a avaliação de impacto da Rede nas seguintes sete dimensões oficiais:
+O sistema organiza o monitoramento da Rede nas sete dimensões oficiais do Programa:
 
-1. **Dimensão 1 — Governança e Compromisso Institucional:**
-   * *Foco:* Políticas, planos estratégicos de internacionalização (articulados ao PDI), regulamentos internos, estrutura física, equipes dedicadas à internacionalização e alocação de recursos próprios/institucionais.
-2. **Dimensão 2 — Cooperação e Visibilidade Internacional:**
-   * *Foco:* Acordos de cooperação formalizados, projetos de pesquisa conjuntos, participação em redes internacionais, bancas de teses/dissertações com membros estrangeiros e participação em eventos internacionais (no Brasil ou exterior).
-3. **Dimensão 3 — Internacionalização do Currículo (IoC):**
-   * *Foco:* Disciplinas, cursos ou atividades ofertadas em língua estrangeira, cursos de português para estrangeiros, ementas/matrizes curriculares com perspectiva global e práticas interculturais de ensino-aprendizagem.
-4. **Dimensão 4 — Internacionalização em Casa:**
-   * *Foco:* Atividades realizadas no campus das IES/IP brasileiras sem mobilidade de saída (seminários, congressos, conferências, reuniões de rede, aulas magnas, colóquios e ações de acolhimento/inclusão de estrangeiros).
-5. **Dimensão 5 — Mobilidade Acadêmica Internacional:**
-   * *Foco:* Circulação de pós-graduandos, docentes, pesquisadores, gestores e técnicos entre instituições nacionais e estrangeiras, contemplando fluxos **inbound** (entrada) e **outbound** (saída), nas modalidades **presencial** e **virtual**.
-6. **Dimensão 6 — Produção Intelectual Internacionalizada:**
-   * *Foco:* Artigos em periódicos, trabalhos em anais de eventos científicos, livros, capítulos de livros, produção técnica/tecnológica e produção artístico-cultural publicados em veículos internacionais ou em coautoria com pesquisadores estrangeiros.
-7. **Dimensão 7 — Ações de Internacionalização com Setor Não Acadêmico:**
-   * *Foco:* Parcerias e ações conjuntas com empresas, governos, órgãos públicos, sociedade civil organizada, polos de inovação e instituições culturais voltadas a ensino, pesquisa, extensão, inovação, empreendedorismo, economia criativa e sustentabilidade socioambiental.
+1. **Dimensão 1 — Governança e Compromisso Institucional:** Políticas e planos estratégicos articulados ao PDI, regulamentos internos, infraestrutura física, equipes de relações internacionais e alocação de recursos institucionais.
+2. **Dimensão 2 — Cooperação e Visibilidade Internacional:** Acordos formais, projetos conjuntos, redes internacionais, bancas com membros estrangeiros e participação em eventos internacionais.
+3. **Dimensão 3 — Internacionalização do Currículo (IoC):** Disciplinas e cursos em língua estrangeira, ensino de português para estrangeiros, matrizes curriculares globais e práticas interculturais.
+4. **Dimensão 4 — Internacionalização em Casa (IaH):** Atividades no campus sem mobilidade de saída (seminários, congressos, conferências, aulas magnas, colóquios) e ações de acolhimento a estrangeiros.
+5. **Dimensão 5 — Mobilidade Acadêmica Internacional:** Circulação de pós-graduandos, docentes, pesquisadores, gestores e técnicos nos fluxos *inbound* (entrada) e *outbound* (saída), nas modalidades presencial e virtual.
+6. **Dimensão 6 — Produção Intelectual Internacionalizada:** Publicações bibliográficas, técnicas/tecnológicas e artístico-culturais em veículos internacionais ou em coautoria com pesquisadores estrangeiros.
+7. **Dimensão 7 — Ações de Internacionalização com Setor Não Acadêmico:** Parcerias com empresas, governos, sociedade civil, polos de inovação e instituições culturais voltadas a ensino, pesquisa, extensão, inovação, empreendedorismo, economia criativa e sustentabilidade.
 
 
-### 3.3. Fluxos Operacionais Principais (Ponta a Ponta)
+### 3.3. Fluxos Operacionais Principais
 
-#### A. Fluxo de Indicação e Acompanhamento de Bolsas
-1. **Indicação Inicial:** O **Representante de Programa (PPG)** seleciona a modalidade de bolsa, a **instância de alocação da cota** (`Comitê Gestor`, `Tema Estratégico` ou `Projeto de Cooperação` — Edital item 13.6, I a III), o Tema Estratégico vinculado (quando a cota não estiver alocada diretamente no Comitê Gestor) e realiza a pré-indicação do beneficiário no sistema.
-2. **Notificação ao Beneficiário:** O sistema dispara automaticamente um alerta por e-mail ao **Beneficiário** com o link de acesso e prazo para preenchimento.
-3. **Complementação Cadastral e Documental:** O **Beneficiário** acessa a plataforma (via Google/Microsoft OAuth), preenche seus dados pessoais/acadêmicos, informa o período de vigência e anexa a documentação comprobatória exigida.
-4. **Análise e Aprovação (aprovador conforme a instância da cota):** Indicações de cotas alocadas em **Tema Estratégico** ou **Projeto de Cooperação** são analisadas pela **Coordenação de Tema Estratégico**; indicações de cotas alocadas diretamente no **Comitê Gestor** (Edital item 13.6, I; FAQ CAPES-Global.edu, item 23) são analisadas pelo **Comitê Administrativo**, que já detém a competência de aprovar gastos vinculados ao Comitê Gestor (item 2.3), com deliberação do Comitê Gestor quando exigida. O aprovador competente avalia a indicação e a documentação enviada, aprovando ou solicitando ajustes.
-5. **Reserva Orçamentária e Vigência:** Com a aprovação do responsável pela instância (Coordenação de Tema ou Comitê Administrativo), o sistema **reserva automaticamente o saldo** correspondente na cota/orçamento da respectiva instância de alocação (Comitê Gestor, Tema ou Projeto) e inicia o acompanhamento do período de vigência da bolsa.
-6. **Encerramento e Prestação de Contas:** Ao término do período de vigência previsto, o sistema dispara alertas automáticos ao **Beneficiário** para submissão do relatório/documentos de prestação de contas, que passam por validação final.
+#### A. Estruturação Inicial da Rede (Primeiros Passos)
+1. **Vigência, IES e Termos:** O **Administrador** registra a vigência (`2026–2031`), as IES participantes (`Coordenadora` e `Associadas`) e os Termos de Adesão e Outorga — disparando automaticamente o calendário de prazos da CAPES.
+2. **Governança e Membros:** Cadastro dos integrantes do Comitê Gestor, Comitê Administrativo, Coordenações de Tema e Representantes de PPG, com envio automático de convite de acesso (OAuth).
+3. **Temas, PPGs e Plano de Ação:** Criação dos Temas Estratégicos, vinculação dos PPGs elegíveis (com trava para nota mínima e sinalização de IDH-M) e definição das ações, metas (2º e 5º ano) e prazos.
+4. **Orçamento e Cotas:** Lançamento das linhas orçamentárias por exercício, rubrica e instância (Comitê Gestor, Tema ou Projeto), distribuição das cotas de bolsas e abertura das janelas de indicação (`1ª` e `2ª janela`).
 
-#### B. Fluxo de Pedidos de Recursos de Custeio
-O controle de custeio divide-se conforme a origem e gestão do recurso:
+#### B. Indicação e Acompanhamento de Bolsas
+1. **Pré-indicação:** O **Representante de PPG** seleciona a modalidade, a janela ativa, a instância da cota (`Comitê Gestor`, `Tema Estratégico` ou `Projeto` — Edital, item 13.6) e indica o beneficiário.
+2. **Notificação:** O sistema envia e-mail automático ao **Beneficiário** com link de acesso e prazo de preenchimento.
+3. **Complementação:** O **Beneficiário** autentica-se (Google/Microsoft OAuth), preenche dados pessoais/acadêmicos, informa a vigência e anexa os documentos exigidos.
+4. **Análise e Aprovação:** Cotas alocadas em **Tema** ou **Projeto** são avaliadas pela **Coordenação de Tema Estratégico**; cotas do **Comitê Gestor** são analisadas pelo **Comitê Administrativo** (com deliberação do Comitê Gestor quando exigida). O aprovador valida o pedido ou solicita ajustes.
+5. **Reserva e Vigência:** Com a aprovação, o sistema reserva automaticamente o saldo na instância correspondente e inicia o monitoramento de vigência, retorno (60 dias) e interstício (`OUT`).
 
-* **Custeio Vinculado aos Temas Estratégicos:**
-  1. **Solicitação:** A **Coordenação de Tema Estratégico**, o **Coordenador de Projeto** vinculado ou o **Representante de Programa (PPG)** — conforme a matriz de permissões do item 2.3, neste último caso restrito ao escopo do próprio PPG/IES e sempre vinculado a um Tema Estratégico — cadastra o pedido de custeio detalhando a ação, justificativa, rubrica (vedadas despesas de capital) e valor estimado.
-  2. **Análise e Aprovação:** O **Comitê Administrativo** avalia a conformidade administrativa e orçamentária do pedido e realiza a aprovação.
-  3. **Reserva Orçamentária:** Após a aprovação do Comitê Administrativo, o saldo é **reservado automaticamente** no orçamento do respectivo tema.
-  4. **Execução e Prestação de Contas:** Após a realização da ação, o responsável submete os comprovantes para prestação de contas e baixa/ajuste do saldo efetivamente gasto.
+#### C. Pedidos de Custeio e Execução Financeira
+1. **Solicitação:** A **Coordenação de Tema**, o **Coordenador de Projeto** (restrito ao saldo do seu Projeto, nas rubricas `Manutenção de projetos` e `Missões de trabalho`) ou o **Representante de PPG** (restrito ao seu programa e vinculado a um tema) cadastra o pedido com ação, justificativa, rubrica (vedadas despesas de capital) e valor estimado. **Origem do saldo:** se o Tema selecionado possuir orçamento descentralizado em Projetos de Cooperação (**Formulário 9.1**, nível `Projeto de Cooperação`), o campo `Projeto vinculado` é exibido e exigido, e o pedido debita a linha do Projeto; caso contrário, o pedido consome diretamente o saldo da linha do **Tema Estratégico** vinculado ao Plano de Ação.
+2. **Aprovação e Reserva:** O **Comitê Administrativo** verifica a conformidade administrativa e orçamentária; aprovado o pedido, o sistema bloqueia o saldo na linha orçamentária do tema.
+3. **Repasses e Despesas:** O gestor registra os repasses (`AUXPE`, `TED` ou `Convênio`) e lança as despesas executadas, com validação automática das vedações do edital e dos limites operacionais do Cartão BB Pesquisa/CAPES.
+4. **Prestação de Contas e GRU:** Encerrada a bolsa, missão ou ação, o responsável envia o relatório e os comprovantes finais. Saldos reservados não utilizados retornam ao saldo livre; valores já desembolsados e restituídos via **GRU** são abatidos sem recompor o saldo disponível.
 
-* **Custeio Vinculado ao Comitê Gestor:**
-  * Recurso gerido diretamente pela instância central de governança da Rede, com aprovação operacional pelo Comitê Administrativo *(fluxo detalhado a ser definido/refinado em etapa posterior)*.
+#### D. Monitoramento das Dimensões e Avaliações CAPES
+1. **Alimentação das 7 Dimensões:** Gestores e representantes registram continuamente os indicadores de D1 a D7 via formulários, importação assistida (`CSV`/`XLSX`) ou consulta sob demanda por DOI/OpenAlex.
+2. **Acompanhamento de Metas:** O sistema consolida a evolução comparativa entre as IES e verifica o cumprimento do limiar mínimo de **80% das metas** do Plano de Ação para a Avaliação Intermediária (2º ano) e Final (5º ano).
+3. **Entregas Formais:** Com base na régua de prazos e na prontidão dos dados, o Comitê Gestor e o Comitê Administrativo emitem e registram o envio dos relatórios anuais, avaliações e prestações de contas à CAPES[cite: 3].
 
 
 ### 3.4. Modelo de Entidades e Cadastros Básicos
@@ -274,6 +293,10 @@ Para garantir agilidade na entrega da primeira versão, os seguintes itens **nã
 * **Cita a CAPES:** Booleano (obrigatório — conformidade com a cláusula de divulgação institucional do **Anexo VIII, Cláusula 2.3, X**, exigindo o texto padrão *"O(a) presente [tipo da ação, trabalho ou resultado divulgado] foi realizado com financiamento da Coordenação de Aperfeiçoamento de Pessoal de Nível Superior – Brasil (CAPES), no âmbito do Programa CAPES-Global.Edu, processo nº [número do processo]"*, distinto do Código de Financiamento 001 usado em produções científicas)
 * **Número do processo / Texto da citação CAPES:** Texto (condicional: exibido quando `Cita a CAPES = Sim`, opcional para conferência)
 * **Link da publicação / PDF da publicação:** URL / Upload (opcionais)
+* **Status do Link:** Seleção (**condicional: exibido apenas quando `Link da publicação` estiver preenchido**; padrão `Ativo`) — *Opções:* `Ativo`, `Fora do Ar`, `Não verificado`
+  * *Marcação manual:* editável pelos perfis de **comunicação/gestão** (`Comitê Administrativo`, `Comitê Gestor`, `Administrador do Sistema` e o autor do registro), permitindo sinalizar indisponibilidade constatada ou reativar o link antes da próxima verificação automática.
+  * *Atualização automática:* sobrescrito pela rotina periódica de verificação de disponibilidade de URLs descrita na **Seção 5.3**, que alimenta os alertas dos **Cards 1 e 4** de **3.8.1**.
+  * *Campos derivados (somente leitura):* `Última verificação` (data/hora), `Código HTTP da última verificação`, `Falhas consecutivas` e `Origem do status` (`Verificação automática` ou `Marcação manual` — a marcação manual prevalece por **7 dias**, após o que volta a ser regida pela verificação automática).
 * **Autor ou setor / Resumo:** Texto / Texto longo (opcionais)
 * **Destacar no portal da rede:** Caixa de seleção (opcional)
 
@@ -520,8 +543,8 @@ Para garantir agilidade na entrega da primeira versão, os seguintes itens **nã
 ##### Formulário 5.5 — Missão de Trabalho Internacional *(execução derivada da aprovação do Form 9.3 ou registro de outras fontes)*
 *(A aprovação de um pedido de missão no **Formulário 9.3** cria/atualiza automaticamente o registro de execução correspondente neste formulário, evitando digitação duplicada.)*
 * **Identificação:** Título da Missão (texto obrigatório), Nome do Participante (texto obrigatório), Categoria (`Docente`, `Pesquisador`, `Técnico`, `Gestor` — opcional), Tipo de Missão (`Prospecção de parceria`, `Pesquisa de campo`, `Reunião de rede`, `Evento científico` — opcional)
-* **Nível de Alocação (Exclusivo):** Seleção (obrigatório) — *Opções:* `Comitê Gestor / IES`, `Tema Estratégico`, `Projeto de Cooperação` (habilita o campo condicional correspondente: IES, Tema ou Projeto)
-* **Âmbito da Missão:** Seleção (obrigatório) — *Opções:* `Internacional` (padrão; única admitida para a fonte `CAPES`) e `Nacional` (restrito às fontes `FAP`, `Contrapartida da IES` ou `Outra`, conforme FAQ CAPES-Global.edu, item 25)
+* **Nível de Alocação:** Seleção (obrigatório) — *Opções:* `Comitê Gestor`, `Tema Estratégico`, `Projeto de Cooperação`, espelhando a Linha Orçamentária do **Formulário 9.1** (habilita os campos condicionais `Tema estratégico` e `Projeto`; o campo `IES` permanece disponível em qualquer nível, obrigatório quando a missão deriva de pedido de custeio do **Formulário 9.3**)
+* **Âmbito da Missão:** Seleção (obrigatório) — *Opções:* `Internacional` (padrão; única admitida para a fonte `CAPES`) e `Nacional` (admitido nas fontes `FAP`, `Contrapartida da IES` ou `Outra`; vedada apenas a fonte `CAPES`, conforme Edital nº 13/2025, itens 13.1.1 e 13.1.2 e FAQ CAPES-Global.edu, item 25)
 * **Fluxo e Localização:** Sentido (`OUT — Saída` ou `IN — Entrada` — **condicional: obrigatório apenas quando `Âmbito = Internacional`**), País de Destino/Origem (condicional ao sentido, aplicável somente ao âmbito internacional), `UF` e `Município` (**condicionais: obrigatórios quando `Âmbito = Nacional`**), Continente (opcional), Formato (`Presencial`, `Virtual`, `Híbrido` — opcional), Grupo do País Portaria 132/2016 (`A`, `B`, `C`, `D` — opcional, aplicável somente ao âmbito internacional)
 * **Duração e Datas:** Duração em dias (inteiro obrigatório; a trava de **`7` a `20` dias** do Edital item 13.2 aplica-se **exclusivamente quando `Âmbito = Internacional`** — missões nacionais apoiadas por FAP seguem a duração prevista no instrumento de cooperação pactuado com a Rede), Ano de Referência (obrigatório), Data de Início e Data de Fim (opcionais)
 * **Detalhamento Financeiro e Diárias:** Fonte de Recurso (`CAPES`, `FAP`, `Contrapartida da IES`, `Internacional`, `Outra` — obrigatório, com trava sistêmica que veda a fonte `CAPES` quando `Âmbito = Nacional`), Moeda da Diária (`USD`, `EUR`, `GBP`, `CHF`, `CAD`, `AUD`, `JPY`, `BRL`), Taxa de Conversão (BCB/BB), Valor Unitário da Diária, Quantidade de Diárias (com regra de 0,5 no 1º e último dia), Diárias Equivalentes AUXPE, flag `Recebe Diária de Outra Fonte?`, Auxílio Deslocamento, Seguro Viagem, trava `Seguro Viagem Cortesia? (vedado)`, Valor Passagens (R\$), Valor Diárias (R\$), Valor Seguro Viagem (R\$) e Valor Total (R\$)
@@ -658,7 +681,12 @@ Para garantir agilidade na entrega da primeira versão, os seguintes itens **nã
 #### 3.7.9. Fluxos Operacionais e Financeiros (Bolsas, Custeio, Orçamento e Execução)
 
 ##### Formulário 9.1 — Linha Orçamentária
-* **Nível de Alocação (Exclusivo):** Seleção (obrigatório) — *Opções:* `Comitê Gestor / IES`, `Tema Estratégico`, `Projeto de Cooperação` (habilita o campo condicional correspondente: IES, Tema ou Projeto)
+* **Nível de Alocação (Exclusivo — Edital item 13.6 e FAQ CAPES-Global.edu item 18):** Seleção (obrigatório) — *Opções:* `Comitê Gestor`, `Tema Estratégico`, `Projeto de Cooperação`. O nível define a obrigatoriedade de `Tema estratégico` e `Projeto`, mas **não** torna o vínculo com IES exclusivo: o campo `IES` passa a ser disponível em todos os níveis, conforme a matriz abaixo.
+* **Vínculo Institucional (`IES`) por Nível:**
+  * *`Comitê Gestor`* — `Tema estratégico` e `Projeto` **não aplicáveis**; `IES` **opcional com preenchimento recomendado**: o padrão espelha a aba `9.1 — Recursos Alocados no Comitê Gestor` do formulário oficial da CAPES, em que cada IES (Coordenadora e Associadas) cadastra seus próprios valores anuais de missões, ações institucionais e bolsas, porque o repasse de custeio institucional ocorre por TED / Convênio / descentralização diretamente a cada IES participante (**Edital item 13.1.1**; FAQ itens 18 e 20). A linha **sem `IES`** fica reservada ao caso específico de **reserva central da governança da Rede**, ainda não rateada entre as instituições.
+  * *`Tema Estratégico`* — `Tema estratégico` **obrigatório**; `IES` **opcional / complementar** (IES beneficiária da linha). No formulário oficial da CAPES o orçamento do Tema é consolidado pela IES Coordenadora (aba 9.2), sem detalhamento por instituição; o campo complementar existe na plataforma para viabilizar o cruzamento com os pedidos de custeio do **Formulário 9.3** (que exigem `Instituição` + `Tema estratégico`) e o acompanhamento da **distribuição equitativa** (**Edital item 14.5**).
+  * *`Projeto de Cooperação`* — `Tema estratégico` e `Projeto vinculado` **obrigatórios**; `IES` **opcional / complementar** (instituição executora / do coordenador do projeto, a quem o AUXPE será concedido — FAQ item 21), podendo ficar vazia enquanto o coordenador não estiver definido.
+  * *Natureza do vínculo:* a `IES` informada nos níveis `Tema Estratégico` e `Projeto de Cooperação` é **atributo de rastreio e conciliação, não teto financeiro**. O Edital não institui teto por IES dentro de um Tema: a fórmula de teto (**Edital itens 14.1 a 14.5**) é **global da Rede por exercício**, calculada sobre o porte agregado e o número de instituições. A plataforma, portanto, **não bloqueia** lançamentos por extrapolação de "teto da IES", limitando-se a alertas de distribuição equitativa (ver **4.1 C.3**).
 * **Classificação Orçamentária:**
   * **Exercício Financeiro (Ano):** Número (obrigatório)
   * **Rubrica (Edital 13/2025):** Seleção (obrigatório) — *Opções:* `Missões de trabalho`, `Manutenção de projetos`, `Ações institucionais`, `Bolsas`
@@ -672,15 +700,20 @@ Para garantir agilidade na entrega da primeira versão, os seguintes itens **nã
   * `Nº da Autorização Prévia da CAPES` (texto — condicional: obrigatório quando remanejamento interno = `Sim`), `Data da Autorização Prévia` (data), `Ofício de Autorização Prévia (PDF)` e `Documento Comprobatório (PDF)` — (opcionais)
 
 ##### Formulário 9.2 — Cota de Bolsa
-* **Parametrização da Cota:** `Ano` (número), `Modalidade` (texto/seleção), `Destino` (`Exterior`, `Brasil`), `Duração (meses)` (número), `Quantidade` (inteiro), `Valor unitário (R$)`, `Valor total (R$)`, `Valor original aprovado (R$)` — (opcionais)
-* **Alocação:** `Instância de alocação` (`Comitê Gestor`, `Tema`, `Projeto`), `IES`, `Tema de alocação`, `Projeto de alocação` — (opcionais)
+* **Parametrização da Cota:** `Ano` (número), `Modalidade` (texto/seleção), `Destino` (`Exterior`, `Brasil`), `Duração` (número — **unidade dinâmica conforme a `Modalidade` selecionada**, ver abaixo), `Quantidade` (inteiro), `Valor unitário (R$)`, `Valor total (R$)`, `Valor original aprovado (R$)` — (opcionais)
+* **Unidade de Medida Dinâmica do Campo `Duração` (parametrizada por modalidade — item 4.1 B.1):**
+  * *`Capacitação de Curta Duração`:* o campo é rotulado **`Duração (dias)`**, aceita apenas **inteiros de `15` a `90`** e exibe o sufixo `dias` na interface e nas exportações.
+  * *Demais modalidades* (`Doutorado Sanduíche`, `Professor Visitante Sênior`, `Professor Visitante Júnior`, `Professor Visitante no Brasil`, `Jovem Talento com Experiência no Exterior`, `Pós-Doutorado com Experiência no Exterior`, `Doutorado Sanduíche no Brasil`): o campo é rotulado **`Duração (meses)`**, aceita **decimal com passo `0,5`** e aplica a faixa mínima/máxima da respectiva modalidade conforme o item 4.1 B.1.
+  * *Troca de modalidade:* alterar a `Modalidade` reavalia o rótulo, a unidade e os limites do campo, mantendo o valor apenas quando ele for válido na nova unidade (caso contrário o campo é limpo, com aviso ao usuário).
+  * *Persistência canônica:* independentemente da unidade exibida, o valor é armazenado também em **dias corridos** e em **fração de mensalidade**, segundo a regra de conversão única do item 4.1 B.1, de modo que o abatimento da cota pelas indicações do **Formulário 9.4** seja exato.
+* **Alocação:** `Instância de alocação` (`Comitê Gestor`, `Tema`, `Projeto`), `IES` (disponível em qualquer instância, nos termos do **Formulário 9.1**), `Tema de alocação`, `Projeto de alocação` — (opcionais)
 
 ##### Formulário 9.3 — Pedido de Custeio / Auxílio (Solicitação de Recursos)
-* **Enquadramento:** `Instituição` (seleção obrigatório), `Exercício` (seleção de ano obrigatório), `Tema estratégico` (seleção obrigatório), `Plano de ação` (seleção vinculada ao tema obrigatório), `PPG vinculado` (seleção **opcional** — atribui o pedido a um Programa de Pós-Graduação para efeito do filtro e do agrupamento `Por PPG` em **3.8.9**; sem PPG o lançamento é consolidado como `Sem PPG atribuído`), `Fonte de recurso` (`CAPES`, `FAP`, `Contrapartida da IES`, `Outra` — obrigatório)
+* **Enquadramento:** `Instituição` (seleção obrigatório), `Exercício` (seleção de ano obrigatório), `Tema estratégico` (seleção obrigatório), `Plano de ação` (seleção vinculada ao tema obrigatório), `Projeto vinculado` (seleção **condicional** — **exibida e obrigatória apenas quando o `Tema estratégico` selecionado possuir orçamento descentralizado em Projetos de Cooperação**, isto é, houver Linha Orçamentária de nível `Projeto de Cooperação` para o `Exercício` e a rubrica do pedido no **Formulário 9.1**; nesse caso o pedido debita o saldo do Projeto e a lista é filtrada pelos projetos do tema — e, para o perfil `Coordenador de Projeto / Ação`, pré-selecionada e travada no seu próprio projeto. **Quando o tema não possuir orçamento descentralizado em projetos, o campo é omitido** e o pedido consome diretamente o saldo da linha do `Tema Estratégico` vinculada ao `Plano de ação`), `PPG vinculado` (seleção **opcional** — atribui o pedido a um Programa de Pós-Graduação para efeito do filtro e do agrupamento `Por PPG` em **3.8.9**; sem PPG o lançamento é consolidado como `Sem PPG atribuído`), `Fonte de recurso` (`CAPES`, `FAP`, `Contrapartida da IES`, `Outra` — obrigatório). *A exigência simultânea de `Instituição` e `Tema estratégico` é conciliada com o **Formulário 9.1** pela IES complementar das linhas de Tema/Projeto: o pedido debita a Linha Orçamentária do par `Exercício + Tema (+ Projeto) + Rubrica`, e a `Instituição` do pedido é confrontada com a `IES` da linha quando esta estiver informada — divergência gera **aviso de conciliação**, não bloqueio, já que não há teto por IES dentro do Tema (**Edital itens 14.1 a 14.5**).*
 * **Rubrica e Categoria:** `Rubrica de custeio` (`Missões de trabalho`, `Manutenção de projetos` — obrigatório no MVP), `Categoria de custeio` (seleção filtrada pela rubrica — obrigatório)
   * *Rubrica `Ações institucionais` (Pós-MVP):* por ser rubrica própria dos recursos geridos pelo Comitê Gestor, permanece **fora do MVP** em coerência com o item 3.6.4. Quando habilitada em fase posterior, será ofertada com a instância `Comitê Gestor` e **sem** a obrigatoriedade de `Tema estratégico` e `Plano de ação`, que se tornam condicionais/não aplicáveis nesse caso.
 * **Memória de Cálculo do Edital (Campos Condicionais):**
-  * *Missões / Deslocamento:* `Âmbito / Destino` (`Internacional — País de destino` ou `Nacional — Estado e Município`, sendo missões nacionais **restritas exclusivamente à fonte `FAP`**, com trava sistêmica bloqueando verba `CAPES` para deslocamento nacional conforme FAQ CAPES-Global.edu, item 25), Data de ida, Data de volta, Pessoas nesta missão, Passagem por pessoa (R$), Câmbio do dia (PTAX/BCB) *(a aprovação do pedido de missão gera/atualiza automaticamente o registro em **Formulário 5.5**; pedidos de bolsa são tratados exclusivamente no **Formulário 9.4**)*
+  * *Missões / Deslocamento:* `Âmbito / Destino` (`Internacional — País de destino` ou `Nacional — Estado e Município`, sendo missões nacionais **vedadas apenas à fonte `CAPES`** e admitidas nas fontes `FAP`, `Contrapartida da IES` ou `Outra`, com trava sistêmica bloqueando exclusivamente a verba `CAPES` para deslocamento nacional conforme Edital nº 13/2025, itens 13.1.1, 13.1.2, 6.7, 6.8, 12.1.12, 15.1 e FAQ CAPES-Global.edu, item 25), Data de ida, Data de volta, Pessoas nesta missão, Passagem por pessoa (R$), Câmbio do dia (PTAX/BCB) *(a aprovação do pedido de missão gera/atualiza automaticamente o registro em **Formulário 5.5**; pedidos de bolsa são tratados exclusivamente no **Formulário 9.4**)*
 * **Detalhamento e Valor:** `Descrição específica do item / serviço` (texto longo obrigatório), `Valor total solicitado (R$)` (valor monetário obrigatório)
 * **Beneficiário / Prestador Pessoa Física (Condicional; obrigatório em missões):**
   * Flag `Envolve beneficiário ou prestador pessoa física nominal?` (caixa de seleção)
@@ -693,7 +726,7 @@ Para garantir agilidade na entrega da primeira versão, os seguintes itens **nã
   * `Janela` (`1ª janela`, `2ª janela` — obrigatório; parametrizada no **Formulário 10.10**, controla o período válido de submissão, o agrupamento de lotes de implementação e a prioridade de chamada do `Cadastro reserva` antes de liberar saldo para a janela seguinte), `Situação na seleção` (`Aprovado`, `Cadastro reserva` — obrigatório)
 * **Modalidade e Vigência:**
   * `Localidade da bolsa` (`Bolsa no Exterior (OUT)`, `Bolsa no Brasil (IN)` — obrigatório)
-  * `Modalidade da bolsa` (seleção filtrada pelo fluxo — obrigatório), `Vigência (meses ou dias)` (seleção conforme modalidade — obrigatório), `País de destino / origem` (obrigatório), `Ano de referência` (`2026` a `2031` — opcional), `Início previsto` e `Término previsto` (datas opcionais)
+  * `Modalidade da bolsa` (seleção filtrada pelo fluxo — obrigatório), `Vigência` (obrigatório — **mesma parametrização de unidade do `Duração` do Formulário 9.2**: `dias` inteiros de `15` a `90` na modalidade `Capacitação de Curta Duração`; `meses` decimais com passo `0,5` nas demais, dentro da faixa do item 4.1 B.1. O valor é convertido para a base canônica em dias corridos / fração de mensalidade e **abatido da cota correspondente** do **Formulário 9.2** na mesma unidade, nos termos do item 4.1 B.1), `País de destino / origem` (obrigatório), `Ano de referência` (`2026` a `2031` — opcional), `Início previsto` e `Término previsto` (datas opcionais)
 * **Dados Mínimos do Beneficiário** *(complementados posteriormente pelo próprio bolsista no **Formulário 9.9**)*:
   * `Nome completo do bolsista`, `CPF ou passaporte`, `E-mail institucional / Google do bolsista` — (obrigatórios no cadastro inicial)
   * `Categoria` (`Pós-graduando`, `Docente`, `Pesquisador`, `Técnico` — obrigatório)
@@ -890,7 +923,7 @@ Grade de **4 cards** ($2 \times 2$), conforme as diretrizes de 3.8.0:
   * *Consolida:* os antigos cards `A. Pendências com o Edital` e `B. Prazos CAPES do Projeto`.
   * *KPIs no cabeçalho:* `X de Y` marcos entregues e contagem total de pendências abertas.
   * *Linha do tempo:* eixo temporal contínuo da vigência (`2026–2031`) com marcador de `Hoje`, marcações anuais e pontos codificados por status (`entregue`, `atrasado/rejeitado`, `urgente ≤ 30 dias`, `pendente`), cobrindo Ata Inicial de 60 dias, Relatório Ano 1, Avaliação Intermediária, Relatório Ano 3, Avaliação Final, Indicadores de Evolução e Prestações de Contas.
-  * *Lista priorizada:* alertas abertos ordenados por severidade (`Crítico / Atrasado / Urgente / Sem comprovante` antes de `Pendente / Risco / Reunião`), cada um com botão de ação direta — marcos CAPES vencidos, rejeitados ou com prazo $\le 30$ dias; Comitê Gestor sem membros ou sem paridade por IES; itens em branco no Plano de Governança (`X de 7`, com atalho para a aba correspondente); **IES Coordenadora** sem PEI enviado (pendência crítica desde a inscrição — Alteração SEI nº 2685287), diferenciando **IES Associadas** com PEI em elaboração/construção (meta ao longo da vigência — Edital item 7.2, III); riscos críticos abertos (Probabilidade Alta $\times$ Impacto Alto não mitigados); ações de comunicação com link público fora do ar; reuniões realizadas sem comprovante anexado e reuniões agendadas para os próximos 15 dias.
+  * *Lista priorizada:* alertas abertos ordenados por severidade (`Crítico / Atrasado / Urgente / Sem comprovante` antes de `Pendente / Risco / Reunião`), cada um com botão de ação direta — marcos CAPES vencidos, rejeitados ou com prazo $\le 30$ dias; Comitê Gestor sem membros ou sem paridade por IES; itens em branco no Plano de Governança (`X de 7`, com atalho para a aba correspondente); **IES Coordenadora** sem PEI enviado (pendência crítica desde a inscrição — Alteração SEI nº 2685287), diferenciando **IES Associadas** com PEI em elaboração/construção (meta ao longo da vigência — Edital item 7.2, III); riscos críticos abertos (Probabilidade Alta $\times$ Impacto Alto não mitigados); ações de comunicação com `Status do Link = Fora do Ar` (**Formulário 1.6**, alimentado pela verificação periódica da **Seção 5.3** ou por marcação manual da equipe de comunicação, exibindo a data da `Última verificação`); reuniões realizadas sem comprovante anexado e reuniões agendadas para os próximos 15 dias.
   * *Responde:* a Rede está em dia com as entregas formais à CAPES e quais bloqueios exigem decisão imediata?
 * **Card 2 — Matriz de Assimetrias de Infraestrutura** *(heatmap comparativo IES $\times$ Estrutura)*
   * *Mantém:* o antigo card `E. Infraestrutura das IES`.
@@ -904,8 +937,8 @@ Grade de **4 cards** ($2 \times 2$), conforme as diretrizes de 3.8.0:
   * *Responde:* quais ameaças operacionais ou orçamentárias estão abertas e com prazo correndo?
 * **Card 4 — Comunicação e Conformidade de Divulgação** *(barras horizontais empilhadas por IES)*
   * *Substitui:* o antigo card `G. Comunicação e Divulgação (Gráfico por Idioma)`, que relegava o dado regulatório a um *badge*.
-  * *KPIs no cabeçalho:* `N` ações registradas, `X de Y citam a CAPES` e alerta de links fora do ar.
-  * *Gráfico:* uma barra por IES com o volume de ações segmentado em **Com citação obrigatória à CAPES** vs. **Sem citação** (cláusula de divulgação institucional do Anexo VIII, Cláusula 2.3, X), ordenado pelo maior déficit de conformidade, com *pills* de filtro por idioma (`Português`, `Inglês`, `Espanhol`, `Outro`) e *badge* de links quebrados por instituição.
+  * *KPIs no cabeçalho:* `N` ações registradas, `X de Y citam a CAPES` e contador de ações com `Status do Link = Fora do Ar` (**Formulário 1.6**), com indicação da data da verificação mais recente e rótulo `Não verificado` quando a rotina da **Seção 5.3** ainda não tiver percorrido os registros do recorte.
+  * *Gráfico:* uma barra por IES com o volume de ações segmentado em **Com citação obrigatória à CAPES** vs. **Sem citação** (cláusula de divulgação institucional do Anexo VIII, Cláusula 2.3, X), ordenado pelo maior déficit de conformidade, com *pills* de filtro por idioma (`Português`, `Inglês`, `Espanhol`, `Outro`) e *badge* de links `Fora do Ar` por instituição (derivado do `Status do Link`, com atalho para a aba `Comunicação` filtrada por esse status).
   * *Responde:* as instituições estão dando visibilidade à Rede cumprindo a exigência de referência ao fomento da CAPES?
 
 **Realocações decorrentes do redesenho:**
@@ -1120,12 +1153,12 @@ Grade de **4 cards** ($2 \times 2$), conforme as diretrizes de 3.8.0:
 **Realocações decorrentes do redesenho:**
 * O antigo card `H. Formato` deixa de ocupar card próprio e passa a *pills* secundários no **Card 4**.
 * O antigo card `D. Completar a Linha de Base (Preenchimento em Lote)` é ferramenta de entrada de dados: migra para a aba `Linha de base (2017–2024)` como ação de atualização em lote, mantendo-se como item **Pós-MVP**.
-* O subpainel de **Missões de Trabalho** (total planejado/realizado, separação entre **Missões Internacionais (CAPES)** — sujeitas à trava de `7` a `20` dias — e **Missões Nacionais (exclusivas FAP)** — sem trava de duração, conforme o instrumento de cooperação —, participantes do Comitê Gestor/Administrativo vs. projetos e valor consolidado de diárias com regra de `0,5` no 1º e último dia e passagens) é distribuído entre a etapa `Bolsistas & Missões Ativos` do **Card 1**, a série de missões do **Card 4** e a aba `Missões de trabalho`.
+* O subpainel de **Missões de Trabalho** (total planejado/realizado, separação entre **Missões Internacionais (CAPES)** — sujeitas à trava de `7` a `20` dias — e **Missões Nacionais (FAP, contrapartida da IES ou outra fonte — vedada verba CAPES)** — sem trava de duração, conforme o instrumento de cooperação —, participantes do Comitê Gestor/Administrativo vs. projetos e valor consolidado de diárias com regra de `0,5` no 1º e último dia e passagens) é distribuído entre a etapa `Bolsistas & Missões Ativos` do **Card 1**, a série de missões do **Card 4** e a aba `Missões de trabalho`.
 
 ##### 4. Registros em Abas (Tabelas Detalhadas)
 Seção recolhível na base do painel com barra unificada de busca textual, menu de exportação (`Excel (.xlsx)` e `CSV (.csv)`), menu de cadastro e **4 abas** (filtradas pelos seletores do painel) com contador dinâmico por aba:
 * **Afastamentos e bolsas (Execução):** Colunas `Beneficiário`, `IES`, `PPG`, `Categoria`, `Fluxo`, `Modalidade da Concessão`, `País`, `Duração`, `Início`, `Fim` e `Situação`.
-* **Missões de trabalho:** Colunas `Título da Missão`, `Participante`, `IES / Nível`, `Âmbito` (`Internacional` / `Nacional`), `Destino`, `Fonte` (`CAPES` / `FAP`), `Duração (dias)`, `Valor Total (R$)` e `Situação`.
+* **Missões de trabalho:** Colunas `Título da Missão`, `Participante`, `IES / Nível`, `Âmbito` (`Internacional` / `Nacional`), `Destino`, `Fonte` (`CAPES`, `FAP`, `Contrapartida da IES`, `Outra`), `Duração (dias)`, `Valor Total (R$)` e `Situação`.
 * **Seleções e cotas:** Colunas `Edital`, `Título da Chamada`, `IES`, `Fluxo`, `Modalidade`, `Cotas / Vagas`, `Situação`, `Publicação`, `Resultado` e `Edital (link)`.
 * **Linha de base (2017–2024):** Colunas `IES`, `Fluxo`, `Modalidade`, `País`, `Continente / Região`, `BRICS`, `Bolsas Totais`, `Bolsas CAPES`, `Outras Agências` e `Período`.
 
@@ -1302,8 +1335,9 @@ Exibido quando a rede ainda não possui notas de diagnóstico, temas, orçamento
     * *Alerta de lançamentos em duplicidade:* Detecta linhas idênticas (mesmo exercício, escopo, tema/IES, rubrica, fonte e valor) lançadas mais de uma vez, informando o valor excedente e oferecendo o botão `Revisar lançamentos`.
   * **Onde está o dinheiro (Tabela Consolidada de Alocação e Uso):**
     * *Controles no cabeçalho:* Indicação do exercício filtrado (ou todos os exercícios), seletor de agrupamento entre `Por IES`, `Por tema`, `Por PPG` e `Por rubrica`, e menu com ação `Informar repasse` (disponível para perfis aprovadores).
-    * *Semântica da visão `Por PPG`:* consolida **exclusivamente as reservas e a execução atribuídas ao PPG** (bolsas com `PPG vinculado` no **Formulário 9.4** e pedidos de custeio com `PPG vinculado` no **Formulário 9.3**) e **não** representa teto orçamentário próprio do programa — não há Linha Orçamentária por PPG no **Formulário 9.1**. Por isso, nessa visão as colunas `Orçado` e `Livre` exibem **`—` (não aplicável)** e a barra de `Uso` fica suprimida, apresentando-se apenas `Reservado` e `Executado` por programa, com linha `Sem PPG atribuído` para os lançamentos não vinculados a PPG. O teto continua sendo lido nas visões `Por IES`, `Por tema` e `Por rubrica`.
-    * *Tabela e Indicadores:* Colunas `Orçado`, `Reservado` (pedidos aprovados ainda não iniciados), `Executado`, `Livre` (destacado quando negativo) e barra percentual de `Uso`, além de *badges* de alerta para valores vencidos ou a prestar contas e linha `Total` no rodapé. Na visão `Por IES`, organiza as linhas nos grupos `Comitê Gestor · sem tema nem IES`, `Instituições` e `Temas · orçamento executado pela rede, sem IES atribuída`.
+    * *Semântica da visão `Por PPG`:* consolida **exclusivamente as reservas e a execução atribuídas ao PPG** (bolsas com `PPG vinculado` no **Formulário 9.4** e pedidos de custeio com `PPG vinculado` no **Formulário 9.3**) e **não** representa teto orçamentário próprio do programa — não há Linha Orçamentária por PPG no **Formulário 9.1**. Por isso, nessa visão as colunas `Orçado` e `Livre` exibem **`—` (não aplicável)** e a barra de `Uso` fica suprimida, apresentando-se apenas `Reservado` (na acepção descrita em *Semântica da coluna `Reservado`*) e `Executado` por programa, com linha `Sem PPG atribuído` para os lançamentos não vinculados a PPG. O teto continua sendo lido nas visões `Por IES`, `Por tema` e `Por rubrica`.
+    * *Tabela e Indicadores:* Colunas `Orçado`, `Reservado` (*comprometido em bolsas/ações aprovadas ou em curso, pendentes de prestação de contas*), `Executado`, `Livre` (destacado quando negativo) e barra percentual de `Uso`, além de *badges* de alerta para valores vencidos ou a prestar contas e linha `Total` no rodapé. Na visão `Por IES`, organiza as linhas em **3 grupos**: `Comitê Gestor · reserva central da Rede (sem IES atribuída)` — apenas as linhas de nível `Comitê Gestor` ainda não rateadas; `Instituições` — uma linha por IES, somando as cotas do `Comitê Gestor` atribuídas àquela IES (padrão do **Formulário 9.1**) e as linhas de `Tema Estratégico` / `Projeto de Cooperação` com `IES` complementar informada; e `Temas e Projetos · sem IES atribuída` — linhas de Tema/Projeto cuja IES beneficiária não foi informada. Nos grupos `Instituições` e `Temas e Projetos`, as colunas `Orçado` e `Livre` refletem o rateio registrado nas linhas, **sem** caráter de teto normativo por IES (ver **Formulário 9.1**, *Natureza do vínculo*).
+    * *Semântica da coluna `Reservado` (alinhamento com a máquina de estados):* o valor permanece em `Reservado` **durante todo o intervalo entre a aprovação do pedido e a aprovação da sua prestação de contas** — ou seja, abrange os estados `Aprovado / Em Vigência` (**4.2 A.6**, quando o valor estimado migra de *Disponível* para *Reservado/Empenhado*), `Pendente de Prestação de Contas`, `Prestação de Contas em Análise` e `Em Diligência / Pendência`. A baixa da reserva só ocorre em `Concluído / Aprovado` (**4.2 B.4**), quando o gasto efetivo é consolidado em `Executado` e a diferença retorna ao `Livre` (ou é registrada em `Devolvido à CAPES`, se restituída via GRU), ou no estorno proporcional de `Interrompido / Cancelado` (**4.2 A.7**). Portanto a coluna **não** representa "pedidos aprovados ainda não iniciados": bolsas e ações já em curso seguem contabilizadas em `Reservado` até o encerramento da prestação de contas, e o *tooltip* da coluna exibe esse texto, com a decomposição por estado disponível no detalhamento da linha.
   * **Visão Plurianual (3 Sub-abas):**
     1. *Rede (`Ano x Rubrica`):* Tabela cruzando exercícios anuais (com destaque para o exercício filtrado) pelas rubricas, exibindo totais por ano e por rubrica e coluna `Composição` com barra proporcional colorida e legenda.
     2. *Comitê Gestor (`IES x Ano`):* Matriz comparativa cruzando instituição por exercício com valores aprovados e total acumulado.
@@ -1436,10 +1470,15 @@ Como as Redes já estão aprovadas, o motor de regras do Qaleph Global atua para
 1. **Limites de Vigência por Modalidade (Edital Item 13.3 e 13.4):**
    * *Doutorado Sanduíche (Exterior):* 4 a 9 meses.
    * *Professor Visitante Sênior / Júnior (Exterior):* 2 a 10 meses.
-   * *Capacitação de Curta Duração (Exterior):* 15 dias a 3 meses.
+   * *Capacitação de Curta Duração (Exterior):* **15 a 90 dias** (equivalente a 15 dias a 3 meses — única modalidade cuja duração é capturada em dias; ver *Unidade de Medida e Conversão Canônica* abaixo).
    * *Professor Visitante no Brasil (Inbound):* Até 12 meses, podendo ser fracionado em **no máximo 3 períodos** dentro de 1 ano (auxílio deslocamento e instalação pagos **apenas uma vez**; mensalidades apenas nos meses de efetiva estadia; estadias $\le 15$ dias computam $0,5$ cota/mensalidade).
    * *Jovem Talento / Pós-Doutorado no Brasil (Inbound):* 6 a 12 meses, renováveis até o teto de 36 meses (respeitando a vigência da Rede).
    * *Doutorado Sanduíche no Brasil (Inbound):* 6 a 10 meses.
+   * **Unidade de Medida e Conversão Canônica (parametrização dos Formulários 9.2 e 9.4):** A duração é **capturada na unidade própria da modalidade** — `dias` (inteiro, `15` a `90`) exclusivamente para `Capacitação de Curta Duração`; `meses` (decimal, passo `0,5`) para todas as demais — e **normalizada internamente** em duas grandezas persistidas em conjunto:
+     * `duracao_dias_corridos` — base de conferência de vigência e de prazos; e
+     * `duracao_mensalidades` — base de cálculo financeiro, obtida pela equivalência **`1 mensalidade = 30 dias corridos`**, arredondada ao passo de `0,5` (meia mensalidade), coerente com a regra de fracionamento do `Professor Visitante no Brasil`, em que estadias $\le 15$ dias computam $0,5$ cota/mensalidade.
+     * *Abatimento exato cota → indicação:* a validação de saldo de cotas confronta a `Duração` planejada no **Formulário 9.2** com a `Vigência` indicada no **Formulário 9.4** **sempre na base canônica**, nunca no rótulo exibido, impedindo que uma cota planejada em meses seja abatida por indicação em dias (ou o inverso) com erro de conversão. O consumo é debitado em `duracao_mensalidades` × `Valor unitário (R$)` e bloqueia a indicação quando exceder a `Quantidade` × `Duração` da cota (regra de saldo do item 4.1 C.3).
+     * *Exibição:* painéis e exportações apresentam a duração na unidade de origem da modalidade, com a equivalência canônica disponível em *tooltip*, evitando somatórios que misturem dias e meses na mesma coluna.
 2. **Seguro-Saúde Obrigatório (Anexos XI e XII):**
    * Para bolsistas no exterior e estrangeiros no Brasil, exigir envio da apólice de seguro-saúde (com cobertura de repatriação funerária e acompanhamento familiar) em **até 30 dias** da chegada ao destino, gerando alerta de suspensão de pagamento em caso de atraso.
 3. **Perda de Auxílios por Embarque Antecipado sem Autorização (Anexo XI, Cláusula 4ª, IV; Anexo XII, *Second Clause*, IV):**
@@ -1460,9 +1499,9 @@ Como as Redes já estão aprovadas, o motor de regras do Qaleph Global atua para
    * Itens não técnicos de eventos (crachás, pastas, certificados, ornamentação, coquetéis, jantares, brindes) e atividades turísticas;
    * Remarcação de passagens, excesso de bagagem, taxas bancárias, multas ou juros.
 2. **Regras de Missões de Trabalho (Edital Item 13.2, FAQ CAPES-Global.edu item 25 e Manual AUXPE):**
-   * **Duração:** Entre 7 e 20 dias — trava aplicável **exclusivamente às missões internacionais** (Edital item 13.2). Missões **nacionais** (apoiadas por FAP, recursos próprios ou contrapartida) não estão sujeitas a esse intervalo e seguem a duração prevista no instrumento de cooperação pactuado com a Rede (**Formulário 5.5**, campo `Âmbito da Missão`).
+   * **Duração:** Entre 7 e 20 dias — trava aplicável **exclusivamente às missões internacionais** (Edital item 13.2). Missões **nacionais** (apoiadas por FAP, contrapartida da IES ou outra fonte) não estão sujeitas a esse intervalo e seguem a duração prevista no instrumento de cooperação pactuado com a Rede (**Formulário 5.5**, campo `Âmbito da Missão`).
    * **Público:** Missões custeadas pelo recurso do Comitê Gestor são restritas exclusivamente a membros do Comitê Gestor e Comitê Administrativo.
-   * **Missões Nacionais vs. Internacionais:** Verba **CAPES** cobre exclusivamente missões internacionais; missões nacionais (Estado e Município no Brasil) são bloqueadas na fonte `CAPES` e restritas exclusivamente à fonte **FAP** (ou recursos próprios/contrapartida).
+   * **Missões Nacionais vs. Internacionais:** Verba **CAPES** cobre exclusivamente missões internacionais; missões nacionais (Estado e Município no Brasil) são bloqueadas **apenas** na fonte `CAPES`, sendo admitidas nas fontes `FAP`, `Contrapartida da IES` e `Outra` (Edital nº 13/2025, itens 6.7, 6.8, 12.1.12, 15.1 e 20.3-I).
    * **Cálculo de Diárias:** Aplicar automaticamente **meia diária (0,5)** no primeiro e no último dia de deslocamento da missão, respeitando o teto por grupo de país (Portaria 132/2016) ou Grupo B para estrangeiros no Brasil.
    * **Passagens:** Restritas à classe econômica e tarifa promocional.
 3. **Equilíbrio, Execução Financeira e Saldo Orçamentário (Edital Itens 6.2, 8.1, 12.1.19, 13.1 e 14.5; FAQ Item 29; Portaria CAPES nº 37/2026):**
@@ -1471,7 +1510,7 @@ Como as Redes já estão aprovadas, o motor de regras do Qaleph Global atua para
    * Bloquear qualquer reserva ou lançamento financeiro superior ao saldo disponível na respectiva **Linha Orçamentária**, apurado como $\text{Saldo Disponível} = \text{Aprovado} - \text{Reservado} - \text{Executado} - \text{Devolvido à CAPES (saldo não executado)}$.
      A parcela `Devolvido à CAPES` entra na fórmula **apenas quando a GRU restitui saldo não executado** (saldo remanescente, desistência ou interrupção). Quando a GRU decorrer de **glosa sobre valor já contabilizado em `Executado`**, o lançamento é marcado como `Devolução de valor já executado` e **não** é subtraído novamente, evitando abatimento em dobro.
    * **Devoluções via GRU não recompõem o Saldo Disponível:** Valores efetivamente devolvidos à CAPES por GRU (**Formulário 9.11**) retornam à União/CAPES e, portanto, **não** voltam a compor o `Saldo Disponível` da Linha Orçamentária; são registrados no campo `Devolvido à CAPES` (**Formulário 9.1**) e, quando referentes a **saldo não executado**, abatidos na fórmula do `Saldo Disponível` acima, reduzindo o valor executável do exercício. Isso difere do **estorno de saldo ainda apenas `Reservado`** (pedido cancelado, glosa ou execução inferior à reserva **antes do desembolso**), que retorna integralmente ao saldo livre da Linha Orçamentária.
-   * Monitorar a **Distribuição Equitativa** (Item 14.5), alertando quando um Tema ou o Comitê Gestor não contemplar beneficiários de todas as IES/IP participantes da Rede.
+   * Monitorar a **Distribuição Equitativa** (Item 14.5), alertando quando um Tema ou o Comitê Gestor não contemplar beneficiários de todas as IES/IP participantes da Rede. O monitoramento é **qualitativo e por alerta**: o teto financeiro (**Itens 14.1 a 14.5**) é global da Rede por exercício (porte agregado e número de instituições), de modo que **não existe teto numérico travado por IES dentro de um Tema** — a justificativa da distribuição é textual, nos campos equivalentes às abas 9.1.4 e 9.2.4 do formulário oficial. A `IES` complementar das linhas de Tema/Projeto (**Formulário 9.1**) serve a esse acompanhamento e à conciliação com o **Formulário 9.3**, nunca como trava de bloqueio.
 4. **Vedação de Remanejamento entre Exercícios e Regra de Alteração Interna (FAQ CAPES-Global.edu, item 24; Anexo X, Cláusula Quarta, XVII; Portaria CAPES nº 08/2018):**
    * **Bloqueio de Remanejamento entre Anos/Exercícios:** É vedado o remanejamento de bolsas e recursos de custeio de um exercício financeiro para outro; o sistema deve bloquear a transferência de **planejamento, cotas de bolsa e saldos ainda não repassados** entre anos/exercícios distintos, incluindo a realocação de dotação de um exercício para outro no Plano de Aplicação.
    * **Execução de Saldos já Repassados (não configura remanejamento):** O bloqueio acima **não impede** o lançamento de despesas em exercícios posteriores ao do repasse. Saldos já descentralizados/repassados (AUXPE, TED ou Convênio vigentes) podem ser executados até o encerramento do 5º ano de vigência (`2031`), conforme **Edital item 6.2** e **FAQ CAPES-Global.edu, item 29**. Toda despesa deve ser lançada **vinculada à Linha Orçamentária do exercício que originou o repasse**, preservando a rastreabilidade da dotação de origem — o que o sistema bloqueia é reatribuir a dotação a outro exercício, não executá-la depois.
@@ -1596,8 +1635,13 @@ O sistema será hospedado em **Máquina Virtual (VM) institucional da universida
   * **PTAX (Banco Central do Brasil):** Atualização de cotações cambiais para conversão e referência de auxílios/diárias internacionais.
   * **Plataforma Sucupira (CAPES):** Sincronização de metadados, notas e situação de funcionamento dos Programas de Pós-Graduação (PPGs).
   * **DOU (Diário Oficial da União):** Monitoramento de portarias, extratos e publicações oficiais relacionadas ao Programa CAPES-Global.edu e à Rede.
+  * **Verificador de Disponibilidade de URLs (`Status do Link` — Formulário 1.6):** Rotina **assíncrona e periódica** (`APScheduler`, execução **diária** em janela de baixa demanda, com concorrência limitada e *jitter* entre requisições para não sobrecarregar os sites das IES) que percorre as ações de comunicação com `Link da publicação` preenchido e atualiza o campo `Status do Link` e seus derivados:
+    * *Método:* requisição **`HEAD`** com `timeout` curto e *fallback* automático para **`GET` parcial** (apenas cabeçalhos/primeiros bytes) quando o servidor não suportar `HEAD` (respostas `405` ou `501`), seguindo redirecionamentos (`3xx`) até um limite definido.
+    * *Classificação:* `2xx` (e `3xx` resolvido) → `Ativo`; `4xx` / `5xx`, falha de DNS/TLS ou `timeout` → contabiliza **falha consecutiva**, e o status muda para `Fora do Ar` somente após **2 verificações consecutivas com falha**, evitando alarme por indisponibilidade momentânea. URLs nunca verificadas permanecem em `Não verificado`.
+    * *Precedência:* respeita a prevalência temporária da `Marcação manual` (7 dias) definida no **Formulário 1.6**, e registra cada transição de status na trilha de auditoria (**Seção 4.3**).
+    * *Contingência:* indisponibilidade da própria rotina **não bloqueia** o cadastro nem a operação do painel — os registros apenas mantêm o último status conhecido, com a data da `Última verificação` exposta na aba `Comunicação` de **3.8.1**, nos termos da política de tolerância a falhas abaixo.
 * **Serviço de Mensageria:** Integração com servidor SMTP institucional/transacional para envio de notificações e alertas de prazos.
-* **Contingência Manual e Tolerância a Falhas nas Integrações Externas:** Indisponibilidades, limites de requisição ou mudanças de estrutura em serviços externos (`PTAX/BCB`, `OpenAlex`, `ORCID`, `ROR`, `Plataforma Sucupira` e `DOU`) **não bloqueiam** a operação do sistema. Toda rotina alimentada por fonte externa dispõe de **fallback manual ou importação assistida via planilha (`CSV` / `XLSX`)** — incluindo digitação manual da taxa de câmbio nos **Formulários 9.3 e 5.5** (registrando fonte e data de referência) quando a API do Banco Central falhar, preenchimento manual de metadados bibliográficos no **Formulário 6.1** quando a consulta por DOI estiver indisponível e carga/atualização em lote de PPGs e produções via planilhas padronizadas.
+* **Contingência Manual e Tolerância a Falhas nas Integrações Externas:** Indisponibilidades, limites de requisição ou mudanças de estrutura em serviços externos (`PTAX/BCB`, `OpenAlex`, `ORCID`, `ROR`, `Plataforma Sucupira`, `DOU` e o `Verificador de Disponibilidade de URLs`) **não bloqueiam** a operação do sistema. Toda rotina alimentada por fonte externa dispõe de **fallback manual ou importação assistida via planilha (`CSV` / `XLSX`)** — incluindo digitação manual da taxa de câmbio nos **Formulários 9.3 e 5.5** (registrando fonte e data de referência) quando a API do Banco Central falhar, preenchimento manual de metadados bibliográficos no **Formulário 6.1** quando a consulta por DOI estiver indisponível e carga/atualização em lote de PPGs e produções via planilhas padronizadas.
 
 
 ### 5.4. Volumetria, Escala e Arquitetura Multi-Rede
