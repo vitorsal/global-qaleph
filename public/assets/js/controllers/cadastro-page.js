@@ -1,6 +1,8 @@
 (function () {
   'use strict';
 
+  const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
+
   const __A4 = {
     campoDe(form, nome) {
       return form.querySelector('.fc-grade [data-campo="' + nome + '"]');
@@ -43,6 +45,76 @@
       sm.textContent = texto;
       pai.appendChild(sm);
       return sm;
+    },
+    aplicarTextoPrimeiraOpcao(sel, texto) {
+      if (!sel || sel.tagName !== 'SELECT') return;
+      const aplicar = () => {
+        const o = sel.options[0];
+        if (o && !o.value && o.textContent !== texto) o.textContent = texto;
+      };
+      aplicar();
+      new MutationObserver(aplicar).observe(sel, { childList: true });
+    },
+    carregarLeitorPais(aoCarregar) {
+      const REGIOES = {
+        AFRICA: tr('África'),
+        AMERICA_NORTE: tr('América do Norte'),
+        AMERICA_LATINA_CARIBE: tr('América Latina e Caribe'),
+        AMERICA_SUL: tr('América Latina e Caribe'),
+        ASIA: tr('Ásia'),
+        EUROPA: tr('Europa'),
+        OCEANIA: tr('Oceania'),
+      };
+      let paises = null;
+      if (window.CGT_LISTAS && typeof window.CGT_LISTAS.paises === 'function') {
+        Promise.resolve(window.CGT_LISTAS.paises())
+          .then((l) => { paises = Array.isArray(l) ? l : null; if (aoCarregar) aoCarregar(); })
+          .catch(() => {});
+      }
+      return (nome) => {
+        if (!nome || !paises) return '';
+        const k = __A4.semAcento(nome);
+        const p = paises.filter((x) => __A4.semAcento(x.nome) === k || __A4.semAcento(x.nome_en) === k)[0];
+        if (!p) return '';
+        const reg = REGIOES[String(p.regiao || '').toUpperCase()] || '';
+        return [reg, p.brics ? 'BRICS' : tr('fora do BRICS')].filter(Boolean).join(' · ');
+      };
+    },
+    finalizarBlocoDocA4({ form, grade, familias, arquivoCampo, opcionais, opts, labelCadastrar, incluirDescricao }) {
+      const fDoc = document.createElement('div');
+      fDoc.className = 'a4f-familia';
+      if (incluirDescricao) {
+        const lDesc = __A4.campoDe(form, 'descricao');
+        if (lDesc) fDoc.appendChild(lDesc);
+      }
+      const pDoc = document.createElement('div');
+      pDoc.className = 'a4f-par a4f-par--doc';
+      ['tema_id', arquivoCampo].forEach((n) => {
+        const l = __A4.campoDe(form, n);
+        if (l) pDoc.appendChild(l);
+      });
+      fDoc.appendChild(pDoc);
+      Array.from(grade.children).forEach((resto) => {
+        if (!resto.classList.contains('fc-secao-titulo')) fDoc.appendChild(resto);
+      });
+
+      grade.querySelectorAll('.fc-secao-titulo').forEach((t) => t.remove());
+      familias.concat(fDoc).forEach((f) => grade.appendChild(f));
+
+      (opcionais || []).forEach((n) => {
+        const l = __A4.campoDe(form, n);
+        if (l) l.classList.add('a4f-opcional');
+      });
+
+      __A4.aplicarTextoPrimeiraOpcao(form.elements.tema_id, tr('Todos os temas'));
+
+      const rodape = form.querySelector('.mb-acoes');
+      const resumo = document.createElement('span');
+      resumo.className = 'a4f-resumo';
+      if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : labelCadastrar;
+      return resumo;
     },
   };
 
@@ -3425,16 +3497,6 @@
     opts = opts || {};
     form.classList.add('redes-a4', 'a4-familias');
 
-    const REGIOES = {
-      AFRICA: tr('África'),
-      AMERICA_NORTE: tr('América do Norte'),
-      AMERICA_LATINA_CARIBE: tr('América Latina e Caribe'),
-      AMERICA_SUL: tr('América Latina e Caribe'),
-      ASIA: tr('Ásia'),
-      EUROPA: tr('Europa'),
-      OCEANIA: tr('Oceania'),
-    };
-
     const OBRIGATORIOS = [
       ['nome_rede', tr('nome da rede')],
       ['instituicao_id', tr('instituição')],
@@ -3502,45 +3564,17 @@
     const dicaAno = lAno ? dica(lAno, '') : null;
 
     // 4. Tema e comprovante
-    const f4 = fam();
-    const p4 = par('a4f-par--doc');
-    mover(p4, 'tema_id');
-    mover(p4, 'evidencia_arquivo_id');
-    f4.appendChild(p4);
-    Array.from(grade.children).forEach((resto) => { if (!resto.classList.contains('fc-secao-titulo')) f4.appendChild(resto); });
+    const resumo = __A4.finalizarBlocoDocA4({
+      form,
+      grade,
+      familias: [f1, f2, f3],
+      arquivoCampo: 'evidencia_arquivo_id',
+      opcionais: OPCIONAIS,
+      opts,
+      labelCadastrar: tr('Cadastrar rede'),
+    });
 
-    grade.querySelectorAll('.fc-secao-titulo').forEach((t) => t.remove());
-    [f1, f2, f3, f4].forEach((f) => grade.appendChild(f));
-
-    OPCIONAIS.forEach((n) => { const l = campoDe(form, n); if (l) l.classList.add('a4f-opcional'); });
-
-    const selTema = form.elements.tema_id;
-    const txtTodosTemas = tr('Todos os temas');
-    if (selTema && selTema.tagName === 'SELECT') {
-      const aplicar = () => { const o = selTema.options[0]; if (o && !o.value && o.textContent !== txtTodosTemas) o.textContent = txtTodosTemas; };
-      aplicar();
-      new MutationObserver(aplicar).observe(selTema, { childList: true });
-    }
-
-    const rodape = form.querySelector('.mb-acoes');
-    const resumo = document.createElement('span');
-    resumo.className = 'a4f-resumo';
-    if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
-    const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar rede');
-
-    let paises = null;
-    if (window.CGT_LISTAS && typeof window.CGT_LISTAS.paises === 'function') {
-      Promise.resolve(window.CGT_LISTAS.paises()).then((l) => { paises = Array.isArray(l) ? l : null; atualizar(); }).catch(() => {});
-    }
-    function leituraPais(nome) {
-      if (!nome || !paises) return '';
-      const k = semAcento(nome);
-      const p = paises.filter((x) => semAcento(x.nome) === k || semAcento(x.nome_en) === k)[0];
-      if (!p) return '';
-      const reg = REGIOES[String(p.regiao || '').toUpperCase()] || '';
-      return [reg, p.brics ? 'BRICS' : tr('fora do BRICS')].filter(Boolean).join(' · ');
-    }
+    const leituraPais = __A4.carregarLeitorPais(() => atualizar());
 
     const refs = {
       nome_rede: inpNome,
@@ -3632,16 +3666,6 @@
     formAtual = form;
     form.classList.add('visibilidade-a4', 'a4-familias');
 
-    const REGIOES = {
-      AFRICA: tr('África'),
-      AMERICA_NORTE: tr('América do Norte'),
-      AMERICA_LATINA_CARIBE: tr('América Latina e Caribe'),
-      AMERICA_SUL: tr('América Latina e Caribe'),
-      ASIA: tr('Ásia'),
-      EUROPA: tr('Europa'),
-      OCEANIA: tr('Oceania'),
-    };
-
     const OBRIGATORIOS = [
       ['tipo_registro', tr('tipo')],
       ['titulo', tr('título')],
@@ -3707,46 +3731,18 @@
     const dicaAno = lData ? dica(lData, '') : null;
 
     // 4. Detalhes, tema e comprovante
-    const f4 = fam();
-    mover(f4, 'descricao');
-    const p4 = par('a4f-par--doc');
-    mover(p4, 'tema_id');
-    mover(p4, 'evidencia_arquivo_id');
-    f4.appendChild(p4);
-    Array.from(grade.children).forEach((resto) => { if (!resto.classList.contains('fc-secao-titulo')) f4.appendChild(resto); });
+    const resumo = __A4.finalizarBlocoDocA4({
+      form,
+      grade,
+      familias: [f1, f2, f3],
+      arquivoCampo: 'evidencia_arquivo_id',
+      opcionais: OPCIONAIS,
+      opts,
+      labelCadastrar: tr('Cadastrar registro'),
+      incluirDescricao: true,
+    });
 
-    grade.querySelectorAll('.fc-secao-titulo').forEach((t) => t.remove());
-    [f1, f2, f3, f4].forEach((f) => grade.appendChild(f));
-
-    OPCIONAIS.forEach((n) => { const l = campoDe(form, n); if (l) l.classList.add('a4f-opcional'); });
-
-    const selTema = form.elements.tema_id;
-    const txtTodosTemas = tr('Todos os temas');
-    if (selTema && selTema.tagName === 'SELECT') {
-      const aplicar = () => { const o = selTema.options[0]; if (o && !o.value && o.textContent !== txtTodosTemas) o.textContent = txtTodosTemas; };
-      aplicar();
-      new MutationObserver(aplicar).observe(selTema, { childList: true });
-    }
-
-    const rodape = form.querySelector('.mb-acoes');
-    const resumo = document.createElement('span');
-    resumo.className = 'a4f-resumo';
-    if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
-    const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar registro');
-
-    let paises = null;
-    if (window.CGT_LISTAS && typeof window.CGT_LISTAS.paises === 'function') {
-      Promise.resolve(window.CGT_LISTAS.paises()).then((l) => { paises = Array.isArray(l) ? l : null; atualizar(); }).catch(() => {});
-    }
-    function leituraPais(nome) {
-      if (!nome || !paises) return '';
-      const k = semAcento(nome);
-      const p = paises.filter((x) => semAcento(x.nome) === k || semAcento(x.nome_en) === k)[0];
-      if (!p) return '';
-      const reg = REGIOES[String(p.regiao || '').toUpperCase()] || '';
-      return [reg, p.brics ? 'BRICS' : tr('fora do BRICS')].filter(Boolean).join(' · ');
-    }
+    const leituraPais = __A4.carregarLeitorPais(() => atualizar());
 
     const refs = {
       tipo_registro: selTipo,
@@ -4077,35 +4073,15 @@
     f2.appendChild(p2);
 
     // 3. Tema e ementa
-    const f3 = fam();
-    const p3 = par('a4f-par--doc');
-    mover(p3, 'tema_id');
-    mover(p3, 'arquivo_id');
-    f3.appendChild(p3);
-    Array.from(grade.children).forEach((resto) => { if (!resto.classList.contains('fc-secao-titulo')) f3.appendChild(resto); });
-
-    grade.querySelectorAll('.fc-secao-titulo').forEach((t) => t.remove());
-    [f1, f2, f3].forEach((f) => grade.appendChild(f));
-
-    OPCIONAIS.forEach((n) => { const l = campoDe(form, n); if (l) l.classList.add('a4f-opcional'); });
-
-    const selTema = form.elements.tema_id;
-    if (selTema && selTema.tagName === 'SELECT') {
-      const aplicar = () => {
-        const o = selTema.options[0];
-        const todos = tr('Todos os temas');
-        if (o && !o.value && o.textContent !== todos) o.textContent = todos;
-      };
-      aplicar();
-      new MutationObserver(aplicar).observe(selTema, { childList: true });
-    }
-
-    const rodape = form.querySelector('.mb-acoes');
-    const resumo = document.createElement('span');
-    resumo.className = 'a4f-resumo';
-    if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
-    const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar disciplina');
+    const resumo = __A4.finalizarBlocoDocA4({
+      form,
+      grade,
+      familias: [f1, f2],
+      arquivoCampo: 'arquivo_id',
+      opcionais: OPCIONAIS,
+      opts,
+      labelCadastrar: tr('Cadastrar disciplina'),
+    });
 
     const refs = {
       nome: inpNome,
@@ -4248,37 +4224,15 @@
     f2.appendChild(grupoPart);
 
     // 3. Tema e comprovante
-    const f3 = fam();
-    const p3 = par('a4f-par--doc');
-    mover(p3, 'tema_id');
-    mover(p3, 'arquivo_id');
-    f3.appendChild(p3);
-    Array.from(grade.children).forEach((resto) => {
-      if (!resto.classList.contains('fc-secao-titulo')) f3.appendChild(resto);
+    const resumo = __A4.finalizarBlocoDocA4({
+      form,
+      grade,
+      familias: [f1, f2],
+      arquivoCampo: 'arquivo_id',
+      opcionais: OPCIONAIS,
+      opts,
+      labelCadastrar: tr('Cadastrar iniciativa'),
     });
-
-    grade.querySelectorAll('.fc-secao-titulo').forEach((t) => t.remove());
-    [f1, f2, f3].forEach((f) => grade.appendChild(f));
-
-    OPCIONAIS.forEach((n) => { const l = campoDe(form, n); if (l) l.classList.add('a4f-opcional'); });
-
-    const selTema = form.elements.tema_id;
-    if (selTema && selTema.tagName === 'SELECT') {
-      const aplicar = () => {
-        const o = selTema.options[0];
-        const todos = tr('Todos os temas');
-        if (o && !o.value && o.textContent !== todos) o.textContent = todos;
-      };
-      aplicar();
-      new MutationObserver(aplicar).observe(selTema, { childList: true });
-    }
-
-    const rodape = form.querySelector('.mb-acoes');
-    const resumo = document.createElement('span');
-    resumo.className = 'a4f-resumo';
-    if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
-    const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar iniciativa');
 
     const refs = {
       nome: inpNome,
@@ -4437,37 +4391,15 @@
     const dicaDesc = lDesc ? dica(lDesc, '') : null;
 
     // 3. Tema e comprovante
-    const f3 = fam();
-    const p3 = par('a4f-par--doc');
-    mover(p3, 'tema_id');
-    mover(p3, 'arquivo_id');
-    f3.appendChild(p3);
-    Array.from(grade.children).forEach((resto) => {
-      if (!resto.classList.contains('fc-secao-titulo')) f3.appendChild(resto);
+    const resumo = __A4.finalizarBlocoDocA4({
+      form,
+      grade,
+      familias: [f1, f2],
+      arquivoCampo: 'arquivo_id',
+      opcionais: OPCIONAIS,
+      opts,
+      labelCadastrar: tr('Cadastrar evento'),
     });
-
-    grade.querySelectorAll('.fc-secao-titulo').forEach((t) => t.remove());
-    [f1, f2, f3].forEach((f) => grade.appendChild(f));
-
-    OPCIONAIS.forEach((n) => { const l = campoDe(form, n); if (l) l.classList.add('a4f-opcional'); });
-
-    const selTema = form.elements.tema_id;
-    if (selTema && selTema.tagName === 'SELECT') {
-      const aplicar = () => {
-        const o = selTema.options[0];
-        const todos = tr('Todos os temas');
-        if (o && !o.value && o.textContent !== todos) o.textContent = todos;
-      };
-      aplicar();
-      new MutationObserver(aplicar).observe(selTema, { childList: true });
-    }
-
-    const rodape = form.querySelector('.mb-acoes');
-    const resumo = document.createElement('span');
-    resumo.className = 'a4f-resumo';
-    if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
-    const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar evento');
 
     const refs = {
       titulo: inpTitulo,
@@ -4907,38 +4839,16 @@
     if (lPaises) dica(lPaises, tr('Separe por vírgula.'));
 
     // 3. Descrição, tema e comprovante
-    const f3 = fam();
-    mover(f3, 'descricao');
-    const p3 = par('a4f-par--doc');
-    mover(p3, 'tema_id');
-    mover(p3, 'arquivo_id');
-    f3.appendChild(p3);
-    Array.from(grade.children).forEach((resto) => {
-      if (!resto.classList.contains('fc-secao-titulo')) f3.appendChild(resto);
+    const resumo = __A4.finalizarBlocoDocA4({
+      form,
+      grade,
+      familias: [f1, f2],
+      arquivoCampo: 'arquivo_id',
+      opcionais: OPCIONAIS,
+      opts,
+      labelCadastrar: tr('Cadastrar ação'),
+      incluirDescricao: true,
     });
-
-    grade.querySelectorAll('.fc-secao-titulo').forEach((t) => t.remove());
-    [f1, f2, f3].forEach((f) => grade.appendChild(f));
-
-    OPCIONAIS.forEach((n) => { const l = campoDe(form, n); if (l) l.classList.add('a4f-opcional'); });
-
-    const selTema = form.elements.tema_id;
-    if (selTema && selTema.tagName === 'SELECT') {
-      const aplicar = () => {
-        const o = selTema.options[0];
-        const todos = tr('Todos os temas');
-        if (o && !o.value && o.textContent !== todos) o.textContent = todos;
-      };
-      aplicar();
-      new MutationObserver(aplicar).observe(selTema, { childList: true });
-    }
-
-    const rodape = form.querySelector('.mb-acoes');
-    const resumo = document.createElement('span');
-    resumo.className = 'a4f-resumo';
-    if (rodape) rodape.insertBefore(resumo, rodape.firstChild);
-    const btn = form.querySelector('button[type="submit"]');
-    if (btn) btn.textContent = opts.id ? tr('Salvar alterações') : tr('Cadastrar ação');
 
     const refs = {
       titulo: inpTitulo,

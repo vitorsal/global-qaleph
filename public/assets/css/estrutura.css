@@ -12,6 +12,10 @@
     padding: 5px 12px;
 }
 
+#cf-rede:empty {
+    min-height: 76px;
+}
+
 /* ── Abas integradas ao cabeçalho em redes/estrutura (Design System tokens) ── */
 body.cf-page-estrutura .top-navbar .navbar-left {
     flex: 1 1 auto;
@@ -46,6 +50,17 @@ body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs {
 }
 
 @media (max-width: 768px) {
+    body.cf-page-estrutura.has-cg-sidebar {
+        padding-top: var(--cg-topbar-height);
+    }
+    body.cf-page-estrutura.has-cg-sidebar > .top-navbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        flex-wrap: nowrap;
+        height: var(--cg-topbar-height);
+    }
     body.cf-page-estrutura #cf-tabs-nav.cf-topbar-tabs {
         margin-left: 0;
         max-width: 100%;

@@ -39,6 +39,7 @@
   let failsafeTimer = null;
   let fadeTimer = null;
   let ultimoTickMs = 0;
+  let ultimoDesenhoMs = 0;
   let fetchOriginal = null;
 
   const esc = (s) => (window.CGT_I18N ? window.CGT_I18N.esc(s) : String(s || ''));
@@ -322,8 +323,8 @@
         loaderFinalizando = false;
         loaderFase = 'idle';
         fechar();
-      }, 270);
-    }, 150);
+      }, 150);
+    }, 30);
   }
 
   function agendarConclusao() {
@@ -338,7 +339,7 @@
         return;
       }
       concluirLoader();
-    }, 220);
+    }, 80);
   }
 
   function recalcularAlvoDados() {
@@ -396,7 +397,11 @@
     }
 
     atualizarUIProgresso(pctExibido);
-    desenharRedeHolograma(dt);
+    if (!ultimoDesenhoMs || (agora - ultimoDesenhoMs) >= 50) {
+      const dtDesenho = ultimoDesenhoMs ? Math.min(120, agora - ultimoDesenhoMs) : dt;
+      ultimoDesenhoMs = agora;
+      desenharRedeHolograma(dtDesenho);
+    }
     rafId = requestAnimationFrame(tickProgresso);
   }
 
@@ -411,6 +416,7 @@
     reqConcluidas = 0;
     reqAtivas = 0;
     ultimoTickMs = 0;
+    ultimoDesenhoMs = 0;
     holoTempo = 0;
 
     instalarRastreadorFetch();
@@ -447,7 +453,7 @@
     graceTimer = setTimeout(() => {
       graceTimer = null;
       if (reqTotal === 0 && reqAtivas === 0) agendarConclusao();
-    }, 450);
+    }, 180);
   }
 
   function fechar() {

@@ -200,33 +200,7 @@ html.darkmode .cv-modal-foot { background: var(--color-surface-alt); border-top-
     margin-bottom: 0;
 }
 
-/* Barra de Filtros Globais (Topo): Sub-header sticky colado ao topbar */
-.coop-barra-filtros {
-    position: -webkit-sticky;
-    position: sticky;
-    top: var(--cg-topbar-height, 48px);
-    z-index: 99;
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    width: 100vw;
-    padding-top: 8px;
-    padding-bottom: 8px;
-    padding-left: calc(50vw - 50%);
-    padding-right: calc(50vw - 50%);
-    margin-top: calc(-1 * var(--cg-main-pad-top, 36px));
-    margin-left: calc(50% - 50vw);
-    margin-right: 0;
-    margin-bottom: 24px;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    border: none;
-    border-bottom: 1px solid rgba(226, 232, 240, 0.8);
-    border-radius: 0;
-    box-shadow: none;
-    box-sizing: border-box;
-}
+/* Barra de Filtros Globais (Topo): herda posicionamento sticky full-bleed de .cv-filtros-bar (governanca-dashboard.css) */
 
 /* Utilitários Tailwind-like explícitos para o card de filtros */
 
@@ -932,12 +906,6 @@ html.darkmode .cv-modal-foot { background: var(--color-surface-alt); border-top-
 }
 
 /* Dark Mode do Dashboard de Cooperação */
-html.darkmode .coop-barra-filtros {
-    background: rgba(15, 23, 42, 0.97) !important;
-    border: none !important;
-    border-bottom: 1px solid var(--color-border, #334155) !important;
-    box-shadow: none !important;
-}
 html.darkmode .coop-card {
     background: var(--color-surface, #1e1e1e);
     border-color: var(--color-border, #333);

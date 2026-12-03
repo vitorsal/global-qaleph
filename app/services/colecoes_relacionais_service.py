@@ -1041,6 +1041,27 @@ def criar_relacional(
         except HTTPException:
             db.rollback()
             raise
+    return _finalizar_salvamento_registro(
+        db=db,
+        rede=rede,
+        colecao=colecao,
+        obj=obj,
+        anexos_reuniao=anexos_reuniao,
+        antes=None,
+        silenciar=silenciar,
+    )
+
+
+def _finalizar_salvamento_registro(
+    db: Session,
+    rede: str,
+    colecao: str,
+    obj: Any,
+    anexos_reuniao: Any,
+    antes: dict[str, Any] | None,
+    silenciar: bool,
+) -> dict[str, Any]:
+    """Sincroniza anexos, efetiva commit, dispara marcos/hooks e retorna o registro serializado."""
     if colecao == "reunioes" and anexos_reuniao is not None:
         db.flush()
         _sincronizar_anexos_reuniao(db, rede, obj, anexos_reuniao)
@@ -1070,7 +1091,7 @@ def criar_relacional(
     if colecao == "reunioes":
         depois = _enriquecer_reunioes(db, rede, [depois])[0]
     depois_hook = {**depois, "silenciar_notificacoes": True} if silenciar else depois
-    dispatch(db, rede, colecao, str(obj.id), None, depois_hook)
+    dispatch(db, rede, colecao, str(obj.id), antes, depois_hook)
     if colecao == "pedidos":
         db.expire(obj)
         db.refresh(obj)
@@ -1202,41 +1223,15 @@ def atualizar_relacional(
         except HTTPException:
             db.rollback()
             raise
-    if colecao == "reunioes" and anexos_reuniao is not None:
-        db.flush()
-        _sincronizar_anexos_reuniao(db, rede, obj, anexos_reuniao)
-    db.commit()
-    db.refresh(obj)
-    if (
-        colecao == "reunioes"
-        and getattr(obj, "primeira_reuniao", False)
-        and getattr(obj, "tipo_reuniao", None)
-        not in ("checkpoint_semestral", "checkpoint_trimestral_tema")
-    ):
-        try:
-            from app.services import governanca_service
-
-            governanca_service.sincronizar_marco_automatico(
-                db=db,
-                rede_id=rede,
-                tipo_marco="ATA_INICIAL_60_DIAS",
-                data_entrega=getattr(obj, "data", None),
-                reuniao_id=obj.id,
-            )
-        except Exception:
-            pass
-    if colecao == "termos":
-        _recalcular_prazos_da_rede(db, rede)
-    depois = _serializar_linha(obj)
-    if colecao == "reunioes":
-        depois = _enriquecer_reunioes(db, rede, [depois])[0]
-    depois_hook = {**depois, "silenciar_notificacoes": True} if silenciar else depois
-    dispatch(db, rede, colecao, str(obj.id), antes, depois_hook)
-    if colecao == "pedidos":
-        db.expire(obj)
-        db.refresh(obj)
-        depois = _serializar_linha(obj)
-    return depois
+    return _finalizar_salvamento_registro(
+        db=db,
+        rede=rede,
+        colecao=colecao,
+        obj=obj,
+        anexos_reuniao=anexos_reuniao,
+        antes=antes,
+        silenciar=silenciar,
+    )
 
 
 # Pedidos a partir da aprovação já movem a reserva/execução: só cancelamento, nunca exclusão.

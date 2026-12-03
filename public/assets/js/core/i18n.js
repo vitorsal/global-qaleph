@@ -83,10 +83,16 @@
 
   document.documentElement.lang = LANG;
 
-  if (LANG !== PADRAO && document.readyState === 'loading') {
-    document.write(
-      '<script src="/assets/js/i18n/' + LANG + '.js?v=' + VERSAO + '"><\/script>'
-    );
+  var precisaCarregarAsync = false;
+  if (LANG !== PADRAO) {
+    var ehDefer = document.currentScript && document.currentScript.defer;
+    if (!ehDefer && document.readyState === 'loading') {
+      document.write(
+        '<script src="/assets/js/i18n/' + LANG + '.js?v=' + VERSAO + '"><\/script>'
+      );
+    } else if (!dicionario()) {
+      precisaCarregarAsync = true;
+    }
   }
 
   function dicionario() {
@@ -340,11 +346,28 @@
   window.CGT_T = t;
   window.CGT_ENUM = CGT_ENUM;
 
-  function iniciar() {
-    montarNosSlots();
+  function aplicarTudo() {
     if (!travaJuridica()) return;
     traduzirCabecalho();
     aplicar(document);
+  }
+
+  function iniciar() {
+    montarNosSlots();
+    if (precisaCarregarAsync && !dicionario()) {
+      var s = document.createElement('script');
+      s.src = '/assets/js/i18n/' + LANG + '.js?v=' + VERSAO;
+      s.async = true;
+      s.onload = function () {
+        aplicarTudo();
+        try {
+          document.dispatchEvent(new CustomEvent('cgt-i18n-pronto', { detail: { lang: LANG } }));
+        } catch (_) {}
+      };
+      (document.head || document.documentElement).appendChild(s);
+      return;
+    }
+    aplicarTudo();
   }
 
   if (document.readyState === 'loading') {

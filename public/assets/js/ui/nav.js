@@ -118,7 +118,7 @@
           escopoHTML() +
           (cfg
             ? (REDE ? '<span class="nav-sep"></span>' : '') +
-              '<h1 class="cg-topbar-title" id="' + cfg.titleId + '">' + t(cfg.title) + '</h1>'
+              '<h1 class="cg-topbar-title" id="' + cfg.titleId + '" data-t>' + t(cfg.title) + '</h1>'
             : '') +
         '</div>' +
         '<div class="cgt-topbar-acoes">' +
@@ -172,7 +172,7 @@
 
   function sinoHTML() {
     return '' +
-      '<div class="cgt-sino-wrap" id="cgt-sino-wrap" hidden>' +
+      '<div class="cgt-sino-wrap cgt-acao-pendente" id="cgt-sino-wrap">' +
         '<button type="button" class="cgt-sino" id="cgt-sino"' +
           ' aria-haspopup="true" aria-expanded="false" aria-label="' + t('Avisos') + '">' +
           '<i class="fi fi-rr-bell" aria-hidden="true"></i>' +
@@ -188,7 +188,7 @@
 
   function avatarHTML() {
     return '' +
-      '<div class="navbar-avatar-wrap cgt-avatar-wrap" id="cgt-avatar-wrap" hidden>' +
+      '<div class="navbar-avatar-wrap cgt-avatar-wrap cgt-acao-pendente" id="cgt-avatar-wrap">' +
         '<button type="button" class="navbar-avatar" id="cgt-avatar"' +
           ' aria-haspopup="true" aria-expanded="false" aria-label="' + t('Menu da conta') + '">' +
           '<span class="cgt-avatar-iniciais" id="cgt-avatar-iniciais"></span>' +
@@ -226,7 +226,7 @@
         '<a href="' + BASE + 'painel/" class="cg-nav-brand' + (currentKey === 'painel' ? ' active' : '') + '"' +
           (currentKey === 'painel' ? ' aria-current="page"' : '') + ' aria-label="' + t('Ir para o painel') + '">' +
           '<i class="fi fi-rr-dashboard" aria-hidden="true"></i>' +
-          '<span>' + t('Painel') + '</span>' +
+          '<span data-t>' + t('Painel') + '</span>' +
         '</a>' +
         '<button type="button" class="cg-nav-toggle" id="cg-nav-toggle" aria-label="' + t('Recolher ou expandir a barra lateral') + '" title="' + t('Recolher / expandir') + '">' +
           '<i class="fi fi-rr-angle-double-small-left" aria-hidden="true"></i>' +
@@ -240,7 +240,7 @@
             ' title="' + t(i.label) + '"' +
             (i.key === currentKey ? ' aria-current="page"' : '') + '>' +
               '<i class="fi ' + i.icon + '" aria-hidden="true"></i>' +
-              '<span>' + t(i.label) + '</span>' +
+              '<span data-t>' + t(i.label) + '</span>' +
             '</a>'
           ).join('');
 
@@ -562,6 +562,7 @@
     }
 
     wrap.hidden = false;
+    wrap.classList.remove('cgt-acao-pendente');
   }
 
   function wireAvatar() {
@@ -685,6 +686,7 @@
     if (!wrap || !btn || !painel) return;
 
     wrap.hidden = false;
+    wrap.classList.remove('cgt-acao-pendente');
 
     function fechar() {
       sinoAberto = false;
@@ -776,12 +778,18 @@
     if (window.CGT_I18N) window.CGT_I18N.montarNosSlots();
 
     window.CGT_SINO = window.CGT_SINO || { pronto: false, etapa: function () { return 0; } };
-    if (!document.querySelector('script[src^="/assets/js/ui/sino-rede.js?v=f8bf2758"]')) {
+    const carregarSino = () => {
+      if (document.querySelector('script[src^="/assets/js/ui/sino-rede.js?v=f8bf2758"]')) return;
       const sc = document.createElement('script');
       sc.src = '/assets/js/ui/sino-rede.js?v=f8bf2758';
       sc.defer = true;
       sc.onerror = function () { window.CGT_SINO.pronto = true; window.CGT_SINO.etapa = function () { return 3; }; };
       document.head.appendChild(sc);
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(carregarSino, { timeout: 1500 });
+    } else {
+      setTimeout(carregarSino, 800);
     }
 
     if (window.CGT_GATE && window.CGT_GATE.sessao) wireSino(window.CGT_GATE.sessao);

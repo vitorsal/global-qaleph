@@ -124,6 +124,11 @@ app = FastAPI(
     openapi_url="/openapi.json" if settings.DEBUG else None,
 )
 
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(AuditoriaAcessoDadosMiddleware)
+# O contexto de auditoria (4.3) envolve a aplicação e os middlewares internos.
+app.add_middleware(ContextoAuditoriaMiddleware)
+# Último a entrar = mais externo (Sonar python:S8414): garante cabeçalhos CORS em todas as respostas/erros.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
@@ -131,10 +136,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.add_middleware(GZipMiddleware, minimum_size=1000)
-app.add_middleware(AuditoriaAcessoDadosMiddleware)
-# Último a entrar = mais externo: o contexto de auditoria (4.3) vale para toda a requisição.
-app.add_middleware(ContextoAuditoriaMiddleware)
 
 
 @app.get("/health", tags=["Monitoramento"], summary="Health Check do Sistema e Banco de Dados")

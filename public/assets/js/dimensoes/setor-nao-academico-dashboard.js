@@ -234,9 +234,9 @@
             barra: 'sna-filtros-bar',
             aberto: estado.filtroAberto,
             ativos: contarFiltrosAtivos(),
-            classeBadge: 'sna-filtros-badge',
-            classeAtivo: 'sna-toggle-ativo',
-            classeAberta: 'sna-filtros-aberta',
+            classeBadge: 'cg-filtros-badge',
+            classeAtivo: 'cg-toggle-ativo',
+            classeAberta: 'cg-filtros-aberta',
         });
     }
 
@@ -244,9 +244,9 @@
         window.CGT_FILTROS_GLOBAIS?.criarBotaoToggle({
             id: 'sna-filtros-toggle',
             controls: 'sna-filtros-bar',
-            classeBtn: 'sna-filtros-toggle-btn',
-            classeIcone: 'sna-toggle-icon',
-            classeBadge: 'sna-filtros-badge',
+            classeBtn: 'cg-filtros-toggle-btn',
+            classeIcone: 'cg-filtros-toggle-icon',
+            classeBadge: 'cg-filtros-badge',
             onClick: () => { estado.filtroAberto = !estado.filtroAberto; atualizarBotaoFiltros(); },
         });
     }
