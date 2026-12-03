@@ -16,6 +16,7 @@ from google.oauth2 import id_token
 from sqlalchemy import text as sa_text
 from sqlalchemy.orm import Session
 
+from app.core import contexto_auditoria
 from app.core.config import settings
 from app.core.database import get_db
 
@@ -195,6 +196,17 @@ def resolver_contexto_acesso(
     rede_id: str,
 ) -> dict[str, Any]:
     """Resolve papel, função, IES e tema do usuário na rede (considerando simulação em dev)."""
+    ctx = _resolver_contexto_acesso(db, user, rede_id)
+    # 4.3: o perfil ativo entra na trilha de auditoria das mutações desta requisição.
+    contexto_auditoria.registrar_papel(ctx.get("papel"))
+    return ctx
+
+
+def _resolver_contexto_acesso(
+    db: Session,
+    user: dict[str, Any] | None,
+    rede_id: str,
+) -> dict[str, Any]:
     email = ((user or {}).get("email") or "").strip().lower()
     nome = ((user or {}).get("nome") or email).strip()
     rede_norm = (rede_id or "").strip().lower()

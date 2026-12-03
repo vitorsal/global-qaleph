@@ -174,11 +174,13 @@ class TestProjetosRedeApi(unittest.TestCase):
         self.assertEqual(body["numero_auxpe"], "888/2026")
         self.assertEqual(body["vigencia_inicio"], "2026-02-01")
         self.assertTrue(body["declaracao_saude"])
-        self.assertEqual(body["coordenador_cpf"], "***.***.***-**")
+        # 5.5 (tarefa 85): só hash + 2 dígitos finais, exibidos na máscara.
+        self.assertEqual(body["coordenador_cpf"], "***.***.***-25")
 
         proj_db = self.db.query(Projeto).filter(Projeto.id == self.criado_id).first()
-        cpf_hash_original = proj_db.coordenador_cpf
-        self.assertIsNotNone(cpf_hash_original)
+        cpf_hash_original = proj_db.coordenador_cpf_hash
+        self.assertEqual(len(cpf_hash_original), 64)
+        self.assertEqual(proj_db.coordenador_cpf_final, "25")
 
         # PUT enviando CPF mascarado não deve apagar coordenador_cpf no banco
         r_put = self.client.put(
@@ -194,4 +196,4 @@ class TestProjetosRedeApi(unittest.TestCase):
         self.assertEqual(r_put.json()["titulo"], "Projeto Estratégico Atualizado")
         self.db.expire_all()
         proj_db_apos = self.db.query(Projeto).filter(Projeto.id == self.criado_id).first()
-        self.assertEqual(proj_db_apos.coordenador_cpf, cpf_hash_original)
+        self.assertEqual(proj_db_apos.coordenador_cpf_hash, cpf_hash_original)

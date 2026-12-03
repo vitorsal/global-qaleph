@@ -123,7 +123,6 @@ def test_listagem_beneficiarios_enriquecida_sem_expor_cpf_e_lembrete():
                 nome="Dr. Lucas Enriquecido",
                 email=ben_email,
                 ies="UFG",
-                cpf="52998224725",
                 cpf_hash=gerar_hash_cpf("52998224725"),
                 orcid_id="0000-0002-1825-0097",
                 lattes_id="1234567890123456",

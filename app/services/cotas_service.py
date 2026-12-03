@@ -17,7 +17,7 @@ from app.models.mobilidade import BolsaMobilidade
 from app.models.onda0_entidades import BolsaCota
 from app.services.duracao_canonica import normalizar_duracao
 
-STATUS_SEM_CONSUMO = ("cancelada", "desistencia", "rascunho")
+STATUS_SEM_CONSUMO = ("cancelada", "desistencia", "rascunho", "rejeitado")
 
 
 def _nome_tema(db: Session, tema_id: Any) -> str | None:

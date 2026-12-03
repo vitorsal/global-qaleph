@@ -432,6 +432,26 @@
           }
         },
         {
+          "nome": "data_embarque",
+          "label": "Data de Embarque / Chegada",
+          "tipo": "data",
+          "dica": "Embarque mais de 30 dias antes do início (OUT) ou chegada mais de 60 dias antes (IN), sem autorização da CAPES, perde os auxílios deslocamento e instalação (Anexos XI e XII)."
+        },
+        {
+          "nome": "autorizacao_embarque_antecipado",
+          "label": "Embarque antecipado autorizado pela CAPES?",
+          "tipo": "booleano"
+        },
+        {
+          "nome": "autorizacao_embarque_arquivo_id",
+          "label": "Autorização da CAPES para embarque antecipado (PDF)",
+          "tipo": "arquivo",
+          "visivelQuando": {
+            "campo": "autorizacao_embarque_antecipado",
+            "valor": true
+          }
+        },
+        {
           "nome": "data_retorno_brasil",
           "label": "Data de Retorno ao Brasil",
           "tipo": "data",
@@ -466,7 +486,12 @@
           "label": "Status",
           "tipo": "select",
           "opcoes": [
+            "rascunho",
+            "aguardando_beneficiario",
             "planejada",
+            "em_analise",
+            "devolvido",
+            "rejeitado",
             "concedida",
             "implementada",
             "em_andamento",

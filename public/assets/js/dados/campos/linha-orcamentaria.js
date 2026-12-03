@@ -180,8 +180,10 @@
         },
         {
           "nome": "valor_empenhado",
-          "label": "Empenhado (R$)",
+          "label": "Reservado (R$)",
           "tipo": "moeda",
+          "readonly": true,
+          "dica": "Soma das reservas dos pedidos aprovados nesta linha (4.1 C.3). Mantido pelo fluxo de aprovação, não se edita aqui.",
           "frente": true
         },
         {

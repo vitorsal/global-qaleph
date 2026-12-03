@@ -7,6 +7,10 @@ window.CGT_DIC.en = {
   },
   "enum": {},
   "texto": {
+    "Aguardando seus dados": "Awaiting your details",
+    "Devolvida para ajustes": "Returned for adjustments",
+    "Rejeitada": "Rejected",
+    "<strong>Não acumulação (Anexos XI e XII):</strong> declaro que não recebo nem receberei, durante a vigência da bolsa, outra bolsa de agência pública federal do mesmo nível. Sem esta declaração a bolsa não pode ser concedida.": "<strong>Non-accumulation (Annexes XI and XII):</strong> I declare that I do not and will not receive, during the scholarship term, another scholarship of the same level from a Brazilian federal public agency. Without this declaration the scholarship cannot be granted.",
     " Abaixo de 80%, o envio exige justificativa.": " Below 80%, submission requires justification.",
     " e ": " and ",
     " · %{teto}% do teto do edital": " · %{teto}% of call ceiling",

@@ -7,6 +7,10 @@ window.CGT_DIC.es = {
   },
   "enum": {},
   "texto": {
+    "Aguardando seus dados": "Esperando sus datos",
+    "Devolvida para ajustes": "Devuelta para ajustes",
+    "Rejeitada": "Rechazada",
+    "<strong>Não acumulação (Anexos XI e XII):</strong> declaro que não recebo nem receberei, durante a vigência da bolsa, outra bolsa de agência pública federal do mesmo nível. Sem esta declaração a bolsa não pode ser concedida.": "<strong>No acumulación (Anexos XI y XII):</strong> declaro que no recibo ni recibiré, durante la vigencia de la beca, otra beca del mismo nivel de una agencia pública federal brasileña. Sin esta declaración la beca no puede concederse.",
     " Abaixo de 80%, o envio exige justificativa.": " Por debajo del 80%, el envío exige justificación.",
     " e ": " y ",
     " · %{teto}% do teto do edital": " · %{teto}% del tope de la convocatoria",

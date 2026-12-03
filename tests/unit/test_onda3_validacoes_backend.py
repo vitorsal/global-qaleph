@@ -27,7 +27,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app import models
 from app.core.database import SessionLocal
-from app.core.security import criar_jwt
+from app.core.security import criar_jwt, gerar_hash_cpf
 from app.main import app
 from app.models import (
     BeneficiarioRede,
@@ -154,7 +154,13 @@ def test_contrato_plano_despesa_e_22_vedacoes():
     assert payload.favorecido.nome == "Lab Teste Ltda"
 
 
-def test_registrar_despesa_f04_exercicio_divergente_exige_autorizacao():
+def test_registrar_despesa_saldo_repassado_executa_em_exercicio_posterior():
+    """4.1 C.4 (tarefa 70): saldo já repassado se executa depois, na linha do exercício de origem.
+
+    Substitui o antigo F-04, que exigia autorização da CAPES para lançar despesa de 2027 numa
+    linha de 2026: pela 4.1 C.4 isso não é remanejamento, e nenhuma autorização libera
+    reatribuir a dotação a outro exercício.
+    """
     db = SessionLocal()
     rede_id = f"o3_orc_{uuid.uuid4().hex[:6]}"
     try:
@@ -179,6 +185,19 @@ def test_registrar_despesa_f04_exercicio_divergente_exige_autorizacao():
             exercicio=2026,
             permitir_remanejamento=False,
         )
+        orc_2027 = Orcamento(
+            id=f"ORC-{uuid.uuid4().hex[:8]}",
+            rede_id=rede_id,
+            nivel="instituicao",
+            instituicao_id="UFG",
+            ies="UFG",
+            rubrica="manutencao_projetos",
+            natureza_despesa="custeio",
+            aprovado=10000.0,
+            exercicio=2027,
+            permitir_remanejamento=True,
+            autorizacao_previa_capes_numero="OFICIO-CAPES-123/2027",
+        )
         rep = RepasseRecurso(
             id=uuid.uuid4(),
             rede_id=rede_id,
@@ -189,7 +208,7 @@ def test_registrar_despesa_f04_exercicio_divergente_exige_autorizacao():
             vigencia_fim=date(2029, 12, 31),
             ano=2026,
         )
-        db.add_all([orc, rep])
+        db.add_all([orc, orc_2027, rep])
         db.commit()
 
         vedacoes_22 = sorted(_VEDACOES_MANUAL_22)
@@ -215,34 +234,27 @@ def test_registrar_despesa_f04_exercicio_divergente_exige_autorizacao():
             "vedacoes_verificadas": vedacoes_22,
             "comprovante_despesa": {"arquivo_id": arq_fake},
             "arquivo_id": arq_fake,
-            "exercicio_divergente": True,
         }
 
         hdr = _headers_admin(rede_id)
-        # Sem autorização prévia -> 422 (F-04)
+        # Linha de 2027 para repasse que descentralizou dotação de 2026: reatribuição vedada,
+        # mesmo com autorização de remanejamento na linha.
         res_block = client.post(
             f"/api/orcamento/{rede_id}/registrar-despesa",
             headers=hdr,
-            json=body_base,
+            json={**body_base, "orcamento_id": orc_2027.id, "numero_comprovante": "NF-X"},
         )
-        assert res_block.status_code == 422
+        assert res_block.status_code == 422, res_block.text
+        assert "exercício que originou o repasse" in res_block.text
 
-        # Habilita remanejamento + autorização prévia no orçamento e justificativa_exercicio
-        orc.permitir_remanejamento = True
-        orc.autorizacao_previa_capes_numero = "OFICIO-CAPES-123/2027"
-        db.commit()
-
+        # Despesa de 2027 na linha de 2026 (exercício de origem): sem autorização.
         res_ok = client.post(
-            f"/api/orcamento/{rede_id}/registrar-despesa",
-            headers=hdr,
-            json={
-                **body_base,
-                "justificativa_exercicio": "Saldo reprogramado com anuência CAPES.",
-            },
+            f"/api/orcamento/{rede_id}/registrar-despesa", headers=hdr, json=body_base
         )
         assert res_ok.status_code in (200, 201), res_ok.text
         dados_ok = res_ok.json()
         assert dados_ok.get("ok") is True
+        assert dados_ok["exercicio"] == 2026
         row_desp = db.execute(
             text(
                 "SELECT COUNT(*), MAX(exercicio), MAX(subrubrica_codigo), BOOL_AND(vedacao_verificada) "
@@ -250,7 +262,7 @@ def test_registrar_despesa_f04_exercicio_divergente_exige_autorizacao():
             ),
             {"r": rede_id},
         ).fetchone()
-        assert row_desp == (1, 2027, "EV_PJ_ADMIN_LOGISTICA", True)
+        assert row_desp == (1, 2026, "EV_PJ_ADMIN_LOGISTICA", True)
     finally:
         db.rollback()
         db.execute(
@@ -269,6 +281,8 @@ def test_registrar_despesa_f04_exercicio_divergente_exige_autorizacao():
 
 def test_calculo_bolsa_anexos_vi_vii_catalogo_e_renovacao_f23():
     b_schema = BolsaMobilidadeCreate(
+        categoria_beneficiario="pos_graduando",
+        nivel_curso="doutorado",
         instituicao_id="UFG",
         beneficiario_nome="Pesquisador Exemplo",
         modalidade="DOUTORADO_SANDUICHE_EXTERIOR",
@@ -530,7 +544,7 @@ def test_travas_pessoais_d05_d06_d07_d08_d12_d14_f20_f26():
             rede_id=rede_id,
             ies="UFG",
             nome="Prof. Aposentado",
-            cpf="11144477735",
+            cpf_hash=gerar_hash_cpf("11144477735"),
             aposentado=True,
         )
         ben_ativo = BeneficiarioRede(
@@ -538,7 +552,7 @@ def test_travas_pessoais_d05_d06_d07_d08_d12_d14_f20_f26():
             rede_id=rede_id,
             ies="UFG",
             nome="Pesquisador Ativo",
-            cpf="52998224725",
+            cpf_hash=gerar_hash_cpf("52998224725"),
             aposentado=False,
         )
         ben_mestr = BeneficiarioRede(
@@ -546,7 +560,7 @@ def test_travas_pessoais_d05_d06_d07_d08_d12_d14_f20_f26():
             rede_id=rede_id,
             ies="UFG",
             nome="Doutorando Beta",
-            cpf="39053344705",
+            cpf_hash=gerar_hash_cpf("39053344705"),
             aposentado=False,
         )
         db.add(Tema(nome="Tema Trava", rede_id=rede_id, numero=1, ods=[4]))
@@ -602,6 +616,7 @@ def test_travas_pessoais_d05_d06_d07_d08_d12_d14_f20_f26():
                 db,
                 rede_id,
                 BolsaMobilidadeCreate(
+                    categoria_beneficiario="docente",
                     instituicao_id="UFG",
                     beneficiario_id=str(ben_apos.id),
                     beneficiario_nome="Prof. Aposentado",
@@ -638,6 +653,8 @@ def test_travas_pessoais_d05_d06_d07_d08_d12_d14_f20_f26():
                 db,
                 rede_id,
                 BolsaMobilidadeCreate(
+                    categoria_beneficiario="pos_graduando",
+                    nivel_curso="doutorado",
                     instituicao_id="UFG",
                     beneficiario_id=str(ben_mestr.id),
                     beneficiario_nome="Doutorando Beta",
@@ -657,6 +674,7 @@ def test_travas_pessoais_d05_d06_d07_d08_d12_d14_f20_f26():
                 db,
                 rede_id,
                 BolsaMobilidadeCreate(
+                    categoria_beneficiario="docente",
                     instituicao_id="UFG",
                     beneficiario_id=str(ben_mestr.id),
                     beneficiario_nome="Doutorando Beta",
@@ -682,7 +700,7 @@ def test_travas_pessoais_d05_d06_d07_d08_d12_d14_f20_f26():
                 pais_destino="Chile",
                 duracao_dias=10,
                 ano=2026,
-                instituicao_id="UFG",
+                tema_id="Tema Trava",  # nível CG exige membro dos comitês (4.1 C.2)
             ),
         )
         with pytest.raises(HTTPException) as exc_d07:
@@ -695,7 +713,7 @@ def test_travas_pessoais_d05_d06_d07_d08_d12_d14_f20_f26():
                     pais_destino="Argentina",
                     duracao_dias=10,
                     ano=2026,
-                    instituicao_id="UFG",
+                    tema_id="Tema Trava",  # nível CG exige membro dos comitês (4.1 C.2)
                 ),
             )
         assert exc_d07.value.status_code == 422

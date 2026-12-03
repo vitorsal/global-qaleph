@@ -17,6 +17,7 @@ from typing import Any
 from sqlalchemy import event, inspect
 from sqlalchemy.orm import Session
 
+from app.core import contexto_auditoria
 from app.core.database import SessionLocal, get_db
 from app.models.auditoria import AuditoriaMutacao
 
@@ -54,8 +55,20 @@ def clear_audit_context() -> None:
 
 
 def get_audit_context() -> dict[str, Any]:
-    """Retorna o contexto de auditoria atual (ou dicionário vazio)."""
-    return _audit_context.get() or {}
+    """Contexto de auditoria atual: o explícito (`set_audit_context`) sobre o da requisição.
+
+    O da requisição vem do `ContextoAuditoriaMiddleware` (usuário do JWT, IP) e de
+    `resolver_contexto_acesso` (perfil ativo) — 4.3, metadados obrigatórios.
+    """
+    req = contexto_auditoria.obter()
+    explicito = _audit_context.get() or {}
+    return {
+        "usuario_id": explicito.get("usuario_id") or req.get("usuario_id"),
+        "usuario_label": explicito.get("usuario_label") or req.get("usuario_label"),
+        "motivo": explicito.get("motivo"),
+        "ip": req.get("ip"),
+        "papel": req.get("papel"),
+    }
 
 
 def serializar_valor(valor: Any) -> Any:
@@ -118,6 +131,8 @@ def _registrar_auditoria(
             estado_novo=estado_novo,
             motivo=ctx.get("motivo") or session.info.get("audit_motivo"),
             usuario_id=ctx.get("usuario_id") or session.info.get("audit_usuario_id"),
+            papel=ctx.get("papel") or session.info.get("audit_papel"),
+            ip=ctx.get("ip"),
         )
     )
 

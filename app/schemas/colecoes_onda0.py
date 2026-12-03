@@ -488,6 +488,7 @@ class EditalInternoPayload(_ColecaoBase):
     arquivo_decisao_recursos_id: UUID | None = None
     meios_divulgacao: list[str] | None = None
     declaracao_lei_15124: bool | None = None
+    comissao_avaliacao: list[dict[str, Any] | str] | None = None
     tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None

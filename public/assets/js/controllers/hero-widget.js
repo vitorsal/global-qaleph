@@ -33,8 +33,8 @@
     capesGlobalName: 'capes-global-name.svg'
   };
 
-  const THREE_CDN     = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-  const TOPOJSON_CDN  = 'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js';
+  const THREE_CDN     = '/assets/js/vendor/three-0.128.0.min.js';
+  const TOPOJSON_CDN  = '/assets/js/vendor/topojson-client-3.1.0.min.js';
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {

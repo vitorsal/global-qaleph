@@ -35,7 +35,7 @@
       await new Promise(r => setTimeout(r, 100));
     }
     if (!(window.CGT && window.CGT.carregar)) throw new Error('db.js indisponível');
-    if (!window.CGT_DIMENSOES) await carregarScript('/assets/js/dados/dimensoes-taxonomia.js?v=4553c859');
+    if (!window.CGT_DIMENSOES) await carregarScript('/assets/js/dados/dimensoes-taxonomia.js?v=f8bf2758');
     if (!window.CGT_DIMENSOES) throw new Error('taxonomia indisponível');
   }
 
@@ -154,7 +154,7 @@
   /* ---------- modais ---------- */
   function garantirDialogos() {
     if (document.getElementById('pn-roteiro')) return;
-    carregarCss('/assets/css/sino-rede.css?v=4553c859');
+    carregarCss('/assets/css/sino-rede.css?v=f8bf2758');
     document.body.insertAdjacentHTML('beforeend',
       '<dialog class="pn-roteiro" id="pn-roteiro" aria-labelledby="pn-rot-tit">' +
         '<div class="pn-rot-head"><div>' +
@@ -326,7 +326,7 @@
     }
   }
 
-  async function atualizar() {
+  async function _atualizar() {
     try {
       if (window.CGT_GATE && window.CGT_GATE.pronta) {
         const sessao = await window.CGT_GATE.pronta;
@@ -359,13 +359,44 @@
     emitir();
     autoAbrir();
   }
+  // Voo único (tarefa 68): a carga inicial e o evento `cgt-sessao` disparavam duas buscas
+  // completas em paralelo. Pedidos que chegam durante uma execução viram uma única repetição
+  // ao final (ex.: um cadastro salvo enquanto o sino ainda calculava).
+  let _emAndamento = null;
+  let _repetir = false;
+  function atualizar() {
+    if (_emAndamento) { _repetir = true; return _emAndamento; }
+    _emAndamento = (async () => {
+      do { _repetir = false; await _atualizar(); } while (_repetir);
+    })().finally(() => { _emAndamento = null; });
+    return _emAndamento;
+  }
   API.atualizar = window.CGT_SINO.atualizar = atualizar;
 
+  // A 1ª carga (todas as coleções de todas as dimensões) disputa a rede com as chamadas de que a
+  // página precisa para pintar. Fora do painel, onde o roteiro de implantação é o conteúdo
+  // principal, ela espera o `load` e um momento ocioso.
+  let _iniciado = false;
+  function iniciar() {
+    if (_iniciado) return;
+    _iniciado = true;
+    atualizar();
+  }
+  function iniciarSemDisputar() {
+    if (document.getElementById('pn-roteiro')) { iniciar(); return; }
+    const quandoOcioso = () => (window.requestIdleCallback
+      ? window.requestIdleCallback(iniciar, { timeout: 3000 })
+      : setTimeout(iniciar, 300));
+    if (document.readyState === 'complete') quandoOcioso();
+    else window.addEventListener('load', quandoOcioso, { once: true });
+  }
+
   document.addEventListener('cgt-sessao', () => {
-    if (window.CGT_GATE && window.CGT_GATE.sessao && estado.passos.length === 0) {
+    if (window.CGT_GATE && window.CGT_GATE.sessao && _iniciado && !_emAndamento
+        && estado.passos.length === 0) {
       atualizar();
     }
   });
 
-  atualizar();
+  iniciarSemDisputar();
 })();

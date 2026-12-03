@@ -40,6 +40,9 @@ _STATUS_BOLSA_ATIVA = frozenset(
         "em_curso",
         "concedida",
         "planejada",
+        "aguardando_beneficiario",
+        "em_analise",
+        "devolvido",
         "em_intersticio",
         "suspensa_licenca_parental",
     }

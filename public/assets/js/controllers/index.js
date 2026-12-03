@@ -248,14 +248,14 @@ window.CGT_GATE_MANUAL = true;
     function init() {
         const uicons = document.createElement('link');
         uicons.rel = 'stylesheet';
-        uicons.href = '/assets/css/vendor/uicons-regular-rounded.css?v=4553c859';
+        uicons.href = '/assets/css/vendor/uicons-regular-rounded.css?v=f8bf2758';
         document.head.appendChild(uicons);
 
         const hero = document.getElementById('hero');
         if (!hero) return;
 
         const s = document.createElement('script');
-        s.src = '/assets/js/controllers/hero-widget.js?v=4553c859';
+        s.src = '/assets/js/controllers/hero-widget.js?v=f8bf2758';
         s.onload = function () {
             if (window.CapesHeroGlobo && window.CapesHeroGlobo.mount) {
                 window.CapesHeroGlobo.mount(hero, {

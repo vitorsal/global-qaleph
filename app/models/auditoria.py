@@ -30,6 +30,9 @@ class AuditoriaMutacao(Base):
     estado_novo = Column(JSONB, nullable=True)
     motivo = Column(Text, nullable=True)
     usuario_id = Column(UUID(as_uuid=True), nullable=True)
+    # 4.3: perfil ativo no momento da ação e IP de origem.
+    papel = Column(String(64), nullable=True)
+    ip = Column(String(45), nullable=True)
     ocorrido_em = Column(
         DateTime(timezone=True),
         nullable=False,

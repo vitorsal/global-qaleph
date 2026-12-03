@@ -353,7 +353,7 @@
         const pega = (tipo, nome) => {
             const k = tipo + '|' + nome;
             if (!mapa.has(k)) {
-                mapa.set(k, { tipo, nome, orcado: 0, execLancado: 0, execPedido: 0,
+                mapa.set(k, { tipo, nome, orcado: 0, execLancado: 0, devolvido: 0,
                               reservado: 0, semPrestar: 0, vencido: 0 });
             }
             return mapa.get(k);
@@ -370,6 +370,10 @@
             }
             a.orcado += num(l.aprovado);
             a.execLancado += num(l.executado);
+            // 4.1 C.3: Reservado e Devolvido (saldo não executado) vêm da linha, a mesma
+            // fonte do backend — a aprovação do pedido reserva em `valor_empenhado`.
+            a.reservado += num(l.valor_empenhado);
+            a.devolvido += num(l.devolvido);
         });
         if (vista === 'ies') pega('cg', CG_ROTULO);
 
@@ -393,8 +397,6 @@
             }
             const v = num(p.valor);
             const faixa = faixaDoPedido(p, per, hoje);
-            if (faixa === 'aprovado') a.reservado += v;
-            else a.execPedido += v;
             if (faixa === 'sem_prestar') {
                 a.semPrestar += v;
                 if (p.prazo_prestacao && hoje > p.prazo_prestacao) a.vencido += v;
@@ -403,8 +405,8 @@
 
         const ordemTipo = { cg: 0, ies: 1, tema: 1, rubrica: 1, tema_rede: 2, resto: 2 };
         return [...mapa.values()].map(a => {
-            const executado = Math.max(a.execLancado, a.execPedido);
-            return Object.assign(a, { executado, livre: a.orcado - executado - a.reservado });
+            const executado = a.execLancado;
+            return Object.assign(a, { executado, livre: a.orcado - executado - a.reservado - a.devolvido });
         }).sort((x, y) => (ordemTipo[x.tipo] - ordemTipo[y.tipo])
             || (y.orcado - x.orcado) || x.nome.localeCompare(y.nome));
     }

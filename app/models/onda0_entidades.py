@@ -638,6 +638,8 @@ class EditalInterno(Base):
     declaracao_lei_15124 = Column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
+    # 4.1 A.1 (item 17.6) e 2.3: comissão de avaliação da chamada — lista de {nome, email}.
+    comissao_avaliacao = Column(JSONB, nullable=True)
     criado_em = Column(DateTime(timezone=True), default=agora_utc)
     atualizado_em = Column(DateTime(timezone=True), default=agora_utc, onupdate=agora_utc)
 
@@ -798,11 +800,13 @@ class BeneficiarioRede(Base):
     faixa_socioeconomica = Column(String, nullable=True)
     ordem = Column(Integer, nullable=True)
     aposentado = Column(Boolean, default=False)
-    cpf = Column(
-        String,
-        nullable=True,
-        comment="DEPRECATED (Onda 1.A.3 / SEG-001): CPF em claro expurgado por conformidade LGPD; utilizar cpf_hash.",
+    # 4.1 A.4 (Form. 9.9): declaração de não acumulação com outra bolsa pública federal do
+    # mesmo nível; exigida para a bolsa passar a `concedida`/`implementada`.
+    declaracao_nao_acumulacao = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
     )
+    declaracao_nao_acumulacao_em = Column(DateTime(timezone=True), nullable=True)
+    # 5.5: só o hash do CPF (a coluna `cpf` em claro foi removida pela migration w5d6e7f8a9b0).
     cpf_hash = Column(String(64), nullable=True, index=True)
     base_legal_tratamento = Column(String(64), nullable=True)
     finalidade_tratamento = Column(Text, nullable=True)

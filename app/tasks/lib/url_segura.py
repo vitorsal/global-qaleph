@@ -21,6 +21,7 @@ import ipaddress
 import socket
 from urllib.parse import urljoin, urlsplit
 
+
 PORTAS_PERMITIDAS = {80, 443}
 MAX_REDIRECTS = 5
 
@@ -53,7 +54,7 @@ def validar_url_publica(url: str) -> None:
         infos = socket.getaddrinfo(host, porta or (443 if partes.scheme == "https" else 80))
     except (socket.gaierror, UnicodeError) as exc:
         raise UrlBloqueada("host nao resolvido") from exc
-    ips = {ipaddress.ip_address(info[4][0].split("%", 1)[0]) for info in infos}
+    ips = {ipaddress.ip_address(str(info[4][0]).split("%", 1)[0]) for info in infos}
     if not ips or not all(_ip_publico(ip) for ip in ips):
         raise UrlBloqueada("destino nao publico")
 

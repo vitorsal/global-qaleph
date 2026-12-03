@@ -1754,6 +1754,26 @@
             }
           },
           {
+            "nome": "data_embarque",
+            "label": "Data de Embarque / Chegada",
+            "tipo": "data",
+            "dica": "Embarque mais de 30 dias antes do início (OUT) ou chegada mais de 60 dias antes (IN), sem autorização da CAPES, perde os auxílios deslocamento e instalação (Anexos XI e XII)."
+          },
+          {
+            "nome": "autorizacao_embarque_antecipado",
+            "label": "Embarque antecipado autorizado pela CAPES?",
+            "tipo": "booleano"
+          },
+          {
+            "nome": "autorizacao_embarque_arquivo_id",
+            "label": "Autorização da CAPES para embarque antecipado (PDF)",
+            "tipo": "arquivo",
+            "visivelQuando": {
+              "campo": "autorizacao_embarque_antecipado",
+              "valor": true
+            }
+          },
+          {
             "nome": "data_retorno_brasil",
             "label": "Data de Retorno ao Brasil",
             "tipo": "data",
@@ -1788,7 +1808,12 @@
             "label": "Status",
             "tipo": "select",
             "opcoes": [
+              "rascunho",
+              "aguardando_beneficiario",
               "planejada",
+              "em_analise",
+              "devolvido",
+              "rejeitado",
               "concedida",
               "implementada",
               "em_andamento",
@@ -2054,6 +2079,27 @@
             "tipo": "lista",
             "colSpan": 12,
             "dica": "Separe por vírgula (ex.: Portal da IES, Diário Oficial, redes sociais)."
+          },
+          {
+            "nome": "comissao_avaliacao",
+            "label": "Comissão de Avaliação",
+            "tipo": "linhas",
+            "largo": true,
+            "colSpan": 12,
+            "rotuloMais": "Acrescentar avaliador",
+            "dica": "Quem avalia a seleção. Pró-Reitor que coordena projeto concorrente não pode avaliar (Edital, item 17.6), nem quem coordena projeto com candidato nesta chamada.",
+            "colunas": [
+              {
+                "nome": "nome",
+                "label": "Nome",
+                "tipo": "texto"
+              },
+              {
+                "nome": "email",
+                "label": "E-mail",
+                "tipo": "texto"
+              }
+            ]
           },
           {
             "nome": "declaracao_lei_15124",
@@ -2562,6 +2608,14 @@
             ],
             "frente": true,
             "dica": "Meio de pagamento oficial do Cartão BB Pesquisa/CAPES (função débito vedada)."
+          },
+          {
+            "nome": "parcelas",
+            "label": "Número de parcelas",
+            "tipo": "numero",
+            "min": 1,
+            "max": 1,
+            "dica": "Compras parceladas são vedadas no Cartão BB Pesquisa/CAPES: só crédito à vista, 1 parcela (Manual AUXPE, p. 13–15; 4.1 C.5)."
           },
           {
             "nome": "numero_comprovante",
@@ -4153,8 +4207,10 @@
           },
           {
             "nome": "valor_empenhado",
-            "label": "Empenhado (R$)",
+            "label": "Reservado (R$)",
             "tipo": "moeda",
+            "readonly": true,
+            "dica": "Soma das reservas dos pedidos aprovados nesta linha (4.1 C.3). Mantido pelo fluxo de aprovação, não se edita aqui.",
             "frente": true
           },
           {
@@ -4611,9 +4667,9 @@
           },
           {
             "nome": "membro_comite_id",
-            "label": "Membro do Comitê Gestor (UUID)",
+            "label": "Membro do Comitê Gestor / Administrativo (UUID)",
             "tipo": "texto",
-            "dica": "UUID do membro em membros_comite, quando aplicável."
+            "dica": "Obrigatório na missão custeada pelo Comitê Gestor: só membros ativos do Comitê Gestor ou do Comitê Administrativo (4.1 C.2). Sem ele, o nome do participante precisa ser o de um membro ativo."
           },
           {
             "nome": "declaracao_ausencia_parentesco",
@@ -4657,6 +4713,18 @@
             "nome": "valor_passagens",
             "label": "Valor Passagens (R$)",
             "tipo": "moeda"
+          },
+          {
+            "nome": "classe_tarifaria",
+            "label": "Classe / Tarifa da Passagem",
+            "tipo": "select",
+            "opcoes": [
+              {
+                "valor": "economica_promocional",
+                "label": "Econômica — tarifa promocional"
+              }
+            ],
+            "dica": "Passagens só em classe econômica com tarifa promocional (4.1 C.2 / Manual AUXPE)."
           },
           {
             "nome": "valor_diarias",

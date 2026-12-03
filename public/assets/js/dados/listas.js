@@ -791,8 +791,28 @@
     ],
     "StatusBolsaEnum": [
       {
+        "nome": "RASCUNHO",
+        "valor": "rascunho"
+      },
+      {
+        "nome": "AGUARDANDO_BENEFICIARIO",
+        "valor": "aguardando_beneficiario"
+      },
+      {
         "nome": "PLANEJADA",
         "valor": "planejada"
+      },
+      {
+        "nome": "EM_ANALISE",
+        "valor": "em_analise"
+      },
+      {
+        "nome": "DEVOLVIDO",
+        "valor": "devolvido"
+      },
+      {
+        "nome": "REJEITADO",
+        "valor": "rejeitado"
       },
       {
         "nome": "CONCEDIDA",

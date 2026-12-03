@@ -560,6 +560,8 @@ def test_54_prazos_derivados_e_monitoramento():
             db,
             rede,
             BolsaMobilidadeCreate(
+                categoria_beneficiario="pos_graduando",
+                nivel_curso="doutorado",
                 instituicao_id="UFG",
                 beneficiario_nome="Bolsista AutoDocs",
                 modalidade="DOUTORADO_SANDUICHE_EXTERIOR",
@@ -594,6 +596,8 @@ def test_55_e_56_intersticio_exato_e_pvb_fracionamento():
     assert calcular_fim_intersticio_exato(date(2026, 1, 31), 1.0) == date(2026, 2, 28)
 
     b_schema = BolsaMobilidadeCreate(
+        categoria_beneficiario="pos_graduando",
+        nivel_curso="doutorado",
         instituicao_id="UFG",
         beneficiario_nome="Bolsista Interstício Exato",
         modalidade="DOUTORADO_SANDUICHE_EXTERIOR",
@@ -636,6 +640,7 @@ def test_55_e_56_intersticio_exato_e_pvb_fracionamento():
             db,
             rede,
             BolsaMobilidadeCreate(
+                categoria_beneficiario="docente",
                 instituicao_id="UFG",
                 beneficiario_nome="Prof Visitante Fracionado",
                 modalidade="PROFESSOR_VISITANTE_BRASIL",

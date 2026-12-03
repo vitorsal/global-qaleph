@@ -49,6 +49,43 @@ class CategoriaBeneficiarioEnum(StrEnum):
     TECNICO = "tecnico"
 
 
+NIVEIS_CURSO = ("mestrado", "doutorado")
+MODALIDADES_SANDUICHE = (
+    "DOUTORADO_SANDUICHE",
+    "DOUTORADO_SANDUICHE_EXTERIOR",
+    "DOUTORADO_SANDUICHE_BRASIL",
+)
+
+
+def validar_categoria_e_nivel_curso(
+    modalidade: str | None,
+    categoria: str | None,
+    nivel_curso: str | None,
+    rascunho: bool = False,
+) -> str | None:
+    """4.1 A.3: sanduíche (OUT e IN) só para doutorando; pós-graduando informa o nível do curso.
+
+    No rascunho a ficha pode estar incompleta, mas a combinação informada já é conferida.
+    Devolve o nível normalizado (minúsculo) ou None.
+    """
+    nivel = (nivel_curso or "").strip().lower() or None
+    cat = (categoria or "").strip().lower() or None
+    if nivel is not None and nivel not in NIVEIS_CURSO:
+        raise ValueError("Nível do curso deve ser 'mestrado' ou 'doutorado'.")
+    if cat == "pos_graduando" and nivel is None and not rascunho:
+        raise ValueError("Informe o nível do curso (Mestrado ou Doutorado) do pós-graduando.")
+    if (modalidade or "").strip().upper() in MODALIDADES_SANDUICHE:
+        incompleto = cat is None or (cat == "pos_graduando" and nivel is None)
+        if rascunho and incompleto:
+            return nivel
+        if cat != "pos_graduando" or nivel != "doutorado":
+            raise ValueError(
+                "Doutorado Sanduíche (no exterior ou no Brasil) é exclusivo de doutorando: "
+                "categoria 'pos_graduando' e nível 'doutorado' (4.1 A.3)."
+            )
+    return nivel
+
+
 class FormatoMobilidadeEnum(StrEnum):
     PRESENCIAL = "presencial"
     VIRTUAL = "virtual"
@@ -56,7 +93,12 @@ class FormatoMobilidadeEnum(StrEnum):
 
 
 class StatusBolsaEnum(StrEnum):
+    RASCUNHO = "rascunho"
+    AGUARDANDO_BENEFICIARIO = "aguardando_beneficiario"
     PLANEJADA = "planejada"
+    EM_ANALISE = "em_analise"
+    DEVOLVIDO = "devolvido"
+    REJEITADO = "rejeitado"
     CONCEDIDA = "concedida"
     IMPLEMENTADA = "implementada"
     EM_ANDAMENTO = "em_andamento"
@@ -338,6 +380,8 @@ def _limpar_campos_vazios_bolsa(data: Any) -> Any:
         "duracao_dias",
         "valor_mensal",
         "data_retorno_brasil",
+        "data_embarque",
+        "autorizacao_embarque_arquivo_id",
         "formato",
         "bolsa_origem_id",
         "data_suspensao",
@@ -510,6 +554,55 @@ class BolsaPeriodoResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+# 4.1 B.3: embarque mais de 30 dias antes do início (OUT, Anexo XI Cl. 4ª IV) ou mais de
+# 60 dias antes (IN, Anexo XII Second Clause IV), sem autorização da CAPES, perde os
+# auxílios deslocamento e instalação.
+DIAS_TOLERANCIA_EMBARQUE = {"OUT": 30, "IN": 60}
+CAMPOS_AUXILIO_EMBARQUE = (
+    "valor_auxilio_deslocamento",
+    "valor_auxilio_instalacao",
+    "valor_adicional_dependente_deslocamento",
+    "valor_adicional_dependente_instalacao",
+)
+
+
+def embarque_antecipado_sem_autorizacao(
+    tipo_fluxo: str | None,
+    data_inicio: date | None,
+    data_embarque: date | None,
+    autorizado: bool | None,
+) -> int | None:
+    """Dias de antecedência quando o embarque passa do limite sem autorização; senão None."""
+    if not data_inicio or not data_embarque or autorizado:
+        return None
+    limite = DIAS_TOLERANCIA_EMBARQUE.get((tipo_fluxo or "").strip().upper())
+    antecedencia = (data_inicio - data_embarque).days
+    return antecedencia if limite is not None and antecedencia > limite else None
+
+
+def aplicar_perda_auxilios_embarque(instancia: Any) -> float:
+    """Zera os auxílios deslocamento/instalação quando há perda (4.1 B.3).
+
+    Devolve a soma zerada (na moeda da concessão) para quem precisar abater do total.
+    """
+    dias = embarque_antecipado_sem_autorizacao(
+        getattr(instancia, "tipo_fluxo", None),
+        getattr(instancia, "data_inicio", None),
+        getattr(instancia, "data_embarque", None),
+        getattr(instancia, "autorizacao_embarque_antecipado", None),
+    )
+    instancia.perda_auxilios_embarque = dias is not None
+    if dias is None:
+        return 0.0
+    zerado = 0.0
+    for campo in CAMPOS_AUXILIO_EMBARQUE:
+        valor = getattr(instancia, campo, None)
+        zerado += float(valor or 0.0)
+        # 0 e não None: com None o catálogo de benefícios preencheria o valor de volta.
+        setattr(instancia, campo, 0.0)
+    return zerado
+
+
 def calcular_total_concessao_anexos_vi_vii(
     *,
     modalidade: str | None = None,
@@ -614,6 +707,8 @@ def _aplicar_regras_anexos_vi_vii_bolsa(instancia: Any) -> None:
             if getattr(instancia, "duracao_meses", None) is None:
                 instancia.duracao_meses = meses_pvb
 
+    aplicar_perda_auxilios_embarque(instancia)
+
     beneficios = (
         getattr(instancia, "valor_mensalidade", None),
         getattr(instancia, "valor_auxilio_deslocamento", None),
@@ -716,6 +811,13 @@ class BolsaMobilidadeBase(BaseModel):
     categoria_beneficiario: str | None = Field(
         None, description="pos_graduando, docente, pesquisador, tecnico"
     )
+    nivel_curso: str | None = Field(
+        None, description="mestrado | doutorado (obrigatório para pos_graduando — 4.1 A.3)"
+    )
+    justificativa_preterir_reserva: str | None = Field(
+        None,
+        description="Justificativa para indicar na 2ª janela com cadastro reserva da 1ª não chamado",
+    )
     ppg_id: str | None = Field(None, description="PPG vinculado")
     fonte_recurso: str | None = Field(
         None, description="capes, fap, contrapartida_ies, internacional"
@@ -752,6 +854,11 @@ class BolsaMobilidadeBase(BaseModel):
     duracao_acumulada_meses: float | None = Field(None, ge=0)
     bolsa_origem_id: UUID | None = None
     data_retorno_brasil: date | None = None
+    # 4.1 B.3: embarque/chegada e autorização da CAPES para embarcar antes.
+    data_embarque: date | None = None
+    autorizacao_embarque_antecipado: bool | None = None
+    autorizacao_embarque_arquivo_id: UUID | None = None
+    perda_auxilios_embarque: bool | None = None
     data_retorno_previsto: date | None = None
     situacao_retorno: str | None = None
     intersticio_inicio: date | None = None
@@ -889,6 +996,18 @@ class BolsaMobilidadeBase(BaseModel):
         return self
 
     @model_validator(mode="after")
+    def validar_nivel_curso_sanduiche(self):
+        if isinstance(self, BolsaMobilidadeResponse):
+            return self
+        self.nivel_curso = validar_categoria_e_nivel_curso(
+            self.modalidade,
+            self.categoria_beneficiario,
+            self.nivel_curso,
+            rascunho=(self.status or "") == "rascunho",
+        )
+        return self
+
+    @model_validator(mode="after")
     def validar_duracao_modalidade(self):
         validar_regras_duracao_bolsa(
             modalidade_norm=self.modalidade,
@@ -993,6 +1112,16 @@ class BolsaMobilidadeCreate(BolsaMobilidadeBase):
                 out["beneficiario_id"] = None
         return out
 
+    @model_validator(mode="after")
+    def exigir_categoria_beneficiario(self):
+        # Form. 9.4 / 4.1 A.3: sem categoria não há como aplicar a trava de nível do curso.
+        if (self.status or "") != "rascunho" and not (self.categoria_beneficiario or "").strip():
+            raise ValueError(
+                "Categoria do beneficiário é obrigatória (pos_graduando, docente, pesquisador, "
+                "gestor ou tecnico)."
+            )
+        return self
+
     @field_validator("beneficiario_email")
     @classmethod
     def validar_email_indicacao(cls, v: str | None) -> str | None:
@@ -1022,6 +1151,8 @@ class BolsaMobilidadeUpdate(BaseModel):
     com_acordo: bool | None = None
     acordo_id: UUID | None = None
     categoria_beneficiario: str | None = None
+    nivel_curso: str | None = None
+    justificativa_preterir_reserva: str | None = None
     ppg_id: str | None = None
     fonte_recurso: str | None = None
     data_inicio: date | None = None
@@ -1050,6 +1181,11 @@ class BolsaMobilidadeUpdate(BaseModel):
     duracao_acumulada_meses: float | None = Field(None, ge=0)
     bolsa_origem_id: UUID | None = None
     data_retorno_brasil: date | None = None
+    # 4.1 B.3: embarque/chegada e autorização da CAPES para embarcar antes.
+    data_embarque: date | None = None
+    autorizacao_embarque_antecipado: bool | None = None
+    autorizacao_embarque_arquivo_id: UUID | None = None
+    perda_auxilios_embarque: bool | None = None  # calculado (4.1 B.3); o service recalcula
     data_retorno_previsto: date | None = None
     situacao_retorno: str | None = None
     intersticio_inicio: date | None = None
@@ -1212,6 +1348,11 @@ _TETO_DIARIA_PORTARIA_132: dict[str, float] = {
 }
 
 
+# 4.1 C.2: passagens só em classe econômica com tarifa promocional.
+CLASSES_TARIFARIAS = ("economica_promocional", "economica_cheia", "executiva", "primeira")
+CLASSES_TARIFARIAS_PERMITIDAS = ("economica_promocional",)
+
+
 def _validar_regras_bol_004_missao(instancia: Any) -> None:
     """Validações da Portaria 132/2016 e Manual AUXPE 3.1 (BOL-004) em MissaoTrabalho."""
     nacional = getattr(instancia, "ambito", "internacional") == "nacional"
@@ -1234,6 +1375,15 @@ def _validar_regras_bol_004_missao(instancia: Any) -> None:
 
     grupo = getattr(instancia, "grupo_pais_portaria_132", None)
     valor_diaria = getattr(instancia, "valor_diaria_unitario", None)
+    if fluxo == "IN":
+        # 4.1 C.2: estrangeiro no Brasil recebe diária pelo Grupo B da Portaria 132/2016.
+        if grupo is not None and grupo.strip().upper() != "B":
+            raise ValueError(
+                "Missão de entrada (tipo_fluxo='IN', estrangeiro no Brasil) usa a diária do "
+                "Grupo B da Portaria 132/2016 (4.1 C.2)."
+            )
+        grupo = "B"
+        instancia.grupo_pais_portaria_132 = "B"
     if grupo is not None:
         g_norm = grupo.strip().upper()
         if g_norm not in _TETO_DIARIA_PORTARIA_132:
@@ -1246,6 +1396,13 @@ def _validar_regras_bol_004_missao(instancia: Any) -> None:
                 f"Valor unitário de diária ({valor_diaria}) excede o teto do Grupo {g_norm} "
                 f"({_TETO_DIARIA_PORTARIA_132[g_norm]} USD, Portaria 132/2016 Anexo I)."
             )
+
+    classe = getattr(instancia, "classe_tarifaria", None)
+    if classe is not None and str(classe).strip().lower() not in CLASSES_TARIFARIAS_PERMITIDAS:
+        raise ValueError(
+            "Passagens restritas à classe econômica com tarifa promocional (4.1 C.2 / Manual "
+            f"AUXPE); recebido '{classe}'."
+        )
 
     if getattr(instancia, "recebe_diaria_outra_fonte", False):
         raise ValueError(
@@ -1308,6 +1465,9 @@ class MissaoTrabalhoBase(BaseModel):
     )
     acordo_id: UUID | None = Field(None, description="ID do acordo de cooperação vinculado")
     valor_passagens: float | None = Field(None, ge=0, description="Valor de passagens aéreas (R$)")
+    classe_tarifaria: str | None = Field(
+        None, description="Classe/tarifa da passagem: só 'economica_promocional' (4.1 C.2)"
+    )
     valor_diarias: float | None = Field(None, ge=0, description="Valor total de diárias (R$)")
     valor_seguro: float | None = Field(None, ge=0, description="Valor do seguro viagem (R$)")
     diarias_equivalentes_auxpe: float | None = Field(
@@ -1481,6 +1641,7 @@ class MissaoTrabalhoUpdate(BaseModel):
     pais_origem: str | None = None
     tipo_fluxo: str | None = None
     grupo_pais_portaria_132: str | None = None
+    classe_tarifaria: str | None = None
     valor_diaria_unitario: float | None = Field(None, ge=0)
     moeda_diaria: str | None = None
     qtd_diarias: float | None = Field(None, ge=0)
@@ -1727,6 +1888,9 @@ class EditalInternoBase(BaseModel):
     arquivo_decisao_recursos_id: UUID | None = None
     meios_divulgacao: list[str] | None = None
     declaracao_lei_15124: bool | None = None
+    comissao_avaliacao: list[dict[str, Any] | str] | None = Field(
+        None, description="Comissão de avaliação: [{nome, email}] (Edital 17.6 / item 2.3)"
+    )
 
     model_config = ConfigDict(extra="ignore")
 
@@ -1817,6 +1981,9 @@ class EditalInternoUpdate(BaseModel):
     arquivo_decisao_recursos_id: UUID | None = None
     meios_divulgacao: list[str] | None = None
     declaracao_lei_15124: bool | None = None
+    comissao_avaliacao: list[dict[str, Any] | str] | None = Field(
+        None, description="Comissão de avaliação: [{nome, email}] (Edital 17.6 / item 2.3)"
+    )
 
     model_config = ConfigDict(extra="ignore")
 

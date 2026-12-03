@@ -705,7 +705,7 @@
             if (!window.html2pdf) {
                 await new Promise((resolve, reject) => {
                     const sc = document.createElement('script');
-                    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+                    sc.src = '/assets/js/vendor/html2pdf-0.10.1.bundle.min.js';
                     sc.onload = resolve; sc.onerror = reject;
                     document.head.appendChild(sc);
                 });

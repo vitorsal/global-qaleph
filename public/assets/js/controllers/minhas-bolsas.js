@@ -5,7 +5,12 @@
     const { esc, REDE, fmtMoeda } = window.CGT;
 
     const STATUS_LABEL = {
+        rascunho: tr('Rascunho'),
+        aguardando_beneficiario: tr('Aguardando seus dados'),
         planejada: tr('Planejada'),
+        em_analise: tr('Em análise'),
+        devolvido: tr('Devolvida para ajustes'),
+        rejeitado: tr('Rejeitada'),
         concedida: tr('Concedida'),
         implementada: tr('Implementada'),
         em_andamento: tr('Em andamento'),

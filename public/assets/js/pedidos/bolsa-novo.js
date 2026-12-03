@@ -206,6 +206,11 @@
               + '</select>'
             + '</label>'
           + '</div>'
+          // 4.1 B.4 / Form. 10.10: 2ª janela com cadastro reserva da 1ª ainda não chamado.
+          + '<label class="a4f-opcional" data-campo="justificativa_preterir_reserva" id="bn-just-reserva-wrap" hidden>'
+            + '<span class="fc-rot">' + esc(tr('Justificativa para indicar na 2ª janela')) + '</span>'
+            + '<textarea name="justificativa_preterir_reserva" id="bn-just-reserva" rows="2" placeholder="' + esc(tr('Obrigatória se ainda houver candidato da 1ª janela em cadastro reserva não chamado neste exercício.')) + '"></textarea>'
+          + '</label>'
         + '</div>'
 
         // Família 2 — Configuração da bolsa
@@ -275,11 +280,20 @@
               + '<span class="fc-rot">' + esc(tr('E-mail institucional / Google do bolsista')) + '</span>'
               + '<input type="text" name="beneficiario_email" id="bn-bolsista_email" placeholder="' + esc(edicaoComBeneficiario ? tr('Opcional na edição') : tr('bolsista@instituicao.br')) + '"' + (edicaoComBeneficiario ? '' : ' required') + '>'
             + '</label>'
-            + '<label class="a4f-opcional" data-campo="categoria_beneficiario">'
+            + '<label data-campo="categoria_beneficiario">'
               + '<span class="fc-rot">' + esc(tr('Categoria')) + '</span>'
-              + '<select name="categoria_beneficiario" id="bn-categoria">'
+              + '<select name="categoria_beneficiario" id="bn-categoria" required>'
                 + '<option value="">' + esc(tr('Selecione…')) + '</option>'
                 + categoriasBolsista().map((c) => '<option value="' + esc(c.valor) + '">' + esc(c.label) + '</option>').join('')
+              + '</select>'
+            + '</label>'
+            // 4.1 A.3: nível do curso do pós-graduando (Sanduíche só para doutorando).
+            + '<label data-campo="nivel_curso" id="bn-nivel-wrap" hidden>'
+              + '<span class="fc-rot">' + esc(tr('Nível do curso')) + '</span>'
+              + '<select name="nivel_curso" id="bn-nivel">'
+                + '<option value="">' + esc(tr('Selecione…')) + '</option>'
+                + '<option value="mestrado">' + esc(tr('Mestrado')) + '</option>'
+                + '<option value="doutorado">' + esc(tr('Doutorado')) + '</option>'
               + '</select>'
             + '</label>'
           + '</div>'
@@ -443,6 +457,8 @@
     const selPpg = form.querySelector('#bn-ppg');
     const selJanela = form.querySelector('#bn-janela');
     const selSituacao = form.querySelector('#bn-situacao_selecao');
+    const justReservaWrap = form.querySelector('#bn-just-reserva-wrap');
+    const txtJustReserva = form.querySelector('#bn-just-reserva');
     const selFluxo = form.querySelector('#bn-fluxo');
     const selMod = form.querySelector('#bn-modalidade');
     const selVig = form.querySelector('#bn-vigencia');
@@ -457,6 +473,8 @@
     const inpDoc = form.querySelector('#bn-bolsista_doc');
     const inpEmail = form.querySelector('#bn-bolsista_email');
     const selCat = form.querySelector('#bn-categoria');
+    const selNivel = form.querySelector('#bn-nivel');
+    const nivelWrap = form.querySelector('#bn-nivel-wrap');
     const inpLattes = form.querySelector('#bn-bolsista_lattes');
     const txtJust = form.querySelector('#bn-justificativa');
     const docsOut = form.querySelector('#bn-docs-out');
@@ -582,6 +600,18 @@
       if (!edicaoComBeneficiario && !emailTxt) faltam.push(tr('e-mail do bolsista'));
       else if (emailInv) faltam.push(tr('e-mail válido'));
       if (datasInv) faltam.push(tr('datas válidas'));
+      if (justReservaWrap) justReservaWrap.hidden = !(selJanela && selJanela.value === '2_janela');
+      // 4.1 A.3: categoria obrigatória; pós-graduando informa o nível; Sanduíche só doutorando.
+      const catVal = (selCat && selCat.value) || '';
+      const nivelVal = (selNivel && selNivel.value) || '';
+      if (nivelWrap) nivelWrap.hidden = catVal !== 'pos_graduando';
+      if (selNivel) selNivel.required = catVal === 'pos_graduando';
+      if (!catVal) faltam.push(tr('categoria'));
+      else if (catVal === 'pos_graduando' && !nivelVal) faltam.push(tr('nível do curso'));
+      const modSel = (selMod && selMod.value) || '';
+      if (/^DOUTORADO_SANDUICHE/.test(modSel) && catVal && (catVal !== 'pos_graduando' || (nivelVal && nivelVal !== 'doutorado'))) {
+        faltam.push(tr('bolsista doutorando (Doutorado Sanduíche é exclusivo de doutorado)'));
+      }
 
       resumo.textContent = faltam.length ? tr('Faltam: %{itens}.', { itens: faltam.join(', ') }) : '';
       resumo.classList.toggle('a4f-resumo--falta', faltam.length > 0);
@@ -663,6 +693,9 @@
           beneficiario_lattes: (!ehOrcid && refLattes) ? refLattes : null,
           beneficiario_orcid: ehOrcid ? refLattes : null,
           categoria_beneficiario: (selCat && selCat.value) || null,
+          nivel_curso: (selCat && selCat.value === 'pos_graduando' && selNivel && selNivel.value) || null,
+          justificativa_preterir_reserva: (selJanela && selJanela.value === '2_janela'
+            && String((txtJustReserva && txtJustReserva.value) || '').trim()) || null,
           justificativa_indicacao: String((txtJust && txtJust.value) || '').trim() || null,
           status: statusTxt,
           origem_registro: 'MANUAL_EXTERNO',
@@ -828,6 +861,7 @@
       if (inpFim && rascunho.data_fim) inpFim.value = String(rascunho.data_fim).slice(0, 10);
       if (inpNome && rascunho.beneficiario_nome) inpNome.value = rascunho.beneficiario_nome;
       if (rascunho.categoria_beneficiario) poe(selCat, rascunho.categoria_beneficiario);
+      if (rascunho.nivel_curso) poe(selNivel, rascunho.nivel_curso);
     }
 
     atualizarPendencias();

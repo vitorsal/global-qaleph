@@ -279,7 +279,17 @@
         });
 
         acompanharAviso(raiz);
-        acompanharConta((tem) => { botao.hidden = !tem; });
+        acompanharConta((tem) => {
+            if (botao === noRodape) {
+                // Botão da sidebar: alterna só a visibilidade, sem mudar o layout (tarefa 64).
+                botao.hidden = false;
+                botao.classList.toggle('cg-suporte-pendente', !tem);
+                if (tem) { botao.removeAttribute('aria-hidden'); botao.removeAttribute('tabindex'); }
+                else { botao.setAttribute('aria-hidden', 'true'); botao.setAttribute('tabindex', '-1'); }
+            } else {
+                botao.hidden = !tem;
+            }
+        });
     }
 
     function acompanharAviso(raiz) {

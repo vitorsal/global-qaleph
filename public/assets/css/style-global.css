@@ -1338,13 +1338,17 @@ html.darkmode .cg-nav {
 }
 }
 
-/* Telas estreitas: topbar e sidebar entram no fluxo, mas o ui/nav.js só as monta no
-   DOMContentLoaded. Até lá o <main> fica oculto (a página está sob o gate) para não ser
-   empurrado depois de pintado (layout shift, tarefa 58). nav.js marca .cg-nav-montada. */
-@media (max-width: 900px) {
-  body.has-cg-sidebar:not(.cg-nav-montada) > main {
-    visibility: hidden;
-  }
+/* Botão de suporte da sidebar antes de a sessão ser confirmada: reserva o espaço (tarefa 64). */
+.cg-suporte-pendente {
+  visibility: hidden;
+}
+
+/* O ui/nav.js monta topbar e sidebar e os controllers injetam abas/botões na topbar; no mobile
+   as duas ficam no fluxo. Até o DOMContentLoaded o <main> fica oculto (a página está sob o
+   gate) para não ser empurrado depois de pintado (tarefas 58 e 64). nav.js marca .cg-nav-montada. */
+body.has-cg-sidebar:not(.cg-nav-montada) > main,
+body.has-cg-sidebar:not(.cg-nav-montada) > aside.cg-nav {
+  visibility: hidden;
 }
 
 /* Topbar e sidebar responsivas em telas estreitas */

@@ -37,7 +37,7 @@ from app.schemas.mobilidade import (
     ResumoDiagnosticoMobilidadeResponse,
 )
 from app.schemas.pedidos import PedidoGenericoPayload, SolicitacaoBolsaPayload
-from app.services import mobilidade_service
+from app.services import fluxo_bolsa, mobilidade_service
 
 
 router = APIRouter(prefix="/api/mobilidade", tags=["Mobilidade Acadêmica Internacional (IN/OUT)"])
@@ -268,7 +268,11 @@ def criar_bolsa(
     exigir_escopo_ies(
         ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies_anfitria", None)
     )
-    nova = mobilidade_service.criar_bolsa(db=db, rede_id=rede_id, dados=dados)
+    # 4.2 A: a indicação nasce antes da decisão; quem indica fica registrado.
+    fluxo_bolsa.exigir_status_inicial_da_indicacao(dados.status, dados.fonte_recurso)
+    nova = mobilidade_service.criar_bolsa(
+        db=db, rede_id=rede_id, dados=dados, indicado_por=ctx.get("email") or user.get("email")
+    )
     return BolsaMobilidadeResponse.model_validate(nova)
 
 
@@ -323,6 +327,8 @@ def atualizar_bolsa(
     exigir_escopo_ies(
         ctx, getattr(dados, "instituicao_id", None) or getattr(dados, "ies_anfitria", None)
     )
+    # 4.2 A: mudança de situação segue a máquina de estados, com aprovador e segregação.
+    fluxo_bolsa.validar_transicao(db, rede_id, ctx, user, atual, dados.status)
     bolsa = mobilidade_service.atualizar_bolsa(
         db=db,
         rede_id=rede_id,

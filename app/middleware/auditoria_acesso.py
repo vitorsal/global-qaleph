@@ -54,6 +54,13 @@ _ROTAS_DADOS_PESSOAIS: tuple[tuple[re.Pattern[str], str, int, int | None], ...] 
         1,
         2,
     ),
+    # 2.3: passaporte, matrícula e SIAPE de estrangeiros (Form. 4.2).
+    (
+        re.compile(r"^/api/casa/(?P<rede>[^/]+)/estrangeiros(?:/(?P<reg>[0-9a-fA-F-]{36}))?$"),
+        "presencas_estrangeiros",
+        1,
+        2,
+    ),
     (
         re.compile(r"^/api/(?P<rede>[^/]+)/beneficiarios(?:/(?P<reg>[^/]+))?$"),
         "beneficiarios",
@@ -91,12 +98,9 @@ _ROTAS_DADOS_PESSOAIS: tuple[tuple[re.Pattern[str], str, int, int | None], ...] 
 
 
 def _extrair_ip(request: Request) -> str | None:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()[:45]
-    if request.client and request.client.host:
-        return request.client.host[:45]
-    return None
+    from app.middleware.contexto_auditoria import extrair_ip
+
+    return extrair_ip(request)
 
 
 def _extrair_usuario_uuid(request: Request) -> uuid.UUID | None:

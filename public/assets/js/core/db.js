@@ -277,7 +277,32 @@
     return qs ? ('?' + qs) : '';
   }
 
-  async function carregar(colecao, opcoes) {
+  // Requisições em andamento por rede + coleção + filtros. Quem pede a mesma coleção enquanto
+  // ela ainda está chegando (ex.: o controller da página e o sino) reaproveita a mesma busca, em
+  // vez de repetir a chamada à API (tarefa 68). Não é cache: ao terminar, a entrada sai, então
+  // uma leitura depois de gravar vai ao servidor. Cada chamador recebe sua própria cópia, para
+  // que um não altere os objetos do outro.
+  const _emVoo = new Map();
+  const _copiar = (v) => {
+    try { return typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v)); }
+    catch (_) { return v; }
+  };
+
+  function carregar(colecao, opcoes) {
+    const redeAlvo = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || REDE;
+    const chave = [redeAlvo, curto(colecao), montarQueryFiltros(opcoes),
+      opcoes && opcoes.estrito ? 'estrito' : ''].join('|');
+    let p = _emVoo.get(chave);
+    if (!p) {
+      p = _carregarDaApi(colecao, opcoes);
+      _emVoo.set(chave, p);
+      const sair = () => { if (_emVoo.get(chave) === p) _emVoo.delete(chave); };
+      p.then(sair, sair);
+    }
+    return p.then(_copiar);
+  }
+
+  async function _carregarDaApi(colecao, opcoes) {
     const redeAlvo = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || REDE;
     if (!redeAlvo) return comMotivo(colecao, 'sem_rede');
     const c = curto(colecao);

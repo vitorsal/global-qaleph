@@ -371,6 +371,10 @@
                 + '<span>' + tr('<strong>Domicílio eletrônico oficial (Anexos XI e XII):</strong> declaro ciência e autorizo que meu e-mail institucional cadastrado (<strong>%{email}</strong>) seja utilizado como domicílio eletrônico oficial junto à CAPES e à Rede para comunicações, intimações e notificações administrativas.', { email: esc(m.email || '') }) + '<span class="mb-req">*</span></span>'
               + '</label>'
               + '<label class="md-check-item">'
+                + '<input type="checkbox" name="declaracao_nao_acumulacao" id="md-nao-acumulacao"' + (ben.declaracao_nao_acumulacao ? ' checked' : '') + '>'
+                + '<span>' + tr('<strong>Não acumulação (Anexos XI e XII):</strong> declaro que não recebo nem receberei, durante a vigência da bolsa, outra bolsa de agência pública federal do mesmo nível. Sem esta declaração a bolsa não pode ser concedida.') + '</span>'
+              + '</label>'
+              + '<label class="md-check-item">'
                 + '<input type="checkbox" name="consentimento_lgpd" id="md-consentimento-lgpd" required' + (ben.data_consentimento ? ' checked' : '') + '>'
                 + '<span>' + tr('<strong>Consentimento LGPD (Anexo XI Cláusula 6ª XIV / Lei nº 13.709/2018):</strong> autorizo o tratamento e o compartilhamento dos meus dados cadastrais, acadêmicos e financeiros pela Rede, pela CAPES e por instituições parceiras internacionais exclusivamente para gestão da bolsa/missão e prestação de contas.') + '<span class="mb-req">*</span></span>'
               + '</label>'
@@ -630,6 +634,7 @@
                             raca_cor: lerOpt('raca_cor'),
                             faixa_socioeconomica: lerOpt('faixa_socioeconomica'),
                             aceite_domicilio_eletronico: lerCheck('aceite_domicilio_eletronico'),
+                            declaracao_nao_acumulacao: lerCheck('declaracao_nao_acumulacao'),
                             consentimento_lgpd: lerCheck('consentimento_lgpd'),
                         });
                     } catch (errUp) {

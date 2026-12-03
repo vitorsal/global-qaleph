@@ -218,6 +218,23 @@ def adicionar_papel(
     )
 
 
+@router.post(
+    "/{rede}/comite/{membro_comite_id}/prestacao-contas",
+    summary="Registra a prestação de contas pendente do ex-Pró-Reitor (item 17.5)",
+)
+def regularizar_prestacao_fim_mandato(
+    rede: str,
+    membro_comite_id: str,
+    arquivo_id: str | None = Body(None, embed=True),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Marca como registrada a prestação de contas do fim de mandato e encerra a cobrança."""
+    return membros_service.regularizar_prestacao_fim_mandato(
+        db=db, rede=rede, membro_comite_id=membro_comite_id, arquivo_id=arquivo_id, user=user
+    )
+
+
 @router.get("/{rede}/meus-dados", summary="Obtém os dados do próprio membro na rede")
 def obter_meus_dados(
     rede: str,

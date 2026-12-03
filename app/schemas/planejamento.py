@@ -17,16 +17,22 @@ from app.core.security import gerar_hash_cpf
 
 
 def _anonimizar_cpf_coordenador(v: str | None) -> str | None:
-    """Converte CPF em texto claro para prefixo determinístico HMAC-SHA256 (14 chars, LGPD)."""
+    """Troca o CPF pelo token `<HMAC-SHA256>|<2 últimos dígitos>` (5.5, LGPD).
+
+    O CPF em claro não sai do validador: o model guarda o hash (busca e unicidade) e os
+    2 dígitos finais (exibição mascarada). Máscara reenviada pelo formulário vira None.
+    """
     if v is None:
         return None
     texto = str(v).strip()
     if not texto or "*" in texto:
         return None
+    if re.fullmatch(r"[0-9a-f]{64}\|\d{2}", texto):
+        return texto  # já anonimizado
     limpo = re.sub(r"\D", "", texto)
-    if len(limpo) == 11:
-        return gerar_hash_cpf(limpo)[:14]
-    return texto[:14]
+    if len(limpo) != 11:
+        raise ValueError("CPF do coordenador deve ter 11 dígitos.")
+    return f"{gerar_hash_cpf(limpo)}|{limpo[-2:]}"
 
 
 def _mascarar_cpf_resposta(v: str | None) -> str | None:
@@ -36,6 +42,11 @@ def _mascarar_cpf_resposta(v: str | None) -> str | None:
     texto = str(v).strip()
     if not texto:
         return None
+    if texto.startswith("***"):
+        return texto
+    token = re.fullmatch(r"[0-9a-f]{64}\|(\d{2})", texto)
+    if token:
+        return f"***.***.***-{token.group(1)}"
     limpo = re.sub(r"\D", "", texto)
     if len(limpo) == 11:
         return f"***.***.***-{limpo[-2:]}"
@@ -89,7 +100,7 @@ class TemaBase(BaseModel):
     justificativa: str | None = Field(None, description="Justificativa da escolha do tema")
     objetivos: str | None = Field(None, description="Objetivos estratégicos do tema")
     coordenador_cpf: str | None = Field(
-        None, max_length=14, description="CPF do coordenador do tema"
+        None, max_length=67, description="CPF do coordenador do tema (anonimizado na entrada)"
     )
     coordenador_regime_vinculo: str | None = Field(
         None, description="Regime de vínculo institucional (ex: 'efetivo_permanente')"
@@ -189,7 +200,7 @@ class TemaUpdate(BaseModel):
     ies_participantes: list[str] | None = None
     justificativa: str | None = None
     objetivos: str | None = None
-    coordenador_cpf: str | None = Field(None, max_length=14)
+    coordenador_cpf: str | None = Field(None, max_length=67)
     coordenador_regime_vinculo: str | None = None
     coordenador_ppg: str | None = None
     coordenador_aposentado: bool | None = None
@@ -1040,7 +1051,7 @@ class ProjetoBase(BaseModel):
     coordenador: str | None = Field(None, description="Coordenador responsável pelo projeto")
     ies_executora: str | None = Field(None, description="Sigla da IES executora principal")
     status: str = Field("ativo", description="Status do projeto ('ativo', 'concluido', 'suspenso')")
-    coordenador_cpf: str | None = Field(None, max_length=14)
+    coordenador_cpf: str | None = Field(None, max_length=67)
     coordenador_beneficiario_id: UUID | None = None
     data_titulacao_doutorado: date | None = None
     regime_vinculo: str | None = None
@@ -1126,7 +1137,7 @@ class ProjetoUpdate(BaseModel):
     coordenador: str | None = None
     ies_executora: str | None = None
     status: str | None = None
-    coordenador_cpf: str | None = Field(None, max_length=14)
+    coordenador_cpf: str | None = Field(None, max_length=67)
     coordenador_beneficiario_id: UUID | None = None
     data_titulacao_doutorado: date | None = None
     regime_vinculo: str | None = None

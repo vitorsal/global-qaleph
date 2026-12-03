@@ -834,7 +834,8 @@ def criar_orcamento(
             executado=dados.executado or 0.0,
             devolvido=dados.devolvido or 0.0,
             solicitado=dados.solicitado or 0.0,
-            valor_empenhado=dados.valor_empenhado or 0.0,
+            # 4.1 C.3: o Reservado nasce zerado e só o fluxo dos pedidos o move.
+            valor_empenhado=0.0,
             instrumento_repasse=dados.instrumento_repasse,
             natureza_despesa=dados.natureza_despesa,
             nivel=nivel_efetivo,
@@ -859,7 +860,6 @@ def criar_orcamento(
         orcamento.executado = dados.executado or 0.0
         orcamento.devolvido = dados.devolvido or 0.0
         orcamento.solicitado = dados.solicitado or 0.0
-        orcamento.valor_empenhado = dados.valor_empenhado or 0.0
         orcamento.nivel = nivel_efetivo
         orcamento.instituicao_id = inst_id
         orcamento.tema_id = t_id
@@ -905,6 +905,16 @@ def atualizar_orcamento(
         exigir_instituicao_coordenadora(db=db, user=user, rede_id=rede_id)
 
     update_dict = dados.model_dump(exclude_unset=True)
+    # 4.1 C.3: o Reservado é movido só pelo fluxo dos pedidos (`reserva_orcamentaria`).
+    update_dict.pop("valor_empenhado", None)
+    rubrica_final = update_dict.get("rubrica") or orcamento.rubrica
+    permitir_final = update_dict.get("permitir_remanejamento", orcamento.permitir_remanejamento)
+    if permitir_final and rubrica_final != "manutencao_projetos":
+        raise HTTPException(
+            422,
+            "Remanejamento interno só é permitido na rubrica `Manutenção de projetos`, dentro do "
+            "mesmo exercício e com autorização prévia da CAPES (4.1 C.4).",
+        )
 
     if any(k in update_dict for k in ("instituicao_id", "tema_id", "projeto_id", "nivel")):
         proj = update_dict.get(
@@ -1402,6 +1412,56 @@ def _apurar_pendencias(
     return pend
 
 
+def exercicios_de_origem_do_repasse(repasse: dict[str, Any]) -> set[int]:
+    """Exercícios cuja dotação o repasse descentralizou (cronograma; sem ele, o ano de início)."""
+    anos: set[int] = set()
+    for item in repasse.get("cronograma_desembolso") or []:
+        try:
+            anos.add(int(item.get("exercicio")))
+        except (TypeError, ValueError, AttributeError):
+            continue
+    if not anos:
+        inicio = str((repasse.get("vigencia") or {}).get("inicio") or "")
+        if inicio[:4].isdigit():
+            anos.add(int(inicio[:4]))
+    return anos
+
+
+def _exigir_exercicio_de_origem(
+    orc: Orcamento, repasse: dict[str, Any], exercicio_informado: int, ano_gasto: int
+) -> int:
+    """4.1 C.4: devolve o exercício da despesa (o da linha) ou recusa a reatribuição de dotação."""
+    if orc.exercicio is None:
+        return exercicio_informado
+    ex_linha = int(orc.exercicio)
+    if ex_linha > ano_gasto:
+        raise HTTPException(
+            422,
+            f"A despesa é de {ano_gasto} e a linha é do exercício {ex_linha}: dotação de exercício "
+            "futuro não pode ser antecipada (vedação de remanejamento entre exercícios — "
+            "FAQ item 24 / 4.1 C.4).",
+        )
+    origem = exercicios_de_origem_do_repasse(repasse)
+    if origem and ex_linha not in origem:
+        anos = ", ".join(str(a) for a in sorted(origem))
+        raise HTTPException(
+            422,
+            f"O repasse descentralizou dotação do(s) exercício(s) {anos}, e a linha escolhida é de "
+            f"{ex_linha}. Lance a despesa na linha do exercício que originou o repasse; reatribuir "
+            "dotação a outro exercício é vedado, mesmo com autorização (4.1 C.4).",
+        )
+    return ex_linha
+
+
+def _remanejamento_interno_autorizado(orc: Orcamento) -> bool:
+    """4.1 C.4: alteração interna só em `Manutenção de projetos`, com autorização prévia da CAPES."""
+    return bool(
+        (orc.rubrica or "") == "manutencao_projetos"
+        and getattr(orc, "permitir_remanejamento", False)
+        and getattr(orc, "autorizacao_previa_capes_numero", None)
+    )
+
+
 def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict[str, Any]:
     exigir_pode_gerir_rede(db, user, rede)
     _exigir_recursos_nao_suspensos(db, rede)
@@ -1409,6 +1469,17 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
     valor = _exigir_valor(payload.get("valor"), "valor")
     data_despesa = _exigir_data(payload.get("data_despesa"), "data_despesa")
     exercicio = _exigir_exercicio(payload.get("exercicio") or int(data_despesa[:4]))
+    try:
+        n_parcelas = int(payload.get("parcelas") or 1)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(422, "parcelas deve ser um número inteiro.") from exc
+    if payload.get("compra_parcelada") is True or n_parcelas > 1:
+        # 4.1 C.5: vale também para o caminho /api/functions, que não passa pelo schema.
+        raise HTTPException(
+            422,
+            "Compra parcelada é vedada no Cartão BB Pesquisa/CAPES: use crédito à vista "
+            "(Manual AUXPE, p. 13–15; 4.1 C.5).",
+        )
     tipo_despesa = _exigir_um_de(payload.get("tipo_despesa"), TIPOS_DESPESA, "tipo_despesa")
     forma_pagamento = _exigir_um_de(
         payload.get("forma_pagamento"), FORMAS_PAGAMENTO, "forma_pagamento"
@@ -1442,12 +1513,6 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         raise HTTPException(400, "comprovante_despesa.arquivo é obrigatório.")
 
     ano_gasto = int(data_despesa[:4])
-    if exercicio != ano_gasto:
-        raise HTTPException(
-            422,
-            f"A despesa é de {data_despesa} e não pode ser lançada no exercício {exercicio} "
-            "(vedação de remanejamento entre exercícios — FAQ III P24 / FIN-13).",
-        )
 
     repasse_id = _exigir_texto(payload.get("repasse_id"), "repasse_id")
     repasse = _obter_doc(db, rede, "repasses", repasse_id)
@@ -1461,6 +1526,11 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         raise HTTPException(
             400, f"Despesa de {data_despesa} está fora da vigência do repasse ({vi} a {vf})."
         )
+    if not payload.get("exercicio") and not payload.get("orcamento_id"):
+        # Sem exercício informado, a linha é a do exercício que originou o repasse (4.1 C.4).
+        origem_repasse = exercicios_de_origem_do_repasse(repasse)
+        if len(origem_repasse) == 1:
+            exercicio = next(iter(origem_repasse))
 
     fonte = (
         _exigir_um_de(payload.get("fonte"), FONTES, "fonte") if payload.get("fonte") else "capes"
@@ -1541,34 +1611,46 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
             400, f'Não existe linha orçamentária "{orcamento_id}" (exercício {exercicio}).'
         )
 
-    # F-04 (Onda 3.10): vedação de remanejamento entre exercícios sem autorização prévia + justificativa
-    exercicio_divergente = orc.exercicio is not None and int(orc.exercicio) != int(exercicio)
-    if exercicio_divergente:
-        autorizado_remanejamento = bool(
-            getattr(orc, "permitir_remanejamento", False)
-            and getattr(orc, "autorizacao_previa_capes_numero", None)
-        )
-        justificativa_ex = str(payload.get("justificativa_exercicio") or "").strip()
-        if not (autorizado_remanejamento and justificativa_ex):
-            raise HTTPException(
-                422,
-                f"Despesa do exercício {exercicio} não pode ser lançada na dotação do exercício "
-                f"{orc.exercicio} sem autorização prévia da CAPES e justificativa_exercicio "
-                "(FAQ III item 24 / Anexo X XVII / F-04).",
-            )
+    # 4.1 C.4: a despesa fica vinculada à linha do exercício que ORIGINOU o repasse, mesmo
+    # quando executada em ano posterior (execução de saldo já repassado, até 2031). O que se
+    # veda é reatribuir a dotação a outro exercício, e nenhuma autorização libera isso.
+    exercicio = _exigir_exercicio_de_origem(orc, repasse, exercicio, ano_gasto)
+    exercicio_divergente = ano_gasto != exercicio
+
+    # 4.1 C.3: Saldo Disponível = Aprovado − Reservado − Executado − Devolvido (saldo não
+    # executado). A despesa de um pedido consome a própria reserva, que não entra no desconto.
+    from app.services import reserva_orcamentaria
 
     irmas = _listar_despesas_da_linha(db, rede, orcamento_id)
     atual = _somar_execucao(irmas)
-    aprovado = float(orc.aprovado or 0)
-    depois = arredondar(atual["executado"] + valor_assinado(valor, tipo_despesa))
-    estoura = depois > aprovado
+    saldo_linha = reserva_orcamentaria.saldo_da_linha(orc, executado=atual["executado"])
+    aprovado = saldo_linha["aprovado"]
+    pedido_ref = str(payload.get("pedido_id") or "").strip()
+    reserva_do_pedido = (
+        reserva_orcamentaria.reserva_propria(db, rede, pedido_ref, orcamento_id)
+        if pedido_ref
+        else 0.0
+    )
+    disponivel = arredondar(saldo_linha["disponivel"] + reserva_do_pedido)
+    lancamento = valor_assinado(valor, tipo_despesa)
+    depois = arredondar(atual["executado"] + lancamento)
+    estoura = lancamento > disponivel + 0.005
 
-    if estoura and not getattr(orc, "autorizacao_previa_capes_numero", None):
+    if estoura and not _remanejamento_interno_autorizado(orc):
         raise HTTPException(
             422,
-            f'Saldo insuficiente na rubrica "{orc.rubrica}" do exercício {exercicio}: '
-            f"aprovado {aprovado}, executado {atual['executado']}, este lançamento {valor}, resultado {depois}. "
-            "Sem suplementação além do aprovado (Edital 14.6 / FIN-13).",
+            f'Saldo insuficiente na rubrica "{orc.rubrica}" do exercício {exercicio}: disponível '
+            f"{disponivel} (aprovado {aprovado} − reservado {saldo_linha['reservado']}"
+            + (f" [+ {reserva_do_pedido} reservados por este pedido]" if reserva_do_pedido else "")
+            + f" − executado {atual['executado']} − devolvido "
+            f"{saldo_linha['devolvido_saldo_nao_executado']}), este lançamento {valor}. "
+            "Sem suplementação além do aprovado (4.1 C.3 / Edital 14.6 / FIN-13).",
+        )
+    if estoura and not str(payload.get("justificativa_estouro") or "").strip():
+        raise HTTPException(
+            422,
+            "Lançamento acima do saldo da linha sob alteração interna autorizada pela CAPES exige "
+            "justificativa_estouro (4.1 C.4).",
         )
 
     desp_dados: dict[str, Any] = {
@@ -1605,9 +1687,10 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         "cancelada": False,
         "estoura_saldo": estoura,
         "justificativa_estouro": str(payload["justificativa_estouro"]).strip() if estoura else None,
-        "exercicio_divergente": exercicio_divergente or bool(payload.get("exercicio_divergente")),
+        # Execução de saldo já repassado em ano posterior ao exercício de origem (4.1 C.4).
+        "exercicio_divergente": exercicio_divergente,
         "justificativa_exercicio": str(payload.get("justificativa_exercicio") or "").strip() or None
-        if (exercicio_divergente or payload.get("exercicio_divergente"))
+        if exercicio_divergente
         else None,
         "analise": {
             "status": "pendente" if pendencias else "aprovado",
@@ -1764,6 +1847,8 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
     desp_rel.beneficiario_id = beneficiario_uuid
     desp_rel.vedacao_verificada = True
     desp_rel.arquivo_id = arquivo_uuid
+    if pedido_ref and reserva_do_pedido > 0:
+        reserva_orcamentaria.consumir_reserva(db, rede, pedido_ref, orcamento_id, lancamento)
     if vedacoes_in is not None and codigos_vedacao_ativos:
         db.flush()
         verificador = user.get("email") or user.get("sub")
@@ -1795,9 +1880,10 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         "rede": rede,
         "despesa_id": desp_id,
         "orcamento_id": orcamento_id,
+        "exercicio": exercicio,
         "valor": valor,
         "estoura_saldo": estoura,
-        "saldo_previsto": arredondar(aprovado - depois),
+        "saldo_previsto": arredondar(disponivel - lancamento),
         "pendencias": pendencias,
         "executado_previsto": depois,
         "alertas_cartao": alertas_cartao,
@@ -1876,24 +1962,15 @@ def corrigir_lancamento(db: Session, rede: str, payload: dict, user: dict) -> di
             )
             if not orc_alvo:
                 raise HTTPException(400, f'Linha orçamentária "{orc_final}" não existe.')
-            ex_desp = atual.get("exercicio") or (
-                int(data_final[:4]) if data_final[:4].isdigit() else None
-            )
-            if (
-                orc_alvo.exercicio is not None
-                and ex_desp is not None
-                and int(orc_alvo.exercicio) != int(ex_desp)
-            ):
-                autorizado = bool(
-                    getattr(orc_alvo, "permitir_remanejamento", False)
-                    and getattr(orc_alvo, "autorizacao_previa_capes_numero", None)
+            rep_alvo = _obter_doc(db, rede, "repasses", repasse_final) if repasse_final else None
+            if data_final[:4].isdigit():
+                # 4.1 C.4: a nova linha também tem de ser a do exercício de origem do repasse.
+                patch["exercicio"] = _exigir_exercicio_de_origem(
+                    orc_alvo,
+                    rep_alvo or {},
+                    int(atual.get("exercicio") or data_final[:4]),
+                    int(data_final[:4]),
                 )
-                if not autorizado:
-                    raise HTTPException(
-                        422,
-                        f"A nova linha é do exercício {orc_alvo.exercicio} e a despesa é de {ex_desp}. "
-                        "Remanejamento entre exercícios vedado sem autorização prévia da CAPES (FAQ III 24 / F-04).",
-                    )
 
         if repasse_final:
             rep = _obter_doc(db, rede, "repasses", repasse_final)
@@ -1918,15 +1995,24 @@ def corrigir_lancamento(db: Session, rede: str, payload: dict, user: dict) -> di
             irmas = _listar_despesas_da_linha(db, rede, orc_final)
             outras = [d for d in irmas if d.get("_doc_id") != doc_id]
             tipo_final = str(patch.get("tipo_despesa", atual.get("tipo_despesa")) or "")
-            depois = arredondar(
-                _somar_execucao(outras)["executado"] + valor_assinado(valor_final, tipo_final)
-            )
-            aprovado = float(orc.aprovado or 0)
-            if depois > aprovado and not payload.get("permitir_estouro"):
+            from app.services import reserva_orcamentaria
+
+            exec_outras = _somar_execucao(outras)["executado"]
+            saldo_linha = reserva_orcamentaria.saldo_da_linha(orc, executado=exec_outras)
+            lancamento = valor_assinado(valor_final, tipo_final)
+            # 4.1 C.3: mesma fórmula do resumo e de registrar_despesa.
+            estoura = lancamento > saldo_linha["disponivel"] + 0.005
+            if estoura and not (
+                payload.get("permitir_estouro") and _remanejamento_interno_autorizado(orc)
+            ):
                 raise HTTPException(
-                    400, f"A correção levaria o executado a {depois}, acima do aprovado {aprovado}."
+                    400,
+                    f"A correção levaria o lançamento a {lancamento}, acima do Saldo Disponível "
+                    f"{saldo_linha['disponivel']} da linha (aprovado {saldo_linha['aprovado']} − "
+                    f"reservado {saldo_linha['reservado']} − executado {exec_outras} − devolvido "
+                    f"{saldo_linha['devolvido_saldo_nao_executado']}).",
                 )
-            patch["estoura_saldo"] = depois > aprovado
+            patch["estoura_saldo"] = estoura
 
     if colecao == "repasses" and "vigencia" in patch:
         v = patch["vigencia"] or {}

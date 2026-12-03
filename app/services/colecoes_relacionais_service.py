@@ -49,6 +49,7 @@ from app.models.onda0_entidades import (
 )
 from app.models.plataforma import Chamado, SolicitacaoComiteGestor
 from app.schemas.colecoes_onda0 import SCHEMAS_RELACIONAIS
+from app.services import inadimplencia_service, reserva_orcamentaria
 from app.services.aprovacao_pedidos import validar_decisao_pedido
 
 
@@ -118,6 +119,38 @@ COLECOES_OPERACIONAL_IES = {
     "comunicacao_ppgs",
     "editais_internos",
 }
+
+CAMPOS_RESERVA_PEDIDO = ("orcamento_id", "valor_reservado")
+
+# Envio e aprovação são "nova concessão" para a trava de inadimplência (4.4).
+STATUS_CONCESSAO_PEDIDO = {"enviado", "em_analise", "aprovado"}
+
+
+def _validar_comissao_do_edital(
+    db: Session, rede: str, colecao: str, dados: dict[str, Any], doc_id: Any
+) -> None:
+    """Form. 5.2: comissão de avaliação sem conflito de interesses (Edital 17.6 / item 2.3)."""
+    if colecao != "editais_internos" or dados.get("comissao_avaliacao") is None:
+        return
+    from app.services.conflito_interesse_service import validar_comissao_avaliacao
+
+    dados["comissao_avaliacao"] = validar_comissao_avaliacao(
+        db, rede, dados["comissao_avaliacao"], edital_id=doc_id, tema_id=dados.get("tema_id")
+    )
+
+
+def _exigir_adimplencia_no_pedido(db: Session, rede: str, obj: Any, status_anterior: Any) -> None:
+    novo = str(getattr(obj, "status", "") or "").strip().lower()
+    if novo not in STATUS_CONCESSAO_PEDIDO or novo == str(status_anterior or "").strip().lower():
+        return
+    inadimplencia_service.exigir_adimplencia(
+        db,
+        rede,
+        emails=(obj.solicitante_email, obj.beneficiario_email),
+        beneficiario_ids=(obj.beneficiario_id,),
+        excluir_pedido_id=obj.id,
+        acao="o envio ou a aprovação de novo pedido",
+    )
 
 STATUS_DECISAO_PEDIDO = {
     "aprovado",
@@ -294,7 +327,6 @@ def _aplicar_payload(
         cpf_bruto = dados.get("cpf")
         if cpf_bruto is not None and str(cpf_bruto).strip():
             obj.cpf_hash = gerar_hash_cpf(str(cpf_bruto))
-        obj.cpf = None
         if getattr(obj, "pcd", None) is not None:
             pcd_norm = str(obj.pcd).strip().lower()
             obj.pcd = pcd_norm if pcd_norm in _PCD_VALIDOS else "nao_declarado"
@@ -664,6 +696,9 @@ def criar_relacional(
             elif hasattr(modelo, "instituicao_id") and not dados.get("instituicao_id"):
                 dados["instituicao_id"] = ies_efetiva
     if colecao == "pedidos":
+        # Reserva orçamentária é mantida pelo fluxo de decisão, nunca pelo formulário.
+        for campo in CAMPOS_RESERVA_PEDIDO:
+            dados.pop(campo, None)
         email_u = str(user.get("email") or ctx.get("email") or "").strip().lower()
         nome_u = str(user.get("nome") or ctx.get("nome") or "").strip()
         uid_u = str(
@@ -692,6 +727,7 @@ def criar_relacional(
             raise HTTPException(status_code=422, detail=json.loads(exc.json())) from exc
     if colecao == "reunioes":
         _validar_escopo_reuniao_coord_tema(db, rede, ctx, dados=dados)
+    _validar_comissao_do_edital(db, rede, colecao, dados, None)
     anexos_reuniao = dados.pop("anexos", None) if colecao == "reunioes" else None
     obj = modelo(id=uuid.uuid4(), rede_id=rede)
     _aplicar_payload(obj, modelo, dados, db=db)
@@ -704,6 +740,14 @@ def criar_relacional(
         obj.nome = str(dados.get("titulo") or "Beneficiário").strip()
     _exigir_campos_obrigatorios(obj, modelo)
     db.add(obj)
+    if colecao == "pedidos":
+        db.flush()
+        try:
+            _exigir_adimplencia_no_pedido(db, rede, obj, None)
+            reserva_orcamentaria.aplicar_transicao(db, rede, obj, None)
+        except HTTPException:
+            db.rollback()
+            raise
     if colecao == "reunioes" and anexos_reuniao is not None:
         db.flush()
         _sincronizar_anexos_reuniao(db, rede, obj, anexos_reuniao)
@@ -789,6 +833,9 @@ def atualizar_relacional(
         ies_payload = dados.get("ies") or dados.get("instituicao_id") or dados.get("ies_emissora")
         if ies_payload:
             exigir_escopo_ies(ctx, str(ies_payload))
+    if colecao == "pedidos":
+        for campo in CAMPOS_RESERVA_PEDIDO:
+            dados.pop(campo, None)
     if (
         colecao == "pedidos"
         and str(dados.get("status") or "").strip().lower() in STATUS_DECISAO_PEDIDO
@@ -806,6 +853,7 @@ def atualizar_relacional(
             dados = schema_cls.model_validate(dados).model_dump(exclude_unset=True)
         except ValidationError as exc:
             raise HTTPException(status_code=422, detail=json.loads(exc.json())) from exc
+    _validar_comissao_do_edital(db, rede, colecao, dados, doc_id)
     anexos_reuniao = dados.pop("anexos", None) if colecao == "reunioes" else None
     uid = _parse_uuid(doc_id)
     obj = db.query(modelo).filter(modelo.rede_id == rede, modelo.id == uid).first()
@@ -844,6 +892,15 @@ def atualizar_relacional(
         _exigir_campos_obrigatorios(obj, modelo)
     if antes is None:
         db.add(obj)
+    if colecao == "pedidos":
+        db.flush()
+        try:
+            status_anterior = (antes or {}).get("status") if antes else None
+            _exigir_adimplencia_no_pedido(db, rede, obj, status_anterior)
+            reserva_orcamentaria.aplicar_transicao(db, rede, obj, status_anterior)
+        except HTTPException:
+            db.rollback()
+            raise
     if colecao == "reunioes" and anexos_reuniao is not None:
         db.flush()
         _sincronizar_anexos_reuniao(db, rede, obj, anexos_reuniao)

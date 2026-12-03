@@ -5,8 +5,8 @@
     const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
     const langAtual = () => (window.CGT_I18N && window.CGT_I18N.idioma()) || 'pt-BR';
 
-    const D3_CDN       = 'https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js';
-    const TOPOJSON_CDN = 'https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js';
+    const D3_CDN       = '/assets/js/vendor/d3-7.9.2.min.js?v=f8bf2758';
+    const TOPOJSON_CDN = '/assets/js/vendor/topojson-client-3.1.0.min.js?v=f8bf2758';
     const PAISES_URL   = '/assets/dados/paises.json';
     const PRAZO_MS     = 8000;
 
@@ -666,7 +666,7 @@
         await comPrazo(carregarPaises(), PAISES_URL);
 
         const mod = await comPrazo(
-            import('/assets/js/dimensoes/convenios-mapa.js?v=4553c859'), 'convenios-mapa.js');
+            import('/assets/js/dimensoes/convenios-mapa.js?v=f8bf2758'), 'convenios-mapa.js');
         return mod.criarMapa({
             host:        document.getElementById('cv-mapa-host'),
             vazioEl:     elVazio(),

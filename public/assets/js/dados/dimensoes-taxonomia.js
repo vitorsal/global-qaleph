@@ -1796,7 +1796,11 @@
                 span: 2,
                 colSpan: 4,
                 opcoes: [
-                  { valor: 'planejada', label: 'Planejada' },
+                  { valor: 'aguardando_beneficiario', label: 'Aguardando beneficiário' },
+                  { valor: 'planejada', label: 'Planejada (enviada)' },
+                  { valor: 'em_analise', label: 'Em análise' },
+                  { valor: 'devolvido', label: 'Devolvida para ajustes' },
+                  { valor: 'rejeitado', label: 'Rejeitada' },
                   { valor: 'concedida', label: 'Concedida' },
                   { valor: 'implementada', label: 'Implementada' },
                   { valor: 'em_andamento', label: 'Em andamento' },

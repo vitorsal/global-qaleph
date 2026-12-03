@@ -53,3 +53,45 @@ def validar_janela_indicacao(
                 "Solicite a reabertura ao Comitê Gestor/Administrativo."
             ),
         )
+    if bolsa.janela == "2_janela":
+        _exigir_prioridade_cadastro_reserva(db, rede_id, bolsa, exercicio)
+
+
+def reservas_nao_chamadas_1a_janela(db: Session, rede_id: str, exercicio: int) -> int:
+    """Candidatos da 1ª janela ainda em `cadastro_reserva` (não chamados) no exercício."""
+    from app.models.mobilidade import BolsaMobilidade
+
+    return (
+        db.query(BolsaMobilidade)
+        .filter(
+            BolsaMobilidade.rede_id == rede_id,
+            BolsaMobilidade.ano == exercicio,
+            BolsaMobilidade.janela == "1_janela",
+            BolsaMobilidade.situacao_selecao == "cadastro_reserva",
+            BolsaMobilidade.status.notin_(("rascunho", "cancelada", "desistencia")),
+        )
+        .count()
+    )
+
+
+def _exigir_prioridade_cadastro_reserva(
+    db: Session, rede_id: str, bolsa: Any, exercicio: int
+) -> None:
+    """4.1 B.4 / Form. 10.10: o cadastro reserva da 1ª janela é chamado antes da 2ª janela.
+
+    Com reserva não chamada no mesmo exercício, a indicação na 2ª janela só passa com
+    justificativa registrada (`justificativa_preterir_reserva`).
+    """
+    pendentes = reservas_nao_chamadas_1a_janela(db, rede_id, exercicio)
+    if not pendentes:
+        return
+    if str(getattr(bolsa, "justificativa_preterir_reserva", None) or "").strip():
+        return
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail=(
+            f"Há {pendentes} candidato(s) da 1ª janela de {exercicio} em cadastro reserva ainda "
+            "não chamado(s). Chame o cadastro reserva antes de indicar na 2ª janela ou registre "
+            "a justificativa (4.1 B.4 / Form. 10.10)."
+        ),
+    )

@@ -7,6 +7,10 @@ window.CGT_DIC.zh = {
   },
   "enum": {},
   "texto": {
+    "Aguardando seus dados": "等待您的资料",
+    "Devolvida para ajustes": "退回修改",
+    "Rejeitada": "已拒绝",
+    "<strong>Não acumulação (Anexos XI e XII):</strong> declaro que não recebo nem receberei, durante a vigência da bolsa, outra bolsa de agência pública federal do mesmo nível. Sem esta declaração a bolsa não pode ser concedida.": "<strong>不重复资助（附件XI和XII）：</strong>本人声明，在奖学金有效期内，本人未领取也不会领取巴西联邦公共机构的同级别其他奖学金。没有此声明，奖学金无法发放。",
     " Abaixo de 80%, o envio exige justificativa.": " 低于80%时，提交需要说明理由。",
     " e ": " 和 ",
     " · %{teto}% do teto do edital": " · 招标上限的%{teto}%",

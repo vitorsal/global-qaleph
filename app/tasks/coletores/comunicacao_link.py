@@ -12,8 +12,8 @@ import sys
 from datetime import UTC, datetime, timedelta
 
 from app.tasks.lib import html_tags
-from app.tasks.lib.url_segura import UrlBloqueada, requisitar
 from app.tasks.lib.coletor import Coletor, sessao
+from app.tasks.lib.url_segura import UrlBloqueada, requisitar
 
 
 CAMPOS_GERIDOS = [

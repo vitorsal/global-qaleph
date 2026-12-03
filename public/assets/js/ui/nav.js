@@ -254,7 +254,10 @@
           '<i class="fi fi-rr-book-open-cover" aria-hidden="true"></i>' +
           '<span>' + t('Manual') + '</span>' +
         '</a>' +
-        '<button type="button" class="cg-nav-link cg-nav-tema" id="cgt-suporte" hidden' +
+        // Nasce invisível mas ocupando espaço (cg-suporte-pendente): com `hidden`, a sidebar crescia
+        // quando o suporte.js o mostrava e empurrava o <main> no mobile (layout shift, tarefa 64).
+        '<button type="button" class="cg-nav-link cg-nav-tema cg-suporte-pendente" id="cgt-suporte"' +
+          ' aria-hidden="true" tabindex="-1"' +
           ' aria-expanded="false" aria-controls="sp-painel">' +
           '<i class="fi fi-rr-comment" aria-hidden="true"></i>' +
           '<span>' + t('Suporte') + '</span>' +
@@ -737,7 +740,13 @@
 
     document.body.insertAdjacentHTML('afterbegin', sidebarHTML);
     document.body.insertAdjacentHTML('afterbegin', topbarHTML(PAGINAS[currentKey]));
-    document.body.classList.add('cg-nav-montada');
+    // O <main> só aparece no DOMContentLoaded, que dispara depois de todos os scripts `defer`:
+    // assim os controllers já injetaram abas e botões na topbar (que no mobile está no fluxo)
+    // e o navegador não pinta um layout intermediário (tarefa 64). `load` é a rede de segurança.
+    const revelar = () => document.body.classList.add('cg-nav-montada');
+    document.addEventListener('DOMContentLoaded', revelar, { once: true });
+    window.addEventListener('load', revelar, { once: true });
+    if (document.readyState === 'complete') revelar();
     wireToggle();
     wireTema();
     wireAvatar();
@@ -747,9 +756,9 @@
     if (window.CGT_I18N) window.CGT_I18N.montarNosSlots();
 
     window.CGT_SINO = window.CGT_SINO || { pronto: false, etapa: function () { return 0; } };
-    if (!document.querySelector('script[src^="/assets/js/ui/sino-rede.js?v=4553c859"]')) {
+    if (!document.querySelector('script[src^="/assets/js/ui/sino-rede.js?v=f8bf2758"]')) {
       const sc = document.createElement('script');
-      sc.src = '/assets/js/ui/sino-rede.js?v=4553c859';
+      sc.src = '/assets/js/ui/sino-rede.js?v=f8bf2758';
       sc.defer = true;
       sc.onerror = function () { window.CGT_SINO.pronto = true; window.CGT_SINO.etapa = function () { return 3; }; };
       document.head.appendChild(sc);

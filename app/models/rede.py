@@ -25,6 +25,44 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from app.models.base import Base, agora_utc
 
 
+class CpfCoordenadorMixin:
+    """CPF do coordenador só em hash (5.5): `coordenador_cpf_hash` + 2 dígitos finais.
+
+    `coordenador_cpf` é uma propriedade: a leitura devolve a máscara `***.***.***-NN`; a
+    escrita aceita o CPF ou o token `<hash>|<NN>` dos schemas e grava só hash e final.
+    """
+
+    @property
+    def coordenador_cpf(self) -> str | None:
+        final = getattr(self, "coordenador_cpf_final", None)
+        if final:
+            return f"***.***.***-{final}"
+        return "***.***.***-**" if getattr(self, "coordenador_cpf_hash", None) else None
+
+    @coordenador_cpf.setter
+    def coordenador_cpf(self, valor: str | None) -> None:
+        import re
+
+        from app.core.security import gerar_hash_cpf
+
+        texto = str(valor or "").strip()
+        if not texto:
+            self.coordenador_cpf_hash = None
+            self.coordenador_cpf_final = None
+            return
+        if "*" in texto:
+            return  # máscara reenviada: preserva o que está gravado
+        token = re.fullmatch(r"([0-9a-f]{64})\|(\d{2})", texto)
+        if token:
+            self.coordenador_cpf_hash, self.coordenador_cpf_final = token.group(1), token.group(2)
+            return
+        digitos = re.sub(r"\D", "", texto)
+        if len(digitos) != 11:
+            raise ValueError("CPF do coordenador deve ter 11 dígitos.")
+        self.coordenador_cpf_hash = gerar_hash_cpf(digitos)
+        self.coordenador_cpf_final = digitos[-2:]
+
+
 class Rede(Base):
     """
     Cadastro unificado e configuração executiva da Rede (tabela física `redes`).
@@ -157,7 +195,7 @@ class DiagnosticoIes(Base):
     ror_id = Column(String(255), nullable=True)
 
 
-class Projeto(Base):
+class Projeto(CpfCoordenadorMixin, Base):
     """Projetos de cooperação vinculados opcionalmente a um Tema."""
 
     __tablename__ = "projeto"
@@ -166,7 +204,7 @@ class Projeto(Base):
             "regime_vinculo IS NULL OR regime_vinculo = 'efetivo_permanente'",
             name="ck_projeto_regime_vinculo",
         ),
-        Index("uq_projeto_coordenador_rede", "rede_id", "coordenador_cpf", unique=True),
+        Index("uq_projeto_coordenador_rede", "rede_id", "coordenador_cpf_hash", unique=True),
     )
 
     id = Column(String, primary_key=True)
@@ -179,8 +217,8 @@ class Projeto(Base):
     status = Column(String, default="ativo")
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc)
-    coordenador_cpf = Column(String(14), nullable=True)
     coordenador_cpf_hash = Column(String(64), nullable=True)
+    coordenador_cpf_final = Column(String(2), nullable=True)
     coordenador_beneficiario_id = Column(
         UUID(as_uuid=True), ForeignKey("beneficiarios.id", ondelete="SET NULL"), nullable=True
     )
@@ -203,9 +241,11 @@ class Projeto(Base):
     evento_impeditivo_data = Column(Date, nullable=True)
     evento_impeditivo_tipo = Column(String(64), nullable=True)
     data_comunicacao_capes = Column(Date, nullable=True)
+    # 4.1 A.1: quem já coordenou o projeto continua impedido de ser bolsista dele.
+    coordenadores_anteriores_ids = Column(ARRAY(UUID(as_uuid=True)), nullable=True)
 
 
-class Tema(Base):
+class Tema(CpfCoordenadorMixin, Base):
     """Temas estratégicos da rede."""
 
     __tablename__ = "tema"
@@ -233,7 +273,8 @@ class Tema(Base):
     ies_participantes = Column(ARRAY(String))
     justificativa = Column(Text)
     objetivos = Column(Text)
-    coordenador_cpf = Column(String(14), nullable=True)
+    coordenador_cpf_hash = Column(String(64), nullable=True)
+    coordenador_cpf_final = Column(String(2), nullable=True)
     coordenador_regime_vinculo = Column(String(32), nullable=True)
     coordenador_ppg = Column(String(64), nullable=True)
     coordenador_aposentado = Column(

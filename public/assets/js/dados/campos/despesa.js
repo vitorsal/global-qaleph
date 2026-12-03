@@ -73,6 +73,14 @@
           "dica": "Meio de pagamento oficial do Cartão BB Pesquisa/CAPES (função débito vedada)."
         },
         {
+          "nome": "parcelas",
+          "label": "Número de parcelas",
+          "tipo": "numero",
+          "min": 1,
+          "max": 1,
+          "dica": "Compras parceladas são vedadas no Cartão BB Pesquisa/CAPES: só crédito à vista, 1 parcela (Manual AUXPE, p. 13–15; 4.1 C.5)."
+        },
+        {
           "nome": "numero_comprovante",
           "label": "Numero comprovante",
           "obrigatorio": true,

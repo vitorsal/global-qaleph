@@ -43,7 +43,10 @@ APROVADO = {
     "prest_aprovada",
 }
 
-DIAS_PARA_PRESTAR = 5
+# 4.4 / 4.2 B: a prestação de contas individual vence 30 dias após o fim da ação, e o pedido
+# passa a `prest_pendente` no dia seguinte ao fim (D+1), quando começa a régua de alertas.
+DIAS_PARA_PRESTAR = 30
+DIAS_PARA_PENDENCIA = 1
 
 FILA_APROVACAO = ["comite_administrativo", "comite_gestor"]
 EXECUCAO_FINANCEIRA = ["comite_administrativo", "comite_gestor"]
@@ -87,21 +90,30 @@ def _fim_do_uso(p: dict) -> str | None:
     return None
 
 
+def fim_da_acao(p: dict) -> str | None:
+    """Último dia da ação (volta da viagem ou fim da vigência), em ISO."""
+    return _fim_do_uso(p)
+
+
 def prazo_da_prestacao(p: dict) -> str | None:
+    """Fim da ação + 30 dias; sem datas de uso, o prazo já gravado no pedido."""
+    fim = _fim_do_uso(p)
+    if fim:
+        return _somar_dias(fim, DIAS_PARA_PRESTAR)
     gravado = p.get("prazo_prestacao")
     if isinstance(gravado, str) and re.match(r"^\d{4}-\d{2}-\d{2}$", gravado):
         return gravado
-    fim = _fim_do_uso(p)
-    return _somar_dias(fim, DIAS_PARA_PRESTAR) if fim else None
+    return None
 
 
 def deve_passar_a_prestacao_pendente(p: dict, hoje: str) -> bool:
-    if str(p.get("status", "")) != "aprovado":
+    """O pedido aprovado entra em `prest_pendente` em D+1 do fim da ação (não no prazo)."""
+    if str(p.get("status", "")) not in ("aprovado", "em_execucao", "executado"):
         return False
-    prazo = prazo_da_prestacao(p)
-    if not prazo:
+    fim = _fim_do_uso(p)
+    if not fim:
         return False
-    return hoje >= prazo
+    return hoje >= _somar_dias(fim, DIAS_PARA_PENDENCIA)
 
 
 # ═══════════════════════════════════════════════════════════════

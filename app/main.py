@@ -19,6 +19,7 @@ import app.db.session  # noqa: F401 - registra listener de auditoria before_flus
 from app.core.config import settings
 from app.core.database import engine, get_db
 from app.middleware.auditoria_acesso import AuditoriaAcessoDadosMiddleware
+from app.middleware.contexto_auditoria import ContextoAuditoriaMiddleware
 from app.routers import (
     auth,
     casa,
@@ -132,6 +133,8 @@ app.add_middleware(
 )
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(AuditoriaAcessoDadosMiddleware)
+# Último a entrar = mais externo: o contexto de auditoria (4.3) vale para toda a requisição.
+app.add_middleware(ContextoAuditoriaMiddleware)
 
 
 @app.get("/health", tags=["Monitoramento"], summary="Health Check do Sistema e Banco de Dados")

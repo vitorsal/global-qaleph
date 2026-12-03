@@ -681,7 +681,7 @@
     if (_msalPromise) return _msalPromise;
     _msalPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js';
+      script.src = '/assets/js/vendor/msal-browser-2.38.3.min.js';
       script.onload = resolve;
       script.onerror = () => reject(new Error(t('Falha ao carregar o login Microsoft.')));
       document.head.appendChild(script);

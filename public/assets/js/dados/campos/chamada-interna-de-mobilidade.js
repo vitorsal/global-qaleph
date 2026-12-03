@@ -188,6 +188,27 @@
           "dica": "Separe por vírgula (ex.: Portal da IES, Diário Oficial, redes sociais)."
         },
         {
+          "nome": "comissao_avaliacao",
+          "label": "Comissão de Avaliação",
+          "tipo": "linhas",
+          "largo": true,
+          "colSpan": 12,
+          "rotuloMais": "Acrescentar avaliador",
+          "dica": "Quem avalia a seleção. Pró-Reitor que coordena projeto concorrente não pode avaliar (Edital, item 17.6), nem quem coordena projeto com candidato nesta chamada.",
+          "colunas": [
+            {
+              "nome": "nome",
+              "label": "Nome",
+              "tipo": "texto"
+            },
+            {
+              "nome": "email",
+              "label": "E-mail",
+              "tipo": "texto"
+            }
+          ]
+        },
+        {
           "nome": "declaracao_lei_15124",
           "label": "Declaração de Conformidade — Lei nº 15.124/2025 (Vedação à Discriminação Parental)",
           "tipo": "booleano",

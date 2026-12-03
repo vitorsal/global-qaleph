@@ -311,6 +311,19 @@
                   + '<input type="text" name="motivo_saida" required placeholder="' + esc(tr('Ex.: Término de mandato, Substituição na IES')) + '">'
                 + '</label>'
               + '</div>'
+              // Edital 17.5 / Form. 10.9: o Pró-Reitor encerra o mandato informando a prestação de contas.
+              + '<div class="mb-linha" id="mb-encerrar-prestacao" hidden>'
+                + '<label>' + esc(tr('Situação da Prestação de Contas')) + '<span class="mb-req">*</span>'
+                  + '<select name="situacao_prestacao_contas">'
+                    + '<option value="">' + esc(tr('Selecione…')) + '</option>'
+                    + '<option value="registrada">' + esc(tr('Registrada')) + '</option>'
+                    + '<option value="pendente">' + esc(tr('Pendente — será cobrada pela régua até a regularização')) + '</option>'
+                  + '</select>'
+                + '</label>'
+                + '<label>' + esc(tr('Comprovante (opcional)'))
+                  + '<input type="file" name="prestacao_contas_arquivo" accept="application/pdf">'
+                + '</label>'
+              + '</div>'
               + '<div class="mb-modal-foot">'
                 + '<button type="button" class="tb-btn tb-btn-sec" id="mb-btn-cancelar-encerrar">' + esc(tr('Cancelar')) + '</button>'
                 + '<button type="submit" class="tb-btn tb-btn-primario" id="mb-btn-confirmar-encerrar">' + esc(tr('Confirmar encerramento')) + '</button>'
@@ -785,6 +798,10 @@
       formEncerrar.elements.uid.value = m.id || m.email || '';
       formEncerrar.elements.email.value = m.email || '';
       formEncerrar.elements.data_fim.value = dataHojeISO();
+      const blocoPc = host.querySelector('#mb-encerrar-prestacao');
+      const ehProReitor = resolverFuncaoId(m) === 'comite_gestor_prpg';
+      if (blocoPc) blocoPc.hidden = !ehProReitor;
+      formEncerrar.elements.situacao_prestacao_contas.required = ehProReitor;
       const subt = host.querySelector('#mb-encerrar-subt');
       const st = host.querySelector('#mb-status-encerrar');
       if (subt) subt.textContent = tr('Encerrar mandato de %{nome}', { nome: temNomePreenchido(m) ? m.nome : m.email });
@@ -941,6 +958,19 @@
         const data_fim = formEncerrar.elements.data_fim.value;
         const motivo_saida = formEncerrar.elements.motivo_saida.value.trim();
 
+        const situacao_prestacao_contas = formEncerrar.elements.situacao_prestacao_contas.value || null;
+        let prestacao_contas_arquivo_id = null;
+        const arqPc = formEncerrar.elements.prestacao_contas_arquivo;
+        if (situacao_prestacao_contas && arqPc && arqPc.files && arqPc.files[0]) {
+          try {
+            prestacao_contas_arquivo_id = await subirDocumento('prestacao_contas_fim_mandato', arqPc.files[0], window.CGT.REDE);
+          } catch (e) {
+            status.textContent = tr('Falha no upload: %{erro}', { erro: e && e.message ? e.message : e });
+            status.className = 'mb-status mb-erro';
+            return;
+          }
+        }
+
         status.textContent = tr('Encerrando mandato…');
         status.className = 'mb-status';
         const r = await window.CGT_CALL.desativarMembro({
@@ -949,6 +979,8 @@
           email,
           data_fim,
           motivo_saida,
+          situacao_prestacao_contas,
+          prestacao_contas_arquivo_id,
         });
         if (r.ok) {
           recado = { tipo: 'ok', texto: tr('Mandato encerrado. O membro foi movido para "Membros anteriores".') };
@@ -4592,6 +4624,9 @@
     }
 
     async function iniciar() {
+        // Abas na topbar antes de qualquer await: no mobile a topbar está no fluxo e, movidas
+        // depois dos dados, empurravam a sidebar já pintada (layout shift, tarefa 64).
+        if (window.CGT && window.CGT.integrarAbasTopbar) window.CGT.integrarAbasTopbar('cf-tabs-nav');
 
         await resolverSessao();
         if (!estado.liberado) { renderRestrito(); return; }

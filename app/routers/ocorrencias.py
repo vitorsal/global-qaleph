@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import obter_usuario_logado, verificar_papeis
-from app.models.ocorrencia import OcorrenciaBolsa
 from app.services import ocorrencias_service
 
 
@@ -42,9 +41,5 @@ def listar(
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
     ctx = verificar_papeis(db, user, rede, PAPEIS)
-    q = db.query(OcorrenciaBolsa).filter(OcorrenciaBolsa.rede_id == rede)
-    if vinculo_id:
-        q = q.filter(OcorrenciaBolsa.vinculo_id == vinculo_id)
-    if ctx.get("papel") == "beneficiario":
-        q = q.filter(OcorrenciaBolsa.criado_por == user.get("email"))
-    return [ocorrencias_service.serializar(o) for o in q.order_by(OcorrenciaBolsa.criado_em.desc()).all()]
+    ocorrencias = ocorrencias_service.listar_ocorrencias(db, rede, ctx, user, vinculo_id)
+    return [ocorrencias_service.serializar(o) for o in ocorrencias]

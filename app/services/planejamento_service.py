@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.events import dispatch
+from app.core.security import gerar_hash_cpf
 from app.models import (
     DiagnosticoIes,
     DimensaoIndicador,
@@ -1261,18 +1262,31 @@ def obter_projeto(db: Session, rede_id: str, projeto_id: str) -> Projeto:
     return proj
 
 
+def _hash_do_cpf_coordenador(valor: str | None) -> str | None:
+    """Hash do CPF a partir do token `<hash>|<NN>` dos schemas (ou de um CPF em claro)."""
+    texto = str(valor or "").strip()
+    if not texto or "*" in texto:
+        return None
+    if "|" in texto:
+        return texto.split("|", 1)[0]
+    digitos = "".join(c for c in texto if c.isdigit())
+    return gerar_hash_cpf(digitos) if len(digitos) == 11 else None
+
+
 def _validar_elegibilidade_coordenador_projeto(
     db: Session,
     rede_id: str,
     coordenador_beneficiario_id: UUID | None,
-    coordenador_cpf: str | None,
+    coordenador_cpf_hash: str | None,
     status_proj: str | None,
     exclude_projeto_id: str | None = None,
 ) -> None:
-    """Valida D-12 (aposentado não coordena) e D-05 (1 projeto ativo por coordenador)."""
+    """Valida D-12 (aposentado não coordena) e D-05 (1 projeto ativo por coordenador).
+
+    A busca é pelo hash do CPF (5.5): beneficiários e projetos não guardam CPF em claro.
+    """
     from app.models.onda0_entidades import BeneficiarioRede
 
-    cpf_limpo = "".join(c for c in str(coordenador_cpf) if c.isdigit()) if coordenador_cpf else None
     ben = None
     if coordenador_beneficiario_id is not None:
         ben = (
@@ -1280,12 +1294,12 @@ def _validar_elegibilidade_coordenador_projeto(
             .filter(BeneficiarioRede.id == coordenador_beneficiario_id)
             .first()
         )
-    elif cpf_limpo:
+    elif coordenador_cpf_hash:
         ben = (
             db.query(BeneficiarioRede)
             .filter(
                 BeneficiarioRede.rede_id == rede_id,
-                BeneficiarioRede.cpf == cpf_limpo,
+                BeneficiarioRede.cpf_hash == coordenador_cpf_hash,
             )
             .first()
         )
@@ -1303,11 +1317,8 @@ def _validar_elegibilidade_coordenador_projeto(
     filtros_coord = []
     if coordenador_beneficiario_id is not None:
         filtros_coord.append(Projeto.coordenador_beneficiario_id == coordenador_beneficiario_id)
-    if cpf_limpo:
-        filtros_coord.append(
-            func.regexp_replace(func.coalesce(Projeto.coordenador_cpf, ""), r"\D", "", "g")
-            == cpf_limpo
-        )
+    if coordenador_cpf_hash:
+        filtros_coord.append(Projeto.coordenador_cpf_hash == coordenador_cpf_hash)
     if not filtros_coord:
         return
 
@@ -1337,7 +1348,7 @@ def criar_projeto(db: Session, rede_id: str, dados: ProjetoCreate) -> Projeto:
         db,
         rede_id=rede_id,
         coordenador_beneficiario_id=dados.coordenador_beneficiario_id,
-        coordenador_cpf=dados.coordenador_cpf,
+        coordenador_cpf_hash=_hash_do_cpf_coordenador(dados.coordenador_cpf),
         status_proj=dados.status,
     )
 
@@ -1409,10 +1420,18 @@ def atualizar_projeto(db: Session, rede_id: str, projeto_id: str, dados: Projeto
         coordenador_beneficiario_id=upd.get(
             "coordenador_beneficiario_id", proj.coordenador_beneficiario_id
         ),
-        coordenador_cpf=upd.get("coordenador_cpf", proj.coordenador_cpf),
+        coordenador_cpf_hash=(
+            _hash_do_cpf_coordenador(upd["coordenador_cpf"])
+            if upd.get("coordenador_cpf")
+            else proj.coordenador_cpf_hash
+        ),
         status_proj=upd.get("status", proj.status),
         exclude_projeto_id=proj.id,
     )
+    if "coordenador_beneficiario_id" in upd:
+        from app.services.conflito_interesse_service import registrar_troca_de_coordenador
+
+        registrar_troca_de_coordenador(proj, upd["coordenador_beneficiario_id"])
     for campo, valor in upd.items():
         setattr(proj, campo, valor)
     try:

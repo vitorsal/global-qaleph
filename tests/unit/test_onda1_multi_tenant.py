@@ -290,7 +290,9 @@ def test_coordenador_cpf_hasheado_na_entrada_e_mascarado_na_saida():
     assert tema_in.coordenador_cpf is not None
     assert tema_in.coordenador_cpf != cpf_claro
     assert "12345678901" not in tema_in.coordenador_cpf
-    assert len(tema_in.coordenador_cpf) == 14
+    # 5.5 (tarefa 85): token `<HMAC-SHA256>|<2 últimos dígitos>`; o model grava só hash e final.
+    hash_cpf, final = tema_in.coordenador_cpf.split("|")
+    assert len(hash_cpf) == 64 and final == "01"
 
     tema_out = TemaResponse(
         id=uuid.uuid4(),
@@ -299,7 +301,7 @@ def test_coordenador_cpf_hasheado_na_entrada_e_mascarado_na_saida():
         ods=[13],
         coordenador_cpf=tema_in.coordenador_cpf,
     )
-    assert tema_out.coordenador_cpf == "***.***.***-**"
+    assert tema_out.coordenador_cpf == "***.***.***-01"
 
     # Legado em texto claro também deve sair mascarado na resposta
     proj_out_legado = ProjetoResponse(

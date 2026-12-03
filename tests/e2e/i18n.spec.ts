@@ -150,9 +150,10 @@ test.describe('I18N — Cobertura completa PT-BR, EN, ES, FR e ZH', () => {
     await expect(page.locator('.qg-idioma-btn').first()).toBeVisible({ timeout: 10000 });
     await page.locator('.qg-idioma-btn').first().click();
     await page.locator('.qg-idioma-item[data-lang="en"]').first().click();
-    await page.waitForLoadState('domcontentloaded');
-    expect(await page.evaluate(() => document.documentElement.lang)).toBe('en');
-    expect(await page.evaluate(() => localStorage.getItem('cgt-idioma'))).toBe('en');
+    // A troca recarrega a página: asserções com retry atravessam a navegação (evaluate direto
+    // podia cair no contexto destruído e falhar de forma intermitente no webkit).
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('cgt-idioma')).catch(() => null)).toBe('en');
   });
 
   for (const alvo of ['fr', 'zh'] as const) {
@@ -160,9 +161,8 @@ test.describe('I18N — Cobertura completa PT-BR, EN, ES, FR e ZH', () => {
       await page.goto('/?lang=pt-BR', { waitUntil: 'domcontentloaded' });
       await page.locator('.qg-idioma-btn').first().click();
       await page.locator(`.qg-idioma-item[data-lang="${alvo}"]`).first().click();
-      await page.waitForLoadState('domcontentloaded');
-      expect(await page.evaluate(() => document.documentElement.lang)).toBe(alvo);
-      expect(await page.evaluate(() => localStorage.getItem('cgt-idioma'))).toBe(alvo);
+      await expect(page.locator('html')).toHaveAttribute('lang', alvo);
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('cgt-idioma')).catch(() => null)).toBe(alvo);
     });
   }
 });

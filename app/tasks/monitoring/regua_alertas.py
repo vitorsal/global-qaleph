@@ -152,7 +152,34 @@ def _coletar_desistencia_rede(db: Session, rede_id: str, hoje: date):
 
 
 def _coletar_prestacao_repasses(db: Session, rede_id: str, hoje: date):
+    from app.models.governanca import ComiteRede, MembroComite
     from app.models.onda0_entidades import RepasseRecurso
+
+    # 4.1 A.1 (item 17.5): ex-Pró-Reitor que encerrou o mandato com a prestação de contas
+    # pendente é cobrado todo mês (D+1 de cada ciclo de 30 dias) até a regularização.
+    pendentes = (
+        db.query(MembroComite)
+        .join(ComiteRede, ComiteRede.id == MembroComite.comite_id)
+        .filter(
+            ComiteRede.rede_id == rede_id,
+            MembroComite.situacao_prestacao_contas == "pendente",
+            MembroComite.data_fim.isnot(None),
+        )
+        .all()
+    )
+    for mc in pendentes:
+        ciclo = max(0, (hoje - mc.data_fim).days - 1) // 30
+        yield {
+            "entidade_id": f"fim_mandato:{mc.id}:{ciclo}",
+            "ancora": mc.data_fim + timedelta(days=30 * ciclo),
+            "nome_peca": f"Prestação de contas de fim de mandato — {mc.nome_representante}",
+            "pendencia": (
+                "Registrar a prestação de contas dos repasses sob responsabilidade do "
+                "ex-Pró-Reitor (Edital, item 17.5; Portaria 37/2026)."
+            ),
+            "extras": [{"email": mc.email, "uid": mc.email}] if mc.email else [],
+            "tema_id": None,
+        }
 
     q = db.query(RepasseRecurso).filter(RepasseRecurso.rede_id == rede_id)
     for r in q.all():
@@ -170,12 +197,47 @@ def _coletar_prestacao_repasses(db: Session, rede_id: str, hoje: date):
         }
 
 
+def _coletar_prestacao_individual(db: Session, rede_id: str, hoje: date):
+    """Pedidos (custeio, missão, indicação) com a prestação de contas ainda não enviada.
+
+    Âncora = término da ação; marcos D+1, D+15, D+25 e D+30 (matriz 4.4). Avisa o
+    solicitante/beneficiário (extras) e o Comitê Administrativo (papéis do evento).
+    """
+    from app.services import pedidos_repo
+    from app.services.hooks.pedido_hooks import fim_da_acao
+    from app.services.inadimplencia_service import STATUS_PRESTACAO_EM_ABERTO
+
+    for st in STATUS_PRESTACAO_EM_ABERTO:
+        for p in pedidos_repo.listar_dicts(db, rede_id, status=st):
+            fim = fim_da_acao(p)
+            if not fim:
+                continue
+            extras = []
+            for chave in ("beneficiario_email", "solicitante_email"):
+                email = str(p.get(chave) or "").strip().lower()
+                if email and all(e["email"] != email for e in extras):
+                    extras.append({"email": email, "uid": email})
+            quem = p.get("beneficiario") or p.get("solicitante_nome") or "solicitante"
+            yield {
+                "entidade_id": str(p["id"]),
+                "ancora": date.fromisoformat(fim),
+                "nome_peca": f"Prestação de contas — pedido {str(p['id'])[:8]} ({quem})",
+                "pendencia": (
+                    "Enviar a prestação de contas (Form 9.10) em até 30 dias do término da ação. "
+                    "Em atraso, novas concessões ficam bloqueadas."
+                ),
+                "extras": extras,
+                "tema_id": str(p["tema_id"]) if p.get("tema_id") else None,
+            }
+
+
 COLETORES = {
     "DESIGNACAO_MEMBRO": _coletar_designacao,
     "ATUALIZACAO_POS_RETORNO": _coletar_pos_retorno,
     "AFASTAMENTO_COORDENADOR": _coletar_afastamento_coordenador,
     "DESISTENCIA_REDE": _coletar_desistencia_rede,
     "PRESTACAO_CONTAS_REPASSES": _coletar_prestacao_repasses,
+    "PRESTACAO_CONTAS_INDIVIDUAL": _coletar_prestacao_individual,
 }
 
 

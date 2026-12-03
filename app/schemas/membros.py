@@ -5,7 +5,7 @@ membros.py — Schemas Pydantic para gestão de membros e solicitações ao Comi
 
 import re
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -173,6 +173,9 @@ class DesativarMembroPayload(BaseModel):
     uid: str | None = None
     motivo_saida: str = Field("Encerramento de mandato", description="Motivo para auditoria")
     data_fim: str | None = None
+    # 4.1 A.1 (item 17.5): obrigatória no fim de mandato do Pró-Reitor (Form. 10.9).
+    situacao_prestacao_contas: Literal["registrada", "pendente"] | None = None
+    prestacao_contas_arquivo_id: UUID | None = None
 
     @field_validator("email")
     @classmethod
@@ -328,6 +331,8 @@ class MeusDadosPayload(BaseModel):
     carta_anuencia_brasil_arquivo_id: UUID | None = None
     carta_anuencia_exterior_arquivo_id: UUID | None = None
     aceite_domicilio_eletronico: bool | None = None
+    # 4.1 A.4 (Form. 9.9): não acumula outra bolsa pública federal do mesmo nível.
+    declaracao_nao_acumulacao: bool | None = None
     consentimento_lgpd: bool | None = None
 
     @field_validator("data_nascimento", mode="before")

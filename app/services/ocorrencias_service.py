@@ -7,6 +7,7 @@ from datetime import date
 from typing import Any
 
 from fastapi import HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.mobilidade import BolsaMobilidade, MissaoTrabalho
@@ -266,6 +267,73 @@ def _notificar_ocorrencia(db: Session, rede_id: str, oc: OcorrenciaBolsa, user: 
         )
     except Exception:  # aviso é best-effort; o registro da ocorrência já foi persistido
         db.rollback()
+
+
+def listar_ocorrencias(
+    db: Session,
+    rede_id: str,
+    ctx: dict[str, Any],
+    user: dict[str, Any],
+    vinculo_id: str | None = None,
+) -> list[OcorrenciaBolsa]:
+    """Ocorrências visíveis ao papel, com o mesmo escopo do registro (tarefa 67).
+
+    Comitês e plataforma veem a rede toda. Beneficiário, só as que registrou. Representante
+    de Programa e Coordenação de Tema, as de bolsas, missões e projetos da sua IES / do seu
+    Tema, além das que eles mesmos registraram. Sem IES/Tema no contexto, só as próprias.
+    """
+    from sqlalchemy import String, cast, or_
+
+    q = db.query(OcorrenciaBolsa).filter(OcorrenciaBolsa.rede_id == rede_id)
+    if vinculo_id:
+        q = q.filter(OcorrenciaBolsa.vinculo_id == vinculo_id)
+
+    papel = ctx.get("papel")
+    email = str(user.get("email") or ctx.get("email") or "").strip().lower()
+    proprias = func.lower(OcorrenciaBolsa.criado_por) == email if email else None
+
+    if ctx.get("plataforma") or papel in ("comite_gestor", "comite_administrativo"):
+        pass
+    elif papel in ("representante_programa", "coord_tema"):
+        if papel == "representante_programa":
+            ies = str(ctx.get("ies_origem") or "").strip().lower()
+            cond_b = func.lower(BolsaMobilidade.instituicao_id) == ies
+            cond_m = func.lower(MissaoTrabalho.instituicao_id) == ies
+            cond_p = func.lower(Projeto.ies_executora) == ies
+            tem_escopo = bool(ies)
+        else:
+            tema = str(ctx.get("tema_id") or "").strip()
+            cond_b = cast(BolsaMobilidade.tema_id, String) == tema
+            cond_m = cast(MissaoTrabalho.tema_id, String) == tema
+            cond_p = cast(Projeto.tema_id, String) == tema
+            tem_escopo = bool(tema)
+        filtros = []
+        if tem_escopo:
+            ids_bolsas = db.query(cast(BolsaMobilidade.id, String)).filter(
+                BolsaMobilidade.rede_id == rede_id, cond_b
+            )
+            ids_missoes = db.query(cast(MissaoTrabalho.id, String)).filter(
+                MissaoTrabalho.rede_id == rede_id, cond_m
+            )
+            ids_projetos = db.query(Projeto.id).filter(Projeto.rede_id == rede_id, cond_p)
+            filtros += [
+                (OcorrenciaBolsa.vinculo_tipo == "bolsa")
+                & OcorrenciaBolsa.vinculo_id.in_(ids_bolsas.scalar_subquery()),
+                (OcorrenciaBolsa.vinculo_tipo == "missao")
+                & OcorrenciaBolsa.vinculo_id.in_(ids_missoes.scalar_subquery()),
+                (OcorrenciaBolsa.vinculo_tipo == "projeto")
+                & OcorrenciaBolsa.vinculo_id.in_(ids_projetos.scalar_subquery()),
+            ]
+        if proprias is not None:
+            filtros.append(proprias)
+        if not filtros:
+            return []
+        q = q.filter(or_(*filtros))
+    else:  # beneficiario e qualquer outro papel: só as próprias
+        if proprias is None:
+            return []
+        q = q.filter(proprias)
+    return q.order_by(OcorrenciaBolsa.criado_em.desc()).all()
 
 
 def serializar(oc: OcorrenciaBolsa) -> dict[str, Any]:

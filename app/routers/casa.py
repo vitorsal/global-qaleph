@@ -218,7 +218,8 @@ def listar_presencas(
     db: Session = Depends(get_db),
 ) -> list[PresencaEstrangeiroResponse]:
     """Lista presenças de estrangeiros cadastradas (com projeção automática D5 IN)."""
-    return casa_service.listar_presencas(
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    itens = casa_service.listar_presencas(
         db=db,
         rede_id=rede_id,
         instituicao_id=instituicao_id,
@@ -229,6 +230,7 @@ def listar_presencas(
         ano=ano,
         incluir_mobilidade_d5=incluir_mobilidade_d5,
     )
+    return casa_service.aplicar_mascara_presencas(ctx, itens)
 
 
 @router.post(
@@ -261,8 +263,11 @@ def obter_presenca(
     db: Session = Depends(get_db),
 ) -> PresencaEstrangeiroResponse:
     """Busca registro de presença informado."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
     presenca = casa_service.obter_presenca(db=db, rede_id=rede_id, presenca_id=presenca_id)
-    return casa_service.formatar_presenca_response(presenca)
+    return casa_service.aplicar_mascara_presencas(
+        ctx, [casa_service.formatar_presenca_response(presenca)]
+    )[0]
 
 
 @router.put(

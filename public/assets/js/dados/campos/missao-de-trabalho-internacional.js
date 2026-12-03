@@ -244,9 +244,9 @@
         },
         {
           "nome": "membro_comite_id",
-          "label": "Membro do Comitê Gestor (UUID)",
+          "label": "Membro do Comitê Gestor / Administrativo (UUID)",
           "tipo": "texto",
-          "dica": "UUID do membro em membros_comite, quando aplicável."
+          "dica": "Obrigatório na missão custeada pelo Comitê Gestor: só membros ativos do Comitê Gestor ou do Comitê Administrativo (4.1 C.2). Sem ele, o nome do participante precisa ser o de um membro ativo."
         },
         {
           "nome": "declaracao_ausencia_parentesco",
@@ -290,6 +290,18 @@
           "nome": "valor_passagens",
           "label": "Valor Passagens (R$)",
           "tipo": "moeda"
+        },
+        {
+          "nome": "classe_tarifaria",
+          "label": "Classe / Tarifa da Passagem",
+          "tipo": "select",
+          "opcoes": [
+            {
+              "valor": "economica_promocional",
+              "label": "Econômica — tarifa promocional"
+            }
+          ],
+          "dica": "Passagens só em classe econômica com tarifa promocional (4.1 C.2 / Manual AUXPE)."
         },
         {
           "nome": "valor_diarias",

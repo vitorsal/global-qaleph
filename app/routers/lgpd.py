@@ -112,7 +112,6 @@ def eliminar_dados_beneficiario(
         raise HTTPException(status_code=404, detail="Beneficiário não encontrado nesta rede.")
 
     b.nome = "TITULAR_ELIMINADO_LGPD"
-    b.cpf = None
     b.cpf_hash = None
     b.genero = None
     b.pcd = "nao_declarado"

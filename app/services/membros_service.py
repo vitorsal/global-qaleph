@@ -474,6 +474,32 @@ def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> 
     if not membro_dados:
         raise HTTPException(status_code=404, detail="Membro não encontrado.")
 
+    # 4.1 A.1 (item 17.5): o Pró-Reitor só encerra o mandato informando a situação da
+    # prestação de contas dos repasses sob sua responsabilidade.
+    email_membro = (membro_dados.get("email") or "").strip().lower()
+    pro_reitorias = (
+        db.query(MembroComite)
+        .join(ComiteRede, MembroComite.comite_id == ComiteRede.id)
+        .filter(
+            ComiteRede.rede_id == rede,
+            func.lower(MembroComite.email) == email_membro,
+            MembroComite.status == "ativo",
+            MembroComite.papel_comite.in_(("PRESIDENTE", "MEMBRO_PRO_REITORIA")),
+        )
+        .all()
+        if email_membro
+        else []
+    )
+    situacao_pc = getattr(dados, "situacao_prestacao_contas", None)
+    if pro_reitorias and not situacao_pc:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Encerramento de mandato de Pró-Reitor exige a Situação da Prestação de Contas "
+                "dos repasses (`registrada` ou `pendente`) — Edital, item 17.5 / Form. 10.9."
+            ),
+        )
+
     dados_anteriores = json.loads(json.dumps(membro_dados))
     membro_dados["ativo"] = False
     membro_dados["data_fim"] = data_fim
@@ -497,12 +523,51 @@ def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> 
     except Exception as e:
         logger.warning("[membros] Falha ao sincronizar alteração com membros_comite: %s", e)
 
+    if pro_reitorias:
+        for mc in pro_reitorias:
+            mc.situacao_prestacao_contas = situacao_pc
+            mc.prestacao_contas_arquivo_id = getattr(dados, "prestacao_contas_arquivo_id", None)
+            mc.prestacao_contas_regularizada_em = (
+                date.today() if situacao_pc == "registrada" else None
+            )
+        db.commit()
+
     try:
         dispatch(db, rede, "membros", doc_id, dados_anteriores, membro_dados)
     except Exception as e:
         logger.error("[membros] Falha ao despachar evento de desativação: %s", e)
 
-    return {"ok": True, "mensagem": "Membro desativado com sucesso."}
+    msg = "Membro desativado com sucesso."
+    if pro_reitorias and situacao_pc == "pendente":
+        msg += " A prestação de contas pendente será cobrada pela régua até a regularização."
+    return {"ok": True, "mensagem": msg}
+
+
+def regularizar_prestacao_fim_mandato(
+    db: Session, rede: str, membro_comite_id: Any, arquivo_id: Any, user: dict
+) -> dict[str, Any]:
+    """Registra a prestação de contas do ex-Pró-Reitor e encerra a cobrança da régua (17.5)."""
+    exigir_pode_gerir_rede(db, user, rede)
+    try:
+        mc_id = uuid.UUID(str(membro_comite_id))
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail="Identificador do membro inválido.") from exc
+    mc = (
+        db.query(MembroComite)
+        .join(ComiteRede, MembroComite.comite_id == ComiteRede.id)
+        .filter(ComiteRede.rede_id == rede, MembroComite.id == mc_id)
+        .first()
+    )
+    if mc is None:
+        raise HTTPException(status_code=404, detail="Membro do comitê não encontrado.")
+    if mc.situacao_prestacao_contas != "pendente":
+        raise HTTPException(status_code=409, detail="Não há prestação de contas pendente.")
+    mc.situacao_prestacao_contas = "registrada"
+    if arquivo_id:
+        mc.prestacao_contas_arquivo_id = uuid.UUID(str(arquivo_id))
+    mc.prestacao_contas_regularizada_em = date.today()
+    db.commit()
+    return {"ok": True, "mensagem": "Prestação de contas registrada; a cobrança foi encerrada."}
 
 
 def reenviar_convite(db: Session, rede: str, email: str, user: dict) -> dict[str, Any]:
@@ -991,6 +1056,7 @@ def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
             else "",
             "carta_anuencia_exterior_nome": _nome_arq(ben.carta_anuencia_exterior_arquivo_id),
             "aceite_domicilio_eletronico": bool(ben.aceite_domicilio_eletronico),
+            "declaracao_nao_acumulacao": bool(ben.declaracao_nao_acumulacao),
             "base_legal_tratamento": ben.base_legal_tratamento or "",
             "finalidade_tratamento": ben.finalidade_tratamento or "",
             "data_consentimento": (
@@ -1158,6 +1224,21 @@ def atualizar_meus_dados(db: Session, rede: str, dados: Any, user: dict) -> dict
                     setattr(ben, campo_ben, bool(val_b) if val_b is not None else False)
                 else:
                     setattr(ben, campo_ben, val_b)
+
+        decl_acum = getattr(dados, "declaracao_nao_acumulacao", None)
+        if decl_acum is not None:
+            # 4.1 A.4 (Form. 9.9): a declaração vale para as bolsas do beneficiário na rede.
+            from app.models.mobilidade import BolsaMobilidade
+
+            ben.declaracao_nao_acumulacao = bool(decl_acum)
+            ben.declaracao_nao_acumulacao_em = datetime.now(UTC) if decl_acum else None
+            db.query(BolsaMobilidade).filter(
+                BolsaMobilidade.rede_id == rede_limpa,
+                BolsaMobilidade.beneficiario_id == ben.id,
+                BolsaMobilidade.status.notin_(
+                    ("concluida", "finalizada", "cancelada", "desistencia", "em_intersticio")
+                ),
+            ).update({"declaracao_nao_acumulacao": bool(decl_acum)}, synchronize_session=False)
 
         if getattr(dados, "consentimento_lgpd", None) is True:
             ben.base_legal_tratamento = ben.base_legal_tratamento or "consentimento"

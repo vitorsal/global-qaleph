@@ -7,6 +7,10 @@ window.CGT_DIC.fr = {
   },
   "enum": {},
   "texto": {
+    "Aguardando seus dados": "En attente de vos données",
+    "Devolvida para ajustes": "Renvoyée pour ajustements",
+    "Rejeitada": "Rejetée",
+    "<strong>Não acumulação (Anexos XI e XII):</strong> declaro que não recebo nem receberei, durante a vigência da bolsa, outra bolsa de agência pública federal do mesmo nível. Sem esta declaração a bolsa não pode ser concedida.": "<strong>Non-cumul (Annexes XI et XII) :</strong> je déclare ne pas recevoir et ne pas recevoir, pendant la durée de la bourse, une autre bourse de même niveau d’une agence publique fédérale brésilienne. Sans cette déclaration, la bourse ne peut pas être accordée.",
     " Abaixo de 80%, o envio exige justificativa.": " En dessous de 80 %, l’envoi nécessite une justification.",
     " e ": " et ",
     " · %{teto}% do teto do edital": " · %{teto} % du plafond de l’appel",

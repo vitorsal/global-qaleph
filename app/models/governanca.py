@@ -176,6 +176,13 @@ class MembroComite(Base):
     data_fim = Column(Date, nullable=True)
     status = Column(String, nullable=False, default="ativo")
     motivo_saida = Column(Text, nullable=True)
+    # 4.1 A.1 (item 17.5): no fim do mandato do Pró-Reitor, situação da prestação de contas
+    # dos repasses sob sua responsabilidade; `pendente` abre cobrança na régua até regularizar.
+    situacao_prestacao_contas = Column(String(16), nullable=True)
+    prestacao_contas_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    prestacao_contas_regularizada_em = Column(Date, nullable=True)
     portaria_arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )

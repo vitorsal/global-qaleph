@@ -42,17 +42,17 @@ from app.services.hooks.reuniao_hooks import (
     url_reuniao,
 )
 from app.services.notificacao_service import resolver_destinatarios
+from app.services.relatorios_service import (
+    TITULOS_RELATORIOS,
+    calcular_completude_relatorio,
+    obter_ou_inicializar_relatorio,
+)
 from app.tasks.monitoring.regua_alertas import (
     JANELAS_PADRAO,
     REGUA,
     executar_regua,
     offsets_do_marco,
     registrar_disparo,
-)
-from app.services.relatorios_service import (
-    TITULOS_RELATORIOS,
-    calcular_completude_relatorio,
-    obter_ou_inicializar_relatorio,
 )
 
 

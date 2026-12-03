@@ -42,8 +42,29 @@ class TestMobilidadeInOut(unittest.TestCase):
         cls.db = SessionLocal()
         cls.rede_id = "demo"
 
+    # 4.1 C.2 (tarefa 79): missão do Comitê Gestor só para membros ativos do CG/CA.
+    COMITE_TESTE_ID = "7e57c0de-0000-4000-8000-00000000c0a0"
+    MEMBROS_CG_TESTE = (
+        ("7e57c0de-0000-4000-8000-00000000c0a1", "Prof. Diretor Gestor"),
+        ("7e57c0de-0000-4000-8000-00000000c0a2", "Prof. Visitante"),
+    )
+
     @classmethod
     def tearDownClass(cls):
+        from sqlalchemy import text as sql_text
+
+        cls.db.rollback()
+        cls.db.execute(
+            sql_text(
+                "UPDATE missoes_trabalho SET membro_comite_id = NULL WHERE membro_comite_id IN (SELECT id FROM membros_comite WHERE comite_id = :c)"
+            ),
+            {"c": cls.COMITE_TESTE_ID},
+        )
+        cls.db.execute(
+            sql_text("DELETE FROM membros_comite WHERE comite_id = :c"), {"c": cls.COMITE_TESTE_ID}
+        )
+        cls.db.execute(sql_text("DELETE FROM comites WHERE id = :c"), {"c": cls.COMITE_TESTE_ID})
+        cls.db.commit()
         cls.db.close()
 
     def setUp(self):
@@ -89,6 +110,22 @@ class TestMobilidadeInOut(unittest.TestCase):
             ),
             {"r": self.rede_id, "tid": tema_uuid},
         )
+        self.db.execute(
+            sql_text(
+                "INSERT INTO comites (id, rede_id, tipo_comite) "
+                "VALUES (:c, :r, 'ADMINISTRATIVO') ON CONFLICT DO NOTHING"
+            ),
+            {"c": self.COMITE_TESTE_ID, "r": self.rede_id},
+        )
+        for membro_id, nome in self.MEMBROS_CG_TESTE:
+            self.db.execute(
+                sql_text(
+                    "INSERT INTO membros_comite "
+                    "(id, comite_id, rede_id, instituicao_id, nome_representante, papel_comite, status) "
+                    "VALUES (:i, :c, :r, 'UFG', :n, 'MEMBRO_EXTERNO', 'ativo') ON CONFLICT DO NOTHING"
+                ),
+                {"i": membro_id, "c": self.COMITE_TESTE_ID, "r": self.rede_id, "n": nome},
+            )
         self.db.execute(
             sql_text(
                 "INSERT INTO ppg_rede (rede_id, codigo_ppg, ies, nome_ppg) "
@@ -170,6 +207,8 @@ class TestMobilidadeInOut(unittest.TestCase):
         """Valida que Doutorado Sanduíche exige entre 4 e 9 meses e exige dados nominais."""
         # Válido: 6 meses
         b = BolsaMobilidadeCreate(
+            categoria_beneficiario="pos_graduando",
+            nivel_curso="doutorado",
             instituicao_id="UFG",
             beneficiario_nome="Ana Clara Souza",
             modalidade="DOUTORADO_SANDUÍCHE",
@@ -182,6 +221,8 @@ class TestMobilidadeInOut(unittest.TestCase):
         # Inválido: sem dados nominais do beneficiário
         with self.assertRaises(ValidationError):
             BolsaMobilidadeCreate(
+                categoria_beneficiario="pos_graduando",
+                nivel_curso="doutorado",
                 instituicao_id="UFG",
                 modalidade="Doutorado Sanduíche",
                 duracao_meses=6.0,
@@ -191,6 +232,8 @@ class TestMobilidadeInOut(unittest.TestCase):
         # Inválido: 3 meses (< 4)
         with self.assertRaises(ValidationError) as ctx:
             BolsaMobilidadeCreate(
+                categoria_beneficiario="pos_graduando",
+                nivel_curso="doutorado",
                 instituicao_id="UFG",
                 beneficiario_nome="Ana Clara Souza",
                 modalidade="Doutorado Sanduíche",
@@ -202,6 +245,8 @@ class TestMobilidadeInOut(unittest.TestCase):
         # Inválido: 10 meses (> 9)
         with self.assertRaises(ValidationError) as ctx:
             BolsaMobilidadeCreate(
+                categoria_beneficiario="pos_graduando",
+                nivel_curso="doutorado",
                 instituicao_id="UFG",
                 beneficiario_nome="Ana Clara Souza",
                 modalidade="Doutorado Sanduíche",
@@ -214,6 +259,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         """Valida que Professor Visitante OUT (Sênior/Júnior) exige entre 2 e 10 meses."""
         # Válido: 5 meses
         b = BolsaMobilidadeCreate(
+            categoria_beneficiario="docente",
             instituicao_id="UFG",
             beneficiario_nome="Prof. João Silva",
             modalidade="Professor Visitante no Exterior (Sênior)",
@@ -225,6 +271,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         # Inválido: 1 mês (< 2)
         with self.assertRaises(ValidationError):
             BolsaMobilidadeCreate(
+                categoria_beneficiario="docente",
                 instituicao_id="UFG",
                 beneficiario_nome="Prof. João Silva",
                 modalidade="PROFESSOR_VISITANTE_OUT",
@@ -235,6 +282,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         # Inválido: 11 meses (> 10)
         with self.assertRaises(ValidationError):
             BolsaMobilidadeCreate(
+                categoria_beneficiario="docente",
                 instituicao_id="UFG",
                 beneficiario_nome="Prof. João Silva",
                 modalidade="PROFESSOR_VISITANTE_OUT",
@@ -246,6 +294,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         """Valida que Capacitação Curta exige de 15 dias a 3 meses."""
         # Válido: 2 meses
         b1 = BolsaMobilidadeCreate(
+            categoria_beneficiario="docente",
             instituicao_id="UFG",
             beneficiario_nome="Mariana Técnica",
             modalidade="Capacitação",
@@ -256,6 +305,7 @@ class TestMobilidadeInOut(unittest.TestCase):
 
         # Válido: 45 dias
         b2 = BolsaMobilidadeCreate(
+            categoria_beneficiario="docente",
             instituicao_id="UFG",
             beneficiario_nome="Mariana Técnica",
             modalidade="CAPACITACAO_CURTA",
@@ -267,6 +317,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         # Inválido: 4 meses (> 3 meses)
         with self.assertRaises(ValidationError):
             BolsaMobilidadeCreate(
+                categoria_beneficiario="docente",
                 instituicao_id="UFG",
                 beneficiario_nome="Mariana Técnica",
                 modalidade="CAPACITACAO_CURTA",
@@ -277,6 +328,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         # Inválido: 10 dias (< 15 dias)
         with self.assertRaises(ValidationError):
             BolsaMobilidadeCreate(
+                categoria_beneficiario="docente",
                 instituicao_id="UFG",
                 beneficiario_nome="Mariana Técnica",
                 modalidade="CAPACITACAO_CURTA",
@@ -288,6 +340,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         """Valida que Professor Visitante IN aceita até 12 meses."""
         # Válido: 10 meses
         b = BolsaMobilidadeCreate(
+            categoria_beneficiario="docente",
             instituicao_id="UFG",
             beneficiario_nome="Dr. Alexander Brown",
             modalidade="Professor Visitante no Brasil",
@@ -299,6 +352,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         # Inválido: 13 meses (> 12)
         with self.assertRaises(ValidationError):
             BolsaMobilidadeCreate(
+                categoria_beneficiario="docente",
                 instituicao_id="UFG",
                 beneficiario_nome="Dr. Alexander Brown",
                 modalidade="PROFESSOR_VISITANTE_IN",
@@ -310,6 +364,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         """Valida que Jovem Talento e Pós-Doc IN exigem no mínimo 6 meses."""
         # Válido: 8 meses
         b = BolsaMobilidadeCreate(
+            categoria_beneficiario="docente",
             instituicao_id="UFG",
             beneficiario_nome="Dra. Beatriz Santos",
             modalidade="Jovem Talento",
@@ -321,6 +376,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         # Inválido: 5 meses (< 6)
         with self.assertRaises(ValidationError):
             BolsaMobilidadeCreate(
+                categoria_beneficiario="docente",
                 instituicao_id="UFG",
                 beneficiario_nome="Dra. Beatriz Santos",
                 modalidade="Pós-Doc IN",
@@ -331,6 +387,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         # Inválido: 5 meses (< 6)
         with self.assertRaises(ValidationError):
             BolsaMobilidadeCreate(
+                categoria_beneficiario="docente",
                 instituicao_id="UFG",
                 modalidade="Pós-Doc IN",
                 duracao_meses=5.0,
@@ -459,6 +516,8 @@ class TestMobilidadeInOut(unittest.TestCase):
             self.db,
             self.rede_id,
             BolsaMobilidadeCreate(
+                categoria_beneficiario="pos_graduando",
+                nivel_curso="doutorado",
                 instituicao_id="UFG",
                 beneficiario_nome="Dra. Juliana Silva",
                 modalidade="DOUTORADO_SANDUÍCHE",
@@ -510,6 +569,7 @@ class TestMobilidadeInOut(unittest.TestCase):
             self.db,
             self.rede_id,
             BolsaMobilidadeCreate(
+                categoria_beneficiario="docente",
                 instituicao_id="UFG",
                 beneficiario_nome="Pesquisador Externo 1",
                 modalidade="PROFESSOR_VISITANTE_OUT",
@@ -778,6 +838,7 @@ class TestMobilidadeInOut(unittest.TestCase):
                 instituicao_id="UFG",
                 beneficiario_nome="Lucas Martins",
                 categoria_beneficiario="pos_graduando",
+                nivel_curso="doutorado",
                 ppg_id="PPG-TESTE-01",
                 tipo_fluxo="OUT",
                 formato="Híbrido",
@@ -788,6 +849,9 @@ class TestMobilidadeInOut(unittest.TestCase):
                 data_inicio=date(2026, 8, 1),
                 data_fim=date(2027, 1, 31),
                 status="concedida",
+                # 4.1 A.1 / A.4: concessão exige as duas declarações (tarefas 86 e 87).
+                declaracao_ausencia_parentesco=True,
+                declaracao_nao_acumulacao=True,
                 fonte_recurso="fap",
                 tema_id="",
                 arquivo_id="",
@@ -811,6 +875,7 @@ class TestMobilidadeInOut(unittest.TestCase):
                 instituicao_id="UFG",
                 beneficiario_nome="Dra. Mei Lin",
                 categoria_beneficiario="pos_graduando",
+                nivel_curso="doutorado",
                 tipo_fluxo="IN",
                 formato="presencial",
                 modalidade="Doutorado Sanduíche no Brasil",
@@ -841,6 +906,7 @@ class TestMobilidadeInOut(unittest.TestCase):
         # 4. Data fim anterior à data de início deve falhar
         with self.assertRaises(ValidationError):
             BolsaMobilidadeCreate(
+                categoria_beneficiario="docente",
                 instituicao_id="UFG",
                 beneficiario_nome="Carlos Silva",
                 modalidade="CAPACITACAO_CURTA_DURACAO",
@@ -853,6 +919,8 @@ class TestMobilidadeInOut(unittest.TestCase):
         # 5. Duração fora da faixa para modalidade oficial deve falhar
         with self.assertRaises(ValidationError):
             BolsaMobilidadeCreate(
+                categoria_beneficiario="pos_graduando",
+                nivel_curso="doutorado",
                 instituicao_id="UFG",
                 beneficiario_nome="Carlos Silva",
                 modalidade="DOUTORADO_SANDUICHE_BRASIL",
@@ -886,6 +954,7 @@ class TestMobilidadeInOut(unittest.TestCase):
                         beneficiario_documento="52998224725",
                         beneficiario_email=email_bolsista,
                         categoria_beneficiario="pos_graduando",
+                        nivel_curso="doutorado",
                         tipo_fluxo="OUT",
                         modalidade="DOUTORADO_SANDUICHE_EXTERIOR",
                         pais_destino="Alemanha",

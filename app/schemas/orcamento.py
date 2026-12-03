@@ -253,6 +253,21 @@ class OrcamentoCreate(OrcamentoBase):
         return rubrica_norm
 
     @model_validator(mode="after")
+    def validar_remanejamento_interno(self):
+        # 4.1 C.4: alteração interna só em `Manutenção de projetos`, com autorização prévia.
+        if self.permitir_remanejamento:
+            if (self.rubrica or "") != "manutencao_projetos":
+                raise ValueError(
+                    "Remanejamento interno só é permitido na rubrica `Manutenção de projetos` "
+                    "(4.1 C.4)."
+                )
+            if not (self.autorizacao_previa_capes_numero or "").strip():
+                raise ValueError(
+                    "Remanejamento interno exige o Nº da Autorização Prévia da CAPES (4.1 C.4)."
+                )
+        return self
+
+    @model_validator(mode="after")
     def validar_instrumento_por_nivel(self):
         if not self.instrumento_repasse:
             self.instrumento_repasse = "ted" if self.nivel == "comite_gestor" else "auxpe"
@@ -523,6 +538,9 @@ class RegistrarDespesaPayload(BaseModel):
     justificativa_necessidade: str | None = None
     vedacoes_verificadas: list[str] | None = None
     titular_conta_documento: str | None = None
+    # 4.1 C.5: compra parcelada é vedada no Cartão BB Pesquisa/CAPES (crédito à vista).
+    parcelas: int | None = Field(None, ge=1)
+    compra_parcelada: bool | None = None
     natureza_despesa: str | None = None
     descricao: str | None = None
     comprovante_despesa: ComprovantePayload | UUID | list[UUID] | None = None
@@ -645,6 +663,11 @@ class RegistrarDespesaPayload(BaseModel):
         if forma in _MEIOS_PAGAMENTO_DEBITO_VEDADOS or meio_raw in _MEIOS_PAGAMENTO_DEBITO_VEDADOS:
             raise ValueError(
                 "Função débito é vedada no Cartão BB Pesquisa/CAPES (Manual AUXPE Seções 2 e 4)."
+            )
+        if self.compra_parcelada or (self.parcelas is not None and self.parcelas > 1):
+            raise ValueError(
+                "Compra parcelada é vedada no Cartão BB Pesquisa/CAPES: use crédito à vista "
+                "(Manual AUXPE, p. 13–15; 4.1 C.5)."
             )
         if self.titular_conta_documento and self.favorecido and self.favorecido.documento:
             doc_titular = "".join(c for c in self.titular_conta_documento if c.isdigit())

@@ -225,6 +225,39 @@ def obter_estatisticas_eventos(
 # ── 2. Presença de Estrangeiros (Não-Mobilidade) ───────────────────────────────
 
 
+# 2.3 (mascaramento LGPD): passaporte, matrícula e SIAPE completos só para os Comitês, a
+# Plataforma e o gestor (Representante de Programa) da IES do registro.
+PAPEIS_IDENTIFICADOR_COMPLETO = ("comite_administrativo", "comite_gestor", "plataforma")
+MASCARA_IDENTIFICADOR = "•••"
+
+
+def pode_ver_identificador(ctx: dict, instituicao_id: str | None) -> bool:
+    papel = ctx.get("papel")
+    if ctx.get("plataforma") or papel in PAPEIS_IDENTIFICADOR_COMPLETO:
+        return True
+    if papel == "representante_programa":
+        ies_u = str(ctx.get("ies_origem") or "").strip().lower()
+        return bool(ies_u) and ies_u == str(instituicao_id or "").strip().lower()
+    return False
+
+
+def mascarar_identificador(valor: str | None) -> str | None:
+    if not valor:
+        return valor
+    texto = str(valor)
+    return MASCARA_IDENTIFICADOR + (texto[-3:] if len(texto) > 6 else "")
+
+
+def aplicar_mascara_presencas(
+    ctx: dict, itens: list[PresencaEstrangeiroResponse]
+) -> list[PresencaEstrangeiroResponse]:
+    """Oculta o identificador dos registros fora do escopo de gestão de quem consulta."""
+    for item in itens:
+        if item.identificador and not pode_ver_identificador(ctx, item.instituicao_id):
+            item.identificador = mascarar_identificador(str(item.identificador))
+    return itens
+
+
 def formatar_presenca_response(presenca: PresencaEstrangeiro) -> PresencaEstrangeiroResponse:
     """Calcula flags temporais e converte modelo de presença para response."""
     ano = presenca.data_inicio.year
@@ -410,6 +443,9 @@ def atualizar_presenca(
     """Atualização parcial de dados de presença de estrangeiro."""
     presenca = obter_presenca(db, rede_id, presenca_id)
     update_data = dados.model_dump(exclude_unset=True)
+    if str(update_data.get("identificador") or "").startswith(MASCARA_IDENTIFICADOR):
+        # Formulário reenviou o valor mascarado: preserva o identificador gravado.
+        update_data.pop("identificador")
     if "tema_id" in update_data:
         from app.services.filtros_service import resolver_tema_id
 

@@ -136,7 +136,10 @@ class BolsaMobilidade(Base):
             name="ck_bolsas_duracao_acumulada_36",
         ),
         CheckConstraint(
-            "status IS NULL OR status IN ('rascunho', 'planejada', 'concedida', 'implementada', 'em_andamento', 'em_curso', 'suspensa_licenca_parental', 'concluida', 'cancelada', 'desistencia', 'em_intersticio', 'finalizada')",
+            "status IS NULL OR status IN ('rascunho', 'aguardando_beneficiario', 'planejada', "
+            "'em_analise', 'devolvido', 'rejeitado', 'concedida', 'implementada', 'em_andamento', "
+            "'em_curso', 'suspensa_licenca_parental', 'concluida', 'cancelada', 'desistencia', "
+            "'em_intersticio', 'finalizada')",
             name="ck_bolsas_status",
         ),
         CheckConstraint(
@@ -159,6 +162,10 @@ class BolsaMobilidade(Base):
             "categoria_beneficiario IS NULL "
             "OR categoria_beneficiario IN ('pos_graduando', 'docente', 'pesquisador', 'gestor', 'tecnico')",
             name="ck_bolsas_categoria",
+        ),
+        CheckConstraint(
+            "nivel_curso IS NULL OR nivel_curso IN ('mestrado', 'doutorado')",
+            name="ck_bolsas_nivel_curso",
         ),
         CheckConstraint(
             "janela IS NULL OR janela IN ('1_janela', '2_janela')",
@@ -198,6 +205,11 @@ class BolsaMobilidade(Base):
         UUID(as_uuid=True), ForeignKey("acordos_cooperacao.id", ondelete="SET NULL"), nullable=True
     )
     categoria_beneficiario = Column(String, nullable=True)
+    nivel_curso = Column(String(16), nullable=True)  # 4.1 A.3
+    # 4.1 B.4: indicação na 2ª janela com cadastro reserva da 1ª ainda não chamado.
+    justificativa_preterir_reserva = Column(Text, nullable=True)
+    # 4.2 A: quem indicou (segregação de funções na decisão da indicação).
+    indicado_por = Column(String(255), nullable=True)
     ppg_id = Column(String, nullable=True)
     fonte_recurso = Column(String, nullable=True)
     data_inicio = Column(Date, nullable=True)
@@ -240,6 +252,17 @@ class BolsaMobilidade(Base):
         UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
     )
     data_retorno_brasil = Column(Date, nullable=True)
+    # 4.1 B.3: embarque antecipado sem autorização da CAPES perde deslocamento/instalação.
+    data_embarque = Column(Date, nullable=True)
+    autorizacao_embarque_antecipado = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    autorizacao_embarque_arquivo_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    perda_auxilios_embarque = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     intersticio_inicio = Column(Date, nullable=True)
     intersticio_fim = Column(Date, nullable=True)
     declaracao_nao_acumulacao = Column(
@@ -347,6 +370,10 @@ class MissaoTrabalho(Base):
             name="ck_missoes_fluxo_in_grupo_b",
         ),
         CheckConstraint(
+            "classe_tarifaria IS NULL OR classe_tarifaria = 'economica_promocional'",
+            name="ck_missoes_classe_tarifaria",
+        ),
+        CheckConstraint(
             "seguro_cortesia = false",
             name="ck_missoes_sem_seguro_cortesia",
         ),
@@ -393,6 +420,7 @@ class MissaoTrabalho(Base):
         UUID(as_uuid=True), ForeignKey("acordos_cooperacao.id", ondelete="SET NULL"), nullable=True
     )
     valor_passagens = Column(Numeric(14, 2), nullable=True)
+    classe_tarifaria = Column(String(32), nullable=True)
     valor_diarias = Column(Numeric(14, 2), nullable=True)
     valor_seguro = Column(Numeric(14, 2), nullable=True)
     ano = Column(Integer, nullable=True)

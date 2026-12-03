@@ -5,7 +5,8 @@ prestacao_pendente.py — Marca pedidos aprovados como prestação pendente.
 Equivalente a marcarPrestacaoPendente (onSchedule) em fluxoDoPedido.ts.
 Horário: diário 06:30 BRT (09:30 UTC).
 
-Cinco dias depois do fim do uso, 'aprovado' vira 'prest_pendente'.
+No dia seguinte ao fim do uso (D+1), o pedido aprovado vira 'prest_pendente'; o prazo da
+prestação é o fim do uso + 30 dias (4.4 / 4.2 B).
 Roda antes do monitoramento de prazos para que os estados do dia já estejam certos.
 """
 
@@ -32,7 +33,9 @@ def executar():
         for rede in redes_ativas():
             try:
                 rows = [
-                    (p["id"], p) for p in pedidos_repo.listar_dicts(db, rede, status="aprovado")
+                    (p["id"], p)
+                    for st in ("aprovado", "em_execucao", "executado")
+                    for p in pedidos_repo.listar_dicts(db, rede, status=st)
                 ]
 
                 marcados = 0

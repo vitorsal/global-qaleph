@@ -143,7 +143,14 @@ class Pedido(Base):
     """Pedido de recurso (mobilidade, missão, despesa) e sua prestação de contas."""
 
     __tablename__ = "pedidos"
-    __table_args__ = (Index("ix_pedidos_rede_status", "rede_id", "status"),)
+    __table_args__ = (
+        Index("ix_pedidos_rede_status", "rede_id", "status"),
+        Index("ix_pedidos_orcamento_id", "orcamento_id"),
+        CheckConstraint(
+            "valor_reservado IS NULL OR valor_reservado >= 0",
+            name="ck_pedidos_valor_reservado_nao_negativo",
+        ),
+    )
 
     id = Column(
         UUID(as_uuid=True),
@@ -169,6 +176,10 @@ class Pedido(Base):
     ano = Column(Integer, nullable=True)
     valor = Column(Numeric(14, 2), nullable=True)
     valor_aprovado = Column(Numeric(14, 2), nullable=True)
+    # Reserva na Linha Orçamentária (4.1 C.3 / 4.2 A.6): linha em que o pedido reservou e
+    # quanto da reserva ainda está de pé. Mantidos por `reserva_orcamentaria`, não pelo formulário.
+    orcamento_id = Column(String, ForeignKey("orcamento.id", ondelete="SET NULL"), nullable=True)
+    valor_reservado = Column(Numeric(14, 2), nullable=True)
     meses = Column(Integer, nullable=True)
     data_inicio = Column(Date, nullable=True)
     data_ida = Column(Date, nullable=True)

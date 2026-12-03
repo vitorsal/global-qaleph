@@ -1000,7 +1000,8 @@ def _validar_elegibilidade_beneficiario_bolsa(
         # FIN-28: Na indicação inicial (rascunho/planejada) o estrangeiro ainda completará em Meus dados;
         # exige ficha completa ao implementar/conceder ou quando beneficiário já vinculado manualmente.
         exigir_ficha_in = tipo_fluxo == "IN" and (
-            status_efetivo not in ("rascunho", "planejada") or not indicacao_minima
+            status_efetivo not in ("rascunho", "aguardando_beneficiario", "planejada")
+            or not indicacao_minima
         )
         if exigir_ficha_in:
             if not ben.pais_residencia or ben.pais_residencia.strip().lower() in (
@@ -1216,7 +1217,39 @@ def _sincronizar_periodos_e_documentos_bolsa(
             )
 
 
-def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> BolsaMobilidade:
+def _alertar_perda_auxilios_embarque(db: Session, rede_id: str, bolsa: BolsaMobilidade) -> None:
+    """Avisa o Comitê Administrativo da perda dos auxílios por embarque antecipado (4.1 B.3)."""
+    from app.core.config import settings
+    from app.services.notificacao_service import AlvoNotificacao, Mensagem, notificar
+
+    limite = 30 if (bolsa.tipo_fluxo or "").upper() == "OUT" else 60
+    nome = bolsa.beneficiario_nome or "bolsista"
+    resumo = (
+        f"{nome} embarcou em {bolsa.data_embarque:%d/%m/%Y}, mais de {limite} dias antes do início "
+        f"({bolsa.data_inicio:%d/%m/%Y}), sem autorização da CAPES: auxílio deslocamento e "
+        "auxílio instalação foram zerados na concessão (Anexo XI Cl. 4ª IV / Anexo XII)."
+    )
+    try:
+        notificar(
+            db,
+            AlvoNotificacao(rede=rede_id, papeis=["comite_administrativo"]),
+            Mensagem(
+                tipo="bolsa_perda_auxilios_embarque",
+                titulo=f"Perda de auxílios por embarque antecipado — {nome}",
+                resumo=resumo,
+                corpo_html=f"<p>{resumo}</p>",
+                link=f"{settings.SITE_URL}/redes/{rede_id}/dimensoes/mobilidade/",
+                assunto=f"Perda de auxílios por embarque antecipado — {nome}",
+                meta={"bolsa_id": str(bolsa.id)},
+            ),
+        )
+    except Exception as exc:  # o alerta não pode desfazer a gravação da bolsa
+        logging.getLogger(__name__).error("[bolsa] falha ao alertar perda de auxílios: %s", exc)
+
+
+def criar_bolsa(
+    db: Session, rede_id: str, dados: BolsaMobilidadeCreate, indicado_por: str | None = None
+) -> BolsaMobilidade:
     """
     Cadastra bolsa de mobilidade na execução via Fluxo Manual Excepcional (origem_registro='MANUAL_EXTERNO').
     Quando dados mínimos de beneficiário são informados, cria/vincula a ficha em `beneficiarios`,
@@ -1272,6 +1305,23 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
         indicacao_minima=indicacao_minima,
         bolsa_origem_id=dados.bolsa_origem_id,
     )
+    if status_efetivo != "rascunho":
+        # 4.4: prestação de contas individual vencida bloqueia nova concessão ao inadimplente.
+        from app.services.inadimplencia_service import exigir_adimplencia
+
+        exigir_adimplencia(
+            db,
+            rede_id,
+            emails=(email_indicacao, getattr(ben, "email", None)),
+            beneficiario_ids=(beneficiario_id_resolvido,),
+            acao="a indicação de bolsa",
+        )
+        # 4.1 A.1: autoindicação, parentesco e conflito com a comissão da chamada.
+        from app.services import conflito_interesse_service
+
+        conflito_interesse_service.validar_conflitos_indicacao_bolsa(db, rede_id, dados, ben)
+        if status_efetivo in conflito_interesse_service.STATUS_CONCESSAO:
+            conflito_interesse_service.exigir_declaracoes_concessao(dados, ben)
 
     _validar_ppg_rede(db, rede_id, dados.ppg_id)
     if status_efetivo != "rascunho":
@@ -1350,6 +1400,9 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
         com_acordo=bool(dados.com_acordo),
         acordo_id=dados.acordo_id,
         categoria_beneficiario=dados.categoria_beneficiario,
+        nivel_curso=getattr(dados, "nivel_curso", None),
+        justificativa_preterir_reserva=getattr(dados, "justificativa_preterir_reserva", None),
+        indicado_por=(indicado_por or "").strip().lower() or None,
         ppg_id=dados.ppg_id,
         fonte_recurso=dados.fonte_recurso,
         data_inicio=dados.data_inicio,
@@ -1378,6 +1431,10 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
         duracao_acumulada_meses=dur_acum_recalc,
         bolsa_origem_id=dados.bolsa_origem_id,
         data_retorno_brasil=dados.data_retorno_brasil,
+        data_embarque=getattr(dados, "data_embarque", None),
+        autorizacao_embarque_antecipado=bool(getattr(dados, "autorizacao_embarque_antecipado", False)),
+        autorizacao_embarque_arquivo_id=getattr(dados, "autorizacao_embarque_arquivo_id", None),
+        perda_auxilios_embarque=bool(getattr(dados, "perda_auxilios_embarque", False)),
         intersticio_inicio=dados.intersticio_inicio,
         intersticio_fim=dados.intersticio_fim,
         intersticio_adiado_ate=getattr(dados, "intersticio_adiado_ate", None),
@@ -1451,6 +1508,8 @@ def criar_bolsa(db: Session, rede_id: str, dados: BolsaMobilidadeCreate) -> Bols
 
     db.commit()
     db.refresh(nova)
+    if nova.perda_auxilios_embarque:
+        _alertar_perda_auxilios_embarque(db, rede_id, nova)
     nova.divergencias_catalogo = info_cat["divergencias_catalogo"]
     nova.alerta_renovacao = alerta_renovacao
 
@@ -1529,6 +1588,21 @@ def atualizar_bolsa(
             db, rede_id, update_data["tema_id"], obrigatorio=False
         )
 
+    if any(k in update_data for k in ("modalidade", "categoria_beneficiario", "nivel_curso")):
+        # 4.1 A.3: confere a combinação final (gravada + alterada), não só o que veio no PUT.
+        from app.schemas.mobilidade import validar_categoria_e_nivel_curso
+
+        try:
+            update_data["nivel_curso"] = validar_categoria_e_nivel_curso(
+                update_data.get("modalidade", bolsa.modalidade),
+                update_data.get("categoria_beneficiario", bolsa.categoria_beneficiario),
+                update_data.get("nivel_curso", bolsa.nivel_curso),
+                rascunho=update_data.get("status", bolsa.status) == "rascunho",
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    update_data.pop("perda_auxilios_embarque", None)  # calculado abaixo (4.1 B.3)
     anexos_upd = update_data.pop("anexos", None)
     cidade_destino_upd = update_data.pop("cidade_destino", None)
     periodos_upd = update_data.pop("periodos", None)
@@ -1613,6 +1687,26 @@ def atualizar_bolsa(
                 ppg_id=bolsa.ppg_id,
                 data_inicio=bolsa.data_inicio,
             )
+            from app.services import conflito_interesse_service
+
+            if any(
+                k in update_data
+                for k in ("projeto_id", "edital_interno_id", "beneficiario_id", "status")
+            ):
+                conflito_interesse_service.validar_conflitos_indicacao_bolsa(
+                    db, rede_id, bolsa, ben_atual
+                )
+            if novo_status in conflito_interesse_service.STATUS_CONCESSAO:
+                conflito_interesse_service.exigir_declaracoes_concessao(bolsa, ben_atual)
+                from app.services.inadimplencia_service import exigir_adimplencia
+
+                exigir_adimplencia(
+                    db,
+                    rede_id,
+                    emails=(getattr(ben_atual, "email", None),),
+                    beneficiario_ids=(bolsa.beneficiario_id,),
+                    acao="a concessão da bolsa",
+                )
 
     if any(k in update_data for k in ("tipo_fluxo", "pais_destino", "pais_origem")):
         pais_ref = (
@@ -1667,6 +1761,13 @@ def atualizar_bolsa(
         if periodos_upd is not None
         else list(getattr(bolsa, "periodos", None) or [])
     )
+    # 4.1 B.3: embarque antecipado sem autorização zera deslocamento/instalação.
+    from app.schemas.mobilidade import aplicar_perda_auxilios_embarque
+
+    perda_antes = bool(bolsa.perda_auxilios_embarque)
+    aplicar_perda_auxilios_embarque(bolsa)
+    perda_nova = bool(bolsa.perda_auxilios_embarque) and not perda_antes
+
     info_cat = resolver_valores_catalogo_bolsa(
         db,
         modalidade=bolsa.modalidade,
@@ -1701,6 +1802,8 @@ def atualizar_bolsa(
     bolsa.atualizado_em = datetime.now(UTC)
     db.commit()
     db.refresh(bolsa)
+    if perda_nova:
+        _alertar_perda_auxilios_embarque(db, rede_id, bolsa)
     bolsa.divergencias_catalogo = info_cat["divergencias_catalogo"]
     bolsa.alerta_renovacao = alerta_renovacao
     return bolsa
@@ -1800,6 +1903,15 @@ def formatar_missao_response(missao: MissaoTrabalho) -> MissaoTrabalhoResponse:
         is_brics=getattr(missao, "is_brics", None),
         nivel_alocacao=nivel,
         origem_registro=getattr(missao, "origem_registro", "MANUAL_EXTERNO") or "MANUAL_EXTERNO",
+        # Gravados pelo criar/atualizar; sem eles a response voltava os defaults do schema.
+        afastamento_arquivo_id=getattr(missao, "afastamento_arquivo_id", None),
+        seguro_cortesia=bool(getattr(missao, "seguro_cortesia", False)),
+        taxa_conversao_bc=float(missao.taxa_conversao_bc)
+        if getattr(missao, "taxa_conversao_bc", None) is not None
+        else None,
+        data_pagamento_diaria=getattr(missao, "data_pagamento_diaria", None),
+        formato=getattr(missao, "formato", None) or "presencial",
+        classe_tarifaria=getattr(missao, "classe_tarifaria", None),
         criado_em=missao.criado_em,
         atualizado_em=missao.atualizado_em,
     )
@@ -2043,9 +2155,62 @@ def obter_missao(db: Session, rede_id: str, missao_id: UUID) -> MissaoTrabalho:
     return missao
 
 
+def _exigir_participante_dos_comites(db: Session, rede_id: str, missao: Any) -> None:
+    """4.1 C.2: missão custeada no nível Comitê Gestor só para membro ativo do CG ou do CA.
+
+    Identifica o participante por `membro_comite_id` ou, sem ele, pelo nome de um membro
+    ativo (a missão não guarda e-mail); achando pelo nome, grava o `membro_comite_id`.
+    """
+    if not getattr(missao, "instituicao_id", None):
+        return
+    from sqlalchemy import func as sa_func
+
+    from app.models.governanca import Comite, MembroComite
+
+    q = (
+        db.query(MembroComite)
+        .join(Comite, Comite.id == MembroComite.comite_id)
+        .filter(
+            Comite.rede_id == rede_id,
+            Comite.tipo_comite.in_(("GESTOR", "ADMINISTRATIVO")),
+            MembroComite.status == "ativo",
+        )
+    )
+    membro_id = getattr(missao, "membro_comite_id", None)
+    nome = str(getattr(missao, "membro_nome", None) or "").strip()
+    membro = None
+    if membro_id:
+        membro = q.filter(MembroComite.id == membro_id).first()
+    elif nome:
+        candidatos = q.filter(
+            sa_func.lower(sa_func.trim(MembroComite.nome_representante)) == nome.lower()
+        ).all()
+        membro = candidatos[0] if len(candidatos) == 1 else None
+    if membro is None:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Missão custeada pelo recurso do Comitê Gestor é restrita a membros ativos do "
+                "Comitê Gestor ou do Comitê Administrativo (4.1 C.2). Informe o membro "
+                "(membro_comite_id) ou vincule a missão a um Tema ou Projeto."
+            ),
+        )
+    if not membro_id and hasattr(missao, "membro_comite_id"):
+        missao.membro_comite_id = membro.id
+
+
 def criar_missao(db: Session, rede_id: str, dados: MissaoTrabalhoCreate) -> MissaoTrabalhoResponse:
     """Cadastra nova missão de trabalho internacional."""
+    _exigir_participante_dos_comites(db, rede_id, dados)
     membro_id = getattr(dados, "membro_comite_id", None)
+    if membro_id:
+        # 4.4: prestação de contas individual vencida bloqueia nova concessão ao inadimplente.
+        from app.models.governanca import MembroComite
+        from app.services.inadimplencia_service import exigir_adimplencia
+
+        membro = db.query(MembroComite).filter(MembroComite.id == membro_id).first()
+        if membro is not None and membro.email:
+            exigir_adimplencia(db, rede_id, emails=(membro.email,), acao="a missão de trabalho")
     ano_ref = getattr(dados, "ano", None) or (dados.data_inicio.year if dados.data_inicio else None)
     _validar_regras_acumulo_missao(
         db,
@@ -2084,6 +2249,7 @@ def criar_missao(db: Session, rede_id: str, dados: MissaoTrabalhoCreate) -> Miss
         com_acordo=dados.com_acordo,
         acordo_id=dados.acordo_id,
         valor_passagens=dados.valor_passagens,
+        classe_tarifaria=getattr(dados, "classe_tarifaria", None),
         valor_diarias=dados.valor_diarias,
         valor_seguro=dados.valor_seguro,
         diarias_equivalentes_auxpe=dados.diarias_equivalentes_auxpe,
@@ -2162,6 +2328,8 @@ def atualizar_missao(
             setattr(missao, campo, valor)
 
     _validar_ambito_missao_final(missao)
+    if any(k in update_data for k in ("instituicao_id", "membro_comite_id", "membro_nome")):
+        _exigir_participante_dos_comites(db, rede_id, missao)
 
     # Validação do nível exclusivo se algum foi modificado
     niveis = [
@@ -2302,6 +2470,12 @@ def criar_edital_interno(db: Session, rede_id: str, dados: EditalInternoCreate) 
         payload["qtd_recursos_interpostos"] = 0
     if payload.get("ano") is None and payload.get("data_publicacao") is not None:
         payload["ano"] = payload["data_publicacao"].year
+    if payload.get("comissao_avaliacao") is not None:
+        from app.services.conflito_interesse_service import validar_comissao_avaliacao
+
+        payload["comissao_avaliacao"] = validar_comissao_avaliacao(
+            db, rede_id, payload["comissao_avaliacao"], tema_id=payload.get("tema_id")
+        )
     reg = EditalInterno(rede_id=rede_id, **payload)
     db.add(reg)
     db.commit()
@@ -2317,6 +2491,16 @@ def atualizar_edital_interno(
     mudancas = dados.model_dump(exclude_unset=True)
     if "declaracao_lei_15124" in mudancas and mudancas["declaracao_lei_15124"] is None:
         mudancas["declaracao_lei_15124"] = False
+    if mudancas.get("comissao_avaliacao") is not None:
+        from app.services.conflito_interesse_service import validar_comissao_avaliacao
+
+        mudancas["comissao_avaliacao"] = validar_comissao_avaliacao(
+            db,
+            rede_id,
+            mudancas["comissao_avaliacao"],
+            edital_id=reg.id,
+            tema_id=mudancas.get("tema_id", reg.tema_id),
+        )
     for k, v in mudancas.items():
         setattr(reg, k, v)
     if (
