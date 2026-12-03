@@ -30,9 +30,13 @@ app/core/      → config, database, security, events
 app/db/migrations/versions/ → Alembic
 ```
 
-Contratos de camada em `.importlinter`: cada camada só importa as de baixo, na ordem
-`routers → services → tasks → models → schemas → core`, e `app.core` não importa
-routers/services/models. Router não acessa Model direto: passe pelo service.
+Contratos de camada em `[tool.importlinter]` do `pyproject.toml`: cada camada só importa as de
+baixo, na ordem `tasks.worker → tasks.scheduler → routers | tasks.cron | tasks.monitoring →
+services → tasks.lib : tasks.coletores → models → schemas → core` (os jobs orquestram services,
+como os routers; `tasks.lib` é a fila/ingestão que os services usam). `app.core` não importa
+routers/services/models. Router não acessa Model direto: passe pelo service. Código puro (sem
+`Session`) usado por schemas ou por várias camadas vai para `app/core/` (ex.:
+`duracao_canonica.py`, `regua_catalogo.py`).
 
 ## Ambiente
 
@@ -46,8 +50,12 @@ docker compose ps         # status
 ```
 
 `./app`, `./tests`, `pyproject.toml` e `alembic.ini` são montados nos containers: mudanças no
-código valem sem rebuild (reinicie `app`/`coletores` se necessário). Mudança em
-`requirements.txt` exige `docker compose build`.
+código valem sem rebuild (reinicie `app`/`coletores` se necessário).
+
+Dependências Python: edite `requirements.in` (runtime) ou `requirements-dev.in` (ruff, pytest,
+mypy etc.), gere os travados com `make lock` (`pip-compile --generate-hashes`) e rode
+`docker compose build`. A imagem instala com `--require-hashes`; as de dev só entram com o build
+arg `INSTALL_DEV=true`, que o `docker-compose.yml` passa.
 
 Onde cada ferramenta está instalada:
 
@@ -99,9 +107,10 @@ docker compose exec app pytest tests/unit/ -v --cov=app --cov-report=term-missin
 ### Tipagem e arquitetura
 ```bash
 docker compose exec app mypy app/caminho/arquivo.py      # config [tool.mypy] no pyproject
-docker compose exec app lint-imports --config .importlinter
+docker compose exec app lint-imports                   # config [tool.importlinter] no pyproject
 ```
-O código legado quase não tem anotações: rode o mypy por arquivo, não em `app/` inteiro.
+O código legado quase não tem anotações: rode o mypy por arquivo (ou poucos arquivos), não em
+`app/` inteiro.
 
 ### End-to-end com Playwright (requer stack de pé)
 Browsers já instalados em `~/.cache/ms-playwright`.

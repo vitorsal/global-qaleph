@@ -1,0 +1,36 @@
+# ==============================================================================
+# Dependências de runtime do Qaleph Global (entrada do pip-compile).
+# O arquivo instalado é o requirements.txt, gerado com versões fixas e hashes:
+#   pip-compile --generate-hashes --strip-extras --allow-unsafe requirements.in -o requirements.txt
+# Ferramentas de desenvolvimento ficam em requirements-dev.in.
+# ==============================================================================
+
+# Banco de Dados PostgreSQL & ORM
+psycopg[binary]>=3.2.0
+sqlalchemy>=2.0.36
+alembic>=1.13.0
+
+# Framework Web & Servidor ASGI (API de Uploads e Serviços)
+fastapi>=0.115.0
+pydantic-settings>=2.0.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.12
+
+# Autenticação Google OAuth Nativa & JWT
+google-auth>=2.35.0
+google-api-python-client>=2.150.0
+PyJWT>=2.9.0
+
+# Agendador de Tarefas em Background (execução diária/semanal dos coletores)
+apscheduler>=3.10.4
+aiosmtplib>=3.0.0
+jinja2>=3.1.4
+cryptography>=43.0.0
+
+# Coleta de Dados & APIs Públicas
+requests>=2.32.0
+python-dotenv>=1.0.1
+openpyxl>=3.1.5
+reportlab>=4.2.5
+Pillow>=11.0.0
+numpy>=2.1.0

@@ -573,7 +573,7 @@
         Object.keys(estado.filtros).forEach(k => { estado.filtros[k] = ''; });
         const ids = [
             'bn-busca', 'filtro-vinculo', 'filtro-ies', 'filtro-bolsa',
-            'filtro-status-cad', 'filtro-pendencia', 'filtro-genero', 'filtro-pcd',
+            'filtro-status-cad', 'filtro-pendencia', 'filtro-genero', 'filtro-pcd', 'filtro-ppg',
         ];
         ids.forEach(id => {
             const el = document.getElementById(id);

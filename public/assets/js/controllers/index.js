@@ -248,16 +248,14 @@ window.CGT_GATE_MANUAL = true;
     function init() {
         const uicons = document.createElement('link');
         uicons.rel = 'stylesheet';
-        uicons.href = 'https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css';
-        uicons.integrity = 'sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb';
-        uicons.crossOrigin = 'anonymous';
+        uicons.href = '/assets/css/vendor/uicons-regular-rounded.css?v=4553c859';
         document.head.appendChild(uicons);
 
         const hero = document.getElementById('hero');
         if (!hero) return;
 
         const s = document.createElement('script');
-        s.src = '/assets/js/controllers/hero-widget.js?v=173475a5';
+        s.src = '/assets/js/controllers/hero-widget.js?v=4553c859';
         s.onload = function () {
             if (window.CapesHeroGlobo && window.CapesHeroGlobo.mount) {
                 window.CapesHeroGlobo.mount(hero, {

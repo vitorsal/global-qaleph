@@ -9,10 +9,13 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.models.mobilidade import BolsaMobilidade
+from app.models.mobilidade import BolsaMobilidade, MissaoTrabalho
 from app.models.ocorrencia import TIPOS_OCORRENCIA, VINCULOS_OCORRENCIA, OcorrenciaBolsa
+from app.models.onda0_entidades import BeneficiarioRede
 from app.models.orcamento import Devolucao, Orcamento
+from app.models.rede import Projeto
 from app.services.duracao_canonica import dias_para_mensalidades
+
 
 # Prazo (dias corridos) por tipo. Afastamento extraordinário: ANTECEDÊNCIA mínima de 30 dias.
 PRAZO_DIAS = {
@@ -67,8 +70,74 @@ def _linha_orcamentaria_da_bolsa(db: Session, rede_id: str, bolsa: BolsaMobilida
     return linhas[0] if len(linhas) == 1 else None
 
 
+def _carregar_vinculo(db: Session, rede_id: str, vinculo_tipo: str, vinculo_id: str) -> Any:
+    """Bolsa, missão ou projeto da rede apontado pela ocorrência; 404 se não existir."""
+    if vinculo_tipo == "projeto":
+        alvo = (
+            db.query(Projeto)
+            .filter(Projeto.rede_id == rede_id, Projeto.id == vinculo_id)
+            .first()
+        )
+    else:
+        modelo = BolsaMobilidade if vinculo_tipo == "bolsa" else MissaoTrabalho
+        try:
+            uid = uuid.UUID(vinculo_id)
+        except ValueError:
+            uid = None
+        alvo = (
+            db.query(modelo).filter(modelo.rede_id == rede_id, modelo.id == uid).first()
+            if uid
+            else None
+        )
+    if alvo is None:
+        nomes = {"bolsa": "Bolsa", "missao": "Missão", "projeto": "Projeto"}
+        raise HTTPException(404, f"{nomes[vinculo_tipo]} vinculada não encontrada.")
+    return alvo
+
+
+def _exigir_escopo_do_vinculo(
+    db: Session, rede_id: str, ctx: dict[str, Any], user: dict[str, Any], vinculo_tipo: str, alvo: Any
+) -> None:
+    """Quem registra precisa ter o vínculo no seu escopo (a ocorrência pode estornar Reservado).
+
+    Beneficiário: só a própria bolsa. Representante de Programa: só vínculos da sua IES.
+    Coordenação de Tema: só vínculos do seu Tema. Comitês e plataforma: qualquer vínculo da rede.
+    """
+    if ctx.get("plataforma"):
+        return
+    papel = ctx.get("papel")
+    proibido = HTTPException(403, "Este vínculo está fora do seu escopo.")
+    if papel == "beneficiario":
+        if vinculo_tipo != "bolsa":
+            raise proibido
+        email = str(user.get("email") or ctx.get("email") or "").strip().lower()
+        ben = (
+            db.query(BeneficiarioRede)
+            .filter(BeneficiarioRede.rede_id == rede_id, BeneficiarioRede.id == alvo.beneficiario_id)
+            .first()
+            if alvo.beneficiario_id
+            else None
+        )
+        if not email or ben is None or str(ben.email or "").strip().lower() != email:
+            raise proibido
+    elif papel == "representante_programa":
+        ies_membro = str(ctx.get("ies_origem") or "").strip().lower()
+        ies_alvo = getattr(alvo, "ies_executora", None) if vinculo_tipo == "projeto" else alvo.instituicao_id
+        if not ies_membro or str(ies_alvo or "").strip().lower() != ies_membro:
+            raise proibido
+    elif papel == "coord_tema":
+        tema_ctx = str(ctx.get("tema_id") or "").strip()
+        if not tema_ctx or str(getattr(alvo, "tema_id", "") or "") != tema_ctx:
+            raise proibido
+
+
 def registrar_ocorrencia(
-    db: Session, rede_id: str, payload: dict[str, Any], user: dict[str, Any], hoje: date | None = None
+    db: Session,
+    rede_id: str,
+    payload: dict[str, Any],
+    user: dict[str, Any],
+    ctx: dict[str, Any],
+    hoje: date | None = None,
 ) -> OcorrenciaBolsa:
     hoje = hoje or date.today()
     tipo = str(payload.get("tipo") or "").strip()
@@ -78,6 +147,8 @@ def registrar_ocorrencia(
     vinculo_id = str(payload.get("vinculo_id") or "").strip()
     if vinculo_tipo not in VINCULOS_OCORRENCIA or not vinculo_id:
         raise HTTPException(422, "Informe a bolsa, missão ou coordenação de projeto vinculada.")
+    alvo = _carregar_vinculo(db, rede_id, vinculo_tipo, vinculo_id)
+    _exigir_escopo_do_vinculo(db, rede_id, ctx, user, vinculo_tipo, alvo)
     justificativa = str(payload.get("justificativa") or "").strip()
     if not justificativa:
         raise HTTPException(422, "A justificativa formal é obrigatória.")
@@ -110,16 +181,7 @@ def registrar_ocorrencia(
         "exige_gru": False,
     }
     if tipo == "interrupcao_desistencia" and vinculo_tipo == "bolsa":
-        try:
-            bolsa = (
-                db.query(BolsaMobilidade)
-                .filter(BolsaMobilidade.rede_id == rede_id, BolsaMobilidade.id == uuid.UUID(vinculo_id))
-                .first()
-            )
-        except ValueError:
-            bolsa = None
-        if bolsa is None:
-            raise HTTPException(404, "Bolsa vinculada não encontrada.")
+        bolsa = alvo
         est = calcular_estorno_proporcional(bolsa, data_oc)
         valores.update(est)
         linha = _linha_orcamentaria_da_bolsa(db, rede_id, bolsa)
@@ -179,8 +241,8 @@ def _notificar_ocorrencia(db: Session, rede_id: str, oc: OcorrenciaBolsa, user: 
     """Aviso imediato ao registro (matriz 4.4): destinatários próprios de cada evento."""
     try:
         from app.core.config import settings
+        from app.core.regua_catalogo import REGUA
         from app.services.notificacao_service import AlvoNotificacao, Mensagem, notificar
-        from app.tasks.monitoring.regua_alertas import REGUA
 
         evento = REGUA[_EVENTO_DA_OCORRENCIA[oc.tipo]]
         titulo = f"{evento.titulo} registrada"

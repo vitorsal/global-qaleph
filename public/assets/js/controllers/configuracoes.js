@@ -3719,6 +3719,9 @@
         }
     }
 
+    // HTML estático de #cf-tab-pane-2 (estrutura/index.html), capturado antes da 1ª limpeza.
+    let TEMPLATE_PANE_GOVERNANCA = null;
+
     function renderImplantacao() {
         const host = document.getElementById('cf-implantacao');
         if (!host || !window.CGT_FORM || !window.CGT_CAMPOS_DE) return;
@@ -3734,6 +3737,10 @@
             { el: pane1, display: 'flex' },
             { el: pane2, display: 'flex' }
         ];
+
+        if (pane2 && TEMPLATE_PANE_GOVERNANCA === null) {
+            TEMPLATE_PANE_GOVERNANCA = pane2.innerHTML;
+        }
 
         panes.forEach((p, idx) => {
             if (!p.el) return;
@@ -3751,8 +3758,9 @@
         });
 
         if (estado.abaAtiva === 2 && pane2) {
-            pane2.innerHTML = '<div id="cf-pane-inst-termos-reunioes" class="cf-col-termos-reunioes"></div>'
-                            + '<section class="tl-secao tl-card" id="cf-membros"></section>';
+            // Restaura o HTML estático da aba (termos/reuniões, paridade, composição regional,
+            // janelas de indicação e membros), apagado acima ao limpar o pane.
+            pane2.innerHTML = TEMPLATE_PANE_GOVERNANCA;
         }
 
         const paneInst = document.getElementById('cf-pane-inst-termos-reunioes');

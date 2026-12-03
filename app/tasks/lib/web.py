@@ -23,6 +23,7 @@ from urllib.robotparser import RobotFileParser
 import requests
 
 from app.core.config import settings
+from app.tasks.lib.url_segura import UrlBloqueada, requisitar, validar_url_publica
 
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -76,7 +77,7 @@ def _carrega_robots(host):
     rp, delay = None, None
     for esquema in ("https", "http"):
         try:
-            r = _s().get(f"{esquema}://{host}/robots.txt", timeout=12)
+            r = requisitar(_s(), "GET", f"{esquema}://{host}/robots.txt", timeout=12)
             if r.status_code == 200 and r.text.strip():
                 rp = RobotFileParser()
                 rp.parse(r.text.splitlines())
@@ -90,7 +91,7 @@ def _carrega_robots(host):
                 break
             if r.status_code == 404:
                 break
-        except requests.RequestException:
+        except (requests.RequestException, UrlBloqueada):
             continue
     _robots[host] = (rp, delay)
     return _robots[host]
@@ -169,6 +170,19 @@ def buscar(url, timeout=20, usar_cache=True, max_bytes=400_000):
             c["do_cache"] = True
             return c
 
+    # SSRF (tarefa 61): nada de robots.txt nem página em destino interno.
+    try:
+        validar_url_publica(url)
+    except UrlBloqueada as e:
+        return {
+            "ok": False,
+            "status": 0,
+            "html": "",
+            "url_final": url,
+            "motivo": str(e),
+            "do_cache": False,
+        }
+
     permitido, motivo = pode_buscar(url)
     if not permitido:
         r = {
@@ -185,7 +199,7 @@ def buscar(url, timeout=20, usar_cache=True, max_bytes=400_000):
     _espera(host_de(url))
 
     try:
-        resp = _s().get(url, timeout=timeout, allow_redirects=True, stream=True)
+        resp = requisitar(_s(), "GET", url, timeout=timeout, stream=True)
         tipo = resp.headers.get("Content-Type") or ""
         html = ""
         if "html" in tipo or "xml" in tipo:
@@ -200,13 +214,13 @@ def buscar(url, timeout=20, usar_cache=True, max_bytes=400_000):
             "motivo": "ok" if resp.ok else f"HTTP {resp.status_code}",
             "do_cache": False,
         }
-    except requests.RequestException as e:
+    except (requests.RequestException, UrlBloqueada) as e:
         r = {
             "ok": False,
             "status": 0,
             "html": "",
             "url_final": url,
-            "motivo": f"{type(e).__name__}",
+            "motivo": str(e) if isinstance(e, UrlBloqueada) else f"{type(e).__name__}",
             "do_cache": False,
         }
 

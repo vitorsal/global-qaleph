@@ -2,7 +2,7 @@
 # Makefile — QAleph Global: DX (Developer Experience), Qualidade e DevOps
 # ==============================================================================
 
-.PHONY: help up down build restart logs ps lint format test coverage check migrate migrate-status backup pre-commit-install pre-commit-run audit e2e manual-build manual-serve requisitos-build requisitos-serve requisitos-gerar requisitos-check sonar-up sonar-scan sonar-down
+.PHONY: help up down build restart logs ps lint format test coverage check migrate migrate-status backup pre-commit-install pre-commit-run audit lock e2e manual-build manual-serve requisitos-build requisitos-serve requisitos-gerar requisitos-check sonar-up sonar-scan sonar-down
 
 # ── Ajuda e Documentação de Comandos ──────────────────────────────────────────
 help:
@@ -33,6 +33,7 @@ help:
 	@echo "    make pre-commit-install  - Instala o hook do pre-commit no repositório git"
 	@echo "    make pre-commit-run      - Executa pre-commit em todos os arquivos rastreados"
 	@echo "    make audit               - Executa auditoria de vulnerabilidades com pip-audit"
+	@echo "    make lock                - Regenera requirements*.txt travados (versões + hashes) a partir dos .in"
 	@echo ""
 	@echo "  SonarQube (sob demanda — para a stack de dev antes):"
 	@echo "    make sonar-up            - Para TODOS os contêineres do compose e sobe o SonarQube"
@@ -100,7 +101,12 @@ backup:
 
 audit:
 	@echo "==> Executando auditoria de dependências com pip-audit..."
-	docker compose exec app pip-audit -r /app/requirements.txt
+	docker compose exec app pip-audit -r /app/requirements.txt -r /app/requirements-dev.txt
+
+# Regenera os arquivos travados (versões + hashes) a partir de requirements*.in; depois, make build.
+lock:
+	docker compose exec -w /app app pip-compile --generate-hashes --strip-extras --allow-unsafe requirements.in -o requirements.txt
+	docker compose exec -w /app app pip-compile --generate-hashes --strip-extras --allow-unsafe requirements-dev.in -o requirements-dev.txt
 
 # ── 6. Documentação do Sistema (Manual MkDocs) ───────────────────────────────
 manual-build:

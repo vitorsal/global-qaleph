@@ -3,6 +3,14 @@
     if (localStorage.getItem('daf-theme') === 'dark') {
         document.documentElement.classList.add('darkmode');
     }
+    // Sidebar recolhida antes da 1ª pintura (o nav.js só monta a sidebar no DOMContentLoaded):
+    // evita o layout shift do <main> quando a largura muda depois. Mantido em sincronia pelo
+    // toggle de ui/nav.js.
+    try {
+        if (localStorage.getItem('cg-sidebar-collapsed') === '1') {
+            document.documentElement.classList.add('cg-sidebar-collapsed');
+        }
+    } catch (_) {}
 })();
 
 function _updateThemeIcon() {

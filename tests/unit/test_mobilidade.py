@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from app.core.database import SessionLocal
 from app.models import BolsaMobilidade, DiagnosticoMobilidade, EditalInterno, MissaoTrabalho
 from app.models.acesso import Pedido  # noqa: E402
-from app.routers.colecoes_relacionais import _aplicar_payload, _parse_uuid  # noqa: E402
+from app.services.colecoes_relacionais_service import _aplicar_payload, _parse_uuid  # noqa: E402
 from app.schemas.mobilidade import (
     BolsaMobilidadeCreate,
     BolsaMobilidadeUpdate,

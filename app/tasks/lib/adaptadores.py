@@ -43,9 +43,9 @@ def _plano(v: Any) -> Any:
 
 
 def _converter(col, valor: Any) -> Any:
-    from app.routers.colecoes_relacionais import _converter_para_coluna
+    from app.models.conversao import converter_para_coluna
 
-    return _converter_para_coluna(col, valor)
+    return converter_para_coluna(col, valor)
 
 
 class Adaptador:

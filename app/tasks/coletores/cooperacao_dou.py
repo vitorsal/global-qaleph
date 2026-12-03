@@ -270,7 +270,9 @@ def corresponde_ies(materia: MateriaDou, ies: IesAlvo) -> bool:
 
 def extrair_campos_extrato(materia: MateriaDou, ies: IesAlvo) -> dict:
     """Extrai parceiro, objeto, datas de assinatura/vigência e finalidade do texto do extrato."""
-    texto = materia.texto
+    # Extratos têm poucos KB; o teto limita o custo dos regex com `.+?` + lookahead abaixo
+    # (SonarCloud python:S8786, tarefa 63) se vier uma matéria anômala.
+    texto = materia.texto[:20_000]
 
     # Partícipes / Convenentes / Parceiro
     parceiro = ""

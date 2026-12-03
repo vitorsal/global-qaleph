@@ -975,7 +975,7 @@ class BolsaCotaBase(BaseModel):
 
     @model_validator(mode="after")
     def _duracao_canonica(self):
-        from app.services.duracao_canonica import normalizar_cota
+        from app.core.duracao_canonica import normalizar_cota
 
         normalizar_cota(self)
         return self

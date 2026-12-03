@@ -21,7 +21,9 @@ config = context.config
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # disable_existing_loggers=False: o upgrade roda no startup do uvicorn (app/main.py);
+    # com o padrão True, os loggers uvicorn.error/access e os do app ficariam mudos.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 

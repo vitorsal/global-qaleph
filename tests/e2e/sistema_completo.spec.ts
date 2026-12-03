@@ -359,7 +359,8 @@ test.describe('QAleph Global — Validação End-to-End do Sistema Completo', ()
             };
 
             const isMonoEl = (el: Element) => {
-              return Boolean(el.closest('code, pre, kbd, .cp-codigo, .orc-ped-cod, .a4-doc-meta, .a4-doc-stamp, .pd-codigo, .mini-row .k, .crumb, .addr, .card .mail'));
+              // .cgt-loader-pct: percentual do loader do gate (gate.js), mono de propósito.
+              return Boolean(el.closest('code, pre, kbd, .cp-codigo, .orc-ped-cod, .a4-doc-meta, .a4-doc-stamp, .pd-codigo, .mini-row .k, .crumb, .addr, .card .mail, .cgt-loader-pct'));
             };
 
             const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);

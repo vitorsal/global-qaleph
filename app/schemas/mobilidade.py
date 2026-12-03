@@ -6,14 +6,17 @@ Execução de Bolsas Futuras (com validações estritas de duração por modalid
 e Missões de Trabalho Internacionais (duração entre 7 e 20 dias e nível de alocação exclusivo).
 """
 
-import calendar
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.core.duracao_canonica import (  # noqa: F401 — reexportado (testes, services)
+    _adicionar_meses_calendario,
+    calcular_fim_intersticio_exato,
+)
 from app.core.geografia import derivar_continente_por_pais, is_pais_brics
 
 
@@ -446,28 +449,6 @@ def validar_regras_duracao_bolsa(
         )
 
 
-def _adicionar_meses_calendario(data_ref: date, meses: int) -> date:
-    """Soma um número inteiro de meses calendário preservando o último dia válido do mês (F-14)."""
-    total_meses = data_ref.month - 1 + meses
-    ano = data_ref.year + total_meses // 12
-    mes = total_meses % 12 + 1
-    dia = min(data_ref.day, calendar.monthrange(ano, mes)[1])
-    return date(ano, mes, dia)
-
-
-def calcular_fim_intersticio_exato(data_inicio_intersticio: date, duracao_meses: float) -> date:
-    """Calcula término exato do interstício em meses calendário (Portaria 289/2018 arts. 98-99 / F-14)."""
-    meses_float = float(duracao_meses)
-    meses_int = int(meses_float)
-    dias_frac = round((meses_float - meses_int) * 30)
-    base = (
-        _adicionar_meses_calendario(data_inicio_intersticio, meses_int)
-        if meses_int > 0
-        else data_inicio_intersticio
-    )
-    return base + timedelta(days=dias_frac)
-
-
 def converter_dias_pvb_mensalidades(dias: int) -> float:
     """Converte dias de permanência de PV Brasil em mensalidades (Anexo VII, nota 3 / F-22):
     até 15 dias = 0,5 mensalidade; 16+ dias dentro de um mês = 1 mensalidade."""
@@ -692,7 +673,7 @@ def _aplicar_regras_anexos_vi_vii_bolsa(instancia: Any) -> None:
             "Retorno ao Brasil excede o prazo máximo de 60 dias após o término da bolsa (Anexo XI)."
         )
     if data_ret is not None:
-        from app.services.duracao_canonica import fim_intersticio
+        from app.core.duracao_canonica import fim_intersticio
 
         fim_i = fim_intersticio(
             data_ret,
@@ -947,7 +928,7 @@ class BolsaMobilidadeBase(BaseModel):
 
     @model_validator(mode="after")
     def calcular_intersticio(self):
-        from app.services.duracao_canonica import fim_intersticio
+        from app.core.duracao_canonica import fim_intersticio
 
         fim_i = fim_intersticio(self.data_retorno_brasil, self.duracao_meses, self.duracao_dias)
         if fim_i is not None:

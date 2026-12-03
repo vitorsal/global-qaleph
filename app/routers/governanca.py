@@ -425,7 +425,7 @@ def listar_acoes_comunicacao_com_rede(
 def criar_acao_comunicacao_com_rede(
     rede_id: str,
     dados: AcaoComunicacaoCreate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_GOVERNANCA)),
     db: Session = Depends(get_db),
 ) -> AcaoComunicacaoResponse:
     """Registra uma nova ação de comunicação ou divulgação científica."""
@@ -455,7 +455,7 @@ def atualizar_acao_comunicacao_com_rede(
     rede_id: str,
     acao_id: UUID,
     dados: AcaoComunicacaoUpdate,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_GOVERNANCA)),
     db: Session = Depends(get_db),
 ) -> AcaoComunicacaoResponse:
     return governanca_service.atualizar_acao_comunicacao(
@@ -471,7 +471,7 @@ def atualizar_acao_comunicacao_com_rede(
 def deletar_acao_comunicacao_com_rede(
     rede_id: str,
     acao_id: UUID,
-    user: dict = Depends(exigir_membro_da_rede),
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_GOVERNANCA)),
     db: Session = Depends(get_db),
 ):
     governanca_service.deletar_acao_comunicacao(db=db, rede_id=rede_id, acao_id=acao_id)

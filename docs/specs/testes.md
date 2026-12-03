@@ -29,30 +29,21 @@ Garanta que existe ao menos uma rede de teste com dados (seed) e um usuário de 
 
 ## 1. mypy (tipagem estática — Python)
 
-Não existe configuração ainda. Antes de rodar pela primeira vez, adicione ao `pyproject.toml`:
+A configuração está em `[tool.mypy]` no `pyproject.toml`. Como `app/` não tem `__init__.py`, ela
+usa `explicit_package_bases = true` e `mypy_path = "."`; sem isso, rodar em mais de um arquivo
+falha com "Source file found twice under different module names".
 
-```toml
-[tool.mypy]
-python_version = "3.12"
-ignore_missing_imports = true
-warn_unused_ignores = true
-warn_redundant_casts = true
-no_implicit_optional = true
-exclude = "app/db/migrations"
-```
-
-Instale e rode escopado primeiro — o projeto não tem anotações de tipo hoje, então um `mypy app` completo afoga a rodada em ruído de "missing type hints" sem nenhum valor. Rode primeiro só nos arquivos tocados nas últimas sessões (ajuste a lista se o diff mudou):
+Rode escopado primeiro — o projeto não tem anotações de tipo hoje, então um `mypy app` completo afoga a rodada em ruído de "missing type hints" sem nenhum valor. Rode primeiro só nos arquivos tocados nas últimas sessões (ajuste a lista se o diff mudou):
 
 ```bash
-pip install mypy
-mypy app/services/backup_service.py app/services/email_templates.py \
+docker compose exec app mypy app/services/backup_service.py app/services/email_templates.py \
      app/services/relatorios_service.py app/services/membros_service.py \
      app/services/beneficiarios_service.py app/services/governanca_service.py \
      app/tasks/coletores/comunicacao_link.py app/tasks/scheduler.py \
      app/schemas/governanca.py app/models/governanca.py
 ```
 
-Depois, para ter o terreno completo (sem necessariamente abrir tarefa pra tudo): `mypy app --exclude 'app/db/migrations'` e guarde o total de erros atual como referência numa nota no topo da seção (ex.: "baseline: 180 erros em `mypy app`") — isso serve para medir se rodadas futuras estão piorando ou melhorando, sem exigir zerar de uma vez.
+Depois, para ter o terreno completo (sem necessariamente abrir tarefa pra tudo): `docker compose exec app mypy app` e guarde o total de erros atual como referência numa nota no topo da seção (ex.: "baseline: 180 erros em `mypy app`") — isso serve para medir se rodadas futuras estão piorando ou melhorando, sem exigir zerar de uma vez.
 
 **O que virar tarefa:** erros de tipo que apontam um bug real (`arg-type`, `return-value`, `union-attr` em código que de fato pode receber `None`), não o `warn_unused_ignores` nem `no-untyped-def` genérico espalhado pelo legado.
 
@@ -60,38 +51,19 @@ Depois, para ter o terreno completo (sem necessariamente abrir tarefa pra tudo):
 
 ## 2. import-linter (fronteiras de arquitetura — Python)
 
-Também não existe configuração. Crie `.importlinter` na raiz, refletindo a camada que já existe implicitamente em `app/`:
+A configuração fica em `[tool.importlinter]` no `pyproject.toml` (montado no container). Contratos:
 
-```ini
-[importlinter]
-root_package = app
-
-[importlinter:contract:camadas]
-name = Routers não pulam Services; Models/Schemas não dependem de camadas de cima
-type = layers
-layers =
-    app.routers
-    app.services
-    app.tasks
-    app.models
-    app.schemas
-    app.core
-
-[importlinter:contract:core-independente]
-name = app.core não depende de services/routers/models
-type = forbidden
-source_modules = app.core
-forbidden_modules =
-    app.routers
-    app.services
-    app.models
-```
+- `camadas` (layers): `app.tasks.worker` → `app.tasks.scheduler` →
+  `app.routers | app.tasks.cron | app.tasks.monitoring` → `app.services` →
+  `app.tasks.lib : app.tasks.coletores` → `app.models` → `app.schemas` → `app.core`.
+  `|` separa irmãs independentes; `:` irmãs que podem se importar.
+- `core-independente` (forbidden): `app.core` não importa `app.routers`, `app.services` nem
+  `app.models`.
 
 Rode:
 
 ```bash
-pip install import-linter
-lint-imports --config .importlinter
+docker compose exec app lint-imports
 ```
 
 **O que virar tarefa:** cada contrato violado, citando o import exato (`arquivo:linha`) que pula a camada — ex. um router importando um `Model` do SQLAlchemy direto em vez de passar pelo `service` correspondente.

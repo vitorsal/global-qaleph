@@ -146,7 +146,8 @@
             const bolsas = Array.isArray(dados.bolsas) ? dados.bolsas : [];
             const ocorrencias = resOcorrencias && resOcorrencias.ok ? await resOcorrencias.json().catch(() => []) : [];
 
-            if (estadoEl) estadoEl.hidden = true;
+            // remove (não só hidden): o display do .a4-state-box sobrepõe o atributo hidden.
+            if (estadoEl) estadoEl.remove();
             renderConcessao(bolsas);
             renderPrazos(bolsas);
             renderOcorrencias(Array.isArray(ocorrencias) ? ocorrencias : []);

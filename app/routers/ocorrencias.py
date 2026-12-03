@@ -10,6 +10,7 @@ from app.core.security import obter_usuario_logado, verificar_papeis
 from app.models.ocorrencia import OcorrenciaBolsa
 from app.services import ocorrencias_service
 
+
 router = APIRouter(prefix="/api/ocorrencias", tags=["Ocorrências (Formulário 9.12)"])
 
 PAPEIS = (
@@ -28,8 +29,8 @@ def registrar(
     user: dict = Depends(obter_usuario_logado),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    verificar_papeis(db, user, rede, PAPEIS)
-    oc = ocorrencias_service.registrar_ocorrencia(db, rede, payload, user)
+    ctx = verificar_papeis(db, user, rede, PAPEIS)
+    oc = ocorrencias_service.registrar_ocorrencia(db, rede, payload, user, ctx)
     return ocorrencias_service.serializar(oc)
 
 

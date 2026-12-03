@@ -9,11 +9,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libpq-dev \
     curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir --upgrade pip
+    && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir --user -r requirements.txt
+# Dependências travadas com versão e hash (pip-compile a partir dos .in). As ferramentas de
+# desenvolvimento só entram com INSTALL_DEV=true (docker-compose.yml de dev); a imagem de
+# produção fica só com o runtime.
+ARG INSTALL_DEV=false
+COPY requirements.txt requirements-dev.txt ./
+RUN pip install --no-cache-dir --user --require-hashes -r requirements.txt \
+    && if [ "$INSTALL_DEV" = "true" ]; then \
+        pip install --no-cache-dir --user --require-hashes -r requirements-dev.txt; \
+    fi
 
 # ==============================================================================
 # Estágio 2: Imagem Final de Execução
@@ -29,8 +35,7 @@ ENV PYTHONUNBUFFERED=1 \
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
     curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir --upgrade pip
+    && rm -rf /var/lib/apt/lists/*
 
 # Cria usuário não-root com permissões adequadas
 RUN useradd -m -u 1000 -s /bin/bash appuser
@@ -44,7 +49,7 @@ COPY --from=builder /root/.local /home/appuser/.local
 RUN mkdir -p /app/uploads /app/logs && chown -R appuser:appuser /app
 
 # Copia o código-fonte
-COPY --chown=appuser:appuser requirements.txt /app/requirements.txt
+COPY --chown=appuser:appuser requirements.txt requirements-dev.txt /app/
 COPY --chown=appuser:appuser pyproject.toml /app/pyproject.toml
 COPY --chown=appuser:appuser app /app/app
 COPY --chown=appuser:appuser tests /app/tests

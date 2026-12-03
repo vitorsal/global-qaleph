@@ -4,9 +4,12 @@ config.py — Gerenciamento de configurações e variáveis de ambiente do Qalep
 Carrega configurações via Pydantic Settings a partir dos arquivos .env.
 """
 
+import hashlib
 import os
 from pathlib import Path
+from urllib.parse import quote
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +17,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 AUTOMACAO_DIR = Path(__file__).resolve().parent.parent
 ROOT_DIR = AUTOMACAO_DIR.parent
 ENV_FILE = ROOT_DIR / ".env"
+
+# SHA-256 de senhas do PostgreSQL que já foram publicadas (antigo default do repositório):
+# recusadas em produção sem manter o valor em texto no código.
+_SENHAS_POSTGRES_EXPOSTAS_SHA256 = frozenset({
+    "8be07df0b764767284ddf8df12a779099c233b501fc781aa111eaf5c5864e3ee",
+})
 
 
 class Settings(BaseSettings):
@@ -27,11 +36,12 @@ class Settings(BaseSettings):
     # Banco de Dados PostgreSQL 17
     POSTGRES_DB: str = "qaleph_global"
     POSTGRES_USER: str = "qaleph_user"
-    POSTGRES_PASSWORD: str = "qaleph_secure_pass_2026"
+    # Sem default: vem do ambiente/.env (o valor antigo ficou exposto no histórico público).
+    POSTGRES_PASSWORD: str
+    POSTGRES_HOST: str = "localhost"
     POSTGRES_PORT: int = 5432
-    DATABASE_URL: str = (
-        "postgresql+psycopg://qaleph_user:qaleph_secure_pass_2026@localhost:5432/qaleph_global"
-    )
+    # Vazio = montada a partir de POSTGRES_* (ver _montar_database_url).
+    DATABASE_URL: str = ""
 
     # Segurança & Autenticação
     JWT_SECRET: str = "chave_secreta_jwt_qaleph_global_2026_desenvolvimento"
@@ -142,7 +152,10 @@ class Settings(BaseSettings):
             or len(self.JWT_SECRET) < 32
         ):
             inseguros.append("JWT_SECRET")
-        if self.POSTGRES_PASSWORD == "qaleph_secure_pass_2026":
+        if (
+            hashlib.sha256(self.POSTGRES_PASSWORD.encode()).hexdigest()
+            in _SENHAS_POSTGRES_EXPOSTAS_SHA256
+        ):
             inseguros.append("POSTGRES_PASSWORD")
         if not self.CPF_HMAC_KEY:
             inseguros.append("CPF_HMAC_KEY")
@@ -153,6 +166,16 @@ class Settings(BaseSettings):
                 "Configuração insegura para ENVIRONMENT=production. "
                 f"Defina valores seguros para: {', '.join(inseguros)}."
             )
+
+    @model_validator(mode="after")
+    def _montar_database_url(self) -> "Settings":
+        if not self.DATABASE_URL:
+            self.DATABASE_URL = (
+                f"postgresql+psycopg://{quote(self.POSTGRES_USER, safe='')}:"
+                f"{quote(self.POSTGRES_PASSWORD, safe='')}@{self.POSTGRES_HOST}:"
+                f"{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+            )
+        return self
 
     @property
     def upload_path(self) -> str:

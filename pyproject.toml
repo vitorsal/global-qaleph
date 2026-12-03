@@ -84,3 +84,36 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 no_implicit_optional = true
 exclude = "app/db/migrations"
+# app/ não tem __init__.py: sem isto, rodar o mypy em mais de um arquivo falha com
+# "Source file found twice under different module names".
+explicit_package_bases = true
+mypy_path = "."
+
+# Contratos de camada (import-linter). Rodar no container: `lint-imports`.
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+id = "camadas"
+name = "Routers não pulam Services; Models/Schemas não dependem de camadas de cima"
+type = "layers"
+# Os jobs (cron, monitoring) orquestram services, como os routers; o worker e o scheduler os
+# disparam. `tasks.lib` (fila/ingestão) e `tasks.coletores` ficam abaixo dos services, que
+# enfileiram coletas. "|" = camadas irmãs independentes; ":" = irmãs que podem se importar.
+layers = [
+    "app.tasks.worker",
+    "app.tasks.scheduler",
+    "app.routers | app.tasks.cron | app.tasks.monitoring",
+    "app.services",
+    "app.tasks.lib : app.tasks.coletores",
+    "app.models",
+    "app.schemas",
+    "app.core",
+]
+
+[[tool.importlinter.contracts]]
+id = "core-independente"
+name = "app.core não depende de services/routers/models"
+type = "forbidden"
+source_modules = ["app.core"]
+forbidden_modules = ["app.routers", "app.services", "app.models"]

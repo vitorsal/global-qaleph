@@ -60,13 +60,11 @@ def urls_por_padrao(receita, slug_variantes):
 def links_do_catalogo(html, base_url, receita):
     from urllib.parse import urljoin
 
+    from app.tasks.lib import html_tags
+
     filtro = receita.get("catalogo_regex_link") or ""
     achados = []
-    for m in re.finditer(
-        r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', html or "", re.I | re.S
-    ):
-        href, texto = m.group(1), re.sub(r"<[^>]+>", " ", m.group(2))
-        texto = re.sub(r"\s+", " ", texto).strip()
+    for href, texto in html_tags.analisar(html).anchors:
         if not texto or len(texto) < 4:
             continue
         alvo = urljoin(base_url, href)
@@ -82,16 +80,18 @@ IDIOMAS = {"en": "ingles", "es": "espanhol", "fr": "frances", "de": "alemao", "i
 def idiomas_por_hreflang(html, base):
     from urllib.parse import urljoin
 
+    from app.tasks.lib import html_tags
+
     achados = {}
-    for m in re.finditer(r'<link[^>]+rel=["\']alternate["\'][^>]*>', html or "", re.I):
-        tag = m.group(0)
-        lang = re.search(r'hreflang=["\']([a-zA-Z-]+)["\']', tag)
-        href = re.search(r'href=["\']([^"\']+)["\']', tag)
+    for link in html_tags.analisar(html).links:
+        if "alternate" not in link.get("rel", "").lower().split():
+            continue
+        lang, href = link.get("hreflang", ""), link.get("href", "")
         if not lang or not href:
             continue
-        cod = lang.group(1).split("-")[0].lower()
+        cod = lang.split("-")[0].lower()
         if cod in IDIOMAS:
-            achados[IDIOMAS[cod]] = urljoin(base, href.group(1))
+            achados[IDIOMAS[cod]] = urljoin(base, href)
     return achados
 
 

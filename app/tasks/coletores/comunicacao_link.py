@@ -11,6 +11,8 @@ import re
 import sys
 from datetime import UTC, datetime, timedelta
 
+from app.tasks.lib import html_tags
+from app.tasks.lib.url_segura import UrlBloqueada, requisitar
 from app.tasks.lib.coletor import Coletor, sessao
 
 
@@ -31,24 +33,11 @@ PRAZO_PREVALENCIA_MANUAL = timedelta(days=7)
 FALHAS_PARA_FORA_DO_AR = 2
 
 
-def _meta(html, prop):
-    for pat in (
-        rf'<meta[^>]+property=["\']{prop}["\'][^>]+content=["\']([^"\']+)',
-        rf'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']{prop}["\']',
-        rf'<meta[^>]+name=["\']{prop}["\'][^>]+content=["\']([^"\']+)',
-    ):
-        m = re.search(pat, html, re.I)
-        if m:
-            return m.group(1).strip()
-    return ""
-
-
-def _jsonld(html):
-    for m in re.finditer(
-        r"<script[^>]+application/ld\+json[^>]*>(.*?)</script>", html, re.I | re.S
-    ):
+def _jsonld(doc):
+    """Primeiro objeto JSON-LD do tipo Article (ou derivado) da página."""
+    for bloco in doc.jsonld:
         try:
-            j = json.loads(m.group(1).strip())
+            j = json.loads(bloco.strip())
         except (ValueError, TypeError):
             continue
         for obj in j if isinstance(j, list) else [j]:
@@ -75,17 +64,21 @@ def _verificar_link(url, precisa_metadados):
     precisamos extrair metadados do HTML. Retorna (status_http, html_parcial)."""
     status = None
     try:
-        r = sessao().head(url, timeout=20, allow_redirects=True)
+        r = requisitar(sessao(), "HEAD", url, timeout=20)
+        r.close()
         status = r.status_code
         if status not in (405, 501) and not precisa_metadados:
             return status, ""
+    except UrlBloqueada:
+        raise
     except Exception:
         status = None
 
-    r = sessao().get(
+    r = requisitar(
+        sessao(),
+        "GET",
         url,
         timeout=25,
-        allow_redirects=True,
         headers={"Accept": "text/html,*/*"},
         stream=True,
     )
@@ -140,7 +133,10 @@ def main():
         try:
             status, html = _verificar_link(url, precisa_metadados)
         except Exception as e:
-            c.aviso(f"link nao respondeu: {url[:56]} ({type(e).__name__})")
+            # UrlBloqueada (destino interno/porta/esquema) cai aqui sem nenhuma requisição,
+            # com o mesmo resultado de um link fora do ar: não serve de oráculo da rede interna.
+            motivo = str(e) if isinstance(e, UrlBloqueada) else type(e).__name__
+            c.aviso(f"link nao verificado: {url[:56]} ({motivo})")
             falhas = falhas_anteriores + 1
             dados = {
                 "link_ok": False,
@@ -156,8 +152,9 @@ def main():
             continue
 
         sucesso = 200 <= status < 300
-        canal = _meta(html, "og:site_name")
-        ld = _jsonld(html)
+        pagina = html_tags.analisar(html)
+        canal = html_tags.meta(pagina, "og:site_name")
+        ld = _jsonld(pagina)
         dados = {
             "link_ok": sucesso,
             "link_status": status,
@@ -176,15 +173,15 @@ def main():
         if not d.get("canal_nome") and canal:
             dados["canal_nome"] = canal
         if not d.get("titulo"):
-            t = _limpa_titulo(_meta(html, "og:title") or ld.get("headline", ""), canal)
+            t = _limpa_titulo(html_tags.meta(pagina, "og:title") or ld.get("headline", ""), canal)
             if t:
                 dados["titulo"] = t[:300]
         if not d.get("resumo"):
-            desc = _meta(html, "og:description") or ld.get("description", "")
+            desc = html_tags.meta(pagina, "og:description") or ld.get("description", "")
             if desc:
                 dados["resumo"] = desc[:600]
         if not d.get("data"):
-            pub = _meta(html, "article:published_time") or ld.get("datePublished") or ""
+            pub = html_tags.meta(pagina, "article:published_time") or ld.get("datePublished") or ""
             if re.match(r"^\d{4}-\d{2}-\d{2}", pub):
                 dados["data"] = pub[:10]
 

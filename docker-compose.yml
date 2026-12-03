@@ -9,7 +9,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-qaleph_global}
       POSTGRES_USER: ${POSTGRES_USER:-qaleph_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-qaleph_secure_pass_2026}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -28,6 +28,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        INSTALL_DEV: "true"   # ruff, pytest, mypy etc. no container de dev
     container_name: qaleph_app
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
     restart: unless-stopped
@@ -37,7 +39,7 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-qaleph_user}:${POSTGRES_PASSWORD:-qaleph_secure_pass_2026}@db:5432/${POSTGRES_DB:-qaleph_global}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-qaleph_user}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}@db:5432/${POSTGRES_DB:-qaleph_global}
       UPLOAD_DIR: /app/uploads
       ENABLE_SCHEDULER: "false"
       CGT_REDE: ${CGT_REDE:-demo}
@@ -64,6 +66,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        INSTALL_DEV: "true"
     container_name: qaleph_coletores
     command: ["python", "-m", "app.tasks.worker"]
     restart: unless-stopped
@@ -73,7 +77,7 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-qaleph_user}:${POSTGRES_PASSWORD:-qaleph_secure_pass_2026}@db:5432/${POSTGRES_DB:-qaleph_global}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-qaleph_user}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}@db:5432/${POSTGRES_DB:-qaleph_global}
       UPLOAD_DIR: /app/uploads
       ENABLE_SCHEDULER: "true"
       COLETA_HORARIOS_UTC: ${COLETA_HORARIOS_UTC:-5,11,17,23}

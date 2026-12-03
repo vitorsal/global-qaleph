@@ -1939,22 +1939,35 @@ def criar_pedido_bolsa(
     user: dict | None = None,
 ) -> dict[str, Any]:
     """Cria pedido formal de bolsa usando `SolicitacaoBolsaPayload` (Onda 3.5)."""
-    from app.models.onda0_entidades import Pedido
+    from app.models.acesso import Pedido
     from app.schemas.pedidos import identificar_modalidade_bolsa
 
     modalidade_canonica = (
         identificar_modalidade_bolsa(dados.modalidade, rubrica="bolsas") or dados.modalidade
     )
+    data_inicio = None
+    if dados.data_inicio:
+        try:
+            data_inicio = date.fromisoformat(dados.data_inicio)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=422, detail="data_inicio deve estar no formato AAAA-MM-DD."
+            ) from exc
     novo = Pedido(
-        id=f"P{uuid.uuid4().hex[:8].upper()}",
+        id=uuid.uuid4(),
         rede_id=rede_id,
         status="solicitada",
         rubrica="bolsas",
         item=modalidade_canonica,
-        meses=dados.duracao_meses,
-        valor=0.0,
+        ies=dados.instituicao_id,
+        meses=round(dados.duracao_meses) if dados.duracao_meses is not None else None,
+        data_inicio=data_inicio,
+        valor=dados.valor if dados.valor is not None else 0.0,
         destino_pais=dados.pais_destino,
+        projeto_id=dados.projeto_id,
+        descricao=dados.observacoes,
         beneficiario=dados.beneficiario_nome,
+        beneficiario_email=dados.beneficiario_email,
         solicitante_uid=(user or {}).get("sub"),
         solicitante_email=(user or {}).get("email"),
         solicitante_nome=(user or {}).get("nome"),
@@ -1962,8 +1975,7 @@ def criar_pedido_bolsa(
             "modalidade": modalidade_canonica,
             "duracao_meses": dados.duracao_meses,
             "duracao_dias": dados.duracao_dias,
-            "instituicao_destino": dados.instituicao_destino,
-            "pais_destino": dados.pais_destino,
+            "tema_id": str(dados.tema_id) if dados.tema_id else None,
         },
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
@@ -1972,7 +1984,7 @@ def criar_pedido_bolsa(
     db.commit()
     db.refresh(novo)
     return {
-        "id": novo.id,
+        "id": str(novo.id),
         "rede_id": novo.rede_id,
         "status": novo.status,
         "rubrica": novo.rubrica,

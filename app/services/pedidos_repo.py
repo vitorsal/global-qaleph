@@ -23,7 +23,7 @@ def _uuid(pedido_id: Any) -> uuid.UUID:
 
 
 def para_dict(p: Pedido) -> dict[str, Any]:
-    from app.routers.colecoes_relacionais import _serializar_linha
+    from app.services.colecoes_relacionais_service import _serializar_linha
 
     return _serializar_linha(p)
 
@@ -41,7 +41,7 @@ def listar_dicts(db: Session, rede: str, *, status: str | None = None) -> list[d
 
 def atualizar(db: Session, rede: str, pedido_id: Any, patch: dict[str, Any]) -> Pedido | None:
     """Aplica um patch parcial (colunas e/ou campos extras) e grava."""
-    from app.routers.colecoes_relacionais import _aplicar_payload
+    from app.services.colecoes_relacionais_service import _aplicar_payload
 
     p = obter(db, rede, pedido_id)
     if p is None:

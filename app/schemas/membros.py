@@ -11,7 +11,11 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
-_RE_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Domínio em rótulos separados por ponto, sem sobreposição: linear no tamanho da entrada.
+# O padrão antigo (`[^@\s]+\.[^@\s]+`) era quadrático com muitos pontos (ReDoS, tarefa 63).
+_RE_EMAIL = re.compile(r"^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$")
+# RFC 5321: caminho máximo de 254 caracteres. Checado antes do regex.
+EMAIL_MAX = 254
 
 
 def validar_cpf(valor: str | None) -> str | None:
@@ -52,7 +56,7 @@ def validar_email(valor: str | None) -> str | None:
     if valor is None:
         return None
     email = str(valor).strip().lower()
-    if not email or not _RE_EMAIL.match(email):
+    if not email or len(email) > EMAIL_MAX or not _RE_EMAIL.match(email):
         raise ValueError("E-mail inválido.")
     return email
 
@@ -96,7 +100,7 @@ class CadastrarMembroPayload(BaseModel):
     """Payload para cadastro de um novo membro na rede."""
 
     rede: str = Field(..., description="Slug da rede")
-    email: str = Field(..., description="E-mail institucional do membro")
+    email: str = Field(..., max_length=EMAIL_MAX, description="E-mail institucional do membro")
     papel: str = Field(..., description="Papel na rede")
     funcao_rede: str | None = None
     nome: str | None = None
@@ -130,7 +134,7 @@ class AlterarMembroPayload(BaseModel):
     """Payload para alteração de dados de um membro existente."""
 
     rede: str
-    email: str
+    email: str = Field(..., max_length=EMAIL_MAX)
     uid: str | None = None
     nome: str | None = None
     papel: str | None = None
@@ -165,7 +169,7 @@ class DesativarMembroPayload(BaseModel):
     """Payload para desativação / encerramento de mandato de um membro."""
 
     rede: str
-    email: str | None = None
+    email: str | None = Field(None, max_length=EMAIL_MAX)
     uid: str | None = None
     motivo_saida: str = Field("Encerramento de mandato", description="Motivo para auditoria")
     data_fim: str | None = None
@@ -178,7 +182,7 @@ class DesativarMembroPayload(BaseModel):
 
 class ReenviarConvitePayload(BaseModel):
     rede: str
-    email: str
+    email: str = Field(..., max_length=EMAIL_MAX)
 
     @field_validator("email")
     @classmethod
@@ -193,7 +197,7 @@ class SolicitarComiteGestorPayload(BaseModel):
     """Formulário público (sem login) para indicação ao Comitê Gestor."""
 
     rede: str
-    email: str
+    email: str = Field(..., max_length=EMAIL_MAX)
     nome: str
     ies: str | None = None
     cargo: str | None = None

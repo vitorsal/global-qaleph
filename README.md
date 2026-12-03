@@ -78,7 +78,7 @@ Variáveis principais:
 |---|---|---|
 | `POSTGRES_DB` | Nome do banco | `qaleph_global` |
 | `POSTGRES_USER` | Usuário do banco | `qaleph_user` |
-| `POSTGRES_PASSWORD` | Senha do banco | `qaleph_secure_pass_2026` |
+| `POSTGRES_PASSWORD` | Senha do banco (obrigatória, sem padrão) | — |
 | `POSTGRES_PORT` | Porta do banco | `5432` |
 | `DATABASE_URL` | String SQLAlchemy | `postgresql+psycopg://qaleph_user:...@db:5432/qaleph_global` |
 | `JWT_SECRET` | Chave de assinatura JWT | `chave_secreta_jwt_qaleph_global_2026_desenvolvimento` |

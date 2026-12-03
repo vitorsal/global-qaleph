@@ -3,6 +3,12 @@
   'use strict';
   const CHAVE_CONTEXTO = 'cgt_contexto_ativo';
 
+  // CSS fora da dobra (ex.: modais) entra com media="print" para não bloquear a renderização;
+  // aqui (script defer) passa a valer. A CSP não permite o onload inline do padrão usual.
+  document.querySelectorAll('link[data-css-tardio][media="print"]').forEach((l) => {
+    l.media = 'all';
+  });
+
 
   const BASE = window.CGT_ROTAS.base();
 
@@ -272,6 +278,7 @@
     if (!btn) return;
     btn.addEventListener('click', () => {
       const colapsada = document.body.classList.toggle('cg-sidebar-collapsed');
+      document.documentElement.classList.toggle('cg-sidebar-collapsed', colapsada);
       try { localStorage.setItem(STORAGE_KEY, colapsada ? '1' : '0'); } catch (_) {}
       btn.setAttribute('aria-expanded', colapsada ? 'false' : 'true');
     });
@@ -730,6 +737,7 @@
 
     document.body.insertAdjacentHTML('afterbegin', sidebarHTML);
     document.body.insertAdjacentHTML('afterbegin', topbarHTML(PAGINAS[currentKey]));
+    document.body.classList.add('cg-nav-montada');
     wireToggle();
     wireTema();
     wireAvatar();
@@ -739,9 +747,9 @@
     if (window.CGT_I18N) window.CGT_I18N.montarNosSlots();
 
     window.CGT_SINO = window.CGT_SINO || { pronto: false, etapa: function () { return 0; } };
-    if (!document.querySelector('script[src^="/assets/js/ui/sino-rede.js?v=173475a5"]')) {
+    if (!document.querySelector('script[src^="/assets/js/ui/sino-rede.js?v=4553c859"]')) {
       const sc = document.createElement('script');
-      sc.src = '/assets/js/ui/sino-rede.js?v=173475a5';
+      sc.src = '/assets/js/ui/sino-rede.js?v=4553c859';
       sc.defer = true;
       sc.onerror = function () { window.CGT_SINO.pronto = true; window.CGT_SINO.etapa = function () { return 3; }; };
       document.head.appendChild(sc);

@@ -389,7 +389,8 @@ class PlanoAcaoBase(BaseModel):
 MARCOS_PLANO_AVALIACAO = frozenset({"ano_1", "ano_2_intermediario", "ano_3", "ano_5_final"})
 
 
-_RE_EMAIL_PLANO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Mesmo padrão linear de app/schemas/membros.py (ReDoS, tarefa 63).
+_RE_EMAIL_PLANO = re.compile(r"^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$")
 
 
 def _vazio_para_none(valor: Any) -> Any:
@@ -406,7 +407,7 @@ def _validar_email_responsavel_plano(valor: str | None) -> str | None:
     limpo = valor.strip().lower()
     if not limpo:
         return None
-    if not _RE_EMAIL_PLANO.match(limpo):
+    if len(limpo) > 254 or not _RE_EMAIL_PLANO.match(limpo):
         raise ValueError("Informe um e-mail válido para o responsável pela ação.")
     return limpo
 
