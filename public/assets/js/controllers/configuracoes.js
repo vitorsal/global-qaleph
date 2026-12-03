@@ -479,6 +479,11 @@
         + '<button type="button" class="tb-dropdown-item" role="menuitem" data-editar="' + uidAttr + '">'
           + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar vínculo'))
         + '</button>'
+        + (ativo
+          ? '<button type="button" class="tb-dropdown-item" role="menuitem" data-papel-adicional="' + uidAttr + '">'
+              + '<i class="fi fi-rr-user-add" aria-hidden="true"></i> ' + esc(tr('Atribuir papel adicional'))
+            + '</button>'
+          : '')
         + (ativo && pendente
           ? '<button type="button" class="tb-dropdown-item" role="menuitem" data-reenviar="' + esc(m.email || m.id) + '">'
               + '<i class="fi fi-rr-envelope" aria-hidden="true"></i> ' + esc(tr('Reenviar convite'))
@@ -675,8 +680,9 @@
     function checarEmail() {
       const erro = host.querySelector('#mb-email-erro');
       if (!form || !erro) return;
-      const modoEdicao = form.elements.modo_edicao.value === 'editar';
-      const m = modoEdicao ? null : membroAtivoPorEmail(form.elements.email.value);
+      const modo = form.elements.modo_edicao.value;
+      const permiteExistente = modo === 'editar' || modo === 'papel_adicional';
+      const m = permiteExistente ? null : membroAtivoPorEmail(form.elements.email.value);
       form.elements.email.classList.toggle('mb-invalido', !!m);
       if (!m) { erro.hidden = true; erro.textContent = ''; return; }
       const f = funcaoDe(resolverFuncaoId(m));
@@ -692,7 +698,9 @@
     function atualizarBotao() {
       const btn = host.querySelector('#mb-btn-submit-modal');
       if (!form || !btn) return;
-      const modoEdicao = form.elements.modo_edicao.value === 'editar';
+      const modo = form.elements.modo_edicao.value;
+      const modoEdicao = modo === 'editar';
+      const permiteExistente = modoEdicao || modo === 'papel_adicional';
       const f = funcaoDe(form.elements.funcao_rede.value);
       const email = form.elements.email;
       const tipoDoc = form.elements.documento_tipo;
@@ -704,7 +712,7 @@
         && f
         && (!f.exigeTema || (form.elements.tema_id && form.elements.tema_id.value))
         && (!f.exigePpg || (form.elements.ppg && form.elements.ppg.value))
-        && (modoEdicao || !membroAtivoPorEmail(email.value))
+        && (permiteExistente || !membroAtivoPorEmail(email.value))
         && docOk);
       btn.disabled = !ok;
     }
@@ -792,6 +800,40 @@
       abrirDialog(modal);
     }
 
+    function abrirPapelAdicional(m) {
+      if (!form || !m) return;
+      form.reset();
+      form.elements.modo_edicao.value = 'papel_adicional';
+      form.elements.uid_edicao.value = m.id || m.email || '';
+      form.elements.email.value = m.email || '';
+      form.elements.email.readOnly = true;
+      if (form.elements.ies_origem) {
+        form.elements.ies_origem.value = m.ies_origem || m.ies || '';
+      }
+      form.elements.funcao_rede.value = '';
+      if (form.elements.tema_id) form.elements.tema_id.value = '';
+      preencherPpgs('');
+      mostrarCoordTema();
+      checarEmail();
+      resetarDoc(null);
+
+      const tit = host.querySelector('#mb-modal-titulo');
+      const subt = host.querySelector('#mb-modal-subt');
+      const btnSub = host.querySelector('#mb-btn-submit-modal');
+      const st = host.querySelector('#mb-status');
+      if (tit) tit.textContent = tr('Atribuir papel adicional');
+      if (subt) {
+        subt.textContent = tr('Acrescenta um novo perfil a %{nome} sem substituir os vínculos existentes.', {
+          nome: temNomePreenchido(m) ? m.nome : m.email,
+        });
+      }
+      if (btnSub) btnSub.textContent = tr('Atribuir papel');
+      if (st) { st.textContent = ''; st.className = 'mb-status'; }
+      ajustarEscopos();
+      abrirDialog(modal);
+      if (form.elements.funcao_rede) form.elements.funcao_rede.focus();
+    }
+
     function abrirEncerrar(m) {
       if (!formEncerrar || !m) return;
       formEncerrar.reset();
@@ -871,7 +913,9 @@
           return;
         }
 
-        const modoEdicao = form.elements.modo_edicao.value === 'editar';
+        const modo = form.elements.modo_edicao.value;
+        const modoEdicao = modo === 'editar';
+        const modoPapelAdicional = modo === 'papel_adicional';
         const dados = {
           rede: window.CGT.REDE,
           email: form.elements.email.value.trim(),
@@ -927,18 +971,46 @@
           }
         }
 
-        status.textContent = modoEdicao ? tr('Salvando…') : tr('Cadastrando…');
+        status.textContent = modoPapelAdicional
+          ? tr('Atribuindo papel…')
+          : (modoEdicao ? tr('Salvando…') : tr('Cadastrando…'));
         status.className = 'mb-status';
-        const r = modoEdicao
-          ? await window.CGT_CALL.alterarMembro(dados)
-          : await window.CGT_CALL.cadastrarMembro(dados);
+        let r;
+        if (modoPapelAdicional) {
+          try {
+            const res = await fetch('/api/membros/' + encodeURIComponent(window.CGT.REDE) + '/papeis-adicionais', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                email: dados.email,
+                papel: dados.papel,
+                ies_origem: dados.ies_origem || null,
+                tema_id: dados.tema_id || null,
+                projeto_id: dados.projeto_id || null,
+              }),
+            });
+            const body = await res.json().catch(() => ({}));
+            r = res.ok
+              ? { ok: true, dados: body }
+              : { ok: false, erro: (body && body.detail) || tr('Não foi possível atribuir o papel adicional.') };
+          } catch (_) {
+            r = { ok: false, erro: tr('Falha de conexão com o servidor. Verifique sua rede e tente novamente.') };
+          }
+        } else {
+          r = modoEdicao
+            ? await window.CGT_CALL.alterarMembro(dados)
+            : await window.CGT_CALL.cadastrarMembro(dados);
+        }
 
         if (r.ok) {
           recado = {
             tipo: 'ok',
-            texto: modoEdicao
-              ? tr('Vínculo atualizado com sucesso.')
-              : tr('Cadastrado. Convite enviado para %{email}.', { email: dados.email }),
+            texto: modoPapelAdicional
+              ? tr('Papel adicional atribuído a %{email}.', { email: dados.email })
+              : (modoEdicao
+                ? tr('Vínculo atualizado com sucesso.')
+                : tr('Cadastrado. Convite enviado para %{email}.', { email: dados.email })),
           };
           fecharDialog(modal);
           if (ctx.aoMudar) ctx.aoMudar();
@@ -993,7 +1065,7 @@
       });
     }
 
-    return { abrirNovo, abrirEdicao, abrirEncerrar };
+    return { abrirNovo, abrirEdicao, abrirPapelAdicional, abrirEncerrar };
   }
 
   function ligarListaEBarra(host, ctx, modais) {
@@ -1042,6 +1114,14 @@
           const idAlvo = btnEditar.dataset.editar;
           const m = membros.find(x => (x.id || x.email) === idAlvo);
           if (m) modais.abrirEdicao(m);
+          return;
+        }
+
+        const btnPapel = ev.target.closest('[data-papel-adicional]');
+        if (btnPapel) {
+          const idAlvo = btnPapel.dataset.papelAdicional;
+          const m = membros.find(x => (x.id || x.email) === idAlvo);
+          if (m) modais.abrirPapelAdicional(m);
           return;
         }
 

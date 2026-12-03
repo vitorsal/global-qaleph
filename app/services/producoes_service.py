@@ -89,9 +89,7 @@ def listar_producoes(
         ano=ano,
     )
 
-    query = query.order_by(
-        ProducaoIntelectual.fase_projeto, ProducaoIntelectual.criado_em.desc()
-    )
+    query = query.order_by(ProducaoIntelectual.fase_projeto, ProducaoIntelectual.criado_em.desc())
     if limite is not None:
         query = query.limit(limite)
     return query.all()
@@ -115,6 +113,41 @@ def obter_producao(db: Session, rede_id: str, producao_id: uuid.UUID) -> Produca
     return p
 
 
+def _validar_limite_destaques(
+    db: Session, rede_id: str, instituicao_id: str, excluir_id: uuid.UUID | None = None
+) -> None:
+    """Trava de no máximo 3 destaques de impacto por IES e teto global 3 × IES (DIM-08)."""
+    from app.models.rede import DiagnosticoIes
+
+    def _contar(*filtros) -> int:
+        q = db.query(ProducaoIntelectual).filter(
+            ProducaoIntelectual.rede_id == rede_id,
+            ProducaoIntelectual.is_destaque_impacto.is_(True),
+            *filtros,
+        )
+        if excluir_id is not None:
+            q = q.filter(ProducaoIntelectual.id != excluir_id)
+        return q.count()
+
+    if _contar(ProducaoIntelectual.instituicao_id == instituicao_id) >= 3:
+        raise HTTPException(
+            status_code=422,
+            detail="Limite de 3 destaques de impacto por IES atingido (FAQ III P28 / DIM-08).",
+        )
+    qtd_ies = max(db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id).count(), 4)
+    if _contar() >= 3 * qtd_ies:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Teto global de {3 * qtd_ies} destaques de impacto da rede atingido (DIM-08).",
+        )
+
+
+def _espelhar_na_d7(db: Session, producao: ProducaoIntelectual) -> None:
+    from app.services.impacto_service import espelhar_producao_d6
+
+    espelhar_producao_d6(db, producao)
+
+
 def criar_producao(
     db: Session,
     rede_id: str,
@@ -134,36 +167,7 @@ def criar_producao(
     )
 
     if dados.is_destaque_impacto:
-        from app.models.rede import DiagnosticoIes
-
-        destaques_ies = (
-            db.query(ProducaoIntelectual)
-            .filter(
-                ProducaoIntelectual.rede_id == rede_id,
-                ProducaoIntelectual.instituicao_id == dados.instituicao_id,
-                ProducaoIntelectual.is_destaque_impacto.is_(True),
-            )
-            .count()
-        )
-        if destaques_ies >= 3:
-            raise HTTPException(
-                status_code=422,
-                detail="Limite de 3 destaques de impacto por IES atingido (FAQ III P28 / DIM-08).",
-            )
-        qtd_ies = max(db.query(DiagnosticoIes).filter(DiagnosticoIes.rede_id == rede_id).count(), 4)
-        destaques_rede = (
-            db.query(ProducaoIntelectual)
-            .filter(
-                ProducaoIntelectual.rede_id == rede_id,
-                ProducaoIntelectual.is_destaque_impacto.is_(True),
-            )
-            .count()
-        )
-        if destaques_rede >= 3 * qtd_ies:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Teto global de {3 * qtd_ies} destaques de impacto da rede atingido (DIM-08).",
-            )
+        _validar_limite_destaques(db, rede_id, dados.instituicao_id)
 
     tipo_manual = (
         dados.tipo_manual.value
@@ -203,11 +207,14 @@ def criar_producao(
         coautores_estrangeiros=dados.coautores_estrangeiros,
         paises_coautores=dados.paises_coautores,
         ppg_id=ppg_id,
+        parceiro_id=dados.parceiro_id,
         arquivo_id=dados.arquivo_id,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
     db.add(producao)
+    db.flush()
+    _espelhar_na_d7(db, producao)
     _commit_producao(db)
     db.refresh(producao)
     if producao.categoria == "CIENTIFICA" and producao.doi:
@@ -265,6 +272,9 @@ def atualizar_producao(
 
     p.atualizado_em = datetime.now(UTC)
 
+    if p.fase_projeto == "EXECUCAO_VIGENCIA" and p.is_destaque_impacto:
+        _validar_limite_destaques(db, rede_id, p.instituicao_id, excluir_id=p.id)
+
     if p.fase_projeto == "DIAGNOSTICO_2017_2024" and (
         p.tipo_manual is not None or p.is_destaque_impacto
     ):
@@ -304,6 +314,8 @@ def atualizar_producao(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    db.flush()
+    _espelhar_na_d7(db, p)
     _commit_producao(db)
     db.refresh(p)
     if p.categoria == "CIENTIFICA" and p.doi:
@@ -773,6 +785,8 @@ def listar_artigos_scopus(
             p.pais_veiculo as pais_veiculo,
             p.paises_coautores as paises_coautores,
             p.doi as doi,
+            COALESCE(p.possui_credito_capes, false) as possui_credito_capes,
+            p.fase_projeto as fase_projeto,
             NULL::text as link
         FROM producoes_intelectuais p
         WHERE {where_clause}
@@ -797,6 +811,8 @@ def listar_artigos_scopus(
                 {str(x).upper() for x in (r.paises_coautores or []) if str(x).upper() != "BR"}
             ),
             "doi": r.doi,
+            "possui_credito_capes": bool(r.possui_credito_capes),
+            "fase_projeto": r.fase_projeto,
             "link": r.link or (f"https://doi.org/{r.doi}" if r.doi else None),
         }
         for r in rows
@@ -836,7 +852,8 @@ def obter_evolucao_anual(
             p.ano::text as ano,
             COUNT(*) as total,
             COUNT(*) FILTER (WHERE {_SQL_COAUT}) as coaut_int,
-            COUNT(*) FILTER (WHERE {_SQL_VEIC}) as veic_int
+            COUNT(*) FILTER (WHERE {_SQL_VEIC}) as veic_int,
+            COUNT(*) FILTER (WHERE COALESCE(p.possui_credito_capes, false)) as com_codigo_001
         FROM producoes_intelectuais p
         WHERE {where_sql}
         GROUP BY p.instituicao_id, p.ano
@@ -858,23 +875,31 @@ def obter_evolucao_anual(
         tot = int(r.total)
         coaut = int(r.coaut_int)
         veic = int(r.veic_int)
+        c001 = int(r.com_codigo_001)
         anos_set.add(ano)
 
         if ano not in totais_ano:
-            totais_ano[ano] = {"ano": ano, "total": 0, "coaut_int": 0, "veic_int": 0}
+            totais_ano[ano] = {"ano": ano, "total": 0, "coaut_int": 0, "veic_int": 0, "c001": 0}
+        totais_ano[ano]["c001"] += c001
         totais_ano[ano]["total"] += tot
         totais_ano[ano]["coaut_int"] += coaut
         totais_ano[ano]["veic_int"] += veic
 
         if ies not in por_ies:
             por_ies[ies] = {}
-        por_ies[ies][ano] = {"ano": ano, "total": tot, "coaut_int": coaut, "veic_int": veic}
+        por_ies[ies][ano] = {
+            "ano": ano,
+            "total": tot,
+            "coaut_int": coaut,
+            "veic_int": veic,
+            "c001": c001,
+        }
 
     anos_ordenados = sorted(anos_set, key=lambda x: int(x))
 
     rede_geral = []
     for ano in anos_ordenados:
-        d = totais_ano.get(ano, {"ano": ano, "total": 0, "coaut_int": 0, "veic_int": 0})
+        d = totais_ano.get(ano, {"ano": ano, "total": 0, "coaut_int": 0, "veic_int": 0, "c001": 0})
         pct_c, pct_v, nota = calc_nota(d["total"], d["coaut_int"], d["veic_int"])
         rede_geral.append(
             {
@@ -885,6 +910,8 @@ def obter_evolucao_anual(
                 "veiculo_int": d["veic_int"],
                 "pct_veiculo": pct_v,
                 "nota_d6": nota,
+                "com_codigo_001": d["c001"],
+                "sem_codigo_001": d["total"] - d["c001"],
             }
         )
 
@@ -892,7 +919,9 @@ def obter_evolucao_anual(
     for ies, anos_dict in por_ies.items():
         lista_ies = []
         for ano in anos_ordenados:
-            d = anos_dict.get(ano, {"ano": ano, "total": 0, "coaut_int": 0, "veic_int": 0})
+            d = anos_dict.get(
+                ano, {"ano": ano, "total": 0, "coaut_int": 0, "veic_int": 0, "c001": 0}
+            )
             pct_c, pct_v, nota = calc_nota(d["total"], d["coaut_int"], d["veic_int"])
             lista_ies.append(
                 {
@@ -903,6 +932,8 @@ def obter_evolucao_anual(
                     "veiculo_int": d["veic_int"],
                     "pct_veiculo": pct_v,
                     "nota_d6": nota,
+                    "com_codigo_001": d["c001"],
+                    "sem_codigo_001": d["total"] - d["c001"],
                 }
             )
         por_ies_formatado[ies] = lista_ies
@@ -1109,7 +1140,9 @@ def obter_tabelas_scopus(
     where_sql = " AND ".join(conds)
 
     eid_expr = "COALESCE(p.scopus_eid, p.id::text)"
-    is_br_veic = f"(NOT {_SQL_VEIC} AND UPPER(TRIM(COALESCE(p.pais_veiculo, ''))) IN ('BR', 'BRASIL'))"
+    is_br_veic = (
+        f"(NOT {_SQL_VEIC} AND UPPER(TRIM(COALESCE(p.pais_veiculo, ''))) IN ('BR', 'BRASIL'))"
+    )
     is_sem_pais = f"(NOT {_SQL_VEIC} AND NULLIF(TRIM(COALESCE(p.pais_veiculo, '')), '') IS NULL)"
 
     tot_row = db.execute(

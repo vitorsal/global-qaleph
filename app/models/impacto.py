@@ -29,6 +29,10 @@ class ParceiroNaoAcademico(Base):
     __tablename__ = "parceiros_nao_academicos"
     __table_args__ = (
         CheckConstraint(
+            "status IN ('ativa', 'em_prospeccao', 'encerrada')",
+            name="ck_parceiros_status",
+        ),
+        CheckConstraint(
             "tipo_entidade IN ('EMPRESA', 'GOVERNO', 'TERCEIRO_SETOR', 'SOCIEDADE_CIVIL', 'POLO_INOVACAO', 'POLO_DESENVOLVIMENTO', 'INSTITUICAO_CULTURAL')",
             name="ck_parceiros_tipo",
         ),
@@ -51,7 +55,7 @@ class ParceiroNaoAcademico(Base):
     justificativa = Column(Text, nullable=False)
     data_inicio = Column(Date, nullable=True)
     data_fim = Column(Date, nullable=True)
-    status = Column(String, default="ativo", nullable=False)
+    status = Column(String, default="ativa", server_default=text("'ativa'"), nullable=False)
     pais = Column(String, nullable=True, default="Brasil")
     is_internacional = Column(Boolean, default=False, nullable=False, server_default=text("false"))
     instrumento_formalizacao = Column(String, nullable=True)
@@ -91,6 +95,13 @@ class ProducaoImpactoSociedade(Base):
         nullable=True,
     )
     nome_parceiro = Column(String, nullable=True)
+    # Espelhamento automático de produções D6 (destaque de impacto / parceiro não acadêmico).
+    producao_origem_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producoes_intelectuais.id", ondelete="CASCADE"),
+        nullable=True,
+        unique=True,
+    )
     titulo = Column(String, nullable=False)
     tipo_producao = Column(
         String, nullable=True, default="tecnica"

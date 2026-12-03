@@ -19,6 +19,7 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from app.models.base import Base, agora_utc
 
+
 TIPOS_OCORRENCIA = (
     "afastamento_extraordinario",
     "caso_fortuito_forca_maior",
@@ -47,9 +48,7 @@ class OcorrenciaBolsa(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     vinculo_tipo = Column(String(16), nullable=False)
     vinculo_id = Column(String(64), nullable=False)
     tipo = Column(String(48), nullable=False)
@@ -64,6 +63,8 @@ class OcorrenciaBolsa(Base):
     prazo_dias = Column(Integer, nullable=True)
     data_comunicacao = Column(Date, nullable=False)
     fora_do_prazo = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    # Afastamento extraordinário solicitado com menos de 30 dias de antecedência (exceção).
+    justificativa_excepcional = Column(Text, nullable=True)
     # Estorno proporcional (interrupção/desistência de bolsa).
     mensalidades_nao_utilizadas = Column(Numeric(6, 1), nullable=True)
     valor_estorno = Column(Numeric(14, 2), nullable=True)

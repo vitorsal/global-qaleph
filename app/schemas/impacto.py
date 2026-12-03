@@ -41,6 +41,29 @@ class EixoAtuacaoD7Enum(StrEnum):
 # ── 1. Parcerias Estratégicas Não Acadêmicas ────────────────────────────────
 
 
+STATUS_PARCERIA_D7 = ("ativa", "em_prospeccao", "encerrada")
+_STATUS_LEGADO_D7 = {
+    "ativo": "ativa",
+    "em_negociacao": "em_prospeccao",
+    "concluido": "encerrada",
+    "inativa": "encerrada",
+    "inativo": "encerrada",
+}
+
+
+def normalizar_status_parceria(v):
+    """Padroniza status de Parcerias 7.1 (aceita rótulos legados e mapeia para o canônico)."""
+    if v is None:
+        return None
+    s = str(v).strip().lower()
+    if not s:
+        return None
+    s = _STATUS_LEGADO_D7.get(s, s)
+    if s not in STATUS_PARCERIA_D7:
+        raise ValueError(f"status deve ser um de: {', '.join(STATUS_PARCERIA_D7)}.")
+    return s
+
+
 class ParceiroNaoAcademicoBase(BaseModel):
     """Cadastro livre de parceria não acadêmica (sem travas ou anexos obrigatórios)."""
 
@@ -71,7 +94,7 @@ class ParceiroNaoAcademicoBase(BaseModel):
     )
     data_inicio: date | None = Field(None, description="Data de início da colaboração")
     data_fim: date | None = Field(None, description="Data de término ou previsão")
-    status: str | None = Field("ativo", description="'ativo', 'em_negociacao', 'concluido'")
+    status: str | None = Field("ativa", description="'ativa', 'em_prospeccao', 'encerrada'")
     pais: str | None = Field("Brasil", description="País da entidade parceira")
     is_internacional: bool = Field(False, description="Indica se a entidade parceira é estrangeira")
     instrumento_formalizacao: str | None = Field(
@@ -95,6 +118,11 @@ class ParceiroNaoAcademicoBase(BaseModel):
         if isinstance(v, str) and not v.strip():
             return None
         return v
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def normalizar_status(cls, v):
+        return normalizar_status_parceria(v) or "ativa"
 
     @field_validator("tipo_entidade", mode="before")
     @classmethod
@@ -145,6 +173,11 @@ class ParceiroNaoAcademicoUpdate(BaseModel):
         if isinstance(v, str) and not v.strip():
             return None
         return v
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def normalizar_status_upd(cls, v):
+        return normalizar_status_parceria(v)
 
     @field_validator("tipo_entidade", mode="before")
     @classmethod

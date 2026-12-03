@@ -33,6 +33,9 @@ from app.services.redes_service import exigir_pode_gerir_rede
 
 logger = logging.getLogger(__name__)
 
+# Versão vigente do termo de consentimento LGPD (Form 9.9), gravada no aceite.
+VERSAO_TERMO_LGPD = "2026.1"
+
 
 def _resolver_comite_e_papel(membro_dados: dict[str, Any]) -> tuple[str, str] | None:
     """Mapeia papel/funcao_rede de membros-ui.js para (tipo_comite, papel_comite)."""
@@ -174,6 +177,91 @@ def _sincronizar_membro_comite(db: Session, rede: str, membro_dados: dict[str, A
     db.commit()
 
 
+def _parse_uuid_ou_none(valor: Any) -> uuid.UUID | None:
+    if not valor:
+        return None
+    try:
+        return uuid.UUID(str(valor))
+    except (ValueError, TypeError):
+        return None
+
+
+def _obter_vinculo_para_mutacao(
+    db: Session,
+    rede: str,
+    *,
+    email: str | None = None,
+    uid: str | None = None,
+    vinculo_id: Any = None,
+) -> tuple[dict[str, Any], str]:
+    """Localiza o vínculo específico por `vinculo_id` (UUID) ou fallback legado por e-mail/uid."""
+    vid = _parse_uuid_ou_none(vinculo_id)
+    if vinculo_id is not None and str(vinculo_id).strip():
+        if vid is None:
+            raise HTTPException(
+                status_code=422, detail="Identificador do vínculo (`vinculo_id`) inválido."
+            )
+        membro = membros_repo.obter_dict_por_id(db, rede, vid)
+        if not membro:
+            raise HTTPException(status_code=404, detail="Vínculo do membro não encontrado.")
+        return membro, str(vid)
+
+    uid_uuid = _parse_uuid_ou_none(uid)
+    if uid_uuid is not None:
+        membro = membros_repo.obter_dict_por_id(db, rede, uid_uuid)
+        if membro:
+            return membro, str(uid_uuid)
+
+    doc_id = (uid or email or "").strip().lower()
+    membro = membros_repo.obter_dict(db, rede, doc_id) if doc_id else None
+    if not membro:
+        raise HTTPException(status_code=404, detail="Membro não encontrado.")
+    return membro, doc_id
+
+
+def _validar_papel_responsavel_plano_acao(
+    db: Session,
+    rede: str,
+    papel: str | None,
+    *,
+    projeto_id: str | None = None,
+    data_inicio: str | None = None,
+) -> None:
+    """Seção 2.3: Coordenador de Projeto só é habilitado quando houver Projetos no exercício."""
+    if papel != "responsavel_plano_acao":
+        return
+    from app.models.rede import Projeto
+    from app.services.orcamento_service import rede_possui_projetos_no_exercicio
+
+    exercicio_ref: int | None = None
+    if (
+        data_inicio
+        and len(str(data_inicio).strip()) >= 4
+        and str(data_inicio).strip()[:4].isdigit()
+    ):
+        exercicio_ref = int(str(data_inicio).strip()[:4])
+    if not rede_possui_projetos_no_exercicio(db, rede, exercicio=exercicio_ref):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "O perfil Coordenador de Projeto (responsavel_plano_acao) não é habilitado "
+                "quando a Rede não possui Projetos de Cooperação cadastrados no exercício; "
+                "a permissão permanece unificada sob a Coordenação de Tema Estratégico (Seção 2.3)."
+            ),
+        )
+    if projeto_id and str(projeto_id).strip():
+        existe_proj = (
+            db.query(Projeto.id)
+            .filter(Projeto.rede_id == rede, Projeto.id == str(projeto_id).strip())
+            .first()
+        )
+        if not existe_proj:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Projeto '{projeto_id}' não encontrado na rede '{rede}'.",
+            )
+
+
 def listar_membros(db: Session, rede: str, ies: str | None = None) -> list[dict[str, Any]]:
     """Lista os vínculos de acesso da rede (tabela `membros_rede`)."""
     ies_filtro = (
@@ -207,6 +295,13 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
         raise HTTPException(
             status_code=400, detail="Representante de Programa exige o preenchimento da IES."
         )
+    _validar_papel_responsavel_plano_acao(
+        db,
+        rede,
+        dados.papel,
+        projeto_id=dados.projeto_id,
+        data_inicio=dados.data_inicio,
+    )
 
     nome_informado = (dados.nome or "").strip()
     nome = nome_informado or email
@@ -341,7 +436,11 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
 
         from app.services.email_service import send_email
         from app.services.email_templates import build_convite
+        from app.services.notificacao_service import beneficiario_eh_inbound
 
+        eh_inbound = dados.papel == "beneficiario" and beneficiario_eh_inbound(
+            db, rede, email=email
+        )
         assunto, _tit, corpo_html = build_convite(
             email=email,
             nome=nome,
@@ -352,6 +451,7 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
             projeto=dados.projeto_id or "",
             ies_origem=dados.ies_origem or "",
             ies_coordenadora=ies_coordenadora,
+            bilingue=eh_inbound,
         )
         convite_enviado = bool(send_email(email, assunto, corpo_html))
     except Exception as e:
@@ -366,15 +466,17 @@ def cadastrar_membro(db: Session, dados: CadastrarMembroPayload, user: dict) -> 
 
 
 def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> dict[str, Any]:
-    """Altera dados, papel ou escopo de um membro existente."""
+    """Altera dados, papel ou escopo de um membro existente (por `vinculo_id` ou e-mail)."""
     rede = dados.rede.strip().lower()
     exigir_pode_gerir_rede(db, user, rede)
 
-    doc_id = dados.uid or dados.email.strip().lower()
-
-    membro_dados = membros_repo.obter_dict(db, rede, doc_id)
-    if not membro_dados:
-        raise HTTPException(status_code=404, detail="Membro não encontrado.")
+    membro_dados, doc_id = _obter_vinculo_para_mutacao(
+        db,
+        rede,
+        email=dados.email,
+        uid=dados.uid,
+        vinculo_id=getattr(dados, "vinculo_id", None),
+    )
 
     dados_anteriores = json.loads(json.dumps(membro_dados))
     historico = membro_dados.get("historico", [])
@@ -446,7 +548,24 @@ def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> dict
         raise HTTPException(
             status_code=400, detail=f"Papel '{membro_dados.get('papel')}' inválido."
         )
-    membros_repo.salvar(db, rede, membro_dados)
+    if "papel" in mudancas or "projeto_id" in mudancas:
+        _validar_papel_responsavel_plano_acao(
+            db,
+            rede,
+            membro_dados.get("papel"),
+            projeto_id=membro_dados.get("projeto_id"),
+            data_inicio=membro_dados.get("data_inicio"),
+        )
+    from sqlalchemy.exc import IntegrityError
+
+    try:
+        membros_repo.salvar(db, rede, membro_dados)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Já existe um vínculo com este papel e escopo para este membro.",
+        ) from exc
 
     try:
         _sincronizar_membro_comite(db, rede, membro_dados)
@@ -462,21 +581,25 @@ def alterar_membro(db: Session, dados: AlterarMembroPayload, user: dict) -> dict
 
 
 def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> dict[str, Any]:
-    """Desativa um membro sem apagar o histórico de auditoria."""
+    """Desativa um vínculo de membro (por `vinculo_id` ou e-mail) sem apagar o histórico."""
     rede = dados.rede.strip().lower()
     exigir_pode_gerir_rede(db, user, rede)
 
-    doc_id = dados.uid or (dados.email or "").strip().lower()
     motivo = (dados.motivo_saida or "").strip() or "Encerramento de mandato"
     data_fim = (dados.data_fim or "").strip() or datetime.now(UTC).strftime("%Y-%m-%d")
 
-    membro_dados = membros_repo.obter_dict(db, rede, doc_id)
-    if not membro_dados:
-        raise HTTPException(status_code=404, detail="Membro não encontrado.")
+    membro_dados, doc_id = _obter_vinculo_para_mutacao(
+        db,
+        rede,
+        email=dados.email,
+        uid=dados.uid,
+        vinculo_id=getattr(dados, "vinculo_id", None),
+    )
 
     # 4.1 A.1 (item 17.5): o Pró-Reitor só encerra o mandato informando a situação da
     # prestação de contas dos repasses sob sua responsabilidade.
     email_membro = (membro_dados.get("email") or "").strip().lower()
+    eh_papel_comite = membro_dados.get("papel") in ("comite_gestor", "comite_administrativo")
     pro_reitorias = (
         db.query(MembroComite)
         .join(ComiteRede, MembroComite.comite_id == ComiteRede.id)
@@ -487,7 +610,7 @@ def desativar_membro(db: Session, dados: DesativarMembroPayload, user: dict) -> 
             MembroComite.papel_comite.in_(("PRESIDENTE", "MEMBRO_PRO_REITORIA")),
         )
         .all()
-        if email_membro
+        if email_membro and eh_papel_comite
         else []
     )
     situacao_pc = getattr(dados, "situacao_prestacao_contas", None)
@@ -588,19 +711,23 @@ def reenviar_convite(db: Session, rede: str, email: str, user: dict) -> dict[str
     from app.services.email_service import send_email
     from app.services.email_templates import build_convite
     from app.services.filtros_service import buscar_tema_por_ref
+    from app.services.notificacao_service import beneficiario_eh_inbound
 
     tema_ref = dados_membro.get("tema_id")
     tema_obj = buscar_tema_por_ref(db, rede, tema_ref) if tema_ref else None
+    papel_membro = dados_membro.get("papel") or "beneficiario"
+    eh_inbound = papel_membro == "beneficiario" and beneficiario_eh_inbound(db, rede, email=email)
     assunto, _titulo, corpo_html = build_convite(
         email=email,
         nome=dados_membro.get("nome") or "",
-        papel=dados_membro.get("papel") or "beneficiario",
+        papel=papel_membro,
         rede=rede,
         rede_nome=rede_nome,
         tema=tema_obj.nome if tema_obj else str(tema_ref or ""),
         projeto=dados_membro.get("projeto_id") or "",
         ies_origem=dados_membro.get("ies_origem") or "",
         ies_coordenadora=ies_coordenadora,
+        bilingue=eh_inbound,
     )
 
     enviado = send_email(email, assunto, corpo_html)
@@ -883,9 +1010,7 @@ def _ficha_beneficiario_dict(
                     float(b.valor_mensalidade) if b.valor_mensalidade is not None else None
                 ),
                 "valor_total_concessao": (
-                    float(b.valor_total_concessao)
-                    if b.valor_total_concessao is not None
-                    else None
+                    float(b.valor_total_concessao) if b.valor_total_concessao is not None else None
                 ),
                 "valor_seguro_saude": (
                     float(b.valor_seguro_saude) if b.valor_seguro_saude is not None else None
@@ -1062,6 +1187,7 @@ def obter_meus_dados(db: Session, rede: str, user: dict) -> dict[str, Any]:
             "data_consentimento": (
                 ben.data_consentimento.isoformat() if ben.data_consentimento else ""
             ),
+            "versao_termo_lgpd": ben.versao_termo_lgpd or "",
             "cadastro_completo": bool(ben.cadastro_completo),
         }
         membro["cadastro_completo"] = bool(ben.cadastro_completo)
@@ -1246,9 +1372,14 @@ def atualizar_meus_dados(db: Session, rede: str, dados: Any, user: dict) -> dict
                 ben.finalidade_tratamento
                 or "Gestão de bolsas, auxílios e prestação de contas no âmbito do programa CAPES-Global.edu."
             )
-            ben.data_consentimento = ben.data_consentimento or date.today()
+            if ben.data_consentimento is None:
+                ben.data_consentimento = date.today()
+                ben.versao_termo_lgpd = VERSAO_TERMO_LGPD
+            else:
+                ben.versao_termo_lgpd = ben.versao_termo_lgpd or VERSAO_TERMO_LGPD
         elif getattr(dados, "consentimento_lgpd", None) is False:
             ben.data_consentimento = None
+            ben.versao_termo_lgpd = None
 
         ben.has_pendencia_orcid = not bool((ben.orcid_id or "").strip())
         ben.has_pendencia_lattes = not bool((ben.lattes_id or "").strip())
@@ -1279,6 +1410,7 @@ def atualizar_meus_dados(db: Session, rede: str, dados: Any, user: dict) -> dict
 def listar_contextos_usuario(db: Session, rede: str, user: dict) -> dict[str, Any]:
     """Perfis (contextos) acumulados do usuário logado na rede e o contexto ativo."""
     from app.core.security import resolver_contexto_acesso, verificar_pertencimento_rede
+    from app.services.orcamento_service import rede_possui_projetos_no_exercicio
 
     rede_norm = rede.strip().lower()
     verificar_pertencimento_rede(db=db, user=user, rede_id=rede_norm)
@@ -1287,6 +1419,7 @@ def listar_contextos_usuario(db: Session, rede: str, user: dict) -> dict[str, An
     return {
         "ativo": ctx.get("contexto_id"),
         "papeis": ctx.get("papeis") or ([ctx["papel"]] if ctx.get("papel") else []),
+        "responsavel_plano_acao_habilitado": rede_possui_projetos_no_exercicio(db, rede_norm),
         "contextos": [
             {
                 "id": str(m.id),
@@ -1294,6 +1427,7 @@ def listar_contextos_usuario(db: Session, rede: str, user: dict) -> dict[str, An
                 "funcao_rede": m.funcao_rede,
                 "ies_origem": m.ies_origem,
                 "tema_id": str(m.tema_id) if m.tema_id else None,
+                "projeto_id": m.projeto_id,
             }
             for m in vinculos
         ],
@@ -1301,8 +1435,14 @@ def listar_contextos_usuario(db: Session, rede: str, user: dict) -> dict[str, An
 
 
 def adicionar_papel_membro(
-    db: Session, rede: str, email: str, papel: str, ies_origem: str | None,
-    tema_id: str | None, user: dict,
+    db: Session,
+    rede: str,
+    email: str,
+    papel: str,
+    ies_origem: str | None,
+    tema_id: str | None,
+    user: dict,
+    projeto_id: str | None = None,
 ) -> dict[str, Any]:
     """Acrescenta um perfil a quem já é membro da rede (sem substituir os existentes)."""
     import uuid as _uuid
@@ -1318,6 +1458,7 @@ def adicionar_papel_membro(
         raise HTTPException(status_code=400, detail="Coordenação de Tema exige o tema.")
     if papel == "representante_programa" and not ies_origem:
         raise HTTPException(status_code=400, detail="Representante de Programa exige a IES.")
+    _validar_papel_responsavel_plano_acao(db, rede_norm, papel, projeto_id=projeto_id)
     base = membros_repo.obter(db, rede_norm, email_n)
     if not base:
         raise HTTPException(status_code=404, detail="Membro não encontrado; cadastre-o primeiro.")
@@ -1334,7 +1475,24 @@ def adicionar_papel_membro(
         .first()
     )
     if ja_existe:
-        raise HTTPException(status_code=409, detail="Este perfil já está atribuído ao membro.")
+        if ja_existe.ativo is not False:
+            raise HTTPException(status_code=409, detail="Este perfil já está atribuído ao membro.")
+        ja_existe.ativo = True
+        if projeto_id is not None:
+            ja_existe.projeto_id = str(projeto_id).strip() or None
+        hist = list(ja_existe.historico or [])
+        hist.append(
+            {
+                "acao": "reativacao_papel",
+                "por": user.get("email"),
+                "papel": papel,
+                "em": datetime.now(UTC).isoformat(),
+            }
+        )
+        ja_existe.historico = hist
+        ja_existe.atualizado_em = datetime.now(UTC)
+        db.commit()
+        return {"ok": True, "id": str(ja_existe.id), "papel": papel}
     novo = MembroRede(
         rede_id=rede_norm,
         email=email_n,
@@ -1343,13 +1501,154 @@ def adicionar_papel_membro(
         funcao_rede=papel,
         ies_origem=ies_origem or None,
         tema_id=tid,
+        projeto_id=str(projeto_id).strip() or None if projeto_id else None,
         ativo=True,
         cadastrado_por=user.get("email"),
         historico=[
-            {"acao": "papel_adicional", "por": user.get("email"), "papel": papel,
-             "em": datetime.now(UTC).isoformat()}
+            {
+                "acao": "papel_adicional",
+                "por": user.get("email"),
+                "papel": papel,
+                "em": datetime.now(UTC).isoformat(),
+            }
         ],
     )
     db.add(novo)
     db.commit()
     return {"ok": True, "id": str(novo.id), "papel": papel}
+
+
+# ── Vínculos de parentesco / trava de nepotismo (2.3 e 4.1 A.1) ───────────────
+
+
+def _vinculo_parentesco_para_dict(v: Any) -> dict[str, Any]:
+    return {
+        "id": str(v.id),
+        "rede_id": v.rede_id,
+        "email_a": v.email_a,
+        "email_b": v.email_b,
+        "grau": int(v.grau),
+        "tipo": v.tipo,
+        "declarado_por": v.declarado_por,
+        "criado_em": v.criado_em.isoformat() if getattr(v, "criado_em", None) else None,
+    }
+
+
+def listar_vinculos_parentesco(
+    db: Session,
+    rede: str,
+    user: dict,
+    email: str | None = None,
+) -> list[dict[str, Any]]:
+    """Lista vínculos de parentesco (até 3º grau) cadastrados na rede."""
+    from sqlalchemy import or_
+
+    from app.models.acesso import VinculoParentesco
+
+    rede_norm = rede.strip().lower()
+    exigir_pode_gerir_rede(db, user, rede_norm)
+
+    q = db.query(VinculoParentesco).filter(VinculoParentesco.rede_id == rede_norm)
+    email_norm = (email or "").strip().lower()
+    if email_norm:
+        q = q.filter(
+            or_(
+                func.lower(VinculoParentesco.email_a) == email_norm,
+                func.lower(VinculoParentesco.email_b) == email_norm,
+            )
+        )
+    rows = q.order_by(VinculoParentesco.criado_em.desc()).all()
+    return [_vinculo_parentesco_para_dict(v) for v in rows]
+
+
+def criar_vinculo_parentesco(
+    db: Session,
+    rede: str,
+    dados: Any,
+    user: dict,
+) -> dict[str, Any]:
+    """Registra um vínculo de parentesco/conjugalidade até 3º grau na rede."""
+    from sqlalchemy import and_, or_
+
+    from app.models.acesso import VinculoParentesco
+
+    rede_norm = rede.strip().lower()
+    exigir_pode_gerir_rede(db, user, rede_norm)
+
+    email_a = dados.email_a.strip().lower()
+    email_b = dados.email_b.strip().lower()
+    existente = (
+        db.query(VinculoParentesco)
+        .filter(
+            VinculoParentesco.rede_id == rede_norm,
+            or_(
+                and_(
+                    func.lower(VinculoParentesco.email_a) == email_a,
+                    func.lower(VinculoParentesco.email_b) == email_b,
+                ),
+                and_(
+                    func.lower(VinculoParentesco.email_a) == email_b,
+                    func.lower(VinculoParentesco.email_b) == email_a,
+                ),
+            ),
+        )
+        .first()
+    )
+    if existente:
+        raise HTTPException(
+            status_code=409,
+            detail="Vínculo de parentesco entre estes e-mails já cadastrado nesta rede.",
+        )
+
+    declarado_por = (
+        str(user.get("email") or user.get("uid") or user.get("sub") or "").strip().lower() or None
+    )
+    novo = VinculoParentesco(
+        id=uuid.uuid4(),
+        rede_id=rede_norm,
+        email_a=email_a,
+        email_b=email_b,
+        grau=int(dados.grau),
+        tipo=dados.tipo,
+        declarado_por=declarado_por,
+        criado_em=datetime.now(UTC),
+    )
+    db.add(novo)
+    db.commit()
+    db.refresh(novo)
+    return _vinculo_parentesco_para_dict(novo)
+
+
+def remover_vinculo_parentesco(
+    db: Session,
+    rede: str,
+    vinculo_id: str,
+    user: dict,
+) -> dict[str, Any]:
+    """Remove um vínculo de parentesco cadastrado na rede."""
+    from app.models.acesso import VinculoParentesco
+
+    rede_norm = rede.strip().lower()
+    exigir_pode_gerir_rede(db, user, rede_norm)
+
+    vid = _parse_uuid_ou_none(vinculo_id)
+    if vid is None:
+        raise HTTPException(
+            status_code=422, detail="Identificador do vínculo de parentesco inválido."
+        )
+
+    existente = (
+        db.query(VinculoParentesco)
+        .filter(VinculoParentesco.rede_id == rede_norm, VinculoParentesco.id == vid)
+        .first()
+    )
+    if not existente:
+        raise HTTPException(status_code=404, detail="Vínculo de parentesco não encontrado.")
+
+    db.delete(existente)
+    db.commit()
+    return {
+        "ok": True,
+        "id": str(vid),
+        "mensagem": "Vínculo de parentesco removido com sucesso.",
+    }

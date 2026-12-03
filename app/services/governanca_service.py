@@ -452,6 +452,8 @@ def _enriquecer_marco_response(marco: MarcoGovernanca) -> MarcoGovernancaRespons
         projeto_id=getattr(marco, "projeto_id", None),
         reuniao_id=getattr(marco, "reuniao_id", None),
         liberacao_recursos_suspensa=bool(getattr(marco, "liberacao_recursos_suspensa", False)),
+        protocolo_sei=marco.protocolo_sei,
+        justificativa_nao_execucao=marco.justificativa_nao_execucao,
         dias_restantes=dias_restantes,
         atrasado=atrasado,
         alerta_prazo=alerta,
@@ -520,6 +522,8 @@ def criar_marco(db: Session, rede_id: str, dados: MarcoGovernancaCreate) -> Marc
         projeto_id=dados.projeto_id,
         reuniao_id=dados.reuniao_id,
         liberacao_recursos_suspensa=bool(dados.liberacao_recursos_suspensa),
+        protocolo_sei=(dados.protocolo_sei or "").strip() or None,
+        justificativa_nao_execucao=(dados.justificativa_nao_execucao or "").strip() or None,
         criado_em=datetime.now(UTC),
         atualizado_em=datetime.now(UTC),
     )
@@ -559,40 +563,30 @@ def _obter_data_base_outorga_cg(
     config: Rede | None,
     db: Session | None = None,
     rede_id: str | None = None,
-) -> date:
-    """Data-base dos prazos da rede: assinatura do Termo de Outorga.
+) -> date | None:
+    """Data-base dos prazos da rede (Form 10.6): Termo de Outorga da Rede (Comitê Gestor).
 
-    Regra confirmada pela coordenação (nov/2026): a contagem começa na data de
-    assinatura do termo que outorga a rede, isto é, o termo de outorga da rede /
-    do Comitê Gestor ou, na falta dele, a adesão da coordenadora (Anexo VIII).
-    Vale o mais antigo. Termos das associadas (Anexo IX) nunca entram. Só se não
-    houver termo usa-se `painel_config.data_assinatura_termo_outorga`; a data de
-    hoje é o último recurso (rede recém-criada, sem termo nem configuração).
+    Usa exclusivamente o termo `outorga_comite_gestor`: vale a data de assinatura mais
+    antiga; se o termo ainda não tem assinatura mas já foi enviado à CAPES, vale
+    `data_envio_capes`. Sem termo usa-se `painel_config.data_assinatura_termo_outorga`.
+    Sem nenhum dos dois devolve None (nunca a data de hoje nem a adesão da coordenadora).
     """
-    hoje = date.today()
     if db is not None and rede_id:
         row = db.execute(
             text(
-                "SELECT MIN(data_assinatura) FROM termos "
-                "WHERE rede_id = :r AND data_assinatura IS NOT NULL "
-                "AND tipo IN ('outorga_rede', 'outorga_comite_gestor')"
+                "SELECT MIN(COALESCE(data_assinatura, data_envio_capes)) FROM termos "
+                "WHERE rede_id = :r AND tipo = 'outorga_comite_gestor' "
+                "AND COALESCE(data_assinatura, data_envio_capes) IS NOT NULL"
             ),
             {"r": rede_id},
         ).fetchone()
-        if not (row and row[0]):
-            row = db.execute(
-                text(
-                    "SELECT MIN(data_assinatura) FROM termos "
-                    "WHERE rede_id = :r AND data_assinatura IS NOT NULL "
-                    "AND tipo LIKE 'adesao_coordenadora%'"
-                ),
-                {"r": rede_id},
-            ).fetchone()
         if row and row[0]:
             return row[0]
     if config and config.data_assinatura_termo_outorga:
-        return parse_data_config(config.data_assinatura_termo_outorga, hoje)
-    return hoje
+        valor = parse_data_config(config.data_assinatura_termo_outorga, date.min)
+        if valor != date.min:
+            return valor
+    return None
 
 
 def sincronizar_ata_inicial(db: Session, rede_id: str) -> bool:
@@ -640,6 +634,12 @@ def calcular_datas_marcos_capes(
     e final (+60d), relatório final de projeto (vigencia_fim + 30d) e desistência (+30d).
     """
     data_outorga = _obter_data_base_outorga_cg(config, db=db, rede_id=rede_id)
+    if data_outorga is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Cadastre o Termo de Outorga da Rede (Comitê Gestor) com data de assinatura "
+            "ou envio à CAPES para calcular os prazos normativos.",
+        )
     periodo_inicio = (
         parse_data_config(config.periodo_inicio, data_outorga)
         if (config and config.periodo_inicio)
@@ -735,7 +735,10 @@ def calcular_datas_marcos_capes(
 def recalcular_marcos_pendentes(db: Session, rede_id: str) -> int:
     """Recalcula `data_limite_capes` dos marcos pendentes ao alterar a configuração da rede (MET-11)."""
     config = db.query(Rede).filter(Rede.id == rede_id).first()
-    datas = calcular_datas_marcos_capes(config, db=db, rede_id=rede_id)
+    try:
+        datas = calcular_datas_marcos_capes(config, db=db, rede_id=rede_id)
+    except HTTPException:
+        return 0  # sem termo de outorga do CG ainda não há prazo a recalcular
     prest_por_ano = {
         p["ano_referencia"]: p["data_limite"]
         for p in datas.get("_prestacoes_anuais", [])
@@ -1062,6 +1065,7 @@ def criar_acao_comunicacao(
         titulo_acao=dados.titulo_acao.strip(),
         url_comprovacao=dados.url_comprovacao.strip() if dados.url_comprovacao else None,
         cita_capes=bool(dados.cita_capes),
+        citacao_capes_texto=(dados.citacao_capes_texto or "").strip() or None,
         instituicao_id=dados.instituicao_id,
         tema_id=tema_uuid,
         ano=dados.ano if dados.ano is not None else dados.data_publicacao.year,
@@ -1087,6 +1091,33 @@ def criar_acao_comunicacao(
     db.commit()
     db.refresh(acao)
     return acao
+
+
+def _marcar_link_manualmente(acao: AcaoComunicacao, valor: str) -> None:
+    """Marcação manual do status do link (Form 1.6 / item 5.3).
+
+    `link_ok` só muda em transição real de `link_situacao`; 'nao_verificado' limpa o status
+    e devolve o link à verificação automática. A trilha (antes/depois, usuário, IP) sai da
+    auditoria automática de mutações; o autor da marcação fica no próprio registro.
+    """
+    from app.db.session import get_audit_context
+
+    nova = None if valor == "nao_verificado" else valor
+    if nova != acao.link_situacao:
+        acao.link_situacao = nova
+        acao.link_ok = None if nova is None else nova == "ativo"
+        acao.link_falhas_consecutivas = 0
+    if nova is None:
+        acao.link_origem_status = "automatico"
+        acao.link_marcado_manualmente_em = None
+        acao.link_marcado_manualmente_por = None
+        return
+    acao.link_origem_status = "manual"
+    acao.link_marcado_manualmente_em = datetime.now(UTC)
+    ctx = get_audit_context()
+    acao.link_marcado_manualmente_por = ctx.get("usuario_label") or (
+        str(ctx["usuario_id"]) if ctx.get("usuario_id") else None
+    )
 
 
 def atualizar_acao_comunicacao(
@@ -1115,6 +1146,8 @@ def atualizar_acao_comunicacao(
         acao.url_comprovacao = dados.url_comprovacao.strip() or None
     if dados.cita_capes is not None:
         acao.cita_capes = bool(dados.cita_capes)
+    if dados.citacao_capes_texto is not None:
+        acao.citacao_capes_texto = dados.citacao_capes_texto.strip() or None
     if dados.instituicao_id is not None:
         acao.instituicao_id = dados.instituicao_id
     if dados.tema_id is not None:
@@ -1137,9 +1170,7 @@ def atualizar_acao_comunicacao(
     if dados.destaque is not None:
         acao.destaque = bool(dados.destaque)
     if dados.link_situacao is not None:
-        acao.link_situacao = dados.link_situacao
-        acao.link_origem_status = "manual"
-        acao.link_marcado_manualmente_em = datetime.now(UTC)
+        _marcar_link_manualmente(acao, dados.link_situacao)
     acao.atualizado_em = datetime.now(UTC)
     from app.tasks.lib.ingestao import disparar_coleta_reativa
 

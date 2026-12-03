@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
+# Orquestrador Qaleph Global: Analista -> (Dev BE -> Dev UX -> QA)* -> Docs.
+# Resiliente a estouro de cota (ver lib_resiliencia.sh) e retomável via logs/estado_execucao.env.
+#
+# Uso:
+#   scripts/agents/orquestrador.sh              # retoma da FASE_ATUAL salva (ou começa do ANALISTA)
+#   scripts/agents/orquestrador.sh --reiniciar  # descarta o estado salvo e começa do ANALISTA
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 cd "$ROOT_DIR"
+
+# shellcheck source=scripts/agents/lib_resiliencia.sh
+source "$SCRIPT_DIR/lib_resiliencia.sh"
 
 REQUISITOS_FILE="docs/specs/requisitos.md"
 AJUSTES_FILE="docs/specs/ajustes.md"
@@ -18,6 +27,16 @@ PROMPT_DOCS=".agents/04-docs.md"
 MAX_TENTATIVAS=4
 MAX_LOTES_DEV=10
 
+ESTADO_FILE="$ROOT_DIR/logs/estado_execucao.env"
+
+REINICIAR=0
+for arg in "$@"; do
+  case "$arg" in
+    --reiniciar) REINICIAR=1 ;;
+    *) echo "[ERRO] Argumento desconhecido: $arg (use --reiniciar)" >&2; exit 2 ;;
+  esac
+done
+
 LOCK_FILE="/tmp/qaleph-orquestrador.lock"
 exec 9>"$LOCK_FILE"
 if ! flock -n 9; then
@@ -26,55 +45,64 @@ if ! flock -n 9; then
 fi
 
 mkdir -p "$ROOT_DIR/logs"
-find "$ROOT_DIR/logs" -type f -mtime +7 -delete 2>/dev/null || true
+# Não apaga o arquivo de estado na limpeza de logs antigos.
+find "$ROOT_DIR/logs" -type f -name '*.log' -mtime +7 -delete 2>/dev/null || true
 LOG_FILE="$ROOT_DIR/logs/orquestrador-$(date +%Y%m%d-%H%M%S).log"
 exec > >(tee -a "$LOG_FILE") 2>&1
 
-log() {
-  echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"
-}
-
-resolve_claude_bin() {
-  if [[ -n "${CLAUDE_BIN:-}" && -x "$CLAUDE_BIN" ]]; then
-    echo "$CLAUDE_BIN"
-    return 0
-  fi
-  if command -v claude >/dev/null 2>&1; then
-    command -v claude
-    return 0
-  fi
-  local candidate
-  candidate=$(ls -1t "$HOME"/.vscode-server/extensions/anthropic.claude-code-*/resources/native-binary/claude 2>/dev/null | head -n 1 || true)
-  if [[ -n "$candidate" && -x "$candidate" ]]; then
-    echo "$candidate"
-    return 0
-  fi
-  return 1
-}
-
-resolve_agy_bin() {
-  if [[ -n "${AGY_BIN:-}" && -x "$AGY_BIN" ]]; then
-    echo "$AGY_BIN"
-    return 0
-  fi
-  if command -v agy >/dev/null 2>&1; then
-    command -v agy
-    return 0
-  fi
-  if [[ -x "$HOME/.gemini/bin/agy" ]]; then
-    echo "$HOME/.gemini/bin/agy"
-    return 0
-  fi
-  return 1
+# ---------------------------------------------------------------------------
+# Tarefas pendentes em ajustes.md
+# ---------------------------------------------------------------------------
+listar_tarefas_pendentes() {
+  grep -E '^tarefa [0-9]+-' "$AJUSTES_FILE" | grep -v '\[CONCLUÍDA' || true
 }
 
 has_pending_tasks() {
-  grep -E '^tarefa [0-9]+-' "$AJUSTES_FILE" | grep -qv '\[CONCLUÍDA'
+  [[ -n "$(listar_tarefas_pendentes)" ]]
 }
 
 has_pending_tagged_tasks() {
   local tag="$1"
-  grep -E "^tarefa [0-9]+-[[:space:]]*\[$tag\]" "$AJUSTES_FILE" | grep -qv '\[CONCLUÍDA'
+  listar_tarefas_pendentes | grep -qE "^tarefa [0-9]+-[[:space:]]*\[$tag\]"
+}
+
+contar_pendentes() {
+  local saida
+  saida="$(listar_tarefas_pendentes)"
+  if [[ -z "$saida" ]]; then
+    echo 0
+  else
+    printf '%s\n' "$saida" | wc -l | tr -d ' '
+  fi
+}
+
+hash_pendentes() {
+  listar_tarefas_pendentes | sha256sum | cut -c1-16
+}
+
+# ---------------------------------------------------------------------------
+# Estado persistente (logs/estado_execucao.env)
+# ---------------------------------------------------------------------------
+salvar_estado() {
+  local fase="$1"
+  local ciclo="${2:-1}"
+  local lote="${3:-1}"
+  local tmp="${ESTADO_FILE}.tmp"
+  {
+    echo "# Estado do orquestrador — gerado automaticamente; remova para recomeçar do ANALISTA."
+    printf 'FASE_ATUAL=%q\n' "$fase"
+    printf 'CICLO=%q\n' "$ciclo"
+    printf 'LOTE_DEV=%q\n' "$lote"
+    printf 'PENDENTES_COUNT=%q\n' "$(contar_pendentes)"
+    printf 'PENDENTES_HASH=%q\n' "$(hash_pendentes)"
+    printf 'ATUALIZADO_EM=%q\n' "$(date '+%Y-%m-%d %H:%M:%S')"
+  } > "$tmp"
+  mv -f "$tmp" "$ESTADO_FILE"
+}
+
+limpar_estado() {
+  rm -f "$ESTADO_FILE"
+  log "Arquivo de estado removido ($ESTADO_FILE): ciclo concluído."
 }
 
 commit_if_dirty() {
@@ -92,26 +120,28 @@ commit_if_dirty() {
   fi
 }
 
+# Executa lotes do Dev para uma tag até não haver tarefas [tag] pendentes.
+# Cada lote relê ajustes.md, então a retomada continua exatamente nas tarefas não concluídas.
 run_dev_lotes() {
   local tag="$1"
   local titulo="$2"
   local prompt_file="$3"
   local ciclo="$4"
-  local lote_dev=1
+  local fase="$5"
+  local lote_dev="${6:-1}"
 
   while has_pending_tagged_tasks "$tag"; do
     if (( lote_dev > MAX_LOTES_DEV )); then
       log "[ERRO] Limite de segurança do Dev [$tag] atingido (MAX_LOTES_DEV=$MAX_LOTES_DEV) no ciclo $ciclo. Ainda há tarefas [$tag] pendentes em $AJUSTES_FILE."
+      # Mantém a fase, mas zera o contador para a próxima execução manual.
+      salvar_estado "$fase" "$ciclo" 1
       commit_if_dirty "chore(orquestrador): progresso parcial [$tag] no ciclo $ciclo (limite MAX_LOTES_DEV=$MAX_LOTES_DEV)"
       exit 1
     fi
 
-    log "--- [Ciclo $ciclo/$MAX_TENTATIVAS | $titulo — Lote $lote_dev/$MAX_LOTES_DEV] Executando Agente Dev (Hydrogen High) ---"
-    "$AGY_BIN" \
-      -p "$(cat "$prompt_file")" \
-      --model gemini-4-hydrogen \
-      --effort high \
-      --dangerously-skip-permissions
+    salvar_estado "$fase" "$ciclo" "$lote_dev"
+    log "--- [Ciclo $ciclo | $titulo — Lote $lote_dev/$MAX_LOTES_DEV] Executando Agente Dev (agy Hydrogen Medium → claude Sonnet → agy extra) — pendentes: $(contar_pendentes) ---"
+    executar_agente_resiliente "$fase" agy gemini-4-hydrogen medium "$prompt_file"
 
     lote_dev=$((lote_dev + 1))
   done
@@ -124,83 +154,128 @@ for f in "$REQUISITOS_FILE" "$AJUSTES_FILE" "$TESTES_FILE" "$PROMPT_ANALISTA" "$
   fi
 done
 
-CLAUDE_BIN="$(resolve_claude_bin)" || {
-  log "[ERRO] Binário 'claude' não encontrado no PATH nem em ~/.vscode-server/extensions/anthropic.claude-code-*/resources/native-binary/claude."
+CLAUDE_BIN_RESOLVED="$(resolve_claude_bin || true)"
+AGY_BIN_RESOLVED="$(resolve_agy_bin || true)"
+if [[ -z "$CLAUDE_BIN_RESOLVED" && -z "$AGY_BIN_RESOLVED" ]]; then
+  log "[ERRO] Nenhum binário encontrado ('claude' ou 'agy'). Configure CLAUDE_BIN ou AGY_BIN."
   exit 1
-}
-
-AGY_BIN="$(resolve_agy_bin)" || {
-  log "[ERRO] Binário 'agy' (Antigravity CLI) não encontrado no PATH nem em ~/.gemini/bin/agy."
-  exit 1
-}
+fi
 
 log "=== Iniciando Orquestração Qaleph Global ==="
-log "Claude Code CLI: $CLAUDE_BIN"
-log "Antigravity CLI: $AGY_BIN"
+log "Claude Code CLI: ${CLAUDE_BIN_RESOLVED:-<indisponível>}"
+log "Antigravity CLI: ${AGY_BIN_RESOLVED:-<indisponível>}"
 log "Log salvo em: $LOG_FILE"
 
-# 1. Agente Analista (Claude Code — Opus 5.5 High, com fallback para Antigravity — Neon High)
-log "🧠 [1/3] Analisando requisitos.md (Claude Opus 5.5 High)..."
-if ! "$CLAUDE_BIN" \
-  -p "$(cat "$PROMPT_ANALISTA")" \
-  --model claude-opus-5-5 \
-  --effort high \
-  --dangerously-skip-permissions; then
+# ---------------------------------------------------------------------------
+# Retomada
+# ---------------------------------------------------------------------------
+FASE="ANALISTA"
+CICLO_ATUAL=1
+LOTE_INICIAL=1
 
-  log "⚠️ Claude Code atingiu limite de tokens ou falhou. Acionando fallback: Antigravity (Neon High)..."
-
-  "$AGY_BIN" \
-    -p "$(cat "$PROMPT_ANALISTA")" \
-    --model gemini-4-neon-high \
-    --dangerously-skip-permissions
+if (( REINICIAR == 1 )) && [[ -f "$ESTADO_FILE" ]]; then
+  log "--reiniciar informado: descartando estado salvo em $ESTADO_FILE."
+  rm -f "$ESTADO_FILE"
 fi
 
-if ! has_pending_tasks; then
-  log "Nenhuma tarefa pendente ('tarefa <N>-' sem [CONCLUÍDA]) em $AJUSTES_FILE após análise."
-  commit_if_dirty "chore(orquestrador): análise de requisitos concluída sem novas pendências"
-  log "=== Orquestração finalizada ==="
-  exit 0
+if [[ -f "$ESTADO_FILE" ]]; then
+  FASE_ATUAL="" CICLO="" LOTE_DEV="" PENDENTES_COUNT="" PENDENTES_HASH="" ATUALIZADO_EM=""
+  # shellcheck disable=SC1090
+  source "$ESTADO_FILE"
+  case "${FASE_ATUAL:-}" in
+    ANALISTA|DEV_BE|DEV_UX|QA|DOCS)
+      FASE="$FASE_ATUAL"
+      CICLO_ATUAL="${CICLO:-1}"
+      LOTE_INICIAL="${LOTE_DEV:-1}"
+      log "♻️ Retomando execução: FASE_ATUAL=$FASE, ciclo $CICLO_ATUAL, lote $LOTE_INICIAL (estado salvo em ${ATUALIZADO_EM:-?})."
+      log "   Pendentes no estado: ${PENDENTES_COUNT:-?} (hash ${PENDENTES_HASH:-?}); agora: $(contar_pendentes) (hash $(hash_pendentes))."
+      ;;
+    *)
+      log "[AVISO] FASE_ATUAL inválida em $ESTADO_FILE ('${FASE_ATUAL:-}'). Recomeçando do ANALISTA."
+      ;;
+  esac
 fi
 
-# 2. Loop Dev + QA (Antigravity CLI — Gemini 4 Hydrogen High)
-tentativa=1
-while has_pending_tasks; do
-  if (( tentativa > MAX_TENTATIVAS )); then
-    log "[AVISO] Limite de segurança atingido (MAX_TENTATIVAS=$MAX_TENTATIVAS). Ainda há tarefas pendentes em $AJUSTES_FILE."
-    commit_if_dirty "chore(orquestrador): progresso parcial até o limite de $MAX_TENTATIVAS tentativas"
-    exit 1
+# ---------------------------------------------------------------------------
+# 1. Agente Analista (cadeia de análise: agy Neon → claude Opus → agy extra)
+# ---------------------------------------------------------------------------
+if [[ "$FASE" == "ANALISTA" ]]; then
+  salvar_estado ANALISTA "$CICLO_ATUAL" 1
+  log "🧠 [ANALISTA] Analisando requisitos.md (agy Neon Medium → claude Opus → agy extra)..."
+  executar_agente_resiliente ANALISTA agy gemini-4-neon medium "$PROMPT_ANALISTA"
+
+  if ! has_pending_tasks; then
+    log "Nenhuma tarefa pendente ('tarefa <N>-' sem [CONCLUÍDA]) em $AJUSTES_FILE após análise."
+    commit_if_dirty "chore(orquestrador): análise de requisitos concluída sem novas pendências"
+    limpar_estado
+    log "=== Orquestração finalizada ==="
+    exit 0
   fi
+  FASE="DEV_BE"
+  LOTE_INICIAL=1
+fi
 
-  # 1) Loop Backend ([BE]) e 2) Loop UX/Design ([UX]) em lotes de 2-3 tarefas
-  run_dev_lotes "BE" "Dev Backend [BE]" "$PROMPT_DEV_BE" "$tentativa"
-  run_dev_lotes "UX" "Dev UX/Frontend [UX]" "$PROMPT_DEV_UX" "$tentativa"
+# ---------------------------------------------------------------------------
+# 2. Loop Dev BE -> Dev UX -> QA (cadeia de execução: agy Hydrogen → claude Sonnet → agy extra) -> Docs
+# ---------------------------------------------------------------------------
+ciclos_nesta_execucao=1
 
-  if grep -E '^tarefa [0-9]+-' "$AJUSTES_FILE" | grep -v '\[CONCLUÍDA' | grep -qvE '^tarefa [0-9]+-[[:space:]]*\[(BE|UX)\]'; then
-    log "[ERRO] Existem tarefas pendentes ('tarefa <N>-') sem classificação [BE] ou [UX] em $AJUSTES_FILE. Classifique-as antes de continuar."
-    exit 1
-  fi
+while true; do
+  case "$FASE" in
+    DEV_BE)
+      if (( ciclos_nesta_execucao > MAX_TENTATIVAS )); then
+        log "[AVISO] Limite de segurança atingido (MAX_TENTATIVAS=$MAX_TENTATIVAS ciclos nesta execução). Ainda há tarefas pendentes em $AJUSTES_FILE."
+        salvar_estado DEV_BE "$CICLO_ATUAL" 1
+        commit_if_dirty "chore(orquestrador): progresso parcial até o limite de $MAX_TENTATIVAS ciclos"
+        exit 1
+      fi
+      run_dev_lotes "BE" "Dev Backend [BE]" "$PROMPT_DEV_BE" "$CICLO_ATUAL" DEV_BE "$LOTE_INICIAL"
+      FASE="DEV_UX"
+      LOTE_INICIAL=1
+      salvar_estado DEV_UX "$CICLO_ATUAL" 1
+      ;;
 
-  log "--- [Ciclo $tentativa/$MAX_TENTATIVAS] Executando Agente QA (Hydrogen High) ---"
-  "$AGY_BIN" \
-    -p "$(cat "$PROMPT_QA")" \
-    --model gemini-4-hydrogen \
-    --effort high \
-    --dangerously-skip-permissions
+    DEV_UX)
+      run_dev_lotes "UX" "Dev UX/Frontend [UX]" "$PROMPT_DEV_UX" "$CICLO_ATUAL" DEV_UX "$LOTE_INICIAL"
+      LOTE_INICIAL=1
 
-  if has_pending_tasks; then
-    commit_if_dirty "chore(orquestrador): ciclo $tentativa — implementação e QA com ajustes pendentes"
-  else
-    log "--- [Ciclo $tentativa/$MAX_TENTATIVAS] QA aprovado sem pendências. Executando Agente Documentador (Hydrogen High) ---"
-    "$AGY_BIN" \
-      -p "$(cat "$PROMPT_DOCS")" \
-      --model gemini-4-hydrogen \
-      --effort high \
-      --dangerously-skip-permissions
+      if listar_tarefas_pendentes | grep -qvE '^tarefa [0-9]+-[[:space:]]*\[(BE|UX)\]'; then
+        log "[ERRO] Existem tarefas pendentes ('tarefa <N>-') sem classificação [BE] ou [UX] em $AJUSTES_FILE. Classifique-as antes de continuar."
+        exit 1
+      fi
+      FASE="QA"
+      ;;
 
-    commit_if_dirty "chore(orquestrador): ciclo $tentativa — ajustes implementados, aprovados no QA e manual atualizado"
-  fi
+    QA)
+      salvar_estado QA "$CICLO_ATUAL" 1
+      log "--- [Ciclo $CICLO_ATUAL | QA] Executando Agente QA (agy Hydrogen Medium → claude Sonnet → agy extra) ---"
+      executar_agente_resiliente QA agy gemini-4-hydrogen medium "$PROMPT_QA"
 
-  tentativa=$((tentativa + 1))
+      if has_pending_tasks; then
+        commit_if_dirty "chore(orquestrador): ciclo $CICLO_ATUAL — implementação e QA com ajustes pendentes"
+        CICLO_ATUAL=$((CICLO_ATUAL + 1))
+        ciclos_nesta_execucao=$((ciclos_nesta_execucao + 1))
+        FASE="DEV_BE"
+        salvar_estado DEV_BE "$CICLO_ATUAL" 1
+      else
+        FASE="DOCS"
+      fi
+      ;;
+
+    DOCS)
+      salvar_estado DOCS "$CICLO_ATUAL" 1
+      log "--- [Ciclo $CICLO_ATUAL | DOCS] QA aprovado sem pendências. Executando Agente Documentador (agy Hydrogen Medium → claude Sonnet → agy extra) ---"
+      executar_agente_resiliente DOCS agy gemini-4-hydrogen medium "$PROMPT_DOCS"
+
+      commit_if_dirty "chore(orquestrador): ciclo $CICLO_ATUAL — ajustes implementados, aprovados no QA e manual atualizado"
+      limpar_estado
+      log "=== Todas as tarefas pendentes foram concluídas e validadas com sucesso ==="
+      exit 0
+      ;;
+
+    *)
+      log "[ERRO] Fase desconhecida: $FASE"
+      exit 1
+      ;;
+  esac
 done
-
-log "=== Todas as tarefas pendentes foram concluídas e validadas com sucesso ==="

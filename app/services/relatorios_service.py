@@ -32,10 +32,10 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.models import (
+    Devolucao,
     MarcoGovernanca,
     Rede,
     RelatorioPrestacaoContas,
@@ -49,7 +49,7 @@ from app.schemas.relatorios import (
     TipoRelatorioPrestacaoEnum,
     validar_conteudo_relatorio_tipado,
 )
-from app.services.governanca_service import adicionar_meses, parse_data_config
+from app.services.governanca_service import adicionar_meses
 from app.services.redes_service import exigir_pode_gerir_rede
 
 
@@ -458,6 +458,30 @@ def registrar_parecer_relatorio(
 # ── registrarDevolucaoRelatorio ───────────────────────────────────────────
 
 
+def _persistir_devolucao_tabela(db: Session, rede: str, rel_id: str, nova: dict) -> None:
+    """Espelha a devolução na tabela canônica `devolucoes` (Form 9.11), sem commit."""
+    rel = _buscar_relatorio(db, rede, rel_id)
+    comprovante = None
+    with contextlib.suppress(ValueError, TypeError):
+        comprovante = uuid.UUID(str(nova.get("comprovante") or ""))
+    data = date.fromisoformat(nova["data"])
+    db.add(
+        Devolucao(
+            rede_id=rede,
+            relatorio_id=rel.id if rel else None,
+            ies=rel.ies if rel else None,
+            tema_id=rel.tema_id if rel else None,
+            exercicio=data.year,
+            valor=nova["valor"],
+            motivo=nova["motivo"],
+            natureza=nova["natureza"],
+            numero_gru=nova.get("numero_gru"),
+            data_devolucao=data,
+            comprovante_arquivo_id=comprovante,
+        )
+    )
+
+
 def registrar_devolucao_relatorio(
     db: Session, rede: str, rel_id: str, payload: dict, user: dict
 ) -> dict[str, Any]:
@@ -509,6 +533,8 @@ def registrar_devolucao_relatorio(
     }
 
     total = round((d.get("total_devolvido") or 0) + valor, 2)
+
+    _persistir_devolucao_tabela(db, rede, rel_id, nova)
 
     d["devolucoes"] = atuais + [nova]
     d["total_devolvido"] = total
@@ -1160,7 +1186,10 @@ def _gerar_pdf_relatorio(
     )
     estilos = getSampleStyleSheet()
     estilo_titulo = ParagraphStyle(
-        "TituloRelatorio", parent=estilos["Title"], fontSize=15, textColor=colors.HexColor("#1F4E79")
+        "TituloRelatorio",
+        parent=estilos["Title"],
+        fontSize=15,
+        textColor=colors.HexColor("#1F4E79"),
     )
     estilo_secao = ParagraphStyle(
         "SecaoRelatorio",
@@ -1181,7 +1210,10 @@ def _gerar_pdf_relatorio(
         ["Rede", rede_id],
         ["Peça", tipo_norm],
         ["Status", rel.status],
-        ["Prazo CAPES", rel.prazo_limite.strftime("%d/%m/%Y") if rel.prazo_limite else "Não estipulado"],
+        [
+            "Prazo CAPES",
+            rel.prazo_limite.strftime("%d/%m/%Y") if rel.prazo_limite else "Não estipulado",
+        ],
         ["Completude", f"{pct}% ({preenchidos}/{total} campos obrigatórios)"],
         ["Data de emissão", datetime.now(UTC).strftime("%d/%m/%Y %H:%M UTC")],
     ]
@@ -1199,7 +1231,9 @@ def _gerar_pdf_relatorio(
     )
     elementos.append(tabela_metas)
     elementos.append(Spacer(1, 14))
-    elementos.append(Paragraph("Checklist de conformidade e itens obrigatórios do Edital CAPES", estilo_secao))
+    elementos.append(
+        Paragraph("Checklist de conformidade e itens obrigatórios do Edital CAPES", estilo_secao)
+    )
 
     campos = CAMPOS_OBRIGATORIOS_POR_TIPO.get(tipo_norm, [])
     linhas_tabela = [["Nº", "Campo obrigatório", "Situação", "Conteúdo registrado"]]

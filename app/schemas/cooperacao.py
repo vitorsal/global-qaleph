@@ -210,6 +210,28 @@ class AcordoCooperacaoCreate(AcordoCooperacaoBase):
         return v
 
     @model_validator(mode="after")
+    def validar_cotutela_condicional(self):
+        """Form 2.1: instrumento/finalidade de cotutela exige PPG, tipo, nº de alunos e data/ano."""
+        eh_cotutela = (
+            str(self.instrumento or "").upper() == "COTUTELA_DUPLA"
+            or str(self.finalidade or "").upper() == "COTUTELA_DUPLA_TITULACAO"
+        )
+        if not eh_cotutela:
+            return self
+        faltando = []
+        if not self.ppg_id:
+            faltando.append("ppg_id")
+        if self.tipo_titulacao is None:
+            faltando.append("tipo_titulacao")
+        if self.qtd_alunos_beneficiados is None:
+            faltando.append("qtd_alunos_beneficiados")
+        if self.data_inicio is None and self.ano is None:
+            faltando.append("data_inicio ou ano")
+        if faltando:
+            raise ValueError("Cotutela / Dupla Titulação exige: " + ", ".join(faltando) + ".")
+        return self
+
+    @model_validator(mode="after")
     def derivar_regiao_e_brics(self):
         """Deriva continente e is_brics a partir do país (BRICS nunca é continente)."""
         continente = derivar_continente_por_pais(self.pais)
@@ -326,8 +348,6 @@ class CotutelaDuplaTitulacaoBase(BaseModel):
     instituicao_id: str | None = Field(None, description="Sigla da IES brasileira promotora")
     tema_id: UUID | str | None = Field(None, description="Tema Estratégico vinculado")
     arquivo_id: UUID | None = Field(None, description="ID do documento comprobatório (PDF)")
-    qtd_alunos_beneficiados: int | None = Field(None, ge=0)
-    tipo_titulacao: str | None = None
     descricao: str | None = Field(
         None, description="Detalhes adicionais ou título do programa conjunto"
     )

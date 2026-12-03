@@ -63,6 +63,7 @@ class AuditoriaAcessoDados(Base):
     registro_id = Column(String, nullable=True)
     operacao = Column(String(8), nullable=False, default="READ")
     rede_id = Column(String, nullable=True, index=True)
+    papel = Column(String(64), nullable=True)
     ip = Column(String(45), nullable=True)
     ocorrido_em = Column(
         DateTime(timezone=True),

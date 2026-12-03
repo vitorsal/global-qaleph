@@ -31,10 +31,11 @@ ENV PYTHONUNBUFFERED=1 \
     PATH="/home/appuser/.local/bin:$PATH" \
     PYTHONPATH="/app:/app/app"
 
-# Instala apenas as bibliotecas de runtime necessárias
+# Instala apenas as bibliotecas de runtime necessárias (inclui pg_dump para backup)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
     curl \
+    postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
 # Cria usuário não-root com permissões adequadas

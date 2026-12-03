@@ -204,9 +204,7 @@ class RedeParametrosOrcamentarios(Base):
         ),
     )
 
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), primary_key=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), primary_key=True)
     qtd_ies = Column(Integer, nullable=False)
     porte_agregado_ppgs = Column(Integer, nullable=False)
     porte_agregado_limitado = Column(Integer, nullable=False)
@@ -243,15 +241,16 @@ class Devolucao(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False)
     relatorio_id = Column(
         UUID(as_uuid=True),
         ForeignKey("relatorios_prestacao_contas.id", ondelete="SET NULL"),
         nullable=True,
     )
     orcamento_id = Column(String, ForeignKey("orcamento.id", ondelete="SET NULL"), nullable=True)
+    repasse_id = Column(
+        UUID(as_uuid=True), ForeignKey("repasses.id", ondelete="SET NULL"), nullable=True
+    )
     ies = Column(String, nullable=True)
     tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     exercicio = Column(Integer, nullable=False)
@@ -290,9 +289,7 @@ class CatalogoContrapartidaObrigatoria(Base):
 
     __tablename__ = "catalogo_contrapartida_obrigatoria"
 
-    rede_id = Column(
-        String(64), ForeignKey("redes.id", ondelete="CASCADE"), primary_key=True
-    )
+    rede_id = Column(String(64), ForeignKey("redes.id", ondelete="CASCADE"), primary_key=True)
     codigo = Column(String(64), primary_key=True)
     tipo = Column(String(128), nullable=False)
     descricao = Column(Text, nullable=False)

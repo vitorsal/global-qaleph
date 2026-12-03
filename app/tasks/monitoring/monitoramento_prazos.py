@@ -41,13 +41,19 @@ from app.services.hooks.reuniao_hooks import (
     rotulo_reuniao,
     url_reuniao,
 )
-from app.services.notificacao_service import resolver_destinatarios
+from app.services.notificacao_service import (
+    AlvoNotificacao,
+    Mensagem,
+    notificar,
+    resolver_destinatarios,
+)
 from app.services.relatorios_service import (
     TITULOS_RELATORIOS,
     calcular_completude_relatorio,
     obter_ou_inicializar_relatorio,
 )
 from app.tasks.monitoring.regua_alertas import (
+    EVENTO_POR_MARCO,
     JANELAS_PADRAO,
     REGUA,
     executar_regua,
@@ -68,7 +74,7 @@ MAPA_MARCO_PARA_RELATORIO = {
     "RELATORIO_ANO_3": "RELATORIO_ANUAL_MONITORAMENTO",
     "AVALIACAO_FINAL_ANO_5": "AVALIACAO_FINAL",
     "INDICADORES_EVOLUCAO": "INDICADORES_EVOLUCAO",
-    "ATA_INICIAL_60_DIAS": "PRESTACAO_CONTAS_FINANCEIRA",
+    "ATA_INICIAL_60_DIAS": "ATA_PRIMEIRA_REUNIAO",
     "PRESTACAO_CONTAS_ANUAL": "PRESTACAO_CONTAS_ANUAL",
     "PRESTACAO_CONTAS_FINAL": "PRESTACAO_CONTAS_FINAL",
     "RELATORIO_FINAL_PROJETO_30_DIAS": "RELATORIO_FINAL_PROJETO_30_DIAS",
@@ -80,6 +86,7 @@ _TITULOS_MARCOS_EXTRAS = {
     "RELATORIO_FINAL_PROJETO_30_DIAS": "Relatório Final de Projeto (30 dias)",
     "RELATORIO_PARCIAL_PROJETO": "Relatório Parcial de Projeto",
     "DESISTENCIA_30_DIAS": "Prazo de Desistência / Aceite (30 dias)",
+    "ATA_PRIMEIRA_REUNIAO": "Ata da 1ª Reunião do Comitê Gestor (60 dias)",
 }
 
 
@@ -171,9 +178,7 @@ async def verificar_prazos_relatorios_async(
             dias_restantes = (rel.prazo_limite - hoje_ref).days
             if (
                 dias_restantes in _janelas_relatorio(rel.tipo_relatorio) or forcar_disparo
-            ) and not any(
-                it["tipo_relatorio"] == rel.tipo_relatorio for it in itens_a_verificar
-            ):
+            ) and not any(it["tipo_relatorio"] == rel.tipo_relatorio for it in itens_a_verificar):
                 itens_a_verificar.append(
                     {
                         "origem": "relatorio",
@@ -229,12 +234,38 @@ async def verificar_prazos_relatorios_async(
                 )
 
                 enviado = False
-                if not dry_run and emails_destino:
+                evento_marco = REGUA.get(EVENTO_POR_MARCO.get(item.get("tipo_marco") or "", ""))
+                if not dry_run and evento_marco is not None:
+                    # Marco com evento na matriz 4.4: alerta in-app + e-mail aos papéis previstos.
+                    enviado = bool(
+                        notificar(
+                            db,
+                            AlvoNotificacao(rede=rede_id, papeis=list(evento_marco.papeis)),
+                            Mensagem(
+                                tipo=f"regua_{evento_marco.chave.lower()}",
+                                titulo=item["nome_peca"],
+                                resumo="; ".join(pendentes[:3]) or item["nome_peca"],
+                                corpo_html=corpo_html,
+                                link=link_acesso,
+                                assunto=assunto,
+                                meta={
+                                    "evento": evento_marco.chave,
+                                    "marco": -int(item["dias_restantes"]),
+                                    "base_legal": evento_marco.base_legal,
+                                },
+                            ),
+                        )
+                    )
+                    destinatarios_alerta = list(evento_marco.papeis)
+                elif not dry_run and emails_destino:
                     enviado = await send_email_async(
                         to=emails_destino,
                         subject=assunto,
                         html_body=corpo_html,
                     )
+                    destinatarios_alerta = emails_destino
+                else:
+                    destinatarios_alerta = emails_destino
 
                 registro_alerta = {
                     "rede_id": rede_id,
@@ -249,7 +280,7 @@ async def verificar_prazos_relatorios_async(
                     "campos_totais": total,
                     "percentual_completude": pct,
                     "itens_pendentes": pendentes,
-                    "destinatarios": emails_destino,
+                    "destinatarios": destinatarios_alerta,
                     "assunto": assunto,
                     "email_enviado": enviado,
                     "preview_html": corpo_html,
@@ -352,22 +383,7 @@ async def _verificar_janelas_complementares_async(
                     if not dry_run:
                         db.add(b)
                         db.commit()
-                # Régua do evento (4.4): D-30 do fim da bolsa, D+30, D+45 e D+60.
-                desloc_fim = (hoje_ref - data_fim).days if isinstance(data_fim, date) else None
-                if desloc_fim in REGUA["RETORNO_BOLSA"].offsets or forcar_disparo:
-                    eventos.append(
-                        {
-                            "categoria": "RETORNO_BOLSA_60_DIAS",
-                            "nome_peca": f"Retorno ao Brasil (60 dias) — {beneficiario}",
-                            "data_limite": limite_retorno,
-                            "dias_restantes": dias_rest,
-                            "pendencia": (
-                                f"Prazo vencido (D+1): retorno previsto em {limite_retorno.isoformat()}"
-                                if dias_rest < 0
-                                else f"Registrar data_retorno_brasil até {limite_retorno.isoformat()}"
-                            ),
-                        }
-                    )
+                # Alertas D-30/D+30/D+45/D+60 vêm de `regua_alertas` (evento RETORNO_BOLSA).
 
             intersticio_fim = getattr(b, "intersticio_adiado_ate", None) or getattr(
                 b, "intersticio_fim", None
@@ -420,29 +436,7 @@ async def _verificar_janelas_complementares_async(
                     or getattr(d, "data_envio", None) is not None
                 )
             }
-            data_inicio = getattr(b, "data_inicio", None)
-            limite_chegada = getattr(b, "prazo_pc_chegada", None) or (
-                data_inicio + timedelta(days=30) if isinstance(data_inicio, date) else None
-            )
-            if isinstance(limite_chegada, date) and not (
-                {"comprovante_chegada", "apolice_seguro"} & docs_entregues
-            ):
-                dias_chegada = (limite_chegada - hoje_ref).days
-                # Régua do seguro-saúde (4.4): D+15, D+25 e D+30 da chegada.
-                desloc_chegada = (hoje_ref - data_inicio).days if isinstance(data_inicio, date) else None
-                if desloc_chegada in REGUA["SEGURO_SAUDE"].offsets or forcar_disparo:
-                    eventos.append(
-                        {
-                            "categoria": "PRESTACAO_CONTAS_CHEGADA_30_DIAS",
-                            "nome_peca": f"Prestação de Contas de Chegada (30 dias) — {beneficiario}",
-                            "data_limite": limite_chegada,
-                            "dias_restantes": dias_chegada,
-                            "pendencia": (
-                                f"Enviar comprovante de chegada/apólice até {limite_chegada.isoformat()} "
-                                "(Portaria 289/2018 arts. 21 e 67)"
-                            ),
-                        }
-                    )
+            # Seguro-saúde/chegada (D+15, D+25, D+30): evento SEGURO_SAUDE em `regua_alertas`.
 
             limite_pc_ret = getattr(b, "prazo_pc_retorno", None) or (
                 data_fim + timedelta(days=60) if isinstance(data_fim, date) else None

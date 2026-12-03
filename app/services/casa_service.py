@@ -7,11 +7,13 @@ e Acolhimento Institucional em Casa.
 
 from collections import defaultdict
 from datetime import UTC, date, datetime
+from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.security import papeis_do_contexto, valores_escopo_do_papel
 from app.models import (
     AcolhimentoIah,
     BolsaMobilidade,
@@ -226,18 +228,48 @@ def obter_estatisticas_eventos(
 
 
 # 2.3 (mascaramento LGPD): passaporte, matrícula e SIAPE completos só para os Comitês, a
-# Plataforma e o gestor (Representante de Programa) da IES do registro.
+# Plataforma, o gestor da IES (Representante de Programa) e o gestor do Tema/Projeto
+# (Coordenador de Tema / Coordenador de Projeto) para conferência documental.
 PAPEIS_IDENTIFICADOR_COMPLETO = ("comite_administrativo", "comite_gestor", "plataforma")
 MASCARA_IDENTIFICADOR = "•••"
 
 
-def pode_ver_identificador(ctx: dict, instituicao_id: str | None) -> bool:
-    papel = ctx.get("papel")
-    if ctx.get("plataforma") or papel in PAPEIS_IDENTIFICADOR_COMPLETO:
+def pode_ver_identificador(
+    ctx: dict,
+    instituicao_id: str | None,
+    *,
+    tema_id: Any = None,
+    projeto_id: Any = None,
+    projetos_permitidos: set[str] | None = None,
+) -> bool:
+    papeis = papeis_do_contexto(ctx)
+    if ctx.get("plataforma") or (papeis & set(PAPEIS_IDENTIFICADOR_COMPLETO)):
         return True
-    if papel == "representante_programa":
-        ies_u = str(ctx.get("ies_origem") or "").strip().lower()
-        return bool(ies_u) and ies_u == str(instituicao_id or "").strip().lower()
+    if "representante_programa" in papeis:
+        ies_reg = str(instituicao_id or "").strip().lower()
+        ies_permitidas = {
+            i.lower() for i in valores_escopo_do_papel(ctx, "representante_programa", "ies_origem")
+        }
+        if bool(ies_reg) and ies_reg in ies_permitidas:
+            return True
+    if "coord_tema" in papeis and tema_id is not None:
+        tema_reg = str(tema_id).strip().lower()
+        temas_permitidos = {
+            t.strip().lower() for t in valores_escopo_do_papel(ctx, "coord_tema", "tema_id") if t
+        }
+        if tema_reg and tema_reg in temas_permitidos:
+            return True
+    if "responsavel_plano_acao" in papeis and projeto_id is not None:
+        proj_reg = str(projeto_id).strip().lower()
+        projs = {
+            str(p).strip().lower()
+            for p in valores_escopo_do_papel(ctx, "responsavel_plano_acao", "projeto_id")
+            if p
+        }
+        if projetos_permitidos:
+            projs |= {str(p).strip().lower() for p in projetos_permitidos if p}
+        if proj_reg and proj_reg in projs:
+            return True
     return False
 
 
@@ -249,11 +281,46 @@ def mascarar_identificador(valor: str | None) -> str | None:
 
 
 def aplicar_mascara_presencas(
-    ctx: dict, itens: list[PresencaEstrangeiroResponse]
+    ctx: dict,
+    itens: list[PresencaEstrangeiroResponse],
+    *,
+    db: Session | None = None,
+    rede_id: str | None = None,
 ) -> list[PresencaEstrangeiroResponse]:
     """Oculta o identificador dos registros fora do escopo de gestão de quem consulta."""
+    papeis = papeis_do_contexto(ctx)
+    projetos_coord: set[str] | None = None
+    mapa_projeto_temas: dict[str, str] = {}
+    if db is not None and rede_id:
+        if "responsavel_plano_acao" in papeis:
+            from app.services import orcamento_service
+
+            projetos_coord = orcamento_service.projetos_do_coordenador(db, rede_id, ctx)
+        if "coord_tema" in papeis and any(
+            getattr(item, "tema_id", None) is None and getattr(item, "projeto_id", None)
+            for item in itens
+        ):
+            from app.models.rede import Projeto
+
+            for pid, tid in (
+                db.query(Projeto.id, Projeto.tema_id)
+                .filter(Projeto.rede_id == rede_id, Projeto.tema_id.isnot(None))
+                .all()
+            ):
+                mapa_projeto_temas[str(pid)] = str(tid)
+
     for item in itens:
-        if item.identificador and not pode_ver_identificador(ctx, item.instituicao_id):
+        proj_id = getattr(item, "projeto_id", None)
+        tema_eff = getattr(item, "tema_id", None) or (
+            mapa_projeto_temas.get(str(proj_id)) if proj_id else None
+        )
+        if item.identificador and not pode_ver_identificador(
+            ctx,
+            item.instituicao_id,
+            tema_id=tema_eff,
+            projeto_id=proj_id,
+            projetos_permitidos=projetos_coord,
+        ):
             item.identificador = mascarar_identificador(str(item.identificador))
     return itens
 
@@ -317,6 +384,7 @@ def _projetar_bolsa_in_como_presenca(b: BolsaMobilidade) -> PresencaEstrangeiroR
         em_andamento=b.data_fim is None or b.data_fim >= date.today(),
         somente_leitura=True,
         origem_projecao="MOBILIDADE_FORMAL_D5",
+        projeto_id=b.projeto_id,
         criado_em=b.criado_em,
         atualizado_em=b.atualizado_em,
     )

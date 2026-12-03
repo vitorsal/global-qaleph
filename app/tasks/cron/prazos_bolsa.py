@@ -12,9 +12,10 @@ ao Brasil com antecedência da defesa (6 meses doutorado, 4 mestrado).
 import logging
 import re
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from app.core.database import SessionLocal
+from app.core.duracao_canonica import sofre_intersticio
 from app.services.email_templates import (
     fmt_data,
     grade,
@@ -65,25 +66,10 @@ def pendencias_da_bolsa(b: dict, hoje: str) -> list[Pendencia]:
     quem = str(b.get("beneficiario_nome") or b.get("beneficiario_id") or "bolsista")
     rotulo = str(b.get("tipo") or "bolsa")
 
-    seguro = b.get("seguro_saude") or {}
-    chegada = b.get("data_chegada_destino")
-    if _eh_data(chegada) and not (isinstance(seguro, dict) and seguro.get("comprovante_arquivo")):
-        dt_chegada = datetime.strptime(chegada, "%Y-%m-%d").replace(tzinfo=UTC)
-        limite = (dt_chegada + timedelta(days=PRAZO_APOLICE_DIAS)).strftime("%Y-%m-%d")
-        dias = _dias_entre(hoje, limite)
-        if dias <= 10:
-            fora.append(
-                Pendencia(
-                    bolsa=rotulo,
-                    quem=quem,
-                    prazo=limite,
-                    dias=dias,
-                    oque="Enviar o comprovante da apólice de seguro-saúde",
-                )
-            )
-
-    defesa = b.get("data_prevista_defesa")
+    # Seguro-saúde (D+15/25/30) e retorno 60d pós-bolsa: eventos da régua 4.4
+    # (`app.tasks.monitoring.regua_alertas`), sem duplicar o aviso aqui.
     retorno = b.get("data_retorno_brasil")
+    defesa = b.get("data_prevista_defesa")
     if _eh_data(defesa) and not _eh_data(retorno):
         nivel = str(b.get("nivel_formacao") or "").lower()
         meses = ANTECEDENCIA_RETORNO_MESES.get(nivel)
@@ -122,38 +108,12 @@ def pendencias_da_bolsa(b: dict, hoje: str) -> list[Pendencia]:
                 )
             )
 
-    # Regra BOL-005: retorno obrigatório em até 60 dias após data_fim sem data_retorno_brasil
-    data_fim = b.get("data_fim")
-    limite_previsto = b.get("data_retorno_previsto")
-    situacao_ret = str(b.get("situacao_retorno") or "").lower()
-    if (
-        (_eh_data(limite_previsto) or _eh_data(data_fim))
-        and not _eh_data(retorno)
-        and situacao_ret != "regularizado"
-    ):
-        if _eh_data(limite_previsto):
-            limite_retorno = limite_previsto
-        else:
-            dt_fim = datetime.strptime(data_fim, "%Y-%m-%d").replace(tzinfo=UTC)
-            limite_retorno = (dt_fim + timedelta(days=PRAZO_RETORNO_POS_FIM_DIAS)).strftime(
-                "%Y-%m-%d"
-            )
-        dias_retorno = _dias_entre(hoje, limite_retorno)
-        if dias_retorno <= PRAZO_RETORNO_POS_FIM_DIAS:
-            fora.append(
-                Pendencia(
-                    bolsa=rotulo,
-                    quem=quem,
-                    prazo=limite_retorno,
-                    dias=dias_retorno,
-                    oque="Registrar retorno ao Brasil (prazo de 60 dias após término da bolsa)",
-                )
-            )
-
     # Regra BOL-005: acompanhamento de interstício em curso (considerando adiamento — FIN-29)
+    # Interstício vale exclusivamente para bolsas OUT (4.1 A.4); IN nunca é cobrada.
+    eh_out = sofre_intersticio(b.get("tipo_fluxo"))
     intersticio_fim = b.get("intersticio_adiado_ate") or b.get("intersticio_fim")
     status_bolsa = str(b.get("status") or b.get("situacao") or "").lower()
-    if _eh_data(intersticio_fim) and status_bolsa not in SITUACOES_INATIVAS:
+    if eh_out and _eh_data(intersticio_fim) and status_bolsa not in SITUACOES_INATIVAS:
         dias_intersticio = _dias_entre(hoje, intersticio_fim)
         if dias_intersticio <= 30:
             fora.append(
@@ -168,8 +128,10 @@ def pendencias_da_bolsa(b: dict, hoje: str) -> list[Pendencia]:
 
     # Regra BOL-005 / F-15: prazo máximo de 60 meses para integralizar o interstício
     intersticio_limite_60m = b.get("intersticio_prazo_limite")
-    if _eh_data(intersticio_limite_60m) and status_bolsa not in (
-        SITUACOES_INATIVAS | {"concluida"}
+    if (
+        eh_out
+        and _eh_data(intersticio_limite_60m)
+        and status_bolsa not in (SITUACOES_INATIVAS | {"concluida"})
     ):
         dias_limite_60m = _dias_entre(hoje, intersticio_limite_60m)
         if dias_limite_60m <= 30:
@@ -247,6 +209,7 @@ def executar():
                                 if getattr(br, "intersticio_prazo_limite", None)
                                 else None
                             ),
+                            "tipo_fluxo": getattr(br, "tipo_fluxo", None),
                             "ies": getattr(br, "instituicao_id", None) or "",
                         }
                         p_rel = pendencias_da_bolsa(dados_rel, hoje)

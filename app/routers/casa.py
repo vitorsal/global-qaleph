@@ -230,7 +230,7 @@ def listar_presencas(
         ano=ano,
         incluir_mobilidade_d5=incluir_mobilidade_d5,
     )
-    return casa_service.aplicar_mascara_presencas(ctx, itens)
+    return casa_service.aplicar_mascara_presencas(ctx, itens, db=db, rede_id=rede_id)
 
 
 @router.post(
@@ -266,7 +266,10 @@ def obter_presenca(
     ctx = resolver_contexto_acesso(db, user, rede_id)
     presenca = casa_service.obter_presenca(db=db, rede_id=rede_id, presenca_id=presenca_id)
     return casa_service.aplicar_mascara_presencas(
-        ctx, [casa_service.formatar_presenca_response(presenca)]
+        ctx,
+        [casa_service.formatar_presenca_response(presenca)],
+        db=db,
+        rede_id=rede_id,
     )[0]
 
 

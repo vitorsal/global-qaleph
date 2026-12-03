@@ -11,7 +11,7 @@ REQUISITOS_PATH="$SPECS_DIR/$REQUISITOS_NAME"
 ORQUESTRADOR="$SCRIPT_DIR/orquestrador.sh"
 
 mkdir -p "$ROOT_DIR/logs"
-find "$ROOT_DIR/logs" -type f -mtime +7 -delete 2>/dev/null || true
+find "$ROOT_DIR/logs" -type f -name "*.log" -mtime +7 -delete 2>/dev/null || true
 LOG_FILE="$ROOT_DIR/logs/watch-$(date +%Y%m%d-%H%M%S).log"
 exec > >(tee -a "$LOG_FILE") 2>&1
 

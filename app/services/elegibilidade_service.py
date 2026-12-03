@@ -15,6 +15,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+
 CORTE_ANOS_PV = 10
 MODALIDADES_PV = {
     "PROFESSOR_VISITANTE_JUNIOR": "junior",

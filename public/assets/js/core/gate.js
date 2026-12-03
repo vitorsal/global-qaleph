@@ -490,7 +490,7 @@
       recadoDeInatividade() +
       (erro ? '<div class="cgt-gate-erro">' + esc(erro) + '</div>' : '') +
       '<div id="cgt-gate-google-wrapper" class="cgt-gate-google-wrapper">' +
-        '<div class="cgt-gate-carregando">' + esc(t('Carregando botão do Google…')) + '</div>' +
+        '<div class="cgt-gate-carregando">' + esc(t('Carregando opções de login…')) + '</div>' +
       '</div>' +
       '<div id="cgt-gate-microsoft-wrapper" class="cgt-gate-google-wrapper" hidden></div>' +
       '<p class="cgt-gate-nota">' +
@@ -739,20 +739,43 @@
     host.hidden = false;
   }
 
+  function anexarAcessoAlternativoAdmin(ancora) {
+    if (!ancora || !ancora.parentNode) return;
+    const altDiv = document.createElement('div');
+    altDiv.className = 'mt-3';
+    altDiv.innerHTML = `
+      <details class="cgt-gate-alt-details">
+        <summary class="cgt-gate-alt-summary">${esc(t('Acesso alternativo (administração / testes)'))}</summary>
+        <div id="cgt-gate-admin-alt-wrapper" class="mt-10"></div>
+      </details>
+    `;
+    ancora.parentNode.appendChild(altDiv);
+    renderFallbackAdmin(altDiv.querySelector('#cgt-gate-admin-alt-wrapper'), false);
+  }
+
   async function abrirLogin(erro) {
     telaLogin(erro);
     const wrapper = document.getElementById('cgt-gate-google-wrapper');
+    const msWrapper = document.getElementById('cgt-gate-microsoft-wrapper');
     let adminHabilitado = true;
+    let temMicrosoft = false;
     try {
       const cfg = await obterAuthConfig();
       const clientId = cfg.google_client_id;
+      temMicrosoft = !!_msClientId;
       adminHabilitado = cfg.admin_login_habilitado !== false;
       montarBotaoMicrosoft();
       if (!clientId) {
-        if (adminHabilitado) {
+        if (temMicrosoft) {
+          if (wrapper) {
+            wrapper.innerHTML = '';
+            wrapper.hidden = true;
+          }
+          if (adminHabilitado) anexarAcessoAlternativoAdmin(msWrapper || wrapper);
+        } else if (adminHabilitado) {
           renderFallbackAdmin(wrapper, true);
         } else if (wrapper) {
-          wrapper.innerHTML = '<p class="cgt-gate-oauth-err">' + esc(t('Login Google OAuth não configurado neste ambiente de produção.')) + '</p>';
+          wrapper.innerHTML = '<p class="cgt-gate-oauth-err">' + esc(t('Login OAuth não configurado neste ambiente de produção.')) + '</p>';
         }
         return;
       }
@@ -779,23 +802,24 @@
         });
 
         if (adminHabilitado) {
-          const altDiv = document.createElement('div');
-          altDiv.className = 'mt-3';
-          altDiv.innerHTML = `
-            <details class="cgt-gate-alt-details">
-              <summary class="cgt-gate-alt-summary">${esc(t('Acesso alternativo (administração / testes)'))}</summary>
-              <div id="cgt-gate-admin-alt-wrapper" class="mt-10"></div>
-            </details>
-          `;
-          wrapper.parentNode.appendChild(altDiv);
-          renderFallbackAdmin(altDiv.querySelector('#cgt-gate-admin-alt-wrapper'), false);
+          anexarAcessoAlternativoAdmin(msWrapper || wrapper);
         }
       }
 
       window.google.accounts.id.prompt();
     } catch (e) {
       console.warn('[CGT] Não foi possível inicializar GIS:', e);
-      if (adminHabilitado) renderFallbackAdmin(wrapper, true);
+      if (temMicrosoft) {
+        if (wrapper) {
+          wrapper.innerHTML = '';
+          wrapper.hidden = true;
+        }
+        if (adminHabilitado) anexarAcessoAlternativoAdmin(msWrapper || wrapper);
+      } else if (adminHabilitado) {
+        renderFallbackAdmin(wrapper, true);
+      } else if (wrapper) {
+        wrapper.innerHTML = '<p class="cgt-gate-oauth-err">' + esc(t('Não foi possível carregar o login Google OAuth.')) + '</p>';
+      }
     }
   }
 

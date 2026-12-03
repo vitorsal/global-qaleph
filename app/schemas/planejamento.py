@@ -456,6 +456,27 @@ def _parse_data_plano(valor: Any) -> date | None:
     return valor  # type: ignore[return-value]
 
 
+STATUS_ACAO_EM_ANDAMENTO = {"em_andamento", "em_execucao"}
+
+
+def validar_justificativa_nao_execucao(modelo: Any) -> None:
+    """Justificativa obrigatória: ação cancelada, ou em andamento/execução com progresso < 100."""
+    status = str(getattr(modelo, "status", None) or "").strip().lower()
+    just = getattr(modelo, "justificativa_nao_execucao", None)
+    if isinstance(just, str) and just.strip():
+        return
+    if status == "cancelado":
+        raise ValueError(
+            "O campo 'Justificativa de Não Execução' é obrigatório quando a ação está cancelada."
+        )
+    progresso = getattr(modelo, "progresso", None)
+    if status in STATUS_ACAO_EM_ANDAMENTO and (progresso or 0) < 100:
+        raise ValueError(
+            "O campo 'Justificativa de Não Execução' é obrigatório quando a ação está "
+            "em andamento/execução com progresso inferior a 100%."
+        )
+
+
 def _validar_regras_plano_acao(modelo: Any, *, exigir_titulo: bool = True) -> None:
     """Valida regras de domínio da Ação do Plano de Ação."""
     titulo = getattr(modelo, "titulo", None)
@@ -475,16 +496,11 @@ def _validar_regras_plano_acao(modelo: Any, *, exigir_titulo: bool = True) -> No
             f"O campo 'Progresso (%)' deve estar entre 0 e 100 (recebido: {progresso})."
         )
 
-    status = getattr(modelo, "status", None)
-    just = getattr(modelo, "justificativa_nao_execucao", None)
-    if (
-        isinstance(status, str)
-        and status.strip().lower() == "cancelado"
-        and (not isinstance(just, str) or not just.strip())
-    ):
-        raise ValueError(
-            "O campo 'Justificativa de Não Execução' é obrigatório quando a ação está cancelada."
-        )
+    if exigir_titulo:
+        validar_justificativa_nao_execucao(modelo)
+    elif str(getattr(modelo, "status", None) or "").strip().lower() == "cancelado":
+        # Update parcial: só o cancelamento é verificável sem o registro persistido.
+        validar_justificativa_nao_execucao(modelo)
 
 
 class PlanoAcaoCreate(PlanoAcaoBase):
@@ -689,6 +705,12 @@ def _validar_regras_pei(instancia: Any) -> None:
     if not status or not str(status).strip():
         raise ValueError("O campo 'Status de aprovação' é obrigatório.")
 
+    papel = str(getattr(instancia, "papel", None) or "").strip().lower()
+    if papel == "coordenadora" and str(status).strip() == "Não possui":
+        raise ValueError(
+            "O PEI é obrigatório para a IES Coordenadora: o status 'Não possui' não é admitido."
+        )
+
     ano_inicio = getattr(instancia, "ano_inicio", None)
     ano_fim = getattr(instancia, "ano_fim", None)
     if (
@@ -859,6 +881,12 @@ class TemaPpgBase(BaseModel):
     )
     quadrienio_referencia: str | None = Field(None, description="Quadriênio de referência CAPES")
     elegivel_fomento: bool | None = Field(None, description="Se o PPG é elegível ao fomento CAPES")
+    status_validacao_quadrienal: str | None = Field(
+        None, description="Validação Quadrienal 2021–2024: 'pendente', 'validado' ou 'reprovado'"
+    )
+    comprovante_quadrienal_id: UUID | None = Field(
+        None, description="ID do PDF comprobatório da validação Quadrienal 2021–2024"
+    )
     arquivo_id: UUID | None = Field(None, description="ID do arquivo comprobatório")
     declaracao_sem_sombreamento: bool | None = Field(
         None, description="Declaração de ausência de sombreamento"
@@ -908,12 +936,35 @@ class TemaPpgBase(BaseModel):
                 )
             self.natureza_ppg = nat
 
-        if str(self.nota) == "A":
-            if self.elegivel_fomento is True:
+        if self.status_validacao_quadrienal is not None:
+            stq = self.status_validacao_quadrienal.strip().lower()
+            if stq not in ("pendente", "validado", "reprovado"):
                 raise ValueError(
-                    "PPG com conceito 'A' pode constar na proposta, mas não é elegível ao fomento antes da Quadrienal (FAQ III 15)."
+                    "status_validacao_quadrienal inválido: use 'pendente', 'validado' ou 'reprovado'."
                 )
-            self.elegivel_fomento = False
+            self.status_validacao_quadrienal = stq
+
+        if str(self.nota) == "A":
+            validado = (
+                self.status_validacao_quadrienal == "validado"
+                and self.comprovante_quadrienal_id is not None
+            )
+            if self.status_validacao_quadrienal == "validado" and not validado:
+                raise ValueError(
+                    "Validação Quadrienal 2021–2024 exige o comprovante em PDF "
+                    "(comprovante_quadrienal_id)."
+                )
+            if self.elegivel_fomento is True and not validado:
+                raise ValueError(
+                    "PPG com conceito 'A' pode constar na proposta, mas só é elegível ao fomento "
+                    "após validação da Avaliação Quadrienal 2021–2024 com comprovante PDF "
+                    "(FAQ III 15)."
+                )
+            self.elegivel_fomento = (
+                bool(validado)
+                if self.elegivel_fomento is None
+                else (self.elegivel_fomento and validado)
+            )
         elif self.elegivel_fomento is None:
             self.elegivel_fomento = True
 
@@ -1005,7 +1056,9 @@ def _normalizar_status_projeto(valor: Any, *, padrao: str | None = None) -> str 
     return valor
 
 
-def _validar_elegibilidade_coordenador_anexo_x(instancia: Any) -> None:
+def _validar_elegibilidade_coordenador_anexo_x(
+    instancia: Any, *, exigir_completo: bool = False
+) -> None:
     """Valida requisitos de elegibilidade do coordenador de projeto (Anexo X Cláusula Terceira)."""
     regime = getattr(instancia, "regime_vinculo", None)
     if regime is not None:
@@ -1032,7 +1085,14 @@ def _validar_elegibilidade_coordenador_anexo_x(instancia: Any) -> None:
         ),
         ("declaracao_adimplente_capes", "adimplência perante a CAPES (inciso IX)"),
     )
+    if exigir_completo and not (getattr(instancia, "coordenador_cpf", None) or "").strip():
+        raise ValueError("O CPF do coordenador é obrigatório (Anexo X Cláusula Terceira).")
     for campo, desc in declaracoes:
+        valor = getattr(instancia, campo, None)
+        if exigir_completo and valor is not True:
+            raise ValueError(
+                f"Declaração obrigatória não atendida ({campo}): {desc} (Anexo X Cláusula Terceira)."
+            )
         if getattr(instancia, campo, None) is False:
             raise ValueError(
                 f"Declaração obrigatória não atendida ({campo}): {desc} (Anexo X Cláusula Terceira)."
@@ -1126,7 +1186,7 @@ class ProjetoCreate(ProjetoBase):
 
     @model_validator(mode="after")
     def validar_elegibilidade_coordenador_anexo_x(self):
-        _validar_elegibilidade_coordenador_anexo_x(self)
+        _validar_elegibilidade_coordenador_anexo_x(self, exigir_completo=True)
         return self
 
 

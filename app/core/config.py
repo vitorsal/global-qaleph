@@ -20,9 +20,11 @@ ENV_FILE = ROOT_DIR / ".env"
 
 # SHA-256 de senhas do PostgreSQL que já foram publicadas (antigo default do repositório):
 # recusadas em produção sem manter o valor em texto no código.
-_SENHAS_POSTGRES_EXPOSTAS_SHA256 = frozenset({
-    "8be07df0b764767284ddf8df12a779099c233b501fc781aa111eaf5c5864e3ee",
-})
+_SENHAS_POSTGRES_EXPOSTAS_SHA256 = frozenset(
+    {
+        "8be07df0b764767284ddf8df12a779099c233b501fc781aa111eaf5c5864e3ee",
+    }
+)
 
 
 class Settings(BaseSettings):
@@ -159,8 +161,10 @@ class Settings(BaseSettings):
             inseguros.append("POSTGRES_PASSWORD")
         if not self.CPF_HMAC_KEY:
             inseguros.append("CPF_HMAC_KEY")
-        if not self.GOOGLE_CLIENT_ID and self.ADMIN_PASSWORD == "admin_temporario_2026":
-            inseguros.append("GOOGLE_CLIENT_ID/ADMIN_PASSWORD")
+        tem_google = bool((self.GOOGLE_CLIENT_ID or "").strip())
+        tem_microsoft = bool((self.MICROSOFT_CLIENT_ID or "").strip())
+        if not tem_google and not tem_microsoft:
+            inseguros.append("GOOGLE_CLIENT_ID/MICROSOFT_CLIENT_ID")
         if inseguros:
             raise RuntimeError(
                 "Configuração insegura para ENVIRONMENT=production. "

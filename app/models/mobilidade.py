@@ -293,6 +293,8 @@ class BolsaMobilidade(Base):
     prazo_pc_retorno = Column(Date, Computed("data_fim + 60", persisted=True), nullable=True)
     situacao_retorno = Column(String(32), nullable=True)
     intersticio_adiado_ate = Column(Date, nullable=True)
+    # Form. 5.4: atualização cadastral em até 10 dias após o retorno (bolsas OUT).
+    atualizacao_cadastral_em = Column(Date, nullable=True)
     criado_por = Column(String(255), nullable=True)
     atualizado_por = Column(String(255), nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
@@ -334,9 +336,9 @@ class MissaoTrabalho(Base):
             name="ck_missoes_origem_registro",
         ),
         CheckConstraint(
-            "(CASE WHEN instituicao_id IS NOT NULL THEN 1 ELSE 0 END + "
-            "CASE WHEN tema_id IS NOT NULL THEN 1 ELSE 0 END + "
-            "CASE WHEN projeto_id IS NOT NULL THEN 1 ELSE 0 END) = 1",
+            "(CASE WHEN tema_id IS NOT NULL THEN 1 ELSE 0 END + "
+            "CASE WHEN projeto_id IS NOT NULL THEN 1 ELSE 0 END) <= 1 "
+            "AND (instituicao_id IS NOT NULL OR tema_id IS NOT NULL OR projeto_id IS NOT NULL)",
             name="ck_missoes_trabalho_nivel_exclusivo",
         ),
         CheckConstraint(
@@ -463,6 +465,10 @@ class MissaoTrabalho(Base):
     is_brics = Column(Boolean, nullable=False, default=False, server_default=text("false"))
     formato = Column(
         String(16), nullable=False, default="presencial", server_default=text("'presencial'")
+    )
+    # Pedido (Form 9.3) que originou a missão na aprovação (hook pedido_hooks).
+    pedido_id = Column(
+        UUID(as_uuid=True), ForeignKey("pedidos.id", ondelete="SET NULL"), nullable=True
     )
     criado_por = Column(String(255), nullable=True)
     atualizado_por = Column(String(255), nullable=True)

@@ -7,6 +7,7 @@ Expõe os membros no mesmo formato de dicionário que o legado JSONB usava
 negócio, os hooks e o frontend continuem lendo os mesmos campos.
 """
 
+import uuid
 from datetime import UTC, date, datetime
 from typing import Any
 
@@ -71,7 +72,12 @@ def _para_datahora(v: Any) -> datetime | None:
 
 def para_dict(m: MembroRede) -> dict[str, Any]:
     """Serializa no formato que o restante do sistema espera (legado-compatível)."""
-    out: dict[str, Any] = {"id": m.email, "uid": m.email, "email": m.email}
+    out: dict[str, Any] = {
+        "id": m.email,
+        "uid": m.email,
+        "email": m.email,
+        "vinculo_id": str(m.id),
+    }
     for c in _CAMPOS_TEXTO:
         v = getattr(m, c)
         out[c] = str(v) if c == "tema_id" and v is not None else v
@@ -94,6 +100,24 @@ def obter(db: Session, rede: str, email: str) -> MembroRede | None:
         .order_by(MembroRede.criado_em.asc(), MembroRede.id.asc())
         .first()
     )
+
+
+def obter_por_id(db: Session, rede: str, vinculo_id: Any) -> MembroRede | None:
+    """Recupera um vínculo específico de `membros_rede` pelo seu UUID."""
+    try:
+        vid = uuid.UUID(str(vinculo_id))
+    except (ValueError, TypeError):
+        return None
+    return (
+        db.query(MembroRede)
+        .filter(MembroRede.rede_id == _norm_rede(rede), MembroRede.id == vid)
+        .first()
+    )
+
+
+def obter_dict_por_id(db: Session, rede: str, vinculo_id: Any) -> dict[str, Any] | None:
+    m = obter_por_id(db, rede, vinculo_id)
+    return para_dict(m) if m else None
 
 
 def listar_contextos(db: Session, rede: str, email: str) -> list[MembroRede]:
@@ -145,7 +169,10 @@ def salvar(db: Session, rede: str, dados: dict[str, Any], *, commit: bool = True
     email = _norm_email(dados.get("email") or dados.get("id") or "")
     if not email:
         raise ValueError("Membro sem e-mail.")
-    m = obter(db, rede_n, email)
+    vinculo_id = dados.get("vinculo_id")
+    m = obter_por_id(db, rede_n, vinculo_id) if vinculo_id else None
+    if m is None and not vinculo_id:
+        m = obter(db, rede_n, email)
     if m is None:
         m = MembroRede(rede_id=rede_n, email=email)
         db.add(m)
@@ -190,7 +217,10 @@ def papel_ativo(db: Session, rede: str, email: str) -> str | None:
 __all__ = [
     "para_dict",
     "obter",
+    "obter_por_id",
     "obter_dict",
+    "obter_dict_por_id",
+    "listar_contextos",
     "listar",
     "listar_dicts",
     "salvar",

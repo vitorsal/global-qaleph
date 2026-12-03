@@ -10,13 +10,20 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException
 from sqlalchemy import or_
-from sqlalchemy.orm import Session
 
-PAPEIS_DECISORES_PLENOS = ("comite_administrativo", "comite_gestor", "plataforma")
+from app.core.security import papeis_do_contexto, valores_escopo_do_papel
+
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
+
+
+# Seções 2.3 / 4.2 A.3: alçada plena restrita ao Comitê Administrativo (Comitê Gestor não decide).
+PAPEIS_DECISORES_PLENOS = ("comite_administrativo", "plataforma")
 RUBRICAS_BOLSA = {"bolsas", "bolsa"}
 
 
@@ -27,20 +34,30 @@ def _norm(v: Any) -> str:
 def _get(pedido: Any, chave: str) -> Any:
     if pedido is None:
         return None
-    if isinstance(pedido, dict):
-        v = pedido.get(chave)
-    else:
-        v = getattr(pedido, chave, None)
+    v = pedido.get(chave) if isinstance(pedido, dict) else getattr(pedido, chave, None)
     if v not in (None, ""):
         return v
-    extras = pedido.get("dados_extras") if isinstance(pedido, dict) else getattr(pedido, "dados_extras", None)
+    extras = (
+        pedido.get("dados_extras")
+        if isinstance(pedido, dict)
+        else getattr(pedido, "dados_extras", None)
+    )
     return extras.get(chave) if isinstance(extras, dict) else None
 
 
 def _mesclar(atual: Any, dados: dict[str, Any]) -> dict[str, Any]:
     chaves = (
-        "rubrica", "tema_id", "projeto_id", "tema", "ies", "nivel", "solicitante_email",
-        "solicitante_uid", "beneficiario_email", "criadoPor", "criado_por",
+        "rubrica",
+        "tema_id",
+        "projeto_id",
+        "tema",
+        "ies",
+        "nivel",
+        "solicitante_email",
+        "solicitante_uid",
+        "beneficiario_email",
+        "criadoPor",
+        "criado_por",
     )
     out = {k: _get(atual, k) for k in chaves}
     for k in chaves:
@@ -56,7 +73,9 @@ def _uuid_ou_none(v: Any):
         return None
 
 
-def _cota_em_tema_ou_projeto_do_coord(db: Session, rede: str, ped: dict[str, Any], tema_coord: str | None) -> bool:
+def _cota_em_tema_ou_projeto_do_coord(
+    db: Session, rede: str, ped: dict[str, Any], tema_coord: str | None
+) -> bool:
     """A indicação de bolsa tem cota alocada em Tema/Projeto sob o Tema do coordenador?"""
     from app.models.onda0_entidades import BolsaCota
     from app.models.rede import Projeto, Tema
@@ -75,21 +94,21 @@ def _cota_em_tema_ou_projeto_do_coord(db: Session, rede: str, ped: dict[str, Any
     nome_tema = getattr(tema_obj, "nome", None)
     filtros = [BolsaCota.alocacao_instancia == "tema"]
     if nome_tema:
-        filtros[0] = (BolsaCota.alocacao_instancia == "tema") & (BolsaCota.alocacao_tema == nome_tema)
+        filtros[0] = (BolsaCota.alocacao_instancia == "tema") & (
+            BolsaCota.alocacao_tema == nome_tema
+        )
     if projeto_id:
         filtros.append(
-            (BolsaCota.alocacao_instancia == "projeto") & (BolsaCota.alocacao_projeto_id == projeto_id)
+            (BolsaCota.alocacao_instancia == "projeto")
+            & (BolsaCota.alocacao_projeto_id == projeto_id)
         )
-    existe = (
-        db.query(BolsaCota.id)
-        .filter(BolsaCota.rede_id == rede)
-        .filter(or_(*filtros))
-        .first()
-    )
+    existe = db.query(BolsaCota.id).filter(BolsaCota.rede_id == rede).filter(or_(*filtros)).first()
     return existe is not None
 
 
-def _parentes_ate_3_grau(db: Session, rede: str, email_decisor: str, envolvidos: set[str]) -> str | None:
+def _parentes_ate_3_grau(
+    db: Session, rede: str, email_decisor: str, envolvidos: set[str]
+) -> str | None:
     from app.models.acesso import VinculoParentesco as V
 
     if not email_decisor or not envolvidos:
@@ -119,20 +138,21 @@ def validar_decisao_pedido(
     atual: Any = None,
 ) -> None:
     """Levanta 403 se o usuário não puder decidir o pedido ou violar a segregação de funções."""
-    papel = ctx.get("papel")
+    papeis = papeis_do_contexto(ctx)
     ped = _mesclar(atual, dados)
 
-    if papel not in PAPEIS_DECISORES_PLENOS:
+    if not ctx.get("plataforma") and not (papeis & set(PAPEIS_DECISORES_PLENOS)):
+        temas_coord = valores_escopo_do_papel(ctx, "coord_tema", "tema_id")
         permitido = (
-            papel == "coord_tema"
+            "coord_tema" in papeis
             and _norm(ped.get("rubrica")) in RUBRICAS_BOLSA
-            and _cota_em_tema_ou_projeto_do_coord(db, rede, ped, ctx.get("tema_id"))
+            and any(_cota_em_tema_ou_projeto_do_coord(db, rede, ped, t) for t in temas_coord)
         )
         if not permitido:
             raise HTTPException(
                 status_code=403,
                 detail=(
-                    "Apenas Comitê Administrativo ou Comitê Gestor podem aprovar/rejeitar pedidos; "
+                    "Apenas o Comitê Administrativo pode aprovar/rejeitar pedidos; "
                     "o Coordenador de Tema decide somente indicações de bolsa com cota alocada no seu "
                     "Tema ou Projeto."
                 ),

@@ -36,6 +36,7 @@ from app.schemas.planejamento import (
     TemaCreate,
     TemaPpgCreate,
     TemaUpdate,
+    validar_justificativa_nao_execucao,
 )
 from app.services.filtros_service import (
     aplicar_filtros_cruzados,
@@ -793,6 +794,12 @@ def atualizar_plano_acao(
         if hasattr(plano, campo):
             setattr(plano, campo, valor)
 
+    try:
+        validar_justificativa_nao_execucao(plano)
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     _sincronizar_indicadores_plano_acao(db, plano)
     db.commit()
     db.refresh(plano)
@@ -987,6 +994,8 @@ def serializar_tema_ppg(v: TemaPpg, tema_nome: str | None = None) -> dict[str, A
         "ies_representante_sucupira": getattr(v, "ies_representante_sucupira", None),
         "quadrienio_referencia": getattr(v, "quadrienio_referencia", None),
         "elegivel_fomento": getattr(v, "elegivel_fomento", None),
+        "status_validacao_quadrienal": getattr(v, "status_validacao_quadrienal", None),
+        "comprovante_quadrienal_id": getattr(v, "comprovante_quadrienal_id", None),
         "arquivo_id": getattr(v, "arquivo_id", None),
         "declaracao_sem_sombreamento": getattr(v, "declaracao_sem_sombreamento", None),
         "municipio_ppg": getattr(v, "municipio_ppg", None),
@@ -1037,6 +1046,15 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
     elegivel_fomento = (
         dados.elegivel_fomento if dados.elegivel_fomento is not None else (nota_str != "A")
     )
+    if nota_str == "A":
+        # Nota "A" só libera fomento com Quadrienal validada + comprovante PDF (Form 10.4)
+        status_q = dados.status_validacao_quadrienal or (
+            existente.status_validacao_quadrienal if existente else "pendente"
+        )
+        comprovante_q = dados.comprovante_quadrienal_id or (
+            existente.comprovante_quadrienal_id if existente else None
+        )
+        elegivel_fomento = status_q == "validado" and comprovante_q is not None
 
     idhm_resolvido = dados.idhm_municipio
     if idhm_resolvido is None and getattr(dados, "municipio_ppg", None):
@@ -1072,6 +1090,8 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
             "is_ppg_em_rede",
             "ies_representante_sucupira",
             "quadrienio_referencia",
+            "status_validacao_quadrienal",
+            "comprovante_quadrienal_id",
             "arquivo_id",
             "declaracao_sem_sombreamento",
             "municipio_ppg",
@@ -1116,6 +1136,8 @@ def vincular_ppg_tema(db: Session, rede_id: str, dados: TemaPpgCreate) -> dict[s
         "is_ppg_em_rede",
         "ies_representante_sucupira",
         "quadrienio_referencia",
+        "status_validacao_quadrienal",
+        "comprovante_quadrienal_id",
         "arquivo_id",
         "declaracao_sem_sombreamento",
         "municipio_ppg",

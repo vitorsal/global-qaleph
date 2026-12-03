@@ -134,7 +134,12 @@ def verificar_pertencimento_rede(
     if not user:
         raise HTTPException(status_code=401, detail="Usuário não autenticado.")
 
-    if usuario_eh_plataforma(user) or simulacao_dev_ativa(user):
+    if usuario_eh_plataforma(user):
+        contexto_auditoria.registrar_papel("plataforma")
+        return
+
+    if simulacao_dev_ativa(user):
+        contexto_auditoria.registrar_papel((user or {}).get("dev_papel_simulado"))
         return
 
     email = (user.get("email") or "").strip().lower()
@@ -151,16 +156,23 @@ def verificar_pertencimento_rede(
     rede_token = (user.get("rede") or "").strip()
     redes_token = user.get("redes")
     if rede_token and rede_token == rede_norm:
+        contexto_auditoria.registrar_papel(user.get("papel"))
         return
     if isinstance(redes_token, list | tuple | set) and rede_norm in redes_token:
+        contexto_auditoria.registrar_papel(user.get("papel"))
         return
 
     rows = db.execute(
-        sa_text("SELECT ativo FROM membros_rede WHERE rede_id = LOWER(:r) AND email = :email"),
+        sa_text(
+            "SELECT ativo, papel, id FROM membros_rede "
+            "WHERE rede_id = LOWER(:r) AND email = :email "
+            "ORDER BY criado_em ASC, id ASC"
+        ),
         {"r": rede_norm, "email": email},
     ).fetchall()
     # Perfis acumulados (2.3): basta um vínculo ativo; se só houver inativos, mantém o 403.
-    row = next((r for r in rows if r[0] is not False), rows[0] if rows else None)
+    ativas = [r for r in rows if r[0] is not False]
+    row = ativas[0] if ativas else (rows[0] if rows else None)
 
     if not row:
         raise HTTPException(
@@ -174,6 +186,11 @@ def verificar_pertencimento_rede(
             status_code=403,
             detail=f"Acesso negado: usuário '{email}' está desativado na rede '{rede_norm}'.",
         )
+
+    contexto_ativo = str(user.get("contexto_ativo") or "").strip()
+    if contexto_ativo:
+        row = next((r for r in ativas if str(r[2]) == contexto_ativo), row)
+    contexto_auditoria.registrar_papel(row[1])
 
 
 def exigir_membro_da_rede(
@@ -219,9 +236,13 @@ def _resolver_contexto_acesso(
             "funcao_rede": papel_sim,
             "ies_origem": (user or {}).get("dev_ies_simulada"),
             "tema_id": (user or {}).get("dev_tema_simulado"),
+            "projeto_id": (user or {}).get("dev_projeto_simulado"),
             "email": email,
             "nome": nome,
             "simulacao_ativa": True,
+            "contexto_id": None,
+            "papeis": [papel_sim] if papel_sim else [],
+            "contextos": [],
         }
 
     if usuario_eh_plataforma(user):
@@ -231,16 +252,21 @@ def _resolver_contexto_acesso(
             "funcao_rede": "plataforma",
             "ies_origem": None,
             "tema_id": None,
+            "projeto_id": None,
             "email": email,
             "nome": nome,
             "simulacao_ativa": False,
+            "contexto_id": None,
+            "papeis": ["plataforma"],
+            "contextos": [],
         }
 
     if email and rede_norm:
         try:
             rows = db.execute(
                 sa_text(
-                    "SELECT papel, funcao_rede, ies_origem, tema_id, nome, id FROM membros_rede "
+                    "SELECT papel, funcao_rede, ies_origem, tema_id, nome, id, projeto_id "
+                    "FROM membros_rede "
                     "WHERE rede_id = LOWER(:r) AND email = :email AND ativo IS NOT FALSE "
                     "ORDER BY criado_em ASC, id ASC"
                 ),
@@ -257,6 +283,7 @@ def _resolver_contexto_acesso(
                     "funcao_rede": escolhido[1],
                     "ies_origem": escolhido[2],
                     "tema_id": str(escolhido[3]) if escolhido[3] else None,
+                    "projeto_id": escolhido[6],
                     "email": email,
                     "nome": (escolhido[4] or nome),
                     "simulacao_ativa": False,
@@ -267,8 +294,10 @@ def _resolver_contexto_acesso(
                         {
                             "id": str(r[5]),
                             "papel": r[0],
+                            "funcao_rede": r[1],
                             "ies_origem": r[2],
                             "tema_id": str(r[3]) if r[3] else None,
+                            "projeto_id": r[6],
                         }
                         for r in rows
                     ],
@@ -276,15 +305,20 @@ def _resolver_contexto_acesso(
         except Exception:
             pass
 
+    papel_fallback = (user or {}).get("papel")
     return {
         "plataforma": False,
-        "papel": (user or {}).get("papel"),
+        "papel": papel_fallback,
         "funcao_rede": (user or {}).get("funcao_rede"),
         "ies_origem": (user or {}).get("ies_origem"),
         "tema_id": (user or {}).get("tema_id"),
+        "projeto_id": (user or {}).get("projeto_id"),
         "email": email,
         "nome": nome,
         "simulacao_ativa": False,
+        "contexto_id": None,
+        "papeis": [papel_fallback] if papel_fallback else [],
+        "contextos": [],
     }
 
 
@@ -329,19 +363,69 @@ def exigir_papeis(*papeis_permitidos: str):
     return _dependencia
 
 
+PAPEIS_SEM_RESTRICAO_IES = frozenset(
+    {"plataforma", "comite_administrativo", "comite_gestor", "coord_tema"}
+)
+
+
+def papeis_do_contexto(ctx: dict[str, Any]) -> set[str]:
+    """Retorna a união aditiva dos papéis do usuário presentes no contexto."""
+    papeis = {str(p).strip() for p in (ctx.get("papeis") or []) if str(p or "").strip()}
+    papel = str(ctx.get("papel") or "").strip()
+    if papel:
+        papeis.add(papel)
+    return papeis
+
+
+def valores_escopo_do_papel(ctx: dict[str, Any], papel: str, campo: str) -> list[str]:
+    """Coleta valores de escopo (`ies_origem`, `tema_id`, `projeto_id`) para um papel."""
+    vistos: list[str] = []
+    contextos = ctx.get("contextos") or []
+    for item in contextos:
+        if isinstance(item, dict) and item.get("papel") == papel:
+            val = str(item.get(campo) or "").strip()
+            if val and val not in vistos:
+                vistos.append(val)
+    if ctx.get("papel") == papel or not contextos:
+        val_ativo = str(ctx.get(campo) or "").strip()
+        if val_ativo and val_ativo not in vistos:
+            vistos.append(val_ativo)
+    return vistos
+
+
+def usuario_restrito_ao_escopo_ies(ctx: dict[str, Any]) -> bool:
+    """True quando o usuário (considerando união aditiva) está limitado à IES do seu vínculo."""
+    papeis = papeis_do_contexto(ctx)
+    if ctx.get("plataforma") or (papeis & PAPEIS_SEM_RESTRICAO_IES):
+        return False
+    return "representante_programa" in papeis and bool(
+        valores_escopo_do_papel(ctx, "representante_programa", "ies_origem")
+    )
+
+
 def exigir_escopo_ies(ctx: dict[str, Any], ies_informada: str | None) -> str | None:
-    """Para `representante_programa`, garante que leituras/escritas respeitem sua IES."""
-    if ctx.get("plataforma") or ctx.get("papel") != "representante_programa":
+    """Para `representante_programa` (sem papel mais amplo na união), garante escopo de IES."""
+    papeis = papeis_do_contexto(ctx)
+    if ctx.get("plataforma") or (papeis & PAPEIS_SEM_RESTRICAO_IES):
         return ies_informada
-    ies_membro = (ctx.get("ies_origem") or "").strip()
-    if not ies_membro:
+    if "representante_programa" not in papeis:
         return ies_informada
-    if ies_informada and ies_informada.strip().lower() != ies_membro.lower():
-        raise HTTPException(
-            status_code=403,
-            detail=f"Representante de Programa só pode operar registros da sua IES ({ies_membro}).",
-        )
-    return ies_membro
+    ies_permitidas = valores_escopo_do_papel(ctx, "representante_programa", "ies_origem")
+    if not ies_permitidas:
+        return ies_informada
+    if ies_informada:
+        ies_norm = ies_informada.strip().lower()
+        ies_match = next((i for i in ies_permitidas if i.lower() == ies_norm), None)
+        if not ies_match:
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    "Representante de Programa só pode operar registros da sua IES "
+                    f"({', '.join(ies_permitidas)})."
+                ),
+            )
+        return ies_match
+    return ies_permitidas[0]
 
 
 def obter_usuario_opcional(

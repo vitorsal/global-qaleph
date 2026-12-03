@@ -6,7 +6,7 @@ orcamento.py — Schemas Pydantic para validação e serialização de dados or�
 import contextlib
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -224,6 +224,28 @@ class OrcamentoBase(BaseModel):
         return self
 
 
+def _validar_remanejamento_interno_campos(
+    rubrica: str | None,
+    permitir_remanejamento: bool | None,
+    autorizacao_previa_capes_numero: str | None,
+    *,
+    exigir_rubrica_informada: bool = True,
+) -> None:
+    """Valida trava 4.1 C.4: remanejamento interno só em `manutencao_projetos` com autorização prévia."""
+    if not permitir_remanejamento:
+        return
+    if (exigir_rubrica_informada or rubrica is not None) and (
+        rubrica or ""
+    ) != "manutencao_projetos":
+        raise ValueError(
+            "Remanejamento interno só é permitido na rubrica `Manutenção de projetos` (4.1 C.4)."
+        )
+    if not (autorizacao_previa_capes_numero or "").strip():
+        raise ValueError(
+            "Remanejamento interno exige o Nº da Autorização Prévia da CAPES (4.1 C.4)."
+        )
+
+
 class OrcamentoCreate(OrcamentoBase):
     """Payload para criação de uma nova linha orçamentária."""
 
@@ -255,16 +277,12 @@ class OrcamentoCreate(OrcamentoBase):
     @model_validator(mode="after")
     def validar_remanejamento_interno(self):
         # 4.1 C.4: alteração interna só em `Manutenção de projetos`, com autorização prévia.
-        if self.permitir_remanejamento:
-            if (self.rubrica or "") != "manutencao_projetos":
-                raise ValueError(
-                    "Remanejamento interno só é permitido na rubrica `Manutenção de projetos` "
-                    "(4.1 C.4)."
-                )
-            if not (self.autorizacao_previa_capes_numero or "").strip():
-                raise ValueError(
-                    "Remanejamento interno exige o Nº da Autorização Prévia da CAPES (4.1 C.4)."
-                )
+        _validar_remanejamento_interno_campos(
+            self.rubrica,
+            self.permitir_remanejamento,
+            self.autorizacao_previa_capes_numero,
+            exigir_rubrica_informada=True,
+        )
         return self
 
     @model_validator(mode="after")
@@ -342,12 +360,26 @@ class OrcamentoUpdate(BaseModel):
         )
         return self
 
+    @model_validator(mode="after")
+    def validar_remanejamento_interno(self):
+        _validar_remanejamento_interno_campos(
+            self.rubrica,
+            self.permitir_remanejamento,
+            self.autorizacao_previa_capes_numero,
+            exigir_rubrica_informada=False,
+        )
+        return self
+
 
 class OrcamentoResponse(OrcamentoBase):
     """Retorno completo da linha orçamentária persistida."""
 
     id: str
     rede_id: str
+    permitir_remanejamento: bool | None = False
+    autorizacao_previa_capes_numero: str | None = None
+    autorizacao_previa_capes_data: date | None = None
+    arquivo_autorizacao_id: UUID | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -536,7 +568,10 @@ class RegistrarDespesaPayload(BaseModel):
     subtipo_despesa: str | None = None
     subrubrica_codigo: str | None = None
     justificativa_necessidade: str | None = None
+    # Legado (checklist manual de 22 vedações): aceito como ciência, mas não é mais exigido completo.
     vedacoes_verificadas: list[str] | None = None
+    # 4.1 C.1: declaração única de ciência das vedações (a verificação é automática no backend).
+    declaracao_ciencia_vedacoes: bool | None = None
     titular_conta_documento: str | None = None
     # 4.1 C.5: compra parcelada é vedada no Cartão BB Pesquisa/CAPES (crédito à vista).
     parcelas: int | None = Field(None, ge=1)
@@ -643,17 +678,12 @@ class RegistrarDespesaPayload(BaseModel):
         return self
 
     @model_validator(mode="after")
-    def validar_checklist_vedacoes(self):
-        if self.vedacoes_verificadas is not None:
-            informadas = {
-                str(v).strip().upper() for v in self.vedacoes_verificadas if str(v).strip()
-            }
-            faltantes = sorted(_VEDACOES_MANUAL_22 - informadas)
-            if faltantes:
-                raise ValueError(
-                    "Checklist de vedações do Manual AUXPE incompleto. "
-                    f"Itens faltantes ({len(faltantes)}): {', '.join(faltantes)}."
-                )
+    def validar_declaracao_ciencia_vedacoes(self):
+        if self.declaracao_ciencia_vedacoes is False:
+            raise ValueError(
+                "É obrigatório declarar ciência das vedações do Manual AUXPE / Edital 13.5 "
+                "(declaracao_ciencia_vedacoes)."
+            )
         return self
 
     @model_validator(mode="after")
@@ -1212,3 +1242,78 @@ class ExecucaoFinanceiraIesItem(BaseModel):
     contrapartidas_cumpridas: int = 0
     total_fap_estimado: float = 0.0
     total_fap_executado: float = 0.0
+
+
+# ── Devoluções via GRU (Form 9.11) ────────────────────────────────────────────
+
+NaturezaDevolucao = Literal["saldo_nao_executado", "valor_ja_executado"]
+
+
+class DevolucaoBase(BaseModel):
+    """Campos comuns da devolução GRU (Form 9.11)."""
+
+    orcamento_id: str | None = Field(None, max_length=128)
+    repasse_id: UUID | None = None
+    relatorio_id: UUID | None = None
+    numero_gru: str = Field(..., min_length=1, max_length=64)
+    valor: float = Field(..., gt=0)
+    data_devolucao: date
+    motivo: str = Field(..., min_length=1)
+    natureza: NaturezaDevolucao = "saldo_nao_executado"
+    comprovante_arquivo_id: UUID
+
+    @field_validator("numero_gru", "motivo")
+    @classmethod
+    def _sem_branco(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("não pode ser vazio")
+        return v
+
+    @model_validator(mode="after")
+    def _exige_vinculo(self):
+        if not self.orcamento_id and not self.repasse_id:
+            raise ValueError("informe orcamento_id e/ou repasse_id")
+        return self
+
+    @field_validator("data_devolucao")
+    @classmethod
+    def _nao_futura(cls, v: date) -> date:
+        if v > date.today():
+            raise ValueError("data_devolucao não pode estar no futuro")
+        return v
+
+
+class DevolucaoCreate(DevolucaoBase):
+    pass
+
+
+class DevolucaoUpdate(BaseModel):
+    """Atualização parcial; os campos enviados são revalidados pelo serviço."""
+
+    orcamento_id: str | None = Field(None, max_length=128)
+    repasse_id: UUID | None = None
+    numero_gru: str | None = Field(None, min_length=1, max_length=64)
+    valor: float | None = Field(None, gt=0)
+    data_devolucao: date | None = None
+    motivo: str | None = Field(None, min_length=1)
+    natureza: NaturezaDevolucao | None = None
+    comprovante_arquivo_id: UUID | None = None
+
+
+class DevolucaoResponse(BaseModel):
+    id: UUID
+    rede_id: str
+    relatorio_id: UUID | None = None
+    orcamento_id: str | None = None
+    repasse_id: UUID | None = None
+    ies: str | None = None
+    exercicio: int
+    valor: float
+    motivo: str
+    natureza: str
+    numero_gru: str | None = None
+    data_devolucao: date
+    comprovante_arquivo_id: UUID | None = None
+
+    model_config = ConfigDict(from_attributes=True)

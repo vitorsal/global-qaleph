@@ -11,13 +11,14 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.models.acesso import Notificacao
 from app.services.email_service import send_email
 from app.services.email_templates import (
     build_html,
+    construir_bloco_en_notificacao,
     esc,
     paragrafo_html,
 )
@@ -61,6 +62,122 @@ class Mensagem:
     link: str
     assunto: str = ""
     meta: dict[str, Any] = field(default_factory=dict)
+    titulo_en: str = ""
+    assunto_en: str = ""
+    corpo_html_en: str = ""
+    bilingue: bool | None = None
+
+
+_MODALIDADES_INBOUND = frozenset(
+    {
+        "PROFESSOR_VISITANTE_BRASIL",
+        "PROFESSOR_VISITANTE_IN",
+        "JOVEM_TALENTO_BRASIL",
+        "JOVEM_TALENTO",
+        "POS_DOUTORADO_BRASIL",
+        "POS_DOC_IN",
+        "DOUTORADO_SANDUICHE_BRASIL",
+    }
+)
+
+
+def _eh_modalidade_inbound(modalidade: Any) -> bool:
+    return str(modalidade or "").strip().upper() in _MODALIDADES_INBOUND
+
+
+def beneficiario_eh_inbound(
+    db: Session | None,
+    rede: str,
+    *,
+    email: str | None = None,
+    beneficiario_id: Any = None,
+    bolsa_id: Any = None,
+    ocorrencia_id: Any = None,
+    pedido_id: Any = None,
+    meta: dict[str, Any] | None = None,
+) -> bool:
+    """Identifica se o beneficiário ou vínculo pertence a modalidade inbound (IN)."""
+    meta_dict = meta or {}
+    fluxo_meta = str(meta_dict.get("tipo_fluxo") or "").strip().upper()
+    if fluxo_meta == "IN":
+        return True
+    if fluxo_meta == "OUT":
+        return False
+    if _eh_modalidade_inbound(meta_dict.get("modalidade")):
+        return True
+    if db is None:
+        return False
+
+    try:
+        from app.models.mobilidade import BolsaMobilidade
+        from app.models.onda0_entidades import BeneficiarioRede
+
+        b_id = bolsa_id or meta_dict.get("bolsa_id")
+        if b_id:
+            row = db.query(BolsaMobilidade.tipo_fluxo).filter(BolsaMobilidade.id == b_id).first()
+            if row:
+                return str(row[0] or "").strip().upper() == "IN"
+
+        oc_id = ocorrencia_id or meta_dict.get("ocorrencia_id")
+        if oc_id:
+            from app.models.ocorrencia import OcorrenciaBolsa
+
+            oc = db.query(OcorrenciaBolsa).filter(OcorrenciaBolsa.id == oc_id).first()
+            if oc and oc.vinculo_tipo == "bolsa" and oc.vinculo_id:
+                row = (
+                    db.query(BolsaMobilidade.tipo_fluxo)
+                    .filter(BolsaMobilidade.id == oc.vinculo_id)
+                    .first()
+                )
+                if row:
+                    return str(row[0] or "").strip().upper() == "IN"
+
+        ped_id = pedido_id or meta_dict.get("pedido_id")
+        if ped_id:
+            from app.models.onda0_entidades import Pedido
+
+            ped = db.query(Pedido).filter(Pedido.rede_id == rede, Pedido.id == str(ped_id)).first()
+            if ped:
+                dados_ped = getattr(ped, "dados_extras", None) or {}
+                if isinstance(dados_ped, dict):
+                    if str(dados_ped.get("tipo_fluxo") or "").strip().upper() == "IN":
+                        return True
+                    if _eh_modalidade_inbound(dados_ped.get("modalidade") or dados_ped.get("item")):
+                        return True
+                    if dados_ped.get("beneficiario_id") and not beneficiario_id:
+                        beneficiario_id = dados_ped.get("beneficiario_id")
+
+        if beneficiario_id:
+            row = (
+                db.query(BolsaMobilidade.id)
+                .filter(
+                    BolsaMobilidade.rede_id == rede,
+                    BolsaMobilidade.beneficiario_id == beneficiario_id,
+                    BolsaMobilidade.tipo_fluxo == "IN",
+                )
+                .first()
+            )
+            if row:
+                return True
+
+        email_limpo = str(email or "").strip().lower()
+        if email_limpo:
+            row = (
+                db.query(BolsaMobilidade.id)
+                .join(BeneficiarioRede, BeneficiarioRede.id == BolsaMobilidade.beneficiario_id)
+                .filter(
+                    BolsaMobilidade.rede_id == rede,
+                    BolsaMobilidade.tipo_fluxo == "IN",
+                    func.lower(BeneficiarioRede.email) == email_limpo,
+                )
+                .first()
+            )
+            if row:
+                return True
+    except Exception:
+        return False
+
+    return False
 
 
 def get_rede_info(db: Session, rede: str) -> dict[str, str]:
@@ -179,12 +296,46 @@ def enviar_notificacao(
                 )
 
             if d.email:
-                saudacao = paragrafo_html(f"Prezado(a) <strong>{esc(d.nome or d.email)}</strong>,")
-                send_email(
-                    d.email,
-                    msg.assunto or msg.titulo,
-                    build_html(msg.titulo, saudacao + msg.corpo_html, msg.link),
+                usar_bilingue = (
+                    bool(msg.bilingue)
+                    if msg.bilingue is not None
+                    else (
+                        d.papel in (None, "beneficiario")
+                        and beneficiario_eh_inbound(db, rede, email=d.email, meta=msg.meta)
+                    )
                 )
+                saudacao = paragrafo_html(f"Prezado(a) <strong>{esc(d.nome or d.email)}</strong>,")
+                if usar_bilingue:
+                    t_en, a_en, c_en = construir_bloco_en_notificacao(
+                        msg.tipo, msg.titulo, msg.resumo, msg.meta
+                    )
+                    t_en = msg.titulo_en or t_en
+                    a_en = msg.assunto_en or a_en
+                    c_en = msg.corpo_html_en or c_en
+                    titulo_email = (
+                        msg.titulo
+                        if t_en.lower() in msg.titulo.lower()
+                        else f"{msg.titulo} / {t_en}"
+                    )
+                    assunto_base = msg.assunto or msg.titulo
+                    assunto_email = (
+                        assunto_base
+                        if a_en.lower() in assunto_base.lower()
+                        else f"{assunto_base} / {a_en}"
+                    )
+                    saudacao_en = paragrafo_html(f"Dear <strong>{esc(d.nome or d.email)}</strong>,")
+                    corpo_email = (
+                        saudacao
+                        + msg.corpo_html
+                        + '<hr style="border:none;border-top:1px solid #d9d9d9;margin:28px 0;">'
+                        + saudacao_en
+                        + c_en
+                    )
+                    html_final = build_html(titulo_email, corpo_email, msg.link, bilingue=True)
+                else:
+                    assunto_email = msg.assunto or msg.titulo
+                    html_final = build_html(msg.titulo, saudacao + msg.corpo_html, msg.link)
+                send_email(d.email, assunto_email, html_final)
 
             ok += 1
         except Exception:

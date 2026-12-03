@@ -306,14 +306,23 @@
   }
 
   function aplicarPapel(sessao) {
-    const meu = sessao.plataforma ? 'plataforma' : sessao.papel;
+    const papeisAtivos = sessao.plataforma
+      ? ['plataforma']
+      : Array.from(new Set([].concat(
+        Array.isArray(sessao.papeis) ? sessao.papeis : [],
+        sessao.papel ? [sessao.papel] : []
+      ).filter(Boolean)));
     GRUPOS.forEach(g => g.itens.forEach(i => {
-      if (!i.papeis || sessao.plataforma || i.papeis.indexOf(meu) >= 0) return;
+      if (!i.papeis || sessao.plataforma || papeisAtivos.some(p => i.papeis.indexOf(p) >= 0)) return;
       document.querySelectorAll('.cg-nav-link[data-nav-key="' + i.key + '"]')
         .forEach(el => el.remove());
     }));
-    if (!sessao.plataforma && meu === 'beneficiario') casaDoBeneficiario();
-    if (!sessao.plataforma && meu === 'responsavel_plano_acao') casaDoResponsavelPlano();
+    const temPainel = sessao.plataforma
+      || papeisAtivos.some(p => p !== 'beneficiario' && p !== 'responsavel_plano_acao');
+    if (!temPainel) {
+      if (papeisAtivos.indexOf('responsavel_plano_acao') >= 0) casaDoResponsavelPlano();
+      else if (papeisAtivos.indexOf('beneficiario') >= 0) casaDoBeneficiario();
+    }
     montarEscopo(sessao);
     montarSeletorDevPerfil(sessao);
     montarSeletorContexto(sessao);
@@ -386,14 +395,20 @@
     const sel = document.getElementById('cgt-contexto-sel');
     if (!host || !sel || !REDE || !sessao || sessao.plataforma) return;
     try {
-      const res = await fetch('/api/membros/' + encodeURIComponent(REDE) + '/contextos', {
-        credentials: 'same-origin',
-      });
-      if (!res.ok) return;
-      const dados = await res.json();
-      const ctxs = (dados && dados.contextos) || [];
+      let ctxs = Array.isArray(sessao.contextos) ? sessao.contextos : null;
+      let ativo = sessao.contexto_id || '';
+      if (!ctxs) {
+        const res = await fetch('/api/membros/' + encodeURIComponent(REDE) + '/contextos', {
+          credentials: 'same-origin',
+        });
+        if (!res.ok) return;
+        const dados = await res.json();
+        ctxs = (dados && dados.contextos) || [];
+        ativo = (dados && dados.ativo) || '';
+      }
       if (ctxs.length < 2) {
         sessionStorage.removeItem(CHAVE_CONTEXTO);
+        host.hidden = true;
         return;
       }
       sel.innerHTML = ctxs.map(c => {
@@ -402,15 +417,18 @@
           esc(t(ROTULO_PAPEL[c.papel] || c.papel) + extra) + '</option>';
       }).join('');
       const guardado = sessionStorage.getItem(CHAVE_CONTEXTO);
-      sel.value = (dados.ativo && ctxs.some(c => c.id === dados.ativo)) ? dados.ativo : ctxs[0].id;
+      sel.value = (ativo && ctxs.some(c => c.id === ativo)) ? ativo : ctxs[0].id;
       if (guardado && guardado !== sel.value && ctxs.some(c => c.id === guardado)) {
         sel.value = guardado;
       }
       host.hidden = false;
-      sel.addEventListener('change', () => {
-        sessionStorage.setItem(CHAVE_CONTEXTO, sel.value);
-        window.location.reload();
-      });
+      if (sel.dataset.ligado !== '1') {
+        sel.dataset.ligado = '1';
+        sel.addEventListener('change', () => {
+          sessionStorage.setItem(CHAVE_CONTEXTO, sel.value);
+          window.location.reload();
+        });
+      }
     } catch (e) {
       console.warn('[CGT] contexto ativo indisponível:', e);
     }

@@ -24,6 +24,8 @@ class EventoRegua:
     papeis: tuple[str, ...]
 
 
+# CG = Portador AUXPE / Pró-Reitor; CA = Administrador; CT = Coord. de Tema. Beneficiário e
+# Coord. de Projeto não são papéis de `membros_rede`: entram como `extras` (e-mail + uid).
 CG, CA, CT = "comite_gestor", "comite_administrativo", "coord_tema"
 
 REGUA: dict[str, EventoRegua] = {
@@ -67,7 +69,7 @@ REGUA: dict[str, EventoRegua] = {
             "Anexos XI e XII",
             "chegada ao destino",
             (15, 25, 30),
-            (CT, CA),
+            (CT, CA, CG),
         ),
         EventoRegua(
             "VIAGEM_FORA_DO_PLANO",
@@ -83,7 +85,7 @@ REGUA: dict[str, EventoRegua] = {
             "Anexos X, XI e XII",
             "data da ocorrência",
             (15, 25, 30),
-            (CT, CA),
+            (CT, CA, CG),
         ),
         EventoRegua(
             "RELATORIO_FINAL_PROJETO",
@@ -115,7 +117,7 @@ REGUA: dict[str, EventoRegua] = {
             "Anexos XI e XII",
             "fim da bolsa",
             (-30, 30, 45, 60),
-            (CT, CA),
+            (CT, CA, CG),
         ),
         EventoRegua(
             "RELATORIO_ANUAL_INTERMEDIARIA",

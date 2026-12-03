@@ -319,10 +319,11 @@ def resolver_sessao_membro(
     is_plataforma: bool,
     db: Session,
     user_claims: dict[str, Any] | None = None,
+    contexto_ativo: str | None = None,
 ) -> dict[str, Any]:
     """
     Verifica no banco os vínculos de membros e configurações da rede
-    para determinar permissões (papel, coordenação, vigência).
+    para determinar permissões (papel, coordenação, vigência e contextos multi-papel).
     """
     claims = user_claims or {}
     sim_disponivel = settings.simulacao_dev_ativa and bool(
@@ -352,20 +353,50 @@ def resolver_sessao_membro(
             "simulacao_disponivel": sim_disponivel,
             "simulacao_ativa": sim_ativa,
             "papel_real": "plataforma" if sim_disponivel else papel_atual,
+            "contexto_id": None,
+            "papeis": [papel_atual] if papel_atual else [],
+            "contextos": [],
         }
 
     membro_dados: dict[str, Any] = {}
     rede_config: dict[str, Any] = {}
     doc_id = email
+    contexto_id: str | None = None
+    papeis: list[str] = []
+    contextos: list[dict[str, Any]] = []
+    ctx_pedido = str(contexto_ativo or claims.get("contexto_ativo") or "").strip()
 
     try:
-        # 1. Busca vínculo na coleção 'membros' da rede
+        # 1. Busca todos os vínculos ativos na coleção 'membros' da rede (multi-papel 2.3)
         if not sim_ativa:
             from app.services import membros_repo
 
-            membro_dados = membros_repo.obter_dict(db, rede, email) or {}
-            if membro_dados:
+            vinculos = membros_repo.listar_contextos(db, rede, email)
+            if vinculos:
+                escolhido = (
+                    next((v for v in vinculos if str(v.id) == ctx_pedido), vinculos[0])
+                    if ctx_pedido
+                    else vinculos[0]
+                )
+                membro_dados = membros_repo.para_dict(escolhido)
                 doc_id = membro_dados["email"]
+                contexto_id = str(escolhido.id)
+                papeis = sorted({v.papel for v in vinculos if v.papel})
+                contextos = [
+                    {
+                        "id": str(v.id),
+                        "papel": v.papel,
+                        "funcao_rede": v.funcao_rede,
+                        "ies_origem": v.ies_origem,
+                        "tema_id": str(v.tema_id) if v.tema_id else None,
+                        "projeto_id": v.projeto_id,
+                    }
+                    for v in vinculos
+                ]
+            else:
+                membro_dados = membros_repo.obter_dict(db, rede, email) or {}
+                if membro_dados:
+                    doc_id = membro_dados["email"]
 
         # 2. Busca IES coordenadora da rede
         rede_row = db.execute(
@@ -388,6 +419,7 @@ def resolver_sessao_membro(
         ativo = True
         nome = claims.get("nome") or email
         plataforma_efetiva = False
+        papeis = [papel_sim] if papel_sim else []
     else:
         ies_origem = membro_dados.get("ies_origem")
         tema_id = membro_dados.get("tema_id")
@@ -398,6 +430,8 @@ def resolver_sessao_membro(
         ativo = membro_dados.get("ativo", True) if membro_dados else is_plataforma
         nome = membro_dados.get("nome") or claims.get("nome") or email
         plataforma_efetiva = is_plataforma
+        if not papeis and papel and ativo:
+            papeis = [papel]
 
     return {
         "uid": doc_id,
@@ -418,6 +452,9 @@ def resolver_sessao_membro(
         "simulacao_disponivel": sim_disponivel,
         "simulacao_ativa": sim_ativa,
         "papel_real": "plataforma" if sim_disponivel else papel,
+        "contexto_id": contexto_id,
+        "papeis": papeis,
+        "contextos": contextos,
     }
 
 

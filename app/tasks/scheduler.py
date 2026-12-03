@@ -84,11 +84,25 @@ def iniciar_scheduler():
         kwargs={
             "so": (
                 "producao_openalex,producao_veiculo_openalex,producao_acesso_aberto,"
-                "beneficiarios_orcid,comunicacao_link,instituicoes_ror,ppgs_traducao,"
+                "beneficiarios_orcid,instituicoes_ror,ppgs_traducao,"
                 "dimensoes_calcular"
             )
         },
         id="ciclo_continuo_enriquecimento",
+        max_instances=1,
+        coalesce=True,
+    )
+
+    # Verificador de URLs da Comunicação (5.3): janela diária dedicada, com jitter, para que
+    # as 2 falhas consecutivas exigidas para "fora do ar" nunca ocorram em 30 min.
+    scheduler.add_job(
+        executar_ciclo_coletores,
+        "cron",
+        kwargs={"so": "comunicacao_link"},
+        hour=6,
+        minute=0,
+        jitter=1800,
+        id="verificador_links_comunicacao_diario",
         max_instances=1,
         coalesce=True,
     )

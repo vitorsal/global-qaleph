@@ -34,6 +34,8 @@ STATUS_COM_RESERVA = {
     "prest_pendente",
     "prest_em_analise",
     "prest_pendencia",
+    # Rejeitada/inadimplente: a reserva fica de pé até a restituição (GRU) ou a regularização.
+    "prest_inadimplente",
 }
 
 # Rubricas em que a Rede desembolsa: sem linha orçamentária não há de onde reservar.
@@ -220,6 +222,48 @@ def estornar_reserva(db: Session, rede: str, pedido: Pedido) -> float:
         linha.valor_empenhado = round(max(0.0, _num(linha.valor_empenhado) - resto), 2)
     pedido.valor_reservado = 0
     return resto
+
+
+def baixar_na_prestacao(
+    db: Session, rede: str, pedido: Pedido, valor_executado: float
+) -> dict[str, float]:
+    """Consolida a execução do pedido na linha e estorna o que sobrou da reserva (4.2 B.4).
+
+    `Reservado − Executado` volta ao Saldo Disponível; a parte do executado ainda não
+    lançada como despesa passa de Reservado para Executado. Não faz commit.
+    Retorna `{aprovado, executado, diferenca, estornado, consolidado_na_linha}`.
+    """
+    aprovado = _valor_do_pedido(pedido)
+    executado = round(max(0.0, float(valor_executado)), 2)
+    if aprovado > 0 and executado > aprovado + _TOL:
+        raise HTTPException(
+            422,
+            f"valor_executado ({executado:.2f}) excede o valor aprovado/reservado "
+            f"({aprovado:.2f}); suplementação exige novo pedido (4.2 B.4).",
+        )
+    resto = round(max(0.0, _num(pedido.valor_reservado)), 2)
+    ja_consumido = round(max(0.0, aprovado - resto), 2)
+    consolidar = round(min(resto, max(0.0, executado - ja_consumido)), 2)
+    estornar = round(resto - consolidar, 2)
+    if pedido.orcamento_id and resto > 0:
+        linha = (
+            db.query(Orcamento)
+            .filter(Orcamento.rede_id == rede, Orcamento.id == pedido.orcamento_id)
+            .with_for_update()
+            .first()
+        )
+        if linha is not None:
+            linha.valor_empenhado = round(max(0.0, _num(linha.valor_empenhado) - resto), 2)
+            if consolidar > 0:
+                linha.executado = round(_num(linha.executado) + consolidar, 2)
+    pedido.valor_reservado = 0
+    return {
+        "aprovado": aprovado,
+        "executado": executado,
+        "diferenca": round(max(0.0, aprovado - executado), 2),
+        "estornado": estornar,
+        "consolidado_na_linha": consolidar,
+    }
 
 
 def consumir_reserva(

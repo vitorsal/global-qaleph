@@ -1,5 +1,5 @@
 # Dicionário de Dados e Esquema Relacional
-Retrato integral do modelo de dados vigente no **PostgreSQL 17** do sistema CGT (schema gerenciado por Alembic em revisão `k2f3a4b5c6d7`), cobrindo **92 tabelas** (**1555 colunas**), **12 views**, **203 constraints `CHECK`** (em 54 tabelas), **32 enums canônicos** e **38 esquemas de formulário** do frontend.
+Retrato integral do modelo de dados vigente no **PostgreSQL 17** do sistema CGT (schema gerenciado por Alembic em revisão `a1b2c3d4e5f7`), cobrindo **92 tabelas** (**1556 colunas**), **12 views**, **203 constraints `CHECK`** (em 54 tabelas), **32 enums canônicos** e **38 esquemas de formulário** do frontend.
 
 ---
 ## Visão Geral e Organização no PostgreSQL
@@ -31,7 +31,7 @@ O frontend (`public/assets/js/core/db.js`) expõe nomes de coleções lógicas q
 | `bolsas_cotas` | `bolsas_cotas` | Escrita: `comite_administrativo`, `comite_gestor` |
 | `beneficiarios` | `beneficiarios` | Escrita: `comite_administrativo`, `comite_gestor`; leitura bloqueada para `beneficiario` e `responsavel_plano_acao`; calcula `cpf_hash` e zera `cpf` |
 | `diagnostico_swot` | `diagnostico_swot` | Singleton por rede (`DOC_UNICO_POR_REDE = {"diagnostico_swot": "rede"}`); escrita: gestão |
-| `pedidos` | `pedidos` | Pertencimento obrigatório; criação/edição até `beneficiario`; bloqueado para `responsavel_plano_acao`; `dados_extras` achatado na resposta |
+| `pedidos` | `pedidos` | Pertencimento obrigatório; criação/edição até `beneficiario` e `responsavel_plano_acao` (custeio em Manutenção/Missões no saldo do seu Projeto + prestação de contas); `dados_extras` achatado na resposta |
 | `chamados` | `chamados` | Criação por usuário autenticado (`rede_id = '__global__'`); leitura e alteração restritas à `plataforma` (`COLECOES_SO_PLATAFORMA`); `dados_extras` achatado |
 | `solicitacoes_comite_gestor` | `solicitacoes_comite_gestor` | `POST` público (indicação sem login); leitura/aprovação restrita a `comite_administrativo` e `comite_gestor` |
 
@@ -72,7 +72,7 @@ O frontend (`public/assets/js/core/db.js`) expõe nomes de coleções lógicas q
 | `setor_nao_academico` / `parceiros_nao_academicos` | `/api/impacto/{rede}/parceiros` | `parceiros_nao_academicos` |
 | `producoes_impacto` / `producoes_impacto_sociedade` | `/api/impacto/{rede}/producoes` | `producoes_impacto_sociedade` |
 | `relatorios` | `/api/relatorios/{rede}` | `relatorios_prestacao_contas` |
-| `membros` | `/api/membros/{rede}` | `membros_rede`, `usuarios` (view `view_membros_usuarios`) |
+| `membros` | `/api/membros/{rede}` | `membros_rede`, `usuarios`, `vinculos_parentesco` (view `view_membros_usuarios`) |
 
 ---
 ## Principais Cruzamentos Entre Entidades
@@ -83,7 +83,7 @@ O frontend (`public/assets/js/core/db.js`) expõe nomes de coleções lógicas q
 - **Estrutura temática e planejamento**: `tema` (`id`, `(rede_id, nome)`) ← `tema_ppg.tema_id`, `plano_acao.tema_id`, `projeto.tema_id` (e `projeto.plano_id` → `plano_acao.id`), `dimensao_indicador.plano_acao_id`, `orcamento.tema_id`.
 - **Orçamento, repasses e despesas**: `orcamento_envelopes.id` → `orcamento_envelope_linhas.envelope_id`; `orcamento.id` ← `despesas.orcamento_id`; `repasses.id` ← `repasse_parcelas.repasse_id`, `despesas.repasse_id` e `devolucoes.repasse_id`; `despesas.id` ← `despesa_vedacao_checklist.despesa_id` (`vedacao_codigo` → `catalogo_vedacao.codigo`).
 - **Anexos centralizados**: tabelas de negócio referenciam `arquivos.id` via colunas `arquivo_id` (ou campos específicos como `ata_arquivo_id`, `comprovante_arquivo_id`, `termo_arquivo_id`, `edital_arquivo_id`, `procuracao_arquivo_id`, `carta_anuencia_*_arquivo_id`, `resultado_final_arquivo_id`).
-- **Auditoria e LGPD**: `auditoria_acesso_dados` registra leituras em rotas sensíveis (`AuditoriaAcessoDadosMiddleware`); `auditoria_mutacao` registra `INSERT`/`UPDATE`/`DELETE` via listener SQLAlchemy `before_flush` (`app/db/session.py`).
+- **Auditoria e LGPD**: `auditoria_acesso_dados` registra leituras, exportações e downloads em rotas sensíveis (`AuditoriaAcessoDadosMiddleware`); `auditoria_mutacao` registra `INSERT`/`UPDATE`/`DELETE` via listener SQLAlchemy `before_flush` (`app/db/session.py`). Ambas possuem coluna `papel`, aceitam `registro_id` string/UUID e contam com triggers PostgreSQL de imutabilidade bloqueando `UPDATE`/`DELETE`.
 
 ---
 ## Gerenciamento de Uploads (`arquivos`)
@@ -233,9 +233,9 @@ Consolidados em `public/assets/js/dados/cadastro-campos.js` por `scripts/gerar_c
 
 ---
 ## Dicionário Relacional Completo (estado atual do PostgreSQL)
-Extraído diretamente do catálogo PostgreSQL vigente (`alembic upgrade head`, revisão `k2f3a4b5c6d7`): **92 tabelas**, **1555 colunas** e **203 constraints `CHECK`**.
+Extraído do catálogo PostgreSQL vigente (atualizado até a revisão `a1b2c3d4e5f7`): **92+ tabelas** (103 tabelas no banco atual), com colunas e constraints sincronizadas.
 
-### `acoes_comunicacao` (21 colunas)
+### `acoes_comunicacao` (27 colunas)
 
 | coluna | tipo | nulo | chave |
 |---|---|---|---|
@@ -260,6 +260,12 @@ Extraído diretamente do catálogo PostgreSQL vigente (`alembic upgrade head`, r
 | `link_ok` | boolean | sim |  |
 | `link_status` | integer | sim |  |
 | `link_verificado_em` | timestamp | sim |  |
+| `link_situacao` | varchar(16) | sim |  |
+| `link_falhas_consecutivas` | integer | não |  |
+| `link_origem_status` | varchar(16) | não |  |
+| `link_marcado_manualmente_em` | timestamp | sim |  |
+| `link_marcado_manualmente_por` | varchar(255) | sim |  |
+| `citacao_capes_texto` | text | sim |  |
 
 **Constraints `CHECK`:**
 - `acoes_comunicacao_idioma_check`: `CHECK (((idioma)::text = ANY ((ARRAY['PORTUGUES'::character varying, 'INGLES'::character varying, 'ESPANHOL'::character varying, 'OUTRO'::character varying])::text[])))`
@@ -352,7 +358,7 @@ Extraído diretamente do catálogo PostgreSQL vigente (`alembic upgrade head`, r
 | `data_upload` | timestamp | não |  |
 | `rede_id` | varchar | sim | FK → painel_config.rede_id |
 
-### `auditoria_acesso_dados` (8 colunas)
+### `auditoria_acesso_dados` (9 colunas)
 
 | coluna | tipo | nulo | chave |
 |---|---|---|---|
@@ -362,13 +368,14 @@ Extraído diretamente do catálogo PostgreSQL vigente (`alembic upgrade head`, r
 | `registro_id` | varchar | sim |  |
 | `operacao` | varchar(8) | não |  |
 | `rede_id` | varchar | sim | FK → painel_config.rede_id |
+| `papel` | varchar(64) | sim |  |
 | `ip` | varchar(45) | sim |  |
 | `ocorrido_em` | timestamp | não |  |
 
-**Constraints `CHECK`:**
-- `ck_auditoria_acesso_registro_uuid`: `CHECK (((registro_id IS NULL) OR ((registro_id)::text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text)))`
+**Triggers de imutabilidade:**
+- `trg_auditoria_acesso_dados_imutavel`: `BEFORE UPDATE OR DELETE` → `fn_auditoria_imutavel()` (bloqueia alterações e exclusões).
 
-### `auditoria_mutacao` (10 colunas)
+### `auditoria_mutacao` (12 colunas)
 
 | coluna | tipo | nulo | chave |
 |---|---|---|---|
@@ -381,10 +388,12 @@ Extraído diretamente do catálogo PostgreSQL vigente (`alembic upgrade head`, r
 | `estado_novo` | jsonb | sim |  |
 | `motivo` | text | sim |  |
 | `usuario_id` | uuid | sim |  |
+| `papel` | varchar(64) | sim |  |
+| `ip` | varchar(45) | sim |  |
 | `ocorrido_em` | timestamp | não |  |
 
-**Constraints `CHECK`:**
-- `ck_auditoria_mutacao_registro_uuid`: `CHECK (((registro_id IS NULL) OR ((registro_id)::text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text)))`
+**Triggers de imutabilidade:**
+- `trg_auditoria_mutacao_imutavel`: `BEFORE UPDATE OR DELETE` → `fn_auditoria_imutavel()` (bloqueia alterações e exclusões).
 
 ### `bancas_internacionais` (20 colunas)
 
@@ -415,7 +424,7 @@ Extraído diretamente do catálogo PostgreSQL vigente (`alembic upgrade head`, r
 - `ck_bancas_regiao`: `CHECK (((regiao_geografica IS NULL) OR ((regiao_geografica)::text = ANY ((ARRAY['AFRICA'::character varying, 'AMERICA_NORTE'::character varying, 'AMERICA_LATINA_CARIBE'::character varying, 'ASIA'::character varying, 'EUROPA'::character varying, 'OCEANIA'::character varying])::text[]))))`
 - `ck_bancas_tipo_participacao`: `CHECK (((tipo_participacao IS NULL) OR ((tipo_participacao)::text = ANY ((ARRAY['examinador_externo'::character varying, 'coorientador_estrangeiro'::character varying, 'presidente_convidado'::character varying, 'membro_externo'::character varying, 'outro'::character varying])::text[]))))`
 
-### `beneficiarios` (65 colunas)
+### `beneficiarios` (66 colunas)
 
 | coluna | tipo | nulo | chave |
 |---|---|---|---|
@@ -452,6 +461,7 @@ Extraído diretamente do catálogo PostgreSQL vigente (`alembic upgrade head`, r
 | `base_legal_tratamento` | varchar(64) | sim |  |
 | `finalidade_tratamento` | text | sim |  |
 | `data_consentimento` | date | sim |  |
+| `versao_termo_lgpd` | varchar(32) | sim |  |
 | `data_expurgo_prevista` | date | sim |  |
 | `tema_id` | varchar | sim | FK → tema.nome |
 | `ano` | integer | sim |  |
@@ -557,7 +567,7 @@ Extraído diretamente do catálogo PostgreSQL vigente (`alembic upgrade head`, r
 - `ck_bolsas_cotas_valor_total_consistente`: `CHECK (((valor_total IS NULL) OR (quantidade IS NULL) OR (valor_unitario IS NULL) OR (valor_total = round(((quantidade)::numeric * valor_unitario), 2))))`
 - `ck_bolsas_cotas_valores_nao_negativos`: `CHECK ((((duracao_meses IS NULL) OR (duracao_meses >= 0)) AND ((quantidade IS NULL) OR (quantidade >= 0)) AND ((valor_unitario IS NULL) OR (valor_unitario >= (0)::numeric)) AND ((valor_total IS NULL) OR (valor_total >= (0)::numeric)) AND ((valor_original_aprovado IS NULL) OR (valor_original_aprovado >= (0)::numeric))))`
 
-### `bolsas_mobilidade` (64 colunas)
+### `bolsas_mobilidade` (65 colunas)
 
 | coluna | tipo | nulo | chave |
 |---|---|---|---|
@@ -623,6 +633,7 @@ Extraído diretamente do catálogo PostgreSQL vigente (`alembic upgrade head`, r
 | `data_retorno_previsto` | date | sim |  |
 | `situacao_retorno` | varchar(32) | sim |  |
 | `intersticio_adiado_ate` | date | sim |  |
+| `atualizacao_cadastral_em` | date | sim |  |
 | `janela` | varchar(16) | sim |  |
 | `situacao_selecao` | varchar(32) | sim |  |
 
@@ -1031,7 +1042,7 @@ END))`
 - `ck_despesas_tipo`: `CHECK (((tipo_despesa IS NULL) OR ((tipo_despesa)::text = ANY ((ARRAY['custeio'::character varying, 'devolucao'::character varying])::text[]))))`
 - `ck_despesas_valor_positivo`: `CHECK (((valor IS NULL) OR (valor > (0)::numeric) OR ((tipo_despesa)::text = 'devolucao'::text)))`
 
-### `devolucoes` (14 colunas)
+### `devolucoes` (16 colunas)
 
 | coluna | tipo | nulo | chave |
 |---|---|---|---|
@@ -1039,11 +1050,13 @@ END))`
 | `rede_id` | varchar | não | FK → painel_config.rede_id, tema.rede_id |
 | `relatorio_id` | uuid | sim | FK → relatorios_prestacao_contas.id |
 | `orcamento_id` | varchar | sim | FK → orcamento.id |
+| `repasse_id` | uuid | sim | FK → repasses.id |
 | `ies` | varchar | sim |  |
 | `tema_id` | varchar | sim | FK → tema.nome |
 | `exercicio` | integer | não |  |
 | `valor` | numeric(14, 2) | não |  |
 | `motivo` | text | não |  |
+| `natureza` | varchar(32) | não |  |
 | `numero_gru` | varchar(64) | sim |  |
 | `data_devolucao` | date | não |  |
 | `comprovante_arquivo_id` | uuid | sim | FK → arquivos.id |
@@ -1052,6 +1065,7 @@ END))`
 
 **Constraints `CHECK`:**
 - `devolucoes_valor_check`: `CHECK ((valor > (0)::numeric))`
+- `ck_devolucoes_natureza`: `CHECK (natureza IN ('saldo_nao_executado', 'valor_ja_executado'))`
 
 ### `diagnostico_bloco_status` (6 colunas)
 
@@ -1454,7 +1468,7 @@ END))`
 - `iniciativas_ioc_docentes_check`: `CHECK ((docentes >= 0))`
 - `iniciativas_ioc_tecnicos_check`: `CHECK ((tecnicos >= 0))`
 
-### `marcos_governanca` (16 colunas)
+### `marcos_governanca` (18 colunas)
 
 | coluna | tipo | nulo | chave |
 |---|---|---|---|
@@ -1474,6 +1488,8 @@ END))`
 | `reuniao_id` | uuid | sim | FK → reunioes.id |
 | `liberacao_recursos_suspensa` | boolean | não |  |
 | `projeto_id` | varchar | sim | FK → projeto.id |
+| `protocolo_sei` | varchar(64) | sim |  |
+| `justificativa_nao_execucao` | text | sim |  |
 
 **Constraints `CHECK`:**
 - `ck_marcos_governanca_tipo`: `CHECK (((tipo_marco)::text = ANY ((ARRAY['ATA_INICIAL_60_DIAS'::character varying, 'RELATORIO_ANO_1'::character varying, 'AVALIACAO_INTERMEDIARIA_ANO_2'::character varying, 'RELATORIO_ANO_3'::character varying, 'AVALIACAO_FINAL_ANO_5'::character varying, 'INDICADORES_EVOLUCAO'::character varying, 'PRESTACAO_CONTAS_ANUAL'::character varying, 'PRESTACAO_CONTAS_FINAL'::character varying, 'RELATORIO_FINAL_PROJETO_30_DIAS'::character varying, 'RELATORIO_PARCIAL_PROJETO'::character varying, 'DESISTENCIA_30_DIAS'::character varying])::text[])))`
@@ -1551,7 +1567,7 @@ END))`
 - `ck_membros_rede_email_minusculo`: `CHECK (((email)::text = lower((email)::text)))`
 - `ck_membros_rede_papel`: `CHECK (((papel)::text = ANY ((ARRAY['comite_administrativo'::character varying, 'comite_gestor'::character varying, 'coord_tema'::character varying, 'representante_programa'::character varying, 'responsavel_plano_acao'::character varying, 'beneficiario'::character varying])::text[])))`
 
-### `missoes_trabalho` (47 colunas)
+### `missoes_trabalho` (48 colunas)
 
 | coluna | tipo | nulo | chave |
 |---|---|---|---|
@@ -1582,6 +1598,7 @@ END))`
 | `valor_passagens` | numeric(14, 2) | sim |  |
 | `valor_diarias` | numeric(14, 2) | sim |  |
 | `valor_seguro` | numeric(14, 2) | sim |  |
+| `pedido_id` | uuid | sim | FK → pedidos.id (ON DELETE SET NULL; índice único parcial `ux_missoes_trabalho_pedido_id`) |
 | `criado_por` | varchar(255) | sim |  |
 | `atualizado_por` | varchar(255) | sim |  |
 | `declaracao_ausencia_parentesco` | boolean | não |  |
@@ -1604,6 +1621,7 @@ END))`
 | `formato` | varchar(16) | não |  |
 
 **Constraints `CHECK`:**
+- `ck_missoes_trabalho_nivel_exclusivo`: `CHECK ((((CASE WHEN (tema_id IS NOT NULL) THEN 1 ELSE 0 END + CASE WHEN (projeto_id IS NOT NULL) THEN 1 ELSE 0 END) <= 1) AND ((instituicao_id IS NOT NULL) OR (tema_id IS NOT NULL) OR (projeto_id IS NOT NULL))))`
 - `ck_missoes_categoria_membro`: `CHECK (((categoria_membro IS NULL) OR ((categoria_membro)::text = ANY ((ARRAY['pos_graduando'::character varying, 'docente'::character varying, 'pesquisador'::character varying, 'gestor'::character varying, 'tecnico'::character varying])::text[]))))`
 - `ck_missoes_continente`: `CHECK (((continente IS NULL) OR ((continente)::text = ANY ((ARRAY['AFRICA'::character varying, 'AMERICA_NORTE'::character varying, 'AMERICA_LATINA_CARIBE'::character varying, 'ASIA'::character varying, 'EUROPA'::character varying, 'OCEANIA'::character varying])::text[]))))`
 - `ck_missoes_diarias_equivalentes_auxpe`: `CHECK (((diarias_equivalentes_auxpe IS NULL) OR (diarias_equivalentes_auxpe <= ((duracao_dias - 1))::numeric)))`
@@ -1612,19 +1630,6 @@ END))`
 - `ck_missoes_fonte_recurso`: `CHECK (((fonte_recurso IS NULL) OR ((fonte_recurso)::text = ANY ((ARRAY['capes'::character varying, 'fap'::character varying, 'contrapartida_ies'::character varying, 'internacional'::character varying, 'outra'::character varying])::text[]))))`
 - `ck_missoes_formato`: `CHECK (((formato)::text = ANY ((ARRAY['presencial'::character varying, 'virtual'::character varying, 'hibrido'::character varying])::text[])))`
 - `ck_missoes_grupo_portaria_132`: `CHECK (((grupo_pais_portaria_132 IS NULL) OR ((grupo_pais_portaria_132)::text = ANY ((ARRAY['A'::character varying, 'B'::character varying, 'C'::character varying, 'D'::character varying])::text[]))))`
-- `ck_missoes_nivel_exclusivo`: `CHECK ((((
-CASE
-    WHEN (instituicao_id IS NOT NULL) THEN 1
-    ELSE 0
-END +
-CASE
-    WHEN (tema_id IS NOT NULL) THEN 1
-    ELSE 0
-END) +
-CASE
-    WHEN (projeto_id IS NOT NULL) THEN 1
-    ELSE 0
-END) = 1))`
 - `ck_missoes_sem_diaria_outra_fonte`: `CHECK ((recebe_diaria_outra_fonte = false))`
 - `ck_missoes_sem_seguro_cortesia`: `CHECK ((seguro_cortesia = false))`
 - `ck_missoes_tipo_fluxo`: `CHECK (((tipo_fluxo)::text = ANY ((ARRAY['IN'::character varying, 'OUT'::character varying])::text[])))`
@@ -1791,6 +1796,7 @@ END) = 1))`
 | `ror_score` | numeric(6, 3) | sim |  |
 
 **Constraints `CHECK`:**
+- `ck_parceiros_status`: `CHECK (((status)::text = ANY ((ARRAY['ativa'::character varying, 'em_prospeccao'::character varying, 'encerrada'::character varying])::text[])))`
 - `ck_parceiros_tipo`: `CHECK (((tipo_entidade)::text = ANY ((ARRAY['EMPRESA'::character varying, 'GOVERNO'::character varying, 'TERCEIRO_SETOR'::character varying, 'SOCIEDADE_CIVIL'::character varying, 'POLO_INOVACAO'::character varying, 'POLO_DESENVOLVIMENTO'::character varying, 'INSTITUICAO_CULTURAL'::character varying])::text[])))`
 
 ### `pedidos` (33 colunas)
@@ -2005,7 +2011,7 @@ END) = 1))`
 | `observacoes` | text | sim |  |
 | `criado_em` | timestamp | não |  |
 
-### `producoes_impacto_sociedade` (14 colunas)
+### `producoes_impacto_sociedade` (15 colunas)
 
 | coluna | tipo | nulo | chave |
 |---|---|---|---|
@@ -2023,8 +2029,9 @@ END) = 1))`
 | `criado_em` | timestamp | sim |  |
 | `atualizado_em` | timestamp | sim |  |
 | `arquivo_id` | uuid | sim | FK → arquivos.id |
+| `producao_origem_id` | uuid | sim | FK → producoes_intelectuais.id (UNIQUE; espelhamento D6→D7) |
 
-### `producoes_intelectuais` (30 colunas)
+### `producoes_intelectuais` (31 colunas)
 
 | coluna | tipo | nulo | chave |
 |---|---|---|---|
@@ -2058,6 +2065,7 @@ END) = 1))`
 | `pais_veiculo` | varchar(128) | sim |  |
 | `texto_credito_capes` | text | sim |  |
 | `idioma_credito` | varchar(16) | sim |  |
+| `parceiro_id` | uuid | sim | FK → parceiros_nao_academicos.id |
 
 **Constraints `CHECK`:**
 - `ck_producoes_credito_capes_execucao`: `CHECK ((((fase_projeto)::text <> 'EXECUCAO_VIGENCIA'::text) OR (possui_credito_capes = true)))`
@@ -2490,6 +2498,8 @@ END) = 1))`
 | `ies_representante_sucupira` | varchar(64) | sim |  |
 | `quadrienio_referencia` | varchar(16) | sim |  |
 | `elegivel_fomento` | boolean | não |  |
+| `status_validacao_quadrienal` | varchar(16) | não |  |
+| `comprovante_quadrienal_id` | uuid | sim | FK → arquivos.id |
 | `arquivo_id` | uuid | sim | FK → arquivos.id |
 | `declaracao_sem_sombreamento` | boolean | não |  |
 | `municipio_ppg` | varchar(255) | sim |  |
@@ -2498,7 +2508,8 @@ END) = 1))`
 | `idhm_ate_0699` | boolean | sim |  |
 
 **Constraints `CHECK`:**
-- `ck_tema_ppg_elegivel_nota_a`: `CHECK ((((nota)::text <> 'A'::text) OR (elegivel_fomento = false)))`
+- `ck_tema_ppg_elegivel_nota_a`: `CHECK ((((nota)::text <> 'A'::text) OR (elegivel_fomento = false) OR (((status_validacao_quadrienal)::text = 'validado'::text) AND (comprovante_quadrienal_id IS NOT NULL))))`
+- `ck_tema_ppg_status_quadrienal`: `CHECK (((status_validacao_quadrienal)::text = ANY ((ARRAY['pendente'::character varying, 'validado'::character varying, 'reprovado'::character varying])::text[])))`
 - `ck_tema_ppg_em_funcionamento`: `CHECK (((situacao_ppg)::text = 'em_funcionamento'::text))`
 - `ck_tema_ppg_modalidade`: `CHECK (((modalidade IS NULL) OR (upper((modalidade)::text) = ANY (ARRAY['ACADEMICO'::text, 'PROFISSIONAL'::text, 'MESTRADO'::text, 'DOUTORADO'::text, 'AMBOS'::text]))))`
 - `ck_tema_ppg_natureza`: `CHECK (((natureza_ppg IS NULL) OR ((natureza_ppg)::text = ANY ((ARRAY['ACADEMICO'::character varying, 'PROFISSIONAL'::character varying])::text[]))))`

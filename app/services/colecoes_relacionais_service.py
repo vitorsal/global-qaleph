@@ -21,8 +21,11 @@ from app.core.events import dispatch
 from app.core.security import (
     exigir_escopo_ies,
     gerar_hash_cpf,
+    papeis_do_contexto,
     resolver_contexto_acesso,
     usuario_eh_plataforma,
+    usuario_restrito_ao_escopo_ies,
+    valores_escopo_do_papel,
     verificar_papeis,
     verificar_pertencimento_rede,
 )
@@ -152,6 +155,81 @@ def _exigir_adimplencia_no_pedido(db: Session, rede: str, obj: Any, status_anter
         acao="o envio ou a aprovação de novo pedido",
     )
 
+
+def _validar_ppg_do_pedido(db: Session, rede: str, obj: Pedido) -> None:
+    """Form 9.3 / 3.7.5: pedido com `ppg_id` só segue se o PPG for elegível a fomento."""
+    extras = getattr(obj, "dados_extras", None) or {}
+    ppg_id = getattr(obj, "ppg_id", None) or (
+        extras.get("ppg_id") if isinstance(extras, dict) else None
+    )
+    if ppg_id:
+        from app.services.elegibilidade_service import validar_ppg_elegivel
+
+        validar_ppg_elegivel(db, rede, str(ppg_id))
+
+
+def _validar_conflitos_pedido_bolsa(db: Session, rede: str, obj: Pedido) -> None:
+    """Aciona travas de Pró-Reitor sem bolsa (17.7) e conflito/nepotismo (4.1 A.1) em pedidos de bolsas."""
+    _validar_ppg_do_pedido(db, rede, obj)
+    if reserva_orcamentaria.normalizar_rubrica(getattr(obj, "rubrica", None)) != "bolsas":
+        return
+
+    from types import SimpleNamespace
+
+    from sqlalchemy import func
+
+    from app.services import conflito_interesse_service, elegibilidade_service
+
+    extras = getattr(obj, "dados_extras", None) or {}
+    email_ben = (
+        str(
+            getattr(obj, "beneficiario_email", None)
+            or (extras.get("beneficiario_email") if isinstance(extras, dict) else None)
+            or ""
+        )
+        .strip()
+        .lower()
+        or None
+    )
+
+    ben_obj = None
+    if getattr(obj, "beneficiario_id", None):
+        ben_obj = (
+            db.query(BeneficiarioRede)
+            .filter(
+                BeneficiarioRede.rede_id == rede,
+                BeneficiarioRede.id == obj.beneficiario_id,
+            )
+            .first()
+        )
+    elif email_ben:
+        ben_obj = (
+            db.query(BeneficiarioRede)
+            .filter(
+                BeneficiarioRede.rede_id == rede,
+                func.lower(BeneficiarioRede.email) == email_ben,
+            )
+            .first()
+        )
+
+    ben_id_eff = getattr(ben_obj, "id", None) or getattr(obj, "beneficiario_id", None)
+    ben_email_eff = getattr(ben_obj, "email", None) or email_ben
+    ben_ref = (
+        SimpleNamespace(id=ben_id_eff, email=ben_email_eff)
+        if (ben_id_eff is not None or ben_email_eff)
+        else None
+    )
+    bolsa_ref = SimpleNamespace(
+        projeto_id=getattr(obj, "projeto_id", None),
+        edital_interno_id=extras.get("edital_interno_id") if isinstance(extras, dict) else None,
+        instituicao_id=getattr(obj, "ies", None)
+        or (extras.get("instituicao_id") if isinstance(extras, dict) else None),
+    )
+
+    elegibilidade_service.validar_pro_reitor_sem_bolsa(db, rede, ben_ref)
+    conflito_interesse_service.validar_conflitos_indicacao_bolsa(db, rede, bolsa_ref, ben_ref)
+
+
 STATUS_DECISAO_PEDIDO = {
     "aprovado",
     "rejeitado",
@@ -199,6 +277,7 @@ def _exigir_pertencimento(
                     "comite_gestor",
                     "coord_tema",
                     "representante_programa",
+                    "responsavel_plano_acao",
                     "beneficiario",
                 ),
             )
@@ -217,20 +296,210 @@ def _exigir_pertencimento(
             )
 
     ctx = resolver_contexto_acesso(db, user, rede)
-    if colecao == "pedidos" and ctx.get("papel") == "responsavel_plano_acao":
-        raise HTTPException(
-            status_code=403,
-            detail="Responsável pelo Plano de Ação não possui acesso a pedidos financeiros.",
-        )
-    if colecao in ("beneficiarios", "repasses") and ctx.get("papel") in (
-        "beneficiario",
-        "responsavel_plano_acao",
+    papeis = papeis_do_contexto(ctx)
+    if (
+        colecao in ("beneficiarios", "repasses")
+        and not ctx.get("plataforma")
+        and not (papeis - {"beneficiario", "responsavel_plano_acao"})
     ):
         raise HTTPException(
             status_code=403,
             detail="Seu perfil não possui acesso a esta coleção.",
         )
     return ctx
+
+
+_RUBRICAS_CUSTEIO_COORD_PROJETO = frozenset({"manutencao_projetos", "missoes_trabalho"})
+_STATUS_VALIDAR_SALDO_COORD_PROJETO = frozenset(
+    {"", "rascunho", "enviado", "em_analise", "aprovado"}
+)
+
+
+def _usuario_so_beneficiario_pedidos(ctx: dict[str, Any]) -> bool:
+    papeis = papeis_do_contexto(ctx)
+    return not ctx.get("plataforma") and papeis <= {"beneficiario"}
+
+
+def _usuario_so_coord_projeto_pedidos(ctx: dict[str, Any]) -> bool:
+    papeis = papeis_do_contexto(ctx)
+    return (
+        not ctx.get("plataforma")
+        and bool(papeis)
+        and papeis <= {"responsavel_plano_acao", "beneficiario"}
+        and "responsavel_plano_acao" in papeis
+    )
+
+
+def _validar_e_enquadrar_pedido_coord_projeto(
+    db: Session,
+    rede: str,
+    ctx: dict[str, Any],
+    dados: dict[str, Any],
+    atual: Pedido | None = None,
+) -> None:
+    """Seção 2.3: Coordenador de Projeto solicita apenas Manutenção/Missões no saldo do seu Projeto."""
+    from datetime import date
+
+    from app.models.rede import Projeto
+    from app.services import orcamento_service
+
+    exercicio = reserva_orcamentaria._exercicio_do_pedido(
+        {
+            "ano": dados.get("ano") if "ano" in dados else getattr(atual, "ano", None),
+            "data_inicio": dados.get("data_inicio")
+            or (getattr(atual, "dados_extras", None) or {}).get("data_inicio"),
+            "data_ida": dados.get("data_ida")
+            or (getattr(atual, "dados_extras", None) or {}).get("data_ida"),
+        }
+    )
+    exercicio_ref = exercicio or date.today().year
+    if not orcamento_service.rede_possui_projetos_no_exercicio(db, rede, exercicio=exercicio_ref):
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Perfil Coordenador de Projeto desabilitado: não há Projetos de Cooperação "
+                "cadastrados no exercício (permissão unificada sob a Coordenação de Tema)."
+            ),
+        )
+
+    rubrica_bruta = dados.get("rubrica") if "rubrica" in dados else getattr(atual, "rubrica", None)
+    rubrica_norm = reserva_orcamentaria.normalizar_rubrica(rubrica_bruta)
+    if rubrica_norm not in _RUBRICAS_CUSTEIO_COORD_PROJETO:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Coordenador de Projeto só pode solicitar custeio nas rubricas "
+                "'Manutenção de projetos' e 'Missões de trabalho' (Form. 9.3)."
+            ),
+        )
+
+    projetos = orcamento_service.projetos_do_coordenador(db, rede, ctx)
+    if atual is not None:
+        proj_eff = str(getattr(atual, "projeto_id", "") or "").strip()
+        if not proj_eff or proj_eff not in projetos:
+            raise HTTPException(
+                status_code=403,
+                detail="Coordenador de Projeto só pode operar pedidos vinculados ao seu próprio Projeto.",
+            )
+        if dados.get("projeto_id") and str(dados["projeto_id"]).strip() != proj_eff:
+            raise HTTPException(
+                status_code=403,
+                detail="Coordenador de Projeto não pode transferir o pedido para outro Projeto.",
+            )
+    else:
+        proj_eff = str(dados.get("projeto_id") or "").strip()
+        if not proj_eff:
+            if len(projetos) == 1:
+                proj_eff = next(iter(projetos))
+                dados["projeto_id"] = proj_eff
+            else:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Coordenador de Projeto precisa estar vinculado a um Projeto para solicitar custeio.",
+                )
+        if proj_eff not in projetos:
+            raise HTTPException(
+                status_code=403,
+                detail="Coordenador de Projeto só pode solicitar custeio vinculado ao seu próprio Projeto.",
+            )
+
+    if not dados.get("tema_id") and not getattr(atual, "tema_id", None):
+        proj_obj = db.query(Projeto).filter(Projeto.rede_id == rede, Projeto.id == proj_eff).first()
+        if proj_obj and proj_obj.tema_id:
+            dados["tema_id"] = str(proj_obj.tema_id)
+
+    status_novo = (
+        str(dados.get("status") if "status" in dados else getattr(atual, "status", "") or "")
+        .strip()
+        .lower()
+    )
+    if status_novo in _STATUS_VALIDAR_SALDO_COORD_PROJETO:
+        valor_raw = dados.get("valor") if "valor" in dados else getattr(atual, "valor", None)
+        try:
+            valor_num = float(valor_raw or 0)
+        except (TypeError, ValueError):
+            valor_num = 0.0
+        if valor_num > 0:
+            orcamento_service.validar_custeio_projeto_coordenador(
+                db,
+                rede,
+                proj_eff,
+                rubrica_norm,
+                exercicio,
+                valor_num,
+                excluir_pedido_id=getattr(atual, "id", None),
+            )
+
+
+def _filtrar_pedidos_escopo(
+    db: Session,
+    rede: str,
+    ctx: dict[str, Any],
+    linhas: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Restringe leitura de pedidos ao escopo dos papéis acumulados (união aditiva 2.3)."""
+    papeis = papeis_do_contexto(ctx)
+    if ctx.get("plataforma") or (papeis & {"comite_administrativo", "comite_gestor"}):
+        return linhas
+
+    email_u = str(ctx.get("email") or "").strip().lower()
+    temas_coord = (
+        {t.strip().lower() for t in valores_escopo_do_papel(ctx, "coord_tema", "tema_id") if t}
+        if "coord_tema" in papeis
+        else set()
+    )
+    ies_rep = (
+        {
+            i.strip().lower()
+            for i in valores_escopo_do_papel(ctx, "representante_programa", "ies_origem")
+            if i
+        }
+        if "representante_programa" in papeis
+        else set()
+    )
+    projetos_coord: set[str] = set()
+    if "responsavel_plano_acao" in papeis:
+        from app.services import orcamento_service
+
+        projetos_coord = orcamento_service.projetos_do_coordenador(db, rede, ctx)
+
+    mapa_proj_temas: dict[str, str] = {}
+    if temas_coord:
+        from app.models.rede import Projeto
+
+        for pid, tid in (
+            db.query(Projeto.id, Projeto.tema_id)
+            .filter(Projeto.rede_id == rede, Projeto.tema_id.isnot(None))
+            .all()
+        ):
+            mapa_proj_temas[str(pid).strip()] = str(tid).strip().lower()
+
+    filtrados: list[dict[str, Any]] = []
+    for linha in linhas:
+        permitido = False
+        if "beneficiario" in papeis and _pedido_pertence_ao_usuario(linha, email_u):
+            permitido = True
+        if (
+            not permitido
+            and "responsavel_plano_acao" in papeis
+            and str(linha.get("projeto_id") or "").strip() in projetos_coord
+        ):
+            permitido = True
+        if not permitido and "coord_tema" in papeis and temas_coord:
+            tid_linha = str(linha.get("tema_id") or "").strip().lower()
+            proj_linha = str(linha.get("projeto_id") or "").strip()
+            if tid_linha in temas_coord or mapa_proj_temas.get(proj_linha, "") in temas_coord:
+                permitido = True
+        if (
+            not permitido
+            and "representante_programa" in papeis
+            and ies_rep
+            and str(linha.get("ies") or "").strip().lower() in ies_rep
+        ):
+            permitido = True
+        if permitido:
+            filtrados.append(linha)
+    return filtrados
 
 
 def _pedido_pertence_ao_usuario(obj_ou_dict: Any, email_u: str) -> bool:
@@ -377,10 +646,16 @@ def _validar_escopo_reuniao_coord_tema(
     atual: ReuniaoRede | None = None,
 ) -> None:
     """Restringe Coordenação de Tema a reuniões/checkpoints do próprio Tema."""
-    if ctx.get("plataforma") or ctx.get("papel") != "coord_tema":
+    papeis = papeis_do_contexto(ctx)
+    if (
+        ctx.get("plataforma")
+        or (papeis & {"comite_administrativo", "comite_gestor"})
+        or "coord_tema" not in papeis
+    ):
         return
 
-    tema_ctx = str(ctx.get("tema_id") or "").strip()
+    temas_coord = set(valores_escopo_do_papel(ctx, "coord_tema", "tema_id"))
+    tema_ctx = next(iter(temas_coord), "")
     if atual is not None:
         inst_atual = getattr(atual, "instancia", None)
         tipo_atual = getattr(atual, "tipo_reuniao", None)
@@ -389,7 +664,7 @@ def _validar_escopo_reuniao_coord_tema(
                 status_code=403,
                 detail="Coordenação de Tema só pode gerenciar reuniões ou checkpoints de Tema.",
             )
-        if tema_ctx and str(getattr(atual, "tema_id", "") or "") != tema_ctx:
+        if temas_coord and str(getattr(atual, "tema_id", "") or "") not in temas_coord:
             raise HTTPException(
                 status_code=403,
                 detail="Coordenação de Tema só pode operar reuniões do próprio Tema.",
@@ -414,14 +689,14 @@ def _validar_escopo_reuniao_coord_tema(
             detail="Coordenação de Tema só pode registrar reuniões ordinárias, extraordinárias ou checkpoints do Tema.",
         )
 
-    if tema_ctx:
-        if atual is None and not dados.get("tema_id"):
+    if temas_coord:
+        if atual is None and not dados.get("tema_id") and len(temas_coord) == 1:
             dados["tema_id"] = tema_ctx
         elif dados.get("tema_id"):
             from app.services.filtros_service import resolver_tema_id
 
             tid = resolver_tema_id(db, rede, dados["tema_id"], obrigatorio=False)
-            if str(tid or "") != tema_ctx:
+            if str(tid or "") not in temas_coord:
                 raise HTTPException(
                     status_code=403,
                     detail="Coordenação de Tema só pode operar reuniões do próprio Tema.",
@@ -558,7 +833,7 @@ def listar_relacional(
     q = db.query(modelo).filter(modelo.rede_id == rede)
 
     ies = query_params.get("ies")
-    if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
+    if usuario_restrito_ao_escopo_ies(ctx):
         ies = exigir_escopo_ies(ctx, ies)
     if colecao == "beneficiarios":
         from app.services.beneficiarios_service import filtrar_escopo_leitura_beneficiarios
@@ -609,15 +884,18 @@ def listar_relacional(
     if colecao == "reunioes":
         linhas = _enriquecer_reunioes(db, rede, linhas)
     if colecao == "beneficiarios":
-        from app.services.beneficiarios_service import enriquecer_beneficiarios
+        from app.services.beneficiarios_service import (
+            enriquecer_beneficiarios,
+            mascarar_dados_sensiveis,
+        )
 
         linhas = enriquecer_beneficiarios(db, rede, linhas)
+        linhas = mascarar_dados_sensiveis(ctx, linhas, db=db, rede_id=rede)
+    if colecao == "pedidos":
         from app.services.beneficiarios_service import mascarar_dados_sensiveis
 
-        linhas = mascarar_dados_sensiveis(ctx, linhas)
-    if colecao == "pedidos" and ctx.get("papel") == "beneficiario":
-        email_u = ctx.get("email") or ""
-        linhas = [linha for linha in linhas if _pedido_pertence_ao_usuario(linha, email_u)]
+        linhas = _filtrar_pedidos_escopo(db, rede, ctx, linhas)
+        linhas = mascarar_dados_sensiveis(ctx, linhas, db=db, rede_id=rede)
     return linhas
 
 
@@ -659,17 +937,27 @@ def obter_relacional(
             raise HTTPException(
                 status_code=403, detail="Beneficiário fora do seu escopo de IES/Tema."
             )
-        item = mascarar_dados_sensiveis(ctx, [item])[0]
-    if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
+        item = mascarar_dados_sensiveis(ctx, [item], db=db, rede_id=rede)[0]
+    if usuario_restrito_ao_escopo_ies(ctx):
         ies_item = item.get("ies") or item.get("instituicao_id") or item.get("ies_emissora")
         if ies_item:
             exigir_escopo_ies(ctx, str(ies_item))
-    if (
-        colecao == "pedidos"
-        and ctx.get("papel") == "beneficiario"
-        and not _pedido_pertence_ao_usuario(item, ctx.get("email") or "")
-    ):
-        raise HTTPException(status_code=403, detail="Acesso restrito aos próprios pedidos.")
+    if colecao == "pedidos":
+        from app.services.beneficiarios_service import mascarar_dados_sensiveis
+
+        if not _filtrar_pedidos_escopo(db, rede, ctx, [item]):
+            if _usuario_so_beneficiario_pedidos(ctx):
+                raise HTTPException(status_code=403, detail="Acesso restrito aos próprios pedidos.")
+            if _usuario_so_coord_projeto_pedidos(ctx):
+                raise HTTPException(
+                    status_code=403,
+                    detail="Acesso restrito aos pedidos do seu próprio Projeto.",
+                )
+            raise HTTPException(
+                status_code=403,
+                detail="Acesso restrito aos pedidos do seu escopo de Tema/IES.",
+            )
+        item = mascarar_dados_sensiveis(ctx, [item], db=db, rede_id=rede)[0]
     return item
 
 
@@ -687,7 +975,7 @@ def criar_relacional(
         )
     modelo = _validar_colecao(colecao)
     ctx = _exigir_pertencimento(db, user, rede, colecao, criando=True, escrevendo=True)
-    if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
+    if usuario_restrito_ao_escopo_ies(ctx):
         ies_payload = dados.get("ies") or dados.get("instituicao_id") or dados.get("ies_emissora")
         ies_efetiva = exigir_escopo_ies(ctx, str(ies_payload) if ies_payload else None)
         if ies_efetiva:
@@ -716,13 +1004,17 @@ def criar_relacional(
             dados["solicitante_uid"] = uid_u
         if str(dados.get("status") or "").strip().lower() in STATUS_DECISAO_PEDIDO:
             validar_decisao_pedido(db, rede, ctx, user, dados)
-        if ctx.get("papel") == "beneficiario" and ctx.get("email"):
+        if _usuario_so_coord_projeto_pedidos(ctx):
+            _validar_e_enquadrar_pedido_coord_projeto(db, rede, ctx, dados)
+        if _usuario_so_beneficiario_pedidos(ctx) and ctx.get("email"):
             dados.setdefault("criadoPor", ctx["email"])
     silenciar = bool(dados.get("silenciar_notificacoes"))
     schema_cls = SCHEMAS_RELACIONAIS.get(colecao)
     if schema_cls is not None:
         try:
-            dados = schema_cls.model_validate(dados).model_dump(exclude_unset=True)
+            dados = schema_cls.model_validate(dados, context={"criacao": True}).model_dump(
+                exclude_unset=True
+            )
         except ValidationError as exc:
             raise HTTPException(status_code=422, detail=json.loads(exc.json())) from exc
     if colecao == "reunioes":
@@ -744,6 +1036,7 @@ def criar_relacional(
         db.flush()
         try:
             _exigir_adimplencia_no_pedido(db, rede, obj, None)
+            _validar_conflitos_pedido_bolsa(db, rede, obj)
             reserva_orcamentaria.aplicar_transicao(db, rede, obj, None)
         except HTTPException:
             db.rollback()
@@ -829,7 +1122,7 @@ def atualizar_relacional(
         )
     modelo = _validar_colecao(colecao)
     ctx = _exigir_pertencimento(db, user, rede, colecao, escrevendo=True)
-    if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
+    if usuario_restrito_ao_escopo_ies(ctx):
         ies_payload = dados.get("ies") or dados.get("instituicao_id") or dados.get("ies_emissora")
         if ies_payload:
             exigir_escopo_ies(ctx, str(ies_payload))
@@ -860,7 +1153,7 @@ def atualizar_relacional(
     if obj:
         if colecao == "reunioes":
             _validar_escopo_reuniao_coord_tema(db, rede, ctx, dados=dados, atual=obj)
-        if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
+        if usuario_restrito_ao_escopo_ies(ctx):
             ies_atual = (
                 getattr(obj, "ies", None)
                 or getattr(obj, "instituicao_id", None)
@@ -870,16 +1163,20 @@ def atualizar_relacional(
                 exigir_escopo_ies(ctx, str(ies_atual))
         if (
             colecao == "pedidos"
-            and ctx.get("papel") == "beneficiario"
+            and _usuario_so_beneficiario_pedidos(ctx)
             and not _pedido_pertence_ao_usuario(obj, ctx.get("email") or "")
         ):
             raise HTTPException(status_code=403, detail="Acesso restrito aos próprios pedidos.")
+        if colecao == "pedidos" and _usuario_so_coord_projeto_pedidos(ctx):
+            _validar_e_enquadrar_pedido_coord_projeto(db, rede, ctx, dados, atual=obj)
         antes = _serializar_linha(obj)
         if colecao == "reunioes":
             antes = _enriquecer_reunioes(db, rede, [antes])[0]
     else:
         if colecao == "reunioes":
             _validar_escopo_reuniao_coord_tema(db, rede, ctx, dados=dados)
+        if colecao == "pedidos" and _usuario_so_coord_projeto_pedidos(ctx):
+            _validar_e_enquadrar_pedido_coord_projeto(db, rede, ctx, dados, atual=None)
         antes = None
         # Upsert intencional: o form-cadastro deriva o id de uma chave natural
         # (`idDaChave`) e grava com PUT. O objeto só entra na sessão depois de validado,
@@ -897,6 +1194,10 @@ def atualizar_relacional(
         try:
             status_anterior = (antes or {}).get("status") if antes else None
             _exigir_adimplencia_no_pedido(db, rede, obj, status_anterior)
+            if antes is None or str(getattr(obj, "status", "") or "").strip().lower() in (
+                {"", "rascunho", "planejada", "enviado", "em_analise", "aprovado", "devolvido"}
+            ):
+                _validar_conflitos_pedido_bolsa(db, rede, obj)
             reserva_orcamentaria.aplicar_transicao(db, rede, obj, status_anterior)
         except HTTPException:
             db.rollback()
@@ -938,6 +1239,38 @@ def atualizar_relacional(
     return depois
 
 
+# Pedidos a partir da aprovação já movem a reserva/execução: só cancelamento, nunca exclusão.
+STATUS_PEDIDO_NAO_EXCLUIVEL = (STATUS_DECISAO_PEDIDO - {"rejeitado"}) | {"cancelado"}
+
+
+def _exigir_exclusao_financeira_permitida(db: Session, rede: str, colecao: str, obj: Any) -> None:
+    """HTTP 409 para exclusão física de pedido aprovado+ ou repasse com despesas/recebimento (4.3)."""
+    if colecao == "pedidos":
+        status_atual = str(getattr(obj, "status", "") or "").strip().lower()
+        if status_atual in STATUS_PEDIDO_NAO_EXCLUIVEL:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    f"Pedido em '{status_atual}' não pode ser excluído: a reserva e a execução "
+                    "já foram movimentadas. Cancele o pedido com justificativa."
+                ),
+            )
+    elif colecao == "repasses":
+        motivos = []
+        if db.query(DespesaRede.id).filter(DespesaRede.repasse_id == obj.id).first():
+            motivos.append("despesas vinculadas")
+        if obj.data_repasse or obj.numero_ordem_bancaria or float(obj.valor_repassado or 0) > 0:
+            motivos.append("repasse já recebido")
+        if motivos:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "Repasse não pode ser excluído (" + "; ".join(motivos) + "). "
+                    "Encerre-o (situação) com justificativa na trilha de auditoria."
+                ),
+            )
+
+
 def excluir_relacional(
     rede: str,
     colecao: str,
@@ -953,7 +1286,7 @@ def excluir_relacional(
         raise HTTPException(status_code=404, detail="Registro não encontrado.")
     if colecao == "reunioes":
         _validar_escopo_reuniao_coord_tema(db, rede, ctx, atual=obj)
-    if ctx.get("papel") == "representante_programa" and ctx.get("ies_origem"):
+    if usuario_restrito_ao_escopo_ies(ctx):
         ies_atual = (
             getattr(obj, "ies", None)
             or getattr(obj, "instituicao_id", None)
@@ -961,13 +1294,29 @@ def excluir_relacional(
         )
         if ies_atual:
             exigir_escopo_ies(ctx, str(ies_atual))
-    if colecao == "pedidos" and ctx.get("papel") == "beneficiario":
-        if not _pedido_pertence_ao_usuario(obj, ctx.get("email") or ""):
-            raise HTTPException(status_code=403, detail="Acesso restrito aos próprios pedidos.")
-        if getattr(obj, "status", "rascunho") != "rascunho":
-            raise HTTPException(
-                status_code=403, detail="Beneficiário só pode excluir pedidos em rascunho."
-            )
+    if colecao == "pedidos":
+        if _usuario_so_beneficiario_pedidos(ctx):
+            if not _pedido_pertence_ao_usuario(obj, ctx.get("email") or ""):
+                raise HTTPException(status_code=403, detail="Acesso restrito aos próprios pedidos.")
+            if getattr(obj, "status", "rascunho") != "rascunho":
+                raise HTTPException(
+                    status_code=403, detail="Beneficiário só pode excluir pedidos em rascunho."
+                )
+        elif _usuario_so_coord_projeto_pedidos(ctx):
+            from app.services import orcamento_service
+
+            projetos_coord = orcamento_service.projetos_do_coordenador(db, rede, ctx)
+            if str(getattr(obj, "projeto_id", "") or "").strip() not in projetos_coord:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Acesso restrito aos pedidos do seu próprio Projeto.",
+                )
+            if getattr(obj, "status", "rascunho") != "rascunho":
+                raise HTTPException(
+                    status_code=403,
+                    detail="Coordenador de Projeto só pode excluir pedidos em rascunho.",
+                )
+    _exigir_exclusao_financeira_permitida(db, rede, colecao, obj)
     antes = _serializar_linha(obj)
     db.delete(obj)
     db.commit()

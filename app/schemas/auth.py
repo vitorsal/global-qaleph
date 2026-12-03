@@ -62,6 +62,9 @@ class SessaoMembroResponse(BaseModel):
     simulacao_disponivel: bool = False
     simulacao_ativa: bool = False
     papel_real: str | None = None
+    contexto_id: str | None = None
+    papeis: list[str] = Field(default_factory=list)
+    contextos: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class DevSimularPapelPayload(BaseModel):

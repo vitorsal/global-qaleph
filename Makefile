@@ -2,7 +2,7 @@
 # Makefile — QAleph Global: DX (Developer Experience), Qualidade e DevOps
 # ==============================================================================
 
-.PHONY: help up down build restart logs ps lint lint-fix format test test-integration test-all coverage check migrate migrate-status backup pre-commit-install pre-commit-run audit lock e2e zap lighthouse manual-build manual-serve manual-prints requisitos-build requisitos-serve requisitos-gerar requisitos-check sonar-up sonar-scan sonar-down
+.PHONY: help up down build restart logs ps lint lint-fix format test test-integration test-all coverage check migrate migrate-status backup pre-commit-install pre-commit-run audit lock e2e zap lighthouse manual-build manual-serve manual-prints requisitos-build requisitos-serve requisitos-gerar requisitos-check sonar-up sonar-scan sonar-down duplicacao ciclo watch auditar
 
 # ── Ajuda e Documentação de Comandos ──────────────────────────────────────────
 help:
@@ -28,6 +28,7 @@ help:
 	@echo "    make e2e                 - Executa testes End-to-End com Playwright"
 	@echo "    make zap                 - Executa varredura OWASP ZAP salvando em reports/zap/"
 	@echo "    make lighthouse          - Executa auditoria Lighthouse salvando em reports/lighthouse/"
+	@echo "    make duplicacao          - Detecta blocos duplicados (JS, CSS, Python) com jscpd"
 	@echo ""
 	@echo "  Banco de Dados e Versionamento (Alembic):"
 	@echo "    make migrate             - Aplica todas as migrações pendentes (upgrade head)"
@@ -43,6 +44,11 @@ help:
 	@echo "    make sonar-up            - Para TODOS os contêineres do compose e sobe o SonarQube"
 	@echo "    make sonar-scan          - Roda o scanner (exige SONAR_TOKEN e a stack parada)"
 	@echo "    make sonar-down          - Para o SonarQube e religa a stack de dev"
+	@echo ""
+	@echo "  Orquestração de Agentes Autônomos:"
+	@echo "    make ciclo               - Executa 1 ciclo completo (Analista -> Devs -> QA -> Docs)"
+	@echo "    make watch               - Vigia docs/specs/requisitos.md e dispara ciclos automáticos"
+	@echo "    make auditar             - Gera radiografia integral e auditoria contra requisitos.md"
 	@echo "=================================================================="
 
 # ── 1. Ambiente Docker (DevOps & Containers) ──────────────────────────────────
@@ -99,6 +105,10 @@ zap:
 lighthouse:
 	mkdir -p reports/lighthouse
 	npm run test:lighthouse
+
+duplicacao:
+	mkdir -p reports/jscpd
+	npm run test:duplicacao
 
 # ── 3. Banco de Dados e Migrações (Alembic) ───────────────────────────────────
 migrate:
@@ -195,3 +205,13 @@ sonar-scan:
 sonar-down:
 	docker stop sonarqube
 	docker compose start
+
+# ── 9. Orquestração de Agentes Autônomos ────────────────────────────────────
+ciclo:
+	bash scripts/agents/orquestrador.sh
+
+watch:
+	bash scripts/agents/watch.sh
+
+auditar:
+	bash scripts/agents/gerar_auditoria.sh

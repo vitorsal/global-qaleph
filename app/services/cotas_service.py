@@ -17,6 +17,7 @@ from app.models.mobilidade import BolsaMobilidade
 from app.models.onda0_entidades import BolsaCota
 from app.services.duracao_canonica import normalizar_duracao
 
+
 STATUS_SEM_CONSUMO = ("cancelada", "desistencia", "rascunho", "rejeitado")
 
 
@@ -29,13 +30,45 @@ def _nome_tema(db: Session, tema_id: Any) -> str | None:
     return getattr(t, "nome", None)
 
 
+_GRUPOS_MODALIDADE: tuple[tuple[str, ...], ...] = (
+    ("DOUTORADO_SANDUICHE", "DOUTORADO_SANDUICHE_EXTERIOR"),
+    ("CAPACITACAO_CURTA", "CAPACITACAO_CURTA_DURACAO"),
+    ("PROFESSOR_VISITANTE_IN", "PROFESSOR_VISITANTE_BRASIL"),
+    ("JOVEM_TALENTO", "JOVEM_TALENTO_BRASIL"),
+    ("POS_DOC_IN", "POS_DOUTORADO_BRASIL"),
+)
+
+
+def _modalidades_equivalentes(modalidade: str | None) -> tuple[str, ...]:
+    mod = str(modalidade or "").strip().upper()
+    for grupo in _GRUPOS_MODALIDADE:
+        if mod in grupo:
+            return grupo
+    return (mod,)
+
+
+def _cota_sem_ies(cota: BolsaCota) -> bool:
+    ies = str(getattr(cota, "ies", None) or "").strip().lower()
+    return not ies or ies == "comite_gestor"
+
+
 def _escopo_cota(db: Session, rede_id: str, ref: Any):
     """Cotas aplicáveis a uma indicação (modalidade, IES, ano e alocação Tema/Projeto/Comitê)."""
+    mods = _modalidades_equivalentes(getattr(ref, "modalidade", None))
     q = db.query(BolsaCota).filter(
-        BolsaCota.rede_id == rede_id, BolsaCota.modalidade == ref.modalidade
+        BolsaCota.rede_id == rede_id,
+        BolsaCota.modalidade.in_(mods),
     )
     if ref.instituicao_id:
-        q = q.filter(func.lower(BolsaCota.ies) == str(ref.instituicao_id).lower())
+        ies_low = str(ref.instituicao_id).strip().lower()
+        q = q.filter(
+            or_(
+                BolsaCota.ies.is_(None),
+                BolsaCota.ies == "",
+                func.lower(BolsaCota.ies) == "comite_gestor",
+                func.lower(BolsaCota.ies) == ies_low,
+            )
+        )
     if ref.ano:
         q = q.filter(or_(BolsaCota.ano.is_(None), BolsaCota.ano == ref.ano))
     if ref.projeto_id:
@@ -47,15 +80,26 @@ def _escopo_cota(db: Session, rede_id: str, ref: Any):
         )
     elif ref.tema_id:
         nome = _nome_tema(db, ref.tema_id)
-        q = q.filter(or_(BolsaCota.tema == nome, BolsaCota.alocacao_tema == nome))
+        conds = [
+            BolsaCota.tema == str(ref.tema_id),
+            BolsaCota.alocacao_tema == str(ref.tema_id),
+        ]
+        if nome:
+            conds.extend([BolsaCota.tema == nome, BolsaCota.alocacao_tema == nome])
+        q = q.filter(or_(*conds))
     else:
         q = q.filter(
-            or_(BolsaCota.alocacao_instancia.is_(None), BolsaCota.alocacao_instancia == "comite_gestor")
+            or_(
+                BolsaCota.alocacao_instancia.is_(None),
+                BolsaCota.alocacao_instancia == "comite_gestor",
+            )
         )
     return q
 
 
-def saldo_cota(db: Session, rede_id: str, ref: Any, *, excluir_bolsa_id: Any = None) -> dict[str, Any] | None:
+def saldo_cota(
+    db: Session, rede_id: str, ref: Any, *, excluir_bolsa_id: Any = None
+) -> dict[str, Any] | None:
     """Capacidade, consumo e saldo (em mensalidades) das cotas que cobrem a indicação.
 
     Retorna None quando não há cota cadastrada para o escopo (nada a apurar).
@@ -70,13 +114,18 @@ def saldo_cota(db: Session, rede_id: str, ref: Any, *, excluir_bolsa_id: Any = N
             _, mens = normalizar_duracao(c.duracao_meses, c.duracao_dias)
         capacidade += float(c.quantidade or 0) * float(mens or 0)
 
+    mods = _modalidades_equivalentes(getattr(ref, "modalidade", None))
     qb = db.query(BolsaMobilidade).filter(
         BolsaMobilidade.rede_id == rede_id,
-        BolsaMobilidade.modalidade == ref.modalidade,
+        BolsaMobilidade.modalidade.in_(mods),
         func.coalesce(BolsaMobilidade.status, "planejada").notin_(STATUS_SEM_CONSUMO),
     )
-    if ref.instituicao_id:
-        qb = qb.filter(func.lower(BolsaMobilidade.instituicao_id) == str(ref.instituicao_id).lower())
+    # Cotas de Comitê Gestor / Tema sem IES são compartilhadas entre as IES do escopo.
+    tem_cota_sem_ies = any(_cota_sem_ies(c) for c in cotas)
+    if ref.instituicao_id and not tem_cota_sem_ies:
+        qb = qb.filter(
+            func.lower(BolsaMobilidade.instituicao_id) == str(ref.instituicao_id).lower()
+        )
     if ref.ano:
         qb = qb.filter(or_(BolsaMobilidade.ano.is_(None), BolsaMobilidade.ano == ref.ano))
     if ref.projeto_id:
@@ -100,7 +149,9 @@ def saldo_cota(db: Session, rede_id: str, ref: Any, *, excluir_bolsa_id: Any = N
     }
 
 
-def validar_saldo_cota(db: Session, rede_id: str, bolsa: Any, *, excluir_bolsa_id: Any = None) -> None:
+def validar_saldo_cota(
+    db: Session, rede_id: str, bolsa: Any, *, excluir_bolsa_id: Any = None
+) -> None:
     """Bloqueia a indicação cujo consumo (mensalidades) excede o saldo da cota."""
     if (bolsa.status or "planejada") in STATUS_SEM_CONSUMO:
         return

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-auth.py — Router de autenticação Google OAuth nativa, emissão de JWT e resolução de sessão.
+auth.py — Router de autenticação OAuth (Google e Microsoft Entra ID), emissão de JWT e resolução de sessão.
 """
 
 import secrets
@@ -20,8 +20,8 @@ from app.schemas.auth import (
     AuthMeResponse,
     DevSimularPapelPayload,
     GoogleAuthPayload,
-    MicrosoftAuthPayload,
     LoginAdminPayload,
+    MicrosoftAuthPayload,
     MinhasRedesResponse,
 )
 from app.services import auth_service
@@ -82,7 +82,7 @@ def obter_csrf_token(response: Response) -> dict[str, str]:
     "/config", response_model=AuthConfigResponse, summary="Configurações públicas de autenticação"
 )
 def auth_config() -> AuthConfigResponse:
-    """Retorna as credenciais públicas para inicialização do Google Identity Services no frontend."""
+    """Retorna as credenciais públicas para inicialização dos provedores OAuth (Google e Microsoft)."""
     return AuthConfigResponse(
         google_client_id=settings.GOOGLE_CLIENT_ID,
         microsoft_client_id=settings.MICROSOFT_CLIENT_ID,
@@ -142,7 +142,7 @@ def login_admin(
     if settings.eh_producao:
         raise HTTPException(
             status_code=403,
-            detail="Login administrativo temporário desativado em produção. Utilize o login com Google OAuth.",
+            detail="Login administrativo temporário desativado em produção. Utilize o login com Google ou Microsoft OAuth.",
         )
     csrf_cookie = request.cookies.get(CSRF_COOKIE)
     if csrf_cookie:

@@ -93,13 +93,13 @@ def serializar_valor(valor: Any) -> Any:
 def _extrair_pk(obj: Any) -> str | None:
     mapper = inspect(type(obj))
     pks = [getattr(obj, col.key, None) for col in mapper.primary_key]
-    valores = [str(v) for v in pks if v is not None]
+    valores = [str(v).strip() for v in pks if v is not None and str(v).strip()]
     if len(valores) != 1:
         return None
     try:
         return str(uuid.UUID(valores[0]))
     except (ValueError, TypeError):
-        return None
+        return valores[0]
 
 
 def _snapshot_colunas(obj: Any) -> dict[str, Any]:

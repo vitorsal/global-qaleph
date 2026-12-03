@@ -2,11 +2,13 @@
 """
 backup_service.py — Backup automatizado em nuvem (5.5).
 
-Gera dump criptografado do PostgreSQL e sincroniza incrementalmente os arquivos
-de `/uploads/` alterados desde o último backup, enviando ambos ao Google Drive
-(pasta configurada em GDRIVE_BACKUP_FOLDER_ID) com retenção diária e semanal.
+Gera dump compactado (gzip) e criptografado do PostgreSQL e sincroniza incrementalmente
+os arquivos de `/uploads/` (também compactados e criptografados), enviando ambos ao
+Google Drive (pasta configurada em GDRIVE_BACKUP_FOLDER_ID) com retenção diária e semanal.
 """
 
+import gzip
+import io
 import logging
 import subprocess
 import tarfile
@@ -22,16 +24,54 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-ESTADO_DIR = Path(settings.UPLOAD_DIR).resolve().parent / ".backup_estado"
-MARCA_ULTIMO_BACKUP = ESTADO_DIR / "ultimo_backup_uploads.txt"
+PERIODICIDADES_VALIDAS = ("diario", "semanal")
+
+
+def _estado_dir() -> Path:
+    """Diretório de estado persistente dentro do volume de uploads."""
+    return Path(settings.upload_path).resolve() / ".backup_estado"
+
+
+def _arquivo_marca(periodicidade: str) -> Path:
+    """Arquivo de marca incremental isolado por periodicidade ('diario' ou 'semanal')."""
+    return _estado_dir() / f"ultimo_backup_uploads_{periodicidade}.txt"
+
+
+def _ler_marca(periodicidade: str) -> float:
+    marca = _arquivo_marca(periodicidade)
+    if not marca.exists():
+        return 0.0
+    try:
+        return float(marca.read_text(encoding="utf-8").strip())
+    except ValueError:
+        return 0.0
+
+
+def _gravar_marca(periodicidade: str, timestamp_epoch: float) -> None:
+    estado_dir = _estado_dir()
+    estado_dir.mkdir(parents=True, exist_ok=True)
+    _arquivo_marca(periodicidade).write_text(str(timestamp_epoch), encoding="utf-8")
 
 
 def _fernet() -> Fernet | None:
     chave = (settings.BACKUP_ENCRYPTION_KEY or "").strip()
     if not chave:
-        logger.warning("[backup] BACKUP_ENCRYPTION_KEY não configurada — dump não criptografado.")
+        logger.warning(
+            "[backup] BACKUP_ENCRYPTION_KEY não configurada — arquivo não criptografado."
+        )
         return None
     return Fernet(chave.encode("utf-8"))
+
+
+def _gravar_com_criptografia(conteudo: bytes, destino_plano: Path) -> Path:
+    """Grava `conteudo` em disco, criptografando com Fernet quando a chave está definida."""
+    fernet = _fernet()
+    if fernet is None:
+        destino_plano.write_bytes(conteudo)
+        return destino_plano
+    destino_enc = destino_plano.with_name(f"{destino_plano.name}.enc")
+    destino_enc.write_bytes(fernet.encrypt(conteudo))
+    return destino_enc
 
 
 def _dsn_pg_dump() -> str:
@@ -40,50 +80,42 @@ def _dsn_pg_dump() -> str:
     return url.replace("postgresql+psycopg://", "postgresql://")
 
 
-def _dump_postgres(destino: Path) -> Path:
-    """Executa pg_dump e grava (opcionalmente criptografado) em `destino`."""
+def _dump_postgres(destino_plano: Path) -> Path:
+    """Executa pg_dump, compacta com gzip e grava (criptografado quando configurado)."""
     bruto = subprocess.run(
         ["pg_dump", _dsn_pg_dump(), "--no-owner", "--no-privileges"],
         check=True,
         capture_output=True,
     ).stdout
-
-    fernet = _fernet()
-    conteudo = fernet.encrypt(bruto) if fernet else bruto
-    destino.write_bytes(conteudo)
-    return destino
+    comprimido = gzip.compress(bruto)
+    return _gravar_com_criptografia(comprimido, destino_plano)
 
 
-def _arquivos_uploads_alterados() -> list[Path]:
-    """Lista arquivos de UPLOAD_DIR modificados desde o último backup incremental."""
-    raiz = Path(settings.UPLOAD_DIR)
+def _arquivos_uploads_alterados(periodicidade: str) -> list[Path]:
+    """Lista arquivos de UPLOAD_DIR modificados desde a última marca da periodicidade."""
+    raiz = Path(settings.upload_path).resolve()
     if not raiz.exists():
         return []
-    desde = 0.0
-    if MARCA_ULTIMO_BACKUP.exists():
-        try:
-            desde = float(MARCA_ULTIMO_BACKUP.read_text().strip())
-        except ValueError:
-            desde = 0.0
+    estado_dir = _estado_dir()
+    desde = _ler_marca(periodicidade)
     return [
         p
         for p in raiz.rglob("*")
-        if p.is_file() and p.stat().st_mtime > desde
+        if p.is_file() and not p.resolve().is_relative_to(estado_dir) and p.stat().st_mtime > desde
     ]
 
 
-def _empacotar_uploads_incremental(destino: Path) -> Path | None:
-    """Empacota (tar.gz) apenas os arquivos de uploads alterados desde o último backup."""
-    arquivos = _arquivos_uploads_alterados()
+def _empacotar_uploads_incremental(destino_plano: Path, *, periodicidade: str) -> Path | None:
+    """Empacota (tar.gz) e criptografa apenas os uploads alterados desde o último envio."""
+    arquivos = _arquivos_uploads_alterados(periodicidade)
     if not arquivos:
         return None
-    raiz = Path(settings.UPLOAD_DIR)
-    with tarfile.open(destino, "w:gz") as tar:
+    raiz = Path(settings.upload_path).resolve()
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
         for p in arquivos:
             tar.add(p, arcname=str(p.relative_to(raiz.parent)))
-    ESTADO_DIR.mkdir(parents=True, exist_ok=True)
-    MARCA_ULTIMO_BACKUP.write_text(str(datetime.now(UTC).timestamp()))
-    return destino
+    return _gravar_com_criptografia(buf.getvalue(), destino_plano)
 
 
 def _drive():
@@ -164,14 +196,23 @@ def _aplicar_retencao(servico, pasta_id: str, limite_dias: float) -> int:
 
 def executar_backup(periodicidade: str) -> dict[str, Any]:
     """Executa o backup (`periodicidade` = 'diario' ou 'semanal') e aplica a retenção correspondente."""
+    if periodicidade not in PERIODICIDADES_VALIDAS:
+        raise ValueError(
+            f"Periodicidade inválida '{periodicidade}'. Use: {', '.join(PERIODICIDADES_VALIDAS)}."
+        )
+
     agora = datetime.now(UTC)
+    instante_inicio = agora.timestamp()
     timestamp = agora.strftime("%Y%m%d_%H%M%S")
     resultado: dict[str, Any] = {"periodicidade": periodicidade, "enviado": False, "removidos": 0}
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
-        dump_path = _dump_postgres(tmp_dir / f"pg_{timestamp}.sql.enc")
-        uploads_path = _empacotar_uploads_incremental(tmp_dir / f"uploads_{timestamp}.tar.gz")
+        dump_path = _dump_postgres(tmp_dir / f"pg_{timestamp}.sql.gz")
+        uploads_path = _empacotar_uploads_incremental(
+            tmp_dir / f"uploads_{timestamp}.tar.gz",
+            periodicidade=periodicidade,
+        )
 
         servico = _drive()
         if servico is None:
@@ -186,6 +227,7 @@ def executar_backup(periodicidade: str) -> dict[str, Any]:
         _upload(servico, dump_path, pasta_id)
         if uploads_path:
             _upload(servico, uploads_path, pasta_id)
+            _gravar_marca(periodicidade, instante_inicio)
         resultado["enviado"] = True
 
         limite = (

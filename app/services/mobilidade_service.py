@@ -45,8 +45,10 @@ from app.schemas.mobilidade import (
     PainelExecucaoMobilidadeResponse,
     ResumoDiagnosticoMobilidadeResponse,
     calcular_total_concessao_anexos_vi_vii,
+    validar_niveis_missao,
 )
 from app.schemas.pedidos import (
+    MODALIDADE_DOUTORADO_SANDUICHE_BRASIL,
     MODALIDADE_POS_DOC_IN,
     MODALIDADE_PROF_VISITANTE_IN,
     extrair_dias_do_payload,
@@ -248,8 +250,33 @@ def obter_resumo_diagnostico(
 # ── 2. Execução de Mobilidade (Painel de Acompanhamento via Módulo de Pedidos) ─
 
 
+def _resolver_ies_item_mobilidade(
+    ies_registro: Any = None,
+    instituicao_id: Any = None,
+    projeto_id: Any = None,
+    *,
+    projeto_ies_map: dict[str, str] | None = None,
+    ies_padrao: str | None = None,
+) -> str | None:
+    """Deriva a IES do registro, do projeto vinculado ou da rede ativa (sem fallback hardcoded)."""
+    for candidato in (ies_registro, instituicao_id):
+        texto = str(candidato or "").strip()
+        if texto:
+            return texto
+    if projeto_id and projeto_ies_map:
+        ies_proj = str(projeto_ies_map.get(str(projeto_id).strip()) or "").strip()
+        if ies_proj:
+            return ies_proj
+    padrao = str(ies_padrao or "").strip()
+    return padrao or None
+
+
 def _extrair_item_execucao_do_pedido(
-    doc_id: str, dados: dict
+    doc_id: str,
+    dados: dict,
+    *,
+    ies_padrao: str | None = None,
+    projeto_ies_map: dict[str, str] | None = None,
 ) -> ItemExecucaoMobilidadeResponse | None:
     """Converte um documento da coleção 'pedidos' em um ItemExecucaoMobilidadeResponse se for bolsa ou missão."""
     rubrica = str(dados.get("rubrica") or "")
@@ -277,7 +304,12 @@ def _extrair_item_execucao_do_pedido(
     # Sentido do fluxo (IN vs OUT)
     sentido = "OUT"
     if (
-        modalidade_canonica in (MODALIDADE_PROF_VISITANTE_IN, MODALIDADE_POS_DOC_IN)
+        modalidade_canonica
+        in (
+            MODALIDADE_PROF_VISITANTE_IN,
+            MODALIDADE_POS_DOC_IN,
+            MODALIDADE_DOUTORADO_SANDUICHE_BRASIL,
+        )
         or "brasil" in texto_item
         or "estrangeiro" in texto_item
         or " in" in texto_item
@@ -303,7 +335,13 @@ def _extrair_item_execucao_do_pedido(
         modalidade=modalidade,
         item=item or None,
         beneficiario_nome=str(benef),
-        instituicao_id=dados.get("ies") or dados.get("instituicao_id") or "UFG",
+        instituicao_id=_resolver_ies_item_mobilidade(
+            dados.get("ies"),
+            dados.get("instituicao_id"),
+            dados.get("projeto_id"),
+            projeto_ies_map=projeto_ies_map,
+            ies_padrao=ies_padrao,
+        ),
         tipo_fluxo=sentido,
         duracao_meses=meses,
         duracao_dias=dias,
@@ -371,7 +409,18 @@ def obter_painel_execucao(
     total_missoes = 0
     valor_total = 0.0
 
+    from app.models.rede import Projeto
     from app.services.filtros_service import buscar_tema_por_ref
+    from app.services.governanca_service import obter_ies_coordenadora
+
+    ies_padrao = obter_ies_coordenadora(db, rede_id)
+    projeto_ies_map = {
+        str(pid): str(ies_exec).strip()
+        for pid, ies_exec in db.query(Projeto.id, Projeto.ies_executora)
+        .filter(Projeto.rede_id == rede_id, Projeto.ies_executora.isnot(None))
+        .all()
+        if str(ies_exec or "").strip()
+    }
 
     tema_refs: set[str] | None = None
     if _norm(tema_id):
@@ -384,7 +433,9 @@ def obter_painel_execucao(
     for doc_id, dados in rows:
         if not isinstance(dados, dict):
             continue
-        item_resp = _extrair_item_execucao_do_pedido(doc_id, dados)
+        item_resp = _extrair_item_execucao_do_pedido(
+            doc_id, dados, ies_padrao=ies_padrao, projeto_ies_map=projeto_ies_map
+        )
         if item_resp and _item_passa_filtros(
             item_resp, ies=ies, tema_id=tema_id, ano=ano, tema_refs=tema_refs
         ):
@@ -458,7 +509,12 @@ def obter_painel_execucao(
                 modalidade="Missão de Trabalho",
                 item=m.titulo,
                 beneficiario_nome=m.membro_nome or "Membro da Rede",
-                instituicao_id=m.instituicao_id or "UFG",
+                instituicao_id=_resolver_ies_item_mobilidade(
+                    m.instituicao_id,
+                    projeto_id=m.projeto_id,
+                    projeto_ies_map=projeto_ies_map,
+                    ies_padrao=ies_padrao,
+                ),
                 tipo_fluxo="OUT",
                 duracao_meses=None,
                 duracao_dias=m.duracao_dias,
@@ -1432,12 +1488,15 @@ def criar_bolsa(
         bolsa_origem_id=dados.bolsa_origem_id,
         data_retorno_brasil=dados.data_retorno_brasil,
         data_embarque=getattr(dados, "data_embarque", None),
-        autorizacao_embarque_antecipado=bool(getattr(dados, "autorizacao_embarque_antecipado", False)),
+        autorizacao_embarque_antecipado=bool(
+            getattr(dados, "autorizacao_embarque_antecipado", False)
+        ),
         autorizacao_embarque_arquivo_id=getattr(dados, "autorizacao_embarque_arquivo_id", None),
         perda_auxilios_embarque=bool(getattr(dados, "perda_auxilios_embarque", False)),
         intersticio_inicio=dados.intersticio_inicio,
         intersticio_fim=dados.intersticio_fim,
         intersticio_adiado_ate=getattr(dados, "intersticio_adiado_ate", None),
+        atualizacao_cadastral_em=getattr(dados, "atualizacao_cadastral_em", None),
         finalidade_capacitacao=getattr(dados, "finalidade_capacitacao", None),
         declaracao_nao_acumulacao=bool(dados.declaracao_nao_acumulacao),
         declaracao_ausencia_parentesco=bool(dados.declaracao_ausencia_parentesco),
@@ -1532,6 +1591,7 @@ def atualizar_bolsa(
     from app.schemas.mobilidade import validar_regras_duracao_bolsa
 
     bolsa = obter_bolsa(db, rede_id, bolsa_id)
+    status_anterior = (bolsa.status or "planejada").strip().lower()
     update_data = dados.model_dump(exclude_unset=True)
 
     novo_status = update_data.get("status")
@@ -1721,15 +1781,39 @@ def atualizar_bolsa(
     if "data_inicio" in update_data and "ano" not in update_data and bolsa.data_inicio:
         bolsa.ano = bolsa.data_inicio.year if 2026 <= bolsa.data_inicio.year <= 2031 else None
 
-    if any(
+    status_novo = (bolsa.status or "planejada").strip().lower()
+    saiu_de_rascunho = status_anterior == "rascunho" and status_novo != "rascunho"
+    alterou_duracao_ou_retorno = any(
         k in update_data for k in ("data_retorno_brasil", "duracao_meses", "duracao_dias")
-    ):
+    )
+    alterou_modalidade_ou_escopo = any(
+        k in update_data for k in ("modalidade", "instituicao_id", "tema_id", "projeto_id", "ano")
+    )
+    alterou_janela = any(
+        k in update_data
+        for k in ("janela", "situacao_selecao", "justificativa_preterir_reserva", "data_inicio")
+    )
+
+    if alterou_duracao_ou_retorno or saiu_de_rascunho or alterou_modalidade_ou_escopo:
+        from app.services.cotas_service import validar_saldo_cota
         from app.services.duracao_canonica import aplicar_canonicos_bolsa
 
         aplicar_canonicos_bolsa(bolsa)
-        from app.services.cotas_service import validar_saldo_cota
-
         validar_saldo_cota(db, rede_id, bolsa, excluir_bolsa_id=bolsa.id)
+
+    if (saiu_de_rascunho or alterou_modalidade_ou_escopo or alterou_janela) and status_novo not in (
+        "rascunho",
+        "cancelada",
+        "desistencia",
+        "rejeitado",
+        "concluida",
+        "finalizada",
+        "em_intersticio",
+        "suspensa_licenca_parental",
+    ):
+        from app.services.janelas_service import validar_janela_indicacao
+
+        validar_janela_indicacao(db, rede_id, bolsa)
 
     alerta_renovacao = None
     if bolsa.bolsa_origem_id is not None and any(
@@ -2260,7 +2344,9 @@ def criar_missao(db: Session, rede_id: str, dados: MissaoTrabalhoCreate) -> Miss
         taxa_conversao_bc=getattr(dados, "taxa_conversao_bc", None),
         data_pagamento_diaria=getattr(dados, "data_pagamento_diaria", None),
         formato=getattr(dados, "formato", None) or "presencial",
-        tipo_fluxo=None if dados.ambito == "nacional" else (getattr(dados, "tipo_fluxo", None) or "OUT"),
+        tipo_fluxo=None
+        if dados.ambito == "nacional"
+        else (getattr(dados, "tipo_fluxo", None) or "OUT"),
         pais_origem=getattr(dados, "pais_origem", None),
         grupo_pais_portaria_132=getattr(dados, "grupo_pais_portaria_132", None),
         valor_diaria_unitario=getattr(dados, "valor_diaria_unitario", None),
@@ -2280,13 +2366,82 @@ def criar_missao(db: Session, rede_id: str, dados: MissaoTrabalhoCreate) -> Miss
     return formatar_missao_response(nova)
 
 
+def registrar_missao_de_pedido(db: Session, rede_id: str, pedido_id: str, ped: dict) -> None:
+    """Form 9.3 → 5.5: cria/atualiza a missão de trabalho na aprovação do pedido de missão.
+
+    Idempotente por `pedido_id`. Não gera `Despesa` (a execução financeira é por prestação).
+    Pedidos sem dados mínimos (duração/nível) são ignorados e devem ser completados na execução.
+    """
+    from app.services.filtros_service import resolver_tema_id
+
+    ini, fim = ped.get("data_ida") or ped.get("data_inicio"), ped.get("data_volta")
+    try:
+        d_ini = date.fromisoformat(str(ini)[:10]) if ini else None
+        d_fim = date.fromisoformat(str(fim)[:10]) if fim else None
+    except ValueError:
+        d_ini = d_fim = None
+    ambito = str(ped.get("ambito") or "internacional").strip().lower()
+    dias = int(ped["duracao_dias"]) if ped.get("duracao_dias") else None
+    if dias is None and d_ini and d_fim:
+        dias = (d_fim - d_ini).days + 1
+    if not dias:
+        logging.getLogger(__name__).warning(
+            "[pedido] missão não registrada (sem duração) pedido=%s", pedido_id
+        )
+        return
+    tema_uuid = resolver_tema_id(db, rede_id, ped.get("tema_id") or ped.get("tema"))
+    projeto_id = ped.get("projeto_id") or None
+    inst = None if (tema_uuid or projeto_id) else (ped.get("ies") or None)
+    if projeto_id:
+        tema_uuid = None
+    campos = {
+        "titulo": str(ped.get("descricao") or ped.get("item") or "Missão de trabalho")[:255],
+        "descricao": ped.get("descricao"),
+        "membro_nome": ped.get("beneficiario"),
+        "ambito": ambito,
+        "uf": ped.get("uf"),
+        "municipio": ped.get("municipio"),
+        "pais_destino": ped.get("pais_destino"),
+        "pais_origem": ped.get("pais_origem"),
+        "tipo_fluxo": None if ambito == "nacional" else (ped.get("tipo_fluxo") or "OUT"),
+        "duracao_dias": dias,
+        "data_inicio": d_ini,
+        "data_fim": d_fim,
+        "valor_total": ped.get("valor_aprovado") or ped.get("valor"),
+        "fonte_recurso": ped.get("fonte_recurso"),
+        "ano": int(ped["ano"]) if ped.get("ano") else (d_ini.year if d_ini else None),
+        "tema_id": tema_uuid,
+        "projeto_id": projeto_id,
+        "instituicao_id": inst,
+        "origem_registro": "SISTEMA_PEDIDOS",
+        "atualizado_em": datetime.now(UTC),
+    }
+    pid = UUID(str(pedido_id))
+    missao = (
+        db.query(MissaoTrabalho)
+        .filter(MissaoTrabalho.rede_id == rede_id, MissaoTrabalho.pedido_id == pid)
+        .first()
+    )
+    if missao is None:
+        db.add(
+            MissaoTrabalho(rede_id=rede_id, pedido_id=pid, criado_em=datetime.now(UTC), **campos)
+        )
+    else:
+        for k, v in campos.items():
+            setattr(missao, k, v)
+    db.commit()
+
+
 def _validar_ambito_missao_final(missao: MissaoTrabalho) -> None:
     """Revalida o registro completo após atualização parcial (âmbito, duração, UF/município, fonte)."""
     ambito = getattr(missao, "ambito", None) or "internacional"
     fonte = (missao.fonte_recurso or "").strip().lower()
     erro = None
     if ambito == "internacional":
-        if not (missao.pais_destino or "").strip():
+        fluxo_m = str(missao.tipo_fluxo or "OUT").strip().upper()
+        if fluxo_m == "IN" and not (missao.pais_origem or "").strip():
+            erro = "Missão internacional de entrada (IN) exige país de origem."
+        elif fluxo_m != "IN" and not (missao.pais_destino or "").strip():
             erro = "Missão internacional exige país de destino."
         elif not 7 <= int(missao.duracao_dias or 0) <= 20:
             erro = "A duração da missão internacional deve ser de 7 a 20 dias."
@@ -2331,18 +2486,11 @@ def atualizar_missao(
     if any(k in update_data for k in ("instituicao_id", "membro_comite_id", "membro_nome")):
         _exigir_participante_dos_comites(db, rede_id, missao)
 
-    # Validação do nível exclusivo se algum foi modificado
-    niveis = [
-        ("instituicao_id", missao.instituicao_id),
-        ("tema_id", missao.tema_id),
-        ("projeto_id", missao.projeto_id),
-    ]
-    preenchidos = [nome for nome, val in niveis if val is not None and str(val).strip()]
-    if len(preenchidos) != 1:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="A missão deve estar vinculada a EXATAMENTE UM nível: 'instituicao_id', 'tema_id' ou 'projeto_id'.",
-        )
+    # Tema e Projeto exclusivos entre si; IES opcional junto deles (Form. 5.5)
+    try:
+        validar_niveis_missao(missao.instituicao_id, missao.tema_id, missao.projeto_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     ano_eff = missao.ano or (missao.data_inicio.year if missao.data_inicio else None)
     _validar_regras_acumulo_missao(

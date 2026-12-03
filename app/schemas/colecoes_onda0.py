@@ -9,7 +9,14 @@ from enum import StrEnum
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 
 class ParteTipoTermoEnum(StrEnum):
@@ -24,6 +31,22 @@ class ParteTipoTermoEnum(StrEnum):
 
 class _ColecaoBase(BaseModel):
     model_config = ConfigDict(extra="ignore")
+
+
+def em_criacao(info: ValidationInfo) -> bool:
+    """True quando o serviço valida um POST (`context={"criacao": True}`); PUT parcial não exige."""
+    return bool((info.context or {}).get("criacao"))
+
+
+def exigir_preenchidos(modelo: BaseModel, campos: tuple[str, ...]) -> None:
+    """Levanta ValueError listando os `campos` ausentes/vazios de `modelo` (vira HTTP 422)."""
+    faltando = []
+    for campo in campos:
+        valor = getattr(modelo, campo, None)
+        if valor is None or (isinstance(valor, str) and not valor.strip()) or valor == []:
+            faltando.append(campo)
+    if faltando:
+        raise ValueError("Campos obrigatórios ausentes: " + ", ".join(faltando) + ".")
 
 
 class TermoPayload(_ColecaoBase):
@@ -66,6 +89,15 @@ class TermoPayload(_ColecaoBase):
     data_assinatura_dirigente: date | None = None
     nome_pro_reitor: str | None = None
     data_assinatura_pro_reitor: date | None = None
+
+    @model_validator(mode="after")
+    def validar_obrigatorios_form_10_6(self, info: ValidationInfo):
+        """Form 10.6 (3.7.10): `tipo`, `data_assinatura` e PDF assinado; envio à CAPES na outorga do CG."""
+        if em_criacao(info):
+            exigir_preenchidos(self, ("tipo", "data_assinatura", "arquivo_id"))
+            if self.tipo == "outorga_comite_gestor":
+                exigir_preenchidos(self, ("data_envio_capes",))
+        return self
 
     @model_validator(mode="after")
     def validar_dupla_assinatura_adesao(self):
@@ -124,8 +156,8 @@ class BeneficiarioPayload(_ColecaoBase):
     ordem: int | None = None
     aposentado: bool | None = None
     cpf: str | None = None
-    base_legal_tratamento: str | None = None
-    finalidade_tratamento: str | None = None
+    # `base_legal_tratamento` e `finalidade_tratamento` são fixados pelo sistema no aceite LGPD
+    # (Form 9.9): não são editáveis pelo payload (extra="ignore" os descarta).
     data_consentimento: date | None = None
     data_expurgo_prevista: date | None = None
     data_nascimento: date | None = None
@@ -188,6 +220,9 @@ class BeneficiarioPayload(_ColecaoBase):
         return v
 
 
+STATUS_DOCUMENTO = ("pendente", "enviado", "validado", "rejeitado", "vencido")
+
+
 class DocumentoPayload(_ColecaoBase):
     ies: str | None = None
     escopo: str | None = None
@@ -202,6 +237,16 @@ class DocumentoPayload(_ColecaoBase):
     tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def validar_obrigatorios_form_1_9(self, info: ValidationInfo):
+        if self.status is not None and self.status not in STATUS_DOCUMENTO:
+            raise ValueError(f"status deve ser um de: {', '.join(STATUS_DOCUMENTO)}.")
+        if em_criacao(info):
+            exigir_preenchidos(self, ("tipo", "escopo", "etapa", "obrigatorio_para", "status"))
+            if self.status == "enviado":
+                exigir_preenchidos(self, ("arquivo_id",))
+        return self
 
 
 class ReuniaoAnexoItem(_ColecaoBase):
@@ -314,11 +359,22 @@ class ReuniaoPayload(_ColecaoBase):
 class RiscoPayload(_ColecaoBase):
     titulo: str | None = None
     descricao: str | None = None
-    categoria: str | None = None
+    categoria: (
+        Literal[
+            "Operacional e Sistêmico",
+            "Contextual e Ambiental",
+            "Orçamentário e Financeiro",
+            "Logístico e Migratório",
+            "Acadêmico e Institucional",
+        ]
+        | None
+    ) = None
     probabilidade: Literal["baixa", "media", "alta"] | None = None
     impacto: Literal["baixo", "medio", "alto"] | None = None
     responsavel: str | None = None
-    status: str | None = None
+    status: (
+        Literal["identificado", "em_monitoramento", "mitigado", "ocorrido_contingencia"] | None
+    ) = None
     mitigacao: str | None = None
     instituicao_id: str | None = None
     tema_id: UUID | str | None = None
@@ -326,21 +382,69 @@ class RiscoPayload(_ColecaoBase):
     prazo_mitigacao: date | None = None
     evidencia_arquivo_id: UUID | None = None
 
+    @model_validator(mode="after")
+    def validar_obrigatorios_form_1_5(self, info: ValidationInfo):
+        if em_criacao(info):
+            exigir_preenchidos(
+                self,
+                (
+                    "titulo",
+                    "categoria",
+                    "probabilidade",
+                    "impacto",
+                    "status",
+                    "responsavel",
+                    "mitigacao",
+                ),
+            )
+        return self
+
 
 class ComunicacaoPpgPayload(_ColecaoBase):
     ies: str | None = None
     ppg: str | None = None
     codigo_sucupira: str | None = None
-    nota: str | None = None
+    nota: Literal["3", "4", "5", "6", "7"] | None = None
     link: str | None = None
     idiomas: list[str] | str | None = None
     situacao_pagina: str | None = None
     traducao_verificada_em: date | None = None
     traduzido: bool | None = None
-    observacoes: str | None = None
+    observacoes: str | None = Field(None, max_length=500)
     tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
+
+    @field_validator("nota", mode="before")
+    @classmethod
+    def normalizar_nota(cls, v: Any) -> Any:
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and float(v).is_integer():
+            return str(int(v))
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("traducao_verificada_em")
+    @classmethod
+    def verificacao_nao_futura(cls, v: date | None) -> date | None:
+        if v is not None and v > date.today():
+            raise ValueError("traducao_verificada_em não pode ser posterior à data atual.")
+        return v
+
+    @model_validator(mode="after")
+    def validar_obrigatorios_form_3_1(self, info: ValidationInfo):
+        if em_criacao(info):
+            exigir_preenchidos(
+                self,
+                (
+                    "ies",
+                    "ppg",
+                    "nota",
+                    "situacao_pagina",
+                    "idiomas",
+                    "link",
+                    "traducao_verificada_em",
+                ),
+            )
+        return self
 
     @model_validator(mode="before")
     @classmethod
@@ -440,6 +544,12 @@ class AcolhimentoIahPayload(_ColecaoBase):
     tema_id: UUID | str | None = None
     ano: int | None = None
     arquivo_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def validar_obrigatorios_form_4_3(self, info: ValidationInfo):
+        if em_criacao(info):
+            exigir_preenchidos(self, ("titulo", "tipo", "instituicao_id", "data_inicio"))
+        return self
 
 
 class PropriedadeIntelectualPayload(_ColecaoBase):
@@ -577,7 +687,11 @@ class JanelaIndicacaoPayload(_ColecaoBase):
 
     @model_validator(mode="after")
     def _periodo(self):
-        if self.data_abertura and self.data_encerramento and self.data_encerramento < self.data_abertura:
+        if (
+            self.data_abertura
+            and self.data_encerramento
+            and self.data_encerramento < self.data_abertura
+        ):
             raise ValueError("A data de encerramento não pode ser anterior à de abertura.")
         return self
 
@@ -692,6 +806,18 @@ class PedidoPayload(BaseModel):
             and self.data_volta < self.data_ida
         ):
             raise ValueError("A data de volta não pode ser anterior à data de ida.")
+        extras = self.model_extra or {}
+        fonte = str(extras.get("fonte_recurso") or "").strip().lower()
+        ambito = str(extras.get("ambito") or "").strip().lower()
+        rubrica_norm = str(self.rubrica or "").strip().lower()
+        if (
+            rubrica_norm in ("missoes_trabalho", "missoes")
+            and ambito == "nacional"
+            and fonte == "capes"
+        ):
+            raise ValueError(
+                "Missão nacional não pode ser custeada com recurso CAPES (Edital 13.1.1/13.1.2)."
+            )
         dados_dict = self.model_dump(exclude_none=True)
         from app.schemas.pedidos import (
             identificar_modalidade_bolsa,

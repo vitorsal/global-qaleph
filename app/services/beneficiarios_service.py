@@ -17,7 +17,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
-from app.core.security import gerar_hash_cpf
+from app.core.security import gerar_hash_cpf, papeis_do_contexto, valores_escopo_do_papel
 from app.models import (
     Arquivo,
     BeneficiarioRede,
@@ -304,6 +304,8 @@ def calcular_cadastro_completo(
     if tem_out:
         if not ((ben.procurador_nome or "").strip() and (ben.procurador_documento or "").strip()):
             return False
+        if getattr(ben, "procuracao_arquivo_id", None) is None:
+            return False
         if not (ben.endereco_profissional or "").strip():
             return False
     if tem_in and not (
@@ -363,12 +365,17 @@ def enriquecer_beneficiarios(
         if em:
             emails.add(em)
 
-    # 1. Projetos da rede para mapear id -> titulo
+    # 1. Projetos da rede para mapear id -> titulo e tema_id
     mapa_projetos: dict[str, str] = {}
-    for p_id, p_tit in (
-        db.query(Projeto.id, Projeto.titulo).filter(Projeto.rede_id == rede_limpa).all()
+    mapa_projeto_temas: dict[str, str] = {}
+    for p_id, p_tit, p_tid in (
+        db.query(Projeto.id, Projeto.titulo, Projeto.tema_id)
+        .filter(Projeto.rede_id == rede_limpa)
+        .all()
     ):
         mapa_projetos[str(p_id)] = p_tit or str(p_id)
+        if p_tid:
+            mapa_projeto_temas[str(p_id)] = str(p_tid)
 
     # 2. Bolsas vinculadas em bolsas_mobilidade + anexos
     bolsas_por_ben: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -408,7 +415,8 @@ def enriquecer_beneficiarios(
                     "projeto_titulo": mapa_projetos.get(
                         str(b.projeto_id or ""), b.projeto_id or ""
                     ),
-                    "tema_id": b.tema_id,
+                    "tema_id": str(b.tema_id) if b.tema_id else None,
+                    "projeto_tema_id": mapa_projeto_temas.get(str(b.projeto_id or "")),
                     "data_inicio": b.data_inicio.isoformat() if b.data_inicio else None,
                     "data_fim": b.data_fim.isoformat() if b.data_fim else None,
                     "data_retorno_previsto": (
@@ -447,7 +455,8 @@ def enriquecer_beneficiarios(
             "valor": float(p.valor) if p.valor is not None else None,
             "ano": p.ano,
             "ies": p.ies,
-            "tema_id": p.tema_id or p.tema,
+            "tema_id": str(p.tema_id) if p.tema_id else (p.tema or None),
+            "projeto_tema_id": mapa_projeto_temas.get(str(p.projeto_id or "")),
             "projeto_id": p.projeto_id,
             "projeto_titulo": mapa_projetos.get(str(p.projeto_id or ""), p.projeto_id or ""),
         }
@@ -629,14 +638,16 @@ def enviar_lembrete_meus_dados(
 
     from app.services.email_service import send_email
     from app.services.email_templates import build_lembrete_meus_dados
-    from app.services.notificacao_service import get_rede_info
+    from app.services.notificacao_service import beneficiario_eh_inbound, get_rede_info
 
     info = get_rede_info(db, rede_limpa)
+    eh_inbound = beneficiario_eh_inbound(db, rede_limpa, beneficiario_id=ben.id, email=email)
     assunto, _tit, corpo = build_lembrete_meus_dados(
         email=email,
         nome=ben.nome,
         rede=rede_limpa,
         rede_nome=info.get("nome") or rede_limpa,
+        bilingue=eh_inbound,
     )
     enviado = bool(send_email(email, assunto, corpo))
     if not enviado:
@@ -669,6 +680,9 @@ CAMPOS_SENSIVEIS_BENEFICIARIO = (
     "pcd",
     "faixa_socioeconomica",
     "procurador_documento",
+    "procurador_nome",
+    "data_nascimento",
+    "beneficiario_acoes_afirmativas",
 )
 
 _SUFIXOS_EMAIL_INSTITUCIONAL = (".edu.br", ".gov.br", ".org.br", ".edu", ".gov")
@@ -680,7 +694,7 @@ def _email_institucional(email: str) -> bool:
 
 
 def filtrar_escopo_leitura_beneficiarios(db: Session, rede_id: str, ctx: dict[str, Any], query):
-    """Restringe a base nominal ao escopo de IES/Tema de quem consulta.
+    """Restringe a base nominal ao escopo de IES/Tema de quem consulta (união aditiva 2.3).
 
     - Comitês e Plataforma: base inteira da rede.
     - Representante de Programa: apenas a IES de origem (sem IES vinculada → nada).
@@ -692,58 +706,167 @@ def filtrar_escopo_leitura_beneficiarios(db: Session, rede_id: str, ctx: dict[st
     from app.models.onda0_entidades import BeneficiarioRede
     from app.models.rede import Projeto
 
-    papel = ctx.get("papel")
-    if ctx.get("plataforma") or papel in PAPEIS_GESTAO_NOMINAL:
+    papeis = papeis_do_contexto(ctx)
+    if ctx.get("plataforma") or (papeis & set(PAPEIS_GESTAO_NOMINAL)):
         return query
-    if papel == "representante_programa":
-        ies = (ctx.get("ies_origem") or "").strip()
-        if not ies:
-            return query.filter(False)
-        return query.filter(func.lower(BeneficiarioRede.ies) == ies.lower())
-    if papel == "coord_tema":
-        try:
-            tid = uuid.UUID(str(ctx.get("tema_id")))
-        except (ValueError, TypeError):
-            return query.filter(False)
-        projetos_tema = [p for (p,) in db.query(Projeto.id).filter(Projeto.tema_id == tid).all()]
-        cond_pedido = Pedido.tema_id == tid
-        if projetos_tema:
-            cond_pedido = or_(cond_pedido, Pedido.projeto_id.in_(projetos_tema))
-        ids_pedidos = (
-            db.query(Pedido.beneficiario_id)
-            .filter(Pedido.rede_id == rede_id, Pedido.beneficiario_id.isnot(None), cond_pedido)
-        )
-        return query.filter(
-            or_(BeneficiarioRede.tema_id == tid, BeneficiarioRede.id.in_(ids_pedidos))
-        )
+
+    condicoes = []
+    if "representante_programa" in papeis:
+        ies_list = [
+            i.lower() for i in valores_escopo_do_papel(ctx, "representante_programa", "ies_origem")
+        ]
+        if ies_list:
+            condicoes.append(func.lower(BeneficiarioRede.ies).in_(ies_list))
+
+    if "coord_tema" in papeis:
+        for tema_raw in valores_escopo_do_papel(ctx, "coord_tema", "tema_id"):
+            try:
+                tid = uuid.UUID(str(tema_raw))
+            except (ValueError, TypeError):
+                continue
+            projetos_tema = [
+                p for (p,) in db.query(Projeto.id).filter(Projeto.tema_id == tid).all()
+            ]
+            cond_pedido = Pedido.tema_id == tid
+            if projetos_tema:
+                cond_pedido = or_(cond_pedido, Pedido.projeto_id.in_(projetos_tema))
+            ids_pedidos = db.query(Pedido.beneficiario_id).filter(
+                Pedido.rede_id == rede_id, Pedido.beneficiario_id.isnot(None), cond_pedido
+            )
+            condicoes.append(
+                or_(BeneficiarioRede.tema_id == tid, BeneficiarioRede.id.in_(ids_pedidos))
+            )
+
+    if condicoes:
+        return query.filter(or_(*condicoes))
     return query.filter(False)
 
 
-def pode_ver_dados_sensiveis(ctx: dict[str, Any], linha: dict[str, Any]) -> bool:
-    """Gestão do registro: Comitês, Plataforma, Rep. da IES do registro ou o próprio titular."""
-    papel = ctx.get("papel")
-    if ctx.get("plataforma") or papel in PAPEIS_GESTAO_NOMINAL:
+def _temas_e_projetos_da_linha(
+    linha: dict[str, Any],
+    mapa_projeto_temas: dict[str, str] | None = None,
+) -> tuple[set[str], set[str]]:
+    temas: set[str] = set()
+    projetos: set[str] = set()
+    for chave_t in ("tema_id", "projeto_tema_id"):
+        val = str(linha.get(chave_t) or "").strip().lower()
+        if val:
+            temas.add(val)
+    proj_direto = str(linha.get("projeto_id") or "").strip().lower()
+    if proj_direto:
+        projetos.add(proj_direto)
+        if mapa_projeto_temas and proj_direto in mapa_projeto_temas:
+            temas.add(mapa_projeto_temas[proj_direto])
+    for lista_k in ("bolsas", "pedidos"):
+        for item in linha.get(lista_k) or []:
+            if not isinstance(item, dict):
+                continue
+            for chave_t in ("tema_id", "projeto_tema_id"):
+                val = str(item.get(chave_t) or "").strip().lower()
+                if val:
+                    temas.add(val)
+            proj = str(item.get("projeto_id") or "").strip().lower()
+            if proj:
+                projetos.add(proj)
+                if mapa_projeto_temas and proj in mapa_projeto_temas:
+                    temas.add(mapa_projeto_temas[proj])
+    return temas, projetos
+
+
+def pode_ver_dados_sensiveis(
+    ctx: dict[str, Any],
+    linha: dict[str, Any],
+    *,
+    projetos_coordenador: set[str] | None = None,
+    mapa_projeto_temas: dict[str, str] | None = None,
+) -> bool:
+    """Gestão do registro: Comitês, Plataforma, Rep. da IES, gestor do Tema/Projeto ou o próprio titular."""
+    papeis = papeis_do_contexto(ctx)
+    if ctx.get("plataforma") or (papeis & set(PAPEIS_GESTAO_NOMINAL)):
         return True
     email_u = str(ctx.get("email") or "").strip().lower()
-    if email_u and email_u == str(linha.get("email") or "").strip().lower():
+    if email_u and any(
+        email_u == str(linha.get(k) or "").strip().lower()
+        for k in ("email", "beneficiario_email", "solicitante_email", "criadoPor", "criado_por")
+    ):
         return True
-    if papel == "representante_programa":
-        ies_u = str(ctx.get("ies_origem") or "").strip().lower()
-        return bool(ies_u) and ies_u == str(linha.get("ies") or "").strip().lower()
+    if "representante_programa" in papeis:
+        ies_linha = str(linha.get("ies") or linha.get("instituicao_id") or "").strip().lower()
+        ies_permitidas = {
+            i.lower() for i in valores_escopo_do_papel(ctx, "representante_programa", "ies_origem")
+        }
+        if bool(ies_linha) and ies_linha in ies_permitidas:
+            return True
+    temas_linha, projetos_linha = _temas_e_projetos_da_linha(linha, mapa_projeto_temas)
+    if "coord_tema" in papeis and temas_linha:
+        temas_permitidos = {
+            t.strip().lower() for t in valores_escopo_do_papel(ctx, "coord_tema", "tema_id") if t
+        }
+        if temas_permitidos & temas_linha:
+            return True
+    if "responsavel_plano_acao" in papeis and projetos_linha:
+        projetos_permitidos = {
+            p.strip().lower()
+            for p in valores_escopo_do_papel(ctx, "responsavel_plano_acao", "projeto_id")
+            if p
+        }
+        if projetos_coordenador:
+            projetos_permitidos |= {str(p).strip().lower() for p in projetos_coordenador if p}
+        if projetos_permitidos & projetos_linha:
+            return True
     return False
 
 
-def mascarar_dados_sensiveis(ctx: dict[str, Any], linhas: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def mascarar_dados_sensiveis(
+    ctx: dict[str, Any],
+    linhas: list[dict[str, Any]],
+    *,
+    db: Session | None = None,
+    rede_id: str | None = None,
+) -> list[dict[str, Any]]:
     """Remove dados pessoais/sensíveis das linhas fora do escopo de gestão de quem consulta."""
+    papeis = papeis_do_contexto(ctx)
+    projetos_coord: set[str] | None = None
+    mapa_projeto_temas: dict[str, str] | None = None
+    if db is not None and rede_id:
+        if "responsavel_plano_acao" in papeis:
+            from app.services import orcamento_service
+
+            projetos_coord = orcamento_service.projetos_do_coordenador(db, rede_id, ctx)
+        if "coord_tema" in papeis:
+            mapa_projeto_temas = {
+                str(pid).strip().lower(): str(tid).strip().lower()
+                for pid, tid in (
+                    db.query(Projeto.id, Projeto.tema_id)
+                    .filter(Projeto.rede_id == rede_id, Projeto.tema_id.isnot(None))
+                    .all()
+                )
+            }
+
     for linha in linhas:
-        if pode_ver_dados_sensiveis(ctx, linha):
+        if pode_ver_dados_sensiveis(
+            ctx,
+            linha,
+            projetos_coordenador=projetos_coord,
+            mapa_projeto_temas=mapa_projeto_temas,
+        ):
             continue
         for campo in CAMPOS_SENSIVEIS_BENEFICIARIO:
             if campo in linha:
                 linha[campo] = None
-        email = str(linha.get("email") or "")
-        if email and not _email_institucional(email):
-            linha["email"] = None
-            linha["email_oculto"] = True
+        if "cpf" in linha:
+            linha["cpf"] = None
+        if "beneficiario_documento" in linha and linha.get("beneficiario_documento"):
+            linha["beneficiario_documento"] = None
+            linha["beneficiario_documento_oculto"] = True
+        for campo_email, flag_oculto in (
+            ("email", "email_oculto"),
+            ("beneficiario_email", "beneficiario_email_oculto"),
+            ("solicitante_email", "solicitante_email_oculto"),
+        ):
+            val_email = str(linha.get(campo_email) or "")
+            if val_email and not _email_institucional(val_email):
+                linha[campo_email] = None
+                linha[flag_oculto] = True
         linha["dados_sensiveis_ocultos"] = True
     return linhas

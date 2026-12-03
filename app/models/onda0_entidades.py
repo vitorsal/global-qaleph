@@ -37,9 +37,7 @@ class RiscoInstitucional(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     instituicao_id = Column(String, nullable=True)
     tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano_referencia = Column(Integer, nullable=True)
@@ -79,9 +77,7 @@ class ReuniaoRede(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     ies = Column(String, nullable=True)
     instancia = Column(String, nullable=True)
     tipo_reuniao = Column(String(48), nullable=True, default="ordinaria")
@@ -120,9 +116,7 @@ class ReuniaoAnexo(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     reuniao_id = Column(
         UUID(as_uuid=True), ForeignKey("reunioes.id", ondelete="CASCADE"), nullable=False
     )
@@ -164,11 +158,11 @@ class TermoOutorga(Base):
     __tablename__ = "termos"
     __table_args__ = (
         CheckConstraint(
-            "tipo IS NULL OR tipo IN ('adesao_coordenadora','adesao_associada','outorga_projeto','outorga_bolsista_exterior','outorga_bolsista_brasil')",
+            "tipo IS NULL OR tipo IN ('adesao_coordenadora','adesao_associada','outorga_projeto','outorga_bolsista_exterior','outorga_bolsista_brasil','outorga_comite_gestor','instrumento_repasse_institucional')",
             name="ck_termos_tipo",
         ),
         CheckConstraint(
-            "tipo IS NULL OR parte_tipo IS NULL OR (tipo LIKE 'adesao%' AND parte_tipo='ies') OR (tipo='outorga_projeto' AND parte_tipo='projeto') OR (tipo LIKE 'outorga_bolsista%' AND parte_tipo='beneficiario')",
+            "tipo IS NULL OR parte_tipo IS NULL OR (tipo LIKE 'adesao%' AND parte_tipo='ies') OR (tipo='outorga_projeto' AND parte_tipo='projeto') OR (tipo LIKE 'outorga_bolsista%' AND parte_tipo='beneficiario') OR (tipo IN ('outorga_comite_gestor','instrumento_repasse_institucional') AND parte_tipo IN ('ies','comite','rede'))",
             name="ck_termos_coerencia",
         ),
     )
@@ -179,9 +173,7 @@ class TermoOutorga(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     ies = Column(String, nullable=True)
     tipo = Column(String, nullable=True)
     numero_processo = Column(String, nullable=True)
@@ -233,9 +225,7 @@ class PlanoTrabalhoAnual(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String(64), ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
-    )
+    rede_id = Column(String(64), ForeignKey("redes.id", ondelete="CASCADE"), nullable=False)
     nivel = Column(String(32), nullable=False)
     referencia_id = Column(String(128), nullable=True)
     exercicio = Column(Integer, nullable=False)
@@ -285,9 +275,7 @@ class DespesaRede(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     ies = Column(String, nullable=True)
     tema = Column(String, nullable=True)
     projeto_id = Column(String, ForeignKey("projeto.id", ondelete="SET NULL"), nullable=True)
@@ -381,9 +369,7 @@ class RepasseRecurso(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     ies = Column(String, nullable=True)
     numero_auxpe = Column(String, nullable=True)
     numero_processo = Column(String, nullable=True)
@@ -428,9 +414,7 @@ class ComunicacaoPpg(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     ies = Column(String, nullable=True)
     ppg = Column(String, nullable=True)
     nota = Column(String, nullable=True)
@@ -482,9 +466,7 @@ class AcolhimentoIah(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     ies = Column(String, nullable=True)
     instituicao_id = Column(String, nullable=True)
     tipo = Column(String, nullable=True)
@@ -528,9 +510,7 @@ class PropriedadeIntelectual(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     ies = Column(String, nullable=True)
     projeto_id = Column(String, nullable=True)
     tipo = Column(String, nullable=True)
@@ -573,9 +553,7 @@ class DocumentoRede(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     ies = Column(String, nullable=True)
     escopo = Column(String, nullable=True)
     vinculo_id = Column(String, nullable=True)
@@ -608,9 +586,7 @@ class EditalInterno(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     ies_emissora = Column(String, nullable=True)
     numero = Column(String, nullable=True)
     titulo = Column(String, nullable=False)
@@ -672,9 +648,7 @@ class BolsaCota(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     ies = Column(String, nullable=True)
     tema = Column(String, nullable=True)
     projeto_id = Column(String, nullable=True)
@@ -710,9 +684,7 @@ class JanelaIndicacao(Base):
         UniqueConstraint("rede_id", "exercicio", "janela", name="uq_janelas_indicacao_rede_ex_jan"),
         CheckConstraint("exercicio BETWEEN 2026 AND 2031", name="ck_janelas_indicacao_exercicio"),
         CheckConstraint("janela IN ('1_janela', '2_janela')", name="ck_janelas_indicacao_janela"),
-        CheckConstraint(
-            "data_encerramento >= data_abertura", name="ck_janelas_indicacao_periodo"
-        ),
+        CheckConstraint("data_encerramento >= data_abertura", name="ck_janelas_indicacao_periodo"),
     )
 
     id = Column(
@@ -721,9 +693,7 @@ class JanelaIndicacao(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     exercicio = Column(Integer, nullable=False)
     janela = Column(String(16), nullable=False)
     data_abertura = Column(Date, nullable=False)
@@ -788,9 +758,7 @@ class BeneficiarioRede(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     nome = Column(String, nullable=False)
     vinculo = Column(String, nullable=True)
     ies = Column(String, nullable=True)
@@ -811,6 +779,7 @@ class BeneficiarioRede(Base):
     base_legal_tratamento = Column(String(64), nullable=True)
     finalidade_tratamento = Column(Text, nullable=True)
     data_consentimento = Column(Date, nullable=True)
+    versao_termo_lgpd = Column(String(32), nullable=True)
     data_expurgo_prevista = Column(Date, nullable=True)
     data_nascimento = Column(Date, nullable=True)
     email = Column(String, nullable=True)
@@ -885,9 +854,7 @@ class DiagnosticoSwot(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False, index=True)
     forcas = Column(Text, nullable=True)
     fraquezas = Column(Text, nullable=True)
     oportunidades = Column(Text, nullable=True)

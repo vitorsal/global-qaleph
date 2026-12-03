@@ -6,8 +6,6 @@ Estrutura modularizada por domínio (rede, governanca, cooperacao, curriculo, ca
 
 from app.models.acesso import MembroRede, Notificacao, Pedido, VinculoParentesco
 from app.models.arquivo import Arquivo
-from app.models.ocorrencia import OcorrenciaBolsa
-from app.models.regua_alerta import AlertaReguaDisparo
 from app.models.auditoria import AuditoriaAcessoDados, AuditoriaMutacao
 from app.models.base import Base
 from app.models.casa import (
@@ -65,6 +63,7 @@ from app.models.mobilidade import (
     Missao,
     MissaoTrabalho,
 )
+from app.models.ocorrencia import OcorrenciaBolsa
 from app.models.onda0_entidades import (
     AcolhimentoIah,
     BeneficiarioRede,
@@ -128,6 +127,7 @@ from app.models.rede import (
     Tema,
     TemaPpg,
 )
+from app.models.regua_alerta import AlertaReguaDisparo
 from app.models.relatorios import (
     Relatorio,
     RelatorioPrestacaoContas,

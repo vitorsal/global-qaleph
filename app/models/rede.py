@@ -376,7 +376,13 @@ class TemaPpg(Base):
             name="ck_tema_ppg_natureza",
         ),
         CheckConstraint(
-            "nota <> 'A' OR elegivel_fomento = false", name="ck_tema_ppg_elegivel_nota_a"
+            "nota <> 'A' OR elegivel_fomento = false "
+            "OR (status_validacao_quadrienal = 'validado' AND comprovante_quadrienal_id IS NOT NULL)",
+            name="ck_tema_ppg_elegivel_nota_a",
+        ),
+        CheckConstraint(
+            "status_validacao_quadrienal IN ('pendente','validado','reprovado')",
+            name="ck_tema_ppg_status_quadrienal",
         ),
         Index("uq_tema_ppg_codigo_rede", "rede_id", "codigo_ppg", "tema_id", unique=True),
     )
@@ -403,6 +409,13 @@ class TemaPpg(Base):
     ies_representante_sucupira = Column(String(64), nullable=True)
     quadrienio_referencia = Column(String(16), nullable=True)
     elegivel_fomento = Column(Boolean, nullable=False, default=True, server_default=text("true"))
+    # Validação Quadrienal 2021–2024 (PPG nota 'A', Form 10.4): libera o fomento
+    status_validacao_quadrienal = Column(
+        String(16), nullable=False, default="pendente", server_default=text("'pendente'")
+    )
+    comprovante_quadrienal_id = Column(
+        UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
     )
@@ -434,9 +447,7 @@ class DiagnosticoBlocoStatus(Base):
 
     __tablename__ = "diagnostico_bloco_status"
 
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), primary_key=True
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), primary_key=True)
     ies = Column(String, primary_key=True)
     bloco = Column(String(48), primary_key=True)
     nao_possui = Column(Boolean, nullable=False, default=False, server_default=text("false"))

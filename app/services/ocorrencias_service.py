@@ -10,13 +10,17 @@ from fastapi import HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.models.acesso import Pedido
 from app.models.mobilidade import BolsaMobilidade, MissaoTrabalho
 from app.models.ocorrencia import TIPOS_OCORRENCIA, VINCULOS_OCORRENCIA, OcorrenciaBolsa
 from app.models.onda0_entidades import BeneficiarioRede
 from app.models.orcamento import Devolucao, Orcamento
 from app.models.rede import Projeto
+from app.services import reserva_orcamentaria
 from app.services.duracao_canonica import dias_para_mensalidades
 
+
+MIN_JUSTIFICATIVA_EXCEPCIONAL = 20
 
 # Prazo (dias corridos) por tipo. Afastamento extraordinário: ANTECEDÊNCIA mínima de 30 dias.
 PRAZO_DIAS = {
@@ -57,7 +61,9 @@ def calcular_estorno_proporcional(bolsa: BolsaMobilidade, data_ocorrencia: date)
     return {"mensalidades_nao_utilizadas": nao_usadas, "valor_estorno": estorno}
 
 
-def _linha_orcamentaria_da_bolsa(db: Session, rede_id: str, bolsa: BolsaMobilidade) -> Orcamento | None:
+def _linha_orcamentaria_da_bolsa(
+    db: Session, rede_id: str, bolsa: BolsaMobilidade
+) -> Orcamento | None:
     q = db.query(Orcamento).filter(Orcamento.rede_id == rede_id, Orcamento.rubrica == "bolsas")
     if bolsa.ano:
         q = q.filter(Orcamento.exercicio == bolsa.ano)
@@ -68,16 +74,99 @@ def _linha_orcamentaria_da_bolsa(db: Session, rede_id: str, bolsa: BolsaMobilida
     else:
         q = q.filter(Orcamento.instituicao_id == bolsa.instituicao_id)
     linhas = q.all()
-    return linhas[0] if len(linhas) == 1 else None
+    if len(linhas) == 1:
+        return linhas[0]
+    if not linhas:
+        return None
+    # Mais de uma linha candidata: desambigua por IES, fonte CAPES e maior saldo livre.
+    return reserva_orcamentaria.localizar_linha_do_pedido(
+        db,
+        rede_id,
+        {
+            "ano": bolsa.ano,
+            "rubrica": "bolsas",
+            "projeto_id": bolsa.projeto_id,
+            "tema_id": bolsa.tema_id,
+            "ies": bolsa.instituicao_id,
+        },
+    )
+
+
+def calcular_estorno_missao(missao: MissaoTrabalho, data_ocorrencia: date) -> dict[str, Any]:
+    """Diárias não utilizadas da missão e o valor proporcional a estornar (só diárias).
+
+    Utilizadas = dias entre o início da missão e a ocorrência (inclusive); passagens e seguro
+    já adquiridos não entram no estorno.
+    """
+    total = float(missao.qtd_diarias or missao.duracao_dias or 0)
+    if not total or not missao.data_inicio:
+        return {"diarias_nao_utilizadas": None, "valor_estorno": None}
+    usadas = min(total, float(max(0, (data_ocorrencia - missao.data_inicio).days + 1)))
+    nao_usadas = round(max(0.0, total - usadas), 1)
+    valor_diarias = float(missao.valor_diarias or 0)
+    if not valor_diarias and missao.valor_diaria_unitario:
+        valor_diarias = float(missao.valor_diaria_unitario) * total
+    estorno = round(valor_diarias * (nao_usadas / total), 2) if valor_diarias else 0.0
+    return {"diarias_nao_utilizadas": nao_usadas, "valor_estorno": estorno}
+
+
+def _estornar_missao(
+    db: Session, rede_id: str, missao: MissaoTrabalho, data_oc: date
+) -> dict[str, Any]:
+    """Estorna as diárias não utilizadas do Reservado e atualiza `Pedido.valor_reservado`."""
+    est = calcular_estorno_missao(missao, data_oc)
+    resultado: dict[str, Any] = {
+        "mensalidades_nao_utilizadas": est["diarias_nao_utilizadas"],
+        "valor_estorno": est["valor_estorno"],
+    }
+    valor = est["valor_estorno"]
+    if not valor:
+        return resultado
+    pedido = None
+    if missao.pedido_id:
+        pedido = (
+            db.query(Pedido)
+            .filter(Pedido.rede_id == rede_id, Pedido.id == missao.pedido_id)
+            .with_for_update()
+            .first()
+        )
+    if pedido is not None and pedido.orcamento_id:
+        linha = (
+            db.query(Orcamento)
+            .filter(Orcamento.rede_id == rede_id, Orcamento.id == pedido.orcamento_id)
+            .with_for_update()
+            .first()
+        )
+        # Nunca estorna mais do que o pedido ainda mantém reservado.
+        valor = round(min(valor, max(0.0, float(pedido.valor_reservado or 0))), 2)
+    else:
+        linha = reserva_orcamentaria.localizar_linha_do_pedido(
+            db,
+            rede_id,
+            {
+                "ano": missao.ano,
+                "data_inicio": missao.data_inicio,
+                "rubrica": "missoes_trabalho",
+                "projeto_id": missao.projeto_id,
+                "tema_id": missao.tema_id,
+                "ies": missao.instituicao_id,
+            },
+        )
+    if linha is None or valor <= 0:
+        resultado["valor_estorno"] = valor
+        return resultado
+    linha.valor_empenhado = max(0.0, float(linha.valor_empenhado or 0) - valor)
+    if pedido is not None:
+        pedido.valor_reservado = round(max(0.0, float(pedido.valor_reservado or 0) - valor), 2)
+    resultado.update({"valor_estorno": valor, "orcamento_id": linha.id, "estorno_aplicado": True})
+    return resultado
 
 
 def _carregar_vinculo(db: Session, rede_id: str, vinculo_tipo: str, vinculo_id: str) -> Any:
     """Bolsa, missão ou projeto da rede apontado pela ocorrência; 404 se não existir."""
     if vinculo_tipo == "projeto":
         alvo = (
-            db.query(Projeto)
-            .filter(Projeto.rede_id == rede_id, Projeto.id == vinculo_id)
-            .first()
+            db.query(Projeto).filter(Projeto.rede_id == rede_id, Projeto.id == vinculo_id).first()
         )
     else:
         modelo = BolsaMobilidade if vinculo_tipo == "bolsa" else MissaoTrabalho
@@ -97,7 +186,12 @@ def _carregar_vinculo(db: Session, rede_id: str, vinculo_tipo: str, vinculo_id: 
 
 
 def _exigir_escopo_do_vinculo(
-    db: Session, rede_id: str, ctx: dict[str, Any], user: dict[str, Any], vinculo_tipo: str, alvo: Any
+    db: Session,
+    rede_id: str,
+    ctx: dict[str, Any],
+    user: dict[str, Any],
+    vinculo_tipo: str,
+    alvo: Any,
 ) -> None:
     """Quem registra precisa ter o vínculo no seu escopo (a ocorrência pode estornar Reservado).
 
@@ -114,7 +208,9 @@ def _exigir_escopo_do_vinculo(
         email = str(user.get("email") or ctx.get("email") or "").strip().lower()
         ben = (
             db.query(BeneficiarioRede)
-            .filter(BeneficiarioRede.rede_id == rede_id, BeneficiarioRede.id == alvo.beneficiario_id)
+            .filter(
+                BeneficiarioRede.rede_id == rede_id, BeneficiarioRede.id == alvo.beneficiario_id
+            )
             .first()
             if alvo.beneficiario_id
             else None
@@ -123,7 +219,11 @@ def _exigir_escopo_do_vinculo(
             raise proibido
     elif papel == "representante_programa":
         ies_membro = str(ctx.get("ies_origem") or "").strip().lower()
-        ies_alvo = getattr(alvo, "ies_executora", None) if vinculo_tipo == "projeto" else alvo.instituicao_id
+        ies_alvo = (
+            getattr(alvo, "ies_executora", None)
+            if vinculo_tipo == "projeto"
+            else alvo.instituicao_id
+        )
         if not ies_membro or str(ies_alvo or "").strip().lower() != ies_membro:
             raise proibido
     elif papel == "coord_tema":
@@ -143,7 +243,9 @@ def registrar_ocorrencia(
     hoje = hoje or date.today()
     tipo = str(payload.get("tipo") or "").strip()
     if tipo not in TIPOS_OCORRENCIA:
-        raise HTTPException(422, f"Tipo de ocorrência inválido. Use: {', '.join(TIPOS_OCORRENCIA)}.")
+        raise HTTPException(
+            422, f"Tipo de ocorrência inválido. Use: {', '.join(TIPOS_OCORRENCIA)}."
+        )
     vinculo_tipo = str(payload.get("vinculo_tipo") or "").strip()
     vinculo_id = str(payload.get("vinculo_id") or "").strip()
     if vinculo_tipo not in VINCULOS_OCORRENCIA or not vinculo_id:
@@ -161,16 +263,24 @@ def registrar_ocorrencia(
 
     prazo = PRAZO_DIAS[tipo]
     fora = False
+    excepcional: str | None = None
     if tipo == "afastamento_extraordinario":
         # Solicitação com antecedência mínima: início previsto − data da solicitação ≥ 30 dias.
         if not data_ini:
-            raise HTTPException(422, "Informe a data de início do afastamento para validar a antecedência.")
-        if (data_ini - data_oc).days < prazo:
             raise HTTPException(
-                status.HTTP_409_CONFLICT,
-                f"Afastamento fora do plano exige solicitação com antecedência mínima de {prazo} dias "
-                f"(Anexos XI e XII).",
+                422, "Informe a data de início do afastamento para validar a antecedência."
             )
+        if (data_ini - data_oc).days < prazo:
+            # Exceção: fora dos 30 dias só com justificativa excepcional formal; fica marcada.
+            excepcional = str(payload.get("justificativa_excepcional") or "").strip()
+            if len(excepcional) < MIN_JUSTIFICATIVA_EXCEPCIONAL:
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT,
+                    f"Afastamento fora do plano exige solicitação com antecedência mínima de "
+                    f"{prazo} dias (Anexos XI e XII). Para solicitar fora do prazo, informe "
+                    f"`justificativa_excepcional` (mín. {MIN_JUSTIFICATIVA_EXCEPCIONAL} caracteres).",
+                )
+            fora = True
     else:
         fora = (hoje - data_oc).days > prazo
 
@@ -188,12 +298,22 @@ def registrar_ocorrencia(
         linha = _linha_orcamentaria_da_bolsa(db, rede_id, bolsa)
         if linha is not None and est["valor_estorno"]:
             # Estorno imediato de Reservado → Saldo Disponível (4.1 C.3 / 4.2 A.7).
-            linha.valor_empenhado = max(0.0, float(linha.valor_empenhado or 0) - est["valor_estorno"])
+            linha.valor_empenhado = max(
+                0.0, float(linha.valor_empenhado or 0) - est["valor_estorno"]
+            )
             valores["orcamento_id"] = linha.id
             valores["estorno_aplicado"] = True
         bolsa.status = "desistencia"
         # Já houve desembolso? Se há valor utilizado, a restituição segue pela GRU (9.11).
-        valores["exige_gru"] = bool(payload.get("exige_gru")) or bool(payload.get("valor_desembolsado"))
+        valores["exige_gru"] = bool(payload.get("exige_gru")) or bool(
+            payload.get("valor_desembolsado")
+        )
+    elif tipo == "interrupcao_desistencia" and vinculo_tipo == "missao":
+        valores.update(_estornar_missao(db, rede_id, alvo, data_oc))
+        # Diárias já pagas: a restituição segue pela GRU (9.11).
+        valores["exige_gru"] = bool(payload.get("exige_gru")) or bool(
+            payload.get("valor_desembolsado")
+        )
 
     devolucao_id = None
     if payload.get("devolucao_id"):
@@ -201,9 +321,11 @@ def registrar_ocorrencia(
             devolucao_id = uuid.UUID(str(payload["devolucao_id"]))
         except ValueError as exc:
             raise HTTPException(422, "devolucao_id inválido.") from exc
-        if not db.query(Devolucao.id).filter(
-            Devolucao.rede_id == rede_id, Devolucao.id == devolucao_id
-        ).first():
+        if (
+            not db.query(Devolucao.id)
+            .filter(Devolucao.rede_id == rede_id, Devolucao.id == devolucao_id)
+            .first()
+        ):
             raise HTTPException(404, "Devolução (GRU — Formulário 9.11) não encontrada.")
 
     oc = OcorrenciaBolsa(
@@ -215,6 +337,7 @@ def registrar_ocorrencia(
         data_inicio=data_ini,
         data_termino=data_fim,
         justificativa=justificativa,
+        justificativa_excepcional=excepcional,
         arquivo_id=uuid.UUID(str(payload["arquivo_id"])) if payload.get("arquivo_id") else None,
         prazo_dias=prazo,
         data_comunicacao=hoje,
@@ -238,7 +361,9 @@ _EVENTO_DA_OCORRENCIA = {
 }
 
 
-def _notificar_ocorrencia(db: Session, rede_id: str, oc: OcorrenciaBolsa, user: dict[str, Any]) -> None:
+def _notificar_ocorrencia(
+    db: Session, rede_id: str, oc: OcorrenciaBolsa, user: dict[str, Any]
+) -> None:
     """Aviso imediato ao registro (matriz 4.4): destinatários próprios de cada evento."""
     try:
         from app.core.config import settings
@@ -247,11 +372,20 @@ def _notificar_ocorrencia(db: Session, rede_id: str, oc: OcorrenciaBolsa, user: 
 
         evento = REGUA[_EVENTO_DA_OCORRENCIA[oc.tipo]]
         titulo = f"{evento.titulo} registrada"
-        resumo = (
-            f"{evento.titulo} ({evento.base_legal}) em {oc.data_ocorrencia:%d/%m/%Y}"
-            + (" — comunicação fora do prazo normativo." if oc.fora_do_prazo else ".")
+        resumo = f"{evento.titulo} ({evento.base_legal}) em {oc.data_ocorrencia:%d/%m/%Y}" + (
+            " — comunicação fora do prazo normativo." if oc.fora_do_prazo else "."
         )
-        extras = [{"email": user.get("email"), "uid": user.get("email")}] if user.get("email") else []
+        extras = (
+            [{"email": user.get("email"), "uid": user.get("email")}] if user.get("email") else []
+        )
+        meta_oc: dict[str, Any] = {
+            "ocorrencia_id": str(oc.id),
+            "evento": evento.chave,
+            "data_ocorrencia": oc.data_ocorrencia.isoformat(),
+            "fora_do_prazo": bool(oc.fora_do_prazo),
+        }
+        if oc.vinculo_tipo == "bolsa" and oc.vinculo_id:
+            meta_oc["bolsa_id"] = str(oc.vinculo_id)
         notificar(
             db,
             AlvoNotificacao(rede=rede_id, papeis=list(evento.papeis), extras=extras),
@@ -262,7 +396,7 @@ def _notificar_ocorrencia(db: Session, rede_id: str, oc: OcorrenciaBolsa, user: 
                 corpo_html=f"<p>{resumo}</p><p>{oc.justificativa}</p>",
                 link=f"{settings.SITE_URL}/redes/{rede_id}/painel",
                 assunto=titulo,
-                meta={"ocorrencia_id": str(oc.id), "evento": evento.chave},
+                meta=meta_oc,
             ),
         )
     except Exception:  # aviso é best-effort; o registro da ocorrência já foi persistido

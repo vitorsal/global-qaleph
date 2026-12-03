@@ -11,14 +11,19 @@ de bolsas de mobilidade acadêmica (Dimensão 5):
 * Jovem Talento / Pós-Doc (IN): mínimo de 6 meses.
 """
 
-from typing import Any
+import re
+from datetime import date
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.core.duracao_canonica import validar_faixa_duracao_modalidade
+
 
 # ── Constantes Canônicas de Modalidades de Bolsas ──────────────────────────────
 MODALIDADE_DOUTORADO_SANDUICHE = "DOUTORADO_SANDUICHE"
+MODALIDADE_DOUTORADO_SANDUICHE_BRASIL = "DOUTORADO_SANDUICHE_BRASIL"
 MODALIDADE_PROF_VISITANTE_OUT = "PROFESSOR_VISITANTE_OUT"
 MODALIDADE_CAPACITACAO_CURTA = "CAPACITACAO_CURTA"
 MODALIDADE_PROF_VISITANTE_IN = "PROFESSOR_VISITANTE_IN"
@@ -61,8 +66,10 @@ def identificar_modalidade_bolsa(
     rub = remover_acentos(str(rubrica or ""))
     calc = remover_acentos(str(calculo or ""))
 
-    # 1. Doutorado Sanduíche
+    # 1. Doutorado Sanduíche (Brasil IN vs Exterior OUT)
     if "doutorado" in texto and ("sanduiche" in texto or "sandu" in texto):
+        if "brasil" in texto or " in" in texto or "inbound" in texto:
+            return MODALIDADE_DOUTORADO_SANDUICHE_BRASIL
         return MODALIDADE_DOUTORADO_SANDUICHE
 
     # 2. Capacitação Curta / Estágio Curto
@@ -101,7 +108,12 @@ def identificar_modalidade_bolsa(
         return MODALIDADE_JOVEM_TALENTO
 
     # 6. Pós-Doutorado (IN)
-    if ("pos" in texto and "doc" in texto) or "pos-doutorado" in texto:
+    if (
+        ("pos" in texto and "doc" in texto)
+        or "pos-doutorado" in texto
+        or "pos_doutorado" in texto
+        or "pos doutorado" in texto
+    ):
         return MODALIDADE_POS_DOC_IN
 
     # Se a rubrica for explicitamente bolsas, tenta aproximações mais amplas
@@ -125,58 +137,21 @@ def validar_regras_duracao_capes(
 ):
     """
     Aplica as travas estritas de vigência da CAPES:
-    * Doutorado Sanduíche: 4 a 9 meses.
+    * Doutorado Sanduíche (Exterior): 4 a 9 meses.
+    * Doutorado Sanduíche no Brasil (IN): 6 a 10 meses.
     * Professor Visitante (Sênior/Júnior): 2 a 10 meses.
     * Capacitação Curta: 15 dias a 3 meses (0,5 a 3 meses ou 15 a 90 dias).
     * Professor Visitante no Brasil (IN): até 12 meses.
-    * Jovem Talento / Pós-Doc (IN): mínimo de 6 meses.
+    * Jovem Talento / Pós-Doc (IN): 6 a 12 meses por período.
     """
     if duracao_meses is None and duracao_dias is None:
         return
-
-    # 1. Doutorado Sanduíche: 4 a 9 meses
-    if modalidade_canonica == MODALIDADE_DOUTORADO_SANDUICHE:
-        if duracao_meses is not None and (duracao_meses < 4.0 or duracao_meses > 9.0):
-            raise ValueError(
-                f"A vigência para Doutorado Sanduíche deve ser de 4 a 9 meses (informado: {duracao_meses} meses)."
-            )
-
-    # 2. Professor Visitante (Sênior / Júnior - OUT): 2 a 10 meses
-    elif modalidade_canonica == MODALIDADE_PROF_VISITANTE_OUT:
-        if duracao_meses is not None and (duracao_meses < 2.0 or duracao_meses > 10.0):
-            raise ValueError(
-                f"A vigência para Professor Visitante no Exterior (Sênior/Júnior) deve ser de 2 a 10 meses (informado: {duracao_meses} meses)."
-            )
-
-    # 3. Capacitação Curta: 15 dias a 3 meses (0.5 a 3 meses)
-    elif modalidade_canonica == MODALIDADE_CAPACITACAO_CURTA:
-        if duracao_meses is not None and (duracao_meses < 0.5 or duracao_meses > 3.0):
-            raise ValueError(
-                f"A vigência para Capacitação Curta deve ser entre 15 dias e 3 meses / 0,5 a 3 meses (informado: {duracao_meses} meses)."
-            )
-        if duracao_dias is not None and (duracao_dias < 15 or duracao_dias > 90):
-            raise ValueError(
-                f"A vigência em dias para Capacitação Curta deve ser entre 15 e 90 dias (informado: {duracao_dias} dias)."
-            )
-
-    # 4. Professor Visitante no Brasil (IN): até 12 meses
-    elif modalidade_canonica == MODALIDADE_PROF_VISITANTE_IN:
-        if duracao_meses is not None and (duracao_meses > 12.0 or duracao_meses <= 0):
-            raise ValueError(
-                f"A vigência para Professor Visitante no Brasil (IN) deve ser de até 12 meses (informado: {duracao_meses} meses)."
-            )
-
-    # 5. Jovem Talento / Pós-Doc (IN): mínimo de 6 meses
-    elif modalidade_canonica in (MODALIDADE_JOVEM_TALENTO, MODALIDADE_POS_DOC_IN):
-        rotulo = (
-            "Jovem Talento"
-            if modalidade_canonica == MODALIDADE_JOVEM_TALENTO
-            else "Pós-Doutorado (IN)"
-        )
-        if duracao_meses is not None and duracao_meses < 6.0:
-            raise ValueError(
-                f"A vigência para {rotulo} deve ser de no mínimo 6 meses (informado: {duracao_meses} meses)."
-            )
+    validar_faixa_duracao_modalidade(
+        modalidade_canonica,
+        duracao_meses,
+        duracao_dias,
+        rejeitar_meses_em_curta_legado=False,
+    )
 
 
 def extrair_meses_do_payload(dados: dict) -> float | None:
@@ -323,4 +298,73 @@ class PedidoGenericoPayload(BaseModel):
     def validar_regras_bolsa(self) -> "PedidoGenericoPayload":
         payload_dict = self.model_dump(exclude_none=True)
         validar_payload_pedido_bolsa(payload_dict)
+        return self
+
+
+# ── Form 9.10 — Prestação de Contas (3.7.9 e 4.2 B) ──────────────────────────
+
+TipoPrestacao = Literal[
+    "relatorio_parcial",
+    "relatorio_final",
+    "prestacao_contas_financeira",
+    "comprovacao_missao",
+]
+SituacaoPrestacao = Literal[
+    "enviada",
+    "em_analise",
+    "em_diligencia",
+    "aprovada",
+    "aprovada_com_ressalva",
+    "rejeitada_inadimplente",
+]
+# Situações que o aprovador pode registrar no parecer.
+ParecerPrestacao = Literal[
+    "em_diligencia", "aprovada", "aprovada_com_ressalva", "rejeitada_inadimplente"
+]
+_RE_PROTOCOLO_SEI = re.compile(r"^\d{5}\.\d{6}/\d{4}-\d{2}$")
+
+
+class PrestacaoContasPayload(BaseModel):
+    """Campos da prestação enviada pelo beneficiário/coordenador (Form 9.10)."""
+
+    tipo_prestacao: TipoPrestacao
+    protocolo_sei: str | None = None
+    relatorio_tecnico: str = Field(..., min_length=1)
+    valor_executado: float = Field(..., ge=0)
+
+    @model_validator(mode="after")
+    def _validar(self) -> "PrestacaoContasPayload":
+        if self.protocolo_sei:
+            self.protocolo_sei = self.protocolo_sei.strip()
+            if not _RE_PROTOCOLO_SEI.match(self.protocolo_sei):
+                raise ValueError("protocolo_sei deve seguir 99999.999999/9999-99.")
+        self.relatorio_tecnico = self.relatorio_tecnico.strip()
+        if not self.relatorio_tecnico:
+            raise ValueError("relatorio_tecnico não pode ser vazio.")
+        return self
+
+
+class ParecerPrestacaoPayload(BaseModel):
+    """Parecer do aprovador sobre a prestação de contas de um pedido (Form 9.10)."""
+
+    situacao: ParecerPrestacao
+    parecer: str | None = None
+    prazo_resposta: date | None = None
+    valor_executado: float | None = Field(
+        None, ge=0, description="Apuração do aprovador; omitido = o informado na prestação."
+    )
+    gru_devolucao_id: UUID | None = Field(
+        None, description="Devolução GRU (Form 9.11) da diferença não utilizada, se houver."
+    )
+
+    @model_validator(mode="after")
+    def _exige_parecer_e_prazo(self) -> "ParecerPrestacaoPayload":
+        self.parecer = (self.parecer or "").strip() or None
+        if self.situacao != "aprovada" and not self.parecer:
+            raise ValueError("parecer é obrigatório em diligência, ressalva ou rejeição.")
+        if self.situacao == "em_diligencia":
+            if not self.prazo_resposta:
+                raise ValueError("prazo_resposta é obrigatório em diligência.")
+            if self.prazo_resposta < date.today():
+                raise ValueError("prazo_resposta não pode estar no passado.")
         return self

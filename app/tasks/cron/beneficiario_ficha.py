@@ -21,7 +21,7 @@ from app.services.email_templates import (
     paragrafo,
     url_modulo,
 )
-from app.services.notificacao_service import get_rede_info
+from app.services.notificacao_service import beneficiario_eh_inbound, get_rede_info
 from app.tasks.lib.contexto_db import redes_ativas
 
 
@@ -47,45 +47,69 @@ def executar():
                 ).fetchall()
 
                 enviados = 0
-                for _, email_b, nome_b in rows:
+                for ben_id, email_b, nome_b in rows:
                     dados = {"email": email_b, "nome": nome_b}
                     email = str(dados.get("email") or "").strip()
                     if not email:
                         continue
 
+                    eh_inbound = beneficiario_eh_inbound(
+                        db, rede, beneficiario_id=ben_id, email=email
+                    )
                     nome = dados.get("nome")
                     primeiro = str(nome).split(" ")[0] if nome else ""
                     saudacao = f"{primeiro}, v" if primeiro else "V"
                     url = url_modulo(rede, "meus-dados")
-
-                    send_email(
-                        email,
-                        f"Complete o seu cadastro — Rede {sigla}",
-                        build_html(
-                            "Complete o seu cadastro",
-                            paragrafo(
-                                f"{saudacao}ocê foi cadastrado como beneficiário "
-                                f"na {com_rede(nome_rede)}, do programa CAPES-Global.edu, "
-                                "por quem coordena o seu tema ou projeto."
-                            )
+                    assunto_f = f"Complete o seu cadastro — Rede {sigla}"
+                    titulo_f = "Complete o seu cadastro"
+                    corpo_f = (
+                        paragrafo(
+                            f"{saudacao}ocê foi cadastrado como beneficiário "
+                            f"na {com_rede(nome_rede)}, do programa CAPES-Global.edu, "
+                            "por quem coordena o seu tema ou projeto."
+                        )
+                        + paragrafo(
+                            "Faltam dados que só você pode informar. Alguns são exigidos na "
+                            "prestação de contas; os de diversidade são opcionais, e existem "
+                            "porque o programa mede inclusão — você declara só o que quiser."
+                        )
+                        + destaque(
+                            "Como entrar",
+                            f"<p style='margin:0'>Abra o endereço abaixo e peça o link de "
+                            f"acesso para este mesmo e-mail ({email}). Não há senha.</p>",
+                            "ok",
+                        )
+                        + paragrafo(
+                            "Lá você vê a sua ficha e acompanha os pedidos feitos em seu "
+                            "nome. Pedir é de quem coordena; aprovar é do Comitê "
+                            "Administrativo."
+                        )
+                    )
+                    if eh_inbound:
+                        saudacao_en = f"{primeiro}, you" if primeiro else "You"
+                        assunto_f += f" / Complete your registration — {sigla}"
+                        titulo_f += " / Complete your registration"
+                        corpo_f += (
+                            '<hr style="border:none;border-top:1px solid #d9d9d9;margin:28px 0;">'
                             + paragrafo(
-                                "Faltam dados que só você pode informar. Alguns são exigidos na "
-                                "prestação de contas; os de diversidade são opcionais, e existem "
-                                "porque o programa mede inclusão — você declara só o que quiser."
+                                f"{saudacao_en} have been registered as a beneficiary in "
+                                f"{nome_rede} (CAPES-Global.edu program)."
                             )
                             + destaque(
-                                "Como entrar",
-                                f"<p style='margin:0'>Abra o endereço abaixo e peça o link de "
-                                f"acesso para este mesmo e-mail ({email}). Não há senha.</p>",
+                                "How to sign in",
+                                f"<p style='margin:0'>Open the link below and sign in using "
+                                f"this same e-mail address ({email}).</p>",
                                 "ok",
                             )
                             + paragrafo(
-                                "Lá você vê a sua ficha e acompanha os pedidos feitos em seu "
-                                "nome. Pedir é de quem coordena; aprovar é do Comitê "
-                                "Administrativo."
-                            ),
-                            url,
-                        ),
+                                "There you can view your record and follow requests submitted in your name."
+                            )
+                        )
+
+                    send_email(
+                        email,
+                        assunto_f,
+                        build_html(titulo_f, corpo_f, url, bilingue=eh_inbound),
                     )
                     enviados += 1
 

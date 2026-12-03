@@ -211,6 +211,9 @@ class ProducaoIntelectualBase(BaseModel):
         None, description="Países dos coautores (ISO-2/ISO-3)"
     )
     ppg_id: str | None = Field(None, description="PPG vinculado")
+    parceiro_id: UUID | None = Field(
+        None, description="Parceiro não acadêmico vinculado (espelha a produção na D7)"
+    )
     arquivo_id: UUID | None = Field(None, description="ID do arquivo comprobatório")
 
     @field_validator(
@@ -221,6 +224,7 @@ class ProducaoIntelectualBase(BaseModel):
         "ppg_id",
         "ano",
         "arquivo_id",
+        "parceiro_id",
         mode="before",
     )
     @classmethod
@@ -286,6 +290,7 @@ class ProducaoIntelectualUpdate(BaseModel):
         "ppg_id",
         "ano",
         "arquivo_id",
+        "parceiro_id",
         mode="before",
     )
     @classmethod
@@ -314,6 +319,7 @@ class ProducaoIntelectualUpdate(BaseModel):
     coautores_estrangeiros: str | None = None
     paises_coautores: list[str] | None = None
     ppg_id: str | None = None
+    parceiro_id: UUID | None = None
     arquivo_id: UUID | None = None
 
 

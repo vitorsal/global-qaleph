@@ -41,6 +41,7 @@ APROVADO = {
     "prest_em_analise",
     "prest_pendencia",
     "prest_aprovada",
+    "prest_inadimplente",
 }
 
 # 4.4 / 4.2 B: a prestação de contas individual vence 30 dias após o fim da ação, e o pedido
@@ -216,7 +217,8 @@ def fluxo_do_pedido(
     # 2. Despesa na aprovação
     era_aprovado = str((antes or {}).get("status", "")) in APROVADO
     esta_aprovado = str(depois.get("status", "")) in APROVADO
-    if esta_aprovado and not era_aprovado:
+    eh_missao = str(depois.get("rubrica") or "").strip().lower() in ("missoes_trabalho", "missoes")
+    if esta_aprovado and not era_aprovado and not eh_missao:
         despesa_id = f"PED-{pedido_id}"
         try:
             from app.services.orcamento_service import _buscar_despesa, _salvar_despesa
@@ -241,6 +243,16 @@ def fluxo_do_pedido(
                 db.commit()
         except Exception:
             logger.error("[pedido] despesa não criada em %s", rede, exc_info=True)
+            db.rollback()
+
+    # 2b. Missão de trabalho (Form 5.5): criada/atualizada na aprovação, sem Despesa antecipada
+    if esta_aprovado and eh_missao:
+        try:
+            from app.services.mobilidade_service import registrar_missao_de_pedido
+
+            registrar_missao_de_pedido(db, rede, pedido_id, depois)
+        except Exception:
+            logger.error("[pedido] missão não registrada em %s", rede, exc_info=True)
             db.rollback()
 
 
@@ -312,7 +324,13 @@ def notificar_pedido(
     link = url_modulo(rede, "capes-pedidos", {"pedido": pedido_id})
     solicitante = _achar_solicitante(depois)
     cab = _bloco_pedido(pedido_id, sigla, depois, solicitante)
-    meta = {"pedido_id": pedido_id, "rede": rede, "momento": momento}
+    meta = {
+        "pedido_id": pedido_id,
+        "rede": rede,
+        "momento": momento,
+        "tipo_fluxo": depois.get("tipo_fluxo"),
+        "modalidade": depois.get("modalidade") or depois.get("item"),
+    }
 
     def alvo_solicitante():
         return AlvoNotificacao(
@@ -561,6 +579,7 @@ def notificar_pedido(
                 from app.models.acesso import Notificacao
                 from app.services.email_service import send_email
                 from app.services.email_templates import build_indicacao_custeio
+                from app.services.notificacao_service import beneficiario_eh_inbound
 
                 benef_nome = str(
                     depois.get("beneficiario") or depois.get("nome_viajante") or ""
@@ -568,6 +587,17 @@ def notificar_pedido(
                 ida = fmt_data(depois.get("data_ida") or depois.get("data_inicio"))
                 volta = fmt_data(depois.get("data_volta"))
                 periodo = f"{ida} a {volta}" if (ida and volta) else (ida or "")
+                eh_inbound = beneficiario_eh_inbound(
+                    db,
+                    rede,
+                    email=benef_email,
+                    beneficiario_id=depois.get("beneficiario_id"),
+                    pedido_id=pedido_id,
+                    meta={
+                        "tipo_fluxo": depois.get("tipo_fluxo"),
+                        "modalidade": depois.get("modalidade") or depois.get("item"),
+                    },
+                )
                 assunto_b, tit_b, corpo_b = build_indicacao_custeio(
                     email=benef_email,
                     nome=benef_nome,
@@ -580,6 +610,7 @@ def notificar_pedido(
                     tema=str(depois.get("tema") or depois.get("tema_id") or ""),
                     valor=depois.get("valor"),
                     periodo=periodo,
+                    bilingue=eh_inbound,
                 )
                 link_meus_dados = url_modulo(rede, "meus-dados")
                 db.add(

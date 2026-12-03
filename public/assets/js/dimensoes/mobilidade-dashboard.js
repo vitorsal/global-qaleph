@@ -21,15 +21,6 @@
         return IES_ORDEM.find(x => x.toUpperCase() === k) || t;
     }
 
-    const IES_CORES = {
-        'UFG':       { cor: '#16a34a', bg: '#f0fdf4', border: '#bbf7d0', papel: tr('Coordenadora') },
-        'UNIFESP':   { cor: '#2563eb', bg: '#eff6ff', border: '#bfdbfe', papel: tr('Associada') },
-        'UFRRJ':     { cor: '#0d9488', bg: '#f0fdfa', border: '#99f6e4', papel: tr('Associada') },
-        'UNISC':     { cor: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe', papel: tr('Associada') },
-        'IF Goiano': { cor: '#d97706', bg: '#fffbeb', border: '#fde68a', papel: tr('Associada') },
-        'URCA':      { cor: '#e11d48', bg: '#fff1f2', border: '#fecdd3', papel: tr('Associada') },
-    };
-
     const CONTINENTES_MAP = {
         'EUROPA':                { label: tr('Europa'),                  cor: '#2563eb', icone: 'fi-rr-earth-europa' },
         'AMERICA_LATINA_CARIBE': { label: tr('América Latina e Caribe'), cor: '#16a34a', icone: 'fi-rr-earth-americas' },

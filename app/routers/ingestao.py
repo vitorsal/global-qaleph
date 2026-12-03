@@ -4,7 +4,7 @@ ingestao.py — Router FastAPI para triagem, aprovação e descarte de dados
 coletados em `ingestao_institucional` (Sucupira, CAPES Dados Abertos, OpenAlex).
 """
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -24,7 +24,7 @@ from app.schemas.ingestao import (
     IngestaoResumoResponse,
     ResultadoTriagemResponse,
 )
-from app.services import ingestao_service
+from app.services import importacao_planilha_service, ingestao_service
 
 
 router = APIRouter(prefix="/api/ingestao", tags=["Triagem de Ingestão"])
@@ -141,4 +141,28 @@ def descartar_itens_ingestao_endpoint(
     ies_escopo = None if ctx.get("ve_tudo") else ctx.get("ies_origem")
     return ingestao_service.descartar_itens(
         db=db, rede_id=rede_id, ids=dados.ids, escopo_ies=ies_escopo
+    )
+
+
+@router.post(
+    "/{rede_id}/importar/{tipo}",
+    summary="Importação assistida de planilha CSV/XLSX (linha de base, PPGs ou produções)",
+)
+async def importar_planilha_endpoint(
+    rede_id: str,
+    tipo: str,
+    arquivo: UploadFile = File(..., description="Planilha .csv ou .xlsx com cabeçalho"),
+    somente_validar: bool = Query(
+        False, description="Valida todas as linhas sem gravar (pré-visualização)"
+    ),
+    user: dict = Depends(exigir_papeis(*PAPEIS_APROVACAO)),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Relatório por linha: `importados`, `com_erro` e `erros[{linha, erro}]` (linha 1 = cabeçalho)."""
+    ctx = resolver_contexto_acesso(db, user, rede_id)
+    ies_escopo = None if ctx.get("ve_tudo") else ctx.get("ies_origem")
+    conteudo = await arquivo.read(importacao_planilha_service.TAMANHO_MAX_BYTES + 1)
+    linhas = importacao_planilha_service.ler_planilha(arquivo.filename or "", conteudo)
+    return importacao_planilha_service.importar(
+        db, rede_id, tipo, linhas, ies_escopo=ies_escopo, somente_validar=somente_validar
     )

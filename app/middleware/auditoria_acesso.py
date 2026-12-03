@@ -15,6 +15,7 @@ from fastapi import Request
 from sqlalchemy import text
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from app.core import contexto_auditoria
 from app.core.database import SessionLocal
 from app.core.security import _extrair_token_requisicao, decodificar_jwt
 from app.models.auditoria import AuditoriaAcessoDados
@@ -94,6 +95,31 @@ _ROTAS_DADOS_PESSOAIS: tuple[tuple[re.Pattern[str], str, int, int | None], ...] 
         1,
         2,
     ),
+    # 4.3: pedidos (contêm beneficiário/solicitante), exportações de relatórios e downloads de anexos.
+    (
+        re.compile(r"^/api/(?P<rede>[^/]+)/pedidos(?:/(?P<reg>[^/]+))?$"),
+        "pedidos",
+        1,
+        2,
+    ),
+    (
+        re.compile(r"^/api/relatorios/(?P<rede>[^/]+)/(?:(?P<reg>[^/]+)/)?exportar$"),
+        "relatorios",
+        1,
+        2,
+    ),
+    (
+        re.compile(r"^/api/files/(?P<reg>[^/]+)$"),
+        "arquivos",
+        0,
+        1,
+    ),
+    (
+        re.compile(r"^/api/uploads-protegido/(?P<rede>[^/]+)/(?P<reg>.+)$"),
+        "arquivos",
+        1,
+        2,
+    ),
 )
 
 
@@ -136,8 +162,16 @@ def _match_rota_pessoal(path: str) -> tuple[str, str | None, str | None] | None:
     return None
 
 
+def _operacao_por_rota(path: str) -> str:
+    if "portabilidade" in path or path.endswith("/exportar"):
+        return "EXPORT"
+    if path.startswith("/api/files/") or path.startswith("/api/uploads-protegido/"):
+        return "DOWNLOAD"
+    return "READ"
+
+
 class AuditoriaAcessoDadosMiddleware(BaseHTTPMiddleware):
-    """Registra leituras bem-sucedidas (`GET`, status < 400) em rotas com dados pessoais."""
+    """Registra leituras, exportações e downloads bem-sucedidos (`GET`, status < 400)."""
 
     async def dispatch(self, request: Request, call_next):
         response = await call_next(request)
@@ -150,9 +184,10 @@ class AuditoriaAcessoDadosMiddleware(BaseHTTPMiddleware):
             return response
 
         tabela, rede_id, registro_id = match
-        operacao = "EXPORT" if "portabilidade" in request.url.path else "READ"
+        operacao = _operacao_por_rota(request.url.path)
         ip = _extrair_ip(request)
         candidato_uid = _extrair_usuario_uuid(request)
+        papel = contexto_auditoria.obter().get("papel")
 
         try:
             with SessionLocal() as db:
@@ -165,6 +200,16 @@ class AuditoriaAcessoDadosMiddleware(BaseHTTPMiddleware):
                     if existe:
                         usuario_id = candidato_uid
 
+                if tabela == "arquivos" and rede_id is None and registro_id:
+                    try:
+                        arq_uuid = uuid.UUID(str(registro_id))
+                        rede_id = db.execute(
+                            text("SELECT rede_id FROM arquivos WHERE id = :aid"),
+                            {"aid": arq_uuid},
+                        ).scalar()
+                    except (ValueError, TypeError):
+                        pass
+
                 db.add(
                     AuditoriaAcessoDados(
                         usuario_id=usuario_id,
@@ -172,6 +217,7 @@ class AuditoriaAcessoDadosMiddleware(BaseHTTPMiddleware):
                         registro_id=registro_id,
                         operacao=operacao,
                         rede_id=rede_id,
+                        papel=str(papel)[:64] if papel else None,
                         ip=ip,
                     )
                 )

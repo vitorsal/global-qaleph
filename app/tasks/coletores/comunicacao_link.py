@@ -31,6 +31,9 @@ CAMPOS_GERIDOS = [
 
 PRAZO_PREVALENCIA_MANUAL = timedelta(days=7)
 FALHAS_PARA_FORA_DO_AR = 2
+# Duas falhas só contam como "fora do ar" se separadas por este intervalo: o coletor roda
+# em janela diária, e disparos reativos (cadastro/edição) não podem somar 2 falhas em 30 min.
+INTERVALO_MIN_ENTRE_FALHAS = timedelta(hours=6)
 
 
 def _jsonld(doc):
@@ -103,11 +106,67 @@ def _situacao_apos_falha(falhas, situacao_anterior):
     return situacao_anterior
 
 
+def _como_datetime(valor):
+    if isinstance(valor, datetime):
+        return valor if valor.tzinfo else valor.replace(tzinfo=UTC)
+    try:
+        dt = datetime.fromisoformat(str(valor).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
+
+
+def _resultado_verificacao(d, sucesso, status, agora_dt):
+    """Campos de status do link após uma verificação.
+
+    `link_ok` espelha `link_situacao` e só é gravado em transição real da situação.
+    Retorna (dados, transicao) com transicao = (situacao_anterior, situacao_nova) ou None.
+    """
+    situacao_anterior = d.get("link_situacao")
+    falhas_anteriores = int(d.get("link_falhas_consecutivas") or 0)
+    dados = {
+        "link_status": status,
+        "link_verificado_em": agora_dt.isoformat(timespec="seconds"),
+        "link_origem_status": "automatico",
+    }
+    if sucesso:
+        falhas = 0
+        nova = "ativo"
+    else:
+        ultima = _como_datetime(d.get("link_verificado_em"))
+        recente = ultima is not None and agora_dt - ultima < INTERVALO_MIN_ENTRE_FALHAS
+        falhas = falhas_anteriores if recente and falhas_anteriores else falhas_anteriores + 1
+        nova = _situacao_apos_falha(falhas, situacao_anterior)
+    dados["link_falhas_consecutivas"] = falhas
+    if nova and nova != situacao_anterior:
+        dados["link_situacao"] = nova
+        dados["link_ok"] = nova == "ativo"
+        return dados, (situacao_anterior, nova)
+    if nova and d.get("link_ok") is None:
+        dados["link_ok"] = nova == "ativo"
+    return dados, None
+
+
+def _gravar_com_auditoria(c, doc, dados, d, transicao, url):
+    """Grava o resultado; transições de situação levam motivo na trilha de auditoria."""
+    from app.db.session import clear_audit_context, set_audit_context
+
+    if transicao:
+        set_audit_context(
+            usuario_label="coletor:comunicacao_link",
+            motivo=f"link_situacao {transicao[0] or 'nao_verificado'} -> {transicao[1]}: {url[:120]}",
+        )
+    try:
+        c.gravar(doc.reference, dados, CAMPOS_GERIDOS, atual=d)
+    finally:
+        if transicao:
+            clear_audit_context()
+
+
 def main():
     c = Coletor("comunicacao_link", "Enriquece peca de comunicacao pelos metadados da pagina")
 
     agora_dt = datetime.now(UTC)
-    agora = agora_dt.isoformat(timespec="seconds")
 
     for doc in c.docs("comunicacao"):
         d = doc.to_dict() or {}
@@ -126,8 +185,6 @@ def main():
             except ValueError:
                 pass
 
-        falhas_anteriores = int(d.get("link_falhas_consecutivas") or 0)
-        situacao_anterior = d.get("link_situacao")
         precisa_metadados = not (d.get("titulo") and d.get("resumo") and d.get("canal_nome"))
 
         try:
@@ -137,39 +194,15 @@ def main():
             # com o mesmo resultado de um link fora do ar: não serve de oráculo da rede interna.
             motivo = str(e) if isinstance(e, UrlBloqueada) else type(e).__name__
             c.aviso(f"link nao verificado: {url[:56]} ({motivo})")
-            falhas = falhas_anteriores + 1
-            dados = {
-                "link_ok": False,
-                "link_status": 0,
-                "link_verificado_em": agora,
-                "link_falhas_consecutivas": falhas,
-                "link_origem_status": "automatico",
-            }
-            nova_situacao = _situacao_apos_falha(falhas, situacao_anterior)
-            if nova_situacao:
-                dados["link_situacao"] = nova_situacao
-            c.gravar(doc.reference, dados, CAMPOS_GERIDOS, atual=d)
+            dados, transicao = _resultado_verificacao(d, False, 0, agora_dt)
+            _gravar_com_auditoria(c, doc, dados, d, transicao, url)
             continue
 
         sucesso = 200 <= status < 300
         pagina = html_tags.analisar(html)
         canal = html_tags.meta(pagina, "og:site_name")
         ld = _jsonld(pagina)
-        dados = {
-            "link_ok": sucesso,
-            "link_status": status,
-            "link_verificado_em": agora,
-            "link_origem_status": "automatico",
-        }
-        if sucesso:
-            dados["link_situacao"] = "ativo"
-            dados["link_falhas_consecutivas"] = 0
-        else:
-            falhas = falhas_anteriores + 1
-            dados["link_falhas_consecutivas"] = falhas
-            nova_situacao = _situacao_apos_falha(falhas, situacao_anterior)
-            if nova_situacao:
-                dados["link_situacao"] = nova_situacao
+        dados, transicao = _resultado_verificacao(d, sucesso, status, agora_dt)
         if not d.get("canal_nome") and canal:
             dados["canal_nome"] = canal
         if not d.get("titulo"):
@@ -185,7 +218,7 @@ def main():
             if re.match(r"^\d{4}-\d{2}-\d{2}", pub):
                 dados["data"] = pub[:10]
 
-        c.gravar(doc.reference, dados, CAMPOS_GERIDOS, atual=d)
+        _gravar_com_auditoria(c, doc, dados, d, transicao, url)
         print(f"  {status}  {url[:56]:<56} {(dados.get('titulo') or d.get('titulo') or '')[:34]}")
 
     return c.encerrar()

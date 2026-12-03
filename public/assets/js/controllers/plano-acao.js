@@ -35,6 +35,7 @@
         planos: [],
         projetos: [],
         sessao: null,
+        iesCoordenadora: '',
         carregado: false,
         filtros: { tema: '', ods: '', politica: '', tipo: '', status: '' },
         expandidos: new Set(),
@@ -53,6 +54,11 @@
 
     function texto(v) {
         return typeof v === 'string' ? v : (v === null || v === undefined ? '' : String(v));
+    }
+
+    function iesCoordenadora() {
+        const s = estado.sessao || (window.CGT_GATE && window.CGT_GATE.sessao) || null;
+        return String((s && s.ies_coordenadora) || estado.iesCoordenadora || '').trim();
     }
 
     function listaOds(v) {
@@ -489,9 +495,11 @@
               + '</tr></thead><tbody>' + planos.map(renderPlano).join('') + '</tbody></table></div>'
             : `<div class="pa-vazio pa-vazio--pad">${esc(todas.length ? tr('Nenhuma ação corresponde aos filtros selecionados.') : tr('Nenhuma ação cadastrada neste tema.'))}</div>`);
 
-        const iesBadgesHtml = (t.ies_participantes || []).map(sigla =>
-            `<span class="pa-ies-badge ${sigla === 'UFG' ? 'pa-ies-badge--coord' : ''}">${esc(sigla)}${sigla === 'UFG' ? ' ' + esc(tr('(Coord.)')) : ''}</span>`
-        ).join('');
+        const coordIes = iesCoordenadora().toUpperCase();
+        const iesBadgesHtml = (t.ies_participantes || []).map(sigla => {
+            const ehCoord = !!coordIes && String(sigla || '').trim().toUpperCase() === coordIes;
+            return `<span class="pa-ies-badge ${ehCoord ? 'pa-ies-badge--coord' : ''}">${esc(sigla)}${ehCoord ? ' ' + esc(tr('(Coord.)')) : ''}</span>`;
+        }).join('');
 
         return `
             <div class="pa-tema${expandido ? ' expandido' : ''}" data-tema="${esc(t.id)}">
@@ -766,7 +774,7 @@
                 if (elTitulo) elTitulo.textContent = btn.dataset.titulo || tr('Justificativa da Ação');
                 if (elMeta) {
                     elMeta.innerHTML = tr('IES Responsável: <strong>%{ies}</strong> · Responsável: <strong>%{resp}</strong> · Parceiro: <strong>%{parc}</strong>', {
-                        ies: esc(btn.dataset.ies || 'UFG'),
+                        ies: esc(btn.dataset.ies || iesCoordenadora() || '—'),
                         resp: esc(btn.dataset.responsavel || '—'),
                         parc: esc(btn.dataset.parceiro || '—'),
                     });
@@ -1413,8 +1421,10 @@
             const ies = await carregar('diagnostico');
             const vistas = new Set();
             estado.iesRede = [];
+            estado.iesCoordenadora = '';
             (ies || []).forEach(i => {
                 const sg = texto(i.sigla || i.id);
+                if (i && i.is_coordenadora && sg && !estado.iesCoordenadora) estado.iesCoordenadora = sg;
                 if (!sg || vistas.has(sg)) return;
                 vistas.add(sg);
                 estado.iesRede.push({ valor: sg, label: sg, titulo: texto(i.nome_completo) || sg });

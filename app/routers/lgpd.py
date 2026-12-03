@@ -9,6 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from app.core import contexto_auditoria
 from app.core.database import get_db
 from app.core.security import exigir_papeis
 from app.models import AuditoriaAcessoDados, BeneficiarioRede
@@ -39,6 +40,7 @@ def _registrar_evento_lgpd(
             registro_id=str(beneficiario_id),
             operacao=operacao,
             rede_id=rede_id,
+            papel=contexto_auditoria.obter().get("papel"),
             ip=request.client.host if request.client else None,
             ocorrido_em=datetime.now(UTC),
         )

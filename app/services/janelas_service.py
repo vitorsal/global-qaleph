@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.models.onda0_entidades import JanelaIndicacao
 
+
 STATUS_ISENTOS = ("rascunho",)
 
 

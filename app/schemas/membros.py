@@ -8,7 +8,7 @@ from datetime import date, datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 # Domínio em rótulos separados por ponto, sem sobreposição: linear no tamanho da entrada.
@@ -65,6 +65,7 @@ class MembroRedeItem(BaseModel):
     """Membro vinculado à rede (tipagem pública de GET /api/membros/{rede})."""
 
     id: str
+    vinculo_id: str | None = None
     email: str | None = None
     nome: str | None = None
     papel: str | None = None
@@ -134,8 +135,9 @@ class AlterarMembroPayload(BaseModel):
     """Payload para alteração de dados de um membro existente."""
 
     rede: str
-    email: str = Field(..., max_length=EMAIL_MAX)
+    email: str | None = Field(None, max_length=EMAIL_MAX)
     uid: str | None = None
+    vinculo_id: UUID | str | None = None
     nome: str | None = None
     papel: str | None = None
     funcao_rede: str | None = None
@@ -158,11 +160,14 @@ class AlterarMembroPayload(BaseModel):
 
     @field_validator("email")
     @classmethod
-    def _validar_email(cls, v: str) -> str:
-        res = validar_email(v)
-        if not res:
-            raise ValueError("E-mail inválido.")
-        return res
+    def _validar_email(cls, v: str | None) -> str | None:
+        return validar_email(v)
+
+    @model_validator(mode="after")
+    def _exigir_identificador(self) -> "AlterarMembroPayload":
+        if not (self.email or self.uid or self.vinculo_id):
+            raise ValueError("Informe `email`, `uid` ou `vinculo_id` para alterar o vínculo.")
+        return self
 
 
 class DesativarMembroPayload(BaseModel):
@@ -171,6 +176,7 @@ class DesativarMembroPayload(BaseModel):
     rede: str
     email: str | None = Field(None, max_length=EMAIL_MAX)
     uid: str | None = None
+    vinculo_id: UUID | str | None = None
     motivo_saida: str = Field("Encerramento de mandato", description="Motivo para auditoria")
     data_fim: str | None = None
     # 4.1 A.1 (item 17.5): obrigatória no fim de mandato do Pró-Reitor (Form. 10.9).
@@ -510,3 +516,58 @@ class MembroResponse(BaseModel):
     uid: str | None = None
     id: str | None = None
     mensagem: str
+
+
+class VinculoParentescoCreatePayload(BaseModel):
+    """Payload para declaração de vínculo de parentesco/conjugalidade até 3º grau (4.1 A.1)."""
+
+    email_a: str = Field(..., max_length=EMAIL_MAX, description="E-mail da primeira pessoa")
+    email_b: str = Field(..., max_length=EMAIL_MAX, description="E-mail da segunda pessoa")
+    grau: int = Field(
+        ...,
+        ge=0,
+        le=3,
+        description="Grau de parentesco (0 = cônjuge/companheiro, 1 a 3 = parentesco até 3º grau)",
+    )
+    tipo: str | None = Field(
+        None,
+        max_length=64,
+        description="Tipo/relação declarada (ex.: conjuge, pai_mae, irmao, tio_sobrinho)",
+    )
+
+    @field_validator("email_a", "email_b")
+    @classmethod
+    def _validar_emails(cls, v: str) -> str:
+        res = validar_email(v)
+        if not res:
+            raise ValueError("E-mail inválido.")
+        return res
+
+    @field_validator("tipo")
+    @classmethod
+    def _normalizar_tipo(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        limpo = v.strip()
+        return limpo[:64] if limpo else None
+
+    @model_validator(mode="after")
+    def _validar_emails_distintos(self) -> "VinculoParentescoCreatePayload":
+        if self.email_a == self.email_b:
+            raise ValueError("Os dois e-mails do vínculo de parentesco devem ser distintos.")
+        return self
+
+
+class VinculoParentescoItem(BaseModel):
+    """Representação pública de um vínculo de parentesco declarado na rede."""
+
+    id: str
+    rede_id: str
+    email_a: str
+    email_b: str
+    grau: int
+    tipo: str | None = None
+    declarado_por: str | None = None
+    criado_em: str | None = None
+
+    model_config = ConfigDict(extra="ignore")

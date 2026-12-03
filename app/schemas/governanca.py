@@ -287,6 +287,12 @@ class MarcoGovernancaBase(BaseModel):
     liberacao_recursos_suspensa: bool = Field(
         False, description="Indica suspensão cautelar de liberação de recursos"
     )
+    protocolo_sei: str | None = Field(
+        None, max_length=64, description="Número do processo/protocolo SEI da entrega"
+    )
+    justificativa_nao_execucao: str | None = Field(
+        None, description="Justificativa quando o marco não foi executado no prazo"
+    )
 
     @field_validator("tipo_marco", mode="before")
     @classmethod
@@ -344,6 +350,8 @@ class MarcoGovernancaUpdate(BaseModel):
     projeto_id: str | None = None
     reuniao_id: UUID | None = None
     liberacao_recursos_suspensa: bool | None = None
+    protocolo_sei: str | None = Field(None, max_length=64)
+    justificativa_nao_execucao: str | None = None
 
     @field_validator("tipo_marco", mode="before")
     @classmethod
@@ -401,6 +409,8 @@ class MarcoGovernancaResponse(BaseModel):
     projeto_id: str | None = None
     reuniao_id: UUID | None = None
     liberacao_recursos_suspensa: bool = False
+    protocolo_sei: str | None = None
+    justificativa_nao_execucao: str | None = None
     dias_restantes: int | None = None
     atrasado: bool = False
     alerta_prazo: str | None = None
@@ -445,6 +455,9 @@ class AcaoComunicacaoBase(BaseModel):
     url_comprovacao: str | None = Field(None, description="Link público de comprovação")
     cita_capes: bool = Field(
         False, description="Menção explícita ao apoio da CAPES (Edital 13/2025)"
+    )
+    citacao_capes_texto: str | None = Field(
+        None, description="Processo/trecho do texto em que a CAPES é citada"
     )
     instituicao_id: str | None = Field(None, description="Sigla da IES responsável")
     tema_id: UUID | str | None = Field(None, description="Tema Estratégico vinculado")
@@ -504,6 +517,7 @@ class AcaoComunicacaoUpdate(BaseModel):
     arquivo_comprovacao_id: UUID | None = None
     url_comprovacao: str | None = None
     cita_capes: bool | None = None
+    citacao_capes_texto: str | None = None
     instituicao_id: str | None = None
     ies: str | None = None
     tema_id: UUID | str | None = None
@@ -515,8 +529,9 @@ class AcaoComunicacaoUpdate(BaseModel):
     resumo: str | None = None
     link_situacao: str | None = Field(
         None,
-        description="Marcação manual do Status do Link ('ativo' ou 'fora_do_ar'); "
-        "prevalece sobre a verificação automática por 7 dias (item 5.3)",
+        description="Marcação manual do Status do Link ('ativo', 'fora_do_ar' ou "
+        "'nao_verificado'); ativo/fora_do_ar prevalecem sobre a verificação automática "
+        "por 7 dias (item 5.3); 'nao_verificado' devolve o link à verificação automática",
     )
 
     @field_validator("tipo_midia", mode="before")
@@ -535,8 +550,8 @@ class AcaoComunicacaoUpdate(BaseModel):
         if v is None:
             return v
         val = str(v).strip().lower()
-        if val not in ("ativo", "fora_do_ar"):
-            raise ValueError("link_situacao deve ser 'ativo' ou 'fora_do_ar'")
+        if val not in ("ativo", "fora_do_ar", "nao_verificado"):
+            raise ValueError("link_situacao deve ser 'ativo', 'fora_do_ar' ou 'nao_verificado'")
         return val
 
 
@@ -551,6 +566,7 @@ class AcaoComunicacaoResponse(AcaoComunicacaoBase):
     link_falhas_consecutivas: int = 0
     link_origem_status: str = "automatico"
     link_marcado_manualmente_em: datetime | None = None
+    link_marcado_manualmente_por: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

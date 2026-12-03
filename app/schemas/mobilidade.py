@@ -11,11 +11,20 @@ from enum import StrEnum
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 
 from app.core.duracao_canonica import (  # noqa: F401 — reexportado (testes, services)
     _adicionar_meses_calendario,
     calcular_fim_intersticio_exato,
+    validar_faixa_duracao_modalidade,
+    validar_passo_meio_mes,
 )
 from app.core.geografia import derivar_continente_por_pais, is_pais_brics
 
@@ -418,79 +427,34 @@ def normalizar_modalidade_bolsa(v: str) -> str:
     return v.strip().upper().replace(" ", "_")
 
 
+def _validar_finalidade_capacitacao(v: str | None) -> str | None:
+    """4.1 A.3: capacitação de curso de idiomas (finalidade linguística) não é financiável."""
+    if v is not None and str(v).strip().lower() == "linguistica":
+        raise ValueError(
+            "Finalidade de capacitação 'linguistica' (curso de idiomas) não é permitida (4.1 A.3)."
+        )
+    return v
+
+
 def validar_regras_duracao_bolsa(
     modalidade_norm: str, duracao_meses: float | None, duracao_dias: int | None
 ):
     """
-    Aplica as travas estritas da CAPES para duração de bolsas:
-    * DOUTORADO_SANDUÍCHE / EXTERIOR: 4 a 9 meses.
-    * DOUTORADO_SANDUÍCHE_BRASIL: 6 a 10 meses.
-    * PROFESSOR_VISITANTE_OUT (Sênior/Júnior): 2 a 10 meses.
-    * CAPACITACAO_CURTA / DURACAO: 15 dias a 3 meses (0.5 a 3 meses / 15 a 90 dias).
-    * PROFESSOR_VISITANTE_IN / BRASIL: até 12 meses.
-    * JOVEM_TALENTO / POS_DOC_IN / BRASIL: 6 a 12 meses.
+    Aplica as travas estritas da CAPES para duração de bolsas (Edital 13.3/13.4 e 4.1 B.1):
+    * DOUTORADO_SANDUÍCHE / EXTERIOR: 4 a 9 meses (passo 0,5).
+    * DOUTORADO_SANDUÍCHE_BRASIL: 6 a 10 meses (passo 0,5).
+    * PROFESSOR_VISITANTE_OUT (Sênior/Júnior): 2 a 10 meses (passo 0,5).
+    * CAPACITACAO_CURTA_DURACAO: exclusivamente 15 a 90 dias (rejeita duracao_meses).
+    * CAPACITACAO_CURTA (legado): 15 a 90 dias (ou 0,5 a 3 meses legado).
+    * PROFESSOR_VISITANTE_IN / BRASIL: 0,5 a 12 meses (passo 0,5).
+    * JOVEM_TALENTO / POS_DOC_IN / BRASIL: 6 a 12 meses (passo 0,5).
     """
-    if modalidade_norm in (
-        MODALIDADE_DOUTORADO_SANDUICHE,
-        ModalidadeBolsaEnum.DOUTORADO_SANDUICHE_EXTERIOR.value,
-    ):
-        if duracao_meses is not None and (duracao_meses < 4.0 or duracao_meses > 9.0):
-            raise ValueError(
-                f"A duração para DOUTORADO_SANDUÍCHE deve ser entre 4 e 9 meses. Informado: {duracao_meses} meses."
-            )
-
-    elif modalidade_norm == ModalidadeBolsaEnum.DOUTORADO_SANDUICHE_BRASIL.value:
-        if duracao_meses is not None and (duracao_meses < 6.0 or duracao_meses > 10.0):
-            raise ValueError(
-                f"A duração para DOUTORADO_SANDUICHE_BRASIL deve ser entre 6 e 10 meses. Informado: {duracao_meses} meses."
-            )
-
-    elif modalidade_norm in (
-        MODALIDADE_PROF_VISITANTE_OUT,
-        ModalidadeBolsaEnum.PROFESSOR_VISITANTE_SENIOR.value,
-        ModalidadeBolsaEnum.PROFESSOR_VISITANTE_JUNIOR.value,
-    ):
-        if duracao_meses is not None and (duracao_meses < 2.0 or duracao_meses > 10.0):
-            raise ValueError(
-                f"A duração para {modalidade_norm} deve ser entre 2 e 10 meses. Informado: {duracao_meses} meses."
-            )
-
-    elif modalidade_norm in (
-        MODALIDADE_CAPACITACAO_CURTA,
-        ModalidadeBolsaEnum.CAPACITACAO_CURTA_DURACAO.value,
-    ):
-        if duracao_meses is not None and (duracao_meses < 0.5 or duracao_meses > 3.0):
-            raise ValueError(
-                f"A duração para {modalidade_norm} deve ser entre 15 dias (0.5 mês) e 3 meses. Informado: {duracao_meses} meses."
-            )
-        if duracao_dias is not None and (duracao_dias < 15 or duracao_dias > 90):
-            raise ValueError(
-                f"A duração em dias para {modalidade_norm} deve ser entre 15 e 90 dias. Informado: {duracao_dias} dias."
-            )
-
-    elif modalidade_norm in (
-        MODALIDADE_PROF_VISITANTE_IN,
-        ModalidadeBolsaEnum.PROFESSOR_VISITANTE_BRASIL.value,
-    ):
-        if duracao_meses is not None and (duracao_meses > 12.0 or duracao_meses <= 0):
-            raise ValueError(
-                f"A duração para {modalidade_norm} deve ser de até 12 meses. Informado: {duracao_meses} meses."
-            )
-
-    elif (
-        modalidade_norm
-        in (
-            MODALIDADE_JOVEM_TALENTO,
-            MODALIDADE_POS_DOC_IN,
-            ModalidadeBolsaEnum.JOVEM_TALENTO_BRASIL.value,
-            ModalidadeBolsaEnum.POS_DOUTORADO_BRASIL.value,
-        )
-        and duracao_meses is not None
-        and (duracao_meses < 6.0 or duracao_meses > 12.0)
-    ):
-        raise ValueError(
-            f"A duração para {modalidade_norm} exige entre 6 e 12 meses. Informado: {duracao_meses} meses."
-        )
+    validar_faixa_duracao_modalidade(
+        modalidade_norm,
+        duracao_meses,
+        duracao_dias,
+        rejeitar_meses_em_curta_legado=False,
+    )
 
 
 def converter_dias_pvb_mensalidades(dias: int) -> float:
@@ -774,6 +738,7 @@ def _aplicar_regras_anexos_vi_vii_bolsa(instancia: Any) -> None:
             data_ret,
             getattr(instancia, "duracao_meses", None),
             getattr(instancia, "duracao_dias", None),
+            getattr(instancia, "tipo_fluxo", "OUT"),
         )
         if fim_i is not None:
             instancia.intersticio_inicio = data_ret
@@ -864,6 +829,7 @@ class BolsaMobilidadeBase(BaseModel):
     intersticio_inicio: date | None = None
     intersticio_fim: date | None = None
     intersticio_adiado_ate: date | None = None
+    atualizacao_cadastral_em: date | None = None
     finalidade_capacitacao: str | None = None
     declaracao_nao_acumulacao: bool | None = None
     declaracao_ausencia_parentesco: bool | None = False
@@ -920,6 +886,11 @@ class BolsaMobilidadeBase(BaseModel):
             elif "discente" in vt or "doutorado" in vt or "mestrado" in vt or "pos" in vt:
                 out["categoria_beneficiario"] = "pos_graduando"
         return out
+
+    @field_validator("finalidade_capacitacao")
+    @classmethod
+    def validar_finalidade_capacitacao(cls, v):
+        return _validar_finalidade_capacitacao(v)
 
     @field_validator("janela")
     @classmethod
@@ -1009,6 +980,8 @@ class BolsaMobilidadeBase(BaseModel):
 
     @model_validator(mode="after")
     def validar_duracao_modalidade(self):
+        if isinstance(self, BolsaMobilidadeResponse):
+            return self
         validar_regras_duracao_bolsa(
             modalidade_norm=self.modalidade,
             duracao_meses=self.duracao_meses,
@@ -1049,7 +1022,9 @@ class BolsaMobilidadeBase(BaseModel):
     def calcular_intersticio(self):
         from app.core.duracao_canonica import fim_intersticio
 
-        fim_i = fim_intersticio(self.data_retorno_brasil, self.duracao_meses, self.duracao_dias)
+        fim_i = fim_intersticio(
+            self.data_retorno_brasil, self.duracao_meses, self.duracao_dias, self.tipo_fluxo
+        )
         if fim_i is not None:
             self.intersticio_inicio = self.data_retorno_brasil
             self.intersticio_fim = fim_i
@@ -1191,6 +1166,7 @@ class BolsaMobilidadeUpdate(BaseModel):
     intersticio_inicio: date | None = None
     intersticio_fim: date | None = None
     intersticio_adiado_ate: date | None = None
+    atualizacao_cadastral_em: date | None = None
     finalidade_capacitacao: str | None = None
     declaracao_nao_acumulacao: bool | None = None
     declaracao_ausencia_parentesco: bool | None = False
@@ -1248,6 +1224,11 @@ class BolsaMobilidadeUpdate(BaseModel):
                 out["categoria_beneficiario"] = "pos_graduando"
         return out
 
+    @field_validator("finalidade_capacitacao")
+    @classmethod
+    def validar_finalidade_capacitacao(cls, v):
+        return _validar_finalidade_capacitacao(v)
+
     @field_validator("janela")
     @classmethod
     def normalizar_janela_upd(cls, v: str | None) -> str | None:
@@ -1293,6 +1274,8 @@ class BolsaMobilidadeUpdate(BaseModel):
                 duracao_meses=self.duracao_meses,
                 duracao_dias=self.duracao_dias,
             )
+        elif self.duracao_meses is not None:
+            validar_passo_meio_mes(self.duracao_meses)
         _aplicar_regras_anexos_vi_vii_bolsa(self)
         return self
 
@@ -1322,6 +1305,20 @@ class BolsaMobilidadeResponse(BolsaMobilidadeBase):
     prazo_pc_retorno: date | None = None
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def prazo_atualizacao_cadastral(self) -> date | None:
+        """Form. 5.4: 10 dias após o retorno ao Brasil (apenas bolsas OUT)."""
+        from app.core.duracao_canonica import prazo_atualizacao_cadastral
+
+        return prazo_atualizacao_cadastral(self.data_retorno_brasil, self.tipo_fluxo)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def atualizacao_cadastral_pendente(self) -> bool:
+        prazo = self.prazo_atualizacao_cadastral
+        return bool(prazo and self.atualizacao_cadastral_em is None)
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -1353,12 +1350,27 @@ CLASSES_TARIFARIAS = ("economica_promocional", "economica_cheia", "executiva", "
 CLASSES_TARIFARIAS_PERMITIDAS = ("economica_promocional",)
 
 
+MSG_NIVEL_MISSAO = (
+    "A missão deve ser vinculada a 'tema_id' OU 'projeto_id' (mutuamente exclusivos, com "
+    "'instituicao_id' opcional) ou apenas a 'instituicao_id' (Comitê Gestor)."
+)
+
+
+def validar_niveis_missao(
+    instituicao_id: Any, tema_id: Any, projeto_id: Any, *, exigir_algum: bool = True
+) -> None:
+    """Tema e Projeto são exclusivos entre si; a IES pode acompanhá-los (Form. 5.5)."""
+    tem = lambda v: v is not None and bool(str(v).strip())  # noqa: E731
+    if tem(tema_id) and tem(projeto_id):
+        raise ValueError(MSG_NIVEL_MISSAO)
+    if exigir_algum and not (tem(instituicao_id) or tem(tema_id) or tem(projeto_id)):
+        raise ValueError(MSG_NIVEL_MISSAO)
+
+
 def _validar_regras_bol_004_missao(instancia: Any) -> None:
     """Validações da Portaria 132/2016 e Manual AUXPE 3.1 (BOL-004) em MissaoTrabalho."""
     nacional = getattr(instancia, "ambito", "internacional") == "nacional"
-    fluxo = (
-        "" if nacional else (getattr(instancia, "tipo_fluxo", None) or "OUT").strip().upper()
-    )
+    fluxo = "" if nacional else (getattr(instancia, "tipo_fluxo", None) or "OUT").strip().upper()
     pais_dest = getattr(instancia, "pais_destino", None)
     pais_orig = getattr(instancia, "pais_origem", None)
     fonte = (getattr(instancia, "fonte_recurso", None) or "").strip().lower()
@@ -1435,7 +1447,10 @@ class MissaoTrabalhoBase(BaseModel):
         None, max_length=120, description="Município (obrigatório em missão nacional)"
     )
     pais_destino: str | None = Field(
-        None, min_length=2, max_length=128, description="País estrangeiro de destino (internacional)"
+        None,
+        min_length=2,
+        max_length=128,
+        description="País estrangeiro de destino (internacional)",
     )
     continente: str | None = Field(None, description="Derivado automaticamente de pais_destino")
     is_brics: bool | None = Field(None, description="Derivado automaticamente de pais_destino")
@@ -1476,7 +1491,8 @@ class MissaoTrabalhoBase(BaseModel):
     ano: int | None = Field(None, ge=2020, le=2040, description="Ano de referência da missão")
     arquivo_id: UUID | None = Field(None, description="ID do documento comprobatório (PDF)")
     tipo_fluxo: str | None = Field(
-        None, description="Sentido da missão: 'OUT' (padrão no internacional) ou 'IN'; vazio no nacional"
+        None,
+        description="Sentido da missão: 'OUT' (padrão no internacional) ou 'IN'; vazio no nacional",
     )
     pais_origem: str | None = Field(None, description="País de origem (para missões IN)")
     grupo_pais_portaria_132: str | None = Field(
@@ -1522,10 +1538,13 @@ class MissaoTrabalhoBase(BaseModel):
     def validar_ambito_e_duracao(self):
         """Âmbito define quais campos/travas valem (Formulário 5.5; 4.1 C.2)."""
         if self.ambito == "internacional":
-            if not (self.pais_destino or "").strip():
-                raise ValueError("Missão internacional exige 'pais_destino'.")
             if not (self.tipo_fluxo or "").strip():
                 self.tipo_fluxo = "OUT"
+            if str(self.tipo_fluxo).strip().upper() == "IN":
+                if not (self.pais_origem or "").strip():
+                    raise ValueError("Missão internacional de entrada (IN) exige 'pais_origem'.")
+            elif not (self.pais_destino or "").strip():
+                raise ValueError("Missão internacional exige 'pais_destino'.")
             if self.duracao_dias < 7 or self.duracao_dias > 20:
                 raise ValueError(
                     f"A duração da missão internacional deve ser estritamente entre 7 e 20 dias (Edital 13.2 e Manual AUXPE 3.1). Informado: {self.duracao_dias} dias."
@@ -1543,12 +1562,17 @@ class MissaoTrabalhoBase(BaseModel):
 
     @model_validator(mode="after")
     def derivar_continente_brics(self):
-        if self.ambito == "nacional" or not self.pais_destino:
+        pais_ref = (
+            self.pais_origem
+            if str(self.tipo_fluxo or "").strip().upper() == "IN" and self.pais_origem
+            else self.pais_destino
+        )
+        if self.ambito == "nacional" or not pais_ref:
             self.continente = None
             self.is_brics = False
             return self
-        self.continente = derivar_continente_por_pais(self.pais_destino)
-        self.is_brics = is_pais_brics(self.pais_destino)
+        self.continente = derivar_continente_por_pais(pais_ref)
+        self.is_brics = is_pais_brics(pais_ref)
         return self
 
     @model_validator(mode="after")
@@ -1576,16 +1600,7 @@ class MissaoTrabalhoBase(BaseModel):
 
     @model_validator(mode="after")
     def validar_nivel_alocacao_exclusivo(self):
-        niveis = [
-            ("instituicao_id", self.instituicao_id),
-            ("tema_id", self.tema_id),
-            ("projeto_id", self.projeto_id),
-        ]
-        preenchidos = [nome for nome, val in niveis if val is not None and str(val).strip()]
-        if len(preenchidos) != 1:
-            raise ValueError(
-                "A missão deve ser vinculada a EXATAMENTE UM nível: 'instituicao_id' (Comitê Gestor) OU 'tema_id' OU 'projeto_id'."
-            )
+        validar_niveis_missao(self.instituicao_id, self.tema_id, self.projeto_id)
         return self
 
     @model_validator(mode="after")
@@ -1602,7 +1617,11 @@ class MissaoTrabalhoBase(BaseModel):
                 "Missão nacional não pode ser custeada com recurso CAPES; informe a fonte "
                 "(FAP, contrapartida da IES ou outra) — Edital 13.1.1/13.1.2."
             )
-        if self.ambito == "internacional" and pais in ("brasil", "brazil") and fonte in ("", "capes"):
+        if (
+            self.ambito == "internacional"
+            and pais in ("brasil", "brazil")
+            and fonte in ("", "capes")
+        ):
             raise ValueError("Missão nacional com recurso CAPES é vedada (Manual AUXPE Seção 3.1).")
         return self
 
@@ -1715,19 +1734,12 @@ class MissaoTrabalhoUpdate(BaseModel):
         if any(c in self.model_fields_set for c in campos_nivel) or any(
             getattr(self, c) is not None for c in campos_nivel
         ):
-            preenchidos = [
-                c
-                for c in campos_nivel
-                if getattr(self, c) is not None and str(getattr(self, c)).strip()
-            ]
-            if len(preenchidos) > 1:
-                raise ValueError(
-                    "A missão deve ser vinculada a EXATAMENTE UM nível: 'instituicao_id' (Comitê Gestor) OU 'tema_id' OU 'projeto_id'."
-                )
-            if all(c in self.model_fields_set for c in campos_nivel) and len(preenchidos) == 0:
-                raise ValueError(
-                    "A missão deve ser vinculada a EXATAMENTE UM nível: 'instituicao_id' (Comitê Gestor) OU 'tema_id' OU 'projeto_id'."
-                )
+            validar_niveis_missao(
+                self.instituicao_id,
+                self.tema_id,
+                self.projeto_id,
+                exigir_algum=all(c in self.model_fields_set for c in campos_nivel),
+            )
         return self
 
 

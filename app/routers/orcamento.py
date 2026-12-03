@@ -23,6 +23,9 @@ from app.schemas.orcamento import (
     CorrigirOrcamentoPayload,
     CorrigirRepassePayload,
     DespesaItemResponse,
+    DevolucaoCreate,
+    DevolucaoResponse,
+    DevolucaoUpdate,
     ExecucaoFinanceiraIesItem,
     FapCreate,
     FapResponse,
@@ -40,7 +43,9 @@ from app.schemas.orcamento import (
     TetoOrcamentarioResponse,
     UsoCartaoResumoResponse,
 )
+from app.schemas.pedidos import ParecerPrestacaoPayload
 from app.services import orcamento_service
+from app.services.aprovacao_pedidos import PAPEIS_DECISORES_PLENOS
 
 
 router = APIRouter(prefix="/api/orcamento", tags=["Orçamento"])
@@ -521,6 +526,55 @@ def obter_execucao_financeira_ies_endpoint(
     return orcamento_service.obter_execucao_financeira_ies(db=db, rede_id=rede_id, ies=ies)
 
 
+# ── Devoluções via GRU (Form 9.11) ───────────────────────────────────────────
+
+
+@router.get(
+    "/{rede_id}/devolucoes",
+    response_model=list[DevolucaoResponse],
+    summary="Lista devoluções GRU (Form 9.11)",
+)
+def listar_devolucoes(
+    rede_id: str,
+    orcamento_id: str | None = Query(None),
+    repasse_id: UUID | None = Query(None),
+    exercicio: int | None = Query(None),
+    user: dict = Depends(exigir_membro_da_rede),
+    db: Session = Depends(get_db),
+):
+    return orcamento_service.listar_devolucoes(db, rede_id, orcamento_id, repasse_id, exercicio)
+
+
+@router.post(
+    "/{rede_id}/devolucoes",
+    response_model=DevolucaoResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Registra devolução GRU (Form 9.11)",
+)
+def criar_devolucao(
+    rede_id: str,
+    dados: DevolucaoCreate,
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_ORCAMENTO)),
+    db: Session = Depends(get_db),
+):
+    return orcamento_service.criar_devolucao(db, rede_id, dados, user)
+
+
+@router.put(
+    "/{rede_id}/devolucoes/{devolucao_id}",
+    response_model=DevolucaoResponse,
+    summary="Atualiza devolução GRU (Form 9.11)",
+)
+def atualizar_devolucao(
+    rede_id: str,
+    devolucao_id: UUID,
+    dados: DevolucaoUpdate,
+    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_ORCAMENTO)),
+    db: Session = Depends(get_db),
+):
+    return orcamento_service.atualizar_devolucao(db, rede_id, devolucao_id, dados, user)
+
+
 @router.get(
     "/{rede_id}/{orcamento_id}",
     response_model=OrcamentoResponse,
@@ -591,6 +645,20 @@ def deletar(
     return {"ok": True, "mensagem": f"Linha orçamentária '{orcamento_id}' excluída com sucesso."}
 
 
+@router.post(
+    "/{rede_id}/pedidos/{pedido_id}/parecer-prestacao",
+    summary="Parecer da prestação de contas (Form 9.10): consolida executado e baixa a reserva",
+)
+def parecer_prestacao(
+    rede_id: str,
+    pedido_id: str,
+    payload: ParecerPrestacaoPayload,
+    user: dict = Depends(exigir_papeis(*PAPEIS_DECISORES_PLENOS)),
+    db: Session = Depends(get_db),
+):
+    return orcamento_service.registrar_parecer_prestacao(db, rede_id, pedido_id, payload, user)
+
+
 # ── Execução Financeira (registrarRepasse, registrarDespesa, corrigirLancamento) ──
 
 
@@ -611,7 +679,9 @@ def registrar_repasse(
 def registrar_despesa(
     rede_id: str,
     payload: RegistrarDespesaPayload,
-    user: dict = Depends(exigir_papeis(*PAPEIS_GESTAO_ORCAMENTO)),
+    user: dict = Depends(
+        exigir_papeis(*PAPEIS_GESTAO_ORCAMENTO, "coord_tema", "responsavel_plano_acao")
+    ),
     db: Session = Depends(get_db),
 ):
     """Registra gasto com validação completa: vigência, saldo, pendências."""

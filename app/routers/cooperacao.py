@@ -9,7 +9,7 @@ Endpoints para:
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -300,7 +300,8 @@ def obter_cotutela(
     "/{rede_id}/cotutelas",
     response_model=CotutelaDuplaTitulacaoResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Cadastra registro de cotutela ou dupla titulação por PPG",
+    summary="[Legado 2.6] Criação manual desabilitada — use o Form 2.1 (acordos)",
+    deprecated=True,
 )
 def criar_cotutela(
     rede_id: str,
@@ -308,8 +309,13 @@ def criar_cotutela(
     user: dict = Depends(exigir_papeis(*PAPEIS_ESCRITA_COOPERACAO)),
     db: Session = Depends(get_db),
 ) -> CotutelaDuplaTitulacaoResponse:
-    _checar_escopo_ies_cooperacao(db, user, rede_id, dados)
-    return cooperacao_service.criar_cotutela(db=db, rede_id=rede_id, dados=dados)
+    raise HTTPException(
+        status_code=status.HTTP_410_GONE,
+        detail=(
+            "Criação manual isolada de cotutela/dupla titulação (Form 2.6) foi desabilitada: "
+            "cadastre no Form 2.1 (acordo com instrumento COTUTELA_DUPLA)."
+        ),
+    )
 
 
 @router.put(

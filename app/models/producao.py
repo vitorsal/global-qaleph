@@ -77,7 +77,9 @@ class ProducaoIntelectual(Base):
     tema_id = Column(
         UUID(as_uuid=True), ForeignKey("tema.id", ondelete="RESTRICT"), nullable=True
     )  # Vínculo com o tema do projeto (opcional para importações em massa)
-    fonte_dados = Column(String(32), nullable=False, default="manual", server_default=text("'manual'"))
+    fonte_dados = Column(
+        String(32), nullable=False, default="manual", server_default=text("'manual'")
+    )
     scopus_eid = Column(String(64), nullable=True)
     tipo_documento_fonte = Column(String(64), nullable=True)
     fase_projeto = Column(
@@ -117,6 +119,12 @@ class ProducaoIntelectual(Base):
     idioma_credito = Column(String(16), nullable=True)
     arquivo_id = Column(
         UUID(as_uuid=True), ForeignKey("arquivos.id", ondelete="SET NULL"), nullable=True
+    )
+    # Form. 6.1 → 7.2: parceiro não acadêmico vinculado (aciona o espelhamento na D7).
+    parceiro_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("parceiros_nao_academicos.id", ondelete="SET NULL"),
+        nullable=True,
     )
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)

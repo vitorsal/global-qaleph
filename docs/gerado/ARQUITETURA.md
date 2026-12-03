@@ -13,7 +13,7 @@ O **QAleph Global** é uma plataforma web para governança, planejamento estrat�
 A arquitetura atual do sistema organiza-se nos seguintes pilares:
 
 1. **Arquitetura em Camadas no Backend (`app/`)**:
-   - **Apresentação & Validação**: 22 módulos de routers FastAPI (`app/routers/`) somando 377 endpoints REST e contratos Pydantic v2 (`app/schemas/`).
+   - **Apresentação & Validação**: 22 módulos de routers FastAPI (`app/routers/`) somando 378 endpoints REST e contratos Pydantic v2 (`app/schemas/`).
    - **Middleware de Auditoria de Acesso**: `AuditoriaAcessoDadosMiddleware` (`app/middleware/auditoria_acesso.py`) registra leituras `GET` bem-sucedidas em rotas com dados pessoais na tabela `auditoria_acesso_dados`.
    - **Serviços e Regras de Negócio**: camada `app/services/` com repositórios e lógica de domínio.
    - **Eventos Pós-Escrita (`app/core/events.py` e `app/services/hooks/`)**: dispatcher síncrono em memória acionado após gravações para efeitos colaterais de domínio e notificações.
@@ -24,7 +24,7 @@ A arquitetura atual do sistema organiza-se nos seguintes pilares:
 3. **Multi-Tenant Estrutural**:
    - Particionamento lógico por `rede_id` nas tabelas de cliente do PostgreSQL 17, validado por JWT (header `Bearer` ou cookie HttpOnly `cgt_session`) e pertencimento ativo em `membros_rede` (`app/core/security.py`).
 4. **Versionamento Único de Schema**:
-   - Migrações gerenciadas pelo Alembic (`app/db/migrations/versions/`, 87 revisões até `k2f3a4b5c6d7`), aplicadas automaticamente no startup da aplicação (`lifespan` em `app/main.py`).
+   - Migrações gerenciadas pelo Alembic (`app/db/migrations/versions/`, 134 revisões até `b6c7d8e9f0a1`), aplicadas automaticamente no startup da aplicação (`lifespan` em `app/main.py`).
 
 ---
 
@@ -47,7 +47,7 @@ flowchart TD
     end
 
     subgraph Externos["Sistemas e Serviços Externos"]
-        GoogleAuth["Google Identity Services (OAuth 2.0 / ID Token)"]
+        GoogleAuth["Google Identity Services / Microsoft Entra ID (OAuth 2.0 / ID Token)"]
         OpenAlex["OpenAlex API (Produção Científica e DOI)"]
         Crossref["Crossref / Unpaywall / DOAJ (Metadados e Acesso Aberto)"]
         ROR["ROR API (Registro de Organizações de Pesquisa)"]
@@ -64,7 +64,7 @@ flowchart TD
     CG -->|"Coordena governança, orçamento, pedidos e prestação de contas"| AppQAleph
     CT -->|"Gere tema estratégico, planos de ação, projetos e dimensões"| AppQAleph
     RP -->|"Registra indicadores operacionais e solicita recursos da sua IES"| AppQAleph
-    RPA -->|"Atualiza ações do Plano de Ação"| AppQAleph
+    RPA -->|"Atualiza ações, solicita custeio do Projeto e envia prestação/GRU"| AppQAleph
     Ben -->|"Completa ficha em Meus dados e submete/presta contas de pedidos"| AppQAleph
 
     AppQAleph -->|"Valida ID Token"| GoogleAuth
@@ -167,7 +167,7 @@ flowchart TD
     subgraph Dominio["Modelos & Persistência (app/models & app/db)"]
         Models["17 módulos de domínio (+ base.py) em app/models/ (SQLAlchemy 2.0)"]
         SessionAudit["db/session.py (before_flush -> auditoria_mutacao)"]
-        Alembic["db/migrations/ (87 revisões Alembic; head k2f3a4b5c6d7)"]
+        Alembic["db/migrations/ (134 revisões Alembic; head f4a5b6c7d8e9)"]
     end
 
     Middleware --> Apresentacao
@@ -225,12 +225,12 @@ sequenceDiagram
 2. **Inicialização da Aplicação (`lifespan` em `app/main.py`)**:
    - Valida segredos obrigatórios em produção (`settings.validar_seguranca_producao()`).
    - Garante a criação do diretório de uploads (`settings.upload_path`).
-   - Executa `alembic upgrade head` via `alembic.ini`, mantendo o banco sincronizado com a revisão `k2f3a4b5c6d7`.
+   - Executa `alembic upgrade head` via `alembic.ini`, mantendo o banco sincronizado com a revisão `b6c7d8e9f0a1`.
    - Executa seed idempotente da rede piloto `demo` em `redes` e sincroniza entradas ausentes de `painel_config` a partir de `redes`.
    - Registra os hooks de ciclo de vida (`registrar_hooks()`) e inicia o `APScheduler` (`iniciar_scheduler()`).
 3. **Trilha de Auditoria em Banco**:
-   - **Mutações (`app/db/session.py`)**: o listener SQLAlchemy `before_flush` captura automaticamente `INSERT`, `UPDATE` e `DELETE` das entidades ORM e grava snapshots em `auditoria_mutacao`.
-   - **Acessos a Dados Pessoais (`app/middleware/auditoria_acesso.py`)**: leituras `GET` bem-sucedidas em rotas de beneficiários, membros, bolsas, missões, comitês e portabilidade LGPD são registradas em `auditoria_acesso_dados`.
+   - **Mutações (`app/db/session.py`)**: o listener SQLAlchemy `before_flush` captura automaticamente `INSERT`, `UPDATE` e `DELETE` das entidades ORM (incluindo PKs string como `orcamento`, `projeto` e `redes`) e grava snapshots com `usuario_id`, `papel` e `ip` em `auditoria_mutacao`, protegida por trigger PostgreSQL de imutabilidade (`trg_auditoria_mutacao_imutavel`).
+   - **Acessos a Dados Pessoais (`app/middleware/auditoria_acesso.py`)**: leituras, exportações e downloads `GET` bem-sucedidos em rotas de beneficiários, membros, bolsas, missões, comitês, estrangeiros, termos, pedidos, exportações de relatórios (`/api/relatorios/{rede}/.../exportar`), downloads (`/api/files/{id}`, `/api/uploads-protegido/...`) e portabilidade LGPD são registrados com `papel` em `auditoria_acesso_dados`, protegida por trigger PostgreSQL de imutabilidade (`trg_auditoria_acesso_dados_imutavel`).
 4. **Atalhos Operacionais (`Makefile`)**:
    - `make up` / `make down` / `make build` / `make restart` / `make logs` / `make ps`
    - `make lint` / `make lint-fix` / `make format` (Ruff)

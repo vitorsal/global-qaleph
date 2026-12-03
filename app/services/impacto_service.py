@@ -151,7 +151,7 @@ def criar_parceiro(
         justificativa=dados.justificativa,
         data_inicio=dados.data_inicio,
         data_fim=dados.data_fim,
-        status=dados.status or "ativo",
+        status=dados.status or "ativa",
         pais=pais,
         is_internacional=_eh_internacional(pais, dados.is_internacional),
         instrumento_formalizacao=inst_form,
@@ -364,6 +364,71 @@ def atualizar_producao_impacto(
     _commit_parceiro(db)
     db.refresh(p)
     return p
+
+
+_TIPOS_PRODUCAO_D7 = {
+    "patente",
+    "software",
+    "artigo",
+    "relatorio_tecnico",
+    "politica_publica",
+}
+
+
+def espelhar_producao_d6(db: Session, producao) -> None:
+    """Espelha na D7 produção da D6 com destaque de impacto ou parceiro não acadêmico.
+
+    Idempotente (chave `producao_origem_id`): cria/atualiza o espelho quando a produção
+    qualifica e remove o espelho quando deixa de qualificar. Não faz commit.
+    """
+    espelho = (
+        db.query(ProducaoImpactoSociedade)
+        .filter(ProducaoImpactoSociedade.producao_origem_id == producao.id)
+        .first()
+    )
+    if not (producao.is_destaque_impacto or producao.parceiro_id):
+        if espelho:
+            db.delete(espelho)
+        return
+
+    nome_parceiro = None
+    if producao.parceiro_id:
+        parceiro = (
+            db.query(ParceiroNaoAcademico)
+            .filter(
+                ParceiroNaoAcademico.id == producao.parceiro_id,
+                ParceiroNaoAcademico.rede_id == producao.rede_id,
+            )
+            .first()
+        )
+        nome_parceiro = parceiro.nome_entidade if parceiro else None
+    subtipo = (producao.subtipo or "").strip().lower()
+    campos = {
+        "instituicao_id": producao.instituicao_id,
+        "tema_id": producao.tema_id,
+        "parceiro_id": producao.parceiro_id,
+        "nome_parceiro": nome_parceiro,
+        "titulo": producao.titulo,
+        "tipo_producao": subtipo if subtipo in _TIPOS_PRODUCAO_D7 else "tecnica",
+        "impacto_gerado": producao.impactos_obtidos_esperados or producao.descricao,
+        "ano": producao.ano,
+        "arquivo_id": producao.arquivo_id,
+    }
+    if espelho is None:
+        db.add(
+            ProducaoImpactoSociedade(
+                id=uuid.uuid4(),
+                rede_id=producao.rede_id,
+                producao_origem_id=producao.id,
+                criado_em=datetime.now(UTC),
+                atualizado_em=datetime.now(UTC),
+                **campos,
+            )
+        )
+        return
+    for k, v in campos.items():
+        setattr(espelho, k, v)
+    espelho.atualizado_em = datetime.now(UTC)
 
 
 def deletar_producao_impacto(db: Session, rede_id: str, producao_id: uuid.UUID) -> None:

@@ -4,7 +4,6 @@ redes_service.py — Regras de negócio para criação e governança de redes.
 """
 
 import contextlib
-import json
 import logging
 import re
 from datetime import UTC, date, datetime
@@ -74,12 +73,16 @@ def exigir_plataforma(user: dict):
 
 def exigir_pode_gerir_rede(db: Session, user: dict, rede: str):
     """Exige que o usuário seja Admin do Sistema, Comitê Administrativo ou Comitê Gestor da rede."""
-    from app.core.security import resolver_contexto_acesso, usuario_eh_plataforma
+    from app.core.security import (
+        papeis_do_contexto,
+        resolver_contexto_acesso,
+        usuario_eh_plataforma,
+    )
 
     if usuario_eh_plataforma(user):
         return
     ctx = resolver_contexto_acesso(db, user, rede)
-    if ctx.get("papel") in ("comite_administrativo", "comite_gestor"):
+    if papeis_do_contexto(ctx) & {"comite_administrativo", "comite_gestor"}:
         return
     raise HTTPException(
         status_code=403,

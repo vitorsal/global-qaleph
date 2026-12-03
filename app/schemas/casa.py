@@ -312,10 +312,32 @@ class PresencaEstrangeiroBase(BaseModel):
         return self
 
 
+MSG_MOBILIDADE_FORMAL_MANUAL = (
+    "Mobilidade formal não pode ser cadastrada manualmente na Dimensão 4: "
+    "ela é projetada automaticamente das bolsas IN da Dimensão 5."
+)
+
+
+def _rejeitar_mobilidade_formal_manual(data):
+    """Bloqueia tipo_vinculo='mobilidade_formal' / is_mobilidade_formal=True vindos do cliente."""
+    if not isinstance(data, dict):
+        return data
+    tipo = str(data.get("tipo_vinculo") or "").strip().lower()
+    flag = data.get("is_mobilidade_formal")
+    if flag is not None and _para_bool(flag):
+        raise ValueError(MSG_MOBILIDADE_FORMAL_MANUAL)
+    if tipo in ("mobilidade_formal", "mobilidade"):
+        raise ValueError(MSG_MOBILIDADE_FORMAL_MANUAL)
+    return data
+
+
 class PresencaEstrangeiroCreate(PresencaEstrangeiroBase):
     """Payload para registro de presença de estrangeiro."""
 
-    pass
+    @model_validator(mode="before")
+    @classmethod
+    def bloquear_mobilidade_formal(cls, data):
+        return _rejeitar_mobilidade_formal_manual(data)
 
 
 class PresencaEstrangeiroUpdate(BaseModel):
@@ -363,6 +385,11 @@ class PresencaEstrangeiroUpdate(BaseModel):
     def _mobilidade_para_bool_update(cls, v):
         return None if v is None else _para_bool(v)
 
+    @model_validator(mode="before")
+    @classmethod
+    def bloquear_mobilidade_formal(cls, data):
+        return _rejeitar_mobilidade_formal_manual(data)
+
     @model_validator(mode="after")
     def validar_datas_update(self):
         if (
@@ -384,6 +411,7 @@ class PresencaEstrangeiroResponse(PresencaEstrangeiroBase):
     em_andamento: bool
     somente_leitura: bool = False
     origem_projecao: str | None = None
+    projeto_id: str | None = None
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
 

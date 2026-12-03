@@ -9,6 +9,7 @@ dia (ou do marco já avisado) não duplicam o aviso.
 from __future__ import annotations
 
 import logging
+import uuid
 from datetime import date, timedelta
 from typing import Any
 
@@ -32,7 +33,10 @@ from app.models.regua_alerta import AlertaReguaDisparo
 
 logger = logging.getLogger(__name__)
 
-def marco_atingido(evento: EventoRegua | tuple[int, ...] | None, ancora: date, hoje: date) -> int | None:
+
+def marco_atingido(
+    evento: EventoRegua | tuple[int, ...] | None, ancora: date, hoje: date
+) -> int | None:
     """Deslocamento (hoje − âncora) se hoje cai num marco da régua; senão None."""
     delta = (hoje - ancora).days
     offsets = evento.offsets if isinstance(evento, EventoRegua) else evento
@@ -104,7 +108,7 @@ def _coletar_pos_retorno(db: Session, rede_id: str, hoje: date):
             "ancora": b.data_retorno_brasil,
             "nome_peca": f"Atualização cadastral pós-retorno — {ben.nome}",
             "pendencia": "Atualizar endereço, telefone e e-mail em até 10 dias do retorno (Form 9.9).",
-            "extras": [{"email": ben.email}] if ben.email else [],
+            "extras": [{"email": ben.email, "uid": ben.email}] if ben.email else [],
             "tema_id": None,
         }
 
@@ -138,7 +142,9 @@ def _coletar_desistencia_rede(db: Session, rede_id: str, hoje: date):
         TermoOutorga.rede_id == rede_id,
         TermoOutorga.data_envio_capes.isnot(None),
         func.lower(func.coalesce(TermoOutorga.tipo, "")).like("%outorga%"),
-        func.lower(func.coalesce(TermoOutorga.status, "vigente")).notin_(("desistencia", "cancelado")),
+        func.lower(func.coalesce(TermoOutorga.status, "vigente")).notin_(
+            ("desistencia", "cancelado")
+        ),
     )
     for t in q.all():
         yield {
@@ -231,6 +237,135 @@ def _coletar_prestacao_individual(db: Session, rede_id: str, hoje: date):
             }
 
 
+def _extras_bolsa(db: Session, b: Any) -> list[dict[str, str]]:
+    """Beneficiário e Coord. de Projeto da bolsa (e-mail + uid → alerta in-app e e-mail)."""
+    from app.models.onda0_entidades import BeneficiarioRede
+    from app.models.rede import Projeto
+
+    ids = []
+    if b.beneficiario_id:
+        ids.append(b.beneficiario_id)
+    if b.projeto_id:
+        try:
+            proj = db.query(Projeto).filter(Projeto.id == uuid.UUID(str(b.projeto_id))).first()
+        except ValueError:
+            proj = None
+        if proj is not None and proj.coordenador_beneficiario_id:
+            ids.append(proj.coordenador_beneficiario_id)
+    extras: list[dict[str, str]] = []
+    if not ids:
+        return extras
+    for ben in db.query(BeneficiarioRede).filter(BeneficiarioRede.id.in_(ids)).all():
+        email = str(ben.email or "").strip().lower()
+        if email and all(e["email"] != email for e in extras):
+            extras.append({"email": email, "uid": email})
+    return extras
+
+
+def _bolsas_ativas(db: Session, rede_id: str):
+    from app.models import BolsaMobilidade
+
+    inativas = ("encerrada", "cancelada", "desistencia", "finalizada")
+    return (
+        db.query(BolsaMobilidade)
+        .filter(
+            BolsaMobilidade.rede_id == rede_id,
+            func.lower(func.coalesce(BolsaMobilidade.status, "")).notin_(inativas),
+        )
+        .all()
+    )
+
+
+def _coletar_seguro_saude(db: Session, rede_id: str, hoje: date):
+    """Apólice de seguro-saúde pendente: âncora = chegada ao destino (D+15, D+25, D+30)."""
+    from app.models.onda0_entidades import DocumentoRede
+
+    for b in _bolsas_ativas(db, rede_id):
+        chegada = getattr(b, "data_chegada_destino", None) or b.data_inicio
+        if not chegada:
+            continue
+        entregues = {
+            str(d.tipo or "").lower()
+            for d in db.query(DocumentoRede)
+            .filter(DocumentoRede.rede_id == rede_id, DocumentoRede.bolsa_id == b.id)
+            .all()
+            if str(d.status or "").lower() in ("entregue", "aprovado")
+            or getattr(d, "data_envio", None) is not None
+        }
+        if {"comprovante_chegada", "apolice_seguro"} & entregues:
+            continue
+        yield {
+            "entidade_id": str(b.id),
+            "ancora": chegada,
+            "nome_peca": f"Apólice de seguro-saúde — {b.beneficiario_nome or 'bolsista'}",
+            "pendencia": (
+                "Enviar o comprovante da apólice de seguro-saúde em até 30 dias da chegada "
+                "ao destino (Anexos XI e XII)."
+            ),
+            "extras": _extras_bolsa(db, b),
+            "tema_id": str(b.tema_id) if b.tema_id else None,
+        }
+
+
+def _coletar_caso_fortuito(db: Session, rede_id: str, hoje: date):
+    """Caso fortuito/força maior/interrupção sem comprovação: D+15, D+25, D+30 da ocorrência."""
+    from app.models import BolsaMobilidade
+    from app.models.ocorrencia import OcorrenciaBolsa
+
+    q = db.query(OcorrenciaBolsa).filter(
+        OcorrenciaBolsa.rede_id == rede_id,
+        OcorrenciaBolsa.tipo.in_(("caso_fortuito_forca_maior", "interrupcao_desistencia")),
+        OcorrenciaBolsa.resolvida_em.is_(None),
+        OcorrenciaBolsa.arquivo_id.is_(None),
+    )
+    for o in q.all():
+        extras: list[dict[str, str]] = []
+        tema_id = None
+        if o.vinculo_tipo == "bolsa":
+            try:
+                b = (
+                    db.query(BolsaMobilidade)
+                    .filter(BolsaMobilidade.id == uuid.UUID(str(o.vinculo_id)))
+                    .first()
+                )
+            except ValueError:
+                b = None
+            if b is not None:
+                extras = _extras_bolsa(db, b)
+                tema_id = str(b.tema_id) if b.tema_id else None
+        yield {
+            "entidade_id": str(o.id),
+            "ancora": o.data_ocorrencia,
+            "nome_peca": f"Comprovação de ocorrência ({o.tipo.replace('_', ' ')})",
+            "pendencia": (
+                "Anexar a documentação comprobatória e regularizar a ocorrência em até 30 dias "
+                "(Anexos X, XI e XII)."
+            ),
+            "extras": extras,
+            "tema_id": tema_id,
+        }
+
+
+def _coletar_retorno_bolsa(db: Session, rede_id: str, hoje: date):
+    """Retorno ao Brasil/origem: âncora = fim da bolsa (D-30, D+30, D+45, D+60)."""
+    for b in _bolsas_ativas(db, rede_id):
+        if not b.data_fim or b.data_retorno_brasil is not None:
+            continue
+        if str(b.situacao_retorno or "").lower() == "regularizado":
+            continue
+        yield {
+            "entidade_id": str(b.id),
+            "ancora": b.data_fim,
+            "nome_peca": f"Retorno ao Brasil (60 dias) — {b.beneficiario_nome or 'bolsista'}",
+            "pendencia": (
+                "Registrar a data de retorno ao Brasil em até 60 dias do término da bolsa "
+                f"(limite {(b.data_retorno_previsto or b.data_fim + timedelta(days=60)).isoformat()})."
+            ),
+            "extras": _extras_bolsa(db, b),
+            "tema_id": str(b.tema_id) if b.tema_id else None,
+        }
+
+
 COLETORES = {
     "DESIGNACAO_MEMBRO": _coletar_designacao,
     "ATUALIZACAO_POS_RETORNO": _coletar_pos_retorno,
@@ -238,6 +373,9 @@ COLETORES = {
     "DESISTENCIA_REDE": _coletar_desistencia_rede,
     "PRESTACAO_CONTAS_REPASSES": _coletar_prestacao_repasses,
     "PRESTACAO_CONTAS_INDIVIDUAL": _coletar_prestacao_individual,
+    "SEGURO_SAUDE": _coletar_seguro_saude,
+    "CASO_FORTUITO_INTERRUPCAO": _coletar_caso_fortuito,
+    "RETORNO_BOLSA": _coletar_retorno_bolsa,
 }
 
 
@@ -328,9 +466,13 @@ def executar_regua(
                 marco = (hoje - oc["ancora"]).days
             if marco is None:
                 continue
-            if not dry_run and not forcar and not registrar_disparo(
-                db, rede_id, chave, oc["entidade_id"], marco
+            if (
+                not dry_run
+                and not forcar
+                and not registrar_disparo(db, rede_id, chave, oc["entidade_id"], marco)
             ):
                 continue  # marco já avisado
-            alertas.append(disparar_evento(db, rede_id, nome_rede, evento, oc, marco, dry_run=dry_run))
+            alertas.append(
+                disparar_evento(db, rede_id, nome_rede, evento, oc, marco, dry_run=dry_run)
+            )
     return alertas

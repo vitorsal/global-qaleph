@@ -39,12 +39,16 @@ from app.models import (
     RepasseRecurso,
     TemaPpg,
 )
+from app.models.acesso import Pedido
+from app.models.ocorrencia import OcorrenciaBolsa
 from app.schemas.orcamento import (
     BolsaCotaCreate,
     BolsaCotaUpdate,
     CatalogoSubrubricaItem,
     CoberturaContrapartidasResponse,
     ContrapartidaCreate,
+    DevolucaoCreate,
+    DevolucaoUpdate,
     ExecucaoFinanceiraIesItem,
     FapCreate,
     OrcamentoCreate,
@@ -55,6 +59,7 @@ from app.schemas.orcamento import (
     UsoCartaoItemResponse,
     UsoCartaoResumoResponse,
 )
+from app.schemas.pedidos import ParecerPrestacaoPayload
 from app.services.filtros_service import aplicar_filtros_cruzados
 from app.services.redes_service import exigir_pode_gerir_rede
 
@@ -110,6 +115,41 @@ SUBTIPOS_VEDADOS_AUXPE = {
     "capital",
     "anuidade_associacao",
     "assinatura_periodico",
+    # Edital 13.5 / Manual AUXPE: demais vedações verificadas automaticamente.
+    "palestra",
+    "palestras",
+    "consultoria",
+    "consultoria_externa",
+    "consultoria_pessoa_fisica",
+    "palestrante_externo",
+    "taxa_inscricao",
+    "inscricao",
+    "tuition",
+    "taxa_matricula",
+    "taxas_academicas",
+    "apoio_administrativo",
+    "servicos_administrativos",
+    "curso_idiomas",
+    "idiomas",
+    "ensino_idiomas",
+    "item_nao_tecnico_evento",
+    "coffee_break",
+    "brindes",
+    "alimentacao_evento",
+    "decoracao_evento",
+    "multa",
+    "multas",
+    "juros",
+    "encargos_financeiros",
+    "juros_e_multas",
+}
+# Teto do Cartão BB Pesquisa/CAPES (Manual AUXPE Seção 4; 4.1 C.5) — espelha vw_uso_cartao_dia_mes.
+LIMITES_CARTAO_BB = {
+    "qtd_saques_dia": 5,
+    "saques_mes": 40_000.0,
+    "boletos_dia": 20_000.0,
+    "boletos_mes": 120_000.0,
+    "ted_dia": 20_000.0,
 }
 LIMITE_PPGS_REDE_ITEM_14_3 = 200
 
@@ -820,6 +860,9 @@ def criar_orcamento(
         .first()
     )
 
+    auto_num = (dados.autorizacao_previa_capes_numero or "").strip() or None
+    permitir_rem = bool(dados.permitir_remanejamento)
+
     if not orcamento:
         orcamento = Orcamento(
             id=doc_id,
@@ -846,6 +889,11 @@ def criar_orcamento(
             ies=ies_val,
             tipo_recurso_auxpe=dados.tipo_recurso_auxpe,
             vedacao_verificada=bool(dados.vedacao_verificada),
+            permitir_remanejamento=permitir_rem,
+            autorizacao_previa_capes_numero=auto_num,
+            autorizacao_previa_capes_data=dados.autorizacao_previa_capes_data,
+            arquivo_autorizacao_id=dados.arquivo_autorizacao_id,
+            arquivo_id=dados.arquivo_id,
             **(
                 {"missao_parametros": dados.missao_parametros}
                 if dados.missao_parametros is not None
@@ -868,6 +916,15 @@ def criar_orcamento(
         if dados.tipo_recurso_auxpe:
             orcamento.tipo_recurso_auxpe = dados.tipo_recurso_auxpe
         orcamento.vedacao_verificada = bool(dados.vedacao_verificada)
+        orcamento.permitir_remanejamento = permitir_rem
+        if auto_num is not None:
+            orcamento.autorizacao_previa_capes_numero = auto_num
+        if dados.autorizacao_previa_capes_data is not None:
+            orcamento.autorizacao_previa_capes_data = dados.autorizacao_previa_capes_data
+        if dados.arquivo_autorizacao_id is not None:
+            orcamento.arquivo_autorizacao_id = dados.arquivo_autorizacao_id
+        if dados.arquivo_id is not None:
+            orcamento.arquivo_id = dados.arquivo_id
         if ies_val:
             orcamento.ies = ies_val
         if dados.fonte_nome:
@@ -909,12 +966,25 @@ def atualizar_orcamento(
     update_dict.pop("valor_empenhado", None)
     rubrica_final = update_dict.get("rubrica") or orcamento.rubrica
     permitir_final = update_dict.get("permitir_remanejamento", orcamento.permitir_remanejamento)
-    if permitir_final and rubrica_final != "manutencao_projetos":
-        raise HTTPException(
-            422,
-            "Remanejamento interno só é permitido na rubrica `Manutenção de projetos`, dentro do "
-            "mesmo exercício e com autorização prévia da CAPES (4.1 C.4).",
-        )
+    if "autorizacao_previa_capes_numero" in update_dict:
+        update_dict["autorizacao_previa_capes_numero"] = (
+            update_dict["autorizacao_previa_capes_numero"] or ""
+        ).strip() or None
+    autorizacao_final = update_dict.get(
+        "autorizacao_previa_capes_numero", orcamento.autorizacao_previa_capes_numero
+    )
+    if permitir_final:
+        if rubrica_final != "manutencao_projetos":
+            raise HTTPException(
+                422,
+                "Remanejamento interno só é permitido na rubrica `Manutenção de projetos`, dentro do "
+                "mesmo exercício e com autorização prévia da CAPES (4.1 C.4).",
+            )
+        if not str(autorizacao_final or "").strip():
+            raise HTTPException(
+                422,
+                "Remanejamento interno exige o Nº da Autorização Prévia da CAPES (4.1 C.4).",
+            )
 
     if any(k in update_dict for k in ("instituicao_id", "tema_id", "projeto_id", "nivel")):
         proj = update_dict.get(
@@ -954,16 +1024,58 @@ def atualizar_orcamento(
     return orcamento
 
 
+def exigir_linha_excluivel(db: Session, rede_id: str, orcamento: Orcamento) -> None:
+    """Bloqueia (HTTP 409) a exclusão de linha com reservado/executado/devolvido ou vínculos.
+
+    As FKs de pedidos, devoluções e ocorrências são `SET NULL`: apagar a linha orfanaria
+    reservas, GRUs e estornos; `despesas` (RESTRICT) viraria erro 500.
+    """
+    from app.services.reserva_orcamentaria import saldo_da_linha
+
+    saldo = saldo_da_linha(orcamento)
+    motivos = [
+        f"{rotulo} R$ {valor:.2f}"
+        for rotulo, valor in (
+            ("reservado", saldo["reservado"]),
+            ("executado", saldo["executado"]),
+            ("devolvido", saldo["devolvido_saldo_nao_executado"]),
+        )
+        if valor > 0
+    ]
+    oid = str(orcamento.id)
+    for rotulo, modelo in (
+        ("pedidos", Pedido),
+        ("despesas", DespesaRede),
+        ("devoluções", Devolucao),
+        ("ocorrências", OcorrenciaBolsa),
+    ):
+        if (
+            db.query(modelo.id)
+            .filter(modelo.rede_id == rede_id, modelo.orcamento_id == oid)
+            .first()
+        ):
+            motivos.append(f"{rotulo} vinculados")
+    if motivos:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Linha orçamentária não pode ser excluída (" + "; ".join(motivos) + "). "
+                "Zere/estorne a movimentação ou cancele os vínculos com justificativa."
+            ),
+        )
+
+
 def deletar_orcamento(
     db: Session,
     rede_id: str,
     orcamento_id: str,
     user: dict | None = None,
 ) -> bool:
-    """Exclui permanentemente uma linha orçamentária."""
+    """Exclui uma linha orçamentária sem movimentação (4.3 / 4.1 C.3); com movimentação → 409."""
     orcamento = obter_orcamento(db, rede_id, orcamento_id)
     if orcamento.nivel in ("tema", "projeto") and user is not None:
         exigir_instituicao_coordenadora(db=db, user=user, rede_id=rede_id)
+    exigir_linha_excluivel(db, rede_id, orcamento)
     db.delete(orcamento)
     db.commit()
     return True
@@ -1073,7 +1185,8 @@ def obter_resumo_financeiro(
         total_devolvido_saldo = sum(
             float(getattr(d, "valor", 0.0) or 0.0)
             for d in dev_registros
-            if (getattr(d, "natureza", None) or NATUREZA_DEVOLUCAO_SALDO) == NATUREZA_DEVOLUCAO_SALDO
+            if (getattr(d, "natureza", None) or NATUREZA_DEVOLUCAO_SALDO)
+            == NATUREZA_DEVOLUCAO_SALDO
         )
     else:
         total_devolvido_saldo = total_devolvido_orc
@@ -1097,9 +1210,7 @@ def obter_resumo_financeiro(
 
     # 4.1 C.3: Saldo = Aprovado − Reservado − Executado − Devolvido à CAPES (saldo não executado).
     # A devolução via GRU não recompõe o saldo (o recurso retornou à União).
-    saldo_remanescente = (
-        total_aprovado - total_empenhado - total_executado - total_devolvido_saldo
-    )
+    saldo_remanescente = total_aprovado - total_empenhado - total_executado - total_devolvido_saldo
     percentual_executado = (total_executado / total_aprovado * 100) if total_aprovado > 0 else 0.0
 
     # Índice de equidade ponderado pelo número de PPGs por IES (FIN-009), default None
@@ -1462,8 +1573,304 @@ def _remanejamento_interno_autorizado(orc: Orcamento) -> bool:
     )
 
 
+_STATUS_PROJETO_INATIVOS = ("encerrado", "cancelado", "inativo")
+
+
+def rede_possui_projetos_no_exercicio(
+    db: Session, rede_id: str, exercicio: int | None = None
+) -> bool:
+    """True quando a rede possui ao menos um Projeto de Cooperação ativo no exercício (Seção 2.3)."""
+    from datetime import date
+
+    from sqlalchemy import extract, func, or_
+
+    ano_ref = exercicio if exercicio is not None else date.today().year
+    rede_norm = (rede_id or "").strip().lower()
+    return (
+        db.query(Projeto.id)
+        .filter(
+            func.lower(Projeto.rede_id) == rede_norm,
+            or_(
+                Projeto.status.is_(None),
+                ~func.lower(Projeto.status).in_(_STATUS_PROJETO_INATIVOS),
+            ),
+            or_(
+                Projeto.vigencia_inicio.is_(None),
+                extract("year", Projeto.vigencia_inicio) <= ano_ref,
+            ),
+            or_(
+                Projeto.vigencia_fim.is_(None),
+                extract("year", Projeto.vigencia_fim) >= ano_ref,
+            ),
+        )
+        .first()
+        is not None
+    )
+
+
+def projetos_do_coordenador(db: Session, rede_id: str, ctx: dict[str, Any]) -> set[str]:
+    """Retorna os IDs dos Projetos vinculados ao Coordenador de Projeto no contexto/cadastro."""
+    from sqlalchemy import func
+
+    from app.core.security import valores_escopo_do_papel
+    from app.models import BeneficiarioRede
+
+    ids = {
+        pid for pid in valores_escopo_do_papel(ctx, "responsavel_plano_acao", "projeto_id") if pid
+    }
+    email = str(ctx.get("email") or "").strip().lower()
+    if email:
+        ben_ids = [
+            bid
+            for (bid,) in db.query(BeneficiarioRede.id)
+            .filter(
+                BeneficiarioRede.rede_id == rede_id,
+                func.lower(BeneficiarioRede.email) == email,
+            )
+            .all()
+        ]
+        if ben_ids:
+            for (pid,) in (
+                db.query(Projeto.id)
+                .filter(
+                    Projeto.rede_id == rede_id,
+                    Projeto.coordenador_beneficiario_id.in_(ben_ids),
+                )
+                .all()
+            ):
+                if pid:
+                    ids.add(str(pid))
+    return ids
+
+
+def validar_custeio_projeto_coordenador(
+    db: Session,
+    rede_id: str,
+    projeto_id: str,
+    rubrica: str,
+    exercicio: int | None,
+    valor: float,
+    excluir_pedido_id: Any = None,
+) -> dict[str, Any]:
+    """Valida que o custeio solicitado pelo Coordenador de Projeto respeita o saldo do seu Projeto."""
+    from app.services import reserva_orcamentaria
+
+    rub_norm = reserva_orcamentaria.normalizar_rubrica(rubrica)
+    q = db.query(Orcamento).filter(
+        Orcamento.rede_id == rede_id,
+        Orcamento.projeto_id == str(projeto_id).strip(),
+        Orcamento.rubrica == rub_norm,
+    )
+    if exercicio is not None:
+        q = q.filter(Orcamento.exercicio == exercicio)
+    linhas = q.all()
+    if not linhas:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Não há linha orçamentária cadastrada para o seu Projeto nesta rubrica "
+                f"({rub_norm or '?'}) e exercício ({exercicio or '?'})."
+            ),
+        )
+    disponivel_total = sum(reserva_orcamentaria.saldo_da_linha(o)["disponivel"] for o in linhas)
+    if excluir_pedido_id:
+        for o in linhas:
+            disponivel_total += reserva_orcamentaria.reserva_propria(
+                db, rede_id, excluir_pedido_id, o.id
+            )
+    if valor > disponivel_total + 0.005:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"Valor solicitado (R$ {valor:.2f}) excede o saldo disponível do seu Projeto "
+                f"(R$ {disponivel_total:.2f}) nesta rubrica e exercício."
+            ),
+        )
+    return {"disponivel": round(disponivel_total, 2), "orcamento_ids": [o.id for o in linhas]}
+
+
+def _emails_do_documento(db: Session, rede: str, doc: str) -> tuple[set[str], set[str]]:
+    """(emails de membros ativos, emails de qualquer membro/beneficiário) cujo CPF == `doc`."""
+    from app.core.security import gerar_hash_cpf
+    from app.models import BeneficiarioRede, MembroRede
+
+    h = gerar_hash_cpf(doc)
+    if not h:
+        return set(), set()
+    ativos: set[str] = set()
+    todos: set[str] = set()
+    for email, ativo in (
+        db.query(MembroRede.email, MembroRede.ativo)
+        .filter(MembroRede.rede_id == rede, MembroRede.cpf_hash == h)
+        .all()
+    ):
+        if email:
+            todos.add(email.strip().lower())
+            if ativo:
+                ativos.add(email.strip().lower())
+    for (email,) in (
+        db.query(BeneficiarioRede.email)
+        .filter(BeneficiarioRede.rede_id == rede, BeneficiarioRede.cpf_hash == h)
+        .all()
+    ):
+        if email:
+            todos.add(email.strip().lower())
+    return ativos, todos
+
+
+def _validar_favorecido_vedado(
+    db: Session,
+    rede: str,
+    *,
+    favorecido: dict,
+    repasse: dict,
+    ies: str | None,
+    meio_pagamento_auxpe: str,
+    user: dict,
+    titular_conta_documento: Any = None,
+) -> None:
+    """4.1 C.1: favorecido não pode ser membro ativo da IES, parente (até 3º grau) do portador
+    do repasse nem o próprio portador numa TED (mesmo titular)."""
+    import re
+
+    from app.models import MembroRede
+    from app.services.conflito_interesse_service import _parente
+
+    if favorecido.get("tipo_documento") != "cpf":
+        return
+    doc = re.sub(r"\D", "", str(favorecido.get("documento") or ""))
+    if len(doc) != 11:
+        return
+    ativos, todos = _emails_do_documento(db, rede, doc)
+    if ies:
+        ativos_ies = {
+            (e or "").strip().lower()
+            for (e,) in db.query(MembroRede.email)
+            .filter(
+                MembroRede.rede_id == rede,
+                MembroRede.ativo.is_(True),
+                MembroRede.ies_origem == ies,
+                MembroRede.cpf_hash.isnot(None),
+            )
+            .all()
+        } & ativos
+    else:
+        ativos_ies = ativos
+    if ativos_ies:
+        raise HTTPException(
+            422,
+            "Favorecido é membro ativo da IES: pagamento vedado (Edital 13.5 / Manual AUXPE).",
+        )
+
+    portadores = {
+        str(repasse.get(k) or "").strip().lower()
+        for k in ("portador_email", "responsavel_email", "coordenador_email")
+    }
+    portadores.add(str(user.get("email") or "").strip().lower())
+    portadores.discard("")
+    for email in todos:
+        parente = _parente(db, rede, email, portadores)
+        if parente:
+            raise HTTPException(
+                422,
+                "Favorecido possui vínculo de parentesco até o 3º grau com o portador do "
+                "repasse/AUXPE: despesa vedada (4.1 C.1).",
+            )
+    if meio_pagamento_auxpe == "TED_TAA_BB":
+        doc_titular = re.sub(r"\D", "", str(titular_conta_documento or ""))
+        if doc_titular and doc_titular == doc:
+            raise HTTPException(422, "TED para conta do mesmo titular é vedada (Manual AUXPE).")
+        for email in portadores:
+            if email in todos:
+                raise HTTPException(
+                    422,
+                    "TED para o próprio portador do repasse/AUXPE (mesmo titular) é vedada "
+                    "(Manual AUXPE Seções 2 e 4).",
+                )
+
+
+def avaliar_tetos_cartao_bb(uso: dict[str, float], meio: str, valor: float) -> str | None:
+    """Pura: devolve a mensagem de bloqueio se o lançamento romper um teto do Cartão BB."""
+    L = LIMITES_CARTAO_BB
+    if meio in ("SAQUE_TAA_BB", "SAQUE_VISA_PLUS_EXTERIOR"):
+        if uso.get("qtd_saques_dia", 0) + 1 > L["qtd_saques_dia"]:
+            return "Limite de 5 saques por dia no Cartão BB excedido (Manual AUXPE Seção 4-b)."
+        if uso.get("valor_saques_mes", 0.0) + valor > L["saques_mes"] + 1e-6:
+            return "Limite mensal de saques (R$ 40.000,00) do Cartão BB excedido."
+    elif meio in ("BOLETO_GRU_TAA", "BOLETO_GRU_CAIXA"):
+        if uso.get("valor_boletos_dia", 0.0) + valor > L["boletos_dia"] + 1e-6:
+            return "Limite diário de boletos/GRU (R$ 20.000,00) do Cartão BB excedido."
+        if uso.get("valor_boletos_mes", 0.0) + valor > L["boletos_mes"] + 1e-6:
+            return "Limite mensal de boletos/GRU (R$ 120.000,00) do Cartão BB excedido."
+    elif meio == "TED_TAA_BB" and uso.get("valor_ted_dia", 0.0) + valor > L["ted_dia"] + 1e-6:
+        return "Limite diário de TED em TAA (R$ 20.000,00) do Cartão BB excedido."
+    return None
+
+
+def _exigir_tetos_cartao_bb(
+    db: Session, rede: str, repasse_uuid: Any, data_despesa: str, meio: str, valor: float
+) -> None:
+    """4.1 C.5: bloqueia (antes do commit) lançamento que rompa os tetos de `vw_uso_cartao_dia_mes`."""
+    if meio not in (
+        "SAQUE_TAA_BB",
+        "SAQUE_VISA_PLUS_EXTERIOR",
+        "BOLETO_GRU_TAA",
+        "BOLETO_GRU_CAIXA",
+        "TED_TAA_BB",
+    ):
+        return
+    rows = (
+        db.execute(
+            sa_text(
+                "SELECT data_despesa, qtd_saques_dia, valor_boletos_dia, valor_ted_dia, "
+                "valor_saques_mes, valor_boletos_mes FROM vw_uso_cartao_dia_mes "
+                "WHERE rede_id = :r AND repasse_id = :rep "
+                "AND mes_referencia = DATE_TRUNC('month', CAST(:dt AS date))::date"
+            ),
+            {"r": rede, "rep": repasse_uuid, "dt": data_despesa},
+        )
+        .mappings()
+        .all()
+    )
+    uso: dict[str, float] = {}
+    for r in rows:
+        uso["valor_saques_mes"] = float(r["valor_saques_mes"] or 0)
+        uso["valor_boletos_mes"] = float(r["valor_boletos_mes"] or 0)
+        if str(r["data_despesa"]) == data_despesa:
+            uso["qtd_saques_dia"] = float(r["qtd_saques_dia"] or 0)
+            uso["valor_boletos_dia"] = float(r["valor_boletos_dia"] or 0)
+            uso["valor_ted_dia"] = float(r["valor_ted_dia"] or 0)
+    msg = avaliar_tetos_cartao_bb(uso, meio, valor)
+    if msg:
+        raise HTTPException(422, msg)
+
+
 def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict[str, Any]:
-    exigir_pode_gerir_rede(db, user, rede)
+    from app.core.security import (
+        papeis_do_contexto,
+        resolver_contexto_acesso,
+        usuario_eh_plataforma,
+        valores_escopo_do_papel,
+    )
+
+    is_plat = usuario_eh_plataforma(user)
+    ctx = resolver_contexto_acesso(db, user, rede)
+    papeis = papeis_do_contexto(ctx)
+    eh_gestor = is_plat or bool(papeis & {"comite_administrativo", "comite_gestor"})
+    if not eh_gestor:
+        if papeis & {"coord_tema", "responsavel_plano_acao"}:
+            tipo_in = _exigir_um_de(payload.get("tipo_despesa"), TIPOS_DESPESA, "tipo_despesa")
+            if tipo_in != "devolucao":
+                raise HTTPException(
+                    status_code=403,
+                    detail=(
+                        "Apenas Comitê Administrativo ou Comitê Gestor podem registrar despesas de "
+                        "custeio; Coordenador de Projeto/Tema pode submeter apenas devoluções via "
+                        "GRU (Form. 9.11)."
+                    ),
+                )
+        else:
+            exigir_pode_gerir_rede(db, user, rede)
     _exigir_recursos_nao_suspensos(db, rede)
 
     valor = _exigir_valor(payload.get("valor"), "valor")
@@ -1543,32 +1950,39 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
             "ou material rotineiro não são financiáveis com recurso CAPES.",
         )
 
-    # F-01 (Onda 3.1): valida checklist de vedações contra catalogo_vedacao WHERE ativo = TRUE
+    # 4.1 C.1: o checklist manual de 22 vedações foi substituído por validação automática
+    # (subtipos vedados, parentesco/membros, mesmo titular) + declaração única de ciência.
     vedacoes_in = payload.get("vedacoes_verificadas")
     codigos_vedacao_ativos: set[str] = set()
-    if vedacoes_in is not None:
-        from app.schemas.orcamento import _VEDACOES_MANUAL_22
-
-        ativos_db = {
+    if vedacoes_in:
+        # Legado: persiste as linhas do checklist informado (sem exigir completude).
+        codigos_vedacao_ativos = {
             r[0]
             for r in db.query(CatalogoVedacao.codigo).filter(CatalogoVedacao.ativo.is_(True)).all()
         }
-        esperados = ativos_db or set(_VEDACOES_MANUAL_22)
-        codigos_vedacao_ativos = ativos_db
-        informadas = {str(v).strip().upper() for v in vedacoes_in if str(v).strip()}
-        faltantes = sorted(esperados - informadas)
-        if faltantes:
-            raise HTTPException(
-                422,
-                "Checklist de vedações do Manual AUXPE incompleto. "
-                f"Itens faltantes ({len(faltantes)}): {', '.join(faltantes)}.",
-            )
+    if payload.get("declaracao_ciencia_vedacoes") is not True and not vedacoes_in:
+        raise HTTPException(
+            422,
+            "É obrigatório declarar ciência das vedações do Manual AUXPE / Edital 13.5 "
+            "(declaracao_ciencia_vedacoes).",
+        )
 
     meio_in = str(payload.get("meio_pagamento_auxpe") or "").strip().upper()
     meio_pagamento_auxpe = (
         meio_in
         if meio_in in MEIOS_PAGAMENTO_AUXPE_VALIDOS
         else MAPA_MEIO_PAGAMENTO_AUXPE.get(forma_pagamento, "CARTAO_CREDITO")
+    )
+
+    _validar_favorecido_vedado(
+        db,
+        rede,
+        favorecido=favorecido,
+        repasse=repasse,
+        ies=str(payload.get("ies") or repasse.get("ies") or "").strip() or None,
+        meio_pagamento_auxpe=meio_pagamento_auxpe,
+        user=user,
+        titular_conta_documento=payload.get("titular_conta_documento"),
     )
 
     orcamento_id = str(payload.get("orcamento_id") or "").strip()
@@ -1610,6 +2024,50 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
         raise HTTPException(
             400, f'Não existe linha orçamentária "{orcamento_id}" (exercício {exercicio}).'
         )
+
+    if not eh_gestor:
+        if "coord_tema" in papeis:
+            temas_coord = {
+                str(t).strip()
+                for t in valores_escopo_do_papel(ctx, "coord_tema", "tema_id")
+                if str(t or "").strip()
+            }
+            tema_orc = str(orc.tema_id) if orc.tema_id else ""
+            if not tema_orc and orc.projeto_id:
+                proj_orc = (
+                    db.query(Projeto.tema_id)
+                    .filter(Projeto.rede_id == rede, Projeto.id == orc.projeto_id)
+                    .first()
+                )
+                tema_orc = str(proj_orc[0]) if proj_orc and proj_orc[0] else ""
+            if not temas_coord or tema_orc not in temas_coord:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Coordenação de Tema só pode submeter GRU vinculada ao seu próprio Tema.",
+                )
+        else:
+            if not rede_possui_projetos_no_exercicio(db, rede, exercicio):
+                raise HTTPException(
+                    status_code=403,
+                    detail=(
+                        "Perfil Coordenador de Projeto desabilitado: não há Projetos de Cooperação "
+                        "cadastrados no exercício (permissão unificada sob a Coordenação de Tema)."
+                    ),
+                )
+            projetos_coord = projetos_do_coordenador(db, rede, ctx)
+            proj_payload = str(payload.get("projeto_id") or "").strip()
+            if not orc.projeto_id or str(orc.projeto_id) not in projetos_coord:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Coordenador de Projeto só pode submeter GRU vinculada ao seu próprio Projeto.",
+                )
+            if proj_payload and proj_payload != str(orc.projeto_id):
+                raise HTTPException(
+                    status_code=403,
+                    detail="Coordenador de Projeto não pode vincular GRU a outro Projeto.",
+                )
+            if not proj_payload:
+                payload = {**payload, "projeto_id": str(orc.projeto_id)}
 
     # 4.1 C.4: a despesa fica vinculada à linha do exercício que ORIGINOU o repasse, mesmo
     # quando executada em ano posterior (execução de saldo já repassado, até 2031). O que se
@@ -1778,6 +2236,8 @@ def registrar_despesa(db: Session, rede: str, payload: dict, user: dict) -> dict
             400,
             f"Valor acumulado das despesas excede o valor repassado ({rep_rel.valor_repassado}) para o repasse {repasse_id} (FIN-007).",
         )
+
+    _exigir_tetos_cartao_bb(db, rede, rep_rel.id, data_despesa, meio_pagamento_auxpe, valor)
 
     desp_rel = _salvar_despesa(db, rede, desp_id, desp_dados)
 
@@ -2980,3 +3440,266 @@ def obter_execucao_financeira_ies(
         )
         for r in rows
     ]
+
+
+# ── Devoluções via GRU (Form 9.11) ────────────────────────────────────────────
+
+_CAMPOS_DEVOLUCAO_EDITAVEIS = (
+    "orcamento_id",
+    "repasse_id",
+    "numero_gru",
+    "valor",
+    "data_devolucao",
+    "motivo",
+    "natureza",
+    "comprovante_arquivo_id",
+)
+
+
+def _exigir_comprovante_pdf(db: Session, rede: str, arquivo_id: uuid.UUID) -> None:
+    arq = db.query(Arquivo).filter(Arquivo.id == arquivo_id).first()
+    if arq is None or (arq.rede_id is not None and arq.rede_id != rede):
+        raise HTTPException(404, "Comprovante (arquivo) não encontrado na rede.")
+    nome = (arq.nome_original or "").lower()
+    if arq.mime_type != "application/pdf" and not nome.endswith(".pdf"):
+        raise HTTPException(422, "O comprovante da GRU deve ser um arquivo PDF.")
+
+
+def _resolver_vinculos_devolucao(
+    db: Session, rede: str, orcamento_id: str | None, repasse_id: uuid.UUID | None
+) -> tuple[Orcamento | None, RepasseRecurso | None]:
+    orc = obter_orcamento(db, rede, orcamento_id) if orcamento_id else None
+    rep = None
+    if repasse_id:
+        rep = (
+            db.query(RepasseRecurso)
+            .filter(RepasseRecurso.rede_id == rede, RepasseRecurso.id == repasse_id)
+            .first()
+        )
+        if rep is None:
+            raise HTTPException(404, f"Repasse '{repasse_id}' não encontrado na rede '{rede}'.")
+    if not orc and not rep:
+        raise HTTPException(422, "Informe orcamento_id e/ou repasse_id.")
+    return orc, rep
+
+
+def _exigir_gru_unica(
+    db: Session, rede: str, numero_gru: str, ignorar_id: uuid.UUID | None = None
+) -> None:
+    q = db.query(Devolucao.id).filter(Devolucao.rede_id == rede, Devolucao.numero_gru == numero_gru)
+    if ignorar_id:
+        q = q.filter(Devolucao.id != ignorar_id)
+    if q.first():
+        raise HTTPException(409, f"Já existe devolução registrada com a GRU '{numero_gru}'.")
+
+
+def _aplicar_vinculos_devolucao(d: Devolucao, orc: Orcamento | None, rep: RepasseRecurso | None):
+    d.orcamento_id = orc.id if orc else None
+    d.repasse_id = rep.id if rep else None
+    d.ies = (orc.ies if orc else None) or (rep.ies if rep else None)
+    d.tema_id = (orc.tema_id if orc else None) or (rep.tema_id if rep else None)
+
+
+def listar_devolucoes(
+    db: Session,
+    rede: str,
+    orcamento_id: str | None = None,
+    repasse_id: uuid.UUID | None = None,
+    exercicio: int | None = None,
+) -> list[Devolucao]:
+    q = db.query(Devolucao).filter(Devolucao.rede_id == rede)
+    if orcamento_id:
+        q = q.filter(Devolucao.orcamento_id == orcamento_id)
+    if repasse_id:
+        q = q.filter(Devolucao.repasse_id == repasse_id)
+    if exercicio:
+        q = q.filter(Devolucao.exercicio == exercicio)
+    return q.order_by(Devolucao.data_devolucao.desc(), Devolucao.criado_em.desc()).all()
+
+
+def obter_devolucao(db: Session, rede: str, devolucao_id: uuid.UUID) -> Devolucao:
+    d = db.query(Devolucao).filter(Devolucao.rede_id == rede, Devolucao.id == devolucao_id).first()
+    if d is None:
+        raise HTTPException(404, "Devolução (GRU — Formulário 9.11) não encontrada.")
+    return d
+
+
+def criar_devolucao(
+    db: Session,
+    rede: str,
+    dados: DevolucaoCreate,
+    user: dict,
+    *,
+    commit: bool = True,
+) -> Devolucao:
+    exigir_pode_gerir_rede(db, user, rede)
+    orc, rep = _resolver_vinculos_devolucao(db, rede, dados.orcamento_id, dados.repasse_id)
+    _exigir_comprovante_pdf(db, rede, dados.comprovante_arquivo_id)
+    _exigir_gru_unica(db, rede, dados.numero_gru)
+
+    d = Devolucao(
+        rede_id=rede,
+        relatorio_id=dados.relatorio_id,
+        exercicio=dados.data_devolucao.year,
+        valor=dados.valor,
+        motivo=dados.motivo,
+        natureza=dados.natureza,
+        numero_gru=dados.numero_gru,
+        data_devolucao=dados.data_devolucao,
+        comprovante_arquivo_id=dados.comprovante_arquivo_id,
+    )
+    _aplicar_vinculos_devolucao(d, orc, rep)
+    db.add(d)
+    db.commit() if commit else db.flush()
+    db.refresh(d)
+    return d
+
+
+def atualizar_devolucao(
+    db: Session, rede: str, devolucao_id: uuid.UUID, dados: DevolucaoUpdate, user: dict
+) -> Devolucao:
+    exigir_pode_gerir_rede(db, user, rede)
+    d = obter_devolucao(db, rede, devolucao_id)
+    campos = dados.model_dump(exclude_unset=True)
+    for nome in ("numero_gru", "valor", "data_devolucao", "motivo", "natureza"):
+        if nome in campos and campos[nome] is None:
+            raise HTTPException(422, f"{nome} não pode ser nulo.")
+
+    if "orcamento_id" in campos or "repasse_id" in campos:
+        orc_id = campos.get("orcamento_id", d.orcamento_id)
+        rep_id = campos.get("repasse_id", d.repasse_id)
+        orc, rep = _resolver_vinculos_devolucao(db, rede, orc_id, rep_id)
+        _aplicar_vinculos_devolucao(d, orc, rep)
+    if campos.get("comprovante_arquivo_id"):
+        _exigir_comprovante_pdf(db, rede, campos["comprovante_arquivo_id"])
+        d.comprovante_arquivo_id = campos["comprovante_arquivo_id"]
+    if "numero_gru" in campos:
+        _exigir_gru_unica(db, rede, campos["numero_gru"].strip(), ignorar_id=d.id)
+        d.numero_gru = campos["numero_gru"].strip()
+    if "data_devolucao" in campos:
+        if campos["data_devolucao"] > datetime.now(UTC).date():
+            raise HTTPException(422, "data_devolucao não pode estar no futuro.")
+        d.data_devolucao = campos["data_devolucao"]
+        d.exercicio = d.data_devolucao.year
+    for nome in ("valor", "motivo", "natureza"):
+        if nome in campos:
+            setattr(d, nome, campos[nome].strip() if nome == "motivo" else campos[nome])
+    db.commit()
+    db.refresh(d)
+    return d
+
+
+# ── Parecer da prestação de contas — Form 9.10 (3.7.9 e 4.2 B) ────────────────
+
+_STATUS_PEDIDO_POR_PARECER = {
+    "em_diligencia": "prest_pendencia",
+    "aprovada": "prest_aprovada",
+    "aprovada_com_ressalva": "prest_aprovada",
+    "rejeitada_inadimplente": "prest_inadimplente",
+}
+_STATUS_PEDIDO_ANALISAVEIS = ("prest_em_analise", "prest_pendencia", "prest_pendente")
+
+
+def _situacao_beneficiario_apos_parecer(db: Session, rede: str, pedido, situacao: str) -> None:
+    """Rejeição marca o beneficiário como inadimplente; aprovação o regulariza."""
+    from app.models.onda0_entidades import BeneficiarioRede
+
+    if not pedido.beneficiario_id:
+        return
+    ben = (
+        db.query(BeneficiarioRede)
+        .filter(BeneficiarioRede.rede_id == rede, BeneficiarioRede.id == pedido.beneficiario_id)
+        .first()
+    )
+    if ben is None:
+        return
+    if situacao == "rejeitada_inadimplente":
+        ben.situacao_prestacao_contas = "inadimplente"
+    elif situacao in ("aprovada", "aprovada_com_ressalva") and (
+        ben.situacao_prestacao_contas == "inadimplente"
+    ):
+        ben.situacao_prestacao_contas = "adimplente"
+
+
+def registrar_parecer_prestacao(
+    db: Session, rede: str, pedido_id: str, dados: ParecerPrestacaoPayload, user: dict
+) -> dict[str, Any]:
+    """Parecer do aprovador: consolida `executado`, baixa `Reservado − Executado` e registra GRU."""
+    from app.core.events import dispatch
+    from app.services import membros_repo, pedidos_repo, reserva_orcamentaria
+    from app.services.aprovacao_pedidos import validar_decisao_pedido
+
+    exigir_pode_gerir_rede(db, user, rede)
+    pedido = pedidos_repo.obter(db, rede, pedido_id)
+    if pedido is None:
+        raise HTTPException(404, f"Pedido '{pedido_id}' não encontrado na rede '{rede}'.")
+    if pedido.status not in _STATUS_PEDIDO_ANALISAVEIS:
+        raise HTTPException(
+            422,
+            f"Só cabe parecer em pedido com prestação enviada (status atual: '{pedido.status}').",
+        )
+
+    email = str(user.get("email") or "")
+    ctx = {**user, "papel": membros_repo.papel_ativo(db, rede, email) if email else None}
+    validar_decisao_pedido(db, rede, ctx, user, {}, pedido)
+
+    antes = pedidos_repo.para_dict(pedido)
+    extras = dict(pedido.dados_extras or {})
+    prestacao = dict(extras.get("prestacao") or {})
+    situacao = dados.situacao
+
+    resultado: dict[str, Any] = {}
+    if situacao in ("aprovada", "aprovada_com_ressalva"):
+        valor_exec = (
+            dados.valor_executado
+            if dados.valor_executado is not None
+            else prestacao.get("valor_executado")
+        )
+        if valor_exec is None:
+            raise HTTPException(422, "valor_executado é obrigatório para aprovar a prestação.")
+        resultado = reserva_orcamentaria.baixar_na_prestacao(db, rede, pedido, float(valor_exec))
+        prestacao["valor_executado"] = resultado["executado"]
+
+        # Eventual GRU: a diferença não utilizada já restituída não é cobrada de novo.
+        devolvido = 0.0
+        if dados.gru_devolucao_id:
+            gru = obter_devolucao(db, rede, dados.gru_devolucao_id)
+            if gru.natureza != NATUREZA_DEVOLUCAO_SALDO:
+                raise HTTPException(
+                    422, "A GRU informada não é de saldo não executado (Form 9.11)."
+                )
+            if pedido.orcamento_id and gru.orcamento_id not in (None, pedido.orcamento_id):
+                raise HTTPException(422, "A GRU pertence a outra linha orçamentária.")
+            devolvido = round(float(gru.valor), 2)
+            prestacao["gru_devolucao_id"] = str(gru.id)
+        resultado["devolvido_gru"] = devolvido
+        resultado["diferenca_a_restituir"] = round(max(0.0, resultado["diferenca"] - devolvido), 2)
+        prestacao["diferenca_a_restituir"] = resultado["diferenca_a_restituir"]
+    elif situacao == "rejeitada_inadimplente":
+        # Reserva permanece (STATUS_COM_RESERVA) até a restituição ou regularização.
+        resultado = {"diferenca_a_restituir": reserva_orcamentaria._num(pedido.valor_reservado)}
+
+    prestacao.update(
+        {
+            "situacao": situacao,
+            "parecer": dados.parecer,
+            "parecer_por": user.get("email") or user.get("sub"),
+            "parecer_em": datetime.now(UTC).isoformat(),
+            "prazo_resposta": dados.prazo_resposta.isoformat() if dados.prazo_resposta else None,
+        }
+    )
+    extras["prestacao"] = json.loads(json.dumps(prestacao, default=str))
+    pedido.dados_extras = extras
+    pedido.status = _STATUS_PEDIDO_POR_PARECER[situacao]
+    _situacao_beneficiario_apos_parecer(db, rede, pedido, situacao)
+    db.commit()
+    db.refresh(pedido)
+
+    dispatch(db, rede, "pedidos", str(pedido.id), antes, pedidos_repo.para_dict(pedido))
+    return {
+        "ok": True,
+        "pedido_id": str(pedido.id),
+        "status": pedido.status,
+        "situacao": situacao,
+        **resultado,
+    }

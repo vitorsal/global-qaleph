@@ -22,6 +22,8 @@ from app.schemas.membros import (
     MeusDadosPayload,
     ReenviarConvitePayload,
     SolicitarComiteGestorPayload,
+    VinculoParentescoCreatePayload,
+    VinculoParentescoItem,
 )
 from app.services import membros_service
 
@@ -214,6 +216,7 @@ def adicionar_papel(
         papel=str(payload.get("papel") or ""),
         ies_origem=payload.get("ies_origem"),
         tema_id=payload.get("tema_id"),
+        projeto_id=payload.get("projeto_id"),
         user=user,
     )
 
@@ -274,3 +277,50 @@ def reenviar_lembrete_beneficiario(
         db=db, rede_id=rede, beneficiario_id=beneficiario_id, user=user
     )
     return MembroResponse(**resultado)
+
+
+@router.get(
+    "/{rede}/vinculos-parentesco",
+    response_model=list[VinculoParentescoItem],
+    summary="Lista vínculos de parentesco até 3º grau da rede",
+)
+def listar_vinculos_parentesco(
+    rede: str,
+    email: str | None = Query(None, description="Filtrar vínculos que envolvam este e-mail"),
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Lista vínculos de parentesco/conjugalidade declarados na rede (trava de nepotismo)."""
+    return membros_service.listar_vinculos_parentesco(db=db, rede=rede, user=user, email=email)
+
+
+@router.post(
+    "/{rede}/vinculos-parentesco",
+    response_model=VinculoParentescoItem,
+    status_code=status.HTTP_201_CREATED,
+    summary="Cadastra vínculo de parentesco até 3º grau",
+)
+def criar_vinculo_parentesco(
+    rede: str,
+    payload: VinculoParentescoCreatePayload,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Declara vínculo de parentesco até 3º grau (grau 0 = cônjuge/companheiro) na rede."""
+    return membros_service.criar_vinculo_parentesco(db=db, rede=rede, dados=payload, user=user)
+
+
+@router.delete(
+    "/{rede}/vinculos-parentesco/{vinculo_id}",
+    summary="Remove vínculo de parentesco cadastrado",
+)
+def remover_vinculo_parentesco(
+    rede: str,
+    vinculo_id: str,
+    user: dict = Depends(obter_usuario_logado),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Remove um vínculo de parentesco declarado na rede."""
+    return membros_service.remover_vinculo_parentesco(
+        db=db, rede=rede, vinculo_id=vinculo_id, user=user
+    )

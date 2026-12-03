@@ -116,9 +116,7 @@ class ComiteRede(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False)
     tipo_comite = Column(String, nullable=False)  # 'GESTOR', 'ADMINISTRATIVO'
     descricao = Column(Text, nullable=True)
     ano_vigencia = Column(Integer, nullable=True)
@@ -264,9 +262,7 @@ class MarcoGovernanca(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False)
     tipo_marco = Column(String, nullable=False)
     ano_referencia = Column(Integer, nullable=True)
     data_limite_capes = Column(Date, nullable=False)
@@ -285,6 +281,9 @@ class MarcoGovernanca(Base):
     liberacao_recursos_suspensa = Column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
+    # Form 1.7: protocolo SEI da entrega e justificativa quando o marco não é executado.
+    protocolo_sei = Column(String(64), nullable=True)
+    justificativa_nao_execucao = Column(Text, nullable=True)
     observacoes = Column(Text, nullable=True)
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
@@ -311,9 +310,7 @@ class AcaoComunicacao(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False)
     data_publicacao = Column(Date, nullable=False)
     tipo_midia = Column(
         String, nullable=False
@@ -322,6 +319,8 @@ class AcaoComunicacao(Base):
     titulo_acao = Column(String, nullable=False)
     url_comprovacao = Column(String, nullable=True)
     cita_capes = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    # Form 1.6: processo/texto da citação à CAPES na peça.
+    citacao_capes_texto = Column(Text, nullable=True)
     instituicao_id = Column(String, nullable=True)
     tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
     ano = Column(Integer, nullable=True)
@@ -341,14 +340,13 @@ class AcaoComunicacao(Base):
     link_verificado_em = Column(DateTime(timezone=True), nullable=True)
     # 'ativo' | 'fora_do_ar' | None (não verificado)
     link_situacao = Column(String(16), nullable=True)
-    link_falhas_consecutivas = Column(
-        Integer, nullable=False, default=0, server_default=text("0")
-    )
+    link_falhas_consecutivas = Column(Integer, nullable=False, default=0, server_default=text("0"))
     # 'automatico' | 'manual'
     link_origem_status = Column(
         String(16), nullable=False, default="automatico", server_default=text("'automatico'")
     )
     link_marcado_manualmente_em = Column(DateTime(timezone=True), nullable=True)
+    link_marcado_manualmente_por = Column(String(255), nullable=True)
 
 
 class CompartilhamentoInfraestrutura(Base):
@@ -368,9 +366,7 @@ class CompartilhamentoInfraestrutura(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False)
     ies_cedente_id = Column(String, nullable=False)
     ies_beneficiaria_id = Column(String, nullable=False)
     tema_id = Column(UUID(as_uuid=True), ForeignKey("tema.id", ondelete="SET NULL"), nullable=True)
@@ -417,9 +413,7 @@ class SolicitacaoCapes(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    rede_id = Column(
-        String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False
-    )
+    rede_id = Column(String, ForeignKey("redes.id", ondelete="CASCADE"), nullable=False)
     projeto_id = Column(String, ForeignKey("projeto.id", ondelete="SET NULL"), nullable=True)
     bolsa_id = Column(
         UUID(as_uuid=True), ForeignKey("bolsas_mobilidade.id", ondelete="SET NULL"), nullable=True
