@@ -1027,8 +1027,8 @@
         estado.eixosEdit.forEach((set, id) => {
             const s = porId.get(id);
             if (!s) return;
-            const antes = s.eixos.slice().sort().join('|');
-            const depois = Array.from(set).sort().join('|');
+            const antes = s.eixos.slice().sort((a, b) => String(a).localeCompare(String(b))).join('|');
+            const depois = Array.from(set).sort((a, b) => String(a).localeCompare(String(b))).join('|');
             if (antes !== depois) out.push({ s, eixos: EIXOS_D7.map(e => e.cod).filter(c => set.has(c)) });
         });
         return out;

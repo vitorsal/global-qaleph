@@ -3359,7 +3359,7 @@ window.CGT_RELATORIOS = [
                 estado.linhas.map(l => [l.peca.id, rotuloPeriodo(l.rotulo),
                     l.prazo ? iso(l.prazo) : '', l.aval.pct + '%'])),
         }];
-        Object.keys(estado.dados).sort().forEach(colecao => {
+        Object.keys(estado.dados).sort((a, b) => a.localeCompare(b)).forEach(colecao => {
             const docs = estado.dados[colecao];
             if (!docs || !docs.length) return;
             const cols = [...new Set(docs.flatMap(d => Object.keys(d)))].filter(c => c !== 'id');

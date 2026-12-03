@@ -1186,7 +1186,7 @@
     }
     function orcadoBolsas() {
         const linhas = (estado.orcamento || []).filter(o => /^bolsas(_mobilidade)?$/.test(String(o.rubrica || '')));
-        const anos = Array.from(new Set(linhas.map(o => String(o.exercicio)))).sort();
+        const anos = Array.from(new Set(linhas.map(o => String(o.exercicio)))).sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
         const atual = String(new Date().getFullYear());
         const exercicio = anos.includes(atual) ? atual : (anos[0] || atual);
         const doAno = linhas.filter(o => String(o.exercicio) === exercicio

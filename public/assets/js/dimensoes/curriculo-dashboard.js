@@ -521,7 +521,7 @@
             estado.disciplinas.forEach(d => { const i = normalizarIdioma(dd(d).idioma); if (i) idiomas.add(i); });
             estado.paginas.forEach(p => idiomasDe(dd(p)).forEach(i => idiomas.add(i)));
             selId.innerHTML = '<option value="">' + esc(tr('Todos os idiomas')) + '</option>'
-                + Array.from(idiomas).sort().map(i => '<option value="' + esc(i) + '">' + esc(tr(i)) + '</option>').join('');
+                + Array.from(idiomas).sort((a, b) => String(a).localeCompare(String(b))).map(i => '<option value="' + esc(i) + '">' + esc(tr(i)) + '</option>').join('');
             selId.value = f.idioma;
         }
         const selAno = document.getElementById('cr-filtro-ano');

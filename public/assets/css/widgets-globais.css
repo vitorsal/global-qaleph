@@ -291,6 +291,10 @@ html.qg-links-destacados a {
         flex-direction: column;
     }
 
+    #cgt-aviso-cookies p {
+        flex: 0 0 auto;
+    }
+
     #cgt-aviso-cookies button {
         width: 100%;
     }

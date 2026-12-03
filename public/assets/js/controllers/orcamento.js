@@ -5,6 +5,28 @@
     const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
     const { carregar, esc, carregando, fmtMoeda } = window.CGT;
 
+    // Carrega os scripts pesados de modais/formulários (160 KB gz) após a pintura inicial (tarefa 75).
+    let _promModais = null;
+    function carregarScriptsModais() {
+        if (_promModais) return _promModais;
+        const urls = [
+            '/assets/js/dados/cadastro-campos.js?v=f8bf2758',
+            '/assets/js/ui/form-cadastro.js?v=f8bf2758',
+            '/assets/js/pedidos/pedido-itens.js?v=f8bf2758',
+            '/assets/js/pedidos/pedido-novo.js?v=f8bf2758',
+            '/assets/js/pedidos/bolsa-novo.js?v=f8bf2758',
+        ];
+        _promModais = urls.reduce((p, src) => p.then(() => new Promise((res) => {
+            if (document.querySelector('script[src="' + src + '"]')) { res(); return; }
+            const s = document.createElement('script');
+            s.src = src;
+            s.onload = res;
+            s.onerror = res;
+            document.head.appendChild(s);
+        })), Promise.resolve());
+        return _promModais;
+    }
+
     const COLECOES = ['orcamento', 'pedidos', 'projetos', 'diagnostico', 'repasses', 'temas'];
 
     const estado = { dados: {}, exercicio: '', fonte: '', rubrica: '', ppg: '', sessao: null,
@@ -37,12 +59,12 @@
 
     function rubricasDoOrcamento() {
         return [...new Set((estado.dados.orcamento || [])
-            .map(l => l.rubrica || l.natureza_despesa).filter(Boolean).map(String))].sort();
+            .map(l => l.rubrica || l.natureza_despesa).filter(Boolean).map(String))].sort((a, b) => a.localeCompare(b));
     }
 
     function anosDoOrcamento() {
         return [...new Set((estado.dados.orcamento || [])
-            .map(l => l.exercicio).filter(Boolean).map(String))].sort();
+            .map(l => l.exercicio).filter(Boolean).map(String))].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
     }
 
     function renderAviso(linhas, aprovado) {
@@ -116,7 +138,7 @@
         const ds = duplicidades();
         if (!ds.length) { host.hidden = true; host.innerHTML = ''; return; }
         const excesso = ds.reduce((s2, d) => s2 + d.excesso, 0);
-        const anos = [...new Set(ds.map(d => d.exercicio))].sort().join(', ');
+        const anos = [...new Set(ds.map(d => d.exercicio))].sort((a, b) => Number(a) - Number(b) || String(a).localeCompare(String(b))).join(', ');
         const itens = ds.map(d => tr('%{quem} · %{rubrica} · %{ex} aparece %{n} vezes (%{onde}), %{valor} cada', {
             quem: d.quem,
             rubrica: d.rubrica,
@@ -158,7 +180,7 @@
                 const m = mapaAnoRub.get(ano);
                 m.set(rub, (m.get(rub) || 0) + num(l.aprovado));
             });
-            const anos = [...mapaAnoRub.keys()].sort();
+            const anos = [...mapaAnoRub.keys()].sort((a, b) => Number(a) - Number(b) || String(a).localeCompare(String(b)));
             const rubs = [...rubsSet].sort((a, b) => a.localeCompare(b, 'pt-BR'));
             if (!anos.length) {
                 hostRede.innerHTML = '<div class="ioc-loading-box">' + esc(tr('Nenhum lançamento orçamentário para exibir por ano × rubrica.')) + '</div>';
@@ -209,7 +231,7 @@
                 reg.total += val;
                 reg.porAno[ano] = (reg.porAno[ano] || 0) + val;
             });
-            const anos = [...anosSet].sort();
+            const anos = [...anosSet].sort((a, b) => Number(a) - Number(b) || String(a).localeCompare(String(b)));
             const listaIes = [...mapaIes.entries()].sort((a, b) => b[1].total - a[1].total);
             if (!listaIes.length) {
                 hostComite.innerHTML = '<div class="ioc-loading-box">' + esc(tr('Nenhum dado por IES × exercício disponível.')) + '</div>';
@@ -239,7 +261,7 @@
                 reg.total += val;
                 reg.porAno[ano] = (reg.porAno[ano] || 0) + val;
             });
-            const anos = [...anosSet].sort();
+            const anos = [...anosSet].sort((a, b) => Number(a) - Number(b) || String(a).localeCompare(String(b)));
             const listaTemas = [...mapaTema.entries()].sort((a, b) => b[1].total - a[1].total);
             if (!listaTemas.length) {
                 hostTemas.innerHTML = '<div class="ioc-loading-box">' + esc(tr('Nenhum orçamento alocado por tema/projeto ainda.')) + '</div>';
@@ -739,7 +761,7 @@
                 const pb = b && (b.ppg || b.ppg_nome || b.ppg_id);
                 if (pb) ppgsSet.add(pb);
             });
-            const ppgs = Array.from(ppgsSet).sort();
+            const ppgs = Array.from(ppgsSet).sort((a, b) => String(a).localeCompare(String(b)));
             selPpg.innerHTML = '<option value="">' + esc(tr('Todos os PPGs')) + '</option>'
                 + ppgs.map(p => '<option value="' + esc(p) + '">' + esc(p) + '</option>').join('');
             selPpg.value = estado.ppg;
@@ -1418,10 +1440,8 @@
 
     async function recarregar() {
         atualizarBotaoFiltros();
-        carregando(document.getElementById('orc-ifes'), tr('Carregando…'));
-        estado.sessao = await window.CGT.sessao();
 
-        const rede = (estado.sessao && estado.sessao.rede) || (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
         const token = localStorage.getItem('cgt_token');
         const headers = token ? { Authorization: 'Bearer ' + token } : {};
         const fetchJson = (url) => fetch(url, { headers }).then(r => (r.ok ? r.json() : [])).catch(() => []);
@@ -1430,25 +1450,41 @@
             ? window.CGT_FILTROS_GLOBAIS.queryString()
             : '';
 
-        const [res, contrapartidas, faps, resumoFinanceiro, resumoContrapartidas, coberturaContrapartidas, repasses, usoCartao, despesas, beneficiarios, bolsas, devolucoes] = await Promise.all([
+        // Fase 1: apenas os dados necessários para renderizar a aba inicial (reduz LCP).
+        const [sessao, res, resumoFinanceiro, bolsas] = await Promise.all([
+            window.CGT.sessao(),
             Promise.all(COLECOES.map(c => carregar(c).catch(() => []))),
+            rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/resumo${qs}`) : Promise.resolve(null),
+            rede ? fetchJson(`/api/mobilidade/${encodeURIComponent(rede)}/bolsas`) : Promise.resolve([]),
+        ]);
+        estado.sessao = sessao;
+        COLECOES.forEach((c, i) => { estado.dados[c] = res[i] || []; });
+        estado.dados.bolsas = Array.isArray(bolsas) ? bolsas : [];
+        estado.resumoFinanceiro = resumoFinanceiro || null;
+        estado.dados.orcamento = (estado.dados.orcamento || []).filter(l => l.ativa !== false);
+
+        renderFiltro();
+        renderVisao();
+        renderPorIes();
+        renderBlocos();
+        aplicarEstadoVazioOrc();
+        document.dispatchEvent(new CustomEvent('cgt-pagina-pronta'));
+        carregarScriptsModais();
+
+        // Fase 2: dados das abas secundárias e enriquecimento de PPG em segundo plano.
+        const [contrapartidas, faps, resumoContrapartidas, coberturaContrapartidas, repasses, usoCartao, despesas, beneficiarios, devolucoes] = await Promise.all([
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas${qs}`) : Promise.resolve([]),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/faps${qs}`) : Promise.resolve([]),
-            rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/resumo${qs}`) : Promise.resolve(null),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas/resumo-gaia${qs}`) : Promise.resolve(null),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas/cobertura`) : Promise.resolve(null),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/repasses${qs}`) : Promise.resolve([]),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/uso-cartao${qs}`) : Promise.resolve(null),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/despesas${qs}`) : Promise.resolve([]),
             carregar('beneficiarios').catch(() => []),
-            rede ? fetchJson(`/api/mobilidade/${encodeURIComponent(rede)}/bolsas`) : Promise.resolve([]),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/devolucoes${qs}`) : Promise.resolve([]),
         ]);
-        COLECOES.forEach((c, i) => { estado.dados[c] = res[i] || []; });
-        estado.dados.bolsas = Array.isArray(bolsas) ? bolsas : [];
         estado.contrapartidas = Array.isArray(contrapartidas) ? contrapartidas : [];
         estado.faps = Array.isArray(faps) ? faps : [];
-        estado.resumoFinanceiro = resumoFinanceiro || null;
         estado.resumoContrapartidasGaia = resumoContrapartidas || null;
         estado.coberturaContrapartidas = coberturaContrapartidas || null;
         estado.repasses = Array.isArray(repasses) ? repasses : [];
@@ -1470,16 +1506,9 @@
         if (badgeCf) badgeCf.textContent = String(estado.contrapartidas.length + estado.faps.length);
         const badgeRx = document.getElementById('orc-tab-count-repasses');
         if (badgeRx) badgeRx.textContent = String(estado.repasses.length + estado.despesas.length + (estado.devolucoes || []).length);
+        renderCentralPedidos();
         if (estado.abaAtiva === 2) renderContrapartidasEFaps();
         if (estado.abaAtiva === 3) renderRepassesExecucao();
-        estado.dados.orcamento = (estado.dados.orcamento || []).filter(l => l.ativa !== false);
-
-        renderFiltro();
-        renderVisao();
-        renderPorIes();
-        renderBlocos();
-        renderCentralPedidos();
-        aplicarEstadoVazioOrc();
     }
 
     async function iniciar() {
@@ -1715,7 +1744,7 @@
                 lista.push(sigla);
             }
         });
-        return lista.sort();
+        return lista.sort((a, b) => String(a).localeCompare(String(b)));
     }
 
     const fmtMoedaLocal = window.CGT.fmtMoeda;
@@ -1809,13 +1838,13 @@
         if (selAno) {
             const vAno = selAno.value;
             selAno.innerHTML = '<option value="">' + esc(tr('Todos os exercícios')) + '</option>'
-                + [...anosSet].sort().map(a => '<option value="' + esc(a) + '">' + esc(a) + '</option>').join('');
+                + [...anosSet].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b)).map(a => '<option value="' + esc(a) + '">' + esc(a) + '</option>').join('');
             if (vAno && anosSet.has(vAno)) selAno.value = vAno;
         }
         if (selIes) {
             const vIes = selIes.value;
             selIes.innerHTML = '<option value="">' + esc(tr('Todas as instituições')) + '</option>'
-                + [...iesSet].sort().map(i => '<option value="' + esc(i) + '">' + esc(i) + '</option>').join('');
+                + [...iesSet].sort((a, b) => a.localeCompare(b)).map(i => '<option value="' + esc(i) + '">' + esc(i) + '</option>').join('');
             if (vIes && iesSet.has(vIes)) selIes.value = vIes;
         }
 
@@ -2213,7 +2242,7 @@
                 cHost.innerHTML = '<p class="cf-implant-vazio">' + esc(tr('Nenhuma contrapartida institucional registrada ainda.')) + '</p>';
             } else {
                 const unicos = (fn) => Array.from(new Set(cList.map(fn).filter(Boolean)));
-                const iesOpts = unicos(c => c.ies).sort();
+                const iesOpts = unicos(c => c.ies).sort((a, b) => String(a).localeCompare(String(b)));
                 const codOpts = unicos(codCompromisso).sort((a, b) =>
                     COMPROMISSOS.findIndex(x => x.cod === a) - COMPROMISSOS.findIndex(x => x.cod === b));
                 const stOpts = unicos(c => c.status);

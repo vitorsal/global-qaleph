@@ -640,9 +640,7 @@
         window.CGT.abrirDialog(modal);
     }
 
-    function abrirModalCadastroConvenio(doc, cadCfg, blocoCfg) {
-        const bloco = blocoCfg || (DIM && DIM.blocos && DIM.blocos[0]);
-        const colecao = (bloco && bloco.colecao) || 'convenios';
+    function redirecionarParaCadastro(colecao, doc, variante) {
         const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
             || (window.CGT && window.CGT.REDE)
             || '';
@@ -650,6 +648,7 @@
         const params = new URLSearchParams();
         if (rede) params.set('rede', rede);
         params.set('colecao', colecao);
+        if (variante) params.set('variante', variante);
         if (doc && doc.id != null && doc.id !== '') {
             params.set('id', String(doc.id));
         }
@@ -659,298 +658,42 @@
         window.location.href = '/redes/cadastro.html?' + params.toString();
     }
 
-    function abrirModalCadastroCurriculo(doc, cadCfg, blocoCfg, tabIdx) {
-        let modal = document.getElementById('ioc-modal-cadastro');
+    function garantirModalCadastro(id, classeExtra, prefixo) {
+        let modal = document.getElementById(id);
         if (!modal) {
             modal = document.createElement('dialog');
-            modal.id = 'ioc-modal-cadastro';
-            modal.className = 'cv-modal ioc-modal';
-            modal.setAttribute('aria-labelledby', 'ioc-modal-titulo');
+            modal.id = id;
+            modal.className = 'cv-modal ' + classeExtra;
+            modal.setAttribute('aria-labelledby', prefixo + '-modal-titulo');
             modal.innerHTML = ''
                 + '<div class="cv-modal-caixa">'
                 + '  <header class="cv-modal-header">'
                 + '    <div class="cv-modal-header-tit">'
-                + '      <i id="ioc-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>'
-                + '      <h3 id="ioc-modal-titulo">' + esc(tr('Cadastrar')) + '</h3>'
+                + '      <i id="' + prefixo + '-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>'
+                + '      <h3 id="' + prefixo + '-modal-titulo">' + esc(tr('Cadastrar')) + '</h3>'
                 + '    </div>'
-                + '    <button type="button" class="cv-modal-fechar" id="ioc-modal-btn-fechar" aria-label="' + esc(tr('Fechar modal')) + '">'
+                + '    <button type="button" class="cv-modal-fechar" id="' + prefixo + '-modal-btn-fechar" aria-label="' + esc(tr('Fechar modal')) + '">'
                 + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
                 + '    </button>'
                 + '  </header>'
-                + '  <div class="cv-modal-body" id="ioc-modal-corpo"></div>'
+                + '  <div class="cv-modal-body" id="' + prefixo + '-modal-corpo"></div>'
                 + '</div>';
             document.body.appendChild(modal);
         }
-
-        let bloco = blocoCfg;
-        let idx = typeof tabIdx === 'number' ? tabIdx : -1;
-        if (!bloco && DIM && Array.isArray(DIM.blocos)) {
-            if (idx >= 0 && DIM.blocos[idx]) {
-                bloco = DIM.blocos[idx];
-            } else if (doc) {
-                if (doc.registro === 'curso') {
-                    bloco = DIM.blocos[2];
-                    idx = 2;
-                } else if (doc.registro === 'disciplina') {
-                    bloco = DIM.blocos[1];
-                    idx = 1;
-                } else {
-                    bloco = DIM.blocos[0];
-                    idx = 0;
-                }
-            } else {
-                const tabAtiva = typeof window.CGT_CURRICULO_ABA_ATIVA === 'function' ? window.CGT_CURRICULO_ABA_ATIVA() : 0;
-                idx = tabAtiva;
-                bloco = DIM.blocos[tabAtiva] || DIM.blocos[0];
-            }
-        }
-        if (idx < 0 && bloco && DIM && Array.isArray(DIM.blocos)) {
-            idx = DIM.blocos.indexOf(bloco);
-        }
-
-        if (idx === 0 || (bloco && bloco.colecao === 'comunicacao_ppgs')) {
-            const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
-                || (window.CGT && window.CGT.REDE)
-                || '';
-            const retorno = window.location.pathname + window.location.search + window.location.hash;
-            const params = new URLSearchParams();
-            if (rede) params.set('rede', rede);
-            params.set('colecao', 'comunicacao_ppgs');
-            if (doc && doc.id != null && doc.id !== '') {
-                params.set('id', String(doc.id));
-            }
-            if (retorno) {
-                params.set('retorno', retorno);
-            }
-            window.location.href = '/redes/cadastro.html?' + params.toString();
-            return;
-        }
-
-        if (idx === 1 || (bloco && bloco.filtro && bloco.filtro.valor === 'disciplina') || (doc && doc.registro === 'disciplina')) {
-            const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
-                || (window.CGT && window.CGT.REDE)
-                || '';
-            const retorno = window.location.pathname + window.location.search + window.location.hash;
-            const params = new URLSearchParams();
-            if (rede) params.set('rede', rede);
-            params.set('colecao', (bloco && bloco.colecao) || 'curriculo_internacional');
-            params.set('variante', 'disciplina');
-            if (doc && doc.id != null && doc.id !== '') {
-                params.set('id', String(doc.id));
-            }
-            if (retorno) {
-                params.set('retorno', retorno);
-            }
-            window.location.href = '/redes/cadastro.html?' + params.toString();
-            return;
-        }
-
-        if (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'curso') || (doc && doc.registro === 'curso')) {
-            const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
-                || (window.CGT && window.CGT.REDE)
-                || '';
-            const retorno = window.location.pathname + window.location.search + window.location.hash;
-            const params = new URLSearchParams();
-            if (rede) params.set('rede', rede);
-            params.set('colecao', (bloco && bloco.colecao) || 'curriculo_internacional');
-            params.set('variante', 'curso');
-            if (doc && doc.id != null && doc.id !== '') {
-                params.set('id', String(doc.id));
-            }
-            if (retorno) {
-                params.set('retorno', retorno);
-            }
-            window.location.href = '/redes/cadastro.html?' + params.toString();
-            return;
-        }
-
-        const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
-        if (!cadastro) return;
-
-        let nomeItem = tr('Item');
-        let iconeCls = 'fi-rr-edit';
-        if (idx === 0 || (bloco && bloco.colecao === 'comunicacao_ppgs')) {
-            nomeItem = tr('Página Traduzida');
-            iconeCls = 'fi-rr-globe';
-        } else if (idx === 1 || (bloco && bloco.filtro && bloco.filtro.valor === 'disciplina')) {
-            nomeItem = tr('Disciplina em L.E.');
-            iconeCls = 'fi-rr-book-open-cover';
-        } else if (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'curso')) {
-            nomeItem = tr('Curso/Iniciativa');
-            iconeCls = 'fi-rr-comments';
-        }
-
-        const titulo = doc ? tr('Editar %{item}', { item: nomeItem }) : tr('Cadastrar %{item}', { item: nomeItem });
-
-        const titElem = modal.querySelector('#ioc-modal-titulo');
-        if (titElem) titElem.textContent = titulo;
-
-        const iconeElem = modal.querySelector('#ioc-modal-icone');
-        if (iconeElem) iconeElem.className = 'fi ' + iconeCls;
-
-        const corpo = modal.querySelector('#ioc-modal-corpo');
-        if (!corpo) return;
-        corpo.innerHTML = '';
-
-        const OPCOES_IDIOMA_FORMATADAS = [
-            { valor: 'ingles', label: tr('Inglês') },
-            { valor: 'espanhol', label: tr('Espanhol') },
-            { valor: 'frances', label: tr('Francês') },
-            { valor: 'alemao', label: tr('Alemão') },
-            { valor: 'italiano', label: tr('Italiano') },
-            { valor: 'portugues', label: tr('Português (PLE)') },
-            { valor: 'libras', label: tr('Libras') },
-            { valor: 'outro', label: tr('Outro idioma') },
-        ];
-
-        const OPCOES_STATUS_FORMATADAS = [
-            { valor: 'em_andamento', label: tr('Em andamento') },
-            { valor: 'concluido', label: tr('Concluído') },
-            { valor: 'planejado', label: tr('Planejado') },
-        ];
-
-        const OPCOES_MODALIDADE_FORMATADAS = [
-            { valor: 'presencial', label: tr('Presencial') },
-            { valor: 'hibrida', label: tr('Híbrida') },
-            { valor: 'remota', label: tr('Remota / EAD') },
-        ];
-
-        const camposModal = (cadastro.campos || []).map(c => {
-            if (c.nome === 'idioma') {
-                return Object.assign({}, c, {
-                    label: tr('Idioma'),
-                    tipo: 'select',
-                    opcoes: OPCOES_IDIOMA_FORMATADAS,
-                });
-            }
-            if (c.nome === 'modalidade') {
-                return Object.assign({}, c, {
-                    label: tr('Modalidade'),
-                    tipo: 'select',
-                    placeholder: tr('Selecione a modalidade...'),
-                    opcoes: OPCOES_MODALIDADE_FORMATADAS,
-                });
-            }
-            if (c.nome === 'status') {
-                return Object.assign({}, c, {
-                    label: tr('Status'),
-                    tipo: 'select',
-                    placeholder: tr('Selecione o status...'),
-                    opcoes: OPCOES_STATUS_FORMATADAS,
-                });
-            }
-            if (c.nome === 'periodo') {
-                return Object.assign({}, c, {
-                    placeholder: tr('Ex.: 2026/1'),
-                    dica: tr('Ano e semestre (ex.: 2026/1)'),
-                });
-            }
-            if (c.nome === 'tipo' && (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'curso'))) {
-                return Object.assign({}, c, {
-                    label: tr('Tipo'),
-                    tipo: 'select',
-                    dica: tr('Tipologias da CAPES:\nIdioma Estrangeiro/IsF: Capacitação em línguas estrangeiras.\nPLE: Português para Estrangeiros (acolhimento).\nPreparatório: Suporte para PDSE / Cotutela.\nIntercultural/COIL: Aprendizagem colaborativa internacional.'),
-                    opcoes: [
-                        { valor: 'idioma_estrangeiro', label: tr('Idioma Estrangeiro / IsF') },
-                        { valor: 'portugues_estrangeiros', label: tr('Português para Estrangeiros (PLE)') },
-                        { valor: 'preparatorio', label: tr('Preparatório (PDSE / Cotutela)') },
-                        { valor: 'intercultural', label: tr('Interculturalidade & COIL') },
-                    ],
-                });
-            }
-            return c;
-        });
-
-        window.CGT_FORM.render(corpo, {
-            colecao: (bloco && bloco.colecao) || 'curriculo_internacional',
-            id: doc ? doc.id : undefined,
-            valores: doc ? Object.assign({}, doc) : undefined,
-            titulo: titulo,
-            campos: camposModal,
-            principais: cadastro.principais,
-            fixos: cadastro.fixos,
-            exclusivo: true,
-            derivar: bloco && bloco.derivar && window.CGT_TABELA && window.CGT_TABELA.DERIVACOES ? window.CGT_TABELA.DERIVACOES[bloco.derivar] : null,
-            aberto: true,
-            ajuda: bloco && bloco.cadastroAjuda,
-            aoSalvar: () => {
-                modal.close();
-                corpo.innerHTML = '';
-                iniciar();
-            },
-            aoCancelar: () => {
-                modal.close();
-                corpo.innerHTML = '';
-            },
-            gravar: bloco && bloco.gravar,
-        });
-
-        const btnFechar = modal.querySelector('#ioc-modal-btn-fechar');
-        if (btnFechar && !btnFechar._ligado) {
-            btnFechar._ligado = true;
-            btnFechar.addEventListener('click', () => {
-                modal.close();
-                corpo.innerHTML = '';
-            });
-        }
-        window.CGT.ligarFechamentoDialog(modal, () => {
-            window.CGT.fecharDialog(modal);
-            corpo.innerHTML = '';
-        });
-        if (!modal._eventosLigados) {
-            modal._eventosLigados = true;
-            modal.addEventListener('close', () => {
-                corpo.innerHTML = '';
-            });
-        }
-
-        window.CGT.abrirDialog(modal);
-
-        const primeiro = corpo.querySelector('input:not([type="hidden"]), select, textarea');
-        if (primeiro) primeiro.focus({ preventScroll: true });
+        return modal;
     }
 
-    function abrirModalCadastroCasa(doc, cadCfg, blocoCfg, tabIdx) {
-        let modal = document.getElementById('casa-modal-cadastro');
-        if (!modal) {
-            modal = document.createElement('dialog');
-            modal.id = 'casa-modal-cadastro';
-            modal.className = 'cv-modal casa-modal';
-            modal.setAttribute('aria-labelledby', 'casa-modal-titulo');
-            modal.innerHTML = ''
-                + '<div class="cv-modal-caixa">'
-                + '  <header class="cv-modal-header">'
-                + '    <div class="cv-modal-header-tit">'
-                + '      <i id="casa-modal-icone" class="fi fi-rr-edit" aria-hidden="true"></i>'
-                + '      <h3 id="casa-modal-titulo">' + esc(tr('Cadastrar')) + '</h3>'
-                + '    </div>'
-                + '    <button type="button" class="cv-modal-fechar" id="casa-modal-btn-fechar" aria-label="' + esc(tr('Fechar modal')) + '">'
-                + '      <i class="fi fi-rr-cross" aria-hidden="true"></i>'
-                + '    </button>'
-                + '  </header>'
-                + '  <div class="cv-modal-body" id="casa-modal-corpo"></div>'
-                + '</div>';
-            document.body.appendChild(modal);
-        }
-
+    function resolverBlocoEIndice(blocoCfg, doc, tabIdx, detectarPorDoc, fnAbaAtiva) {
         let bloco = blocoCfg;
         let idx = typeof tabIdx === 'number' ? tabIdx : -1;
         if (!bloco && DIM && Array.isArray(DIM.blocos)) {
             if (idx >= 0 && DIM.blocos[idx]) {
                 bloco = DIM.blocos[idx];
             } else if (doc) {
-                if (doc.registro === 'acolhimento' || (blocoCfg && blocoCfg.filtro && blocoCfg.filtro.valor === 'acolhimento')) {
-                    bloco = DIM.blocos[2];
-                    idx = 2;
-                } else if (doc.identificador || doc.categoria || doc.natureza_vinculo || (blocoCfg && blocoCfg.colecao === 'presencas_internacionais')) {
-                    bloco = DIM.blocos[1];
-                    idx = 1;
-                } else {
-                    bloco = DIM.blocos[0];
-                    idx = 0;
-                }
+                idx = detectarPorDoc(doc, blocoCfg);
+                bloco = DIM.blocos[idx];
             } else {
-                const tabAtiva = typeof window.CGT_CASA_ABA_ATIVA === 'function' ? window.CGT_CASA_ABA_ATIVA() : 0;
+                const tabAtiva = typeof fnAbaAtiva === 'function' ? fnAbaAtiva() : 0;
                 idx = tabAtiva;
                 bloco = DIM.blocos[tabAtiva] || DIM.blocos[0];
             }
@@ -958,193 +701,19 @@
         if (idx < 0 && bloco && DIM && Array.isArray(DIM.blocos)) {
             idx = DIM.blocos.indexOf(bloco);
         }
+        return { bloco, idx };
+    }
 
-        if (idx === 0 || (bloco && bloco.filtro && bloco.filtro.valor === 'evento') || (doc && doc.registro === 'evento')) {
-            const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
-                || (window.CGT && window.CGT.REDE)
-                || '';
-            const retorno = window.location.pathname + window.location.search + window.location.hash;
-            const params = new URLSearchParams();
-            if (rede) params.set('rede', rede);
-            params.set('colecao', (bloco && bloco.colecao) || 'curriculo_internacional');
-            params.set('variante', 'evento');
-            if (doc && doc.id != null && doc.id !== '') {
-                params.set('id', String(doc.id));
-            }
-            if (retorno) {
-                params.set('retorno', retorno);
-            }
-            window.location.href = '/redes/cadastro.html?' + params.toString();
-            return;
-        }
-
-        if (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'acolhimento') || (doc && doc.registro === 'acolhimento')) {
-            const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
-                || (window.CGT && window.CGT.REDE)
-                || '';
-            const retorno = window.location.pathname + window.location.search + window.location.hash;
-            const params = new URLSearchParams();
-            if (rede) params.set('rede', rede);
-            params.set('colecao', (bloco && bloco.colecao) || 'curriculo_internacional');
-            params.set('variante', 'acolhimento');
-            if (doc && doc.id != null && doc.id !== '') {
-                params.set('id', String(doc.id));
-            }
-            if (retorno) {
-                params.set('retorno', retorno);
-            }
-            window.location.href = '/redes/cadastro.html?' + params.toString();
-            return;
-        }
-
-        if (idx === 1 || (bloco && bloco.colecao === 'presencas_internacionais')) {
-            const rede = (window.CGT_ROTAS && typeof window.CGT_ROTAS.rede === 'function' && window.CGT_ROTAS.rede())
-                || (window.CGT && window.CGT.REDE)
-                || '';
-            const retorno = window.location.pathname + window.location.search + window.location.hash;
-            const params = new URLSearchParams();
-            if (rede) params.set('rede', rede);
-            params.set('colecao', 'presencas_internacionais');
-            if (doc && doc.id != null && doc.id !== '') {
-                params.set('id', String(doc.id));
-            }
-            if (retorno) {
-                params.set('retorno', retorno);
-            }
-            window.location.href = '/redes/cadastro.html?' + params.toString();
-            return;
-        }
-
-        const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
-        if (!cadastro) return;
-
-        let nomeItem = tr('Item');
-        let iconeCls = 'fi-rr-edit';
-        if (idx === 0 || (bloco && bloco.filtro && bloco.filtro.valor === 'evento')) {
-            nomeItem = tr('Evento');
-            iconeCls = 'fi-rr-calendar-star';
-        } else if (idx === 1 || (bloco && bloco.colecao === 'presencas_internacionais')) {
-            nomeItem = tr('Estrangeiro Presente');
-            iconeCls = 'fi-rr-user-graduate';
-        } else if (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'acolhimento')) {
-            nomeItem = tr('Ação de Acolhimento');
-            iconeCls = 'fi-rr-hand-holding-heart';
-        }
-
-        const titulo = doc ? tr('Editar %{item}', { item: nomeItem }) : tr('Cadastrar %{item}', { item: nomeItem });
-
-        const titElem = modal.querySelector('#casa-modal-titulo');
+    function renderizarModalCadastro({ modal, prefixo, titulo, iconeCls, colecao, doc, camposModal, cadastro, fixos, bloco }) {
+        const titElem = modal.querySelector('#' + prefixo + '-modal-titulo');
         if (titElem) titElem.textContent = titulo;
 
-        const iconeElem = modal.querySelector('#casa-modal-icone');
+        const iconeElem = modal.querySelector('#' + prefixo + '-modal-icone');
         if (iconeElem) iconeElem.className = 'fi ' + iconeCls;
 
-        const corpo = modal.querySelector('#casa-modal-corpo');
+        const corpo = modal.querySelector('#' + prefixo + '-modal-corpo');
         if (!corpo) return;
         corpo.innerHTML = '';
-
-        const OPCOES_TIPO_EVENTO = [
-            { valor: 'seminario', label: tr('Seminário') },
-            { valor: 'congresso', label: tr('Congresso') },
-            { valor: 'conferencia', label: tr('Conferência') },
-            { valor: 'reuniao_rede', label: tr('Reunião da Rede') },
-            { valor: 'aula_magna', label: tr('Aula Magna') },
-            { valor: 'coloquio', label: tr('Colóquio') },
-        ];
-
-        const OPCOES_MODALIDADE = [
-            { valor: 'presencial', label: tr('Presencial no Campus') },
-            { valor: 'virtual', label: tr('Virtual / COIL') },
-            { valor: 'hibrido', label: tr('Híbrido') },
-        ];
-
-        const OPCOES_CATEGORIA_PRESENCA = [
-            { valor: 'docente', label: tr('Docente') },
-            { valor: 'pesquisador', label: tr('Pesquisador') },
-            { valor: 'pos_graduando', label: tr('Pós-Graduando') },
-            { valor: 'tecnico', label: tr('Técnico') },
-        ];
-
-        const OPCOES_VINCULO = [
-            { valor: 'visitante', label: tr('Visitante') },
-            { valor: 'regular', label: tr('Regular / Contratado') },
-            { valor: 'pesquisador_convidado', label: tr('Pesquisador Convidado') },
-            { valor: 'bolsista', label: tr('Bolsista de Pós-Doutorado') },
-            { valor: 'outro', label: tr('Outro') },
-        ];
-
-        const OPCOES_TIPO_ACOLHIMENTO = [
-            { valor: 'ALJ', label: tr('ALJ — Alojamento / Moradia') },
-            { valor: 'AUX', label: tr('AUX — Apoio financeiro / material') },
-            { valor: 'PSI', label: tr('PSI — Apoio psicossocial') },
-            { valor: 'PLE', label: tr('PLE — Português para estrangeiros') },
-            { valor: 'VAM', label: tr('VAM — Visitas e adaptação migratória / regularização') },
-        ];
-
-        const OPCOES_PERIODICIDADE = [
-            { valor: 'continuo', label: tr('Fluxo Contínuo') },
-            { valor: 'semestral', label: tr('Semestral') },
-            { valor: 'anual', label: tr('Anual') },
-            { valor: 'pontual', label: tr('Ação Pontual') },
-        ];
-
-        const camposOrig = (cadastro && cadastro.campos) || [];
-        const camposModal = camposOrig.map(c => {
-            if ((c.nome === 'tipo_evento' || c.nome === 'tipo') && idx === 0) {
-                return Object.assign({}, c, {
-                    label: tr('Tipo de Evento'),
-                    tipo: 'select',
-                    opcoes: OPCOES_TIPO_EVENTO,
-                });
-            }
-            if (c.nome === 'modalidade') {
-                return Object.assign({}, c, {
-                    label: tr('Formato / Modalidade'),
-                    tipo: 'select',
-                    opcoes: OPCOES_MODALIDADE,
-                });
-            }
-            if (c.nome === 'categoria' && idx === 1) {
-                return Object.assign({}, c, {
-                    label: tr('Categoria'),
-                    tipo: 'select',
-                    opcoes: OPCOES_CATEGORIA_PRESENCA,
-                });
-            }
-            if (c.nome === 'natureza_vinculo') {
-                return Object.assign({}, c, {
-                    label: tr('Natureza do Vínculo'),
-                    tipo: 'select',
-                    opcoes: OPCOES_VINCULO,
-                });
-            }
-            if (c.nome === 'tipo' && idx === 2) {
-                return Object.assign({}, c, {
-                    label: tr('Tipo / Eixo de Acolhimento'),
-                    tipo: 'select',
-                    opcoes: OPCOES_TIPO_ACOLHIMENTO,
-                });
-            }
-            if (c.nome === 'periodicidade' && idx === 2) {
-                return Object.assign({}, c, {
-                    label: tr('Periodicidade'),
-                    tipo: 'select',
-                    opcoes: OPCOES_PERIODICIDADE,
-                });
-            }
-            if (c.nome === 'paises_representados' || c.nome === 'pais_origem' || c.nome === 'paises') {
-                return Object.assign({}, c, {
-                    placeholder: tr('Ex.: França, Alemanha, Portugal'),
-                });
-            }
-            return c;
-        });
-
-        const fixos = Object.assign({}, cadastro.fixos || {});
-        if (idx === 0) fixos.registro = 'evento';
-        else if (idx === 2) fixos.registro = 'acolhimento';
-
-        const colecao = (bloco && bloco.colecao) || (idx === 1 ? 'presencas_internacionais' : 'curriculo_internacional');
 
         window.CGT_FORM.render(corpo, {
             colecao: colecao,
@@ -1170,7 +739,7 @@
             gravar: bloco && bloco.gravar,
         });
 
-        const btnFechar = modal.querySelector('#casa-modal-btn-fechar');
+        const btnFechar = modal.querySelector('#' + prefixo + '-modal-btn-fechar');
         if (btnFechar && !btnFechar._ligado) {
             btnFechar._ligado = true;
             btnFechar.addEventListener('click', () => {
@@ -1193,6 +762,248 @@
 
         const primeiro = corpo.querySelector('input:not([type="hidden"]), select, textarea');
         if (primeiro) primeiro.focus({ preventScroll: true });
+    }
+
+    function abrirModalCadastroConvenio(doc, cadCfg, blocoCfg) {
+        const bloco = blocoCfg || (DIM && DIM.blocos && DIM.blocos[0]);
+        const colecao = (bloco && bloco.colecao) || 'convenios';
+        redirecionarParaCadastro(colecao, doc);
+    }
+
+    function abrirModalCadastroCurriculo(doc, cadCfg, blocoCfg, tabIdx) {
+        const modal = garantirModalCadastro('ioc-modal-cadastro', 'ioc-modal', 'ioc');
+        const { bloco, idx } = resolverBlocoEIndice(
+            blocoCfg,
+            doc,
+            tabIdx,
+            (d) => (d.registro === 'curso' ? 2 : (d.registro === 'disciplina' ? 1 : 0)),
+            window.CGT_CURRICULO_ABA_ATIVA,
+        );
+
+        if (idx === 0 || (bloco && bloco.colecao === 'comunicacao_ppgs')) {
+            redirecionarParaCadastro('comunicacao_ppgs', doc);
+            return;
+        }
+        if (idx === 1 || (bloco && bloco.filtro && bloco.filtro.valor === 'disciplina') || (doc && doc.registro === 'disciplina')) {
+            redirecionarParaCadastro((bloco && bloco.colecao) || 'curriculo_internacional', doc, 'disciplina');
+            return;
+        }
+        if (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'curso') || (doc && doc.registro === 'curso')) {
+            redirecionarParaCadastro((bloco && bloco.colecao) || 'curriculo_internacional', doc, 'curso');
+            return;
+        }
+
+        const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
+        if (!cadastro) return;
+
+        let nomeItem = tr('Item');
+        let iconeCls = 'fi-rr-edit';
+        if (idx === 0 || (bloco && bloco.colecao === 'comunicacao_ppgs')) {
+            nomeItem = tr('Página Traduzida');
+            iconeCls = 'fi-rr-globe';
+        } else if (idx === 1 || (bloco && bloco.filtro && bloco.filtro.valor === 'disciplina')) {
+            nomeItem = tr('Disciplina em L.E.');
+            iconeCls = 'fi-rr-book-open-cover';
+        } else if (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'curso')) {
+            nomeItem = tr('Curso/Iniciativa');
+            iconeCls = 'fi-rr-comments';
+        }
+
+        const titulo = doc ? tr('Editar %{item}', { item: nomeItem }) : tr('Cadastrar %{item}', { item: nomeItem });
+
+        const OPCOES_IDIOMA_FORMATADAS = [
+            { valor: 'ingles', label: tr('Inglês') },
+            { valor: 'espanhol', label: tr('Espanhol') },
+            { valor: 'frances', label: tr('Francês') },
+            { valor: 'alemao', label: tr('Alemão') },
+            { valor: 'italiano', label: tr('Italiano') },
+            { valor: 'portugues', label: tr('Português (PLE)') },
+            { valor: 'libras', label: tr('Libras') },
+            { valor: 'outro', label: tr('Outro idioma') },
+        ];
+        const OPCOES_STATUS_FORMATADAS = [
+            { valor: 'em_andamento', label: tr('Em andamento') },
+            { valor: 'concluido', label: tr('Concluído') },
+            { valor: 'planejado', label: tr('Planejado') },
+        ];
+        const OPCOES_MODALIDADE_FORMATADAS = [
+            { valor: 'presencial', label: tr('Presencial') },
+            { valor: 'hibrida', label: tr('Híbrida') },
+            { valor: 'remota', label: tr('Remota / EAD') },
+        ];
+
+        const camposModal = (cadastro.campos || []).map(c => {
+            if (c.nome === 'idioma') {
+                return Object.assign({}, c, { label: tr('Idioma'), tipo: 'select', opcoes: OPCOES_IDIOMA_FORMATADAS });
+            }
+            if (c.nome === 'modalidade') {
+                return Object.assign({}, c, { label: tr('Modalidade'), tipo: 'select', placeholder: tr('Selecione a modalidade...'), opcoes: OPCOES_MODALIDADE_FORMATADAS });
+            }
+            if (c.nome === 'status') {
+                return Object.assign({}, c, { label: tr('Status'), tipo: 'select', placeholder: tr('Selecione o status...'), opcoes: OPCOES_STATUS_FORMATADAS });
+            }
+            if (c.nome === 'periodo') {
+                return Object.assign({}, c, { placeholder: tr('Ex.: 2026/1'), dica: tr('Ano e semestre (ex.: 2026/1)') });
+            }
+            if (c.nome === 'tipo' && (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'curso'))) {
+                return Object.assign({}, c, {
+                    label: tr('Tipo'),
+                    tipo: 'select',
+                    dica: tr('Tipologias da CAPES:\nIdioma Estrangeiro/IsF: Capacitação em línguas estrangeiras.\nPLE: Português para Estrangeiros (acolhimento).\nPreparatório: Suporte para PDSE / Cotutela.\nIntercultural/COIL: Aprendizagem colaborativa internacional.'),
+                    opcoes: [
+                        { valor: 'idioma_estrangeiro', label: tr('Idioma Estrangeiro / IsF') },
+                        { valor: 'portugues_estrangeiros', label: tr('Português para Estrangeiros (PLE)') },
+                        { valor: 'preparatorio', label: tr('Preparatório (PDSE / Cotutela)') },
+                        { valor: 'intercultural', label: tr('Interculturalidade & COIL') },
+                    ],
+                });
+            }
+            return c;
+        });
+
+        renderizarModalCadastro({
+            modal,
+            prefixo: 'ioc',
+            titulo,
+            iconeCls,
+            colecao: (bloco && bloco.colecao) || 'curriculo_internacional',
+            doc,
+            camposModal,
+            cadastro,
+            fixos: cadastro.fixos,
+            bloco,
+        });
+    }
+
+    function abrirModalCadastroCasa(doc, cadCfg, blocoCfg, tabIdx) {
+        const modal = garantirModalCadastro('casa-modal-cadastro', 'casa-modal', 'casa');
+        const { bloco, idx } = resolverBlocoEIndice(
+            blocoCfg,
+            doc,
+            tabIdx,
+            (d, bCfg) => {
+                if (d.registro === 'acolhimento' || (bCfg && bCfg.filtro && bCfg.filtro.valor === 'acolhimento')) return 2;
+                if (d.identificador || d.categoria || d.natureza_vinculo || (bCfg && bCfg.colecao === 'presencas_internacionais')) return 1;
+                return 0;
+            },
+            window.CGT_CASA_ABA_ATIVA,
+        );
+
+        if (idx === 0 || (bloco && bloco.filtro && bloco.filtro.valor === 'evento') || (doc && doc.registro === 'evento')) {
+            redirecionarParaCadastro((bloco && bloco.colecao) || 'curriculo_internacional', doc, 'evento');
+            return;
+        }
+        if (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'acolhimento') || (doc && doc.registro === 'acolhimento')) {
+            redirecionarParaCadastro((bloco && bloco.colecao) || 'curriculo_internacional', doc, 'acolhimento');
+            return;
+        }
+        if (idx === 1 || (bloco && bloco.colecao === 'presencas_internacionais')) {
+            redirecionarParaCadastro('presencas_internacionais', doc);
+            return;
+        }
+
+        const cadastro = cadCfg || (bloco && window.CGT_TABELA && window.CGT_TABELA.cadastroDoBloco && window.CGT_TABELA.cadastroDoBloco(bloco, estado.sessao));
+        if (!cadastro) return;
+
+        let nomeItem = tr('Item');
+        let iconeCls = 'fi-rr-edit';
+        if (idx === 0 || (bloco && bloco.filtro && bloco.filtro.valor === 'evento')) {
+            nomeItem = tr('Evento');
+            iconeCls = 'fi-rr-calendar-star';
+        } else if (idx === 1 || (bloco && bloco.colecao === 'presencas_internacionais')) {
+            nomeItem = tr('Estrangeiro Presente');
+            iconeCls = 'fi-rr-user-graduate';
+        } else if (idx === 2 || (bloco && bloco.filtro && bloco.filtro.valor === 'acolhimento')) {
+            nomeItem = tr('Ação de Acolhimento');
+            iconeCls = 'fi-rr-hand-holding-heart';
+        }
+
+        const titulo = doc ? tr('Editar %{item}', { item: nomeItem }) : tr('Cadastrar %{item}', { item: nomeItem });
+
+        const OPCOES_TIPO_EVENTO = [
+            { valor: 'seminario', label: tr('Seminário') },
+            { valor: 'congresso', label: tr('Congresso') },
+            { valor: 'conferencia', label: tr('Conferência') },
+            { valor: 'reuniao_rede', label: tr('Reunião da Rede') },
+            { valor: 'aula_magna', label: tr('Aula Magna') },
+            { valor: 'coloquio', label: tr('Colóquio') },
+        ];
+        const OPCOES_MODALIDADE = [
+            { valor: 'presencial', label: tr('Presencial no Campus') },
+            { valor: 'virtual', label: tr('Virtual / COIL') },
+            { valor: 'hibrido', label: tr('Híbrido') },
+        ];
+        const OPCOES_CATEGORIA_PRESENCA = [
+            { valor: 'docente', label: tr('Docente') },
+            { valor: 'pesquisador', label: tr('Pesquisador') },
+            { valor: 'pos_graduando', label: tr('Pós-Graduando') },
+            { valor: 'tecnico', label: tr('Técnico') },
+        ];
+        const OPCOES_VINCULO = [
+            { valor: 'visitante', label: tr('Visitante') },
+            { valor: 'regular', label: tr('Regular / Contratado') },
+            { valor: 'pesquisador_convidado', label: tr('Pesquisador Convidado') },
+            { valor: 'bolsista', label: tr('Bolsista de Pós-Doutorado') },
+            { valor: 'outro', label: tr('Outro') },
+        ];
+        const OPCOES_TIPO_ACOLHIMENTO = [
+            { valor: 'ALJ', label: tr('ALJ — Alojamento / Moradia') },
+            { valor: 'AUX', label: tr('AUX — Apoio financeiro / material') },
+            { valor: 'PSI', label: tr('PSI — Apoio psicossocial') },
+            { valor: 'PLE', label: tr('PLE — Português para estrangeiros') },
+            { valor: 'VAM', label: tr('VAM — Visitas e adaptação migratória / regularização') },
+        ];
+        const OPCOES_PERIODICIDADE = [
+            { valor: 'continuo', label: tr('Fluxo Contínuo') },
+            { valor: 'semestral', label: tr('Semestral') },
+            { valor: 'anual', label: tr('Anual') },
+            { valor: 'pontual', label: tr('Ação Pontual') },
+        ];
+
+        const camposOrig = (cadastro && cadastro.campos) || [];
+        const camposModal = camposOrig.map(c => {
+            if ((c.nome === 'tipo_evento' || c.nome === 'tipo') && idx === 0) {
+                return Object.assign({}, c, { label: tr('Tipo de Evento'), tipo: 'select', opcoes: OPCOES_TIPO_EVENTO });
+            }
+            if (c.nome === 'modalidade') {
+                return Object.assign({}, c, { label: tr('Formato / Modalidade'), tipo: 'select', opcoes: OPCOES_MODALIDADE });
+            }
+            if (c.nome === 'categoria' && idx === 1) {
+                return Object.assign({}, c, { label: tr('Categoria'), tipo: 'select', opcoes: OPCOES_CATEGORIA_PRESENCA });
+            }
+            if (c.nome === 'natureza_vinculo') {
+                return Object.assign({}, c, { label: tr('Natureza do Vínculo'), tipo: 'select', opcoes: OPCOES_VINCULO });
+            }
+            if (c.nome === 'tipo' && idx === 2) {
+                return Object.assign({}, c, { label: tr('Tipo / Eixo de Acolhimento'), tipo: 'select', opcoes: OPCOES_TIPO_ACOLHIMENTO });
+            }
+            if (c.nome === 'periodicidade' && idx === 2) {
+                return Object.assign({}, c, { label: tr('Periodicidade'), tipo: 'select', opcoes: OPCOES_PERIODICIDADE });
+            }
+            if (c.nome === 'paises_representados' || c.nome === 'pais_origem' || c.nome === 'paises') {
+                return Object.assign({}, c, { placeholder: tr('Ex.: França, Alemanha, Portugal') });
+            }
+            return c;
+        });
+
+        const fixos = Object.assign({}, cadastro.fixos || {});
+        if (idx === 0) fixos.registro = 'evento';
+        else if (idx === 2) fixos.registro = 'acolhimento';
+
+        const colecao = (bloco && bloco.colecao) || (idx === 1 ? 'presencas_internacionais' : 'curriculo_internacional');
+
+        renderizarModalCadastro({
+            modal,
+            prefixo: 'casa',
+            titulo,
+            iconeCls,
+            colecao,
+            doc,
+            camposModal,
+            cadastro,
+            fixos,
+            bloco,
+        });
     }
 
     window.CGT_CASA_ABRIR_CADASTRO = function (tabIdx) {
@@ -3043,8 +2854,8 @@
 
             // Aba 2: Tabela completa por Ano e por IES
             const todasAnoIes = dados.por_ano_ies || [];
-            const anosDisp = Array.from(new Set(todasAnoIes.map(r => String(r.ano)))).sort();
-            const iesDisp = Array.from(new Set(todasAnoIes.map(r => r.ies))).sort();
+            const anosDisp = Array.from(new Set(todasAnoIes.map(r => String(r.ano)))).sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
+            const iesDisp = Array.from(new Set(todasAnoIes.map(r => r.ies))).sort((a, b) => String(a).localeCompare(String(b)));
             const iesAtiva = estadoD6.filtroIesAnalise || (estadoD6.iesSelecionada !== 'REDE' ? estadoD6.iesSelecionada : '');
             const filtradas = todasAnoIes.filter(r =>
                 (!estadoD6.filtroAnoAnalise || String(r.ano) === estadoD6.filtroAnoAnalise)
@@ -3563,8 +3374,8 @@
                 }
                 if (e.veic !== undefined && e.veic !== null && e.veic !== (p.is_veiculo_internacional === true)) corpo.is_veiculo_internacional = e.veic;
                 if (e.paises !== undefined) {
-                    const antes = (p.paises_coautores || []).filter(c => String(c).toUpperCase() !== 'BR').map(String).sort().join(',');
-                    if (e.paises.slice().sort().join(',') !== antes) corpo.paises_coautores = e.paises.length ? ['BR'].concat(e.paises) : ['BR'];
+                    const antes = (p.paises_coautores || []).filter(c => String(c).toUpperCase() !== 'BR').map(String).sort((a, b) => a.localeCompare(b)).join(',');
+                    if (e.paises.slice().sort((a, b) => String(a).localeCompare(String(b))).join(',') !== antes) corpo.paises_coautores = e.paises.length ? ['BR'].concat(e.paises) : ['BR'];
                 }
                 if (e.dest !== undefined && e.dest !== (p.is_destaque_impacto === true)) corpo.is_destaque_impacto = e.dest;
                 if (Object.keys(corpo).length) out.push({ p, corpo });

@@ -835,7 +835,7 @@
         const cita = r.comunic.filter(c => c.cita).length;
         const foraDoAr = r.comunic.filter(c => c.linkSituacao === 'fora_do_ar' || c.linkOk === false).length;
         const comLink = r.comunic.filter(c => c.temLink);
-        const datasVerif = comLink.map(c => c.linkVerificadoEm).filter(Boolean).sort();
+        const datasVerif = comLink.map(c => c.linkVerificadoEm).filter(Boolean).sort((a, b) => String(a).localeCompare(String(b)));
         const ultimaVerif = datasVerif.length ? fmtData(datasVerif[datasVerif.length - 1]) : '';
 
         const subCom = tr('%{total} ações · %{cita} de %{total} citam a CAPES', { total: r.comunic.length, cita });

@@ -5482,43 +5482,49 @@
         // depois dos dados, empurravam a sidebar já pintada (layout shift, tarefa 64).
         if (window.CGT && window.CGT.integrarAbasTopbar) window.CGT.integrarAbasTopbar('cf-tabs-nav');
 
+        // Listas públicas de referência podem iniciar em paralelo à validação de sessão.
+        const promInstituicoes = window.CGT_LISTAS ? window.CGT_LISTAS.instituicoes().catch(() => []) : Promise.resolve([]);
+        const promRedes = window.CGT_LISTAS ? window.CGT_LISTAS.redes().catch(() => []) : Promise.resolve([]);
+
         await resolverSessao();
         if (!estado.liberado) { renderRestrito(); return; }
 
-        // A carga inicial também precisa dos vínculos PPG × Tema × IES; antes só
-        // recarregar() (após salvar algo) os buscava, e a seção abria com
-        // "0 vínculos" mesmo com PPGs cadastrados.
-        const [res, temaPpgs, vinculosParentesco, bolsas] = await Promise.all([
+        // Fase 1: apenas dados da aba inicial (parentesco e bolsas ficam para Fase 2 em segundo plano).
+        const [res, temaPpgs, redeRes, instituicoesRes, redesRes] = await Promise.all([
             Promise.all(COLECOES.map(n => carregar(n).catch(() => []))),
             carregarTemaPpgs(),
-            carregarVinculosParentesco(),
-            carregar('bolsas').catch(() => []),
+            window.CGT.configRede({ estrito: true }).then(r => ({ ok: true, data: r })).catch(() => ({ ok: false, data: null })),
+            promInstituicoes,
+            promRedes,
         ]);
         COLECOES.forEach((n, i) => { estado.dados[n] = res[i] || []; });
-        estado.dados.bolsas = Array.isArray(bolsas) ? bolsas : [];
+        estado.dados.bolsas = [];
         estado.temaPpgs = temaPpgs || [];
-        estado.vinculosParentesco = vinculosParentesco || [];
+        estado.vinculosParentesco = [];
 
-        try {
-            estado.rede = await window.CGT.configRede({ estrito: true });
-            estado.redeIlegivel = false;
-        } catch (e) {
-            estado.rede = null;
-            estado.redeIlegivel = true;
-        }
-
-        estado.instituicoes = window.CGT_LISTAS
-            ? await window.CGT_LISTAS.instituicoes().catch(() => [])
-            : [];
-
-        estado.doEdital = window.CGT_LISTAS
-            ? redeDoEdital(await window.CGT_LISTAS.redes().catch(() => []))
-            : null;
+        estado.rede = redeRes.ok ? redeRes.data : null;
+        estado.redeIlegivel = !redeRes.ok;
+        estado.instituicoes = Array.isArray(instituicoesRes) ? instituicoesRes : [];
+        estado.doEdital = window.CGT_LISTAS ? redeDoEdital(redesRes) : null;
 
         renderVigencia();
         renderOnboardingEstrutura();
+        const estIni = document.getElementById('cf-estado-inicial');
+        if (estIni) estIni.remove();
+        const tabsSec = document.getElementById('cf-tabs-secao');
+        if (tabsSec) tabsSec.hidden = false;
         renderImplantacao();
         renderNominal();
+        if (estado.abaAtiva === 2) { renderAbaGovernanca(); }
+        document.dispatchEvent(new CustomEvent('cgt-pagina-pronta'));
+
+        // Fase 2: dados exclusivos da aba Governança e Comitês.
+        const [vinculosParentesco, bolsas] = await Promise.all([
+            carregarVinculosParentesco(),
+            carregar('bolsas').catch(() => []),
+        ]);
+        estado.dados.bolsas = Array.isArray(bolsas) ? bolsas : [];
+        estado.vinculosParentesco = vinculosParentesco || [];
         if (estado.abaAtiva === 2) { renderAbaGovernanca(); }
     }
 

@@ -208,6 +208,7 @@
             renderOcorrencias(Array.isArray(ocorrencias) ? ocorrencias : []);
             const secAcoes = document.getElementById('mb2-acoes');
             if (secAcoes) secAcoes.hidden = false;
+            document.dispatchEvent(new CustomEvent('cgt-pagina-pronta'));
 
             const btn = document.getElementById('mb2-btn-ocorrencia');
             if (btn) btn.addEventListener('click', () => abrirModalOcorrencia(bolsas, Array.isArray(devolucoes) ? devolucoes : []));

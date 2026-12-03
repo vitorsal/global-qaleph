@@ -14,9 +14,10 @@ import shutil
 import uuid
 from contextlib import suppress
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 from fastapi import HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -77,6 +78,24 @@ MAX_FILE_SIZE_POR_CATEGORIA: dict[str, int] = {
 }
 
 
+def _gravar_arquivo_em_disco(
+    origem: BinaryIO,
+    pasta_base: Path,
+    caminho_absoluto: Path,
+) -> int:
+    """Grava o stream enviado em disco fora do event loop e retorna o tamanho em bytes."""
+    os.makedirs(pasta_base, exist_ok=True)
+    with open(caminho_absoluto, "wb") as buffer:
+        shutil.copyfileobj(origem, buffer)
+    return os.path.getsize(caminho_absoluto)
+
+
+def _remover_arquivo_silencioso(caminho: Path) -> None:
+    """Remove arquivo em disco ignorando erro de sistema operacional."""
+    with suppress(OSError):
+        os.remove(caminho)
+
+
 def sanitizar_segmento(texto: str) -> str:
     """Higieniza nomes de rede e categoria para prevenir directory traversal."""
     limpo = re.sub(r"[^\w\-]", "", texto)
@@ -125,7 +144,6 @@ async def salvar_arquivo(
         )
 
     pasta_base = Path(settings.upload_path).resolve()
-    os.makedirs(pasta_base, exist_ok=True)
 
     # Nome único via UUIDv4 para evitar colisão de nomes em ./uploads/
     arquivo_uuid = uuid.uuid4()
@@ -135,18 +153,20 @@ async def salvar_arquivo(
     caminho_absoluto = pasta_base / caminho_relativo
 
     try:
-        with open(caminho_absoluto, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+        tamanho_bytes = await run_in_threadpool(
+            _gravar_arquivo_em_disco,
+            file.file,
+            pasta_base,
+            caminho_absoluto,
+        )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erro ao salvar arquivo em disco: {e}")
 
-    tamanho_bytes = os.path.getsize(caminho_absoluto)
     limite_bytes = (
         MAX_FILE_SIZE_POR_CATEGORIA.get(cat_limpa, MAX_FILE_SIZE) if cat_limpa else MAX_FILE_SIZE
     )
     if tamanho_bytes > limite_bytes:
-        with suppress(OSError):
-            os.remove(caminho_absoluto)
+        await run_in_threadpool(_remover_arquivo_silencioso, caminho_absoluto)
         limite_mb = max(1, round(limite_bytes / (1024 * 1024)))
         raise HTTPException(
             status_code=413,
@@ -182,8 +202,7 @@ async def salvar_arquivo(
         db.refresh(registro)
     except Exception as e:
         db.rollback()
-        with suppress(OSError):
-            os.remove(caminho_absoluto)
+        await run_in_threadpool(_remover_arquivo_silencioso, caminho_absoluto)
         raise HTTPException(
             status_code=500,
             detail=f"Erro ao registrar metadados do arquivo no banco de dados: {e}",

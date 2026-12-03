@@ -1,5 +1,5 @@
 # Dicionário de Dados e Esquema Relacional
-Retrato integral do modelo de dados vigente no **PostgreSQL 17** do sistema CGT (schema gerenciado por Alembic em revisão `a1b2c3d4e5f7`), cobrindo **92 tabelas** (**1556 colunas**), **12 views**, **203 constraints `CHECK`** (em 54 tabelas), **32 enums canônicos** e **38 esquemas de formulário** do frontend.
+Retrato integral do modelo de dados vigente no **PostgreSQL 17** do sistema CGT (schema gerenciado por Alembic em revisão `31864c5e60b6`), cobrindo **92 tabelas** (**1556 colunas**), **12 views**, **203 constraints `CHECK`** (em 54 tabelas), **32 enums canônicos** e **38 esquemas de formulário** do frontend.
 
 ---
 ## Visão Geral e Organização no PostgreSQL
@@ -233,7 +233,7 @@ Consolidados em `public/assets/js/dados/cadastro-campos.js` por `scripts/gerar_c
 
 ---
 ## Dicionário Relacional Completo (estado atual do PostgreSQL)
-Extraído do catálogo PostgreSQL vigente (atualizado até a revisão `a1b2c3d4e5f7`): **92+ tabelas** (103 tabelas no banco atual), com colunas e constraints sincronizadas.
+Extraído do catálogo PostgreSQL vigente (atualizado até a revisão `31864c5e60b6`): **92+ tabelas** (103 tabelas no banco atual), com colunas e constraints sincronizadas.
 
 ### `acoes_comunicacao` (27 colunas)
 

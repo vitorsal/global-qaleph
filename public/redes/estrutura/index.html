@@ -6,16 +6,16 @@
     <title>Estrutura da Rede · CAPES Global</title>
     <meta name="robots" content="noindex, nofollow">
     <script defer src="/assets/js/core/theme.js?v=f8bf2758"></script>
+    <script defer src="/assets/js/core/i18n.js?v=f8bf2758"></script>
 
     <script defer src="/assets/js/ui/aviso-cookies.js?v=f8bf2758"></script>
     <script defer src="/assets/js/ui/acessibilidade.js?v=f8bf2758"></script>
     <link rel="stylesheet" href="/assets/css/style-global.css?v=f8bf2758">
     <link rel="stylesheet" href="/assets/css/widgets-globais.css?v=f8bf2758" media="print" data-css-tardio>
     <link rel="preload" href="/assets/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="/assets/fonts/uicons/uicons-regular-rounded.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/css/vendor/uicons-regular-rounded.css?v=f8bf2758" media="print" data-css-tardio>
-    <link rel="stylesheet" href="/assets/css/componentes-globais.css?v=f8bf2758">
-    <link rel="stylesheet" href="/assets/css/estrutura.css?v=f8bf2758">
+    <link rel="stylesheet" href="/assets/css/componentes-globais.css?v=f8bf2758" media="print" data-css-tardio>
+    <link rel="stylesheet" href="/assets/css/estrutura.css?v=f8bf2758" media="print" data-css-tardio>
     <script defer src="/assets/js/core/rotas.js?v=f8bf2758"></script>
     <script defer src="/assets/js/ui/nav.js?v=f8bf2758"></script>
     <script defer src="/assets/js/core/gate.js?v=f8bf2758"></script>
@@ -36,9 +36,11 @@
 
     <div id="cf-rede"></div>
 
+    <div class="ioc-loading-box" id="cf-estado-inicial" data-t>Carregando instituições, temas de pesquisa e configurações da rede…</div>
+
     <section class="tl-secao tl-card cf-onboarding" id="cf-onboarding" aria-labelledby="cf-onb-tit" hidden></section>
 
-    <section class="tl-secao ioc-tabs-card cf-tabs-card" id="cf-tabs-secao" aria-label="Módulos de Configuração em Abas" data-t-attr="aria-label">
+    <section class="tl-secao ioc-tabs-card cf-tabs-card" id="cf-tabs-secao" aria-label="Módulos de Configuração em Abas" data-t-attr="aria-label" hidden>
         <nav class="ioc-tabs-nav cf-topbar-tabs" id="cf-tabs-nav" role="tablist" aria-label="Abas de configuração da estrutura" data-t-attr="aria-label">
             <button type="button" class="ioc-tab-btn active" data-cf-tab="0" role="tab" aria-selected="true" id="cf-tab-btn-0" data-t>
                 Instituições e temas
@@ -53,7 +55,7 @@
 
         <div class="ioc-tabs-content-wrap">
 
-            <div class="cf-tab-pane active" id="cf-tab-pane-0" role="tabpanel" aria-labelledby="cf-tab-btn-0"></div>
+            <div class="cf-tab-pane active" id="cf-tab-pane-0" role="tabpanel" aria-labelledby="cf-tab-btn-0"><div class="ioc-loading-box" data-t>Carregando instituições, temas de pesquisa e configurações da rede…</div></div>
 
             <div class="cf-tab-pane" id="cf-tab-pane-1" role="tabpanel" aria-labelledby="cf-tab-btn-1" hidden></div>
 
@@ -231,7 +233,6 @@
     </dialog>
 </main>
 
-<script src="/assets/js/core/i18n.js?v=f8bf2758"></script>
 <script defer src="/assets/js/ui/importacao-planilha.js?v=f8bf2758"></script>
 <script defer src="/assets/js/controllers/configuracoes.js?v=f8bf2758"></script>
 </body>

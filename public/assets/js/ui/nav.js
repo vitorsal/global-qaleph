@@ -4,10 +4,26 @@
   const CHAVE_CONTEXTO = 'cgt_contexto_ativo';
 
   // CSS fora da dobra (ex.: modais) entra com media="print" para não bloquear a renderização;
-  // aqui (script defer) passa a valer. A CSP não permite o onload inline do padrão usual.
+  // aqui (script defer) passa a valer. A fonte de ícones (438 KB) espera o conteúdo principal
+  // ficar pronto para não disputar banda no LCP em conexões lentas (tarefa 75).
   document.querySelectorAll('link[data-css-tardio][media="print"]').forEach((l) => {
+    if (l.href && l.href.indexOf('uicons-regular-rounded') !== -1) return;
     l.media = 'all';
   });
+  (function ativarIconesSemDisputarLcp() {
+    const iconLinks = Array.from(document.querySelectorAll('link[data-css-tardio][media="print"]'))
+      .filter((l) => l.href && l.href.indexOf('uicons-regular-rounded') !== -1);
+    if (!iconLinks.length) return;
+    let feito = false;
+    const ativar = () => {
+      if (feito) return;
+      feito = true;
+      iconLinks.forEach((l) => { l.media = 'all'; });
+    };
+    document.addEventListener('cgt-pagina-pronta', () => setTimeout(ativar, 50), { once: true });
+    if (document.readyState === 'complete') setTimeout(ativar, 2500);
+    else window.addEventListener('load', () => setTimeout(ativar, 2500), { once: true });
+  })();
 
 
   const BASE = window.CGT_ROTAS.base();
@@ -786,11 +802,24 @@
       sc.onerror = function () { window.CGT_SINO.pronto = true; window.CGT_SINO.etapa = function () { return 3; }; };
       document.head.appendChild(sc);
     };
-    if (typeof window.requestIdleCallback === 'function') {
-      window.requestIdleCallback(carregarSino, { timeout: 1500 });
-    } else {
-      setTimeout(carregarSino, 800);
-    }
+    const ehPainel = currentKey === 'painel';
+    const agendarSino = () => {
+      if (ehPainel) { carregarSino(); return; }
+      let disparado = false;
+      const disparar = () => {
+        if (disparado) return;
+        disparado = true;
+        if (typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(carregarSino, { timeout: 2500 });
+        } else {
+          setTimeout(carregarSino, 100);
+        }
+      };
+      document.addEventListener('cgt-pagina-pronta', disparar, { once: true });
+      setTimeout(disparar, 4500);
+    };
+    if (document.readyState === 'complete') agendarSino();
+    else window.addEventListener('load', agendarSino, { once: true });
 
     if (window.CGT_GATE && window.CGT_GATE.sessao) wireSino(window.CGT_GATE.sessao);
     else document.addEventListener('cgt-sessao', ev => wireSino(ev.detail), { once: true });

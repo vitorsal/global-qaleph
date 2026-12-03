@@ -1351,6 +1351,13 @@ body.has-cg-sidebar:not(.cg-nav-montada) > aside.cg-nav {
   visibility: hidden;
 }
 
+/* Reserva espaço mínimo para ícones enquanto a fonte UIcons carrega (evita CLS, tarefa 75). */
+i.fi, span.fi {
+  display: inline-block;
+  min-width: 1em;
+  min-height: 1em;
+}
+
 /* Topbar e sidebar responsivas em telas estreitas */
 @media (max-width: 768px) {
   body.has-cg-sidebar {

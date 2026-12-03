@@ -1173,6 +1173,7 @@
         popularSelectPpg();
         popularSelectModalidade();
         renderAll();
+        document.dispatchEvent(new CustomEvent('cgt-pagina-pronta'));
     }
 
     if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {

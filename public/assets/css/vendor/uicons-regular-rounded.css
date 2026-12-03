@@ -7,8 +7,8 @@
 @font-face {
     font-family: "uicons-regular-rounded";
     src: url("../../fonts/uicons/uicons-regular-rounded.woff2") format("woff2");
-    /* block (não swap): com swap o navegador pintaria o código privado do glifo como texto. */
-    font-display: block;
+    /* fallback (100ms block, 3s swap): evita bloquear FCP por 3s esperando 438KB (tarefa 75). */
+    font-display: fallback;
 }
     i[class^="fi-rr-"]:before, i[class*=" fi-rr-"]:before, span[class^="fi-rr-"]:before, span[class*="fi-rr-"]:before {
 font-family: uicons-regular-rounded !important;

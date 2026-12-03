@@ -861,11 +861,9 @@
   function concluirSessao(sessao, comAutenticado) {
     window.CGT_GATE.sessao = sessao;
     window.CGT_GATE.sair = sair;
-    if (MANUAL) {
-      fechar();
-    } else {
-      avancarFaseDados();
-    }
+    // Fecha a cortina assim que a sessão é confirmada; cada tela exibe seu próprio estado
+    // de carregamento sem bloquear o LCP do conteúdo principal (tarefa 75).
+    fechar();
     resolverPronta(sessao);
     if (comAutenticado) {
       document.dispatchEvent(new CustomEvent('cgt-autenticado', {
@@ -969,34 +967,31 @@
       try { await window.__CGT_DESLOGANDO; } catch (_) {}
     }
 
-    if (REDE) {
-      try {
-        // Onda 1.1 (T-01): a configuracao da rede exige sessao e pertencimento.
-        // A checagem de existencia antes do login usa a allowlist publica
-        // {id, nome, ativa}, que nao expoe dados de execucao.
-        const r = await fetch('/api/redes/' + encodeURIComponent(REDE) + '/publica', { credentials: 'same-origin' });
-        if (loaderAtivo) pctAlvo = Math.max(pctAlvo, 14);
-        if (r.status === 404) {
-          aviso(t('Rede não encontrada'),
-            t('A rede <strong>%{rede}</strong> não existe nesta plataforma. '
-            + 'Confira o endereço ou peça à administração da plataforma para criá-la.', { rede: esc(REDE) }),
-            '<a class="cgt-gate-btn" href="/">' + esc(t('Voltar ao início')) + '</a>');
-          resolverPronta(null);
-          return;
-        }
-      } catch (_) {}
+    const temIndicioSessao = !MANUAL || pedidoDeLogin || localStorage.getItem('cgt_sessao_ativa') === '1' || Boolean(localStorage.getItem('cgt_token'));
+    const redeAlvo = REDE || (window.CGT_ROTAS ? window.CGT_ROTAS.rede() : '');
+
+    const promPublica = REDE
+      ? fetch('/api/redes/' + encodeURIComponent(REDE) + '/publica', { credentials: 'same-origin' }).catch(() => null)
+      : Promise.resolve(null);
+    const promMe = temIndicioSessao
+      ? fetch(`/api/auth/me?rede=${encodeURIComponent(redeAlvo || '')}`, { credentials: 'same-origin' }).catch(() => null)
+      : Promise.resolve(null);
+
+    const [rPub, resMe] = await Promise.all([promPublica, promMe]);
+    if (rPub && rPub.status === 404) {
+      aviso(t('Rede não encontrada'),
+        t('A rede <strong>%{rede}</strong> não existe nesta plataforma. '
+        + 'Confira o endereço ou peça à administração da plataforma para criá-la.', { rede: esc(REDE) }),
+        '<a class="cgt-gate-btn" href="/">' + esc(t('Voltar ao início')) + '</a>');
+      resolverPronta(null);
+      return;
     }
 
-    const temIndicioSessao = !MANUAL || pedidoDeLogin || localStorage.getItem('cgt_sessao_ativa') === '1' || Boolean(localStorage.getItem('cgt_token'));
-    if (temIndicioSessao) {
+    if (temIndicioSessao && resMe) {
       try {
-        const redeAlvo = REDE || (window.CGT_ROTAS ? window.CGT_ROTAS.rede() : '');
-        const url = `/api/auth/me?rede=${encodeURIComponent(redeAlvo || '')}`;
-        const res = await fetch(url, { credentials: 'same-origin' });
         if (loaderAtivo) pctAlvo = Math.max(pctAlvo, 22);
-
-        if (res.ok) {
-          const data = await res.json();
+        if (resMe.ok) {
+          const data = await resMe.json();
           localStorage.removeItem('cgt_token');
           localStorage.setItem('cgt_sessao_ativa', '1');
           processarSessao(data.sessao);

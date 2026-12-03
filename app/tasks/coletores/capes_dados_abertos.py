@@ -33,7 +33,7 @@ from app.tasks.lib.coletor import http_json
 from app.tasks.lib.ingestao import (
     carregar_ies_alvo,
     carregar_mapa_tema_ppg,
-    registrar_execucao_coletor,
+    finalizar_execucao_coletor,
     upsert_ingestao,
     upsert_ppg_catalogo,
 )
@@ -348,22 +348,16 @@ def executar(
                     if not dry_run:
                         db.commit()
 
-        registrar_execucao_coletor(
+        return finalizar_execucao_coletor(
             db,
             rede_id=rede,
             nome="capes_dados_abertos",
             descricao="Ingestão ampla por IES via API CKAN Datastore CAPES",
-            lidos=stats["lidos"],
-            escritos=stats["escritos"],
-            erros=stats["erros"],
+            stats=stats,
             avisos=avisos,
-            duracao_s=time.time() - t0,
+            inicio=t0,
             dry_run=dry_run,
         )
-        if not dry_run:
-            db.commit()
-
-    return stats
 
 
 def main() -> int:

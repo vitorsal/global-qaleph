@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
+import time
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -272,6 +273,35 @@ def registrar_execucao_coletor(
         },
     )
     db.execute(stmt)
+
+
+def finalizar_execucao_coletor(
+    db: Session,
+    *,
+    rede_id: str,
+    nome: str,
+    descricao: str,
+    stats: dict[str, int],
+    avisos: list[str],
+    inicio: float,
+    dry_run: bool = False,
+) -> dict[str, int]:
+    """Registra o resumo da execução do coletor, persiste fora de dry-run e retorna ``stats``."""
+    registrar_execucao_coletor(
+        db,
+        rede_id=rede_id,
+        nome=nome,
+        descricao=descricao,
+        lidos=stats["lidos"],
+        escritos=stats["escritos"],
+        erros=stats["erros"],
+        avisos=avisos,
+        duracao_s=time.time() - inicio,
+        dry_run=dry_run,
+    )
+    if not dry_run:
+        db.commit()
+    return stats
 
 
 _log = logging.getLogger(__name__)

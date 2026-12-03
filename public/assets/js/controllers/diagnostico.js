@@ -1078,7 +1078,7 @@
                 progBadge.textContent = pct + '% (' + (pr.total_concluidos || 0) + '/' + (pr.total_blocos_esperados || 0) + ')';
             }
             const porIes = pr.por_ies || {};
-            const iesKeys = Object.keys(porIes).sort();
+            const iesKeys = Object.keys(porIes).sort((a, b) => a.localeCompare(b));
             if (!iesKeys.length) {
                 progBody.innerHTML = '<div class="ioc-loading-box">' + esc(tr('Nenhum bloco de diagnóstico registrado por IES ainda.')) + '</div>';
             } else {
