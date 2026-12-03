@@ -52,18 +52,16 @@ def _executar_job(job: FilaColetor) -> dict[str, Any]:
     return {"modulo": mod, "rede": job.rede_id}
 
 
-def processar_proximo_job(db: Session) -> FilaColetor | None:
+def processar_proximo_job(db: Session, rede_id: str | None = None) -> FilaColetor | None:
     """
     Reserva e executa 1 job pendente em `fila_coletores` com `FOR UPDATE SKIP LOCKED`.
+    Com `rede_id`, considera só os jobs daquela rede (isola testes de resíduos de outras).
     Retorna o registro processado ou `None` se a fila estiver vazia.
     """
-    job = (
-        db.query(FilaColetor)
-        .filter(FilaColetor.status == "pendente")
-        .order_by(FilaColetor.criado_em.asc())
-        .with_for_update(skip_locked=True)
-        .first()
-    )
+    consulta = db.query(FilaColetor).filter(FilaColetor.status == "pendente")
+    if rede_id is not None:
+        consulta = consulta.filter(FilaColetor.rede_id == rede_id)
+    job = consulta.order_by(FilaColetor.criado_em.asc()).with_for_update(skip_locked=True).first()
     if not job:
         return None
 

@@ -798,7 +798,7 @@ def _promover_para_impacto(
         tipo_entidade=_inferir_tipo_entidade(nome_ent),
         eixos_atuacao=["pesquisa"],
         justificativa=f"Parceiro/financiador importado da base CAPES ({_limpar_str(d.get('NM_PROGRAMA_FOMENTO')) or 'Fomento'}).",
-        status="ativo",
+        status="ativa",
         pais=pais,
         is_internacional=bool(eh_est or pais.upper() not in ("BRASIL", "BRA", "BR")),
         ano=ano,

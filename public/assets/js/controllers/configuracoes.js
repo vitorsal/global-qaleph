@@ -3861,25 +3861,33 @@
             const ativoBtn = nav.querySelector('.ioc-tab-btn.active');
             if (ativoBtn) document.title = tr('%{aba} · Estrutura da Rede · CAPES Global', { aba: ativoBtn.textContent.trim() });
 
-            if (!nav._ligado) {
-                nav._ligado = true;
-                nav.querySelectorAll('.ioc-tab-btn').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        const tabIdx = Number(btn.getAttribute('data-cf-tab') || 0);
-                        if (estado.abaAtiva === tabIdx) return;
-                        estado.abaAtiva = tabIdx;
-                        try {
-                            const url = new URL(window.location.href);
-                            url.searchParams.set('aba', String(tabIdx + 1));
-                            window.history.replaceState(null, '', url);
-                        } catch (_) { /* sem URL API: segue sem persistir */ }
-                        atualizarBannerSinteticoEAbas();
-                        renderVigencia();
-                        renderImplantacao();
-                    });
-                });
-            }
+            ligarAbasEstrutura(nav);
         }
+    }
+
+    // Liga os cliques das abas. Chamado em iniciar() antes de qualquer await: a nav vai
+    // para a topbar (visível) antes dos dados, então o clique não pode depender deles.
+    function ligarAbasEstrutura(nav) {
+        if (!nav || nav._ligado) return;
+        nav._ligado = true;
+        nav.querySelectorAll('.ioc-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabIdx = Number(btn.getAttribute('data-cf-tab') || 0);
+                if (estado.abaAtiva === tabIdx) return;
+                estado.abaAtiva = tabIdx;
+                try {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('aba', String(tabIdx + 1));
+                    window.history.replaceState(null, '', url);
+                } catch (_) { /* sem URL API: segue sem persistir */ }
+                window.CGT.ativarAba({ nav, indice: tabIdx, attr: 'data-cf-tab', rovingTabindex: false });
+                // Antes de os dados chegarem, o 1º render já usa estado.abaAtiva.
+                if (!estado.abasProntas) return;
+                atualizarBannerSinteticoEAbas();
+                renderVigencia();
+                renderImplantacao();
+            });
+        });
     }
 
     // HTML estático de #cf-tab-pane-2 (estrutura/index.html), capturado antes da 1ª limpeza.
@@ -5481,6 +5489,7 @@
         // Abas na topbar antes de qualquer await: no mobile a topbar está no fluxo e, movidas
         // depois dos dados, empurravam a sidebar já pintada (layout shift, tarefa 64).
         if (window.CGT && window.CGT.integrarAbasTopbar) window.CGT.integrarAbasTopbar('cf-tabs-nav');
+        ligarAbasEstrutura(document.getElementById('cf-tabs-nav'));
 
         // Listas públicas de referência podem iniciar em paralelo à validação de sessão.
         const promInstituicoes = window.CGT_LISTAS ? window.CGT_LISTAS.instituicoes().catch(() => []) : Promise.resolve([]);
@@ -5513,6 +5522,7 @@
         if (estIni) estIni.remove();
         const tabsSec = document.getElementById('cf-tabs-secao');
         if (tabsSec) tabsSec.hidden = false;
+        estado.abasProntas = true;
         renderImplantacao();
         renderNominal();
         if (estado.abaAtiva === 2) { renderAbaGovernanca(); }

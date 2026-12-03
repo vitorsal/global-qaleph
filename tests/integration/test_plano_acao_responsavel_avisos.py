@@ -321,12 +321,12 @@ def test_monitoramento_prazos_notifica_responsavel_da_acao():
             progresso=20,
             prazo=hoje + timedelta(days=7),
         )
-        # Marco de avaliação intermediária em 15 dias -> consolida ações incompletas com e-mail
+        # Marco de avaliação intermediária em 30 dias -> consolida ações incompletas com e-mail
         marco = MarcoGovernanca(
             id=uuid.uuid4(),
             rede_id=rede,
             tipo_marco="AVALIACAO_INTERMEDIARIA_ANO_2",
-            data_limite_capes=hoje + timedelta(days=15),
+            data_limite_capes=hoje + timedelta(days=30),  # janelas da régua: 60/30/10 dias
             status_entrega="PENDENTE",
         )
         db.add_all([ac_15, ac_conc, ac_sem_email, marco])
@@ -373,7 +373,9 @@ def test_frontend_campos_planos_e_rota_cadastro():
 
     if arq_campos.exists():
         txt = arq_campos.read_text(encoding="utf-8")
-        obj = json.loads(txt[txt.index("{") : txt.rindex("}") + 1])
+        # O arquivo é gerado como `(function (C) { C['planos'] = {...}; })(...)`: isola o objeto
+        inicio = txt.index("= {") + 2
+        obj = json.loads(txt[inicio : txt.rindex("};") + 1])
         campos = {c["nome"]: c for c in obj["variantes"][""]}
         assert "responsavel" in campos
         assert not campos["responsavel"].get("somenteEdicao")

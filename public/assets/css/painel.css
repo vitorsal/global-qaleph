@@ -347,3 +347,8 @@ html.darkmode .pn-topbar-info .pn-btn-pdf:hover {
     color: #fff;
     border-color: #cbd5e1;
 }
+
+/* Reserva de altura enquanto o painel carrega: evita CLS quando as faixas são preenchidas. */
+.pi-main[aria-busy="true"] #pi-identidade { min-height: 200px; }
+.pi-main[aria-busy="true"] #pi-faixa-atencao,
+.pi-main[aria-busy="true"] #pi-faixa-dimensoes { min-height: 420px; }

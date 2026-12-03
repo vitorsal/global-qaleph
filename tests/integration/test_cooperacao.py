@@ -18,8 +18,10 @@ from app.models import (
     CotutelaDuplaTitulacao,
     DimensaoIndicador,
 )
+from app.schemas.cooperacao import CotutelaDuplaTitulacaoCreate
 from app.schemas.indicadores import DimensaoIndicadorResponse
 from app.schemas.planejamento import PlanoAcaoResponse
+from app.services import cooperacao_service
 
 
 class TestCooperacao(unittest.TestCase):
@@ -235,18 +237,17 @@ class TestCooperacao(unittest.TestCase):
             "ano_referencia": 2026,
         }
 
-        res1 = self.client.post(
+        # Criação manual isolada (Form 2.6) está desabilitada: 410 Gone
+        res_manual = self.client.post(
             f"/api/cooperacao/{self.rede_id}/cotutelas", json=c1, headers=self.headers
         )
-        res2 = self.client.post(
-            f"/api/cooperacao/{self.rede_id}/cotutelas", json=c2, headers=self.headers
-        )
-        res3 = self.client.post(
-            f"/api/cooperacao/{self.rede_id}/cotutelas", json=c3, headers=self.headers
-        )
-        self.assertEqual(res1.status_code, 201)
-        self.assertEqual(res2.status_code, 201)
-        self.assertEqual(res3.status_code, 201)
+        self.assertEqual(res_manual.status_code, 410)
+
+        # Os registros nascem do Form 2.1 (acordo COTUTELA_DUPLA); aqui entram via service
+        for c in (c1, c2, c3):
+            cooperacao_service.criar_cotutela(
+                self.db, self.rede_id, CotutelaDuplaTitulacaoCreate(**c)
+            )
 
         # Resumo consolidado por PPG
         res_resumo = self.client.get(

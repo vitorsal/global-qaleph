@@ -133,7 +133,8 @@ class TestMonitoramentoPrazos(unittest.TestCase):
     # ── 2. Cruzamento de Datas (30, 15, 7 dias) ─────────────────────────────
 
     def test_cruzamento_datas_janela_alerta(self):
-        """Valida que alertas são disparados exclusivamente a 30, 15 e 7 dias do vencimento."""
+        """Valida que alertas só disparam nas janelas da régua de cada evento (4.4):
+        relatórios/avaliações a 60, 30 e 10 dias; indicadores a 30, 15 e 7 dias."""
         hoje = date(2026, 11, 1)
 
         # Marco a 30 dias -> DEVE SER DETECTADO
@@ -143,21 +144,21 @@ class TestMonitoramentoPrazos(unittest.TestCase):
             data_limite_capes=hoje + timedelta(days=30),
             status_entrega="PENDENTE",
         )
-        # Marco a 15 dias -> DEVE SER DETECTADO
-        m15 = MarcoGovernanca(
+        # Marco a 10 dias -> DEVE SER DETECTADO
+        m10 = MarcoGovernanca(
             rede_id=self.rede_id,
             tipo_marco="AVALIACAO_INTERMEDIARIA_ANO_2",
-            data_limite_capes=hoje + timedelta(days=15),
+            data_limite_capes=hoje + timedelta(days=10),
             status_entrega="PENDENTE",
         )
-        # Marco a 7 dias -> DEVE SER DETECTADO
-        m7 = MarcoGovernanca(
+        # Marco a 60 dias -> DEVE SER DETECTADO
+        m60 = MarcoGovernanca(
             rede_id=self.rede_id,
             tipo_marco="AVALIACAO_FINAL_ANO_5",
-            data_limite_capes=hoje + timedelta(days=7),
+            data_limite_capes=hoje + timedelta(days=60),
             status_entrega="PENDENTE",
         )
-        # Marco a 20 dias (fora da janela) -> NÃO DEVE SER DETECTADO
+        # Marco a 20 dias (fora de qualquer janela da régua do evento) -> NÃO DEVE SER DETECTADO
         m20 = MarcoGovernanca(
             rede_id=self.rede_id,
             tipo_marco="INDICADORES_EVOLUCAO",
@@ -172,7 +173,7 @@ class TestMonitoramentoPrazos(unittest.TestCase):
             status_entrega="ENTREGUE",
         )
 
-        self.db.add_all([m30, m15, m7, m20, m_entregue])
+        self.db.add_all([m30, m10, m60, m20, m_entregue])
         self.db.commit()
 
         # Executar verificação com data simulada
@@ -183,11 +184,11 @@ class TestMonitoramentoPrazos(unittest.TestCase):
             rede_id_filtro=self.rede_id,
         )
 
-        # Deve encontrar exatamente os 3 marcos (30, 15 e 7 dias)
+        # Deve encontrar exatamente os 3 marcos (30, 10 e 60 dias)
         dias_detectados = [a["dias_restantes"] for a in alertas]
         self.assertIn(30, dias_detectados)
-        self.assertIn(15, dias_detectados)
-        self.assertIn(7, dias_detectados)
+        self.assertIn(10, dias_detectados)
+        self.assertIn(60, dias_detectados)
         self.assertNotIn(20, dias_detectados)
         self.assertEqual(len(alertas), 3)
 
@@ -197,11 +198,11 @@ class TestMonitoramentoPrazos(unittest.TestCase):
         """Valida que relatório com pendências (< 100%) lista campos faltantes no alerta."""
         hoje = date(2026, 11, 1)
 
-        # Criar marco a 15 dias para AVALIACAO_INTERMEDIARIA
+        # Criar marco a 30 dias (janela da régua) para AVALIACAO_INTERMEDIARIA
         marco = MarcoGovernanca(
             rede_id=self.rede_id,
             tipo_marco="AVALIACAO_INTERMEDIARIA_ANO_2",
-            data_limite_capes=hoje + timedelta(days=15),
+            data_limite_capes=hoje + timedelta(days=30),
             status_entrega="PENDENTE",
         )
         self.db.add(marco)

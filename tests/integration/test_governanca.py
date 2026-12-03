@@ -20,6 +20,7 @@ from app.models import (
     MarcoGovernanca,
     MembroComite,
     PlanoGovernanca,
+    Rede,
 )
 from app.schemas.governanca import (
     MarcoGovernancaCreate,
@@ -298,10 +299,19 @@ class TestGovernanca(unittest.TestCase):
 
     def test_inicializar_e_listar_marcos(self):
         """Testa geração automática dos marcos obrigatórios do Edital CAPES (6 base + 5 PC anuais + PC final)."""
-        res_init = self.client.post(
-            f"/api/governanca/{self.rede_id}/marcos/inicializar", headers=self.headers
-        )
-        self.assertEqual(res_init.status_code, 200)
+        # Os prazos normativos partem da data do Termo de Outorga da Rede (sem ela: 422)
+        rede = self.db.get(Rede, self.rede_id)
+        original = rede.data_assinatura_termo_outorga
+        rede.data_assinatura_termo_outorga = date(2026, 1, 15)
+        self.db.commit()
+        try:
+            res_init = self.client.post(
+                f"/api/governanca/{self.rede_id}/marcos/inicializar", headers=self.headers
+            )
+        finally:
+            rede.data_assinatura_termo_outorga = original
+            self.db.commit()
+        self.assertEqual(res_init.status_code, 200, res_init.text)
         marcos = res_init.json()
         self.assertEqual(len(marcos), 12)
 

@@ -11,12 +11,31 @@ from pydantic import ValidationError
 from app.core.database import SessionLocal
 from app.core.security import criar_jwt
 from app.main import app
+from app.models import Tema
 from app.models.acesso import MembroRede, Pedido
 from app.models.usuario import Usuario
 from app.schemas.colecoes_onda0 import PedidoPayload
 
 
 client = TestClient(app)
+
+
+def _criar_tema_temporario(db, rede_id: str, nome: str) -> uuid.UUID:
+    """O pedido exige tema existente na rede (422 se ausente): cria um temporário p/ o teste."""
+    from sqlalchemy import func
+
+    ultimo = db.query(func.max(Tema.numero)).filter(Tema.rede_id == rede_id).scalar() or 0
+    tema = Tema(id=uuid.uuid4(), rede_id=rede_id, nome=nome, numero=int(ultimo) + 1, ods=[15])
+    db.add(tema)
+    db.commit()
+    return tema.id
+
+
+def _remover_tema_temporario(db, tema_id: uuid.UUID | None) -> None:
+    if tema_id:
+        db.rollback()
+        db.query(Tema).filter(Tema.id == tema_id).delete()
+        db.commit()
 
 
 def _headers(email: str, nome: str = "Pesquisador Teste") -> dict[str, str]:
@@ -76,7 +95,10 @@ def test_post_pedido_missao_persiste_em_pedidos_e_preenche_solicitante():
     uid = uuid.uuid4()
     membro_id = uuid.uuid4()
     pedido_id = None
+    tema_nome = f"Biodiversidade {uuid.uuid4().hex[:6]}"
+    tema_id = None
     try:
+        tema_id = _criar_tema_temporario(db, rede_id, tema_nome)
         db.add(
             Usuario(
                 id=uid,
@@ -104,7 +126,7 @@ def test_post_pedido_missao_persiste_em_pedidos_e_preenche_solicitante():
             json={
                 "status": "enviado",
                 "rubrica": "missoes_trabalho",
-                "tema": "Biodiversidade",
+                "tema": tema_nome,
                 "plano_acao": "PA-01",
                 "ano": 2026,
                 "valor": 8450.75,
@@ -150,6 +172,7 @@ def test_post_pedido_missao_persiste_em_pedidos_e_preenche_solicitante():
         db.query(MembroRede).filter(MembroRede.id == membro_id).delete()
         db.query(Usuario).filter(Usuario.id == uid).delete()
         db.commit()
+        _remover_tema_temporario(db, tema_id)
         db.close()
 
 
@@ -170,7 +193,10 @@ def test_post_pedido_custeio_provisiona_beneficiario_e_envia_email():
     uid = uuid.uuid4()
     membro_id = uuid.uuid4()
     pedido_id = None
+    tema_nome = f"Biodiversidade {sufixo}"
+    tema_id = None
     try:
+        tema_id = _criar_tema_temporario(db, rede_id, tema_nome)
         db.add(
             Usuario(
                 id=uid,
@@ -200,7 +226,7 @@ def test_post_pedido_custeio_provisiona_beneficiario_e_envia_email():
                     "status": "enviado",
                     "rubrica": "missoes_trabalho",
                     "ies": "UFG",
-                    "tema": "Biodiversidade",
+                    "tema": tema_nome,
                     "ano": 2026,
                     "valor": 6200.00,
                     "descricao": "Missão científica para coleta em campo internacional",
@@ -274,4 +300,5 @@ def test_post_pedido_custeio_provisiona_beneficiario_e_envia_email():
         db.query(MembroRede).filter(MembroRede.id == membro_id).delete()
         db.query(Usuario).filter(Usuario.id == uid).delete()
         db.commit()
+        _remover_tema_temporario(db, tema_id)
         db.close()

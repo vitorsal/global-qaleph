@@ -170,11 +170,13 @@ def test_nenhuma_constraint_permanece_not_valid():
 
 def test_colunas_de_execucao_existem_e_sao_geradas():
     geradas = {
-        "intersticio_prazo_limite",  # F-15: 60 meses de interstício
         "prazo_pc_chegada",  # F-17: prestação de contas de chegada (30 d)
         "prazo_pc_retorno",  # F-17: prestação de contas de retorno (60 d)
     }
     simples = {
+        # F-15: fim do interstício deixou de ser gerada (60 meses fixos); é gravada por
+        # `duracao_canonica` conforme a duração real da bolsa.
+        ("bolsas_mobilidade", "intersticio_prazo_limite"),
         ("marcos_governanca", "ano_referencia"),  # M-05 / S-13
         ("redes", "nota_merito"),  # D-01
         ("redes", "parecer_merito_arquivo_id"),  # D-01
@@ -226,22 +228,31 @@ def test_seed_auxilio_instalacao_exterior_por_modalidade():
         assert float(linhas[modalidade]) == float(valor)
 
 
-def test_vigencia_portaria_33_2023_entra_inativa():
-    """F-12: valores inferidos do Anexo VII, inativos até a norma ser obtida."""
+def test_vigencia_portaria_33_2023_valores_oficiais_ativos():
+    """F-12: a Onda 6.1 substituiu os placeholders inativos `(A CONFIRMAR)` (14.400/8.400/5.600/
+    3.500, que duplicavam o seguro-saúde de R$ 400) pelos valores oficiais líquidos da Portaria
+    CAPES nº 33/2023 (Pós-Doutorado R$ 5.200 e Doutorado R$ 3.100), já ativos."""
     with _conn() as conn:
-        linhas = (
+        placeholders = conn.execute(
+            text(
+                "SELECT count(*) FROM catalogo_valor_beneficio "
+                "WHERE portaria LIKE 'Portaria CAPES nº 33/2023 (A CONFIRMAR)%'"
+            )
+        ).scalar()
+        oficiais = dict(
             conn.execute(
                 text(
-                    "SELECT ativo FROM catalogo_valor_beneficio WHERE portaria LIKE 'Portaria CAPES nº 33/2023%'"
+                    "SELECT modalidade, valor FROM catalogo_valor_beneficio "
+                    "WHERE portaria = 'Portaria CAPES nº 33/2023' "
+                    "AND beneficio = 'mensalidade' AND ativo"
                 )
-            )
-            .scalars()
-            .all()
+            ).all()
         )
-    assert linhas, "linhas de vigência da Portaria 33/2023 não foram semeadas"
-    assert all(ativo is False for ativo in linhas), (
-        "linhas da Portaria 33/2023 não podem estar ativas"
+    assert placeholders == 0, (
+        "placeholders '(A CONFIRMAR)' da Portaria 33/2023 devem ter sido removidos"
     )
+    assert float(oficiais["POS_DOUTORADO_BRASIL"]) == 5200.0
+    assert float(oficiais["DOUTORADO_SANDUICHE_BRASIL"]) == 3100.0
 
 
 # ── 2.8 — estruturação dos JSONB ─────────────────────────────────────────────

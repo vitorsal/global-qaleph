@@ -191,7 +191,7 @@ class TestImpacto(unittest.TestCase):
             headers=self.headers,
         )
         self.assertEqual(res_update.status_code, 200)
-        self.assertEqual(res_update.json()["status"], "concluido")
+        self.assertEqual(res_update.json()["status"], "encerrada")  # alias legado normalizado
 
     def test_parceiro_ano_derivado_e_validacao_datas(self):
         res_inv = self.client.post(

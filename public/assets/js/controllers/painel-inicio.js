@@ -865,6 +865,17 @@
         renderOrcamento(s);
     }
 
+    function pintarIdentidadeInicial() {
+        const host = el('pi-identidade');
+        if (!host || host.querySelector('.pi-id')) return;
+        api('/api/redes/' + encodeURIComponent(rede())).then((info) => {
+            if (!host.querySelector('.pi-id-nome') && !estado.d) {
+                const nome = (info && (info.nome || info.sigla)) || rede().toUpperCase();
+                host.innerHTML = '<div class="pi-id"><h1 class="pi-id-nome">' + esc(nome) + '</h1></div>';
+            }
+        }).catch(() => {});
+    }
+
     async function iniciar() {
         injetarTopbar();
         const main = el('conteudo');
@@ -892,6 +903,9 @@
                 return;
             }
         }
+        // Pintura antecipada da identidade (nome da rede): evita LCP tardio, já que o
+        // restante só renderiza depois de ~25 requisições.
+        pintarIdentidadeInicial();
         estado.d = await carregarTudo();
         renderTudo(estado.d);
         main && main.setAttribute('aria-busy', 'false');

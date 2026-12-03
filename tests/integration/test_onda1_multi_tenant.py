@@ -20,6 +20,17 @@ from app.main import app
 
 client = TestClient(app)
 
+# Declarações obrigatórias do coordenador (Anexo X Cláusula Terceira) exigidas ao criar projeto
+DECLARACOES_COORDENADOR = {
+    "declaracao_nacionalidade": True,
+    "declaracao_saude": True,
+    "declaracao_militar": True,
+    "declaracao_eleitoral": True,
+    "declaracao_sem_impedimento_saida": True,
+    "declaracao_sem_restricao_cadin": True,
+    "declaracao_adimplente_capes": True,
+}
+
 
 def _headers_usuario(rede: str = "rede_a", plataforma: bool = False) -> dict[str, str]:
     token = criar_jwt(
@@ -128,14 +139,17 @@ def test_coletores_executar_exige_rede_obrigatoria():
 
 
 def test_coletores_executar_plataforma_com_rede_sucesso():
+    """O router só enfileira em `fila_coletores`; quem executa é o worker (não o app)."""
     headers_admin = _headers_usuario("gaia", plataforma=True)
-    with patch("app.routers.coletores.executar_ciclo_coletores") as mock_exec:
+    with patch("app.routers.coletores.enfileirar_coleta") as mock_enf:
+        mock_enf.return_value.id = uuid.uuid4()
         res = client.post("/api/coletores/executar?rede=gaia", headers=headers_admin)
     assert res.status_code == 200
     body = res.json()
     assert body["ok"] is True
-    assert body["parametros"]["rede"] == "gaia"
-    mock_exec.assert_called_once_with(rede="gaia", so=None)
+    assert body["parametros"] == {"rede": "gaia", "modulo": "ciclo"}
+    assert mock_enf.call_args.kwargs["rede_id"] == "gaia"
+    assert mock_enf.call_args.kwargs["modulo"] == "ciclo"
 
 
 # ── Passo 4 (TEN-20): POST /api/upload exige rede e pertencimento ────────────
@@ -315,6 +329,7 @@ def test_coordenador_cpf_hasheado_na_entrada_e_mascarado_na_saida():
 
     # ProjetoCreate também aplica hash determinístico
     proj_in = ProjetoCreate(
+        **DECLARACOES_COORDENADOR,
         tema_id="Clima",
         titulo="Projeto 1",
         coordenador_cpf=cpf_claro,

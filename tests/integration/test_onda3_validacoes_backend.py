@@ -65,6 +65,17 @@ from app.tasks.lib.adaptadores import AdaptadorBaselineItem, _registro
 
 client = TestClient(app)
 
+# Declarações obrigatórias do coordenador (Anexo X Cláusula Terceira) exigidas ao criar projeto
+DECLARACOES_COORDENADOR = {
+    "declaracao_nacionalidade": True,
+    "declaracao_saude": True,
+    "declaracao_militar": True,
+    "declaracao_eleitoral": True,
+    "declaracao_sem_impedimento_saida": True,
+    "declaracao_sem_restricao_cadin": True,
+    "declaracao_adimplente_capes": True,
+}
+
 
 def _headers_admin(rede: str) -> dict[str, str]:
     token = criar_jwt(
@@ -573,6 +584,7 @@ def test_travas_pessoais_d05_d06_d07_d08_d12_d14_f20_f26():
                 db,
                 rede_id,
                 ProjetoCreate(
+                    **DECLARACOES_COORDENADOR,
                     tema_id="Tema Trava",
                     titulo="Projeto Vedado",
                     ies_executora="UFG",
@@ -588,6 +600,7 @@ def test_travas_pessoais_d05_d06_d07_d08_d12_d14_f20_f26():
             db,
             rede_id,
             ProjetoCreate(
+                **DECLARACOES_COORDENADOR,
                 tema_id="Tema Trava",
                 titulo="Projeto Único",
                 ies_executora="UFG",
@@ -601,11 +614,13 @@ def test_travas_pessoais_d05_d06_d07_d08_d12_d14_f20_f26():
                 db,
                 rede_id,
                 ProjetoCreate(
+                    **DECLARACOES_COORDENADOR,
                     tema_id="Tema Trava",
                     titulo="Segundo Projeto Mesmo Coordenador",
                     ies_executora="UFG",
                     coordenador="Pesquisador Ativo",
                     coordenador_beneficiario_id=ben_ativo.id,
+                    coordenador_cpf="52998224725",
                 ),
             )
         assert exc_dup_coord.value.status_code == 422

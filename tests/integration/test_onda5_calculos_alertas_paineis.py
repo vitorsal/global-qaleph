@@ -456,7 +456,7 @@ def test_54_prazos_derivados_e_monitoramento():
                 MarcoGovernanca(
                     rede_id=rede,
                     tipo_marco="PRESTACAO_CONTAS_FINAL",
-                    data_limite_capes=hoje + timedelta(days=7),
+                    data_limite_capes=hoje + timedelta(days=15),
                     status_entrega="PENDENTE",
                 ),
             ]
@@ -519,7 +519,8 @@ def test_54_prazos_derivados_e_monitoramento():
         tipos_e_cats = {a.get("categoria") or a.get("tipo_relatorio") for a in alertas}
         assert "PRESTACAO_CONTAS_ANUAL" in tipos_e_cats
         assert "PRESTACAO_CONTAS_FINAL" in tipos_e_cats
-        assert "PRESTACAO_CONTAS_CHEGADA_30_DIAS" in tipos_e_cats
+        # Chegada (D+15/D+25/D+30 do início da bolsa) é régua do evento SEGURO_SAUDE
+        assert "SEGURO_SAUDE" in tipos_e_cats
         assert "INTERSTICIO_PRAZO_MAXIMO_60_MESES" in tipos_e_cats
         assert "EVENTO_IMPEDITIVO_15_DIAS" in tipos_e_cats
 
@@ -564,6 +565,8 @@ def test_54_prazos_derivados_e_monitoramento():
                 nivel_curso="doutorado",
                 instituicao_id="UFG",
                 beneficiario_nome="Bolsista AutoDocs",
+                declaracao_ausencia_parentesco=True,
+                declaracao_nao_acumulacao=True,
                 modalidade="DOUTORADO_SANDUICHE_EXTERIOR",
                 duracao_meses=6,
                 tipo_fluxo="OUT",

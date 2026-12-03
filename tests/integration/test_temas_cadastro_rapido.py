@@ -84,7 +84,16 @@ def test_criar_tema_rapido_apenas_nome_e_coordenador():
                 "tema_id": "Saúde Única",
                 "titulo": "Projeto via Nome",
                 "coordenador": "Profa. Maria",
+                "coordenador_cpf": "52998224725",
                 "ies_executora": "UFG",
+                # Declarações do coordenador exigidas ao criar projeto (Anexo X Cláusula Terceira)
+                "declaracao_nacionalidade": True,
+                "declaracao_saude": True,
+                "declaracao_militar": True,
+                "declaracao_eleitoral": True,
+                "declaracao_sem_impedimento_saida": True,
+                "declaracao_sem_restricao_cadin": True,
+                "declaracao_adimplente_capes": True,
             },
         )
         assert r_proj_nome.status_code == 201, r_proj_nome.text

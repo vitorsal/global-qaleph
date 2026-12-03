@@ -618,7 +618,7 @@ def test_cadastrar_nova_ies_agenda_coleta_background_apenas_na_criacao() -> None
                     return_value={"escritos": 15},
                 ) as mock_ckan,
             ):
-                processado = worker.processar_proximo_job(db)
+                processado = worker.processar_proximo_job(db, rede_id=rede_id)
 
             assert processado is not None
             assert processado.status == "concluido"

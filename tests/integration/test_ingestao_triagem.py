@@ -265,7 +265,7 @@ def test_fluxo_completo_aprovacao_e_descarte_ingestao():
             json={"ids": [ids["FIN-1"]], "dimensao": "setor-nao-academico"},
         )
         assert r_imp.status_code == 200
-        assert r_imp.json()["promovidos"] == 1
+        assert r_imp.json()["promovidos"] == 1, str(r_imp.json())
 
         # 7. Descartar tese
         r_desc = client.post(

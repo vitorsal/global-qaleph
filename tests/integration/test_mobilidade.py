@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from app.core.database import SessionLocal
 from app.models import BolsaMobilidade, DiagnosticoMobilidade, EditalInterno, MissaoTrabalho
 from app.models.acesso import Pedido  # noqa: E402
+from app.models.arquivo import Arquivo
 from app.schemas.mobilidade import (
     BolsaMobilidadeCreate,
     BolsaMobilidadeUpdate,
@@ -1002,10 +1003,23 @@ class TestMobilidadeInOut(unittest.TestCase):
             self.assertTrue(body_get["beneficiario"]["cpf_registrado"])
             self.assertFalse(body_get["perfil_completo"])
 
+            # Bolsa OUT exige a procuração no Brasil anexada (arquivo já enviado)
+            arq_procuracao = Arquivo(
+                id=uuid.uuid4(),
+                nome_original="procuracao.pdf",
+                caminho_relativo=f"{uuid.uuid4()}.pdf",
+                mime_type="application/pdf",
+                tamanho_bytes=1024,
+                rede_id=self.rede_id,
+            )
+            self.db.add(arq_procuracao)
+            self.db.commit()
+
             r_put = client.put(
                 f"/api/membros/{self.rede_id}/meus-dados",
                 headers=headers_ben,
                 json={
+                    "procuracao_arquivo_id": str(arq_procuracao.id),
                     "nome": "Maria Bolsista Completa",
                     "cargo": "Doutoranda",
                     "vinculo": "discente",

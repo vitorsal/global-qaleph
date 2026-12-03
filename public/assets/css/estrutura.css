@@ -266,7 +266,7 @@ html.darkmode .cf-vigencia-btn-editar:hover {
 
 #cf-tab-pane-0 .cf-ies-nome {
     font-size: var(--fs-sm);
-    color: var(--color-text-muted, #64748b);
+    color: var(--color-text-mid, #6b6b6b);
 }
 
 #cf-tab-pane-0 .cf-tema-nome {
@@ -1273,7 +1273,7 @@ body.has-cg-sidebar > main.cf-main {
 }
 .cf-ies-sigla { font-weight: 600; }
 .cf-ies-nome {
-    color: var(--color-text-mid, #666);
+    color: var(--color-text-mid, #6b6b6b);
     font-size: var(--fs-sm);
 }
 .cf-tema-nome {

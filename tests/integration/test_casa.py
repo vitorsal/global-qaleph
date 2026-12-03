@@ -209,10 +209,9 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
             ),
         )
 
-        # Estrangeiro 3: Bolsista de mobilidade formal (DEVE SER EXCLUÍDO DA IAH)
-        casa_service.criar_presenca(
-            self.db,
-            self.rede_id,
+        # Estrangeiro 3: mobilidade formal NÃO pode ser cadastrada manualmente (D4); ela é
+        # projetada das bolsas IN da D5 — o cadastro manual é rejeitado pelo schema.
+        with self.assertRaises(ValueError):
             PresencaEstrangeiroCreate(
                 instituicao_id="UFG",
                 identificador="PASS-DE-003",
@@ -222,14 +221,13 @@ class TestInternacionalizacaoEmCasa(unittest.TestCase):
                 tipo_vinculo="mobilidade_formal",
                 is_mobilidade_formal=True,
                 data_inicio=date(2026, 5, 1),
-            ),
-        )
+            )
 
         # Contabilização oficial
         cont = casa_service.contabilizar_estrangeiros(self.db, self.rede_id)
         self.assertEqual(cont.total_presencas_computadas, 2)
         self.assertEqual(cont.pessoas_distintas, 2)
-        self.assertEqual(cont.total_mobilidade_formal_excluida, 1)
+        self.assertEqual(cont.total_mobilidade_formal_excluida, 0)
         self.assertEqual(cont.por_categoria.get("docente"), 1)
         self.assertEqual(cont.por_categoria.get("pesquisador"), 1)
         self.assertEqual(cont.por_periodo["historico_2017_2024"], 1)

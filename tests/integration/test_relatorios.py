@@ -202,7 +202,11 @@ class TestRelatoriosPrestacaoContas(unittest.TestCase):
             f"/api/relatorios/{self.rede_id}/{tipo}/exportar?formato=pdf", headers=self.headers
         )
         self.assertEqual(res.status_code, 200)
-        self.assertIn("RELATÓRIO OFICIAL DE PRESTAÇÃO DE CONTAS", res.text)
+        # O PDF é gerado com streams comprimidos (ReportLab): o texto do corpo não é legível em
+        # bytes, mas o cabeçalho e o título nos metadados (/Title) permanecem em claro.
+        self.assertIn("application/pdf", res.headers.get("content-type", ""))
+        self.assertTrue(res.content.startswith(b"%PDF"))
+        self.assertIn(b"/Title", res.content)
 
     def test_exportacao_formato_invalido(self):
         res = self.client.get(
