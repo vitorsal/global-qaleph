@@ -1691,3 +1691,61 @@ html.darkmode .cf-orc-rateio tr.cf-orc-grupo-subcab:hover { background: rgba(255
     .cf-orc-rateio .cf-orc-pct-barra { display: none; }
     .cf-orc-rateio .cf-orc-col-valor { width: auto; }
 }
+
+/* ── Onboarding Único da Rede (5 etapas — MVP) ─────────────────────────── */
+.cf-onboarding { margin-bottom: 20px; padding: 20px 24px; }
+.cf-onb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.cf-onb-tit { margin: 0; font-size: var(--fs-h3, 18px); font-weight: 600; color: var(--cf-ink, #1a1a1a); }
+.cf-onb-sub { margin: 4px 0 0; font-size: var(--fs-sm, 13px); color: var(--cf-mid, #5f5f5c); }
+.cf-onb-barra { height: 6px; border-radius: 999px; background: var(--cf-linha-sutil, #f0f0ec); overflow: hidden; margin-bottom: 16px; }
+.cf-onb-barra > span { display: block; height: 100%; border-radius: 999px; background: var(--cf-ink, #1a1a1a); transition: width .25s ease; }
+.cf-onb-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1100px) { .cf-onb-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .cf-onb-lista { grid-template-columns: 1fr; } }
+.cf-onb-item { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 14px; border: 1px solid var(--cf-linha, #e5e5e2); border-radius: 10px; background: var(--color-bg, #fafafa); }
+.cf-onb-item--ok { border-color: rgba(46, 125, 50, .35); background: rgba(46, 125, 50, .05); }
+.cf-onb-item-top { display: flex; align-items: center; gap: 8px; }
+.cf-onb-num { width: 24px; height: 24px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; border: 1px solid var(--cf-linha, #e5e5e2); color: var(--cf-ink, #1a1a1a); flex-shrink: 0; }
+.cf-onb-item--ok .cf-onb-num { background: #1b5e20; border-color: #1b5e20; color: #fff; }
+.cf-onb-item-tit { font-size: var(--fs-sm, 13.5px); font-weight: 600; color: var(--cf-ink, #1a1a1a); line-height: 1.3; }
+.cf-onb-item-det { margin: 0; font-size: var(--fs-xs, 12.5px); color: var(--cf-mid, #5f5f5c); }
+.cf-onb-btn { align-self: flex-start; }
+
+/* ── Paridade detalhada por IES ────────────────────────────────────────── */
+.cf-paridade-ies-lista { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.cf-paridade-ies-card { padding: 10px 12px; border: 1px solid var(--cf-linha, #e5e5e2); border-radius: 8px; background: var(--color-bg, #fafafa); display: flex; flex-direction: column; gap: 6px; }
+.cf-paridade-ies-card--pend { border-color: rgba(180, 83, 9, .4); background: rgba(217, 119, 6, .06); }
+.cf-paridade-ies-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; font-size: var(--fs-body, 14px); color: var(--cf-ink, #1a1a1a); }
+.cf-paridade-ies-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.cf-par-chip { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--cf-linha, #e5e5e2); }
+.cf-par-chip--ok { border-color: rgba(46, 125, 50, .35); color: #1b5e20; background: rgba(46, 125, 50, .08); }
+.cf-par-chip--falta { border-color: rgba(185, 28, 28, .35); color: #991b1b; background: rgba(220, 38, 38, .08); }
+
+/* ── Diretório Nominal: Pessoas da Rede ────────────────────────────────── */
+.cf-pessoas-controles { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.cf-pessoas-busca-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cf-pessoas-busca { flex: 1; min-width: 240px; max-width: 420px; padding: 8px 12px; border: 1px solid var(--cf-linha, #e5e5e2); border-radius: 8px; background: var(--color-bg, #fafafa); color: var(--cf-ink, #1a1a1a); font: inherit; }
+.cf-pessoas-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cf-pessoas-chip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--cf-linha, #e5e5e2); background: var(--color-bg, #fafafa); color: var(--cf-mid, #5f5f5c); font: inherit; font-size: var(--fs-xs, 12.5px); font-weight: 500; cursor: pointer; }
+.cf-pessoas-chip[aria-pressed="true"] { background: var(--cf-ink, #1a1a1a); border-color: var(--cf-ink, #1a1a1a); color: #fff; font-weight: 600; }
+.cf-pessoas-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 10px; }
+.cf-pessoa-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--cf-linha, #e5e5e2); border-radius: 10px; background: var(--color-bg, #fafafa); }
+.cf-pessoa-av { width: 36px; height: 36px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: var(--cf-linha-sutil, #f0f0ec); color: var(--cf-ink, #1a1a1a); flex-shrink: 0; }
+.cf-pessoa-info { flex: 1; min-width: 0; }
+.cf-pessoa-nome { font-weight: 600; font-size: var(--fs-body, 14px); color: var(--cf-ink, #1a1a1a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-pessoa-meta { font-size: var(--fs-xs, 12px); color: var(--cf-mid, #5f5f5c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-pessoa-email-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: var(--fs-xs, 12px); color: var(--cf-mid, #5f5f5c); }
+.cf-pessoa-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-pessoa-copiar { border: 1px solid var(--cf-linha, #e5e5e2); background: transparent; color: var(--cf-ink, #1a1a1a); border-radius: 6px; padding: 2px 7px; font-size: 11.5px; cursor: pointer; flex-shrink: 0; }
+.cf-pessoa-copiar:hover { background: var(--cf-linha-sutil, #f0f0ec); }
+.cf-pessoas-rodape { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cf-pessoas-status { font-size: var(--fs-xs, 12.5px); color: var(--cf-mid, #5f5f5c); margin: 0; }
+
+html.darkmode .cf-onb-item,
+html.darkmode .cf-paridade-ies-card,
+html.darkmode .cf-pessoa-item,
+html.darkmode .cf-pessoas-busca,
+html.darkmode .cf-pessoas-chip { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .14); }
+html.darkmode .cf-pessoas-chip[aria-pressed="true"] { background: #f1f1ef; color: #1a1a1a; border-color: #f1f1ef; }
+html.darkmode .cf-par-chip--ok { color: #6ee7b7; border-color: rgba(93, 202, 165, .35); background: rgba(93, 202, 165, .12); }
+html.darkmode .cf-par-chip--falta { color: #fca5a5; border-color: rgba(248, 113, 113, .35); background: rgba(248, 113, 113, .12); }

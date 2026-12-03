@@ -3264,8 +3264,7 @@ window.CGT_RELATORIOS = [
         // termos de associadas (Anexo IX) nunca entram. Em empate, vale o mais antigo.
         const maisAntigo = lista => lista.slice().sort(
             (a, b) => (paraData(a.data_assinatura) || Infinity) - (paraData(b.data_assinatura) || Infinity))[0];
-        const outorga = maisAntigo(termos.filter(t => t.tipo === 'outorga_rede'))
-                     || maisAntigo(termos.filter(t => String(t.tipo || '').indexOf('adesao_coordenadora') === 0));
+        const outorga = maisAntigo(termos.filter(t => t.tipo === 'outorga_comite_gestor' || t.tipo === 'outorga_rede'));
         if (outorga) {
             const ini = paraData(outorga.vigencia_inicio) || paraData(outorga.data_assinatura);
             const fim = paraData(outorga.vigencia_fim, true);
@@ -3623,7 +3622,7 @@ window.CGT_RELATORIOS = [
 
     function prazoDoInicio() {
         const termo = (estado.dados.termos || [])
-            .filter(t => (t.tipo === 'outorga_rede' || t.tipo === 'adesao_coordenadora') && paraData(t.data_assinatura))
+            .filter(t => (t.tipo === 'outorga_comite_gestor' || t.tipo === 'outorga_rede') && paraData(t.data_assinatura))
             .sort((a, b) => paraData(a.data_assinatura) - paraData(b.data_assinatura))[0];
 
         if (!termo) return { estado: 'sem_termo' };
@@ -4098,7 +4097,7 @@ window.CGT_RELATORIOS = [
         const rede = visiveis.filter(l => l.peca.nivel === 'rede');
         const proj = visiveis.filter(l => l.peca.nivel !== 'rede');
         corpo.innerHTML = visiveis.length
-            ? grupo(tr('Rede · Edital 13/2025'), rede) + grupo(tr('Projetos e instrumentos de repasse · Portaria 08/2018'), proj)
+            ? grupo(tr('Rede · Edital 13/2025'), rede) + grupo(tr('Projetos e instrumentos de repasse · Portaria 08/2018 e Portaria CAPES nº 37/2026'), proj)
             : '<tr><td colspan="6" class="rl-vazio">' + esc(tr('Nenhuma peça com essa situação.')) + '</td></tr>';
 
         const sub = document.getElementById('rl-pc-sub');
@@ -4113,6 +4112,14 @@ window.CGT_RELATORIOS = [
     }
 
     // Registrar envio ─────────────────────────────────────────────────────
+    function sincronizarTrava80Envio(form) {
+        if (!form || !form.elements.justificativa_nao_execucao) return;
+        const raw = String((form.elements.percentual_metas_cumpridas && form.elements.percentual_metas_cumpridas.value) || '').trim();
+        const num = raw === '' ? null : Number(raw.replace(',', '.'));
+        const exige = num !== null && !Number.isNaN(num) && num < 80;
+        form.elements.justificativa_nao_execucao.required = exige;
+    }
+
     function abrirEnvio(l) {
         const dlg = document.getElementById('rl-modal-envio');
         if (!dlg || !l) return;
@@ -4120,6 +4127,23 @@ window.CGT_RELATORIOS = [
         const f = document.getElementById('rl-form-envio');
         f.reset();
         f.elements.data_envio.value = iso(new Date());
+        if (f.elements.percentual_metas_cumpridas) {
+            const pct = (l.enviado && l.enviado.percentual_metas_cumpridas != null)
+                ? l.enviado.percentual_metas_cumpridas
+                : (typeof l.pct === 'number' ? l.pct : '');
+            f.elements.percentual_metas_cumpridas.value = pct !== '' ? String(pct) : '';
+            if (!f.elements.percentual_metas_cumpridas._travaLigada) {
+                f.elements.percentual_metas_cumpridas._travaLigada = true;
+                f.elements.percentual_metas_cumpridas.addEventListener('input', () => sincronizarTrava80Envio(f));
+            }
+        }
+        if (f.elements.justificativa_nao_execucao && l.enviado && l.enviado.justificativa_nao_execucao) {
+            f.elements.justificativa_nao_execucao.value = l.enviado.justificativa_nao_execucao;
+        }
+        if (f.elements.protocolo_sei && l.enviado && l.enviado.protocolo_sei) {
+            f.elements.protocolo_sei.value = l.enviado.protocolo_sei;
+        }
+        sincronizarTrava80Envio(f);
         document.getElementById('rl-envio-sub').textContent = l.peca.titulo
             + (l.rotulo && l.peca.id === 'relatorio_anual' ? ' · ' + rotuloPeriodo(l.rotulo) : '')
             + (l.prazo ? tr(' · prazo %{data}', { data: fmtDataBR(l.prazo) }) : '');
@@ -4146,7 +4170,19 @@ window.CGT_RELATORIOS = [
         btn.disabled = true;
         erro.hidden = true;
         try {
-            let arquivoId = null;
+            const protocolo = String((f.elements.protocolo_sei && f.elements.protocolo_sei.value) || '').trim();
+            if (!protocolo) throw new Error(tr('Informe o número do protocolo SEI.'));
+            const pctRaw = String((f.elements.percentual_metas_cumpridas && f.elements.percentual_metas_cumpridas.value) || '').trim();
+            const pctVal = pctRaw === '' ? null : Number(pctRaw.replace(',', '.'));
+            if (pctVal !== null && (Number.isNaN(pctVal) || pctVal < 0 || pctVal > 100)) {
+                throw new Error(tr('Percentual de metas deve estar entre 0 e 100.'));
+            }
+            const justificativa = String((f.elements.justificativa_nao_execucao && f.elements.justificativa_nao_execucao.value) || '').trim();
+            if (pctVal !== null && pctVal < 80 && !justificativa) {
+                throw new Error(tr('Cumprimento abaixo de 80% exige justificativa fundamentada de não execução.'));
+            }
+
+            let arquivoId = (l.enviado && l.enviado.arquivo_id) || null;
             const file = f.elements.arquivo.files && f.elements.arquivo.files[0];
             if (file) {
                 if (file.type !== 'application/pdf') throw new Error(tr('O arquivo precisa ser um PDF.'));
@@ -4156,19 +4192,40 @@ window.CGT_RELATORIOS = [
                 if (!up.ok) throw new Error((await up.json().catch(() => ({}))).detail || tr('Falha ao enviar o PDF.'));
                 arquivoId = (await up.json()).id;
             }
+            if (!arquivoId) throw new Error(tr('Anexe o PDF comprobatório do relatório enviado.'));
+
             const dataEnvio = f.elements.data_envio.value;
-            const corpo = {
-                tipo_relatorio: TIPO_API[l.peca.id],
-                ano_referencia: l.ano || (l.prazo ? l.prazo.getUTCFullYear() : null),
-                titulo: l.peca.titulo + (l.rotulo ? ' (' + l.rotulo + ')' : ''),
-                prazo_limite: l.prazo ? iso(l.prazo) : null,
-                status: 'ENVIADO',
-                data_envio: dataEnvio,
-                protocolo_sei: f.elements.protocolo_sei.value.trim() || null,
+            let relId = l.enviado && l.enviado.id ? String(l.enviado.id) : null;
+            if (!relId) {
+                const corpoBase = {
+                    tipo_relatorio: TIPO_API[l.peca.id],
+                    ano_referencia: l.ano || (l.prazo ? l.prazo.getUTCFullYear() : null),
+                    titulo: l.peca.titulo + (l.rotulo ? ' (' + l.rotulo + ')' : ''),
+                    prazo_limite: l.prazo ? iso(l.prazo) : null,
+                    status: 'PENDENTE',
+                };
+                const resCria = await fetch('/api/relatorios/' + encodeURIComponent(rede), {
+                    method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, auth), body: JSON.stringify(corpoBase),
+                });
+                if (!resCria.ok) {
+                    const j = await resCria.json().catch(() => ({}));
+                    throw new Error(typeof j.detail === 'string' ? j.detail : tr('Não foi possível criar o registro do relatório.'));
+                }
+                const criado = await resCria.json();
+                relId = String(criado.id);
+            }
+
+            const payloadEnvio = {
+                rede: rede,
+                relatorio_id: relId,
+                protocolo_sei: protocolo,
                 arquivo_id: arquivoId,
+                data_envio: dataEnvio,
+                percentual_metas_cumpridas: pctVal,
+                justificativa_nao_execucao: justificativa || null,
             };
-            const res = await fetch('/api/relatorios/' + encodeURIComponent(rede), {
-                method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, auth), body: JSON.stringify(corpo),
+            const res = await fetch('/api/relatorios/' + encodeURIComponent(rede) + '/' + encodeURIComponent(relId) + '/enviar', {
+                method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, auth), body: JSON.stringify(payloadEnvio),
             });
             if (!res.ok) {
                 const j = await res.json().catch(() => ({}));
@@ -4758,7 +4815,16 @@ window.CGT_RELATORIOS = [
         const fs = document.getElementById('filtro-situacao');
         if (fs) fs.addEventListener('change', e => { estado.filtros.situacao = e.target.value; render(); });
 
+        atualizarExportacoesTopbar();
+    }
+
+    function atualizarExportacoesTopbar() {
         let wrapExport = document.getElementById('rl-topbar-export');
+        const podeExportarContas = !!(estado.sessao && prestaContas(estado.sessao));
+        if (!podeExportarContas) {
+            if (wrapExport) wrapExport.remove();
+            return;
+        }
         if (!wrapExport) {
             const acoesTopbar = document.querySelector('.cgt-topbar-acoes');
             if (acoesTopbar) {
@@ -4788,11 +4854,14 @@ window.CGT_RELATORIOS = [
 
         const liga = (id, fn2) => {
             const el = document.getElementById(id);
-            if (el) el.addEventListener('click', () => {
-                const menu = el.closest('details.tb-export-menu');
-                if (menu) menu.open = false;
-                fn2();
-            });
+            if (el && !el._exportLigado) {
+                el._exportLigado = true;
+                el.addEventListener('click', () => {
+                    const menu = el.closest('details.tb-export-menu');
+                    if (menu) menu.open = false;
+                    fn2();
+                });
+            }
         };
         liga('btn-situacao', baixarSituacaoGeral);
         liga('btn-checklist', baixarChecklistGeral);
@@ -4914,6 +4983,7 @@ window.CGT_RELATORIOS = [
         estado.sessao = window.CGT_GATE
             ? await window.CGT_GATE.pronta.catch(() => null)
             : null;
+        atualizarExportacoesTopbar();
         const s = estado.sessao;
         const pecas = prestaContas(s);
         const pedidos = ehSolicitante(s);

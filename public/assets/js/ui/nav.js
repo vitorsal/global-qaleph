@@ -61,13 +61,15 @@
 
   const QUEM_PEDE = ['comite_gestor', 'comite_administrativo', 'coord_tema', 'representante_programa', 'beneficiario'];
 
+  const QUEM_ORCAMENTO = OPERACIONAL_IES.concat(['responsavel_plano_acao']);
+
   const QUEM_BAIXA_RELATORIO =
-    QUEM_PRESTA_CONTAS.concat(QUEM_PEDE.filter(p => QUEM_PRESTA_CONTAS.indexOf(p) < 0));
+    QUEM_PRESTA_CONTAS.concat(QUEM_PEDE.filter(p => QUEM_PRESTA_CONTAS.indexOf(p) < 0), ['responsavel_plano_acao']);
 
   const GRUPOS = [
     { id: 'operacao', itens: [
       { key: 'orcamento',     icon: 'fi-rr-money-check-edit', label: 'Orçamento',
-        papeis: OPERACIONAL_IES },
+        papeis: QUEM_ORCAMENTO },
       { key: 'plano-acao',    icon: 'fi-rr-checkbox',       label: 'Plano de Ação',
         papeis: QUEM_PLANO_ACAO },
     ] },

@@ -5,7 +5,7 @@
 
     const { carregar, esc, cor, carregando, fmtData, fmtMoeda, REDE } = window.CGT;
 
-    const COLUNAS = 9;
+    const COLUNAS = 14;
 
     const VINCULO_LABEL = {
         docente:     { label: tr('Docente'),     cls: 'bn-chip--vinculo-docente'     },
@@ -66,12 +66,15 @@
     const estado = {
         itens: [],
         iesRede: [],
+        ocorrencias: [],
         carregado: false,
         filtros: {
             busca: '',
             vinculo: '',
             ies: '',
+            ppg: '',
             bolsa: '',
+            modalidade: '',
             statusCad: '',
             pendencia: '',
             genero: '',
@@ -113,6 +116,16 @@
 
     function temDadosBancarios(b) {
         return Boolean(txt(b.banco).trim() && txt(b.agencia).trim() && txt(b.conta).trim());
+    }
+
+    function bolsaTemApolice(bl) {
+        return Array.isArray(bl && bl.anexos) && bl.anexos.some(a => a && a.tipo_documento === 'apolice_seguro');
+    }
+
+    function pendenteSeguroSaude(b) {
+        const bolsas = Array.isArray(b.bolsas) ? b.bolsas : [];
+        const ativa = bolsas.find(bl => ['implementada', 'em_andamento', 'em_curso'].includes(txt(bl.status).toLowerCase()));
+        return Boolean(ativa && !bolsaTemApolice(ativa));
     }
 
     function temDocNascimento(b) {
@@ -242,7 +255,8 @@
             { chave: 'orcid', rotulo: tr('Sem ORCID'), n: base.filter(b => !b.orcid).length, critico: false },
             { chave: 'lattes', rotulo: tr('Sem Lattes'), n: base.filter(b => !b.lattes).length, critico: false },
             { chave: 'doc_nasc', rotulo: tr('Sem doc./nascimento'), n: base.filter(b => !temDocNascimento(b)).length, critico: true },
-            { chave: 'bancarios', rotulo: tr('Sem dados bancários'), n: base.filter(b => !temDadosBancarios(b)).length, critico: false },
+            { chave: 'lgpd_consentimento', rotulo: tr('Sem consentimento LGPD'), n: base.filter(b => !b.data_consentimento).length, critico: true },
+            { chave: 'apolice_seguro', rotulo: tr('Pendente seguro-saúde'), n: base.filter(pendenteSeguroSaude).length, critico: true },
             { chave: 'domicilio', rotulo: tr('Sem domicílio eletrônico'), n: base.filter(b => !b.aceite_domicilio_eletronico).length, critico: true },
         ];
 
@@ -569,11 +583,39 @@
         sel.value = estado.filtros.ppg;
     }
 
+    function popularSelectModalidade() {
+        const sel = document.getElementById('filtro-modalidade');
+        if (!sel) return;
+
+        const modalidades = new Map();
+        estado.itens.forEach(b => {
+            (Array.isArray(b.bolsas) ? b.bolsas : []).forEach(bl => {
+                const cod = txt(bl.modalidade).trim();
+                const rot = txt(bl.modalidade_label || bl.modalidade).trim();
+                if (cod && !modalidades.has(cod)) modalidades.set(cod, rot || cod);
+            });
+        });
+        const lista = Array.from(modalidades.entries()).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
+
+        while (sel.options.length > 1) sel.remove(1);
+        lista.forEach(([cod, rot]) => {
+            const opt = document.createElement('option');
+            opt.value = cod;
+            opt.textContent = rot;
+            sel.appendChild(opt);
+        });
+
+        if (estado.filtros.modalidade && !modalidades.has(estado.filtros.modalidade)) {
+            estado.filtros.modalidade = '';
+        }
+        sel.value = estado.filtros.modalidade;
+    }
+
     function limparFiltros() {
         Object.keys(estado.filtros).forEach(k => { estado.filtros[k] = ''; });
         const ids = [
-            'bn-busca', 'filtro-vinculo', 'filtro-ies', 'filtro-bolsa',
-            'filtro-status-cad', 'filtro-pendencia', 'filtro-genero', 'filtro-pcd', 'filtro-ppg',
+            'bn-busca', 'filtro-vinculo', 'filtro-ies', 'filtro-ppg', 'filtro-bolsa',
+            'filtro-modalidade', 'filtro-status-cad', 'filtro-pendencia', 'filtro-genero', 'filtro-pcd',
         ];
         ids.forEach(id => {
             const el = document.getElementById(id);
@@ -597,6 +639,7 @@
             ['filtro-ies',        'ies'],
             ['filtro-ppg',        'ppg'],
             ['filtro-bolsa',      'bolsa'],
+            ['filtro-modalidade', 'modalidade'],
             ['filtro-status-cad', 'statusCad'],
             ['filtro-pendencia',  'pendencia'],
             ['filtro-genero',     'genero'],
@@ -644,22 +687,42 @@
     function aplica(b) {
         const f = estado.filtros;
         if (f.busca) {
-            const alvo = [b.nome, b.email, b.projeto, b.ies].map(txt).join(' ').toLowerCase();
+            const alvo = [
+                b.nome, b.email, b.orcid, b.cpf_mascarado, b.passaporte,
+                b.projeto, b.ies, b.ppg, b.codigo_sucupira_ppg,
+            ].map(txt).join(' ').toLowerCase();
             if (!alvo.includes(f.busca)) return false;
         }
         if (f.vinculo && txt(b.vinculo).toLowerCase() !== f.vinculo) return false;
         if (f.ies && txt(b.ies).trim() !== f.ies) return false;
         if (f.ppg && txt(b.ppg).trim() !== f.ppg) return false;
         if (f.bolsa && statusBolsa(b) !== f.bolsa) return false;
+        if (f.modalidade && !(Array.isArray(b.bolsas) && b.bolsas.some(bl => txt(bl.modalidade).trim() === f.modalidade))) {
+            return false;
+        }
         if (f.statusCad === 'completo' && !b.cadastro_completo) return false;
         if (f.statusCad === 'pendente' && b.cadastro_completo) return false;
+        if (f.statusCad === 'aguardando_beneficiario') {
+            const agBolsa = Array.isArray(b.bolsas) && b.bolsas.some(bl => txt(bl.status).toLowerCase() === 'aguardando_beneficiario');
+            if (b.cadastro_completo && !agBolsa) return false;
+        }
+        if (f.statusCad === 'pendente_seguro_saude' && !pendenteSeguroSaude(b)) return false;
+        if (f.statusCad === 'em_intersticio') {
+            const emInter = Array.isArray(b.bolsas) && b.bolsas.some(bl => txt(bl.status).toLowerCase() === 'em_intersticio');
+            if (!emInter) return false;
+        }
+        if (f.statusCad === 'prestacao_pendente') {
+            const sit = txt(b.situacao_prestacao_contas).toLowerCase();
+            if (sit !== 'pendente' && sit !== 'inadimplente') return false;
+        }
 
         if (f.pendencia === 'cadastro_incompleto' && b.cadastro_completo) return false;
         if (f.pendencia === 'orcid' && b.orcid) return false;
         if (f.pendencia === 'lattes' && b.lattes) return false;
         if (f.pendencia === 'ambos' && (b.orcid || b.lattes)) return false;
         if (f.pendencia === 'doc_nasc' && temDocNascimento(b)) return false;
-        if (f.pendencia === 'bancarios' && temDadosBancarios(b)) return false;
+        if (f.pendencia === 'lgpd_consentimento' && b.data_consentimento) return false;
+        if (f.pendencia === 'apolice_seguro' && !pendenteSeguroSaude(b)) return false;
         if (f.pendencia === 'domicilio' && b.aceite_domicilio_eletronico) return false;
         if (f.pendencia === 'divergencia_orcid' && !(Array.isArray(b.orcid_divergencias) && b.orcid_divergencias.length > 0)) return false;
 
@@ -701,20 +764,34 @@
 
     function colDadosBancariosLgpd(b) {
         const temBanc = temDadosBancarios(b);
-        const temLgpd = !!b.aceite_domicilio_eletronico;
-        if (temBanc && temLgpd) return '<span class="bn-bolsa-status ativa">' + esc(tr('Completo')) + '</span>';
-        if (!temBanc && !temLgpd) return '<span class="bn-bolsa-status expirada">' + esc(tr('Bancários e LGPD pendentes')) + '</span>';
-        return '<span class="bn-bolsa-status">' + esc(!temBanc ? tr('Sem dados bancários') : tr('Sem aceite de domicílio eletrônico')) + '</span>';
+        const temConsent = Boolean(b.data_consentimento);
+        const temDom = Boolean(b.aceite_domicilio_eletronico);
+        const sufixoBanc = temBanc ? ' · ' + tr('Dados bancários') : '';
+        if (temConsent && temDom) {
+            return '<span class="bn-bolsa-status ativa">' + esc(tr('LGPD e domicílio OK') + sufixoBanc) + '</span>';
+        }
+        if (!temConsent) {
+            return '<span class="bn-bolsa-status expirada">' + esc(tr('Consentimento LGPD pendente')) + '</span>';
+        }
+        return '<span class="bn-bolsa-status">' + esc(tr('Domicílio eletrônico pendente')) + '</span>';
     }
 
     function colSeguroSaude(b) {
         const bolsas = Array.isArray(b.bolsas) ? b.bolsas : [];
         const ativa = bolsas.find(bl => ['implementada', 'em_andamento', 'em_curso'].includes(txt(bl.status).toLowerCase()));
-        if (!ativa || !ativa.data_inicio) return '<span class="bn-bolsa-status sem">—</span>';
+        if (!ativa) return '<span class="bn-bolsa-status sem">—</span>';
+        if (bolsaTemApolice(ativa)) return '<span class="bn-bolsa-status ativa">' + esc(tr('Apólice entregue')) + '</span>';
+        if (!ativa.data_inicio) {
+            return ativa.valor_seguro_saude != null
+                ? '<span class="bn-bolsa-status">' + esc(tr('Valor informado · apólice pendente')) + '</span>'
+                : '<span class="bn-bolsa-status sem">—</span>';
+        }
         const dias = diasDesde(ativa.data_inicio);
         if (dias === null) return '<span class="bn-bolsa-status sem">—</span>';
-        if (ativa.valor_seguro_saude != null) return '<span class="bn-bolsa-status ativa">' + esc(tr('Seguro informado')) + '</span>';
         if (dias > 30) return '<span class="bn-bolsa-status expirada">' + esc(tr('Prazo de 30 dias vencido')) + '</span>';
+        if (ativa.valor_seguro_saude != null) {
+            return '<span class="bn-bolsa-status">' + esc(tr('Valor informado · apólice pendente (%{n}/30 d)', { n: dias })) + '</span>';
+        }
         return '<span class="bn-bolsa-status">' + esc(tr('%{n} de 30 dias', { n: dias })) + '</span>';
     }
 
@@ -777,6 +854,7 @@
             + '</td>'
             + '<td><span class="bn-chip ' + v.cls + '">' + esc(v.label) + '</span></td>'
             + '<td>' + esc(b.ies || '—') + '</td>'
+            + '<td>' + esc(b.ppg || b.codigo_sucupira_ppg || '—') + '</td>'
             + '<td>' + projeto + '</td>'
             + '<td>' + (b.orcid ? '<i class="fi fi-rr-check bn-check-icon ok" aria-hidden="true"></i>' : '<i class="fi fi-rr-cross bn-check-icon miss" aria-hidden="true"></i>') + '</td>'
             + '<td>' + (b.lattes ? '<i class="fi fi-rr-check bn-check-icon ok" aria-hidden="true"></i>' : '<i class="fi fi-rr-cross bn-check-icon miss" aria-hidden="true"></i>') + '</td>'
@@ -852,6 +930,11 @@
         const bolsas = Array.isArray(b.bolsas) ? b.bolsas : [];
         const pedidos = Array.isArray(b.pedidos) ? b.pedidos : [];
         const anexos = Array.isArray(b.anexos_ficha) ? b.anexos_ficha : [];
+        const vinculoIds = new Set([
+            ...bolsas.map(bl => String(bl.id || '')),
+            ...pedidos.map(p => String(p.id || '')),
+        ].filter(Boolean));
+        const ocorrenciasBen = (estado.ocorrencias || []).filter(oc => vinculoIds.has(String(oc.vinculo_id || '')));
 
         body.innerHTML = ''
             + '<div class="bn-det-secao">'
@@ -892,7 +975,7 @@
                 + dlItem(tr('Endereço profissional'), b.endereco_profissional)
                 + dlItem(tr('Instituição no exterior'), b.instituicao_exterior)
                 + dlItem(tr('Endereço no exterior'), b.endereco_exterior)
-                + dlItem(tr('Dados bancários'), temDadosBancarios(b) ? (b.banco + ' · Ag. ' + b.agencia + ' · C/C ' + b.conta) : '')
+                + dlItem(tr('Dados bancários (opcional)'), temDadosBancarios(b) ? (b.banco + ' · Ag. ' + b.agencia + ' · C/C ' + b.conta) : tr('Não informado (opcional)'))
                 + dlItem(tr('Procurador no Brasil'), b.procurador_nome ? (b.procurador_nome + (b.procurador_documento ? ' (' + b.procurador_documento + ')' : '')) : '')
                 + dlItem(tr('Domicílio eletrônico'), b.aceite_domicilio_eletronico ? tr('Aceito') : tr('Pendente'))
                 + dlItem(tr('Consentimento LGPD'), b.data_consentimento ? fmtData(b.data_consentimento) : tr('Pendente'))
@@ -911,7 +994,27 @@
             + (bolsas.length
                 ? '<div class="bn-det-secao"><h4>' + esc(tr('Bolsas vinculadas')) + '</h4><ul class="bn-det-lista">'
                   + bolsas.map(bl => '<li><strong>' + esc(bl.modalidade_label || bl.modalidade) + '</strong> · '
-                    + esc([bl.tipo_fluxo, bl.instituicao_id, bl.status, bl.pais_destino || bl.pais_origem, bl.projeto_titulo].filter(Boolean).join(' · '))
+                    + esc([
+                        bl.tipo_fluxo,
+                        bl.instituicao_id,
+                        bl.status,
+                        bl.pais_destino || bl.pais_origem,
+                        bl.projeto_titulo,
+                        bolsaTemApolice(bl) ? tr('Apólice entregue') : tr('Apólice pendente'),
+                    ].filter(Boolean).join(' · '))
+                    + '</li>').join('')
+                  + '</ul></div>'
+                : '')
+            + (ocorrenciasBen.length
+                ? '<div class="bn-det-secao"><h4>' + esc(tr('Histórico de ocorrências (Form 9.12)')) + '</h4><ul class="bn-det-lista">'
+                  + ocorrenciasBen.map(oc => '<li><strong>' + esc(oc.tipo_ocorrencia || tr('Ocorrência')) + '</strong> · '
+                    + esc([
+                        oc.data_ocorrencia ? fmtData(oc.data_ocorrencia) : '',
+                        oc.fora_do_prazo ? tr('Fora do prazo') : '',
+                        oc.gru_numero ? ('GRU ' + oc.gru_numero) : '',
+                        oc.valor_devolucao != null ? fmtMoeda(oc.valor_devolucao) : '',
+                        oc.justificativa,
+                    ].filter(Boolean).join(' · '))
                     + '</li>').join('')
                   + '</ul></div>'
                 : '')
@@ -1032,7 +1135,7 @@
         const redeId = redeSlug();
         const token = localStorage.getItem('cgt_token');
         const hdrs = token ? { Authorization: 'Bearer ' + token } : {};
-        const [itens, diag, cobertura145] = await Promise.all([
+        const [itens, diag, cobertura145, ocorrencias] = await Promise.all([
             carregar('beneficiarios').catch(() => []),
             carregar('diagnostico').catch(() => []),
             redeId
@@ -1040,8 +1143,14 @@
                     .then(r => (r.ok ? r.json() : null))
                     .catch(() => null)
                 : Promise.resolve(null),
+            redeId
+                ? fetch('/api/ocorrencias/' + encodeURIComponent(redeId), { headers: hdrs })
+                    .then(r => (r.ok ? r.json() : []))
+                    .catch(() => [])
+                : Promise.resolve([]),
         ]);
         estado.cobertura145 = cobertura145;
+        estado.ocorrencias = Array.isArray(ocorrencias) ? ocorrencias : [];
 
         const listaIes = [];
         const vistas = new Set();
@@ -1062,6 +1171,7 @@
 
         popularSelectIes();
         popularSelectPpg();
+        popularSelectModalidade();
         renderAll();
     }
 

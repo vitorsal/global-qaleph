@@ -54,6 +54,8 @@
         editais_internos: [],
         afastamentos: [],
         bolsas: [],
+        missoes_trabalho: [],
+        tema_ppg: [],
         orcamento: [],
         diagnostico: [],
         atualizarBlocos: null,
@@ -61,7 +63,7 @@
         filtroFluxo: '',
         filtroContinente: '',
         filtroModalidade: '',
-        filtroRecorte: '',
+        filtroRecorte: 'execucao',
         filtroPPG: '',
         metricaFluxo: 'bolsas',
         abaGeo: 'cont',
@@ -172,10 +174,41 @@
         });
     }
 
+    function normalizarMissao(m) {
+        const ies = canonicaIES(m.instituicao_id || m.ies || '');
+        const fluxo = String(m.tipo_fluxo || (m.ambito === 'nacional' ? '' : 'OUT')).trim().toUpperCase();
+        const fonte = String(m.fonte_recurso || 'capes').trim().toLowerCase();
+        const paisExibicao = m.ambito === 'nacional'
+            ? [m.municipio, m.uf].filter(Boolean).join('/') || 'Brasil'
+            : (m.pais_destino || '—');
+        const cRaw = String(m.continente || '').trim().toUpperCase();
+        const contInfo = CONTINENTES_MAP[cRaw] || { label: m.continente || tr('Outro'), cor: '#64748b' };
+        return Object.assign({}, m, {
+            instituicao_id: ies,
+            ies,
+            tipo_fluxo: fluxo === 'IN' ? 'IN' : 'OUT',
+            ambito: m.ambito || 'internacional',
+            pais: m.pais_destino || '',
+            pais_exibicao: paisExibicao,
+            continente_cod: cRaw,
+            continente_label: contInfo.label,
+            modalidade: 'Missões de Trabalho',
+            modalidade_grupo: 'Missões de Trabalho',
+            fonte_recurso: fonte,
+            qtd_bolsas: 1,
+            qtd_bolsas_capes: fonte === 'capes' ? 1 : 0,
+            qtd_bolsas_fap: fonte === 'fap' ? 1 : 0,
+            qtd_bolsas_nao_capes: fonte !== 'capes' ? 1 : 0,
+            formato: String(m.formato || 'presencial').trim().toLowerCase(),
+            _ehMissao: true,
+        });
+    }
+
     function obterDadosFiltrados() {
         const todasMob = (estado.diagnostico_mobilidade || []).map(normalizarMobilidade);
         const todosEditais = (estado.editais_internos || []).map(normalizarEdital);
         const todosAfastamentos = (estado.afastamentos || []).map(normalizarAfastamento);
+        const todasMissoes = (estado.missoes_trabalho || []).map(normalizarMissao);
 
         // Recorte temporal (3.8.5): a linha de base (2017–2024) é agregada e não tem PPG;
         // quando há filtro de PPG ou recorte "Execução", ela sai do cálculo.
@@ -209,13 +242,48 @@
             return true;
         });
 
+        const missoesFiltradas = todasMissoes.filter(m => {
+            if (semExecucao) return false;
+            if (estado.filtroPPG && String(m.ppg_id || '') !== estado.filtroPPG) return false;
+            if (estado.filtroIES && m.instituicao_id !== estado.filtroIES) return false;
+            if (estado.filtroFluxo && m.tipo_fluxo !== estado.filtroFluxo) return false;
+            if (estado.filtroContinente && m.continente_cod && m.continente_cod !== estado.filtroContinente) return false;
+            if (modFiltro && !normFiltro(m.modalidade).includes(modFiltro)) return false;
+            return true;
+        });
+
+        const execucaoItens = afastamentosFiltrados.map(af => {
+            const fonte = String(af.fonte_recurso || 'capes').trim().toLowerCase();
+            const cRaw = String(af.continente || '').trim().toUpperCase();
+            return Object.assign({}, af, {
+                instituicao_id: canonicaIES(af.instituicao_id || af.ies || ''),
+                pais: af.pais_exibicao !== '—' ? af.pais_exibicao : '',
+                continente_cod: cRaw,
+                modalidade_grupo: grupoModalidade(af.modalidade, af.tipo_fluxo),
+                fonte_recurso: fonte,
+                qtd_bolsas: 1,
+                qtd_bolsas_capes: fonte === 'capes' ? 1 : 0,
+                qtd_bolsas_fap: fonte === 'fap' ? 1 : 0,
+                qtd_bolsas_nao_capes: fonte !== 'capes' ? 1 : 0,
+                formato: String(af.formato || '').trim().toLowerCase(),
+            });
+        }).concat(missoesFiltradas);
+
+        const analiseItens = semExecucao
+            ? mobFiltradas
+            : (semBase ? execucaoItens : execucaoItens.concat(mobFiltradas));
+
         return {
             todasMob,
             todosEditais,
             todosAfastamentos,
+            todasMissoes,
             mobFiltradas,
             editaisFiltrados,
             afastamentosFiltrados,
+            missoesFiltradas,
+            execucaoItens,
+            analiseItens,
         };
     }
 
@@ -235,17 +303,27 @@
         if (selRec) selRec.value = estado.filtroRecorte;
         const selPpg = document.getElementById('mob-filtro-ppg');
         if (selPpg) {
-            const ppgs = Array.from(new Set((estado.afastamentos || []).map(a => String(a.ppg_id || '')).filter(Boolean)))
-                .sort((a, b) => a.localeCompare(b, 'pt-BR'));
-            if (estado.filtroPPG && !ppgs.includes(estado.filtroPPG)) estado.filtroPPG = '';
+            const ppgSet = new Map();
+            (estado.tema_ppg || []).forEach(p => {
+                const d = (p && p.dados) || p || {};
+                const val = String(d.codigo_ppg || d.nome_ppg || '').trim();
+                const rot = [d.nome_ppg, d.ies].filter(Boolean).join(' · ') || val;
+                if (val && !ppgSet.has(val)) ppgSet.set(val, rot);
+            });
+            (estado.afastamentos || []).concat(estado.missoes_trabalho || []).forEach(a => {
+                const v = String(a.ppg_id || '').trim();
+                if (v && !ppgSet.has(v)) ppgSet.set(v, v);
+            });
+            const ppgs = Array.from(ppgSet.entries()).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
+            if (estado.filtroPPG && !ppgSet.has(estado.filtroPPG)) estado.filtroPPG = '';
             selPpg.innerHTML = '<option value="">' + esc(tr('Todos os PPGs')) + '</option>'
-                + ppgs.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
+                + ppgs.map(([v, rot]) => '<option value="' + esc(v) + '">' + esc(rot) + '</option>').join('');
             selPpg.value = estado.filtroPPG;
         }
         const selMod = document.getElementById('mob-filtro-modalidade');
         if (selMod) {
             const todas = (estado.diagnostico_mobilidade || []).map(normalizarMobilidade);
-            const grupos = (fl) => Array.from(new Set(todas.filter(d => d.tipo_fluxo === fl).map(d => d.modalidade_grupo)))
+            const grupos = (fl) => Array.from(new Set(todas.filter(d => d.tipo_fluxo === fl).map(d => d.modalidade_grupo).concat(fl === 'OUT' ? ['Missões de Trabalho'] : [])))
                 .sort((a, b) => a.localeCompare(b, 'pt-BR'));
             const opt = (g) => '<option value="' + esc(g) + '">' + esc(tr(g)) + '</option>';
             selMod.innerHTML = '<option value="">' + esc(tr('Todas as Modalidades')) + '</option>'
@@ -400,15 +478,26 @@
                 estado.filtroFluxo = '';
                 estado.filtroContinente = '';
                 estado.filtroModalidade = '';
-                estado.filtroRecorte = '';
+                estado.filtroRecorte = 'execucao';
                 estado.filtroPPG = '';
-                if (selRecorte) selRecorte.value = '';
+                if (selRecorte) selRecorte.value = 'execucao';
                 if (selPpgEl) selPpgEl.value = '';
                 if (selIES) selIES.value = '';
                 if (selFl) selFl.value = '';
                 if (selCont) selCont.value = '';
                 if (selMod) selMod.value = '';
                 atualizarDashboard();
+            });
+        }
+
+        const toggleRecorteCard = document.getElementById('mob-fluxo-recorte-toggle');
+        if (toggleRecorteCard) {
+            toggleRecorteCard.querySelectorAll('.ioc-switch-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    estado.filtroRecorte = btn.getAttribute('data-recorte-card') || '';
+                    if (selRecorte) selRecorte.value = estado.filtroRecorte;
+                    atualizarDashboard();
+                });
             });
         }
 
@@ -630,35 +719,54 @@
         const legHost = document.getElementById('mob-legenda-ies');
         if (!host) return;
 
+        const toggleRecorteCard = document.getElementById('mob-fluxo-recorte-toggle');
+        if (toggleRecorteCard) {
+            toggleRecorteCard.querySelectorAll('.ioc-switch-btn').forEach(b => {
+                b.classList.toggle('active', (b.getAttribute('data-recorte-card') || '') === estado.filtroRecorte);
+            });
+        }
+
+        const itens = recorte.analiseItens || recorte.mobFiltradas;
         const metrica = estado.metricaFluxo;
         const siglas = IES_ORDEM.slice();
-        recorte.mobFiltradas.forEach(d => {
+        itens.forEach(d => {
             if (d.instituicao_id && !siglas.includes(d.instituicao_id)) siglas.push(d.instituicao_id);
         });
         const linhas = siglas.map(sigla => {
-            const docsIES = recorte.mobFiltradas.filter(d => d.instituicao_id === sigla);
+            const docsIES = itens.filter(d => d.instituicao_id === sigla);
             const outDocs = docsIES.filter(d => d.tipo_fluxo === 'OUT');
             const inDocs = docsIES.filter(d => d.tipo_fluxo === 'IN');
 
             let valOut = 0;
             let valIn = 0;
             if (metrica === 'capes') {
-                valOut = outDocs.reduce((s, d) => s + d.qtd_bolsas_capes, 0);
-                valIn = inDocs.reduce((s, d) => s + d.qtd_bolsas_capes, 0);
+                valOut = outDocs.reduce((s, d) => s + (d.qtd_bolsas_capes || 0), 0);
+                valIn = inDocs.reduce((s, d) => s + (d.qtd_bolsas_capes || 0), 0);
+            } else if (metrica === 'fap') {
+                valOut = outDocs.reduce((s, d) => s + (d.qtd_bolsas_fap || (String(d.fonte_recurso || '').toLowerCase() === 'fap' ? (d.qtd_bolsas || 1) : 0)), 0);
+                valIn = inDocs.reduce((s, d) => s + (d.qtd_bolsas_fap || (String(d.fonte_recurso || '').toLowerCase() === 'fap' ? (d.qtd_bolsas || 1) : 0)), 0);
             } else if (metrica === 'outras') {
-                valOut = outDocs.reduce((s, d) => s + d.qtd_bolsas_nao_capes, 0);
-                valIn = inDocs.reduce((s, d) => s + d.qtd_bolsas_nao_capes, 0);
+                valOut = outDocs.reduce((s, d) => s + (d.qtd_bolsas_nao_capes || 0), 0);
+                valIn = inDocs.reduce((s, d) => s + (d.qtd_bolsas_nao_capes || 0), 0);
             } else {
-                valOut = outDocs.reduce((s, d) => s + d.qtd_bolsas, 0);
-                valIn = inDocs.reduce((s, d) => s + d.qtd_bolsas, 0);
+                valOut = outDocs.reduce((s, d) => s + (d.qtd_bolsas || 0), 0);
+                valIn = inDocs.reduce((s, d) => s + (d.qtd_bolsas || 0), 0);
             }
+
+            const desequilibrio = (valOut > 0 && valIn === 0) || (valIn > 0 && valOut === 0)
+                || (valOut > 0 && valIn > 0 && (valOut / valIn >= 3 || valIn / valOut >= 3));
+            const razaoTxt = (valOut === 0 && valIn === 0)
+                ? ''
+                : (valIn === 0 ? valOut + ':0' : (valOut === 0 ? '0:' + valIn : fmtDec(valOut / valIn, 1) + ':1'));
 
             return {
                 sigla,
                 valOut,
                 valIn,
                 total: valOut + valIn,
-                capesTotal: docsIES.reduce((s, d) => s + d.qtd_bolsas_capes, 0),
+                razaoTxt,
+                desequilibrio,
+                capesTotal: docsIES.reduce((s, d) => s + (d.qtd_bolsas_capes || 0), 0),
             };
         });
 
@@ -667,7 +775,7 @@
         const somaTotal = somaOut + somaIn;
 
         if (badge) {
-            badge.innerHTML = tr('Total: <strong>%{n} bolsas</strong>', { n: fmtInt(somaTotal) });
+            badge.innerHTML = tr('Total: <strong>%{n}</strong>', { n: fmtInt(somaTotal) });
         }
 
         linhas.sort((a, b) => b.total - a.total);
@@ -683,10 +791,13 @@
                   const wIn = l.valIn > 0 ? Math.max(2, l.valIn / maxLado * 100) : 0;
                   const isSel = estado.filtroIES === l.sigla;
                   const isDimmed = estado.filtroIES && !isSel;
+                  const razaoBadge = l.razaoTxt
+                      ? '<span class="mob-ratio-badge' + (l.desequilibrio ? ' mob-ratio-badge--deseq' : '') + '" title="' + esc(l.desequilibrio ? tr('Desequilíbrio acentuado OUT:IN') : tr('Razão OUT:IN')) + '">' + esc(l.razaoTxt) + '</span>'
+                      : '';
                   return '<div class="ioc-bar-row casa-bar-row mob-div-linha' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
                       + ' data-mob-ies="' + esc(l.sigla) + '" role="button" tabindex="0" aria-pressed="' + (isSel ? 'true' : 'false') + '"'
                       + ' title="' + esc(tr('%{sigla}: %{out} OUT, %{inn} IN', { sigla: l.sigla, out: fmtInt(l.valOut), inn: fmtInt(l.valIn) })) + '">'
-                      + '<strong class="ioc-ies-sigla">' + esc(l.sigla) + '</strong>'
+                      + '<strong class="ioc-ies-sigla">' + esc(l.sigla) + razaoBadge + '</strong>'
                       + '<div class="mob-div-lado mob-div-lado--out">'
                         + (l.valOut > 0 ? '<span class="mob-div-val">' + fmtInt(l.valOut) + '</span><div class="mob-bar-seg mob-bar-seg-out" data-style-w="' + wOut.toFixed(1) + '%"></div>' : '')
                       + '</div>'
@@ -774,11 +885,12 @@
         const badge = document.getElementById('mob-badge-modalidades');
         if (!host) return;
 
+        const itens = recorte.analiseItens || recorte.mobFiltradas;
         const colunas = ['OUT', 'IN'].map(fluxo => {
-            const docs = recorte.mobFiltradas.filter(d => d.tipo_fluxo === fluxo);
-            const total = docs.reduce((s, d) => s + d.qtd_bolsas, 0);
+            const docs = itens.filter(d => d.tipo_fluxo === fluxo);
+            const total = docs.reduce((s, d) => s + (d.qtd_bolsas || 0), 0);
             const mapa = new Map();
-            docs.forEach(d => mapa.set(d.modalidade_grupo, (mapa.get(d.modalidade_grupo) || 0) + d.qtd_bolsas));
+            docs.forEach(d => mapa.set(d.modalidade_grupo, (mapa.get(d.modalidade_grupo) || 0) + (d.qtd_bolsas || 0)));
             const linhas = Array.from(mapa.entries())
                 .map(([k, n]) => ({ cod: k, label: tr(k), qtd: n }))
                 .sort((a, b) => b.qtd - a.qtd);
@@ -964,25 +1076,25 @@
         const host = document.getElementById('mob-chart-brics');
         const badge = estado.abaGeo === 'brics' ? document.getElementById('mob-badge-regioes') : null;
         if (!host) return;
-        const docs = recorte.mobFiltradas;
+        const docs = recorte.analiseItens || recorte.mobFiltradas;
         const comPais = docs.filter(d => d.pais);
-        const total = docs.reduce((s, d) => s + d.qtd_bolsas, 0);
+        const total = docs.reduce((s, d) => s + (d.qtd_bolsas || 0), 0);
         const brics = docs.filter(d => d.is_brics);
-        const totBrics = brics.reduce((s, d) => s + d.qtd_bolsas, 0);
-        if (badge) badge.innerHTML = tr('BRICS: <strong>%{n} bolsas</strong>', { n: fmtInt(totBrics) });
+        const totBrics = brics.reduce((s, d) => s + (d.qtd_bolsas || 0), 0);
+        if (badge) badge.innerHTML = tr('BRICS: <strong>%{n}</strong>', { n: fmtInt(totBrics) });
 
         if (!comPais.length) {
             host.innerHTML = '<div class="sna-vazio"><strong>' + esc(tr('País não informado')) + '</strong>'
-                + '<span>' + esc(tr('Nenhum dos %{n} registros tem país. Informe o país na linha de base para identificar Rússia, Índia, China, África do Sul e os demais membros do BRICS. Essas bolsas continuam contadas no continente de cada país.', { n: fmtInt(docs.length) })) + '</span></div>';
+                + '<span>' + esc(tr('Nenhum dos %{n} registros tem país informado.', { n: fmtInt(docs.length) })) + '</span></div>';
             return;
         }
         const mapa = new Map();
-        brics.forEach(d => mapa.set(d.pais, (mapa.get(d.pais) || 0) + d.qtd_bolsas));
+        brics.forEach(d => mapa.set(d.pais, (mapa.get(d.pais) || 0) + (d.qtd_bolsas || 0)));
         const linhas = Array.from(mapa.entries()).map(([p, q]) => ({ cod: p, label: p, qtd: q })).sort((a, b) => b.qtd - a.qtd);
         host.innerHTML = (linhas.length
             ? barrasMobHTML(linhas, totBrics, null, '')
-            : '<div class="sna-vazio"><strong>' + esc(tr('Nenhuma bolsa com país BRICS no recorte')) + '</strong></div>')
-            + '<p class="sna-mais">' + esc(tr('%{brics} de %{total} bolsas (%{pct}%) com país BRICS', { brics: fmtInt(totBrics), total: fmtInt(total), pct: total ? Math.round(totBrics / total * 100) : 0 }))
+            : '<div class="sna-vazio"><strong>' + esc(tr('Nenhum registro com país BRICS no recorte')) + '</strong></div>')
+            + '<p class="sna-mais">' + esc(tr('%{brics} de %{total} (%{pct}%) com país BRICS', { brics: fmtInt(totBrics), total: fmtInt(total), pct: total ? Math.round(totBrics / total * 100) : 0 }))
             + (comPais.length < docs.length ? ' · ' + esc(tr('%{n} registros ainda sem país', { n: fmtInt(docs.length - comPais.length) })) : '') + '</p>';
     }
 
@@ -991,12 +1103,13 @@
         const badge = document.getElementById('mob-badge-regioes');
         if (!host) return;
 
+        const itens = recorte.analiseItens || recorte.mobFiltradas;
         const contOrdem = ['EUROPA', 'AMERICA_LATINA_CARIBE', 'AMERICA_NORTE', 'AFRICA', 'OCEANIA', 'ASIA'];
         const linhas = contOrdem.map(cCod => {
             const contInfo = CONTINENTES_MAP[cCod] || { label: cCod, cor: '#64748b' };
-            const docsCont = recorte.mobFiltradas.filter(d => d.continente_cod === cCod);
-            const outTotal = docsCont.filter(d => d.tipo_fluxo === 'OUT').reduce((s, d) => s + d.qtd_bolsas, 0);
-            const inTotal = docsCont.filter(d => d.tipo_fluxo === 'IN').reduce((s, d) => s + d.qtd_bolsas, 0);
+            const docsCont = itens.filter(d => d.continente_cod === cCod);
+            const outTotal = docsCont.filter(d => d.tipo_fluxo === 'OUT').reduce((s, d) => s + (d.qtd_bolsas || 0), 0);
+            const inTotal = docsCont.filter(d => d.tipo_fluxo === 'IN').reduce((s, d) => s + (d.qtd_bolsas || 0), 0);
             const total = outTotal + inTotal;
 
             return {
@@ -1010,43 +1123,32 @@
         });
 
         linhas.sort((a, b) => b.total - a.total);
-        const maxTotal = Math.max(1, ...linhas.map(l => l.total));
+        const maxLado = Math.max(1, ...linhas.map(l => Math.max(l.outTotal, l.inTotal)));
         const somaGeral = linhas.reduce((s, l) => s + l.total, 0);
 
         if (badge && estado.abaGeo === 'cont') {
-            badge.innerHTML = tr('Circulação Global: <strong>%{n} bolsas</strong>', { n: fmtInt(somaGeral) });
+            badge.innerHTML = tr('Circulação Global: <strong>%{n}</strong>', { n: fmtInt(somaGeral) });
         }
 
         host.innerHTML = ''
-            + '<div class="ioc-bars-list casa-bars-list mob-regioes-bars-list">'
+            + '<div class="mob-div-cab" aria-hidden="true"><span>' + esc(tr('Destino (OUT)')) + '</span><span></span><span>' + esc(tr('Origem (IN)')) + '</span></div>'
+            + '<div class="ioc-bars-list casa-bars-list mob-ies-bars-list mob-div-lista">'
               + linhas.map(l => {
-                  const pctLargura = l.total > 0 ? Math.max(1, (l.total / maxTotal) * 100) : 0;
-                  const propOut = l.total > 0 ? (l.outTotal / l.total) * pctLargura : 0;
-                  const propIn = l.total > 0 ? (l.inTotal / l.total) * pctLargura : 0;
+                  const wOut = l.outTotal > 0 ? Math.max(2, l.outTotal / maxLado * 100) : 0;
+                  const wIn = l.inTotal > 0 ? Math.max(2, l.inTotal / maxLado * 100) : 0;
                   const isSel = estado.filtroContinente === l.cod;
                   const isDimmed = estado.filtroContinente && !isSel;
 
-                  return '<div class="ioc-bar-row casa-bar-row mob-cont-row' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
-                      + ' data-cont-bar="' + esc(l.cod) + '"'
+                  return '<div class="ioc-bar-row casa-bar-row mob-div-linha' + (isSel ? ' selected' : '') + (isDimmed ? ' dimmed' : '') + '"'
+                      + ' data-cont-bar="' + esc(l.cod) + '" role="button" tabindex="0" aria-pressed="' + (isSel ? 'true' : 'false') + '"'
                       + ' title="' + esc(tr('%{label}: %{out} OUT, %{inn} IN', { label: l.label, out: fmtInt(l.outTotal), inn: fmtInt(l.inTotal) })) + '">'
-                      + '<div class="ioc-bar-label">'
-                        + '<strong class="ioc-ies-sigla text-sm truncate-ellipsis">' + esc(l.label) + '</strong>'
+                      + '<strong class="ioc-ies-sigla truncate-ellipsis">' + esc(l.label) + '</strong>'
+                      + '<div class="mob-div-lado mob-div-lado--out">'
+                        + (l.outTotal > 0 ? '<span class="mob-div-val">' + fmtInt(l.outTotal) + '</span><div class="mob-bar-seg mob-bar-seg-out" data-style-w="' + wOut.toFixed(1) + '%"></div>' : '')
                       + '</div>'
-                      + '<div class="ioc-bar-track casa-bar-track-stacked mob-bar-track-fluxo">'
-                        + (l.outTotal > 0
-                            ? '<div class="mob-bar-seg mob-bar-seg-out" data-style-w="' + propOut.toFixed(1) + '%" title="' + esc(tr('OUT: %{n}', { n: fmtInt(l.outTotal) })) + '">'
-                              + (propOut >= 12 ? '<span class="casa-bar-seg-val">' + fmtInt(l.outTotal) + '</span>' : '')
-                              + '</div>'
-                            : '')
-                        + (l.inTotal > 0
-                            ? '<div class="mob-bar-seg mob-bar-seg-in" data-style-w="' + propIn.toFixed(1) + '%" title="' + esc(tr('IN: %{n}', { n: fmtInt(l.inTotal) })) + '">'
-                              + (propIn >= 12 ? '<span class="casa-bar-seg-val">' + fmtInt(l.inTotal) + '</span>' : '')
-                              + '</div>'
-                            : '')
-                      + '</div>'
-                      + '<div class="ioc-bar-value">'
-                        + '<strong>' + fmtInt(l.total) + '</strong>'
-                        + '<small>' + fmtDec(somaGeral > 0 ? (l.total / somaGeral) * 100 : 0, 1) + '%</small>'
+                      + '<div class="mob-div-eixo" aria-hidden="true"></div>'
+                      + '<div class="mob-div-lado mob-div-lado--in">'
+                        + (l.inTotal > 0 ? '<div class="mob-bar-seg mob-bar-seg-in" data-style-w="' + wIn.toFixed(1) + '%"></div><span class="mob-div-val">' + fmtInt(l.inTotal) + '</span>' : '')
                       + '</div>'
                     + '</div>';
               }).join('')
@@ -1058,6 +1160,9 @@
             + '</div>';
 
         host.querySelectorAll('[data-cont-bar]').forEach(row => {
+            row.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); row.click(); }
+            });
             row.addEventListener('click', () => {
                 const cod = row.getAttribute('data-cont-bar');
                 estado.filtroContinente = (estado.filtroContinente === cod) ? '' : cod;
@@ -1070,7 +1175,8 @@
 
     function temExecucao() {
         return Boolean((estado.bolsas_cotas || []).length || (estado.editais_internos || []).length
-            || (estado.bolsas || []).length || (estado.afastamentos || []).length);
+            || (estado.bolsas || []).length || (estado.afastamentos || []).length
+            || (estado.missoes_trabalho || []).length);
     }
 
     function fmtMi(v) {
@@ -1103,13 +1209,19 @@
         const vagas = editais.reduce((s, ed) => s + (ed.vagas || 0), 0);
         const inscritos = editais.reduce((s, ed) => s + (ed.inscritos || 0), 0);
         const bolsistas = recorte.afastamentosFiltrados.length + (estado.bolsas || []).length;
+        const nMissoes = (recorte.missoesFiltradas || []).length;
+        const ativosTot = bolsistas + nMissoes;
+        const pctConv = (a, b) => b > 0 ? Math.round((a / b) * 100) + '%' : '';
+
+        const convCotas = pctConv(vagas, cotas);
+        const convSel = pctConv(bolsistas, vagas || inscritos);
 
         const etapas = [
             { n: tr('Orçado %{ano}', { ano: orc.exercicio }), v: orc.valor ? fmtMi(orc.valor) : 'R$ 0', d: orc.n ? (orc.n === 1 ? tr('rubrica Bolsas de mobilidade · 1 linha') : tr('rubrica Bolsas de mobilidade · %{n} linhas', { n: orc.n })) : tr('sem rubrica de bolsas no orçamento'), st: orc.valor ? 'ok' : 'neutro' },
             { n: tr('Cotas'), v: fmtInt(cotas), d: tr('bolsas distribuídas por IES e modalidade'), st: cotas ? 'ok' : (orc.valor ? 'aviso' : 'neutro') },
-            { n: tr('Seleções'), v: fmtInt(editais.length), d: editais.length ? tr('%{vagas} vagas · %{inscritos} inscritos', { vagas: fmtInt(vagas), inscritos: fmtInt(inscritos) }) : tr('editais internos publicados'), st: editais.length ? 'ok' : (cotas ? 'aviso' : 'neutro') },
-            { n: tr('Bolsistas'), v: fmtInt(bolsistas), d: tr('afastamentos e concessões ativas'), st: bolsistas ? 'ok' : (editais.length ? 'aviso' : 'neutro') },
-            { n: tr('Retorno'), v: bolsistas ? '<span id="mob-exec-retorno-n">—</span>' : '—', d: tr('retorno ao Brasil em 60 dias e interstício'), st: 'neutro', html: true },
+            { n: tr('Seleções'), v: fmtInt(editais.length), d: (editais.length ? tr('%{vagas} vagas · %{inscritos} inscritos', { vagas: fmtInt(vagas), inscritos: fmtInt(inscritos) }) : tr('editais internos publicados')) + (convCotas ? ' · ' + tr('%{p} das cotas', { p: convCotas }) : ''), st: editais.length ? 'ok' : (cotas ? 'aviso' : 'neutro') },
+            { n: tr('Bolsistas & Missões'), v: fmtInt(ativosTot), d: tr('%{b} bolsas · %{m} missões', { b: fmtInt(bolsistas), m: fmtInt(nMissoes) }) + (convSel ? ' · ' + tr('conv. %{p}', { p: convSel }) : ''), st: ativosTot ? 'ok' : (editais.length ? 'aviso' : 'neutro') },
+            { n: tr('Retorno / Prestação'), v: ativosTot ? '<span id="mob-exec-retorno-n">—</span>' : '—', d: tr('janela 60d e interstício OUT'), st: 'neutro', html: true },
         ];
         document.querySelectorAll('[data-mob-cad-top]').forEach(btn => {
             if (btn._ligado) return;
@@ -1118,7 +1230,17 @@
                 if (typeof window.CGT_MOBILIDADE_ABRIR_CADASTRO === 'function') window.CGT_MOBILIDADE_ABRIR_CADASTRO(Number(btn.getAttribute('data-mob-cad-top')));
             });
         });
-        if (badge) badge.textContent = temExecucao() ? (bolsistas === 1 ? tr('1 bolsista') : tr('%{n} bolsistas', { n: fmtInt(bolsistas) })) : tr('Não iniciada');
+        document.querySelectorAll('[data-mob-solicitar-missao]').forEach(btn => {
+            if (btn._ligado) return;
+            btn._ligado = true;
+            btn.addEventListener('click', () => {
+                const rota = window.CGT_ROTAS && typeof window.CGT_ROTAS.rota === 'function'
+                    ? window.CGT_ROTAS.rota('pedido')
+                    : '/redes/pedido/';
+                window.location.href = rota + '?rubrica=missoes_trabalho';
+            });
+        });
+        if (badge) badge.textContent = temExecucao() ? tr('%{b} bolsas · %{m} missões', { b: fmtInt(bolsistas), m: fmtInt(nMissoes) }) : tr('Não iniciada');
 
         host.innerHTML = '<ol class="mob2-etapas">' + etapas.map(e => '<li class="mob2-etapa' + (e.st === 'neutro' ? ' is-vazia' : '') + '">'
                 + '<span class="mob2-etapa-n"><span class="gv-dot gv-dot--' + e.st + '" aria-hidden="true"></span>' + esc(e.n) + '</span>'
@@ -1230,24 +1352,30 @@
         const c0 = document.getElementById('mob-tab-count-0');
         const c1 = document.getElementById('mob-tab-count-1');
         const c2 = document.getElementById('mob-tab-count-2');
+        const c3 = document.getElementById('mob-tab-count-3');
 
-        if (c0) c0.textContent = String(recorte.mobFiltradas.length);
-        if (c1) c1.textContent = String(recorte.editaisFiltrados.length);
-        if (c2) c2.textContent = String(recorte.afastamentosFiltrados.length);
+        if (c0) c0.textContent = String(recorte.afastamentosFiltrados.length);
+        if (c1) c1.textContent = String((recorte.missoesFiltradas || []).length);
+        if (c2) c2.textContent = String(recorte.editaisFiltrados.length);
+        if (c3) c3.textContent = String(recorte.mobFiltradas.length);
 
         if (typeof estado.atualizarBlocos === 'function') {
             estado.atualizarBlocos([
                 {
-                    docs: recorte.mobFiltradas,
-                    totalOriginal: recorte.todasMob.length,
+                    docs: recorte.afastamentosFiltrados,
+                    totalOriginal: recorte.todosAfastamentos.length,
+                },
+                {
+                    docs: recorte.missoesFiltradas || [],
+                    totalOriginal: (recorte.todasMissoes || []).length,
                 },
                 {
                     docs: recorte.editaisFiltrados,
                     totalOriginal: recorte.todosEditais.length,
                 },
                 {
-                    docs: recorte.afastamentosFiltrados,
-                    totalOriginal: recorte.todosAfastamentos.length,
+                    docs: recorte.mobFiltradas,
+                    totalOriginal: recorte.todasMob.length,
                 },
             ]);
         }
@@ -1263,9 +1391,9 @@
         const badge = document.getElementById('mob-badge-formato');
         if (!host || !sec) return;
 
-        const docs = recorte.mobFiltradas;
+        const docs = recorte.analiseItens || recorte.mobFiltradas;
         const informados = docs.filter(d => ['presencial', 'virtual', 'hibrido'].includes(d.formato));
-        sec.hidden = !(estado.diagnostico_mobilidade || []).some(d => d.formato);
+        sec.hidden = !informados.length;
         if (sec.hidden) return;
 
         const soma = (f) => informados.filter(d => d.formato === f).reduce((s, d) => s + d.qtd_bolsas, 0);
@@ -1292,35 +1420,60 @@
 
         const retorno60 = [];
         const emIntersticio = [];
+        const seguro30 = [];
+        const semCad = [];
+        const semPrest = [];
+        const iesComMob = new Set();
 
         bolsas.forEach(item => {
             const d = item.dados || item;
-            const nome = d.bolsista_nome || d.beneficiario_nome || d.beneficiario || d.nome || d.instituicao_id || d.ies || tr('Bolsista');
+            const ies = canonicaIES(d.instituicao_id || d.ies || '');
+            if (ies) iesComMob.add(ies);
+            const nome = d.bolsista_nome || d.beneficiario_nome || d.beneficiario || d.nome || ies || tr('Bolsista');
             const st = String(d.status || '').toLowerCase();
+            const fluxo = String(d.tipo_fluxo || 'OUT').trim().toUpperCase();
+            const dtIniStr = d.data_inicio || '';
             const dtFimStr = d.data_retorno_brasil || d.data_fim || d.termino || '';
+
+            if (!d.apolice_seguro && !d.apolice_arquivo_id && st !== 'cancelada' && st !== 'rascunho') {
+                const dtIni = dtIniStr ? new Date(String(dtIniStr).slice(0, 10) + 'T00:00:00') : null;
+                const diasDesdeIni = dtIni && !Number.isNaN(dtIni.getTime()) ? Math.round((hoje - dtIni) / 86400000) : 0;
+                if (!dtIni || diasDesdeIni <= 30) {
+                    seguro30.push({ nome, ies });
+                }
+            }
             if (dtFimStr) {
                 const dtFim = new Date(String(dtFimStr).slice(0, 10) + 'T00:00:00');
                 if (!Number.isNaN(dtFim.getTime())) {
                     const diffDias = Math.round((dtFim - hoje) / 86400000);
                     if (diffDias >= -60 && diffDias <= 60 && st !== 'concluida' && st !== 'cancelada') {
                         const vencido = String(d.situacao_retorno || '').toLowerCase() === 'vencido' || diffDias < 0;
-                        retorno60.push({ nome, ies: d.instituicao_id || d.ies || '', dias: diffDias, data: String(dtFimStr).slice(0, 10), vencido });
+                        retorno60.push({ nome, ies, dias: diffDias, data: String(dtFimStr).slice(0, 10), vencido });
                     }
                 }
             }
-            if (st === 'em_intersticio' || d.intersticio_ativo === true || d.intersticio_fim) {
+            // Interstício aplica-se exclusivamente a bolsas OUT (3.7.5 / 3.8.5)
+            if (fluxo === 'OUT' && (st === 'em_intersticio' || d.intersticio_ativo === true || d.intersticio_fim)) {
                 const fimInt = d.intersticio_fim ? String(d.intersticio_fim).slice(0, 10) : tr('Em curso');
-                emIntersticio.push({ nome, ies: d.instituicao_id || d.ies || '', fim: fimInt });
+                emIntersticio.push({ nome, ies, fim: fimInt });
+            }
+            if (d.cadastro_completo === false || st === 'aguardando_beneficiario') {
+                semCad.push({ nome, ies });
+            }
+            if ((st === 'concluida' || st === 'em_intersticio') && d.prestacao_enviada === false) {
+                semPrest.push({ nome, ies });
             }
         });
+        (recorte.missoesFiltradas || []).forEach(m => { if (m.instituicao_id) iesComMob.add(m.instituicao_id); });
+        const iesSemMob = IES_ORDEM.filter(s => !iesComMob.has(s));
 
-        const totalMon = retorno60.length + emIntersticio.length;
-        if (badge) badge.textContent = totalMon === 1 ? tr('1 monitorado') : tr('%{n} monitorados', { n: totalMon });
+        const totalMon = retorno60.length + emIntersticio.length + seguro30.length + semCad.length + semPrest.length;
+        if (badge) badge.textContent = totalMon === 1 ? tr('1 alerta') : tr('%{n} alertas', { n: totalMon });
         const nRet = document.getElementById('mob-exec-retorno-n');
-        if (nRet) nRet.textContent = fmtInt(totalMon);
+        if (nRet) nRet.textContent = fmtInt(retorno60.length + emIntersticio.length);
 
-        if (!totalMon) {
-            host.innerHTML = '<div class="ioc-loading-box">' + esc(tr('Nenhum bolsista com retorno nos próximos 60 dias ou interstício em curso.')) + '</div>';
+        if (!totalMon && !iesSemMob.length) {
+            host.innerHTML = '<div class="ioc-loading-box">' + esc(tr('Nenhum alerta de seguro, retorno, interstício ou prestação no recorte.')) + '</div>';
             return;
         }
 
@@ -1335,12 +1488,20 @@
                     : '<p class="mob-exec-vazio-txt">' + esc(tr('Sem retornos pendentes na janela.')) + '</p>')
               + '</div>'
               + '<div class="mob-exec-box">'
-                + '<strong class="text-sm">' + esc(tr('Interstício em curso (%{n})', { n: emIntersticio.length })) + '</strong>'
-                + (emIntersticio.length
+                + '<strong class="text-sm">' + esc(tr('Interstício OUT (%{n}) · Seguro 30d (%{s})', { n: emIntersticio.length, s: seguro30.length })) + '</strong>'
+                + (emIntersticio.length || seguro30.length
                     ? '<ul class="mob-exec-lista">'
-                      + emIntersticio.slice(0, 5).map(r => '<li>' + tr('%{item} — até %{data}', { item: esc(r.nome) + (r.ies ? ' (' + esc(r.ies) + ')' : ''), data: esc(r.fim) }) + '</li>').join('')
+                      + emIntersticio.slice(0, 3).map(r => '<li>' + tr('Interstício: %{item} — até %{data}', { item: esc(r.nome) + (r.ies ? ' (' + esc(r.ies) + ')' : ''), data: esc(r.fim) }) + '</li>').join('')
+                      + seguro30.slice(0, 3).map(r => '<li>' + tr('Apólice pendente (30d): %{item}', { item: esc(r.nome) + (r.ies ? ' (' + esc(r.ies) + ')' : '') }) + '</li>').join('')
                       + '</ul>'
-                    : '<p class="mob-exec-vazio-txt">' + esc(tr('Nenhum interstício ativo.')) + '</p>')
+                    : '<p class="mob-exec-vazio-txt">' + esc(tr('Nenhum interstício ou apólice pendente.')) + '</p>')
+              + '</div>'
+              + '<div class="mob-exec-box">'
+                + '<strong class="text-sm">' + esc(tr('Forms 9.9 / 9.10 e Cobertura IES')) + '</strong>'
+                + '<ul class="mob-exec-lista">'
+                  + '<li>' + esc(tr('Sem Form 9.9: %{n} · Sem Form 9.10: %{p}', { n: semCad.length, p: semPrest.length })) + '</li>'
+                  + '<li>' + (iesSemMob.length ? esc(tr('IES sem mobilidade na execução: %{ies}', { ies: iesSemMob.join(', ') })) : esc(tr('Todas as IES com mobilidade registrada.'))) + '</li>'
+                + '</ul>'
               + '</div>'
             + '</div>';
     }
@@ -1350,6 +1511,7 @@
             && !estado.editais_internos.length
             && !estado.afastamentos.length
             && !estado.bolsas.length
+            && !(estado.missoes_trabalho || []).length
             && !(estado.bolsas_cotas || []).length;
     }
 
@@ -1385,47 +1547,32 @@
         atualizarBotaoFiltros();
         const recorte = obterDadosFiltrados();
         const roteiro = document.getElementById('mob-roteiro');
-        const topo = document.getElementById('mob-topo');
-        const resumoFluxo = document.getElementById('mob-resumo-fluxo');
+        const grade = document.querySelector('.mob-grade');
         const secExec = document.getElementById('mob-secao-execucao');
-        const secComp = document.getElementById('mob-completar');
-        const row2col = document.querySelector('.mob2-pagina .cv-row-2col');
+        const secFluxo = document.getElementById('mob-secao-fluxo-ies');
+        const secReg = document.getElementById('mob-secao-regioes');
         const secMod = document.getElementById('mob-secao-modalidades');
         const secFmt = document.getElementById('mob-secao-formato');
         const secTab = document.getElementById('mob-secao-tabelas');
 
         if (baseVazia()) {
             renderRoteiro();
-            [topo, secExec, secComp, row2col, secMod, secFmt, secTab].forEach(el => setHidden(el, true));
+            [grade, secExec, secFmt, secTab].forEach(el => setHidden(el, true));
             atualizarTabelasAbas(recorte);
             return;
         }
 
         if (roteiro) { roteiro.hidden = true; roteiro.innerHTML = ''; }
-        setHidden(topo, false);
-        setHidden(secExec, false);
-        setHidden(secTab, false);
-
-        const temBase = recorte.todasMob.length > 0;
-        setHidden(resumoFluxo, !temBase);
-        setHidden(row2col, !temBase);
-        setHidden(secMod, !temBase);
+        [grade, secExec, secFluxo, secReg, secMod, secTab].forEach(el => setHidden(el, false));
 
         renderBarraFiltrosStatus(recorte);
-        if (temBase) {
-            renderResumoFluxo(recorte);
-            renderGraficoFluxoIES(recorte);
-            renderGraficoRegioes(recorte);
-            renderBrics(recorte);
-            aplicarAbaGeo();
-            renderGraficoModalidades(recorte);
-            renderGraficoFormato(recorte);
-        } else {
-            setHidden(secFmt, true);
-        }
-        renderSituacaoMob(recorte);
+        renderGraficoFluxoIES(recorte);
+        renderGraficoRegioes(recorte);
+        renderBrics(recorte);
+        aplicarAbaGeo();
+        renderGraficoModalidades(recorte);
+        renderGraficoFormato(recorte);
         renderCardExecucao(recorte);
-        renderCompletar();
         if (temExecucao()) renderCardRetornoIntersticio(recorte);
         atualizarTabelasAbas(recorte);
     }
@@ -1450,6 +1597,10 @@
             ? dados.afastamentos : [];
         estado.bolsas = Array.isArray(dados && dados.bolsas)
             ? dados.bolsas : [];
+        estado.missoes_trabalho = Array.isArray(dados && dados.missoes_trabalho)
+            ? dados.missoes_trabalho : [];
+        estado.tema_ppg = Array.isArray(dados && dados.tema_ppg)
+            ? dados.tema_ppg : [];
         estado.orcamento = Array.isArray(dados && dados.orcamento)
             ? dados.orcamento : [];
         estado.diagnostico = Array.isArray(dados && dados.diagnostico)

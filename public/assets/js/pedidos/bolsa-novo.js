@@ -22,14 +22,14 @@
   }
 
   const VIGENCIAS_POR_MODALIDADE = {
-    DOUTORADO_SANDUICHE_EXTERIOR: { unidade: 'meses', opcoes: ['4', '5', '6', '7', '8', '9'] },
-    PROFESSOR_VISITANTE_JUNIOR: { unidade: 'meses', opcoes: ['2', '3', '4', '5', '6', '7', '8', '9', '10'] },
-    PROFESSOR_VISITANTE_SENIOR: { unidade: 'meses', opcoes: ['2', '3', '4', '5', '6', '7', '8', '9', '10'] },
-    CAPACITACAO_CURTA_DURACAO: { unidade: 'dias', opcoes: ['15', '30', '45', '60', '75', '90'] },
-    POS_DOUTORADO_BRASIL: { unidade: 'meses', opcoes: ['6', '7', '8', '9', '10', '11', '12'] },
-    DOUTORADO_SANDUICHE_BRASIL: { unidade: 'meses', opcoes: ['6', '7', '8', '9', '10'] },
-    PROFESSOR_VISITANTE_BRASIL: { unidade: 'meses', opcoes: ['0.5', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'] },
-    JOVEM_TALENTO_BRASIL: { unidade: 'meses', opcoes: ['6', '7', '8', '9', '10', '11', '12'] },
+    DOUTORADO_SANDUICHE_EXTERIOR: { unidade: 'meses', min: 4, max: 9, step: 0.5 },
+    PROFESSOR_VISITANTE_JUNIOR: { unidade: 'meses', min: 2, max: 10, step: 0.5 },
+    PROFESSOR_VISITANTE_SENIOR: { unidade: 'meses', min: 2, max: 10, step: 0.5 },
+    CAPACITACAO_CURTA_DURACAO: { unidade: 'dias', min: 15, max: 90, step: 1 },
+    POS_DOUTORADO_BRASIL: { unidade: 'meses', min: 6, max: 12, step: 0.5 },
+    DOUTORADO_SANDUICHE_BRASIL: { unidade: 'meses', min: 6, max: 10, step: 0.5 },
+    PROFESSOR_VISITANTE_BRASIL: { unidade: 'meses', min: 0.5, max: 12, step: 0.5 },
+    JOVEM_TALENTO_BRASIL: { unidade: 'meses', min: 6, max: 12, step: 0.5 },
   };
 
   function categoriasBolsista() {
@@ -132,8 +132,8 @@
   }
 
   function construirHTML(ctx) {
-    const anoPadrao = Math.min(2030, Math.max(2026, new Date().getFullYear()));
-    const anos = [2026, 2027, 2028, 2029, 2030];
+    const anoPadrao = Math.min(2031, Math.max(2026, new Date().getFullYear()));
+    const anos = [2026, 2027, 2028, 2029, 2030, 2031];
 
     const iesOpts = (ctx.iesLista || []).map((i) => {
       const v = String(i.valor || i.sigla || i.ies || i);
@@ -166,13 +166,21 @@
                 + '<option value="">' + esc(tr('Selecione a IES…')) + '</option>' + iesOpts
               + '</select>'
             + '</label>'
-            + '<label data-campo="tema_id">'
-              + '<span class="fc-rot">' + esc(tr('Tema estratégico')) + '</span>'
-              + '<select name="tema_id" id="bn-tema" required>'
-                + '<option value="">' + esc(tr('Selecione o tema…')) + '</option>' + temasOpts
+            + '<label data-campo="alocacao_instancia">'
+              + '<span class="fc-rot">' + esc(tr('Instância de alocação')) + '</span>'
+              + '<select name="alocacao_instancia" id="bn-alocacao_instancia" required>'
+                + '<option value="tema">' + esc(tr('Tema Estratégico')) + '</option>'
+                + '<option value="projeto">' + esc(tr('Projeto de Cooperação')) + '</option>'
+                + '<option value="comite_gestor">' + esc(tr('Comitê Gestor')) + '</option>'
               + '</select>'
             + '</label>'
           + '</div>'
+          + '<label data-campo="tema_id" id="bn-tema-wrap">'
+            + '<span class="fc-rot">' + esc(tr('Tema estratégico')) + '</span>'
+            + '<select name="tema_id" id="bn-tema" required>'
+              + '<option value="">' + esc(tr('Selecione o tema…')) + '</option>' + temasOpts
+            + '</select>'
+          + '</label>'
           + '<div class="a4f-par a4f-par--bolsa-mods">'
             + '<label class="a4f-opcional" data-campo="projeto_id">'
               + '<span class="fc-rot">' + esc(tr('Projeto vinculado')) + '</span>'
@@ -230,12 +238,21 @@
               + '</select>'
             + '</label>'
             + '<label data-campo="vigencia">'
-              + '<span class="fc-rot" id="bn-vigencia-rot">' + esc(tr('Vigência (meses)')) + '</span>'
-              + '<select name="vigencia" id="bn-vigencia" required>'
-                + '<option value="">' + esc(tr('Selecione…')) + '</option>'
-              + '</select>'
+              + '<span class="fc-rot" id="bn-vigencia-rot">' + esc(tr('Duração (meses)')) + '</span>'
+              + '<input type="number" name="vigencia" id="bn-vigencia" min="0.5" max="12" step="0.5" placeholder="0.5–12" required>'
             + '</label>'
           + '</div>'
+          + '<label data-campo="finalidade_capacitacao" id="bn-finalidade-wrap" hidden>'
+            + '<span class="fc-rot">' + esc(tr('Finalidade da capacitação')) + '</span>'
+            + '<select name="finalidade_capacitacao" id="bn-finalidade_capacitacao">'
+              + '<option value="">' + esc(tr('Selecione a finalidade…')) + '</option>'
+              + '<option value="tecnica_cientifica">' + esc(tr('Técnica, científica ou metodológica')) + '</option>'
+              + '<option value="gestao_internacional">' + esc(tr('Gestão e internacionalização')) + '</option>'
+              + '<option value="outra_academica">' + esc(tr('Outra finalidade acadêmica (não linguística)')) + '</option>'
+              + '<option value="linguistica" disabled>' + esc(tr('Curso de idiomas / linguística (vedado — item 4.1 A.3)')) + '</option>'
+            + '</select>'
+            + '<small class="a4f-dica">' + esc(tr('Cursos de idiomas (finalidade linguística) não são financiáveis nesta modalidade (item 4.1 A.3).')) + '</small>'
+          + '</label>'
           + '<div class="a4f-par a4f-par--bolsa-geo">'
             + '<label data-campo="pais">'
               + '<span class="fc-rot" id="bn-pais-rot">' + esc(tr('País de destino')) + '</span>'
@@ -452,6 +469,8 @@
 
     const form = container.querySelector('#bn-form');
     const selIes = form.querySelector('#bn-ies');
+    const selAloc = form.querySelector('#bn-alocacao_instancia');
+    const temaWrap = form.querySelector('#bn-tema-wrap');
     const selTema = form.querySelector('#bn-tema');
     const selProjeto = form.querySelector('#bn-projeto');
     const selPpg = form.querySelector('#bn-ppg');
@@ -463,6 +482,8 @@
     const selMod = form.querySelector('#bn-modalidade');
     const selVig = form.querySelector('#bn-vigencia');
     const rotVig = form.querySelector('#bn-vigencia-rot');
+    const finWrap = form.querySelector('#bn-finalidade-wrap');
+    const selFin = form.querySelector('#bn-finalidade_capacitacao');
     const inpPais = form.querySelector('#bn-pais');
     const rotPais = form.querySelector('#bn-pais-rot');
     const dlPaises = form.querySelector('#bn-dl-paises');
@@ -554,14 +575,30 @@
       atualizarPorModalidade();
     }
 
+    function atualizarPorInstancia() {
+      const aloc = selAloc ? selAloc.value : 'tema';
+      const precisaTema = aloc !== 'comite_gestor';
+      if (temaWrap) temaWrap.hidden = !precisaTema;
+      if (selTema) selTema.required = precisaTema;
+      const projWrap = selProjeto && selProjeto.closest('label');
+      if (projWrap) projWrap.hidden = aloc !== 'projeto';
+    }
+
     function atualizarPorModalidade() {
       const mod = selMod ? selMod.value : '';
-      const cfg = VIGENCIAS_POR_MODALIDADE[mod];
-      if (rotVig) rotVig.textContent = cfg && cfg.unidade === 'dias' ? tr('Vigência (dias)') : tr('Vigência (meses)');
-      const vigAtual = selVig ? selVig.value : '';
+      const cfg = VIGENCIAS_POR_MODALIDADE[mod] || { unidade: 'meses', min: 0.5, max: 12, step: 0.5 };
+      if (rotVig) rotVig.textContent = cfg.unidade === 'dias' ? tr('Duração (dias)') : tr('Duração (meses)');
       if (selVig) {
-        selVig.innerHTML = '<option value="">' + esc(tr('Selecione…')) + '</option>' + opcoesVigenciaHTML(mod);
-        if (vigAtual && (!cfg || cfg.opcoes.includes(vigAtual))) selVig.value = vigAtual;
+        selVig.min = String(cfg.min);
+        selVig.max = String(cfg.max);
+        selVig.step = String(cfg.step);
+        selVig.placeholder = cfg.min + '–' + cfg.max;
+      }
+      const ehCap = mod === 'CAPACITACAO_CURTA_DURACAO';
+      if (finWrap) finWrap.hidden = !ehCap;
+      if (selFin) {
+        selFin.required = ehCap;
+        if (!ehCap) selFin.value = '';
       }
     }
 
@@ -587,12 +624,21 @@
 
       const edicaoComBeneficiario = Boolean(ctx.id && ctx.bolsa && ctx.bolsa.beneficiario_id);
       const faltam = [];
+      const alocVal = (selAloc && selAloc.value) || 'tema';
       if (!selIes || !selIes.value) faltam.push(tr('IES proponente'));
-      if (!selTema || !selTema.value) faltam.push(tr('tema estratégico'));
+      if (alocVal !== 'comite_gestor' && (!selTema || !selTema.value)) faltam.push(tr('tema estratégico'));
       if (!selJanela || !selJanela.value) faltam.push(tr('janela'));
       if (!selSituacao || !selSituacao.value) faltam.push(tr('situação'));
       if (!selMod || !selMod.value) faltam.push(tr('modalidade'));
-      if (!selVig || !selVig.value) faltam.push(tr('vigência'));
+      const vigNum = selVig && selVig.value !== '' ? Number(selVig.value) : NaN;
+      const cfgVig = VIGENCIAS_POR_MODALIDADE[(selMod && selMod.value) || ''];
+      if (!selVig || selVig.value === '' || Number.isNaN(vigNum)) {
+        faltam.push(tr('duração'));
+      } else if (cfgVig) {
+        const foraFaixa = vigNum < cfgVig.min || vigNum > cfgVig.max;
+        const passoInv = cfgVig.unidade === 'dias' ? !Number.isInteger(vigNum) : Math.abs((vigNum * 2) - Math.round(vigNum * 2)) > 1e-6;
+        if (foraFaixa || passoInv) faltam.push(tr('duração válida'));
+      }
       if (!inpPais || !String(inpPais.value || '').trim()) faltam.push(tr('país'));
       if (!inpNome || !String(inpNome.value || '').trim()) faltam.push(tr('nome do bolsista'));
       if (!edicaoComBeneficiario && !docRaw) faltam.push(tr('CPF ou passaporte'));
@@ -609,6 +655,11 @@
       if (!catVal) faltam.push(tr('categoria'));
       else if (catVal === 'pos_graduando' && !nivelVal) faltam.push(tr('nível do curso'));
       const modSel = (selMod && selMod.value) || '';
+      if (modSel === 'CAPACITACAO_CURTA_DURACAO') {
+        const finVal = String((selFin && selFin.value) || '').trim().toLowerCase();
+        if (!finVal) faltam.push(tr('finalidade da capacitação'));
+        else if (finVal === 'linguistica') faltam.push(tr('finalidade permitida (cursos de idiomas são vedados)'));
+      }
       if (/^DOUTORADO_SANDUICHE/.test(modSel) && catVal && (catVal !== 'pos_graduando' || (nivelVal && nivelVal !== 'doutorado'))) {
         faltam.push(tr('bolsista doutorando (Doutorado Sanduíche é exclusivo de doutorado)'));
       }
@@ -671,15 +722,18 @@
         const refLattes = String((inpLattes && inpLattes.value) || '').trim();
         const ehOrcid = RE_ORCID.test(refLattes);
 
+        const alocVal = (selAloc && selAloc.value) || 'tema';
         const payload = {
           instituicao_id: (selIes && selIes.value) || sessao.ies_origem || escopo.ies || 'COMITE_GESTOR',
-          tema_id: (selTema && selTema.value) || escopo.tema || null,
-          projeto_id: (selProjeto && selProjeto.value) || null,
+          alocacao_instancia: alocVal,
+          tema_id: alocVal === 'comite_gestor' ? null : ((selTema && selTema.value) || escopo.tema || null),
+          projeto_id: alocVal === 'projeto' ? ((selProjeto && selProjeto.value) || null) : null,
           ppg_id: (selPpg && selPpg.value) || null,
           janela: (selJanela && selJanela.value) || null,
           situacao_selecao: (selSituacao && selSituacao.value) || null,
           tipo_fluxo: fluxoVal,
           modalidade: modVal,
+          finalidade_capacitacao: modVal === 'CAPACITACAO_CURTA_DURACAO' ? ((selFin && selFin.value) || null) : null,
           duracao_meses: !ehDias && vigVal ? vigVal : null,
           duracao_dias: ehDias && vigVal ? vigVal : null,
           pais_destino: fluxoVal === 'OUT' ? paisVal : null,
@@ -748,10 +802,12 @@
       }
     }
 
+    if (selAloc) selAloc.addEventListener('change', () => { atualizarPorInstancia(); atualizarPendencias(); });
     if (selTema) selTema.addEventListener('change', () => { popularProjetos(); atualizarPendencias(); });
     if (selIes) selIes.addEventListener('change', () => { popularPpgs(); atualizarPendencias(); });
     if (selFluxo) selFluxo.addEventListener('change', () => { atualizarPorFluxo(); atualizarPendencias(); });
     if (selMod) selMod.addEventListener('change', () => { atualizarPorModalidade(); atualizarPendencias(); });
+    atualizarPorInstancia();
     form.addEventListener('click', (ev) => {
       const btnLimpar = ev.target.closest('.fc-arquivo-limpar');
       if (btnLimpar) {
@@ -832,6 +888,10 @@
       };
       poe(selIes, rascunho.instituicao_id);
       popularPpgs();
+      const alocSaved = rascunho.alocacao_instancia
+        || (rascunho.projeto_id ? 'projeto' : (rascunho.tema_id ? 'tema' : 'comite_gestor'));
+      poe(selAloc, alocSaved);
+      atualizarPorInstancia();
       poe(selTema, rascunho.tema_id);
       popularProjetos();
       poe(selProjeto, rascunho.projeto_id);
@@ -850,6 +910,7 @@
       }
       poe(selMod, rascunho.modalidade);
       atualizarPorModalidade();
+      if (rascunho.finalidade_capacitacao) poe(selFin, rascunho.finalidade_capacitacao);
       const vigSaved = rascunho.duracao_dias != null ? rascunho.duracao_dias : rascunho.duracao_meses;
       if (vigSaved != null) {
         const vNorm = String(vigSaved).replace(/\.0+$/, '');

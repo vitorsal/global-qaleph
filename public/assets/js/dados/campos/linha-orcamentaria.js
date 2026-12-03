@@ -74,11 +74,26 @@
           "dica": "ID do projeto de cooperação internacional."
         },
         {
+          "nome": "ies",
+          "label": "IES Vinculada (Opcional)",
+          "tipo": "select",
+          "opcoes": [],
+          "visivelQuando": {
+            "campo": "nivel",
+            "valores": [
+              "tema",
+              "projeto"
+            ]
+          },
+          "frente": true,
+          "dica": "Sigla da IES associada ao tema ou projeto (atributo de rastreio e conciliação, sem teto por IES)."
+        },
+        {
           "nome": "exercicio",
           "label": "Exercício Financeiro (Ano)",
           "tipo": "numero",
-          "min": 2020,
-          "max": 2040,
+          "min": 2026,
+          "max": 2031,
           "obrigatorio": true,
           "frente": true,
           "dica": "Ano do exercício financeiro da linha orçamentária."
@@ -190,12 +205,15 @@
           "nome": "executado",
           "label": "Executado (R$)",
           "tipo": "moeda",
+          "readonly": true,
+          "dica": "Consolidado automaticamente pela prestação de contas aprovada e despesas lançadas.",
           "frente": true
         },
         {
           "nome": "devolvido",
           "label": "Devolvido à CAPES (R$)",
           "tipo": "moeda",
+          "readonly": true,
           "frente": true,
           "dica": "Valor devolvido / recolhido via GRU ao erário (saldo não utilizado ou glosado)."
         },
@@ -215,6 +233,10 @@
           "nome": "permitir_remanejamento",
           "label": "Permitir Remanejamento Orçamentário?",
           "tipo": "booleano",
+          "visivelQuando": {
+            "campo": "rubrica",
+            "valor": "manutencao_projetos"
+          },
           "dica": "Exige autorização prévia da CAPES (FIN-010)."
         },
         {
@@ -223,11 +245,19 @@
           "tipo": "texto",
           "visivelQuando": {
             "campo": "permitir_remanejamento",
-            "valor": "true"
+            "valor": "true",
+            "e": {
+              "campo": "rubrica",
+              "valor": "manutencao_projetos"
+            }
           },
           "obrigatorioQuando": {
             "campo": "permitir_remanejamento",
-            "valor": "true"
+            "valor": "true",
+            "e": {
+              "campo": "rubrica",
+              "valor": "manutencao_projetos"
+            }
           },
           "dica": "Número do documento de autorização prévia emitida pela CAPES."
         },
@@ -237,7 +267,11 @@
           "tipo": "data",
           "visivelQuando": {
             "campo": "permitir_remanejamento",
-            "valor": "true"
+            "valor": "true",
+            "e": {
+              "campo": "rubrica",
+              "valor": "manutencao_projetos"
+            }
           }
         },
         {
@@ -247,7 +281,11 @@
           "accept": "application/pdf",
           "visivelQuando": {
             "campo": "permitir_remanejamento",
-            "valor": "true"
+            "valor": "true",
+            "e": {
+              "campo": "rubrica",
+              "valor": "manutencao_projetos"
+            }
           }
         },
         {

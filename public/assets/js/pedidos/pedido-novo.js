@@ -250,6 +250,16 @@
     { chave: 'ies', label: 'Instituição', tipo: 'select', obrigatorio: true },
     { chave: 'tema', label: 'Tema Estratégico', tipo: 'texto', obrigatorio: true },
     { chave: 'plano_acao', label: 'Plano de Ação', tipo: 'texto', obrigatorio: true },
+    { chave: 'projeto_id', label: 'Projeto vinculado', tipo: 'select', obrigatorio: true },
+    { chave: 'ppg_id', label: 'PPG vinculado', tipo: 'select', obrigatorio: false },
+    { chave: 'fonte_recurso', label: 'Fonte de recurso', tipo: 'select', obrigatorio: true,
+      opcoes: ['capes', 'fap', 'contrapartida_ies', 'outra'],
+      rotulos: {
+        capes: 'CAPES',
+        fap: 'FAP',
+        contrapartida_ies: 'Contrapartida da IES',
+        outra: 'Outra',
+      } },
 
     { chave: 'rubrica', label: 'Rubrica', tipo: 'select', obrigatorio: true,
       opcoes: Object.keys(window.CGT_PEDIDO_RUBRICAS || {}),
@@ -691,6 +701,15 @@
     const inpCls = ehA4 ? '' : ' class="srv-form-input"';
     let h = '';
 
+    if (item && item.calculo === 'missao') {
+      h += cx(rot('ambito', tr('Âmbito da missão'))
+        + '<select' + inpCls + ' id="pn-c-ambito">'
+          + '<option value="internacional">' + esc(tr('Internacional (exterior)')) + '</option>'
+          + '<option value="nacional">' + esc(tr('Nacional (no Brasil — vedada para fonte CAPES)')) + '</option>'
+        + '</select>', 'calc_ambito', ehA4 ? 'a4f-campo-medio' : '');
+      h += '<div class="' + (ehA4 ? 'a4f-erro' : 'pn-conta-aviso') + '" id="pn-erro-ambito" hidden></div>';
+    }
+
     if (m.pais && !m.brasil) {
       const campoPais = cx(rot('pais', m.pais === 'origem' ? tr('País de origem') : tr('País de destino'))
         + '<select' + inpCls + ' id="pn-c-pais">'
@@ -705,9 +724,10 @@
         + '</select>', 'calc_pais');
       const campoCidade = cx(rot('cidade', m.bolsa ? tr('Cidade da instituição de destino') : tr('Cidade de destino'))
         + '<input type="text"' + inpCls + ' id="pn-c-cidade" placeholder="' + esc(tr('Cidade')) + '">', 'calc_cidade');
-      h += ehA4
-        ? '<div class="a4f-par a4f-par--ped-missao-geo">' + campoPais + campoCidade + '</div>'
-        : (campoPais + campoCidade);
+      const blocoIntl = ehA4
+        ? '<div class="a4f-par a4f-par--ped-missao-geo" id="pn-c-intl-geo">' + campoPais + campoCidade + '</div>'
+        : '<div id="pn-c-intl-geo">' + campoPais + campoCidade + '</div>';
+      h += blocoIntl;
     } else if (m.pais) {
       h += cx(rot('pais', tr('País de origem'))
         + '<select' + inpCls + ' id="pn-c-pais">'
@@ -716,9 +736,10 @@
         + '</select>', 'calc_pais', ehA4 ? 'a4f-campo-medio' : '');
     }
 
-    if (m.brasil) {
+    if (m.brasil || (item && item.calculo === 'missao')) {
       const parCls = ehA4 ? 'a4f-par a4f-par--ped-missao-geo' : 'pn-par';
-      h += '<div class="' + parCls + '">'
+      const ocultoInicial = m.brasil ? '' : ' hidden';
+      h += '<div class="' + parCls + '" id="pn-c-brasil-geo"' + ocultoInicial + '>'
         + cx(rot('uf', tr('Estado da atividade (Brasil)'))
             + '<select' + inpCls + ' id="pn-c-uf">'
             + '<option value="">' + esc(tr('Selecione…')) + '</option>'
@@ -810,13 +831,21 @@
     }
 
     const premissa = m.bolsa ? T.cambio_bolsa_exterior : T.cambio_custeio;
-    h += cx(rot('cambio', tr('Câmbio do pedido — dólar do dia (R$ por US$)'))
-      + '<input type="text" class="' + (ehA4 ? 'pn-travado' : 'srv-form-input pn-travado') + '" id="pn-c-cambio"'
-      + ' readonly tabindex="-1" aria-readonly="true"'
-      + ' data-fonte="edital" data-premissa="' + numBR(premissa) + '"'
-      + ' title="' + esc(tr('Cotação do Banco Central — não se digita')) + '"'
-      + ' value="' + numBR(premissa) + '">'
-      + '<small class="' + (ehA4 ? 'a4f-dica' : 'pn-dica') + '" id="pn-c-ptax">' + esc(tr('Consultando o dólar de hoje no Banco Central…')) + '</small>', 'calc_cambio', ehA4 ? 'a4f-campo-medio' : '');
+    h += '<div id="pn-c-cambio-wrap">'
+      + cx(rot('cambio', tr('Câmbio do pedido — dólar do dia (R$ por US$)'))
+        + '<input type="text" class="' + (ehA4 ? 'pn-travado' : 'srv-form-input pn-travado') + '" id="pn-c-cambio"'
+        + ' readonly tabindex="-1" aria-readonly="true"'
+        + ' data-fonte="edital" data-premissa="' + numBR(premissa) + '"'
+        + ' title="' + esc(tr('Cotação do Banco Central (liberada para edição se a PTAX estiver indisponível)')) + '"'
+        + ' value="' + numBR(premissa) + '">'
+        + '<small class="' + (ehA4 ? 'a4f-dica' : 'pn-dica') + '" id="pn-c-ptax">' + esc(tr('Consultando o dólar de hoje no Banco Central…')) + '</small>', 'calc_cambio', ehA4 ? 'a4f-campo-medio' : '')
+      + '<div class="' + (ehA4 ? 'a4f-par a4f-par--ped-tema' : 'pn-par') + '" id="pn-c-cambio-fallback" hidden>'
+        + cx(rot('cambio-fonte', tr('Fonte do câmbio manual'))
+            + '<input type="text"' + inpCls + ' id="pn-c-cambio-fonte" placeholder="' + esc(tr('Ex.: BCB consulta manual, Banco do Brasil')) + '">', 'calc_cambio_fonte')
+        + cx(rot('cambio-data', tr('Data de referência do câmbio'))
+            + '<input type="date"' + inpCls + ' id="pn-c-cambio-data">', 'calc_cambio_data')
+      + '</div>'
+    + '</div>';
 
     return (ehA4 ? '' : '<h4 class="pn-secao">' + esc(tr('Cálculo')) + '</h4>')
       + '<div class="pn-calc">'
@@ -853,6 +882,24 @@
     return ptax;
   }
 
+  function liberarCambioManual(modal, fontePadrao, dataPadrao) {
+    const campo = modal.querySelector('#pn-c-cambio');
+    const wrapFallback = modal.querySelector('#pn-c-cambio-fallback');
+    const inpFonte = modal.querySelector('#pn-c-cambio-fonte');
+    const inpData = modal.querySelector('#pn-c-cambio-data');
+    if (campo) {
+      campo.readOnly = false;
+      campo.removeAttribute('tabindex');
+      campo.setAttribute('aria-readonly', 'false');
+      campo.classList.remove('pn-travado');
+      campo.dataset.fonte = 'manual';
+      campo.inputMode = 'decimal';
+    }
+    if (wrapFallback) wrapFallback.hidden = false;
+    if (inpFonte && !inpFonte.value) inpFonte.value = fontePadrao || tr('Consulta manual BCB');
+    if (inpData && !inpData.value) inpData.value = dataPadrao || new Date().toISOString().slice(0, 10);
+  }
+
   async function pintarPtax(modal, item) {
     if (!modal.querySelector('#pn-c-ptax')) return;
     const c = await buscarPtax();
@@ -861,12 +908,16 @@
     const campo = modal.querySelector('#pn-c-cambio');
     if (!alvo || !campo) return;
     const premissa = campo.dataset.premissa || '';
+    const jaManual = campo.dataset.fonte === 'manual';
 
     if (!c) {
-
-      alvo.innerHTML = tr('<strong>Não foi possível consultar o dólar de hoje</strong> no Banco Central. O valor está fechado em <strong>R$ %{premissa}</strong>, a premissa do edital que dimensionou a proposta — não é a taxa do dia. Confira antes de enviar.', { premissa: esc(premissa) });
+      liberarCambioManual(modal);
+      alvo.innerHTML = tr('<strong>API PTAX do Banco Central indisponível.</strong> O campo foi liberado para digitação manual (iniciado na premissa de R$ %{premissa}) — informe a <strong>fonte</strong> e a <strong>data de referência</strong> abaixo.', { premissa: esc(premissa) });
+      pintarConta(modal, item);
       return;
     }
+
+    if (jaManual) return;
 
     const taxa = Number(c.valor).toLocaleString('pt-BR',
       { minimumFractionDigits: 4, maximumFractionDigits: 4 });
@@ -896,12 +947,16 @@
       return !!(e && e.checked);
     };
 
+    const ehMissaoNacional = item.calculo === 'missao' && val('ambito') === 'nacional';
     const cambio = moedaParaNumero(val('cambio'))
       || (m.bolsa ? T.cambio_bolsa_exterior : T.cambio_custeio) || 1;
 
     const campoCambio = modal.querySelector('#pn-c-cambio');
-    const cambioFonte = (campoCambio && campoCambio.dataset.fonte) || 'edital';
-    const cambioDia = (campoCambio && campoCambio.dataset.dia) || '';
+    const modoCambio = (campoCambio && campoCambio.dataset.fonte) || 'edital';
+    const fonteManual = val('cambio-fonte').trim();
+    const dataManual = val('cambio-data').trim();
+    const cambioFonte = modoCambio === 'manual' ? (fonteManual || 'manual') : modoCambio;
+    const cambioDia = modoCambio === 'manual' ? dataManual : ((campoCambio && campoCambio.dataset.dia) || '');
     const pessoas = Math.max(1, parseInt(val('pessoas'), 10) || 1);
     const linhas = [], avisos = [];
     let usd = 0, reais = 0;
@@ -910,7 +965,7 @@
     if (m.datas && val('ida') && val('volta')) {
       dias = Math.round((Date.parse(val('volta')) - Date.parse(val('ida'))) / 86400000) + 1;
       if (dias <= 0) { avisos.push(tr('A data de volta está antes da ida.')); dias = 0; }
-      else if (dias < T.missao_dias_min || dias > T.missao_dias_max) {
+      else if (!ehMissaoNacional && (dias < T.missao_dias_min || dias > T.missao_dias_max)) {
         avisos.push(tr('São %{dias} dias. O edital orienta missões de %{min} a %{max} dias.', {
           dias: dias,
           min: T.missao_dias_min,
@@ -920,34 +975,51 @@
     }
 
     if (m.diarias) {
-      const g = m.grupoFixo || grupoDoPais(val('pais'));
-
       const q = Math.max(0, dias - 1);
+      if (ehMissaoNacional) {
+        if (!val('uf') || !val('municipio')) {
+          avisos.push(tr('Escolha o estado e o município de destino da missão nacional.'));
+        } else if (!q) {
+          avisos.push(tr('Informe ida e volta para o sistema contar as diárias.'));
+        } else {
+          const diaBrl = T.diaria_nacional_brl || 320;
+          reais += q * diaBrl;
+          linhas.push({
+            rotulo: 'Diárias',
+            rotuloExibir: tr('Diárias nacionais'),
+            detalhe: dias + ' dias = ' + q + ' diárias (o 1º e o último valem ½) × R$ ' + numBR(diaBrl) + ' — Portaria 132/2016, art. 2º',
+            detalheExibir: tr('%{dias} dias = %{q} diárias (o 1º e o último valem ½) × R$ %{dia} — Portaria 132/2016, art. 2º', { dias: dias, q: q, dia: numBR(diaBrl) }),
+            brl: q * diaBrl,
+          });
+        }
+      } else {
+        const g = m.grupoFixo || grupoDoPais(val('pais'));
 
-      if (!g && !val('pais')) {
-        avisos.push(tr('Escolha o país: é ele que decide o valor da diária.'));
-      } else if (!g) {
-        avisos.push(tr('A Portaria 132/2016 não traz grupo de diária para "%{pais}". Confirme o enquadramento com o Comitê Administrativo antes de orçar as diárias.', { pais: val('pais') }));
-      } else if (!q) avisos.push(tr('Informe ida e volta para o sistema contar as diárias.'));
-      else {
-        const dia = (T.diaria_usd || {})[g] || 0;
-        usd += q * dia;
-        linhas.push({
-          rotulo: 'Diárias',
-          rotuloExibir: tr('Diárias'),
-          detalhe: dias + ' dias = ' + q + ' diárias (o 1º e o último valem ½)'
-            + ' × US$ ' + dia + (m.grupoFixo
-                ? ' — Grupo B, art. 3º da Portaria 132/2016'
-                : ' — Grupo ' + g),
-          detalheExibir: m.grupoFixo
-            ? tr('%{dias} dias = %{q} diárias (o 1º e o último valem ½) × US$ %{dia} — Grupo B, art. 3º da Portaria 132/2016', { dias: dias, q: q, dia: dia })
-            : tr('%{dias} dias = %{q} diárias (o 1º e o último valem ½) × US$ %{dia} — Grupo %{g}', { dias: dias, q: q, dia: dia, g: g }),
-          brl: q * dia * cambio,
-        });
+        if (!g && !val('pais')) {
+          avisos.push(tr('Escolha o país: é ele que decide o valor da diária.'));
+        } else if (!g) {
+          avisos.push(tr('A Portaria 132/2016 não traz grupo de diária para "%{pais}". Confirme o enquadramento com o Comitê Administrativo antes de orçar as diárias.', { pais: val('pais') }));
+        } else if (!q) avisos.push(tr('Informe ida e volta para o sistema contar as diárias.'));
+        else {
+          const dia = (T.diaria_usd || {})[g] || 0;
+          usd += q * dia;
+          linhas.push({
+            rotulo: 'Diárias',
+            rotuloExibir: tr('Diárias'),
+            detalhe: dias + ' dias = ' + q + ' diárias (o 1º e o último valem ½)'
+              + ' × US$ ' + dia + (m.grupoFixo
+                  ? ' — Grupo B, art. 3º da Portaria 132/2016'
+                  : ' — Grupo ' + g),
+            detalheExibir: m.grupoFixo
+              ? tr('%{dias} dias = %{q} diárias (o 1º e o último valem ½) × US$ %{dia} — Grupo B, art. 3º da Portaria 132/2016', { dias: dias, q: q, dia: dia })
+              : tr('%{dias} dias = %{q} diárias (o 1º e o último valem ½) × US$ %{dia} — Grupo %{g}', { dias: dias, q: q, dia: dia, g: g }),
+            brl: q * dia * cambio,
+          });
+        }
       }
     }
 
-    if (m.seguro) {
+    if (m.seguro && !ehMissaoNacional) {
       const s = T.seguro_missao_usd || 0;
       usd += s;
       linhas.push({ rotulo: 'Seguro-saúde', rotuloExibir: tr('Seguro-saúde'),
@@ -1043,8 +1115,8 @@
     }
 
     const porPessoa = usd * cambio + reais;
-    return { modo: item.calculo, linhas, avisos, cambio, cambioFonte, cambioDia,
-             pessoas, dias, porPessoa, total: porPessoa * pessoas };
+    return { modo: item.calculo, ehMissaoNacional, linhas, avisos, cambio, cambioFonte,
+             modoCambio, cambioDia, pessoas, dias, porPessoa, total: porPessoa * pessoas };
   }
 
   function pintarConta(modal, item) {
@@ -1073,7 +1145,7 @@
         : '<p class="pn-conta-vazio">' + esc(tr('Preencha os campos acima — o valor aparece aqui.')) + '</p>')
       + c.avisos.map(a => '<p class="pn-conta-aviso">' + esc(a) + '</p>').join('')
 
-      + '<p class="pn-conta-nota">'
+      + (c.ehMissaoNacional ? '' : ('<p class="pn-conta-nota">'
       + (c.cambioFonte === 'ptax'
           ? (c.cambioDia
               ? tr('Convertido a <strong>R$ %{taxa}</strong> por dólar — cotação de fechamento do Banco Central em %{dia}. A conversão do pagamento usa a taxa da data em que ele sair, então o valor final ainda pode variar.', {
@@ -1083,10 +1155,16 @@
               : tr('Convertido a <strong>R$ %{taxa}</strong> por dólar — cotação de fechamento do Banco Central. A conversão do pagamento usa a taxa da data em que ele sair, então o valor final ainda pode variar.', {
                   taxa: taxaFmt,
                 }))
-          : tr('Convertido a <strong>R$ %{taxa}</strong> por dólar — <strong>premissa do edital</strong>, e não a taxa do dia: a consulta ao Banco Central não respondeu. Confira o câmbio antes de enviar.', {
-              taxa: taxaFmt,
-            }))
-      + '</p>';
+          : (c.modoCambio === 'manual'
+              ? tr('Convertido a <strong>R$ %{taxa}</strong> por dólar — <strong>câmbio manual</strong> (fonte: %{fonte}%{data}).', {
+                  taxa: taxaFmt,
+                  fonte: esc(c.cambioFonte || tr('não informada')),
+                  data: c.cambioDia ? tr(', referência %{dia}', { dia: esc(c.cambioDia.split('-').reverse().join('/')) }) : '',
+                })
+              : tr('Convertido a <strong>R$ %{taxa}</strong> por dólar — <strong>premissa do edital</strong>, e não a taxa do dia: a consulta ao Banco Central não respondeu. Confira o câmbio antes de enviar.', {
+                  taxa: taxaFmt,
+                })))
+      + '</p>'));
 
     const campo = modal.querySelector('#pn-valor');
     if (campo && c.total > 0) campo.value = numBR(c.total);
@@ -1251,6 +1329,11 @@
         '<option value="' + esc(o) + '">' + esc(tr((fVinc.rotulos && fVinc.rotulos[o]) || o)) + '</option>'
       ).join('');
 
+      const fFonte = campos.find(c => c.chave === 'fonte_recurso');
+      const fonteOpts = ((fFonte && fFonte.opcoes) || []).map(o =>
+        '<option value="' + esc(o) + '">' + esc(tr((fFonte.rotulos && fFonte.rotulos[o]) || o)) + '</option>'
+      ).join('');
+
       return ''
         + '<form id="pn-form" class="fc-form a4-familias" novalidate>'
           + '<h1 class="a4f-titulo" id="pn-titulo">' + tituloA4 + '</h1>'
@@ -1285,6 +1368,28 @@
                   + '</select>'
                 + '</label>'
               + '</div>'
+              + '<label data-campo="projeto_id" id="pn-wrap-projeto" hidden>'
+                + '<span class="fc-rot">' + esc(tr('Projeto vinculado')) + '</span>'
+                + '<select name="projeto_id" id="pn-projeto_id">'
+                  + '<option value="">' + esc(tr('Selecione o projeto…')) + '</option>'
+                + '</select>'
+                + '<small class="a4f-dica">' + esc(tr('Exibido porque este tema possui orçamento descentralizado em Projetos de Cooperação no exercício/rubrica.')) + '</small>'
+              + '</label>'
+              + '<div class="a4f-par a4f-par--ped-tema">'
+                + '<label class="a4f-opcional" data-campo="ppg_id">'
+                  + '<span class="fc-rot">' + esc(tr('PPG vinculado')) + '</span>'
+                  + '<select name="ppg_id" id="pn-ppg_id">'
+                    + '<option value="">' + esc(tr('Sem PPG específico')) + '</option>'
+                  + '</select>'
+                + '</label>'
+                + '<label data-campo="fonte_recurso">'
+                  + '<span class="fc-rot">' + esc(tr('Fonte de recurso')) + '</span>'
+                  + '<select name="fonte_recurso" id="pn-fonte_recurso" required>'
+                    + fonteOpts
+                  + '</select>'
+                + '</label>'
+              + '</div>'
+              + '<div class="a4f-aviso" id="pn-aviso-conciliacao" role="status" aria-live="polite" hidden></div>'
             + '</div>'
 
             // Família 2 — Rubrica, categoria de custeio, cálculo e valor
@@ -1426,6 +1531,11 @@
       + campo('pn-valor', tr('Valor Total Solicitado (R$)'), 'moeda', '0,00', null, true)
     + '</div>';
 
+    const fFonteModal = campos.find(c => c.chave === 'fonte_recurso');
+    const fonteOptsModal = ((fFonteModal && fFonteModal.opcoes) || []).map(o =>
+      '<option value="' + esc(o) + '">' + esc(tr((fFonteModal.rotulos && fFonteModal.rotulos[o]) || o)) + '</option>'
+    ).join('');
+
     const corpoS1 = ''
       + '<div class="srv-form-group">'
         + '<label class="srv-form-label" for="pn-tema">' + esc(tr('Tema Estratégico')) + ' <span class="pdc-req">*</span></label>'
@@ -1439,7 +1549,28 @@
         + '<select class="srv-form-input" id="pn-plano_acao" required>'
             + '<option value="">' + esc(tr('Selecione primeiro o tema…')) + '</option>'
         + '</select>'
-      + '</div>';
+      + '</div>'
+      + '<div class="srv-form-group" id="pn-wrap-projeto" hidden>'
+        + '<label class="srv-form-label" for="pn-projeto_id">' + esc(tr('Projeto vinculado')) + ' <span class="pdc-req">*</span></label>'
+        + '<select class="srv-form-input" id="pn-projeto_id">'
+            + '<option value="">' + esc(tr('Selecione o projeto…')) + '</option>'
+        + '</select>'
+      + '</div>'
+      + '<div class="pn-par">'
+        + '<div class="srv-form-group">'
+          + '<label class="srv-form-label" for="pn-ppg_id">' + esc(tr('PPG vinculado')) + '</label>'
+          + '<select class="srv-form-input" id="pn-ppg_id">'
+              + '<option value="">' + esc(tr('Sem PPG específico')) + '</option>'
+          + '</select>'
+        + '</div>'
+        + '<div class="srv-form-group">'
+          + '<label class="srv-form-label" for="pn-fonte_recurso">' + esc(tr('Fonte de recurso')) + ' <span class="pdc-req">*</span></label>'
+          + '<select class="srv-form-input" id="pn-fonte_recurso" required>'
+              + fonteOptsModal
+          + '</select>'
+        + '</div>'
+      + '</div>'
+      + '<div class="a4f-aviso" id="pn-aviso-conciliacao" role="status" aria-live="polite" hidden></div>';
 
     const corpoS2 = rubricaBloco + blocoMissao + blocoManutencao;
 
@@ -1577,9 +1708,18 @@
       };
       const cent = n => Math.round((n || 0) * 100) / 100;
       const m = MODOS[item && item.calculo] || {};
+      const linha = rot => conta.linhas.find(l => l.rotulo === rot);
+      const lDiaria = linha('Diárias');
+      const lSeguro = linha('Seguro-saúde');
+      const passPessoa = moedaParaNumero(v('passagem')) || 0;
+      const ehNacional = Boolean(conta.ehMissaoNacional);
+      const ambitoVal = item && item.calculo === 'missao' ? (v('ambito') || 'internacional') : null;
+      const paisCampo = ehNacional ? 'Brasil' : v('pais');
+      const cidadeCampo = (ehNacional || m.brasil) ? (v('municipio') || v('cidade')) : (v('cidade') || v('municipio'));
+
       if (ehA4) {
-        if (m.pais && !v('pais')) faltando.push(m.pais === 'origem' ? tr('País de origem') : tr('País de destino'));
-        if (m.brasil) {
+        if (m.pais && !ehNacional && !v('pais')) faltando.push(m.pais === 'origem' ? tr('País de origem') : tr('País de destino'));
+        if (m.brasil || ehNacional) {
           if (!v('uf')) faltando.push(tr('Estado da atividade'));
           if (!v('municipio')) faltando.push(tr('Município'));
         } else if (m.pais && !v('cidade')) {
@@ -1594,20 +1734,21 @@
         }
       }
 
-      const linha = rot => conta.linhas.find(l => l.rotulo === rot);
-      const lDiaria = linha('Diárias');
-      const lSeguro = linha('Seguro-saúde');
-      const passPessoa = moedaParaNumero(v('passagem')) || 0;
-      const paisCampo = v('pais');
-      const cidadeCampo = v('cidade') || v('municipio');
+      if (!ehNacional && conta.modoCambio === 'manual') {
+        if (!v('cambio-fonte')) faltando.push(tr('Fonte do câmbio manual'));
+        if (!v('cambio-data')) faltando.push(tr('Data de referência do câmbio'));
+      }
 
       Object.assign(dados, {
+        ...(ambitoVal ? { ambito: ambitoVal } : {}),
         destino_pais: m.pais === 'origem' ? 'Brasil' : paisCampo,
         pais_destino: m.pais === 'origem' ? 'Brasil' : paisCampo,
         ...(m.pais === 'origem' && paisCampo ? { pais_origem: paisCampo } : {}),
         destino_cidade: cidadeCampo,
         cidade_destino: cidadeCampo,
         destino_uf: v('uf'),
+        uf: v('uf'),
+        municipio: v('municipio'),
         data_ida: v('ida'),
         data_volta: v('volta'),
         data_inicio: v('inicio'),
@@ -1618,11 +1759,14 @@
         seguro_saude: lSeguro ? cent(lSeguro.brl * conta.pessoas) : 0,
 
         calculo_campos: {
-          pais: paisCampo, cidade: v('cidade'), uf: v('uf'), municipio: v('municipio'),
+          ambito: ambitoVal,
+          pais: v('pais'), cidade: v('cidade'), uf: v('uf'), municipio: v('municipio'),
           ida: v('ida'), volta: v('volta'), inicio: v('inicio'), meses: v('meses'),
           pessoas: v('pessoas'), passagem: v('passagem'),
           mensalidade: v('mensalidade'), regiao: v('regiao'),
           altocusto: !!(modal.querySelector('#pn-c-altocusto') || {}).checked,
+          cambio_fonte_manual: v('cambio-fonte'),
+          cambio_data_manual: v('cambio-data'),
         },
         cambio: conta.cambio,
 
@@ -1780,7 +1924,12 @@
 
       const itemDoModo = itemEscolhido(modal);
       const modoDoItem = MODOS[itemDoModo && itemDoModo.calculo];
-      if (modoDoItem && modoDoItem.diarias && !modoDoItem.grupoFixo) {
+      const ehNacionalMissao = Boolean(itemDoModo && itemDoModo.calculo === 'missao' && dados.ambito === 'nacional');
+      if (ehNacionalMissao && (!dados.fonte_recurso || dados.fonte_recurso === 'capes')) {
+        setStatus(tr('Missão nacional não pode ser custeada com recurso CAPES (Edital 13/2025, itens 13.1.1 e 13.1.2). Selecione FAP, Contrapartida da IES ou Outra em Fonte de recurso.'), 'erro');
+        return false;
+      }
+      if (modoDoItem && modoDoItem.diarias && !modoDoItem.grupoFixo && !ehNacionalMissao) {
         const paisEscolhido = (modal.querySelector('#pn-c-pais') || {}).value || '';
         if (paisEscolhido && !grupoDoPais(paisEscolhido)) {
           setStatus(tr('A Portaria 132/2016 não traz grupo de diária para "%{pais}", e sem grupo o sistema não calcula o valor. Procure o Comitê Administrativo para enquadrar o país antes de enviar.', { pais: paisEscolhido }), 'erro');
@@ -1841,9 +1990,11 @@
       const agora = new Date().toISOString();
 
       const nascendo = !ctx.id;
+      const projVisivel = !modal.querySelector('#pn-wrap-projeto')?.hidden;
+      const projetoFinal = projVisivel ? (dados.projeto_id || null) : null;
       const nivel = (itemEscolhido(modal) || {}).quem_pede === 'comite_gestor'
         ? 'comite_gestor'
-        : (escopo.projeto_id ? 'projeto' : 'tema');
+        : (projetoFinal ? 'projeto' : 'tema');
 
       const doc = Object.assign({},
         nascendo ? escopo : {},
@@ -1856,7 +2007,12 @@
           tema: dados.tema,
           tema_id: dados.tema || null,
           plano_acao: dados.plano_acao || null,
-          projeto_id: dados.plano_acao || escopo.projeto_id || null,
+          projeto_id: projetoFinal,
+          ppg_id: dados.ppg_id || null,
+          fonte_recurso: dados.fonte_recurso || 'capes',
+          ...(dados.ambito ? { ambito: dados.ambito } : {}),
+          ...(dados.uf ? { uf: dados.uf } : {}),
+          ...(dados.municipio ? { municipio: dados.municipio } : {}),
           ano: dados.ano,
           valor: dados.valor,
           descricao: dados.descricao,
@@ -2017,11 +2173,13 @@
           if (temCalc) {
             pintarConta(modal, i);
             pintarPtax(modal, i);
+            if (typeof modal._pnAtualizarAmbitoCalc === 'function') modal._pnAtualizarAmbitoCalc();
           }
         } else {
           calc.innerHTML = calculoHTML(i, false);
           pintarConta(modal, i);
           pintarPtax(modal, i);
+          if (typeof modal._pnAtualizarAmbitoCalc === 'function') modal._pnAtualizarAmbitoCalc();
         }
       }
 
@@ -2071,6 +2229,19 @@
 
     const calc = modal.querySelector('#pn-calculo');
     if (calc) {
+      const atualizarAmbitoCalc = () => {
+        const selAmb = modal.querySelector('#pn-c-ambito');
+        const ehNac = Boolean(selAmb && selAmb.value === 'nacional');
+        const intlGeo = modal.querySelector('#pn-c-intl-geo');
+        const brGeo = modal.querySelector('#pn-c-brasil-geo');
+        const cambioWrap = modal.querySelector('#pn-c-cambio-wrap');
+        if (intlGeo) intlGeo.hidden = ehNac;
+        if (brGeo) brGeo.hidden = !ehNac;
+        if (cambioWrap) cambioWrap.hidden = ehNac;
+        if (typeof modal._pnAtualizarBloqueioNacional === 'function') {
+          modal._pnAtualizarBloqueioNacional();
+        }
+      };
       const refazer = () => {
         checarDatasCalc();
         pintarConta(modal, achar());
@@ -2078,8 +2249,10 @@
       calc.addEventListener('input', refazer);
       calc.addEventListener('change', (ev) => {
         if (ev.target && ev.target.id === 'pn-c-uf') encherMunicipios(ev.target.value);
+        if (ev.target && ev.target.id === 'pn-c-ambito') atualizarAmbitoCalc();
         refazer();
       });
+      modal._pnAtualizarAmbitoCalc = atualizarAmbitoCalc;
     }
 
     [...rub.options].forEach(o => {
@@ -2140,8 +2313,11 @@
     const selTema = põe('pn-tema', temaEncontrado ? String(temaEncontrado.id || temaEncontrado.nome) : temaVal);
     if (selTema && temaVal) selTema.dispatchEvent(new Event('change', { bubbles: true }));
 
-    const planoVal = ler('plano_acao') || p.projeto_id;
+    const planoVal = ler('plano_acao') || (p.plano_acao ? p.plano_acao : '');
     põe('pn-plano_acao', planoVal);
+    if (p.projeto_id) põe('pn-projeto_id', p.projeto_id);
+    if (p.ppg_id) põe('pn-ppg_id', p.ppg_id);
+    if (p.fonte_recurso) põe('pn-fonte_recurso', p.fonte_recurso);
 
     const rub = põe('pn-rubrica', p.rubrica);
     if (rub && p.rubrica) rub.dispatchEvent(new Event('change', { bubbles: true }));
@@ -2177,6 +2353,10 @@
     põe('pn-observacoes', p.observacoes);
 
     const c = p.calculo_campos || {};
+    if (c.ambito || p.ambito) {
+      põe('pn-c-ambito', c.ambito || p.ambito);
+      if (typeof modal._pnAtualizarAmbitoCalc === 'function') modal._pnAtualizarAmbitoCalc();
+    }
     põe('pn-c-pais', c.pais || p.destino_pais || ler('pais_destino') || ler('pais_origem'));
     põe('pn-c-cidade', c.cidade || p.destino_cidade || ler('cidade_destino'));
     põe('pn-c-ida', c.ida || p.data_ida || ler('data_ida'));
@@ -2190,6 +2370,10 @@
     põe('pn-c-regiao', c.regiao);
     const alto = modal.querySelector('#pn-c-altocusto');
     if (alto) alto.checked = !!c.altocusto;
+    if (p.cambio_fonte && p.cambio_fonte !== 'ptax' && p.cambio_fonte !== 'edital') {
+      liberarCambioManual(modal, c.cambio_fonte_manual || p.cambio_fonte, c.cambio_data_manual || p.cambio_data);
+      if (p.cambio) põe('pn-c-cambio', numBR(p.cambio));
+    }
 
     const uf = c.uf || p.destino_uf;
     if (uf && modal.querySelector('#pn-c-uf')) {
@@ -2261,11 +2445,70 @@
   function prestacaoHTML(p, ehA4) {
     const doItem = obrigacoesDoPedido(p);
     const obrig = doItem.lista;
-    const jaVieram = ((p && p.prestacao && p.prestacao.documentos) || []);
+    const prest = (p && p.prestacao) || {};
+    const jaVieram = (prest.documentos || []);
     const recusados = jaVieram.filter(d => d && d.status === 'rejeitado');
     const aprovados = jaVieram.filter(d => d && d.status === 'aprovado');
 
     const antecipados = antecipadosDe(p);
+
+    const tiposPrest = [
+      { v: 'relatorio_parcial', l: tr('Relatório parcial') },
+      { v: 'relatorio_final', l: tr('Relatório final') },
+      { v: 'prestacao_contas_financeira', l: tr('Prestação de contas financeira') },
+      { v: 'comprovacao_missao', l: tr('Comprovação de missão') },
+    ];
+    const tipoSel = String(prest.tipo_prestacao || '');
+    const seiVal = String(prest.protocolo_sei || '');
+    const relatorioVal = String(prest.relatorio_tecnico || '');
+    const valorReservadoNum = Number(
+      p && (p.valor_reservado != null ? p.valor_reservado : (p.valor != null ? p.valor : p.valor_total))
+    ) || 0;
+    const valorReservadoFmt = valorReservadoNum.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const valorExecVal = prest.valor_executado != null && prest.valor_executado !== ''
+      ? String(Number(prest.valor_executado))
+      : '';
+
+    const campoDados = (id, rot, htmlInput, extraCls) => ehA4
+      ? ('<label class="' + (extraCls || '') + '" for="' + id + '">'
+          + '<span class="fc-rot">' + rot + '</span>'
+          + htmlInput
+        + '</label>')
+      : ('<div class="srv-form-group' + (extraCls ? ' ' + extraCls : '') + '">'
+          + '<label class="srv-form-label" for="' + id + '">' + rot + '</label>'
+          + htmlInput
+        + '</div>');
+
+    const clsInput = ehA4 ? '' : 'srv-form-input';
+    const clsText = ehA4 ? '' : 'srv-form-input srv-form-textarea';
+
+    const selTipoHtml = '<select id="pn-prest-tipo" class="' + clsInput + '" required>'
+      + '<option value="">' + esc(tr('Selecione…')) + '</option>'
+      + tiposPrest.map(t => '<option value="' + esc(t.v) + '"' + (tipoSel === t.v ? ' selected' : '') + '>' + esc(t.l) + '</option>').join('')
+      + '</select>';
+    const inpSeiHtml = '<input type="text" id="pn-prest-sei" class="' + clsInput + '"'
+      + ' value="' + esc(seiVal) + '" maxlength="20" placeholder="99999.999999/9999-99">';
+    const inpResHtml = '<input type="text" id="pn-prest-valor-reservado" class="' + clsInput + '"'
+      + ' value="' + esc(valorReservadoFmt) + '" readonly aria-readonly="true">';
+    const inpExecHtml = '<input type="number" id="pn-prest-valor-executado" class="' + clsInput + '"'
+      + ' value="' + esc(valorExecVal) + '" min="0" step="0.01" required placeholder="0,00">';
+    const txtRelHtml = '<textarea id="pn-prest-relatorio" class="' + clsText + '" rows="4" required'
+      + ' placeholder="' + esc(tr('Descreva as atividades realizadas, resultados alcançados e eventuais intercorrências…')) + '">'
+      + esc(relatorioVal) + '</textarea>';
+
+    const camposDadosHtml = '<div class="' + (ehA4 ? 'fc-grade pn-prest-dados' : 'pn-prest-dados') + '">'
+      + campoDados('pn-prest-tipo', esc(tr('Tipo de prestação')) + ' <span class="pdc-req">*</span>', selTipoHtml)
+      + campoDados('pn-prest-sei', esc(tr('Protocolo SEI')), inpSeiHtml)
+      + campoDados('pn-prest-valor-reservado', esc(tr('Valor aprovado / reservado')), inpResHtml)
+      + campoDados('pn-prest-valor-executado', esc(tr('Valor efetivamente executado (R$)')) + ' <span class="pdc-req">*</span>', inpExecHtml)
+      + campoDados('pn-prest-relatorio', esc(tr('Relatório técnico')) + ' <span class="pdc-req">*</span>', txtRelHtml, ehA4 ? 'fc-largura-total' : '')
+      + '</div>';
+
+    const parecerHtml = prest.parecer
+      ? '<p class="pn-prest-aviso"><strong>' + esc(tr('Parecer do aprovador')) + ':</strong> ' + esc(prest.parecer)
+        + (prest.prazo_resposta ? ' (' + esc(tr('Prazo de resposta: %{d}', { d: String(prest.prazo_resposta).slice(0, 10).split('-').reverse().join('/') })) + ')' : '')
+        + '</p>'
+      : '';
 
     const campos = obrig.map((o, i) => ehA4
       ? ('<label class="a4f-opcional" data-campo="prest_' + i + '">'
@@ -2303,6 +2546,8 @@
     return ''
       + '<div class="pn-prest">'
         + '<h4 class="pn-secao">' + esc(tr('Prestação de contas')) + '</h4>'
+        + parecerHtml
+        + camposDadosHtml
         + (recusados.length
             ? '<p class="pn-prest-aviso">' + esc(tr('O Comitê Administrativo recusou o que está abaixo. Envie de novo — o pedido não sai enquanto não for substituído.')) + '</p>'
             : '')
@@ -2378,12 +2623,35 @@
       else status_el.className = 'pn-status' + (tipo ? ' pn-' + tipo : '');
     };
 
+    const tipoPrest = (modal.querySelector('#pn-prest-tipo')?.value || '').trim();
+    const seiPrest = (modal.querySelector('#pn-prest-sei')?.value || '').trim();
+    const relatorioPrest = (modal.querySelector('#pn-prest-relatorio')?.value || '').trim();
+    const valorExecRaw = modal.querySelector('#pn-prest-valor-executado')?.value;
+    const valorExecNum = valorExecRaw === '' || valorExecRaw == null ? NaN : Number(valorExecRaw);
+
+    if (!tipoPrest) {
+      setStatus(tr('Selecione o tipo de prestação de contas.'), 'erro');
+      return false;
+    }
+    if (seiPrest && !/^\d{5}\.\d{6}\/\d{4}-\d{2}$/.test(seiPrest)) {
+      setStatus(tr('Protocolo SEI deve seguir o formato 99999.999999/9999-99.'), 'erro');
+      return false;
+    }
+    if (!Number.isFinite(valorExecNum) || valorExecNum < 0) {
+      setStatus(tr('Informe um valor efetivamente executado válido (maior ou igual a zero).'), 'erro');
+      return false;
+    }
+    if (!relatorioPrest) {
+      setStatus(tr('Preencha o relatório técnico da prestação de contas.'), 'erro');
+      return false;
+    }
+
     const comArquivo = [...modal.querySelectorAll('.pn-prest-arquivo')]
       .filter(i => i.files && i.files.length);
     const antes = ((p.prestacao && p.prestacao.documentos) || []);
     const recusados = antes.filter(d => d && d.status === 'rejeitado');
 
-    if (!comArquivo.length && !antecipadosDe(p).length) {
+    if (!comArquivo.length && !antecipadosDe(p).length && !antes.filter(d => d && d.status !== 'rejeitado').length) {
       setStatus(tr('Anexe ao menos um comprovante para enviar a prestação.'), 'erro');
       return false;
     }
@@ -2410,11 +2678,16 @@
         },
         body: JSON.stringify({
           status: 'prest_em_analise',
-          prestacao: {
+          prestacao: Object.assign({}, p.prestacao || {}, {
             status: 'em_analise',
+            situacao: 'enviada',
+            tipo_prestacao: tipoPrest,
+            protocolo_sei: seiPrest || null,
+            relatorio_tecnico: relatorioPrest,
+            valor_executado: Math.round(valorExecNum * 100) / 100,
             documentos: documentos,
             enviado_em: agora,
-          },
+          }),
           historico: (p.historico || []).concat([{
             acao: 'prestacao_enviada',
             por: ctx.sessao.uid,
@@ -2497,10 +2770,13 @@
     }
 
     const rascunho = o.pedido || null;
-    const [temasDocs, planosDocs, iesLista] = await Promise.all([
+    const [temasDocs, planosDocs, iesLista, orcamentoDocs, projetosDocs, ppgsDocs] = await Promise.all([
       window.CGT.carregar('temas').catch(() => []),
       window.CGT.carregar('planos').catch(() => []),
       carregarIesRede(sessao, rascunho),
+      window.CGT.carregar('orcamento').catch(() => []),
+      window.CGT.carregar('projetos').catch(() => []),
+      window.CGT.carregar('tema_ppg').catch(() => []),
     ]);
 
     const ctx = { sessao, rede: o.rede || null, sdk: null,
@@ -2509,6 +2785,9 @@
                   anexos: (rascunho && rascunho.attachments) || [],
                   temas: temasDocs || [],
                   planos: planosDocs || [],
+                  orcamento: Array.isArray(orcamentoDocs) ? orcamentoDocs : [],
+                  projetos: Array.isArray(projetosDocs) ? projetosDocs : [],
+                  ppgs: Array.isArray(ppgsDocs) ? ppgsDocs : [],
                   iesLista: iesLista || [],
                   beneficiarioInicial: !!(rascunho && (rascunho.beneficiario || rascunho.beneficiario_email)),
 
@@ -2616,6 +2895,12 @@
       }
       if (dados.data_ida && dados.data_volta && dados.data_volta < dados.data_ida) {
         pend.push(tr('datas válidas'));
+      }
+      if (dados.rubrica === 'missoes_trabalho' && dados.ambito === 'nacional' && (!dados.fonte_recurso || dados.fonte_recurso === 'capes')) {
+        pend.push(tr('fonte não-CAPES para missão nacional'));
+      }
+      if (typeof modal._pnAtualizarBloqueioNacional === 'function') {
+        modal._pnAtualizarBloqueioNacional();
       }
       const jaVeio = new Set((ctx.anexos || [])
         .filter(a => a && a.status !== 'rejeitado')
@@ -2747,6 +3032,170 @@
         selTema.value = sessao.tema_id;
       }
       if (selTema.value) popularPlanos(selTema.value);
+    })();
+
+    (function() {
+      const selIes = modal.querySelector('#pn-ies');
+      const selAno = modal.querySelector('#pn-ano');
+      const selTema = modal.querySelector('#pn-tema');
+      const selRub = modal.querySelector('#pn-rubrica');
+      const wrapProj = modal.querySelector('#pn-wrap-projeto');
+      const selProj = modal.querySelector('#pn-projeto_id');
+      const selPpg = modal.querySelector('#pn-ppg_id');
+      const selFonte = modal.querySelector('#pn-fonte_recurso');
+      const avisoConc = modal.querySelector('#pn-aviso-conciliacao');
+
+      function infoTema(val) {
+        const k = chave(val);
+        const ids = new Set();
+        const nomes = new Set();
+        if (val) {
+          ids.add(String(val).trim());
+          nomes.add(k);
+        }
+        (ctx.temas || []).forEach(t => {
+          const tid = String(t.id || '').trim();
+          const tnome = chave(t.nome || t.titulo || '');
+          if ((tid && tid === String(val || '').trim()) || (tnome && tnome === k)) {
+            if (tid) ids.add(tid);
+            if (tnome) nomes.add(tnome);
+          }
+        });
+        return { ids, nomes };
+      }
+
+      function linhasProjetoDoRecorte() {
+        const temaVal = selTema ? selTema.value : '';
+        if (!temaVal) return [];
+        const anoVal = selAno ? String(selAno.value || '').trim() : '';
+        const rubVal = selRub ? String(selRub.value || '').trim() : '';
+        const { ids: temaIds, nomes: temaNomes } = infoTema(temaVal);
+        const projDoTema = new Set(
+          (ctx.projetos || [])
+            .filter(p => (p.tema_id && temaIds.has(String(p.tema_id))) || (p.tema && temaNomes.has(chave(p.tema))))
+            .map(p => String(p.id))
+        );
+        return (ctx.orcamento || []).filter(l => {
+          if (String(l.nivel || '').toLowerCase() !== 'projeto') return false;
+          if (anoVal && l.exercicio && String(l.exercicio) !== anoVal) return false;
+          if (rubVal && l.rubrica && String(l.rubrica) !== rubVal) return false;
+          const lTemaId = l.tema_id ? String(l.tema_id) : '';
+          const lTemaNome = l.tema ? chave(l.tema) : '';
+          const lProjId = l.projeto_id ? String(l.projeto_id) : '';
+          return (lTemaId && temaIds.has(lTemaId))
+            || (lTemaNome && temaNomes.has(lTemaNome))
+            || (lProjId && projDoTema.has(lProjId));
+        });
+      }
+
+      function atualizarProjetoVinculado() {
+        if (!wrapProj || !selProj) return;
+        const linhasProj = linhasProjetoDoRecorte();
+        const mostrar = linhasProj.length > 0;
+        wrapProj.hidden = !mostrar;
+        selProj.required = mostrar;
+        if (!mostrar) {
+          selProj.value = '';
+          selProj.disabled = false;
+          atualizarAvisoConciliacao();
+          return;
+        }
+        const idsLinha = new Set(linhasProj.map(l => String(l.projeto_id || '')).filter(Boolean));
+        const mapaProj = {};
+        (ctx.projetos || []).forEach(p => { mapaProj[String(p.id)] = p.titulo || p.nome || p.id; });
+        const opcoes = [...idsLinha].map(pid => ({ id: pid, label: mapaProj[pid] || pid }));
+        const atual = selProj.value;
+        selProj.innerHTML = '<option value="">' + esc(tr('Selecione o projeto…')) + '</option>'
+          + opcoes.map(o => '<option value="' + esc(o.id) + '">' + esc(o.label) + '</option>').join('');
+        const ehCoordProj = sessao.papel === 'coordenador_projeto' && sessao.projeto_id && idsLinha.has(String(sessao.projeto_id));
+        if (ehCoordProj) {
+          selProj.value = String(sessao.projeto_id);
+          selProj.disabled = true;
+        } else {
+          selProj.disabled = false;
+          if (atual && idsLinha.has(atual)) selProj.value = atual;
+        }
+        atualizarAvisoConciliacao();
+      }
+
+      function popularPpgs() {
+        if (!selPpg) return;
+        const ies = selIes ? String(selIes.value || '').trim().toUpperCase() : '';
+        const filtrados = (ctx.ppgs || []).filter(p => !ies || String(p.ies || '').trim().toUpperCase() === ies);
+        const base = filtrados.length ? filtrados : (ctx.ppgs || []);
+        const vistos = new Set();
+        const ops = [];
+        base.forEach(p => {
+          const cod = String(p.codigo_ppg || p.id || '').trim();
+          if (!cod || vistos.has(cod)) return;
+          vistos.add(cod);
+          const rot = [p.nome_ppg || p.nome || cod, cod !== p.nome_ppg ? '(' + cod + ')' : '', p.ies].filter(Boolean).join(' · ');
+          ops.push('<option value="' + esc(cod) + '">' + esc(rot) + '</option>');
+        });
+        const atual = selPpg.value;
+        selPpg.innerHTML = '<option value="">' + esc(tr('Sem PPG específico')) + '</option>' + ops.join('');
+        if (atual && vistos.has(atual)) selPpg.value = atual;
+      }
+
+      function atualizarAvisoConciliacao() {
+        if (!avisoConc) return;
+        const iesPedido = selIes ? String(selIes.value || '').trim().toUpperCase() : '';
+        const temaVal = selTema ? selTema.value : '';
+        const anoVal = selAno ? String(selAno.value || '').trim() : '';
+        const rubVal = selRub ? String(selRub.value || '').trim() : '';
+        const projVal = (wrapProj && !wrapProj.hidden && selProj) ? String(selProj.value || '').trim() : '';
+        if (!iesPedido || !temaVal) { avisoConc.hidden = true; return; }
+        const { ids: temaIds, nomes: temaNomes } = infoTema(temaVal);
+        const linhas = (ctx.orcamento || []).filter(l => {
+          if (anoVal && l.exercicio && String(l.exercicio) !== anoVal) return false;
+          if (rubVal && l.rubrica && String(l.rubrica) !== rubVal) return false;
+          if (projVal) return String(l.nivel || '').toLowerCase() === 'projeto' && String(l.projeto_id || '') === projVal;
+          const lTemaId = l.tema_id ? String(l.tema_id) : '';
+          const lTemaNome = l.tema ? chave(l.tema) : '';
+          return (lTemaId && temaIds.has(lTemaId)) || (lTemaNome && temaNomes.has(lTemaNome));
+        });
+        const iesLinhas = [...new Set(linhas.map(l => String(l.ies || l.instituicao_id || '').trim().toUpperCase()).filter(Boolean))];
+        if (iesLinhas.length && !iesLinhas.includes(iesPedido)) {
+          avisoConc.hidden = false;
+          avisoConc.innerHTML = tr('<strong>Aviso de conciliação:</strong> a instituição selecionada (<strong>%{iesPedido}</strong>) difere da IES informada na linha orçamentária (<strong>%{iesLinha}</strong>). Isso não bloqueia o pedido (Edital itens 14.1 a 14.5), mas será registrado para conciliação.', {
+            iesPedido: esc(iesPedido),
+            iesLinha: esc(iesLinhas.join(', ')),
+          });
+        } else {
+          avisoConc.hidden = true;
+          avisoConc.innerHTML = '';
+        }
+      }
+
+      function atualizarBloqueioNacional() {
+        const errAmb = modal.querySelector('#pn-erro-ambito');
+        const selAmb = modal.querySelector('#pn-c-ambito');
+        const ehNac = Boolean(selAmb && selAmb.value === 'nacional');
+        const fonte = selFonte ? String(selFonte.value || 'capes').toLowerCase() : 'capes';
+        const bloq = ehNac && (!fonte || fonte === 'capes');
+        if (errAmb) {
+          errAmb.hidden = !bloq;
+          errAmb.textContent = bloq
+            ? tr('Missão nacional é vedada com recursos CAPES (Edital 13/2025, itens 13.1.1 e 13.1.2). Selecione FAP, Contrapartida da IES ou Outra em Fonte de recurso, ou altere o âmbito para Internacional.')
+            : '';
+        }
+      }
+
+      modal._pnAtualizarProjetoVinculado = atualizarProjetoVinculado;
+      modal._pnPopularPpgs = popularPpgs;
+      modal._pnAtualizarAvisoConciliacao = atualizarAvisoConciliacao;
+      modal._pnAtualizarBloqueioNacional = atualizarBloqueioNacional;
+
+      if (selIes) selIes.addEventListener('change', () => { popularPpgs(); atualizarAvisoConciliacao(); });
+      if (selAno) selAno.addEventListener('change', () => { atualizarProjetoVinculado(); });
+      if (selTema) selTema.addEventListener('change', () => { atualizarProjetoVinculado(); });
+      if (selRub) selRub.addEventListener('change', () => { atualizarProjetoVinculado(); });
+      if (selProj) selProj.addEventListener('change', () => { atualizarAvisoConciliacao(); });
+      if (selFonte) selFonte.addEventListener('change', () => { atualizarBloqueioNacional(); });
+
+      popularPpgs();
+      atualizarProjetoVinculado();
+      atualizarBloqueioNacional();
     })();
 
     if (!hostA4) {
@@ -2891,7 +3340,7 @@
           if (ok) setTimeout(() => fechar(true), 1200);
         });
       }
-      const primeiroP = modal.querySelector('.pn-prest-arquivo');
+      const primeiroP = modal.querySelector('#pn-prest-tipo, .pn-prest-arquivo');
       if (primeiroP) primeiroP.focus();
       return;
     }

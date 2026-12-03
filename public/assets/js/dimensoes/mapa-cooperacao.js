@@ -5,10 +5,7 @@
     const tr = (s, p) => (window.CGT_T ? window.CGT_T(s, p) : s);
     const langAtual = () => (window.CGT_I18N && window.CGT_I18N.idioma()) || 'pt-BR';
 
-    const D3_CDN       = '/assets/js/vendor/d3-7.9.2.min.js?v=f8bf2758';
-    const TOPOJSON_CDN = '/assets/js/vendor/topojson-client-3.1.0.min.js?v=f8bf2758';
     const PAISES_URL   = '/assets/dados/paises.json';
-    const PRAZO_MS     = 8000;
 
     const CORES_IES = [
         '#1e293b',
@@ -64,8 +61,6 @@
     const paisesByIso  = {};
     const paisesByNome = {};
 
-    let mapaApi = null;
-    let mapaEmMontagem = null;
     let catalogoOk = false;
     let controlesLigados = false;
 
@@ -101,35 +96,6 @@
     window.CGT_ESTADO_DASH = estadoDash;
 
     const esc = (s) => window.CGT.esc(s);
-
-    function loadScript(src) {
-        return new Promise((resolve, reject) => {
-            const s = document.createElement('script');
-            s.src = src;
-            s.async = false;
-            s.onload = () => resolve();
-            s.onerror = () => reject(new Error('Falha ao carregar ' + src));
-            document.head.appendChild(s);
-        });
-    }
-
-    function ensureDependencias() {
-        return Promise.all([
-            window.d3 ? null : loadScript(D3_CDN),
-            window.topojson ? null : loadScript(TOPOJSON_CDN),
-        ]);
-    }
-
-    function comPrazo(promessa, oQue) {
-        return new Promise((resolve, reject) => {
-            const t = setTimeout(
-                () => reject(new Error('Tempo esgotado: ' + oQue)), PRAZO_MS);
-            promessa.then(
-                v => { clearTimeout(t); resolve(v); },
-                e => { clearTimeout(t); reject(e); },
-            );
-        });
-    }
 
     function chaveTexto(v) {
         return String(v == null ? '' : v)
@@ -598,7 +564,6 @@
             if (estadoDash.filtros.pais) {
                 estadoDash.filtros.pais = '';
                 estadoDash.filtros.paisLabel = '';
-                if (mapaApi && typeof mapaApi.back === 'function') mapaApi.back();
             }
         }
         atualizarDashboardCompleto();
@@ -659,57 +624,6 @@
                 if (ch) alternarFiltroRegiao(ch);
             });
         });
-    }
-
-    async function criarMapaApi() {
-        await comPrazo(ensureDependencias(), 'd3/topojson');
-        await comPrazo(carregarPaises(), PAISES_URL);
-
-        const mod = await comPrazo(
-            import('/assets/js/dimensoes/convenios-mapa.js?v=f8bf2758'), 'convenios-mapa.js');
-        return mod.criarMapa({
-            host:        document.getElementById('cv-mapa-host'),
-            vazioEl:     elVazio(),
-            legendaEl:   document.getElementById('cv-mapa-legenda'),
-            btnVoltar:   document.getElementById('cv-mapa-voltar'),
-            paisAtualEl: document.getElementById('cv-mapa-pais-atual'),
-            paisesByIso,
-            onPaisClick: (iso3) => {
-                if (!iso3) {
-                    if (!estadoDash.filtros.pais) return;
-                    estadoDash.filtros.pais = '';
-                    estadoDash.filtros.paisLabel = '';
-                } else {
-                    const meta = paisesByIso[iso3];
-                    const temAcordos = estadoDash.todosDocs.some(d => d._chavePais === iso3);
-                    if (!temAcordos && estadoDash.filtros.pais !== iso3) {
-                        return;
-                    }
-                    estadoDash.filtros.pais = iso3;
-                    estadoDash.filtros.paisLabel = (meta && meta.nome) ? meta.nome : iso3;
-                }
-                renderizarChipsAtivos();
-                renderGraficoEvolucao();
-                renderGraficoInstrumentos();
-                renderPainelCotutelas();
-                atualizarTabelaDetalhada();
-            },
-            onRegiaoClick: (chaveBloco) => {
-                if (chaveBloco) alternarFiltroRegiao(chaveBloco);
-            },
-        });
-    }
-
-    async function ensureMapa() {
-        if (mapaApi) return mapaApi;
-        if (!mapaEmMontagem) mapaEmMontagem = criarMapaApi();
-        try {
-            mapaApi = await mapaEmMontagem;
-        } catch (err) {
-            mapaEmMontagem = null;
-            throw err;
-        }
-        return mapaApi;
     }
 
     // O mapa coroplético foi descartado (3.8.0 / 3.8.2): o Top 10 de países em barras, com
@@ -841,6 +755,10 @@
             }
 
             const selecionado = String(anoFiltro) === String(ano);
+            if (String(ano) === '2026') {
+                svgInterno += `<line x1="${cx.toFixed(1)}" y1="${padT - 8}" x2="${cx.toFixed(1)}" y2="${padT + plotH}" stroke="#2563eb" stroke-dasharray="3,2" stroke-width="1.5" opacity="0.75"/>`;
+                svgInterno += `<text x="${cx.toFixed(1)}" y="${padT - 11}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2563eb">${esc(tr('Execução 2026'))}</text>`;
+            }
             svgInterno += `<text class="coop-evol-ano-lbl" data-ano="${esc(ano)}" x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="${selecionado ? '700' : '600'}" fill="${selecionado ? '#334155' : corTexto}">${esc(ano)}</text>`;
         });
 
@@ -1396,22 +1314,35 @@
         const mapa = new Map();
         docs.forEach(d => {
             const k = d._chavePais;
-            if (!mapa.has(k)) mapa.set(k, { chave: k, nome: d._nomePais, n: 0 });
+            if (!mapa.has(k)) mapa.set(k, { chave: k, nome: d._nomePais, brics: Boolean(d._brics), n: 0 });
+            if (d._brics) mapa.get(k).brics = true;
             mapa.get(k).n += 1;
         });
         const lista = Array.from(mapa.values()).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, langAtual()));
-        if (sub) sub.textContent = lista.length ? tr('de %{n}', { n: lista.length }) : '';
+        const extraPaises = Math.max(0, lista.length - 10);
+        if (sub) {
+            sub.textContent = lista.length
+                ? (extraPaises > 0
+                    ? tr('Top 10 de %{n} (+%{extra} adicionais)', { n: lista.length, extra: extraPaises })
+                    : tr('%{n} países', { n: lista.length }))
+                : '';
+        }
         if (!lista.length) { host.innerHTML = '<div class="coop-chart-vazio">' + tr('Nenhuma parceria no recorte.') + '</div>'; return; }
         const top = lista.slice(0, 10);
         const max = top[0].n;
         const cont = {};
         docs.forEach(d => { const c = CONTINENTES.find(x => x.chave === d._regiao); const nm = c ? c.nome : tr('Outros'); cont[nm] = (cont[nm] || 0) + 1; });
+        const bricsQtd = docs.filter(d => d._brics).length;
+        const rodapePartes = Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n);
+        if (bricsQtd) rodapePartes.unshift('BRICS ' + bricsQtd);
+        if (extraPaises > 0) rodapePartes.push(tr('+%{n} países adicionais', { n: extraPaises }));
+
         host.innerHTML = '<ul class="coop2-paises">' + top.map(p => '<li>'
                 + '<button type="button" class="coop2-pais' + (estadoDash.filtros.pais === p.chave ? ' is-sel' : '') + '" data-pais="' + esc(p.chave) + '" data-pais-nome="' + esc(p.nome) + '" aria-pressed="' + (estadoDash.filtros.pais === p.chave) + '">'
-                + '<span class="coop2-pais-n">' + esc(p.nome) + '</span>'
+                + '<span class="coop2-pais-n">' + esc(p.nome) + (p.brics ? '<span class="coop2-brics-tag">BRICS</span>' : '') + '</span>'
                 + '<span class="coop2-trilho"><span data-style-w="' + (p.n / max * 100).toFixed(1) + '%"></span></span>'
                 + '<strong>' + p.n + '</strong></button></li>').join('') + '</ul>'
-            + '<p class="coop2-rodape">' + esc(Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(' · ')) + '</p>';
+            + '<p class="coop2-rodape">' + esc(rodapePartes.join(' · ')) + '</p>';
         host.querySelectorAll('[data-pais]').forEach(btn => btn.addEventListener('click', () => {
             const k = btn.getAttribute('data-pais');
             if (estadoDash.filtros.pais === k) { estadoDash.filtros.pais = ''; estadoDash.filtros.paisLabel = ''; }
@@ -1424,27 +1355,59 @@
         const container = document.getElementById('coop-chart-instrumentos');
         if (!container) return;
         const docs = filtrarDocs({ ies: true });
-        if (!docs.length) { container.innerHTML = '<div class="coop-chart-vazio">' + tr('Nenhuma parceria no recorte.') + '</div>'; return; }
+        const todos = estadoDash.todosDocs;
+        if (!docs.length && !todos.length) {
+            container.innerHTML = '<div class="coop-chart-vazio">' + tr('Nenhuma parceria no recorte.') + '</div>';
+            return;
+        }
+
+        const total = docs.length;
+        const paises = new Set(docs.map(d => d._chavePais).filter(Boolean)).size;
+        const iesCom = new Set(docs.map(d => d.instituicao_id).filter(x => x && x !== IES_NAO_INFORMADA)).size;
+        const bricsN = docs.filter(d => d._brics).length;
+
+        const cT = contarGrupos(todos);
+        const semArq = todos.filter(d => !d.arquivo_id && !d.arquivo).length;
+        const semAno = todos.filter(d => !d._ano).length;
+        const pends = [];
+        if (cT.colab) pends.push('<button type="button" class="gv-pill bn-pill-btn" data-c1-acao="colab"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>' + esc(tr('%{n} sem acordo formal', { n: cT.colab })) + '</button>');
+        if (semArq) pends.push('<button type="button" class="gv-pill bn-pill-btn" data-c1-acao="tabela"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>' + esc(tr('%{n} sem PDF', { n: semArq })) + '</button>');
+        if (semAno) pends.push('<button type="button" class="gv-pill bn-pill-btn" data-c1-acao="tabela"><span class="gv-dot gv-dot--neutro" aria-hidden="true"></span>' + esc(tr('%{n} sem ano', { n: semAno })) + '</button>');
+
+        const topoHtml = '<div class="coop2-card1-topo">'
+            + '<div class="coop2-card1-kpis">'
+              + '<strong>' + fmtN(total) + '</strong>'
+              + '<span>' + esc(tr('parcerias · %{p} países · %{i} IES', { p: paises, i: iesCom }) + (bricsN ? ' · ' + tr('%{b} BRICS', { b: bricsN }) : '')) + '</span>'
+            + '</div>'
+            + (pends.length ? '<div class="coop2-card1-pends">' + pends.join('') + '</div>' : '')
+            + '</div>';
+
+        if (!docs.length) {
+            container.innerHTML = topoHtml + '<div class="coop-chart-vazio">' + tr('Nenhuma parceria no recorte.') + '</div>';
+            return;
+        }
+
         const porIes = {};
         docs.forEach(d => { (porIes[d.instituicao_id] = porIes[d.instituicao_id] || []).push(d); });
         estadoDash.iesRede.forEach(i => { porIes[i] = porIes[i] || []; });
         const linhas = Object.entries(porIes).map(([ies, l]) => ({ ies, c: contarGrupos(l), t: l.length }))
             .sort((a, b) => b.t - a.t || a.ies.localeCompare(b.ies, langAtual()));
-        const max = Math.max(1, ...linhas.map(l => l.t));
         const tot = contarGrupos(docs);
         const cel = (n) => '<td class="tb-num' + (n ? '' : ' coop2-zero') + '">' + fmtN(n) + '</td>';
         const semFormal = linhas.filter(l => l.t && !l.c.formal).map(l => l.ies);
         const quaseSem = linhas.filter(l => l.t >= 5 && l.c.formal && l.c.colab / l.t >= .9)
             .map(l => tr('%{ies} (%{colab} de %{total} sem acordo)', { ies: l.ies, colab: l.c.colab, total: l.t }));
-        container.innerHTML = '<div class="coop2-tab-wrap"><table class="coop2-tab">'
-            + '<thead><tr><th scope="col">IES</th><th scope="col" class="coop2-c-bar">' + tr('Composição') + '</th>'
+
+        container.innerHTML = topoHtml
+            + '<div class="coop2-tab-wrap"><table class="coop2-tab">'
+            + '<thead><tr><th scope="col">IES</th><th scope="col" class="coop2-c-bar">' + tr('Composição (100%)') + '</th>'
             + '<th scope="col" class="tb-num">' + tr('Formais') + '</th><th scope="col" class="tb-num">' + tr('Projetos') + '</th><th scope="col" class="tb-num">' + tr('Colaborações') + '</th><th scope="col" class="tb-num">' + tr('Prospecção') + '</th><th scope="col" class="tb-num">' + tr('Total') + '</th></tr></thead><tbody>'
             + linhas.map(l => '<tr class="' + (estadoDash.filtros.ies === l.ies ? 'is-sel' : '') + '">'
                 + '<th scope="row"><button type="button" class="coop2-link-ies" data-ies="' + esc(l.ies) + '" aria-pressed="' + (estadoDash.filtros.ies === l.ies) + '">' + esc(l.ies) + '</button></th>'
-                + '<td>' + (l.t ? barraGruposHTML(l.c, l.t, l.t / max * 100) : '<span class="coop2-zero">' + tr('sem parcerias') + '</span>') + '</td>'
+                + '<td>' + (l.t ? barraGruposHTML(l.c, l.t, 100) : '<span class="coop2-zero">' + tr('sem parcerias') + '</span>') + '</td>'
                 + cel(l.c.formal) + cel(l.c.projeto) + cel(l.c.colab) + cel(l.c.prosp)
                 + '<td class="tb-num"><strong>' + fmtN(l.t) + '</strong></td></tr>').join('')
-            + '<tr class="coop2-total-linha"><th scope="row">' + tr('Rede') + '</th><td></td>' + cel(tot.formal) + cel(tot.projeto) + cel(tot.colab) + cel(tot.prosp) + '<td class="tb-num"><strong>' + fmtN(docs.length) + '</strong></td></tr>'
+            + '<tr class="coop2-total-linha"><th scope="row">' + tr('Rede') + '</th><td>' + barraGruposHTML(tot, docs.length, 100) + '</td>' + cel(tot.formal) + cel(tot.projeto) + cel(tot.colab) + cel(tot.prosp) + '<td class="tb-num"><strong>' + fmtN(docs.length) + '</strong></td></tr>'
             + '</tbody></table></div>'
             + '<div class="coop2-leg-linha"><ul class="coop2-leg">' + GRUPOS_FORMALIZACAO.map(g => '<li><span class="coop2-sw ' + g.cls + '"></span>' + esc(g.label.charAt(0).toUpperCase() + g.label.slice(1)) + '</li>').join('') + '</ul><span>' + tr('Clique na IES para filtrar') + '</span></div>'
             + ((semFormal.length || quaseSem.length)
@@ -1456,11 +1419,21 @@
                             : tr('%{ies} não têm nenhuma parceria formal', { ies: semFormal.join(', ') }))
                         : '',
                 ].filter(Boolean).join('. ')) + '.</p>' : '');
+
         container.querySelectorAll('[data-ies]').forEach(btn => btn.addEventListener('click', () => {
             const s = btn.getAttribute('data-ies');
             estadoDash.filtros.ies = estadoDash.filtros.ies === s ? '' : s;
             popularSelectsGlobais();
             atualizarDashboardCompleto();
+        }));
+        container.querySelectorAll('[data-c1-acao]').forEach(btn => btn.addEventListener('click', () => {
+            const a = btn.getAttribute('data-c1-acao');
+            if (a === 'colab') {
+                estadoDash.filtros.tipo = 'COLABORACAO';
+                estadoDash.filtros.tipoLabel = INSTRUMENTOS.COLABORACAO.label;
+                atualizarDashboardCompleto();
+            }
+            irPara('coop-secao-tabelas');
         }));
     }
 
@@ -1477,21 +1450,23 @@
             container.innerHTML = '<div class="coop-chart-vazio">' + tr('Nenhuma parceria de cotutela ou dupla titulação no recorte.') + '</div>';
             return true;
         }
-        const tipoTit = (d) => {
-            const t = chaveTexto(d.tipo_titulacao || '');
-            return t.includes('dupla') ? tr('Dupla titulação') : (t.includes('cotutela') ? tr('Cotutela') : '');
-        };
-        const na = '<span class="coop2-zero">' + tr('não informado') + '</span>';
-        container.innerHTML = '<p class="coop2-nota">' + tr('Lidos das parcerias com instrumento “cotutela / dupla titulação”.') + '</p>'
-            + '<div class="coop2-tab-wrap"><table class="coop2-tab"><thead><tr><th scope="col">' + tr('Parceiro') + '</th><th scope="col">' + tr('País') + '</th><th scope="col">IES</th><th scope="col">' + tr('Tipo') + '</th><th scope="col">PPG</th><th scope="col" class="tb-num">' + tr('Discentes') + '</th><th scope="col"><span class="sr-only">' + tr('Ação') + '</span></th></tr></thead><tbody>'
-            + lista.map(d => '<tr><th scope="row">' + esc(d.nome_parceiro || '—') + '</th><td>' + esc(d._nomePais) + '</td><td>' + esc(d.instituicao_id) + '</td>'
-                + '<td>' + (tipoTit(d) ? esc(tipoTit(d)) : na) + '</td><td>' + (d.ppg_id ? esc(d.ppg_id) : na) + '</td>'
-                + '<td class="tb-num">' + (Number(d.qtd_alunos_beneficiados) ? fmtN(d.qtd_alunos_beneficiados) : '<span class="coop2-zero">—</span>') + '</td>'
-                + '<td class="tb-num"><button type="button" class="coop2-link" data-cot-id="' + esc(d.id) + '">' + ((d.ppg_id && Number(d.qtd_alunos_beneficiados)) ? tr('Editar') : tr('Completar')) + '</button></td></tr>').join('')
-            + '</tbody></table></div>';
-        container.querySelectorAll('[data-cot-id]').forEach(btn => btn.addEventListener('click', () => {
-            if (typeof window.CGT_COOP_ABRIR_REGISTRO === 'function') window.CGT_COOP_ABRIR_REGISTRO(btn.getAttribute('data-cot-id'));
-        }));
+        const totalDisc = lista.reduce((acc, d) => acc + (Number(d.qtd_alunos_beneficiados) || 0), 0);
+        const totalPpgs = new Set(lista.map(d => d.ppg_id).filter(Boolean)).size;
+        container.innerHTML = '<div class="coop-cotutelas-wrap">'
+            + '<div class="coop-cotutelas-resumo">'
+              + '<div class="coop-cotutela-metrica"><div class="coop-cotutela-metrica-val">' + fmtN(lista.length) + '</div><div class="coop-cotutela-metrica-lbl">' + esc(tr('Acordos')) + '</div></div>'
+              + '<div class="coop-cotutela-metrica"><div class="coop-cotutela-metrica-val">' + fmtN(totalDisc) + '</div><div class="coop-cotutela-metrica-lbl">' + esc(tr('Discentes')) + '</div></div>'
+              + '<div class="coop-cotutela-metrica"><div class="coop-cotutela-metrica-val">' + fmtN(totalPpgs) + '</div><div class="coop-cotutela-metrica-lbl">' + esc(tr('PPGs')) + '</div></div>'
+            + '</div>'
+            + '<p class="coop2-nota">' + esc(tr('Detalhamento operacional disponível na aba Acordos.')) + ' '
+              + '<button type="button" class="coop2-link" id="coop-btn-ir-cotutelas">' + esc(tr('Ver na aba Acordos')) + '</button></p>'
+            + '</div>';
+        document.getElementById('coop-btn-ir-cotutelas')?.addEventListener('click', () => {
+            estadoDash.filtros.tipo = 'COTUTELA_DUPLA';
+            estadoDash.filtros.tipoLabel = INSTRUMENTOS.COTUTELA_DUPLA.label;
+            atualizarDashboardCompleto();
+            irPara('coop-secao-tabelas');
+        });
         return true;
     }
 
@@ -1595,49 +1570,42 @@
         atualizarBotaoFiltros();
         renderizarChipsAtivos();
         const roteiro = document.getElementById('coop-roteiro');
-        const topo = document.getElementById('coop-topo');
-        const linha1 = document.querySelector('.coop-grid-linha1');
-        const coluna = document.querySelector('.coop2-coluna');
-        const linha3 = document.querySelector('.coop-grid-linha3');
-        const secSem = document.getElementById('coop-sem-registro');
+        const grade = document.querySelector('.coop-grade');
         const secTab = document.getElementById('coop-secao-tabelas');
+        const secPaises = document.getElementById('coop-secao-paises');
         const secInst = document.getElementById('coop-secao-instrumentos');
         const secEvol = document.getElementById('coop-secao-evolucao');
         const secCot = document.getElementById('coop-secao-cotutelas');
 
         if (baseVazia()) {
             renderRoteiro();
-            [topo, linha1, coluna, secSem, linha3, secTab].forEach(el => setHidden(el, true));
+            [grade, secTab].forEach(el => setHidden(el, true));
             atualizarTabelaDetalhada();
             return;
         }
 
         if (roteiro) { roteiro.hidden = true; roteiro.innerHTML = ''; }
+        setHidden(grade, false);
         setHidden(secTab, false);
 
         const temConvenios = estadoDash.todosDocs.length > 0;
         const temCotutelas = estadoDash.cotutelas.length > 0 || cotutelasDosAcordos(estadoDash.todosDocs).length > 0;
 
-        setHidden(topo, !temConvenios);
-        setHidden(linha1, !temConvenios);
+        setHidden(secPaises, !temConvenios);
         setHidden(secInst, !temConvenios);
         setHidden(secCot, !temCotutelas);
 
         if (temConvenios) {
-            renderTopo();
-            renderPaises();
             renderIesFormalizacao();
+            renderPaises();
         }
         ajustarEvolucao();
         if (secEvol && !secEvol.hidden) renderGraficoEvolucao();
         if (temCotutelas) {
             if (!renderCotutelasDosAcordos()) renderPainelCotutelas();
         }
-        setHidden(coluna, [secInst, secEvol, secCot].every(el => !el || el.hidden));
 
-        renderPainelProjetosRedes();
-        renderPainelBancasVisibilidade();
-        renderSemRegistro();
+        renderCard4SmallMultiples();
         atualizarTabelaDetalhada();
         if (temConvenios) await renderMapaCooperacao();
     }
@@ -1664,81 +1632,91 @@
         });
     }
 
-    function renderPainelProjetosRedes() {
-        const container = document.getElementById('coop-chart-projetos-redes');
+    function renderCard4SmallMultiples() {
+        const container = document.getElementById('coop-chart-small-multiples');
         if (!container) return;
-        const projetos = filtrarPorEixosGlobais(estadoDash.projetos_cooperacao);
-        const redes = filtrarPorEixosGlobais(estadoDash.redes_internacionais);
-        if (!projetos.length && !redes.length) {
-            container.innerHTML = '<div class="coop-chart-vazio">' + tr('Nenhum projeto de cooperação ou rede internacional cadastrado para os filtros selecionados.') + '</div>';
-            return;
-        }
-        const porFomento = { nacional: 0, internacional: 0, ambos: 0 };
-        projetos.forEach(p => {
-            const k = String(p.fomento || '').toLowerCase();
-            if (k in porFomento) porFomento[k] += 1;
-        });
-        const redesAtivas = redes.filter(r => String(r.status || 'ativa').toLowerCase() === 'ativa').length;
-        const redesBrics = redes.filter(r => Boolean(r.is_brics)).length;
-        const maxVal = Math.max(projetos.length, redes.length, 1);
 
-        const barra = (label, valor, cor) => {
-            const pct = Math.round((valor / maxVal) * 100);
-            return '<div class="coop-cotutela-linha">'
-                + '<div class="coop-cotutela-cab"><span class="coop-cotutela-ies">' + esc(label) + '</span>'
-                + '<span class="coop-cotutela-total">' + esc(valor) + '</span></div>'
-                + '<div class="coop-cotutela-barra"><span class="coop-cotutela-barra-fill" data-style-w="' + pct + '%" data-style-bg="' + cor + '"></span></div>'
-                + '</div>';
+        const filtrarSemIes = (lista) => {
+            const f = estadoDash.filtros || {};
+            return (Array.isArray(lista) ? lista : []).filter(item => {
+                if (!item) return false;
+                if (f.tema) {
+                    const alvo = String(f.tema).trim();
+                    const tid = String(item.tema_id || '').trim();
+                    const tnm = String(item.tema_nome || item.tema || '').trim();
+                    if (tid !== alvo && tnm !== alvo) return false;
+                }
+                if (f.ano) {
+                    const anoItem = String(item.ano || item.ano_ingresso || '').trim();
+                    if (anoItem && anoItem !== String(f.ano).trim()) return false;
+                }
+                return true;
+            });
         };
 
-        container.innerHTML = '<div class="coop-cotutelas-wrap">'
-            + '<div class="coop-cotutelas-resumo">'
-            +   '<span>' + tr('<strong>%{n}</strong> projetos', { n: esc(projetos.length) }) + '</span>'
-            +   '<span>' + tr('<strong>%{n}</strong> redes (%{ativas} ativas, %{brics} BRICS)', { n: esc(redes.length), ativas: esc(redesAtivas), brics: esc(redesBrics) }) + '</span>'
-            + '</div>'
-            + '<div class="coop-cotutelas-lista">'
-            +   barra(tr('Projetos — Fomento Nacional'), porFomento.nacional, '#334155')
-            +   barra(tr('Projetos — Fomento Internacional'), porFomento.internacional, '#0f766e')
-            +   barra(tr('Projetos — Fomento Misto (Ambos)'), porFomento.ambos, '#2563eb')
-            +   barra(tr('Redes & Consórcios Internacionais'), redes.length, '#64748b')
-            + '</div></div>';
-    }
+        const projetos = filtrarSemIes(estadoDash.projetos_cooperacao);
+        const redes = filtrarSemIes(estadoDash.redes_internacionais);
+        const bancas = filtrarSemIes(estadoDash.bancas_internacionais);
+        const vis = filtrarSemIes(estadoDash.visibilidade_internacional);
 
-    function renderPainelBancasVisibilidade() {
-        const container = document.getElementById('coop-chart-bancas-visibilidade');
-        if (!container) return;
-        const bancas = filtrarPorEixosGlobais(estadoDash.bancas_internacionais);
-        const vis = filtrarPorEixosGlobais(estadoDash.visibilidade_internacional);
-        if (!bancas.length && !vis.length) {
-            container.innerHTML = '<div class="coop-chart-vazio">' + tr('Nenhuma banca internacional ou marco de visibilidade cadastrado para os filtros selecionados.') + '</div>';
+        if (!projetos.length && !redes.length && !bancas.length && !vis.length) {
+            container.innerHTML = '<div class="coop-chart-vazio">' + esc(tr('Nenhum projeto, rede, banca ou marco de visibilidade cadastrado.')) + '</div>';
             return;
         }
-        const doutorado = bancas.filter(b => String(b.nivel || '').toLowerCase() === 'doutorado').length;
-        const mestrado = bancas.filter(b => String(b.nivel || '').toLowerCase() === 'mestrado').length;
-        const eventosExt = vis.filter(v => v.tipo_registro === 'evento_exterior').length;
-        const marcos = vis.length - eventosExt;
-        const maxVal = Math.max(bancas.length, vis.length, 1);
 
-        const barra = (label, valor, cor) => {
-            const pct = Math.round((valor / maxVal) * 100);
-            return '<div class="coop-cotutela-linha">'
-                + '<div class="coop-cotutela-cab"><span class="coop-cotutela-ies">' + esc(label) + '</span>'
-                + '<span class="coop-cotutela-total">' + esc(valor) + '</span></div>'
-                + '<div class="coop-cotutela-barra"><span class="coop-cotutela-barra-fill" data-style-w="' + pct + '%" data-style-bg="' + cor + '"></span></div>'
-                + '</div>';
+        const iesSet = new Set(estadoDash.iesRede);
+        const siglaDe = (item) => String(item.instituicao_id || item.ies || '').trim() || IES_NAO_INFORMADA;
+        [projetos, redes, bancas, vis].forEach(arr => arr.forEach(it => {
+            const s = siglaDe(it);
+            if (s && s !== IES_NAO_INFORMADA) iesSet.add(s);
+        }));
+        const iesLista = Array.from(iesSet).sort((a, b) => a.localeCompare(b, langAtual()));
+
+        const contarPorIes = (arr) => {
+            const m = {};
+            iesLista.forEach(s => { m[s] = 0; });
+            arr.forEach(it => {
+                const s = siglaDe(it);
+                m[s] = (m[s] || 0) + 1;
+            });
+            return m;
         };
 
-        container.innerHTML = '<div class="coop-cotutelas-wrap">'
-            + '<div class="coop-cotutelas-resumo">'
-            +   '<span>' + tr('<strong>%{n}</strong> bancas (%{dout} Dout., %{mest} Mest.)', { n: esc(bancas.length), dout: esc(doutorado), mest: esc(mestrado) }) + '</span>'
-            +   '<span>' + tr('<strong>%{ev}</strong> eventos no exterior · <strong>%{m}</strong> marcos', { ev: esc(eventosExt), m: esc(marcos) }) + '</span>'
-            + '</div>'
-            + '<div class="coop-cotutelas-lista">'
-            +   barra(tr('Bancas de Doutorado com Estrangeiro'), doutorado, '#1e293b')
-            +   barra(tr('Bancas de Mestrado com Estrangeiro'), mestrado, '#475569')
-            +   barra(tr('Eventos Organizados no Exterior'), eventosExt, '#0f766e')
-            +   barra(tr('Prêmios, Cátedras & Comitês Editoriais'), marcos, '#7c3aed')
-            + '</div></div>';
+        const paineis = [
+            { titulo: tr('Projetos de Cooperação'), dados: contarPorIes(projetos), total: projetos.length, cor: '#334155' },
+            { titulo: tr('Redes Internacionais'), dados: contarPorIes(redes), total: redes.length, cor: '#0f766e' },
+            { titulo: tr('Bancas Internacionais'), dados: contarPorIes(bancas), total: bancas.length, cor: '#1e293b' },
+            { titulo: tr('Eventos & Visibilidade'), dados: contarPorIes(vis), total: vis.length, cor: '#7c3aed' },
+        ];
+
+        const iesAtiva = estadoDash.filtros.ies;
+        container.innerHTML = '<div class="coop2-sm-grid">'
+            + paineis.map(p => {
+                const maxEscala = Math.max(1, ...iesLista.map(s => p.dados[s] || 0));
+                return '<div class="coop2-sm-bloco">'
+                    + '<div class="coop2-sm-head"><h4>' + esc(p.titulo) + '</h4><span>' + fmtN(p.total) + '</span></div>'
+                    + '<div class="coop2-sm-rows">'
+                      + iesLista.map(sigla => {
+                          const v = p.dados[sigla] || 0;
+                          const pct = Math.round((v / maxEscala) * 100);
+                          const ativo = iesAtiva === sigla;
+                          return '<button type="button" class="coop2-sm-row' + (ativo ? ' is-sel' : '') + '" data-sm-ies="' + esc(sigla) + '" aria-pressed="' + ativo + '">'
+                              + '<span class="coop2-sm-ies">' + esc(sigla) + '</span>'
+                              + '<span class="coop2-sm-bar"><span data-style-w="' + pct + '%" data-style-bg="' + p.cor + '"></span></span>'
+                              + '<span class="coop2-sm-val">' + v + '</span>'
+                              + '</button>';
+                      }).join('')
+                    + '</div>'
+                    + '</div>';
+            }).join('')
+            + '</div>';
+
+        container.querySelectorAll('[data-sm-ies]').forEach(btn => btn.addEventListener('click', () => {
+            const s = btn.getAttribute('data-sm-ies');
+            estadoDash.filtros.ies = estadoDash.filtros.ies === s ? '' : s;
+            popularSelectsGlobais();
+            atualizarDashboardCompleto();
+        }));
     }
 
     async function iniciarOuAtualizarDashboard(convenios, opcoes) {

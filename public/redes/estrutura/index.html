@@ -37,6 +37,8 @@
 
     <div id="cf-rede"></div>
 
+    <section class="tl-secao tl-card cf-onboarding" id="cf-onboarding" aria-labelledby="cf-onb-tit" hidden></section>
+
     <section class="tl-secao ioc-tabs-card cf-tabs-card" id="cf-tabs-secao" aria-label="Módulos de Configuração em Abas" data-t-attr="aria-label">
         <nav class="ioc-tabs-nav cf-topbar-tabs" id="cf-tabs-nav" role="tablist" aria-label="Abas de configuração da estrutura" data-t-attr="aria-label">
             <button type="button" class="ioc-tab-btn active" data-cf-tab="0" role="tab" aria-selected="true" id="cf-tab-btn-0" data-t>
@@ -93,6 +95,29 @@
                 </section>
 
                 <section class="tl-secao tl-card" id="cf-membros"></section>
+
+                <section class="tl-secao tl-card" id="cf-pessoas-diretorio" aria-labelledby="cf-pessoas-tit">
+                    <div class="tb-cab">
+                        <div class="tb-cab-tit">
+                            <h3 id="cf-pessoas-tit" data-t>Pessoas da Rede</h3>
+                            <span class="tb-contagem" id="cf-pessoas-count">0 pessoas</span>
+                        </div>
+                    </div>
+                    <div id="cf-pessoas-conteudo"></div>
+                </section>
+
+                <section class="tl-secao tl-card" id="cf-parentesco">
+                    <div class="tb-cab">
+                        <div class="tb-cab-tit">
+                            <h3 data-t>Vínculos de parentesco (conflito de interesses)</h3>
+                            <span class="tb-contagem" id="cf-parentesco-count" data-t>0 registros</span>
+                        </div>
+                        <div class="tb-cab-acoes">
+                            <button type="button" class="tb-btn tb-btn-cadastro" id="cf-btn-novo-parentesco" data-t>+ Declarar vínculo</button>
+                        </div>
+                    </div>
+                    <div id="cf-parentesco-conteudo"></div>
+                </section>
             </div>
         </div>
     </section>
@@ -150,8 +175,64 @@
             </div>
         </div>
     </dialog>
+
+    <dialog class="cf-modal" id="cf-modal-parentesco" aria-labelledby="cf-modal-parentesco-tit">
+        <div class="cf-modal-caixa">
+            <div class="cf-modal-header">
+                <div>
+                    <h3 id="cf-modal-parentesco-tit" data-t>Declarar vínculo de parentesco</h3>
+                    <span class="cf-modal-subt" data-t>Trava de conflito de interesses até 3º grau (Seções 2.3 e 4.1 A.1)</span>
+                </div>
+                <button type="button" class="cf-modal-fechar" data-modal-fechar="cf-modal-parentesco" aria-label="Fechar" data-t-attr="aria-label">
+                    <i class="fi fi-rr-cross" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="cf-modal-body">
+                <form id="cf-form-parentesco" class="fc-form fc-modal-padrao">
+                    <datalist id="cf-parentesco-emails"></datalist>
+                    <div class="fc-grade">
+                        <label>
+                            <span class="fc-rot" data-t>1ª pessoa (e-mail)</span>
+                            <input type="email" name="email_a" list="cf-parentesco-emails" required autocomplete="off" placeholder="pessoa1@instituicao.br">
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>2ª pessoa (e-mail)</span>
+                            <input type="email" name="email_b" list="cf-parentesco-emails" required autocomplete="off" placeholder="pessoa2@instituicao.br">
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Grau de parentesco</span>
+                            <select name="grau" required>
+                                <option value="0" data-t>Cônjuge / companheiro(a)</option>
+                                <option value="1" data-t>1º grau (pais, filhos)</option>
+                                <option value="2" data-t>2º grau (irmãos, avós, netos)</option>
+                                <option value="3" data-t>3º grau (tios, sobrinhos, bisavós, bisnetos)</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Tipo de vínculo (opcional)</span>
+                            <select name="tipo">
+                                <option value="" data-t>Não especificado</option>
+                                <option value="conjuge" data-t>Cônjuge / companheiro(a)</option>
+                                <option value="pai_mae" data-t>Pai / mãe</option>
+                                <option value="filho" data-t>Filho(a)</option>
+                                <option value="irmao" data-t>Irmão / irmã</option>
+                                <option value="avo_neto" data-t>Avô(ó) / neto(a)</option>
+                                <option value="tio_sobrinho" data-t>Tio(a) / sobrinho(a)</option>
+                                <option value="outro" data-t>Outro (até 3º grau)</option>
+                            </select>
+                        </label>
+                    </div>
+                    <p class="mb-status mb-erro" id="cf-parentesco-erro" role="alert" hidden></p>
+                    <div class="fc-acoes">
+                        <button type="submit" class="tb-btn tb-btn-cadastro" data-t>Salvar vínculo</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </dialog>
 </main>
 
+<script defer src="/assets/js/ui/importacao-planilha.js?v=f8bf2758"></script>
 <script defer src="/assets/js/controllers/configuracoes.js?v=f8bf2758"></script>
 </body>
 </html>

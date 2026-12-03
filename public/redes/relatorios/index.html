@@ -182,8 +182,10 @@
         </div>
         <div class="rl2-modal-corpo">
             <label class="rl2-campo"><span data-t>Data do envio *</span><input type="date" name="data_envio" required></label>
-            <label class="rl2-campo"><span data-t>Protocolo SEI</span><input type="text" name="protocolo_sei" placeholder="Ex.: 23038.000000/2026-00" data-t-attr="placeholder"></label>
-            <label class="rl2-campo"><span data-t>PDF enviado</span><input type="file" name="arquivo" accept="application/pdf"></label>
+            <label class="rl2-campo"><span data-t>Protocolo SEI *</span><input type="text" name="protocolo_sei" required placeholder="Ex.: 23038.000000/2026-00" data-t-attr="placeholder"></label>
+            <label class="rl2-campo"><span data-t>PDF enviado *</span><input type="file" name="arquivo" accept="application/pdf" required></label>
+            <label class="rl2-campo"><span data-t>Cumprimento de metas (%)</span><input type="number" name="percentual_metas_cumpridas" min="0" max="100" step="0.1" placeholder="Ex.: 85,0" data-t-attr="placeholder"></label>
+            <label class="rl2-campo" id="rl-envio-just-wrap"><span data-t>Justificativa de não execução (obrigatória se metas &lt; 80%)</span><textarea name="justificativa_nao_execucao" rows="3" placeholder="Fundamente o cumprimento abaixo de 80% (Edital nº 13/2025, item 27.3)" data-t-attr="placeholder"></textarea></label>
             <p class="rl2-erro" id="rl-envio-erro" role="alert" hidden></p>
         </div>
         <div class="rl2-modal-rodape">

@@ -118,6 +118,25 @@
             "colSpan": 6
           },
           {
+            "nome": "citacao_capes_texto",
+            "label": "Número do processo / Texto da citação CAPES",
+            "tipo": "area",
+            "rows": 2,
+            "frente": true,
+            "largo": true,
+            "colSpan": 12,
+            "visivelQuando": {
+              "campo": "cita_capes",
+              "valores": [
+                true,
+                "true",
+                "sim",
+                "1"
+              ]
+            },
+            "placeholder": "Ex: Processo nº 23038.000000/2025-00 — texto padrão Anexo VIII, Cláusula 2.3, X"
+          },
+          {
             "nome": "url_comprovacao",
             "label": "Link da publicação",
             "tipo": "url",
@@ -125,6 +144,76 @@
             "largo": true,
             "colSpan": 12,
             "placeholder": "https://..."
+          },
+          {
+            "nome": "link_situacao",
+            "label": "Status do Link",
+            "tipo": "select",
+            "frente": true,
+            "colSpan": 6,
+            "opcoes": [
+              {
+                "valor": "ativo",
+                "label": "Ativo"
+              },
+              {
+                "valor": "fora_do_ar",
+                "label": "Fora do Ar"
+              },
+              {
+                "valor": "nao_verificado",
+                "label": "Não verificado"
+              }
+            ],
+            "visivelQuando": {
+              "campo": "url_comprovacao",
+              "naoVazio": true
+            },
+            "dica": "Marcação manual prevalece por 7 dias sobre a verificação automática (Seção 5.3)."
+          },
+          {
+            "nome": "link_verificado_em",
+            "label": "Última verificação do link",
+            "tipo": "texto",
+            "readonly": true,
+            "colSpan": 6,
+            "visivelQuando": {
+              "campo": "url_comprovacao",
+              "naoVazio": true
+            }
+          },
+          {
+            "nome": "link_status",
+            "label": "Código HTTP da última verificação",
+            "tipo": "numero",
+            "readonly": true,
+            "colSpan": 4,
+            "visivelQuando": {
+              "campo": "url_comprovacao",
+              "naoVazio": true
+            }
+          },
+          {
+            "nome": "link_falhas_consecutivas",
+            "label": "Falhas consecutivas",
+            "tipo": "numero",
+            "readonly": true,
+            "colSpan": 4,
+            "visivelQuando": {
+              "campo": "url_comprovacao",
+              "naoVazio": true
+            }
+          },
+          {
+            "nome": "link_origem_status",
+            "label": "Origem do status",
+            "tipo": "texto",
+            "readonly": true,
+            "colSpan": 4,
+            "visivelQuando": {
+              "campo": "url_comprovacao",
+              "naoVazio": true
+            }
           },
           {
             "nome": "arquivo_id",
@@ -1278,23 +1367,6 @@
             "dica": "id do pedido que criou a ficha."
           },
           {
-            "nome": "base_legal_tratamento",
-            "label": "Base Legal de Tratamento (LGPD Art. 7º)",
-            "tipo": "select",
-            "opcoes": [
-              "execucao_politica_publica",
-              "cumprimento_obrigacao_legal",
-              "consentimento",
-              "execucao_contrato"
-            ],
-            "frente": true
-          },
-          {
-            "nome": "finalidade_tratamento",
-            "label": "Finalidade do Tratamento (LGPD)",
-            "tipo": "area"
-          },
-          {
             "nome": "data_consentimento",
             "label": "Data do Consentimento (LGPD)",
             "tipo": "data"
@@ -1457,6 +1529,7 @@
             "nome": "pais_origem",
             "label": "País de Origem",
             "tipo": "texto",
+            "lista": "paises",
             "visivelQuando": {
               "campo": "tipo_fluxo",
               "valor": "IN"
@@ -1472,6 +1545,7 @@
             "nome": "pais_destino",
             "label": "País de Destino",
             "tipo": "texto",
+            "lista": "paises",
             "visivelQuando": {
               "campo": "tipo_fluxo",
               "valor": "OUT"
@@ -1770,7 +1844,7 @@
             "tipo": "arquivo",
             "visivelQuando": {
               "campo": "autorizacao_embarque_antecipado",
-              "valor": true
+              "valor": "true"
             }
           },
           {
@@ -1782,6 +1856,16 @@
               "valor": "OUT"
             },
             "dica": "Comprovação de retorno em até 60 dias após término da bolsa (fluxo OUT)."
+          },
+          {
+            "nome": "atualizacao_cadastral_em",
+            "label": "Atualização Cadastral Pós-Retorno (10 dias)",
+            "tipo": "data",
+            "visivelQuando": {
+              "campo": "tipo_fluxo",
+              "valor": "OUT"
+            },
+            "dica": "Prazo de 10 dias após o retorno ao Brasil para comunicar alteração de endereço, telefone e e-mail à CAPES (Anexo XI, Cláusula 6ª, XXV)."
           },
           {
             "nome": "intersticio_inicio",
@@ -2356,14 +2440,54 @@
             "nome": "ano",
             "label": "Ano",
             "tipo": "numero",
+            "min": 2026,
+            "max": 2031,
+            "obrigatorio": true,
             "frente": true,
             "dica": "exercício financeiro (ano), o mesmo de orcamento.exercicio"
           },
           {
             "nome": "modalidade",
             "label": "Modalidade",
+            "tipo": "select",
+            "obrigatorio": true,
+            "enum": "ModalidadeBolsaEnum",
+            "opcoes": [
+              {
+                "valor": "DOUTORADO_SANDUICHE_EXTERIOR",
+                "label": "Doutorado Sanduíche no Exterior"
+              },
+              {
+                "valor": "PROFESSOR_VISITANTE_JUNIOR",
+                "label": "Professor Visitante Júnior (Exterior)"
+              },
+              {
+                "valor": "PROFESSOR_VISITANTE_SENIOR",
+                "label": "Professor Visitante Sênior (Exterior)"
+              },
+              {
+                "valor": "CAPACITACAO_CURTA_DURACAO",
+                "label": "Capacitação de Curta Duração (Exterior)"
+              },
+              {
+                "valor": "POS_DOUTORADO_BRASIL",
+                "label": "Pós-Doutorado no Brasil"
+              },
+              {
+                "valor": "DOUTORADO_SANDUICHE_BRASIL",
+                "label": "Doutorado Sanduíche no Brasil"
+              },
+              {
+                "valor": "PROFESSOR_VISITANTE_BRASIL",
+                "label": "Professor Visitante no Brasil"
+              },
+              {
+                "valor": "JOVEM_TALENTO_BRASIL",
+                "label": "Jovem Talento no Brasil"
+              }
+            ],
             "frente": true,
-            "dica": "modalidade da bolsa"
+            "dica": "modalidade oficial da bolsa"
           },
           {
             "nome": "destino",
@@ -2378,9 +2502,83 @@
           },
           {
             "nome": "duracao_meses",
-            "label": "Duracao meses",
+            "label": "Duração (meses)",
             "tipo": "numero",
-            "dica": "vigência prevista"
+            "step": 0.5,
+            "visivelQuando": {
+              "campo": "modalidade",
+              "valores": [
+                "DOUTORADO_SANDUICHE_EXTERIOR",
+                "PROFESSOR_VISITANTE_SENIOR",
+                "PROFESSOR_VISITANTE_JUNIOR",
+                "PROFESSOR_VISITANTE_BRASIL",
+                "JOVEM_TALENTO_BRASIL",
+                "POS_DOUTORADO_BRASIL",
+                "DOUTORADO_SANDUICHE_BRASIL"
+              ]
+            },
+            "obrigatorioQuando": {
+              "campo": "modalidade",
+              "valores": [
+                "DOUTORADO_SANDUICHE_EXTERIOR",
+                "PROFESSOR_VISITANTE_SENIOR",
+                "PROFESSOR_VISITANTE_JUNIOR",
+                "PROFESSOR_VISITANTE_BRASIL",
+                "JOVEM_TALENTO_BRASIL",
+                "POS_DOUTORADO_BRASIL",
+                "DOUTORADO_SANDUICHE_BRASIL"
+              ]
+            },
+            "limitesPorModalidade": {
+              "DOUTORADO_SANDUICHE_EXTERIOR": {
+                "min": 4,
+                "max": 9
+              },
+              "PROFESSOR_VISITANTE_SENIOR": {
+                "min": 2,
+                "max": 10
+              },
+              "PROFESSOR_VISITANTE_JUNIOR": {
+                "min": 2,
+                "max": 10
+              },
+              "PROFESSOR_VISITANTE_BRASIL": {
+                "min": 0.5,
+                "max": 12
+              },
+              "JOVEM_TALENTO_BRASIL": {
+                "min": 6,
+                "max": 12
+              },
+              "POS_DOUTORADO_BRASIL": {
+                "min": 6,
+                "max": 12
+              },
+              "DOUTORADO_SANDUICHE_BRASIL": {
+                "min": 6,
+                "max": 10
+              }
+            },
+            "frente": true,
+            "dica": "Vigência prevista em meses (passo 0,5)."
+          },
+          {
+            "nome": "duracao_dias",
+            "label": "Duração (dias)",
+            "tipo": "numero",
+            "min": 15,
+            "max": 90,
+            "step": 1,
+            "visivelQuando": {
+              "campo": "modalidade",
+              "valor": "CAPACITACAO_CURTA_DURACAO"
+            },
+            "obrigatorioQuando": {
+              "campo": "modalidade",
+              "valor": "CAPACITACAO_CURTA_DURACAO"
+            },
+            "frente": true,
+            "dica": "Obrigatório para Capacitação de Curta Duração: 15 a 90 dias corridos."
           },
           {
             "nome": "quantidade",
@@ -2411,48 +2609,80 @@
           },
           {
             "nome": "alocacao_instancia",
-            "label": "Alocacao instancia",
+            "label": "Instância de Alocação",
             "tipo": "select",
+            "obrigatorio": true,
             "opcoes": [
-              "comite_gestor",
-              "tema",
-              "projeto"
+              {
+                "valor": "comite_gestor",
+                "label": "Comitê Gestor"
+              },
+              {
+                "valor": "tema",
+                "label": "Tema Estratégico"
+              },
+              {
+                "valor": "projeto",
+                "label": "Projeto de Cooperação"
+              }
             ],
             "frente": true
           },
           {
-            "nome": "alocacao_tema",
-            "label": "Alocacao tema",
-            "dica": "casa com temas.nome"
-          },
-          {
-            "nome": "alocacao_projeto_id",
-            "label": "Alocacao projeto id",
-            "dica": "id de projetos"
-          },
-          {
             "nome": "ies",
-            "label": "Ies",
+            "label": "IES (Opcional)",
+            "tipo": "select",
+            "opcoes": [],
+            "visivelQuando": {
+              "campo": "alocacao_instancia",
+              "valor": "comite_gestor"
+            },
             "frente": true,
-            "dica": "sigla"
+            "dica": "Sigla da IES (opcional para cota do Comitê Gestor)."
           },
           {
             "nome": "tema",
-            "label": "Tema",
+            "label": "Tema Estratégico",
+            "tipo": "select",
+            "opcoes": [],
+            "visivelQuando": {
+              "campo": "alocacao_instancia",
+              "valores": [
+                "tema",
+                "projeto"
+              ]
+            },
+            "obrigatorioQuando": {
+              "campo": "alocacao_instancia",
+              "valores": [
+                "tema",
+                "projeto"
+              ]
+            },
             "frente": true,
             "dica": "Tema estratégico da cota — casa com temas.nome."
           },
           {
             "nome": "projeto_id",
-            "label": "Projeto id",
+            "label": "Projeto de Cooperação (ID)",
+            "tipo": "texto",
+            "visivelQuando": {
+              "campo": "alocacao_instancia",
+              "valor": "projeto"
+            },
+            "obrigatorioQuando": {
+              "campo": "alocacao_instancia",
+              "valor": "projeto"
+            },
             "frente": true,
-            "dica": "Id de projetos da cota."
+            "dica": "ID do projeto de cooperação da cota."
           }
         ]
       }
     },
     "cotutelas_dupla_titulacao": {
       "titulo": "cotutela e dupla titulação",
+      "oculto": true,
       "variantes": {
         "": [
           {
@@ -2753,103 +2983,13 @@
             "dica": "Ano do exercício financeiro da despesa"
           },
           {
-            "nome": "vedacoes_verificadas",
-            "label": "Checklist das Vedações (Manual AUXPE 3.2.4 / Edital 13.5)",
-            "tipo": "checklist",
+            "nome": "vedacao_verificada",
+            "label": "Declaração única de ciência das vedações (Manual AUXPE 3.2.4 / Edital 13.5)",
+            "tipo": "booleano",
             "obrigatorio": true,
             "largo": true,
             "frente": true,
-            "opcoes": [
-              {
-                "valor": "MAN_I",
-                "label": "MAN_I — Não envolve despesas de capital ou aquisição de bens permanentes"
-              },
-              {
-                "valor": "MAN_II",
-                "label": "MAN_II — Não envolve obras, reformas ou intervenções em infraestrutura"
-              },
-              {
-                "valor": "MAN_III",
-                "label": "MAN_III — Não envolve pró-labore, gratificações ou remunerações a pessoal da IES/IP"
-              },
-              {
-                "valor": "MAN_IV",
-                "label": "MAN_IV — Não envolve consultoria/remuneração para palestras, simpósios ou workshops"
-              },
-              {
-                "valor": "MAN_V",
-                "label": "MAN_V — Não envolve taxas administrativas, acadêmicas ou institucionais (tuition/bench fees)"
-              },
-              {
-                "valor": "MAN_VI",
-                "label": "MAN_VI — Não envolve taxas de inscrição em eventos"
-              },
-              {
-                "valor": "MAN_VII",
-                "label": "MAN_VII — Não envolve contratação/complementação salarial de pessoal técnico/administrativo de rotina"
-              },
-              {
-                "valor": "MAN_VIII",
-                "label": "MAN_VIII — Não envolve manutenção institucional rotineira (expediente, água, luz, telefonia, internet)"
-              },
-              {
-                "valor": "MAN_IX",
-                "label": "MAN_IX — Não envolve capacitação linguística, cursos de idiomas ou correlatos"
-              },
-              {
-                "valor": "MAN_X",
-                "label": "MAN_X — Não envolve itens de apoio não técnico a eventos (crachás, pastas, certificados, ornamentação, coquetéis)"
-              },
-              {
-                "valor": "MAN_XI",
-                "label": "MAN_XI — Não envolve solenidades, coquetéis, churrascos, festividades ou buffet comemorativo"
-              },
-              {
-                "valor": "MAN_XII",
-                "label": "MAN_XII — Não envolve assinaturas, anuidades, periódicos ou filiações"
-              },
-              {
-                "valor": "MAN_XIII",
-                "label": "MAN_XIII — Não envolve locação de máquinas e equipamentos de uso rotineiro"
-              },
-              {
-                "valor": "MAN_XIV",
-                "label": "MAN_XIV — Não envolve tradução/revisão contínua ou institucional sem vínculo com entregas do Programa"
-              },
-              {
-                "valor": "MAN_XV",
-                "label": "MAN_XV — Não envolve apoio técnico que substitua atividades permanentes ou configure vínculo continuado"
-              },
-              {
-                "valor": "MAN_XVI",
-                "label": "MAN_XVI — Não envolve divulgação promocional genérica ou brindes"
-              },
-              {
-                "valor": "MAN_XVII",
-                "label": "MAN_XVII — Não envolve atividades sociais ou turísticas"
-              },
-              {
-                "valor": "MAN_XVIII",
-                "label": "MAN_XVIII — Não envolve pagamento de qualquer modalidade de bolsa"
-              },
-              {
-                "valor": "MAN_XIX",
-                "label": "MAN_XIX — Não envolve taxas bancárias, multas, juros ou correção monetária"
-              },
-              {
-                "valor": "NEPOTISMO",
-                "label": "NEPOTISMO — Não envolve contratação de cônjuge, companheiro ou parente até 3º grau (nem empresa de sócios)"
-              },
-              {
-                "valor": "REMARCACAO_BAGAGEM",
-                "label": "REMARCACAO_BAGAGEM — Não envolve remarcação de passagem ou excesso de bagagem"
-              },
-              {
-                "valor": "TAXA_GERENCIAMENTO",
-                "label": "TAXA_GERENCIAMENTO — Não envolve taxas de gerenciamento ou apoio administrativo genérico"
-              }
-            ],
-            "dica": "Todas as vedações do Manual AUXPE 3.2.4 devem ser verificadas e confirmadas."
+            "dica": "Declaro ciência das vedações do Manual AUXPE 3.2.4 e do Edital nº 13/2025 (item 13.5), confirmando que esta despesa não incide em nenhuma hipótese vedada."
           },
           {
             "nome": "arquivo_id",
@@ -2870,11 +3010,28 @@
             "label": "Escopo",
             "tipo": "select",
             "opcoes": [
-              "ies",
-              "bolsa",
-              "projeto",
-              "rede"
+              {
+                "valor": "rede",
+                "label": "Rede"
+              },
+              {
+                "valor": "ies",
+                "label": "IES"
+              },
+              {
+                "valor": "tema",
+                "label": "Tema Estratégico"
+              },
+              {
+                "valor": "projeto",
+                "label": "Projeto"
+              },
+              {
+                "valor": "bolsa",
+                "label": "Bolsa / Missão"
+              }
             ],
+            "obrigatorio": true,
             "frente": true
           },
           {
@@ -2910,13 +3067,40 @@
             "label": "Etapa",
             "tipo": "select",
             "opcoes": [
-              "inscricao",
-              "implementacao",
-              "chegada",
-              "retorno",
-              "intersticio",
-              "renovacao"
+              {
+                "valor": "inscricao",
+                "label": "Inscrição"
+              },
+              {
+                "valor": "implementacao",
+                "label": "Implementação"
+              },
+              {
+                "valor": "execucao",
+                "label": "Execução"
+              },
+              {
+                "valor": "chegada",
+                "label": "Chegada"
+              },
+              {
+                "valor": "retorno",
+                "label": "Retorno"
+              },
+              {
+                "valor": "intersticio",
+                "label": "Interstício"
+              },
+              {
+                "valor": "renovacao",
+                "label": "Renovação"
+              },
+              {
+                "valor": "prestacao_contas",
+                "label": "Prestação de contas"
+              }
             ],
+            "obrigatorio": true,
             "frente": true
           },
           {
@@ -2944,23 +3128,55 @@
             "frente": true
           },
           {
+            "nome": "protocolo_sei",
+            "label": "Protocolo SEI",
+            "tipo": "texto",
+            "max": 64,
+            "frente": true,
+            "placeholder": "Ex: 23038.000000/2026-00"
+          },
+          {
             "nome": "status",
             "label": "Status",
             "tipo": "select",
             "opcoes": [
-              "pendente",
-              "enviado",
-              "aceito",
-              "recusado"
+              {
+                "valor": "pendente",
+                "label": "Pendente"
+              },
+              {
+                "valor": "enviado",
+                "label": "Enviado"
+              },
+              {
+                "valor": "validado",
+                "label": "Validado"
+              },
+              {
+                "valor": "rejeitado",
+                "label": "Rejeitado"
+              },
+              {
+                "valor": "vencido",
+                "label": "Vencido"
+              }
             ],
+            "obrigatorio": true,
             "frente": true
           },
           {
             "nome": "arquivo",
-            "label": "Arquivo",
+            "label": "Arquivo (PDF)",
             "tipo": "arquivo",
+            "accept": "application/pdf",
             "frente": true,
-            "dica": "PDF comprobatório"
+            "obrigatorioQuando": {
+              "campo": "status",
+              "valores": [
+                "enviado"
+              ]
+            },
+            "dica": "PDF comprobatório (obrigatório quando status for Enviado)"
           },
           {
             "nome": "ies",
@@ -3079,10 +3295,6 @@
                 "label": "Visitante Convidado"
               },
               {
-                "valor": "mobilidade_formal",
-                "label": "Mobilidade Formal (Dimensão 5)"
-              },
-              {
                 "valor": "outro",
                 "label": "Outro"
               }
@@ -3090,14 +3302,6 @@
             "obrigatorio": true,
             "frente": true,
             "colSpan": 4
-          },
-          {
-            "nome": "is_mobilidade_formal",
-            "label": "É mobilidade formal (Dimensão 5)?",
-            "tipo": "booleano",
-            "frente": true,
-            "colSpan": 4,
-            "dica": "Se Sim, será excluído da contagem da Internacionalização em Casa (Dimensão 4)"
           },
           {
             "nome": "data_inicio",
@@ -3532,7 +3736,8 @@
             "nome": "ano",
             "label": "Ano de referência",
             "tipo": "numero",
-            "min": 2000,
+            "min": 2025,
+            "max": 2031,
             "step": 1,
             "obrigatorio": true,
             "frente": true,
@@ -3551,6 +3756,10 @@
                 "label": "Sim"
               },
               {
+                "valor": "em_inclusao",
+                "label": "Em inclusão"
+              },
+              {
                 "valor": "nao",
                 "label": "Não"
               }
@@ -3567,7 +3776,11 @@
             "opcoes": [
               {
                 "valor": "sim",
-                "label": "Sim"
+                "label": "Próprio"
+              },
+              {
+                "valor": "parceria_externa",
+                "label": "Parceria externa"
               },
               {
                 "valor": "nao",
@@ -4101,11 +4314,26 @@
             "dica": "ID do projeto de cooperação internacional."
           },
           {
+            "nome": "ies",
+            "label": "IES Vinculada (Opcional)",
+            "tipo": "select",
+            "opcoes": [],
+            "visivelQuando": {
+              "campo": "nivel",
+              "valores": [
+                "tema",
+                "projeto"
+              ]
+            },
+            "frente": true,
+            "dica": "Sigla da IES associada ao tema ou projeto (atributo de rastreio e conciliação, sem teto por IES)."
+          },
+          {
             "nome": "exercicio",
             "label": "Exercício Financeiro (Ano)",
             "tipo": "numero",
-            "min": 2020,
-            "max": 2040,
+            "min": 2026,
+            "max": 2031,
             "obrigatorio": true,
             "frente": true,
             "dica": "Ano do exercício financeiro da linha orçamentária."
@@ -4217,12 +4445,15 @@
             "nome": "executado",
             "label": "Executado (R$)",
             "tipo": "moeda",
+            "readonly": true,
+            "dica": "Consolidado automaticamente pela prestação de contas aprovada e despesas lançadas.",
             "frente": true
           },
           {
             "nome": "devolvido",
             "label": "Devolvido à CAPES (R$)",
             "tipo": "moeda",
+            "readonly": true,
             "frente": true,
             "dica": "Valor devolvido / recolhido via GRU ao erário (saldo não utilizado ou glosado)."
           },
@@ -4242,6 +4473,10 @@
             "nome": "permitir_remanejamento",
             "label": "Permitir Remanejamento Orçamentário?",
             "tipo": "booleano",
+            "visivelQuando": {
+              "campo": "rubrica",
+              "valor": "manutencao_projetos"
+            },
             "dica": "Exige autorização prévia da CAPES (FIN-010)."
           },
           {
@@ -4250,11 +4485,19 @@
             "tipo": "texto",
             "visivelQuando": {
               "campo": "permitir_remanejamento",
-              "valor": "true"
+              "valor": "true",
+              "e": {
+                "campo": "rubrica",
+                "valor": "manutencao_projetos"
+              }
             },
             "obrigatorioQuando": {
               "campo": "permitir_remanejamento",
-              "valor": "true"
+              "valor": "true",
+              "e": {
+                "campo": "rubrica",
+                "valor": "manutencao_projetos"
+              }
             },
             "dica": "Número do documento de autorização prévia emitida pela CAPES."
           },
@@ -4264,7 +4507,11 @@
             "tipo": "data",
             "visivelQuando": {
               "campo": "permitir_remanejamento",
-              "valor": "true"
+              "valor": "true",
+              "e": {
+                "campo": "rubrica",
+                "valor": "manutencao_projetos"
+              }
             }
           },
           {
@@ -4274,7 +4521,11 @@
             "accept": "application/pdf",
             "visivelQuando": {
               "campo": "permitir_remanejamento",
-              "valor": "true"
+              "valor": "true",
+              "e": {
+                "campo": "rubrica",
+                "valor": "manutencao_projetos"
+              }
             }
           },
           {
@@ -4327,6 +4578,14 @@
             "frente": true
           },
           {
+            "nome": "protocolo_sei",
+            "label": "Protocolo SEI / Registro de Envio à CAPES",
+            "tipo": "texto",
+            "max": 64,
+            "frente": true,
+            "placeholder": "Ex: 23038.000000/2026-00"
+          },
+          {
             "nome": "status_entrega",
             "label": "Status da Entrega",
             "tipo": "select",
@@ -4345,7 +4604,57 @@
             "tipo": "numero",
             "min": 0,
             "max": 100,
-            "readonly": true,
+            "frente": true
+          },
+          {
+            "nome": "justificativa_nao_execucao",
+            "label": "Justificativa de Não Execução (< 80% Metas)",
+            "tipo": "area",
+            "largo": true,
+            "frente": true,
+            "dica": "Obrigatória quando o cumprimento de metas for inferior a 80% ou houver atraso."
+          },
+          {
+            "nome": "ies",
+            "label": "IES vinculada",
+            "tipo": "select",
+            "opcoes": [],
+            "lista": "ies",
+            "frente": true
+          },
+          {
+            "nome": "tema_id",
+            "label": "Tema Estratégico",
+            "tipo": "select",
+            "opcoes": [],
+            "lista": "temas",
+            "frente": true
+          },
+          {
+            "nome": "ano_referencia",
+            "label": "Ano de referência",
+            "tipo": "numero",
+            "min": 2026,
+            "max": 2031,
+            "step": 1,
+            "frente": true
+          },
+          {
+            "nome": "projeto_id",
+            "label": "Projeto vinculado",
+            "tipo": "texto",
+            "frente": true
+          },
+          {
+            "nome": "reuniao_id",
+            "label": "Reunião do CG vinculada",
+            "tipo": "texto",
+            "frente": true
+          },
+          {
+            "nome": "liberacao_recursos_suspensa",
+            "label": "Liberação de recursos suspensa?",
+            "tipo": "booleano",
             "frente": true
           },
           {
@@ -4412,7 +4721,7 @@
           },
           {
             "nome": "nivel",
-            "label": "Nível de Alocação (Exclusivo)",
+            "label": "Nível de Alocação",
             "tipo": "select",
             "obrigatorio": true,
             "opcoes": [
@@ -4430,22 +4739,19 @@
               }
             ],
             "frente": true,
-            "dica": "Exige exatamente um vínculo exclusivo: IES (Comitê Gestor) OU Tema OU Projeto."
+            "dica": "Espelha a linha orçamentária do Form 9.1 (Comitê Gestor, Tema Estratégico ou Projeto de Cooperação)."
           },
           {
             "nome": "instituicao_id",
-            "label": "IES (Comitê Gestor)",
+            "label": "IES de Vínculo",
             "tipo": "select",
             "opcoes": [],
-            "visivelQuando": {
-              "campo": "nivel",
-              "valor": "comite_gestor"
-            },
             "obrigatorioQuando": {
               "campo": "nivel",
               "valor": "comite_gestor"
             },
-            "frente": true
+            "frente": true,
+            "dica": "Disponível em qualquer nível de alocação; obrigatória no nível Comitê Gestor ou em missões derivadas do Form 9.3."
           },
           {
             "nome": "tema_id",
@@ -4814,10 +5120,11 @@
           },
           {
             "nome": "taxa_conversao_bc",
-            "label": "Taxa de Conversão (Banco Central / BB)",
+            "label": "Taxa de Conversão (PTAX / Banco Central / BB)",
             "tipo": "numero",
             "step": 0.0001,
-            "min": 0
+            "min": 0,
+            "dica": "Consultada automaticamente via API PTAX do Banco Central conforme a moeda da diária (com fallback manual)."
           },
           {
             "nome": "continente",
@@ -5201,8 +5508,7 @@
               },
               {
                 "valor": "Em elaboração",
-                "label": "Em elaboração",
-                "oculto": true
+                "label": "Em elaboração"
               },
               {
                 "valor": "Não possui",
@@ -6744,7 +7050,7 @@
             "label": "Exercício / Ano",
             "tipo": "numero",
             "min": 2026,
-            "max": 2029,
+            "max": 2031,
             "obrigatorio": true,
             "frente": true
           },

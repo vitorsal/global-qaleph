@@ -1832,3 +1832,44 @@ html.darkmode .cgt-triagem-badge--ok { background: rgba(14, 165, 233, .18); colo
 .cf-ppg-paginacao .tb-btn-pag:disabled {
     opacity: 0.45;
 }
+
+/* Importação assistida via planilhas (CSV/XLSX) e detalhes PPG/Janelas */
+.cgt-imp-modelos {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-bg-alt, var(--color-bg));
+}
+.cgt-imp-modelos-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.cgt-imp-resultado {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.cgt-imp-resumo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.cgt-imp-erros-wrap {
+    max-height: 220px;
+    overflow-y: auto;
+}
+.cf-ppg-selos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+}
+.cf-janelas-reserva {
+    margin-top: 16px;
+}

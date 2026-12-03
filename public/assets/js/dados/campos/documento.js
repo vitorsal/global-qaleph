@@ -9,11 +9,13 @@
           "label": "Escopo",
           "tipo": "select",
           "opcoes": [
-            "ies",
-            "bolsa",
-            "projeto",
-            "rede"
+            { "valor": "rede", "label": "Rede" },
+            { "valor": "ies", "label": "IES" },
+            { "valor": "tema", "label": "Tema Estratégico" },
+            { "valor": "projeto", "label": "Projeto" },
+            { "valor": "bolsa", "label": "Bolsa / Missão" }
           ],
+          "obrigatorio": true,
           "frente": true
         },
         {
@@ -49,13 +51,16 @@
           "label": "Etapa",
           "tipo": "select",
           "opcoes": [
-            "inscricao",
-            "implementacao",
-            "chegada",
-            "retorno",
-            "intersticio",
-            "renovacao"
+            { "valor": "inscricao", "label": "Inscrição" },
+            { "valor": "implementacao", "label": "Implementação" },
+            { "valor": "execucao", "label": "Execução" },
+            { "valor": "chegada", "label": "Chegada" },
+            { "valor": "retorno", "label": "Retorno" },
+            { "valor": "intersticio", "label": "Interstício" },
+            { "valor": "renovacao", "label": "Renovação" },
+            { "valor": "prestacao_contas", "label": "Prestação de contas" }
           ],
+          "obrigatorio": true,
           "frente": true
         },
         {
@@ -83,23 +88,38 @@
           "frente": true
         },
         {
+          "nome": "protocolo_sei",
+          "label": "Protocolo SEI",
+          "tipo": "texto",
+          "max": 64,
+          "frente": true,
+          "placeholder": "Ex: 23038.000000/2026-00"
+        },
+        {
           "nome": "status",
           "label": "Status",
           "tipo": "select",
           "opcoes": [
-            "pendente",
-            "enviado",
-            "aceito",
-            "recusado"
+            { "valor": "pendente", "label": "Pendente" },
+            { "valor": "enviado", "label": "Enviado" },
+            { "valor": "validado", "label": "Validado" },
+            { "valor": "rejeitado", "label": "Rejeitado" },
+            { "valor": "vencido", "label": "Vencido" }
           ],
+          "obrigatorio": true,
           "frente": true
         },
         {
           "nome": "arquivo",
-          "label": "Arquivo",
+          "label": "Arquivo (PDF)",
           "tipo": "arquivo",
+          "accept": "application/pdf",
           "frente": true,
-          "dica": "PDF comprobatório"
+          "obrigatorioQuando": {
+            "campo": "status",
+            "valores": ["enviado"]
+          },
+          "dica": "PDF comprobatório (obrigatório quando status for Enviado)"
         },
         {
           "nome": "ies",

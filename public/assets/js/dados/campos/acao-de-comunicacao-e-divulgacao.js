@@ -115,6 +115,20 @@
           "colSpan": 6
         },
         {
+          "nome": "citacao_capes_texto",
+          "label": "Número do processo / Texto da citação CAPES",
+          "tipo": "area",
+          "rows": 2,
+          "frente": true,
+          "largo": true,
+          "colSpan": 12,
+          "visivelQuando": {
+            "campo": "cita_capes",
+            "valores": [true, "true", "sim", "1"]
+          },
+          "placeholder": "Ex: Processo nº 23038.000000/2025-00 — texto padrão Anexo VIII, Cláusula 2.3, X"
+        },
+        {
           "nome": "url_comprovacao",
           "label": "Link da publicação",
           "tipo": "url",
@@ -122,6 +136,67 @@
           "largo": true,
           "colSpan": 12,
           "placeholder": "https://..."
+        },
+        {
+          "nome": "link_situacao",
+          "label": "Status do Link",
+          "tipo": "select",
+          "frente": true,
+          "colSpan": 6,
+          "opcoes": [
+            { "valor": "ativo", "label": "Ativo" },
+            { "valor": "fora_do_ar", "label": "Fora do Ar" },
+            { "valor": "nao_verificado", "label": "Não verificado" }
+          ],
+          "visivelQuando": {
+            "campo": "url_comprovacao",
+            "naoVazio": true
+          },
+          "dica": "Marcação manual prevalece por 7 dias sobre a verificação automática (Seção 5.3)."
+        },
+        {
+          "nome": "link_verificado_em",
+          "label": "Última verificação do link",
+          "tipo": "texto",
+          "readonly": true,
+          "colSpan": 6,
+          "visivelQuando": {
+            "campo": "url_comprovacao",
+            "naoVazio": true
+          }
+        },
+        {
+          "nome": "link_status",
+          "label": "Código HTTP da última verificação",
+          "tipo": "numero",
+          "readonly": true,
+          "colSpan": 4,
+          "visivelQuando": {
+            "campo": "url_comprovacao",
+            "naoVazio": true
+          }
+        },
+        {
+          "nome": "link_falhas_consecutivas",
+          "label": "Falhas consecutivas",
+          "tipo": "numero",
+          "readonly": true,
+          "colSpan": 4,
+          "visivelQuando": {
+            "campo": "url_comprovacao",
+            "naoVazio": true
+          }
+        },
+        {
+          "nome": "link_origem_status",
+          "label": "Origem do status",
+          "tipo": "texto",
+          "readonly": true,
+          "colSpan": 4,
+          "visivelQuando": {
+            "campo": "url_comprovacao",
+            "naoVazio": true
+          }
         },
         {
           "nome": "arquivo_id",

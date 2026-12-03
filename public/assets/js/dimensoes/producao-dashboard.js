@@ -11,10 +11,15 @@
         anais: tr('Trabalhos em anais'),
         tese: tr('Teses'),
         dissertacao: tr('Dissertações'),
-        patente: tr('Patentes'),
+        patente: tr('Patentes / Registro de PI'),
         software: tr('Softwares'),
         produto_tecnologico: tr('Produtos tecnológicos'),
         relatorio_tecnico: tr('Relatórios técnicos'),
+        curadoria: tr('Curadoria (Artístico-cultural)'),
+        exposicao: tr('Exposição (Artístico-cultural)'),
+        obra_artistica: tr('Obra artística'),
+        apresentacao_artistica: tr('Apresentação artística'),
+        artistico_cultural: tr('Artístico-cultural'),
         outro: tr('Outros'),
         '': tr('Tipo não informado'),
     };
@@ -179,10 +184,9 @@
     }
 
     function renderTudo() {
-        const row = document.getElementById('prd-row-distribuicao');
+        const cardDist = document.getElementById('prd-card-distribuicao');
         const temDist = Boolean(estado.distribuicao && Number(estado.distribuicao.total || 0) > 0);
-        const temCotas = Boolean(estado.cotasAnexoII && estado.cotasAnexoII.itens && estado.cotasAnexoII.itens.length);
-        if (row) row.hidden = !temDist && !temCotas;
+        if (cardDist) cardDist.hidden = !temDist;
         renderCotasAnexoII();
         if (!temDist) return;
         renderPaises();

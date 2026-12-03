@@ -215,10 +215,12 @@
         const linhas = r.iesLista.map(s => {
             const k = chave(s);
             const da = r.eventos.filter(e => chave(e.ies) === k);
-            return { s, n: da.length, intl: da.reduce((t, e) => t + e.internacional, 0) };
-        }).sort((a, b) => b.n - a.n || b.intl - a.intl);
-        const maxN = Math.max(1, ...linhas.map(l => l.n));
-        const maxI = Math.max(1, ...linhas.map(l => l.intl));
+            const pub = da.reduce((t, e) => t + e.publico, 0);
+            const intl = da.reduce((t, e) => t + e.internacional, 0);
+            const local = Math.max(0, pub - intl);
+            return { s, n: da.length, pub, intl, local };
+        }).filter(l => l.n > 0 || l.pub > 0).sort((a, b) => b.intl - a.intl || b.pub - a.pub || b.n - a.n);
+        const maxPub = Math.max(1, ...linhas.map(l => l.pub));
 
         const pEv = r.eventos.length === 1
             ? tr('1 evento em %{ano}', { ano: r.anoRef })
@@ -227,15 +229,21 @@
             ? tr('%{total} participantes, %{intl} estrangeiros%{pct}', { total: fmtInt(total), intl: fmtInt(intl), pct: total ? ' (' + Math.round(intl / total * 100) + '%)' : '' })
             : '';
         const sub = pPart ? pEv + ' · ' + pPart : pEv;
-        const html = cabecalho('cs-ev-tit', tr('Eventos no campus'), esc(sub), botao(tr('Ver eventos'), 'aba:0'))
+        const html = cabecalho('cs-ev-tit', tr('Eventos no campus e alcance internacional'), esc(sub), botao(tr('Ver eventos'), 'aba:0'))
             + aviso
             + (r.eventos.length
-                ? '<div class="cs-subhead"><h4 class="cr-lbl">' + esc(tr('Por IES')) + '</h4><div class="cr-legenda" aria-hidden="true"><span><i class="cr-sw"></i>' + esc(tr('Eventos')) + '</span><span><i class="cr-sw cr-sw--base"></i>' + esc(tr('Público estrangeiro')) + '</span></div></div>'
-                + '<div class="cr-linhas">' + linhas.map(l => '<div class="cr-linha cs-linha-ev"><span class="cr-ies">' + esc(l.s) + '</span>'
-                    + '<div class="cr-dupla" role="img" aria-label="' + esc(tr('%{ies}: %{n} eventos, %{intl} estrangeiros no público', { ies: l.s, n: l.n, intl: l.intl })) + '">'
-                    + '<div class="gv-barra cr-fina"><span data-style-w="' + (l.n / maxN * 100) + '%"></span></div>'
-                    + '<div class="gv-barra cr-fina"><span class="cr-base" data-style-w="' + (l.intl / maxI * 100) + '%"></span></div></div>'
-                    + '<span class="cr-n"><strong>' + l.n + '</strong> <span class="cr-mudo">· ' + esc(tr('%{n} estr.', { n: fmtInt(l.intl) })) + '</span></span></div>').join('') + '</div>'
+                ? '<div class="cs-subhead"><h4 class="cr-lbl">' + esc(tr('Público por IES')) + '</h4><div class="cr-legenda" aria-hidden="true"><span><i class="cr-sw"></i>' + esc(tr('Público internacional')) + '</span><span><i class="cr-sw cr-sw--base"></i>' + esc(tr('Público local')) + '</span></div></div>'
+                + '<div class="cr-linhas">' + linhas.map(l => {
+                    const wIntl = (l.intl / maxPub * 100).toFixed(1) + '%';
+                    const wLoc = (l.local / maxPub * 100).toFixed(1) + '%';
+                    const rotEv = l.n === 1 ? tr('1 ev.') : tr('%{n} ev.', { n: fmtInt(l.n) });
+                    const aria = tr('%{ies}: %{n} eventos, %{pub} participantes (%{intl} internacionais, %{loc} locais)', { ies: l.s, n: l.n, pub: l.pub, intl: l.intl, loc: l.local });
+                    return '<div class="cr-linha cs-linha-ev"><span class="cr-ies">' + esc(l.s) + '</span>'
+                        + '<div class="cr-stack cr-stack--linha" role="img" aria-label="' + esc(aria) + '" title="' + esc(aria) + '">'
+                        + '<span class="v" data-style-w="' + wIntl + '"></span>'
+                        + '<span class="p" data-style-w="' + wLoc + '"></span></div>'
+                        + '<span class="cr-n"><strong>' + esc(rotEv) + '</strong> <span class="cr-mudo">· ' + fmtInt(l.pub) + ' (' + fmtInt(l.intl) + ')</span></span></div>';
+                }).join('') + '</div>'
                 : '<p class="gv-vazio">' + esc(tr('Nenhum evento registrado em %{ano}.', { ano: r.anoRef })) + '</p>');
         mostrar('cs-eventos', html);
     }
@@ -272,15 +280,28 @@
             const da = p.filter(x => chave(x.ies) === k);
             const cats = CATEGORIAS.map(([id]) => da.filter(x => x.categoria === id).length);
             return { s, cats, total: da.length };
-        }).sort((a, b) => b.total - a.total);
-        const tabela = '<div class="gv-tabela-scroll"><table class="cr-tabela cs-tabela-es"><thead><tr><th scope="col" class="l">' + esc(tr('IES')) + '</th>'
-            + CATEGORIAS.map(([, rot]) => '<th scope="col">' + esc(rot) + '</th>').join('') + '<th scope="col">' + esc(tr('Total')) + '</th></tr></thead><tbody>'
-            + linhas.map(l => '<tr><th scope="row" class="l">' + esc(l.s) + '</th>'
-                + l.cats.map(n => '<td class="' + (n ? '' : 'cs-zero') + '">' + n + '</td>').join('')
-                + '<td><strong>' + l.total + '</strong></td></tr>').join('')
-            + '</tbody></table></div>';
+        }).filter(l => l.total > 0).sort((a, b) => b.total - a.total);
+        const maxTot = Math.max(1, ...linhas.map(l => l.total));
+        const classesCat = ['cs-cat-docente', 'cs-cat-pesq', 'cs-cat-pos', 'cs-cat-tec'];
+        const swCat = ['', 'cr-sw--pesq', 'cr-sw--pos', 'cr-sw--tec-cs'];
+        const totaisCat = CATEGORIAS.map(([, rot], i) => ({
+            rot,
+            sw: swCat[i],
+            n: linhas.reduce((acc, l) => acc + (l.cats[i] || 0), 0),
+        }));
+        const legenda = '<div class="cr-legenda" aria-hidden="true">'
+            + totaisCat.map(c => '<span><i class="cr-sw' + (c.sw ? ' ' + c.sw : '') + '"></i>' + esc(c.rot) + ' (' + fmtInt(c.n) + ')</span>').join('')
+            + '</div>';
+        const barras = '<div class="cr-linhas">' + linhas.map(l => {
+            const aria = l.s + ': ' + CATEGORIAS.map(([, rot], i) => l.cats[i] + ' ' + rot.toLowerCase()).join(', ') + ' (total ' + l.total + ')';
+            return '<div class="cr-linha cs-linha-es"><span class="cr-ies">' + esc(l.s) + '</span>'
+                + '<div class="cr-stack cr-stack--linha" role="img" aria-label="' + esc(aria) + '" title="' + esc(aria) + '">'
+                + l.cats.map((n, i) => '<span class="' + classesCat[i] + '" data-style-w="' + (n / maxTot * 100).toFixed(1) + '%"></span>').join('')
+                + '</div>'
+                + '<span class="cr-n"><strong>' + fmtInt(l.total) + '</strong></span></div>';
+        }).join('') + '</div>';
 
-        mostrar('cs-estrangeiros', cabecalho('cs-es-tit', tr('Estrangeiros ativos por IES e perfil'), esc(sub), botao(tr('Ver pessoas'), 'aba:1')) + tabela);
+        mostrar('cs-estrangeiros', cabecalho('cs-es-tit', tr('Estrangeiros ativos por IES e perfil'), esc(sub), botao(tr('Ver pessoas'), 'aba:1')) + legenda + barras);
     }
 
 
@@ -491,8 +512,10 @@
         estado.inicializado = true;
         injetarBotaoFiltros();
         const main = document.getElementById('conteudo');
-        if (main) main.addEventListener('click', aoClicar);
+        if (main) {
+            main.addEventListener('click', aoClicar);
             main.addEventListener('click', aoClicarRegiao);
+        }
         [['casa-filtro-ies', 'ies'], ['casa-filtro-ano', 'ano']].forEach(([id, campo]) => {
             const el = document.getElementById(id);
             if (el) el.addEventListener('change', () => { estado.filtros[campo] = el.value; atualizarTudo(); });

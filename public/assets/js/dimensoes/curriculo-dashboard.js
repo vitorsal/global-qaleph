@@ -219,8 +219,13 @@
 
 
     function linhaPpg(p) {
-        return '<li><span class="cr-nota" aria-label="' + esc(tr('Nota %{nota}', { nota: p.nota || tr('não informada') })) + '">' + esc(p.nota || '–') + '</span>'
-            + '<span class="cr-ppg-nome">' + esc(p.nome) + '</span><span class="cr-ppg-ies">' + esc(p.ies) + '</span></li>';
+        const n = Number(p.nota);
+        const ehPrio = Number.isFinite(n) && n >= 5;
+        return '<li' + (ehPrio ? ' class="cr-ppg-prioridade"' : '') + '>'
+            + '<span class="cr-nota' + (ehPrio ? ' cr-nota--alta' : '') + '" aria-label="' + esc(tr('Nota %{nota}', { nota: p.nota || tr('não informada') })) + '">' + esc(p.nota || '–') + '</span>'
+            + '<span class="cr-ppg-nome">' + esc(p.nome) + '</span>'
+            + (ehPrio ? '<span class="cr-tag-prio">' + esc(tr('Nota 5–7')) + '</span>' : '')
+            + '<span class="cr-ppg-ies">' + esc(p.ies) + '</span></li>';
     }
 
     function renderPaginas(r) {
@@ -238,27 +243,36 @@
             const k = chave(s);
             const da = u.filter(p => chave(p.ies) === k);
             const v = da.filter(p => p.status === 'verificada').length;
-            return { s, v, t: da.length };
+            const a = da.filter(p => p.status === 'andamento').length;
+            const sm = da.length - v - a;
+            return { s, v, a, sm, t: da.length };
         }).filter(x => x.t > 0).sort((a, b) => (b.v / b.t) - (a.v / a.t) || b.t - a.t);
 
         const notaN = (p) => { const n = Number(p.nota); return Number.isFinite(n) ? n : 0; };
         const semPagina = u.filter(p => p.status === 'sem').sort((a, b) => notaN(b) - notaN(a) || a.nome.localeCompare(b.nome, 'pt-BR'));
         const visiveis = estado.listaPpgsAberta ? semPagina : semPagina.slice(0, PPGS_LISTA_INICIAL);
 
-        const titulo = r.temListaPpgs ? tr('Páginas dos PPGs em língua estrangeira') : tr('Páginas dos PPGs em língua estrangeira (cadastradas)');
+        const titulo = r.temListaPpgs ? tr('Cobertura de páginas dos PPGs') : tr('Cobertura de páginas dos PPGs (cadastradas)');
         const sub = esc(tr('%{ver} de %{total} PPGs com página verificada · %{pct}%', { ver, total: u.length, pct: Math.round(ver / u.length * 100) }));
         const html = cabecalho('cr-pag-tit', titulo, sub, botao(tr('Cadastrar página'), 'cad:0'))
             + '<div class="cr-stack" role="img" aria-label="' + esc(tr('%{ver} verificadas, %{and} em andamento, %{sem} sem página', { ver, and, sem })) + '">'
-            + '<span class="v" data-style-w="' + pct(ver) + '"></span><span class="p" data-style-w="' + pct(and) + '"></span></div>'
+            + '<span class="v" data-style-w="' + pct(ver) + '"></span><span class="p" data-style-w="' + pct(and) + '"></span><span class="s" data-style-w="' + pct(sem) + '"></span></div>'
             + '<div class="gv-pills">'
             + pill(ver === 1 ? tr('1 verificada') : tr('%{n} verificadas', { n: fmtInt(ver) }), 'ok')
             + pill(tr('%{n} em andamento', { n: and }), 'aviso')
             + pill(tr('%{n} sem página', { n: sem }), 'neutro') + '</div>'
             + '<div class="cr-cols">'
-            + '<div><h4 class="cr-lbl">' + esc(tr('Por IES')) + '</h4><div class="cr-linhas">'
-            + porIES.map(x => '<div class="cr-linha"><span class="cr-ies">' + esc(x.s) + '</span>'
-                + '<div class="gv-barra" role="img" aria-label="' + esc(tr('%{ies}: %{v} de %{t}', { ies: x.s, v: x.v, t: x.t })) + '"><span data-style-w="' + (x.v / x.t * 100) + '%"></span></div>'
-                + '<span class="cr-n">' + x.v + '/' + x.t + '</span></div>').join('')
+            + '<div><h4 class="cr-lbl">' + esc(tr('Por IES (3 estados)')) + '</h4><div class="cr-linhas">'
+            + porIES.map(x => {
+                const pV = (x.v / x.t * 100).toFixed(1) + '%';
+                const pA = (x.a / x.t * 100).toFixed(1) + '%';
+                const pS = (x.sm / x.t * 100).toFixed(1) + '%';
+                const aria = tr('%{ies}: %{v} verificadas, %{a} em andamento, %{s} sem página (total %{t})', { ies: x.s, v: x.v, a: x.a, s: x.sm, t: x.t });
+                return '<div class="cr-linha"><span class="cr-ies">' + esc(x.s) + '</span>'
+                    + '<div class="cr-stack cr-stack--linha" role="img" aria-label="' + esc(aria) + '" title="' + esc(aria) + '">'
+                    + '<span class="v" data-style-w="' + pV + '"></span><span class="p" data-style-w="' + pA + '"></span><span class="s" data-style-w="' + pS + '"></span></div>'
+                    + '<span class="cr-n">' + x.v + '/' + x.t + '</span></div>';
+            }).join('')
             + '</div></div>'
             + '<div><h4 class="cr-lbl">' + esc(tr('Sem página, por nota CAPES')) + '</h4>'
             + (semPagina.length
@@ -274,9 +288,17 @@
         const linhas = r.iesLista.map(s => {
             const k = chave(s);
             const base = Object.prototype.hasOwnProperty.call(r.baseline, k) ? r.baseline[k] : null;
-            const atual = r.disciplinas.filter(d => chave(d.ies) === k).length;
-            return { s, base, atual };
-        }).sort((a, b) => b.atual - a.atual || (b.base || 0) - (a.base || 0));
+            const discsIes = r.disciplinas.filter(d => chave(d.ies) === k);
+            const atual = discsIes.length;
+            const matricIes = discsIes.reduce((acc, d) => acc + d.matriculados, 0);
+            const delta = base != null ? (atual - base) : null;
+            return { s, base, atual, matricIes, delta };
+        }).sort((a, b) => {
+            const da = a.delta != null ? a.delta : -Infinity;
+            const db = b.delta != null ? b.delta : -Infinity;
+            if (db !== da) return db - da;
+            return b.atual - a.atual || (b.base || 0) - (a.base || 0);
+        });
         const max = Math.max(1, ...linhas.map(l => Math.max(l.atual, l.base || 0)));
         const temBase = linhas.some(l => l.base != null);
         if (!estado.disciplinas.length && !temBase) {
@@ -286,51 +308,81 @@
         const matric = r.disciplinas.reduce((n, d) => n + d.matriculados, 0);
 
         const legenda = '<div class="cr-legenda" aria-hidden="true">'
-            + (temBase ? '<span><i class="cr-sw cr-sw--base"></i>' + esc(tr('Linha de base')) + '</span>' : '')
-            + '<span><i class="cr-sw"></i>' + r.anoRef + '</span></div>';
+            + (temBase ? '<span><i class="cr-sw cr-sw--ponto cr-sw--ponto-base"></i>' + esc(tr('Linha de base')) + '</span>' : '')
+            + '<span><i class="cr-sw cr-sw--ponto"></i>' + r.anoRef + '</span></div>';
         const pDisc = r.disciplinas.length === 1
             ? tr('1 disciplina em %{ano}', { ano: r.anoRef })
             : tr('%{n} disciplinas em %{ano}', { n: fmtInt(r.disciplinas.length), ano: r.anoRef });
         const pMat = matric === 1 ? tr('1 discente matriculado') : tr('%{n} discentes matriculados', { n: fmtInt(matric) });
-        const html = cabecalho('cr-disc-tit', tr('Disciplinas em língua estrangeira'),
+        const html = cabecalho('cr-disc-tit', tr('Evolução de disciplinas vs. linha de base'),
             esc(pDisc + ' · ' + pMat), legenda)
-            + '<div class="cr-linhas">' + linhas.map(l => '<div class="cr-linha cr-linha--dupla"><span class="cr-ies">' + esc(l.s) + '</span>'
-                + '<div class="cr-dupla" role="img" aria-label="' + esc(l.base != null
-                    ? tr('%{ies}: linha de base %{base} por ano, %{atual} em %{ano}', { ies: l.s, base: fmtDec(l.base), atual: l.atual, ano: r.anoRef })
-                    : tr('%{ies}: %{atual} em %{ano}', { ies: l.s, atual: l.atual, ano: r.anoRef })) + '">'
-                + (temBase ? '<div class="gv-barra cr-fina"><span class="cr-base" data-style-w="' + ((l.base || 0) / max * 100) + '%"></span></div>' : '')
-                + '<div class="gv-barra cr-fina"><span data-style-w="' + (l.atual / max * 100) + '%"></span></div></div>'
-                + '<span class="cr-n">' + (temBase ? '<span class="cr-mudo">' + (l.base != null ? fmtDec(l.base) : '–') + ' → </span>' : '') + '<strong>' + l.atual + '</strong></span></div>').join('')
+            + '<div class="cr-linhas">' + linhas.map(l => {
+                const posAtual = Math.min(96, Math.max(4, (l.atual / max * 92) + 4));
+                const posBase = l.base != null ? Math.min(96, Math.max(4, (l.base / max * 92) + 4)) : null;
+                const segLeft = posBase != null ? Math.min(posBase, posAtual) : 0;
+                const segW = posBase != null ? Math.abs(posAtual - posBase) : 0;
+                const clsVar = l.delta == null ? 'neu' : (l.delta > 0.05 ? 'pos' : (l.delta < -0.05 ? 'neg' : 'neu'));
+                const setaTxt = l.delta == null
+                    ? String(l.atual)
+                    : (l.delta > 0.05 ? '↑ +' + fmtDec(l.delta) : (l.delta < -0.05 ? '↓ ' + fmtDec(l.delta) : '= 0'));
+                const aria = l.base != null
+                    ? tr('%{ies}: linha de base %{base}, %{atual} em %{ano} (variação %{delta}), %{m} matriculados', { ies: l.s, base: fmtDec(l.base), atual: l.atual, ano: r.anoRef, delta: setaTxt, m: l.matricIes })
+                    : tr('%{ies}: %{atual} em %{ano}, %{m} matriculados', { ies: l.s, atual: l.atual, ano: r.anoRef, m: l.matricIes });
+                return '<div class="cr-linha cr-linha--dupla"><span class="cr-ies">' + esc(l.s) + '</span>'
+                    + '<div class="cr-dumb-wrap" role="img" aria-label="' + esc(aria) + '" title="' + esc(aria) + '">'
+                    + '<div class="cr-dumb-trilho">'
+                    + (posBase != null ? '<span class="cr-dumb-seg cr-dumb-seg--' + clsVar + '" data-style-left="' + segLeft.toFixed(1) + '%" data-style-w="' + segW.toFixed(1) + '%"></span>' : '')
+                    + (posBase != null ? '<span class="cr-dumb-ponto cr-dumb-ponto--base" data-style-left="' + posBase.toFixed(1) + '%"></span>' : '')
+                    + '<span class="cr-dumb-ponto cr-dumb-ponto--atual" data-style-left="' + posAtual.toFixed(1) + '%"></span>'
+                    + '</div></div>'
+                    + '<span class="cr-n"><span class="cr-delta--' + clsVar + '">' + esc(setaTxt) + '</span> <span class="cr-mudo">· ' + fmtInt(l.matricIes) + 'm</span></span></div>';
+            }).join('')
             + '</div>'
             + (temBase
-                ? '<p class="cr-nota-rodape">' + esc(tr('Linha de base: média anual dos 4 períodos apurados no diagnóstico.')) + '</p>'
+                ? '<p class="cr-nota-rodape">' + esc(tr('Linha de base: média anual dos 4 períodos apurados no diagnóstico. Ordenado por maior avanço.')) + '</p>'
                 : '<p class="cr-nota-rodape">' + esc(tr('Sem linha de base: o diagnóstico das IES ainda não tem a média de disciplinas em língua estrangeira.')) + '</p>');
         mostrar('cr-disciplinas', html);
     }
 
 
     function renderIdiomas(r) {
-        if (!estado.disciplinas.length) {
+        if (!estado.disciplinas.length && !estado.paginas.length) {
             mostrar('cr-idiomas', null);
             return;
         }
-        const cont = {};
-        r.disciplinas.forEach(d => { if (d.idioma) cont[d.idioma] = (cont[d.idioma] || 0) + 1; });
-        const itens = Object.entries(cont).sort((a, b) => b[1] - a[1]);
-        const total = r.disciplinas.length;
-        const max = Math.max(1, ...itens.map(i => i[1]));
-        const pagIdiomas = {};
-        r.universo.filter(p => p.status === 'verificada').forEach(p => p.idiomas.forEach(i => { pagIdiomas[i] = (pagIdiomas[i] || 0) + 1; }));
-        const rodapePag = Object.entries(pagIdiomas).sort((a, b) => b[1] - a[1])
-            .map(([i, n]) => tr('%{n} em %{idioma}', { n, idioma: tr(i).toLowerCase() })).join(', ');
+        const discCont = {};
+        r.disciplinas.forEach(d => { if (d.idioma) discCont[d.idioma] = (discCont[d.idioma] || 0) + 1; });
+        const pagCont = {};
+        r.universo.filter(p => p.status === 'verificada').forEach(p => p.idiomas.forEach(i => { pagCont[i] = (pagCont[i] || 0) + 1; }));
+
+        const todosIdiomas = Array.from(new Set(Object.keys(discCont).concat(Object.keys(pagCont))));
+        const itens = todosIdiomas.map(nome => ({
+            nome,
+            disc: discCont[nome] || 0,
+            pag: pagCont[nome] || 0,
+        })).sort((a, b) => (b.disc + b.pag) - (a.disc + a.pag) || b.disc - a.disc);
+
+        const totalDisc = r.disciplinas.length;
+        const totalPag = Object.values(pagCont).reduce((s, v) => s + v, 0);
+        const max = Math.max(1, ...itens.map(i => Math.max(i.disc, i.pag)));
+
+        const legenda = '<div class="cr-legenda" aria-hidden="true">'
+            + '<span><i class="cr-sw"></i>' + esc(tr('Disciplinas (%{n})', { n: fmtInt(totalDisc) })) + '</span>'
+            + '<span><i class="cr-sw cr-sw--pag"></i>' + esc(tr('Páginas PPG ativas (%{n})', { n: fmtInt(totalPag) })) + '</span></div>';
 
         const corpo = itens.length
-            ? '<div class="cr-linhas">' + itens.map(([nome, n]) => '<div class="cr-linha cr-linha--larga"><span>' + esc(tr(nome)) + '</span>'
-                + '<div class="gv-barra" role="img" aria-label="' + esc(tr(nome) + ': ' + n) + '"><span data-style-w="' + (n / max * 100) + '%"></span></div>'
-                + '<span class="cr-n">' + n + ' <span class="cr-mudo">· ' + Math.round(n / total * 100) + '%</span></span></div>').join('') + '</div>'
-            : '<p class="gv-vazio">' + esc(tr('Nenhuma disciplina em %{ano}.', { ano: r.anoRef })) + '</p>';
-        mostrar('cr-idiomas', cabecalho('cr-id-tit', tr('Idiomas de ensino'), esc(tr('Disciplinas cadastradas em %{ano}', { ano: r.anoRef }))) + corpo
-            + (rodapePag ? '<p class="cr-nota-rodape">' + esc(tr('Páginas de PPG verificadas: %{resumo}.', { resumo: rodapePag })) + '</p>' : ''));
+            ? '<div class="cr-linhas">' + itens.map(i => {
+                const pctD = totalDisc ? Math.round(i.disc / totalDisc * 100) : 0;
+                const aria = tr('%{idioma}: %{disc} disciplinas (%{pctD}%), %{pag} páginas de PPG ativas', { idioma: tr(i.nome), disc: i.disc, pctD, pag: i.pag });
+                return '<div class="cr-linha cr-linha--larga"><span>' + esc(tr(i.nome)) + '</span>'
+                    + '<div class="cr-dupla" role="img" aria-label="' + esc(aria) + '" title="' + esc(aria) + '">'
+                    + '<div class="gv-barra cr-fina"><span data-style-w="' + (i.disc / max * 100).toFixed(1) + '%"></span></div>'
+                    + '<div class="gv-barra cr-fina"><span class="cr-pag" data-style-w="' + (i.pag / max * 100).toFixed(1) + '%"></span></div>'
+                    + '</div>'
+                    + '<span class="cr-n"><strong>' + i.disc + '</strong> <span class="cr-mudo">/ ' + i.pag + '</span></span></div>';
+            }).join('') + '</div>'
+            : '<p class="gv-vazio">' + esc(tr('Nenhuma disciplina ou página ativa para o recorte.')) + '</p>';
+        mostrar('cr-idiomas', cabecalho('cr-id-tit', tr('Diversidade linguística'), esc(tr('Disciplinas em %{ano} vs. Páginas PPG ativas', { ano: r.anoRef })), legenda) + corpo);
     }
 
 
@@ -340,36 +392,65 @@
             return;
         }
         if (!r.cursos.length) {
-            mostrar('cr-capacitacao', cabecalho('cr-cap-tit', tr('Capacitação linguística e diversificação curricular'), esc(tr('Nenhuma iniciativa registrada')), botao(tr('Cadastrar iniciativa'), 'cad:2'))
+            mostrar('cr-capacitacao', cabecalho('cr-cap-tit', tr('Iniciativas formativas e público alcançado'), esc(tr('Nenhuma iniciativa registrada')), botao(tr('Cadastrar iniciativa'), 'cad:2'))
                 + '<p class="gv-vazio">' + esc(tr('Registre cursos de idiomas, PLE, COIL e outras iniciativas formativas.')) + '</p>');
             return;
         }
         const grupos = {};
         r.cursos.forEach(c => {
             const k = TIPO_INICIATIVA[c.tipo] ? c.tipo : 'outros';
-            const g = grupos[k] || (grupos[k] = { n: 0, docentes: 0, discentes: 0, tecnicos: 0 });
-            g.n += 1; g.docentes += c.docentes; g.discentes += c.discentes; g.tecnicos += c.tecnicos;
+            const g = grupos[k] || (grupos[k] = { n: 0, docentes: 0, discentes: 0, tecnicos: 0, total: 0 });
+            g.n += 1;
+            g.docentes += c.docentes;
+            g.discentes += c.discentes;
+            g.tecnicos += c.tecnicos;
+            g.total += c.docentes + c.discentes + c.tecnicos;
         });
-        const ordem = Object.keys(TIPO_INICIATIVA).concat(['outros']).filter(k => grupos[k]);
-        const tot = ordem.reduce((t, k) => ({ n: t.n + grupos[k].n, docentes: t.docentes + grupos[k].docentes, discentes: t.discentes + grupos[k].discentes, tecnicos: t.tecnicos + grupos[k].tecnicos }), { n: 0, docentes: 0, discentes: 0, tecnicos: 0 });
+        const ordem = Object.keys(TIPO_INICIATIVA).concat(['outros']).filter(k => grupos[k])
+            .sort((a, b) => grupos[b].total - grupos[a].total || grupos[b].n - grupos[a].n);
+        const tot = ordem.reduce((t, k) => ({
+            n: t.n + grupos[k].n,
+            docentes: t.docentes + grupos[k].docentes,
+            discentes: t.discentes + grupos[k].discentes,
+            tecnicos: t.tecnicos + grupos[k].tecnicos,
+            total: t.total + grupos[k].total,
+        }), { n: 0, docentes: 0, discentes: 0, tecnicos: 0, total: 0 });
+        const maxTot = Math.max(1, ...ordem.map(k => grupos[k].total));
         const nIES = new Set(r.cursos.map(c => chave(c.ies)).filter(Boolean)).size;
-        const celulas = (g) => '<td>' + fmtInt(g.n) + '</td><td>' + fmtInt(g.docentes) + '</td><td>' + fmtInt(g.discentes) + '</td><td>' + fmtInt(g.tecnicos) + '</td>';
         const pInic = tot.n === 1 ? tr('1 iniciativa') : tr('%{n} iniciativas', { n: fmtInt(tot.n) });
         const pIes = nIES === 1 ? tr('1 IES') : tr('%{n} IES', { n: fmtInt(nIES) });
         const subCap = estado.filtros.ano
-            ? tr('%{inic} em %{ano} em %{ies}', { inic: pInic, ano: estado.filtros.ano, ies: pIes })
-            : tr('%{inic} em %{ies}', { inic: pInic, ies: pIes });
-        const html = cabecalho('cr-cap-tit', tr('Capacitação linguística e diversificação curricular'),
+            ? tr('%{inic} em %{ano} em %{ies} · %{part} participantes', { inic: pInic, ano: estado.filtros.ano, ies: pIes, part: fmtInt(tot.total) })
+            : tr('%{inic} em %{ies} · %{part} participantes', { inic: pInic, ies: pIes, part: fmtInt(tot.total) });
+        const legenda = '<div class="cr-legenda" aria-hidden="true">'
+            + '<span><i class="cr-sw"></i>' + esc(tr('Discentes (%{n})', { n: fmtInt(tot.discentes) })) + '</span>'
+            + '<span><i class="cr-sw cr-sw--doc"></i>' + esc(tr('Docentes (%{n})', { n: fmtInt(tot.docentes) })) + '</span>'
+            + '<span><i class="cr-sw cr-sw--tec"></i>' + esc(tr('Técnicos (%{n})', { n: fmtInt(tot.tecnicos) })) + '</span></div>';
+
+        const html = cabecalho('cr-cap-tit', tr('Iniciativas formativas e público alcançado'),
             esc(subCap), botao(tr('Ver iniciativas'), 'aba:2'))
-            + '<div class="gv-tabela-scroll"><table class="cr-tabela"><thead><tr>'
-            + '<th scope="col" class="l">' + esc(tr('Tipo')) + '</th><th scope="col">' + esc(tr('Iniciativas')) + '</th><th scope="col">' + esc(tr('Docentes')) + '</th><th scope="col">' + esc(tr('Discentes')) + '</th><th scope="col">' + esc(tr('Técnicos')) + '</th>'
-            + '</tr></thead><tbody>'
+            + legenda
+            + '<div class="cr-linhas">'
             + ordem.map(k => {
                 const info = TIPO_INICIATIVA[k] || { rotulo: tr('Outros tipos'), desc: tr('Registros com tipo antigo ou não informado') };
-                return '<tr><th scope="row" class="l">' + esc(info.rotulo) + '<span>' + esc(info.desc) + '</span></th>' + celulas(grupos[k]) + '</tr>';
+                const g = grupos[k];
+                const wDisc = (g.discentes / maxTot * 100).toFixed(1) + '%';
+                const wDoc = (g.docentes / maxTot * 100).toFixed(1) + '%';
+                const wTec = (g.tecnicos / maxTot * 100).toFixed(1) + '%';
+                const aria = tr('%{cat}: %{disc} discentes, %{doc} docentes, %{tec} técnicos (%{n} iniciativas)', {
+                    cat: info.rotulo, disc: g.discentes, doc: g.docentes, tec: g.tecnicos, n: g.n,
+                });
+                return '<div class="cr-linha cr-linha--larga">'
+                    + '<div class="cr-cat-txt" title="' + esc(info.desc) + '"><span class="cr-cat-nome">' + esc(info.rotulo) + '</span>'
+                    + '<span class="cr-cat-sub">' + esc(g.n === 1 ? tr('1 iniciativa') : tr('%{n} iniciativas', { n: g.n })) + '</span></div>'
+                    + '<div class="cr-stack cr-stack--linha" role="img" aria-label="' + esc(aria) + '" title="' + esc(aria) + '">'
+                    + '<span class="disc" data-style-w="' + wDisc + '"></span>'
+                    + '<span class="doc" data-style-w="' + wDoc + '"></span>'
+                    + '<span class="tec" data-style-w="' + wTec + '"></span>'
+                    + '</div>'
+                    + '<span class="cr-n"><strong>' + fmtInt(g.total) + '</strong></span></div>';
             }).join('')
-            + (ordem.length > 1 ? '<tr class="cr-total"><th scope="row" class="l">' + esc(tr('Total')) + '</th>' + celulas(tot) + '</tr>' : '')
-            + '</tbody></table></div>';
+            + '</div>';
         mostrar('cr-capacitacao', html);
     }
 

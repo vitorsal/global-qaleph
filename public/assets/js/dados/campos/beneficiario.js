@@ -234,23 +234,6 @@
           "dica": "id do pedido que criou a ficha."
         },
         {
-          "nome": "base_legal_tratamento",
-          "label": "Base Legal de Tratamento (LGPD Art. 7º)",
-          "tipo": "select",
-          "opcoes": [
-            "execucao_politica_publica",
-            "cumprimento_obrigacao_legal",
-            "consentimento",
-            "execucao_contrato"
-          ],
-          "frente": true
-        },
-        {
-          "nome": "finalidade_tratamento",
-          "label": "Finalidade do Tratamento (LGPD)",
-          "tipo": "area"
-        },
-        {
           "nome": "data_consentimento",
           "label": "Data do Consentimento (LGPD)",
           "tipo": "data"

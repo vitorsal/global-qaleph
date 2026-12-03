@@ -108,10 +108,6 @@
               "label": "Visitante Convidado"
             },
             {
-              "valor": "mobilidade_formal",
-              "label": "Mobilidade Formal (Dimensão 5)"
-            },
-            {
               "valor": "outro",
               "label": "Outro"
             }
@@ -119,14 +115,6 @@
           "obrigatorio": true,
           "frente": true,
           "colSpan": 4
-        },
-        {
-          "nome": "is_mobilidade_formal",
-          "label": "É mobilidade formal (Dimensão 5)?",
-          "tipo": "booleano",
-          "frente": true,
-          "colSpan": 4,
-          "dica": "Se Sim, será excluído da contagem da Internacionalização em Casa (Dimensão 4)"
         },
         {
           "nome": "data_inicio",

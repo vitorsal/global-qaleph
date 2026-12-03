@@ -65,6 +65,7 @@
         <section class="tl-secao tl-card coop-card gv-card" id="orc-roteiro" aria-labelledby="orc-rot-tit" hidden></section>
 
         <div class="tl-aviso" id="orc-aviso" hidden></div>
+        <div class="tl-aviso orc-aviso-equidade" id="orc-equidade" hidden></div>
 
         <section class="tl-secao tl-card gv-card orc2-faixa" id="orc-dup" aria-label="Lançamentos em duplicidade" data-t-attr="aria-label" hidden></section>
 
@@ -117,8 +118,11 @@
                             <option value="" data-t>Todos os status</option>
                             <option value="aprovado" data-t>Aprovado</option>
                             <option value="em_execucao" data-t>Em execução</option>
-                            <option value="prestacao_pendente" data-t>Prestação pendente</option>
-                            <option value="concluido" data-t>Concluído</option>
+                            <option value="prest_pendente" data-t>Prestação pendente</option>
+                            <option value="prest_em_analise" data-t>Prestação em análise</option>
+                            <option value="prest_pendencia" data-t>Em diligência</option>
+                            <option value="prest_aprovada" data-t>Prestação aprovada</option>
+                            <option value="prest_inadimplente" data-t>Rejeitada / Inadimplente</option>
                             <option value="rejeitado" data-t>Rejeitado / Devolvido</option>
                         </select>
                     </div>
@@ -163,6 +167,8 @@
     </div>
 
     <div class="orc-tab-pane is-hidden" id="orc-tab-pane-3" role="tabpanel">
+        <div id="orc-repasses-kpis" class="orc-rx-kpis"></div>
+
         <section class="tl-secao tl-card" id="orc-repasses-secao">
             <div class="tb-cab">
                 <div class="tb-cab-tit">
@@ -172,6 +178,25 @@
                 <div class="tb-cab-acoes">
                     <button type="button" class="tb-btn tb-btn-cadastro" id="btn-novo-repasse-aba" aria-haspopup="dialog" data-t>+ Informar Repasse</button>
                 </div>
+            </div>
+            <div class="tb-barra-linha tb-barra-linha--inline" id="orc-rx-filtros">
+                <select class="tb-select" id="orc-rx-filtro-ano" aria-label="Filtrar por exercício" data-t-attr="aria-label">
+                    <option value="" data-t>Todos os exercícios</option>
+                </select>
+                <select class="tb-select" id="orc-rx-filtro-ies" aria-label="Filtrar por instituição" data-t-attr="aria-label">
+                    <option value="" data-t>Todas as instituições</option>
+                </select>
+                <select class="tb-select" id="orc-rx-filtro-inst" aria-label="Filtrar por instrumento" data-t-attr="aria-label">
+                    <option value="" data-t>Todos os instrumentos</option>
+                    <option value="auxpe">AUXPE</option>
+                    <option value="ted">TED</option>
+                    <option value="ted_simec">TED (SIMEC)</option>
+                    <option value="convenio">Convênio</option>
+                    <option value="convenio_transfere_gov">Convênio (Transfere.gov)</option>
+                    <option value="descentralizacao_orcamentaria">Descentralização Orçamentária</option>
+                    <option value="outro">Outro</option>
+                </select>
+                <input type="search" class="tb-busca" id="orc-rx-busca" placeholder="Buscar processo, AUXPE, descrição ou GRU…" data-t-attr="placeholder">
             </div>
             <div id="orc-repasses-conteudo"></div>
         </section>
@@ -189,15 +214,31 @@
         <section class="tl-secao tl-card" id="orc-despesas-secao">
             <div class="tb-cab">
                 <div class="tb-cab-tit">
-                    <h3 data-t>Despesas executadas e devoluções via GRU</h3>
+                    <h3 data-t>Despesas executadas</h3>
                     <span class="tb-contagem" id="orc-despesas-count" data-t>0 registros</span>
+                </div>
+                <div class="tb-cab-acoes">
+                    <button type="button" class="tb-btn tb-btn-secundario" id="btn-nova-despesa-aba" data-t>+ Registrar Despesa</button>
                 </div>
             </div>
             <div id="orc-despesas-conteudo"></div>
         </section>
+
+        <section class="tl-secao tl-card" id="orc-devolucoes-secao">
+            <div class="tb-cab">
+                <div class="tb-cab-tit">
+                    <h3 data-t>Devoluções via GRU</h3>
+                    <span class="tb-contagem" id="orc-devolucoes-count" data-t>0 registros</span>
+                </div>
+                <div class="tb-cab-acoes">
+                    <button type="button" class="tb-btn tb-btn-secundario" id="btn-nova-devolucao" aria-haspopup="dialog" data-t>+ Registrar Devolução (GRU)</button>
+                </div>
+            </div>
+            <div id="orc-devolucoes-conteudo"></div>
+        </section>
     </div>
 
-    <dialog class="cf-modal mb-modal" id="modal-repasse" aria-labelledby="modal-repasse-tit"
+    <dialog class="cf-modal mb-modal" id="modal-repasse" aria-labelledby="modal-repasse-tit">
         <div class="cf-modal-caixa mb-modal-caixa">
             <div class="cf-modal-header mb-modal-header">
                 <div>
@@ -294,7 +335,7 @@
                     </div>
                     <div class="grid-2">
                         <label class="fc-campo"><span data-t>Exercício (Ano) *</span>
-                            <input type="number" name="exercicio" min="2026" max="2030" required value="2026">
+                            <input type="number" name="exercicio" min="2026" max="2031" required value="2026">
                         </label>
                         <label class="fc-campo"><span data-t>Status *</span>
                             <select name="status" required>
@@ -307,6 +348,126 @@
                     <div class="flex-end gap-2 mt-2">
                         <button type="button" class="mb-btn mb-btn-secundario" data-modal-fechar="modal-fap" data-t>Cancelar</button>
                         <button type="submit" class="tb-btn tb-btn-cadastro" data-t>Salvar Aporte FAP</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog class="cf-modal mb-modal" id="modal-parecer-prestacao" aria-labelledby="modal-parecer-prestacao-tit">
+        <div class="cf-modal-caixa mb-modal-caixa">
+            <div class="cf-modal-header mb-modal-header">
+                <div>
+                    <h3 id="modal-parecer-prestacao-tit" data-t>Analisar prestação de contas</h3>
+                    <span class="cf-modal-subt mb-modal-subt" data-t>Registre aprovação, diligência ou rejeição e consolide a execução orçamentária</span>
+                </div>
+                <button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar="modal-parecer-prestacao" aria-label="Fechar modal" data-t-attr="aria-label">
+                    <i class="fi fi-rr-cross" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="cf-modal-body mb-modal-body">
+                <form id="form-parecer-prestacao" class="mb-form fc-form fc-modal-padrao">
+                    <input type="hidden" name="pedido_id" value="">
+                    <div id="parecer-prestacao-resumo" class="orc-det-grade mb-2"></div>
+                    <div class="fc-grade">
+                        <label>
+                            <span class="fc-rot" data-t>Decisão / Situação</span>
+                            <select name="situacao" required>
+                                <option value="aprovada" data-t>Aprovada</option>
+                                <option value="aprovada_com_ressalva" data-t>Aprovada com ressalva</option>
+                                <option value="em_diligencia" data-t>Em diligência (solicitar ajustes)</option>
+                                <option value="rejeitada_inadimplente" data-t>Rejeitada / Inadimplente</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Valor apurado / executado (R$)</span>
+                            <input type="number" name="valor_executado" min="0" step="0.01" placeholder="0,00">
+                        </label>
+                        <label id="campo-parecer-prazo" hidden>
+                            <span class="fc-rot" data-t>Prazo de resposta da diligência</span>
+                            <input type="date" name="prazo_resposta">
+                        </label>
+                        <label id="campo-parecer-gru">
+                            <span class="fc-rot" data-t>GRU de saldo não executado (opcional)</span>
+                            <select name="gru_devolucao_id">
+                                <option value="" data-t>Sem devolução GRU vinculada</option>
+                            </select>
+                        </label>
+                        <label class="fc-largura-total">
+                            <span class="fc-rot" data-t>Parecer técnico / justificativa</span>
+                            <textarea name="parecer" rows="3" placeholder="Obrigatório em diligência, ressalva ou rejeição…" data-t-attr="placeholder"></textarea>
+                        </label>
+                    </div>
+                    <div class="mb-acoes fc-rodape">
+                        <span class="mb-status" id="parecer-prestacao-status" role="status" aria-live="polite"></span>
+                        <button type="button" class="mb-btn mb-btn-secundario" data-modal-fechar="modal-parecer-prestacao" data-t>Cancelar</button>
+                        <button type="submit" class="mb-btn mb-btn-primario" data-t>Registrar parecer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog class="cf-modal mb-modal" id="modal-devolucao" aria-labelledby="modal-devolucao-tit">
+        <div class="cf-modal-caixa mb-modal-caixa">
+            <div class="cf-modal-header mb-modal-header">
+                <div>
+                    <h3 id="modal-devolucao-tit" data-t>Registrar Devolução via GRU</h3>
+                    <span class="cf-modal-subt mb-modal-subt" data-t>Informe os dados da Guia de Recolhimento da União e anexe o comprovante em PDF</span>
+                </div>
+                <button type="button" class="cf-modal-fechar mb-modal-fechar" data-modal-fechar="modal-devolucao" aria-label="Fechar modal" data-t-attr="aria-label">
+                    <i class="fi fi-rr-cross" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="cf-modal-body mb-modal-body">
+                <form id="form-devolucao" class="mb-form fc-form fc-modal-padrao">
+                    <input type="hidden" name="registro_id" value="">
+                    <input type="hidden" name="comprovante_arquivo_id" value="">
+                    <div class="fc-grade">
+                        <label>
+                            <span class="fc-rot" data-t>Número da GRU</span>
+                            <input type="text" name="numero_gru" required maxlength="64" placeholder="Ex.: 28883-0-2026-001" data-t-attr="placeholder">
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Valor devolvido (R$)</span>
+                            <input type="number" name="valor" min="0.01" step="0.01" required placeholder="0,00">
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Data da devolução</span>
+                            <input type="date" name="data_devolucao" required>
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Natureza da devolução</span>
+                            <select name="natureza" required>
+                                <option value="saldo_nao_executado" data-t>Saldo não executado</option>
+                                <option value="valor_ja_executado" data-t>Valor já executado</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Linha orçamentária</span>
+                            <select name="orcamento_id">
+                                <option value="" data-t>Selecione a linha orçamentária…</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Repasse vinculado</span>
+                            <select name="repasse_id">
+                                <option value="" data-t>Selecione o repasse…</option>
+                            </select>
+                        </label>
+                        <label class="fc-largura-total">
+                            <span class="fc-rot" data-t>Comprovante da GRU (PDF)</span>
+                            <input type="file" name="comprovante_arquivo" accept="application/pdf">
+                        </label>
+                        <label class="fc-largura-total">
+                            <span class="fc-rot" data-t>Motivo da devolução</span>
+                            <textarea name="motivo" rows="3" required placeholder="Descreva o motivo da restituição via GRU…" data-t-attr="placeholder"></textarea>
+                        </label>
+                    </div>
+                    <div class="mb-acoes fc-rodape">
+                        <span class="mb-status" id="devolucao-status" role="status" aria-live="polite"></span>
+                        <button type="button" class="mb-btn mb-btn-secundario" data-modal-fechar="modal-devolucao" data-t>Cancelar</button>
+                        <button type="submit" class="mb-btn mb-btn-primario" data-t>Salvar devolução GRU</button>
                     </div>
                 </form>
             </div>

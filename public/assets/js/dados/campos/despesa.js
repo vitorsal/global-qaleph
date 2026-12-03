@@ -216,103 +216,13 @@
           "dica": "Ano do exercício financeiro da despesa"
         },
         {
-          "nome": "vedacoes_verificadas",
-          "label": "Checklist das Vedações (Manual AUXPE 3.2.4 / Edital 13.5)",
-          "tipo": "checklist",
+          "nome": "vedacao_verificada",
+          "label": "Declaração única de ciência das vedações (Manual AUXPE 3.2.4 / Edital 13.5)",
+          "tipo": "booleano",
           "obrigatorio": true,
           "largo": true,
           "frente": true,
-          "opcoes": [
-            {
-              "valor": "MAN_I",
-              "label": "MAN_I — Não envolve despesas de capital ou aquisição de bens permanentes"
-            },
-            {
-              "valor": "MAN_II",
-              "label": "MAN_II — Não envolve obras, reformas ou intervenções em infraestrutura"
-            },
-            {
-              "valor": "MAN_III",
-              "label": "MAN_III — Não envolve pró-labore, gratificações ou remunerações a pessoal da IES/IP"
-            },
-            {
-              "valor": "MAN_IV",
-              "label": "MAN_IV — Não envolve consultoria/remuneração para palestras, simpósios ou workshops"
-            },
-            {
-              "valor": "MAN_V",
-              "label": "MAN_V — Não envolve taxas administrativas, acadêmicas ou institucionais (tuition/bench fees)"
-            },
-            {
-              "valor": "MAN_VI",
-              "label": "MAN_VI — Não envolve taxas de inscrição em eventos"
-            },
-            {
-              "valor": "MAN_VII",
-              "label": "MAN_VII — Não envolve contratação/complementação salarial de pessoal técnico/administrativo de rotina"
-            },
-            {
-              "valor": "MAN_VIII",
-              "label": "MAN_VIII — Não envolve manutenção institucional rotineira (expediente, água, luz, telefonia, internet)"
-            },
-            {
-              "valor": "MAN_IX",
-              "label": "MAN_IX — Não envolve capacitação linguística, cursos de idiomas ou correlatos"
-            },
-            {
-              "valor": "MAN_X",
-              "label": "MAN_X — Não envolve itens de apoio não técnico a eventos (crachás, pastas, certificados, ornamentação, coquetéis)"
-            },
-            {
-              "valor": "MAN_XI",
-              "label": "MAN_XI — Não envolve solenidades, coquetéis, churrascos, festividades ou buffet comemorativo"
-            },
-            {
-              "valor": "MAN_XII",
-              "label": "MAN_XII — Não envolve assinaturas, anuidades, periódicos ou filiações"
-            },
-            {
-              "valor": "MAN_XIII",
-              "label": "MAN_XIII — Não envolve locação de máquinas e equipamentos de uso rotineiro"
-            },
-            {
-              "valor": "MAN_XIV",
-              "label": "MAN_XIV — Não envolve tradução/revisão contínua ou institucional sem vínculo com entregas do Programa"
-            },
-            {
-              "valor": "MAN_XV",
-              "label": "MAN_XV — Não envolve apoio técnico que substitua atividades permanentes ou configure vínculo continuado"
-            },
-            {
-              "valor": "MAN_XVI",
-              "label": "MAN_XVI — Não envolve divulgação promocional genérica ou brindes"
-            },
-            {
-              "valor": "MAN_XVII",
-              "label": "MAN_XVII — Não envolve atividades sociais ou turísticas"
-            },
-            {
-              "valor": "MAN_XVIII",
-              "label": "MAN_XVIII — Não envolve pagamento de qualquer modalidade de bolsa"
-            },
-            {
-              "valor": "MAN_XIX",
-              "label": "MAN_XIX — Não envolve taxas bancárias, multas, juros ou correção monetária"
-            },
-            {
-              "valor": "NEPOTISMO",
-              "label": "NEPOTISMO — Não envolve contratação de cônjuge, companheiro ou parente até 3º grau (nem empresa de sócios)"
-            },
-            {
-              "valor": "REMARCACAO_BAGAGEM",
-              "label": "REMARCACAO_BAGAGEM — Não envolve remarcação de passagem ou excesso de bagagem"
-            },
-            {
-              "valor": "TAXA_GERENCIAMENTO",
-              "label": "TAXA_GERENCIAMENTO — Não envolve taxas de gerenciamento ou apoio administrativo genérico"
-            }
-          ],
-          "dica": "Todas as vedações do Manual AUXPE 3.2.4 devem ser verificadas e confirmadas."
+          "dica": "Declaro ciência das vedações do Manual AUXPE 3.2.4 e do Edital nº 13/2025 (item 13.5), confirmando que esta despesa não incide em nenhuma hipótese vedada."
         },
         {
           "nome": "arquivo_id",

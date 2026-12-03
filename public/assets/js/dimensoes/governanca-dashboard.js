@@ -103,7 +103,6 @@
     };
 
     const DIAS_URGENTE = 30;
-    const PESSOAS_VISIVEIS = 8;
 
 
     const estado = {
@@ -117,8 +116,6 @@
         filtroAberto: false,
         abaAtiva: 0,
         busca: '',
-        grupoPessoas: '',
-        pessoasExpandido: false,
         inicializado: false,
         recorte: null,
     };
@@ -277,6 +274,12 @@
 
         const todasIES = iesDaRede();
         const iesLista = todasIES.filter(s => passaIES(s) && passaStatus(chave(s)));
+        const papelPorIES = {};
+        (D.diagnostico || []).forEach(item => {
+            const d = dd(item);
+            const k = chave(d.sigla || d.ies || item.id);
+            if (k && d.papel) papelPorIES[k] = String(d.papel).toLowerCase();
+        });
 
         const govIES = (D.governanca_ies || []).map(item => {
             const d = dd(item);
@@ -316,9 +319,18 @@
         const comunic = (D.comunicacao || []).map(item => {
             const d = dd(item);
             const data = d.data_publicacao || d.data || '';
+            const linkSit = String(d.link_situacao || '').trim().toLowerCase();
+            const sitNorm = linkSit || (d.link_ok === false ? 'fora_do_ar' : (d.link_ok === true ? 'ativo' : 'nao_verificado'));
             return {
-                ies: d.instituicao_id || d.ies || '', idioma: idiomaDe(d.idioma),
-                cita: d.cita_capes === true, linkOk: d.link_ok, ano: anoDe(data, d.ano), _o: item,
+                ies: d.instituicao_id || d.ies || '',
+                idioma: idiomaDe(d.idioma),
+                cita: d.cita_capes === true,
+                linkOk: d.link_ok,
+                linkSituacao: sitNorm,
+                linkVerificadoEm: d.link_verificado_em || null,
+                temLink: Boolean(d.url_comprovacao || d.link),
+                ano: anoDe(data, d.ano),
+                _o: item,
             };
         }).filter(c => (!c.ies || passaIES(c.ies)) && (!fAno || !c.ano || c.ano === fAno));
 
@@ -367,19 +379,9 @@
         }));
         const preenchidas = secoes.reduce((n, g) => n + g.itens.filter(i => i.ok).length, 0);
 
-        const pessoas = (D.membros || []).map(item => {
-            const d = dd(item);
-            return {
-                nome: d.nome || d.email || '', email: d.email || '', ies: d.ies || d.ies_origem || '',
-                cargo: d.cargo || (d.funcao_rede && d.funcao_rede !== d.papel && !ROTULO_PAPEL[d.funcao_rede] ? d.funcao_rede : ''), papel: d.papel || '',
-                ativo: d.ativo !== false && semAcento(d.status) !== 'inativo',
-            };
-        }).filter(p => p.ativo && p.nome && passaIES(p.ies))
-            .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-
         return {
-            todasIES, iesLista, pei, peiPorIES, govIES, regPorIES, compart, riscos, comunic,
-            marcos, reunioes, planoDoc, secoes, preenchidas, pessoas,
+            todasIES, iesLista, papelPorIES, pei, peiPorIES, govIES, regPorIES, compart, riscos, comunic,
+            marcos, reunioes, planoDoc, secoes, preenchidas,
             passaIES,
         };
     }
@@ -516,17 +518,34 @@
             });
         }
 
-        const semPEI = r.iesLista.filter(s => {
-            const p = r.peiPorIES[chave(s)];
-            return !p || p.status === 'Não possui';
+        const semPEICoord = [];
+        const semPEIAssoc = [];
+        r.iesLista.forEach(s => {
+            const k = chave(s);
+            const p = r.peiPorIES[k];
+            const faltando = !p || p.status === 'Não possui' || p.status === 'Em elaboração';
+            if (!faltando) return;
+            const ehCoord = (r.papelPorIES[k] || '').indexOf('coord') >= 0;
+            if (ehCoord) semPEICoord.push(s);
+            else semPEIAssoc.push(s);
         });
-        if (semPEI.length) {
+        if (semPEICoord.length) {
             lista.push({
-                nivel: 'aviso', rotuloNivel: tr('Pendente'),
-                titulo: semPEI.length === 1 ? tr('PEI da %{ies} não enviado', { ies: semPEI[0] }) : tr('PEI não enviado por %{n} IES', { n: semPEI.length }),
-                detalhe: semPEI.length === 1
-                    ? tr('Cada IES precisa de um Plano Estratégico de Internacionalização com anuência.')
-                    : listaNatural(semPEI) + '.',
+                nivel: 'critico', rotuloNivel: tr('Crítico'),
+                titulo: semPEICoord.length === 1
+                    ? tr('PEI da IES Coordenadora (%{ies}) não publicado', { ies: semPEICoord[0] })
+                    : tr('PEI não publicado em %{n} IES Coordenadoras', { n: semPEICoord.length }),
+                detalhe: tr('Obrigatório desde a inscrição da rede (Alteração SEI nº 2685287).'),
+                acao: botao(tr('Cadastrar PEI'), 'cad:plano_acao_pei'),
+            });
+        }
+        if (semPEIAssoc.length) {
+            lista.push({
+                nivel: 'aviso', rotuloNivel: tr('Meta'),
+                titulo: semPEIAssoc.length === 1
+                    ? tr('PEI da IES Associada %{ies} em construção', { ies: semPEIAssoc[0] })
+                    : tr('PEI em construção em %{n} IES Associadas', { n: semPEIAssoc.length }),
+                detalhe: tr('Meta complementar ao longo da vigência (Edital item 7.2, III): %{ies}.', { ies: listaNatural(semPEIAssoc) }),
                 acao: botao(tr('Cadastrar PEI'), 'cad:plano_acao_pei'),
             });
         }
@@ -542,7 +561,7 @@
             });
         });
 
-        const quebrados = r.comunic.filter(c => c.linkOk === false).length;
+        const quebrados = r.comunic.filter(c => c.linkSituacao === 'fora_do_ar' || c.linkOk === false).length;
         if (quebrados) {
             lista.push({
                 nivel: 'aviso', rotuloNivel: tr('Pendente'),
@@ -683,11 +702,20 @@
             + '<span><span class="gv-m gv-m--off"></span>' + esc(tr('Não possui')) + '</span>'
             + '</div>';
 
+        const rotuloRecurso = {};
+        RECURSOS.forEach(([id, rot]) => { rotuloRecurso[id] = rot; });
+
         const linhas = r.iesLista.map(sigla => {
             const k = chave(sigla);
             const reg = r.regPorIES[k];
             const ri = reg ? reg.ri : null;
             const cl = reg ? reg.centro : null;
+            const qtdRec = reg ? reg.recursos.length : 0;
+            const pctRec = reg ? Math.round((qtdRec / RECURSOS.length) * 100) : 0;
+            const intNivel = qtdRec >= 8 ? 3 : qtdRec >= 5 ? 2 : qtdRec >= 1 ? 1 : 0;
+            const listaRec = reg && reg.recursos.length
+                ? reg.recursos.map(id => rotuloRecurso[id] || id).join(', ')
+                : tr('Nenhum recurso marcado');
             const cede = r.compart.filter(c => c.cede === k).length;
             const recebe = r.compart.filter(c => c.recebe === k).length;
             const comp = [cede ? tr('cede %{n}', { n: cede }) : '', recebe ? tr('recebe %{n}', { n: recebe }) : ''].filter(Boolean).join(' · ');
@@ -695,13 +723,19 @@
             const st = p ? (PEI_STATUS[p.status] || { rotulo: p.status || tr('Sem situação'), nivel: 'neutro' }) : { rotulo: tr('Não enviado'), nivel: 'critico' };
             const riLabel = reg && reg.riNome ? tr('Unidade de RI (%{nome})', { nome: reg.riNome }) : tr('Unidade de RI');
             const clLabel = reg && reg.centroNome ? tr('Centro de idiomas (%{nome})', { nome: reg.centroNome }) : tr('Centro de idiomas');
+            const celRecursos = reg
+                ? '<div class="gv-infra-x10" title="' + esc(listaRec) + '">'
+                    + '<span class="gv-infra-int gv-infra-int--' + intNivel + '" role="img" aria-label="' + esc(tr('%{n} de %{t} recursos: %{lista}', { n: qtdRec, t: RECURSOS.length, lista: listaRec })) + '">'
+                      + '<span data-style-w="' + pctRec + '%"></span>'
+                    + '</span>'
+                    + '<span>' + qtdRec + '/' + RECURSOS.length + '</span>'
+                  + '</div>'
+                : '<span class="mudo">–</span>';
             return '<tr>'
                 + '<th scope="row">' + esc(sigla) + (reg && reg.ano ? '<span class="gv-ano">' + reg.ano + '</span>' : '') + '</th>'
                 + '<td class="c" title="' + esc(reg && reg.riNome || '') + '">' + marca(ri, riLabel) + '</td>'
                 + '<td class="c" title="' + esc(reg && reg.centroNome || '') + '">' + marca(cl, clLabel) + '</td>'
-                + '<td class="gv-sep"></td>'
-                + RECURSOS.map(([id, rot]) => '<td class="c">' + marca(reg ? reg.recursos.indexOf(id) >= 0 : null, rot) + '</td>').join('')
-                + '<td class="n">' + (reg ? reg.recursos.length + '/' + RECURSOS.length : '–') + '</td>'
+                + '<td>' + celRecursos + '</td>'
                 + '<td class="' + (comp ? '' : 'mudo') + '">' + esc(comp || '—') + '</td>'
                 + '<td>' + pill(st.rotulo, st.nivel) + '</td>'
                 + '</tr>';
@@ -715,14 +749,13 @@
             + '<p class="gv-sub">' + esc(tr('%{comRI} de %{total} com unidade de RI · %{comCL} com centro de idiomas', { comRI, total: r.iesLista.length, comCL })) + '</p>'
             + '</div>' + legenda + '</header>'
             + (r.iesLista.length ? '<div class="gv-tabela-scroll"><table class="gv-infra">'
-                + '<thead><tr class="gv-grupo">'
-                + '<td></td><th scope="colgroup" colspan="2">' + esc(tr('Estrutura')) + '</th><td></td>'
-                + '<th scope="colgroup" colspan="' + RECURSOS.length + '">' + esc(tr('Recursos de internacionalização')) + '</th><td colspan="3"></td>'
-                + '</tr><tr>'
+                + '<thead><tr>'
                 + '<th scope="col" class="l">' + esc(tr('IES')) + '</th>'
-                + '<th scope="col">' + esc(tr('Unidade de RI')) + '</th><th scope="col">' + esc(tr('Centro de idiomas')) + '</th><td class="gv-sep"></td>'
-                + RECURSOS.map(([, rot]) => '<th scope="col">' + esc(rot) + '</th>').join('')
-                + '<th scope="col" class="n">' + esc(tr('Total')) + '</th><th scope="col" class="l">' + esc(tr('Compartilha')) + '</th><th scope="col" class="l">' + esc(tr('PEI')) + '</th>'
+                + '<th scope="col">' + esc(tr('Unidade de RI')) + '</th>'
+                + '<th scope="col">' + esc(tr('Centro de idiomas')) + '</th>'
+                + '<th scope="col" class="l">' + esc(tr('Recursos (X/10)')) + '</th>'
+                + '<th scope="col" class="l">' + esc(tr('Compartilha')) + '</th>'
+                + '<th scope="col" class="l">' + esc(tr('PEI')) + '</th>'
                 + '</tr></thead><tbody>' + linhas + '</tbody></table></div>'
                 : '<p class="gv-vazio">' + esc(tr('Nenhuma IES corresponde aos filtros.')) + '</p>');
         mostrar('gv-infra', html);
@@ -782,22 +815,67 @@
                 + '<p class="gv-vazio">' + esc(tr('Registre notícias, posts e eventos da rede, indicando o idioma e se citam a CAPES.')) + '</p>');
             return;
         }
+
+        const porIes = new Map();
+        r.comunic.forEach(c => {
+            const nome = String(c.ies || '').trim() || tr('Rede');
+            if (!porIes.has(nome)) porIes.set(nome, { nome, comCita: 0, semCita: 0, total: 0 });
+            const item = porIes.get(nome);
+            if (c.cita) item.comCita += 1;
+            else item.semCita += 1;
+            item.total += 1;
+        });
+        const linhasIes = Array.from(porIes.values()).sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, 'pt-BR'));
+        const maxIes = Math.max(1, ...linhasIes.map(x => x.total));
+
         const idiomas = [['pt', tr('Português')], ['en', tr('Inglês')], ['es', tr('Espanhol')], ['outro', tr('Outro')]];
-        const cont = {};
-        r.comunic.forEach(c => { cont[c.idioma] = (cont[c.idioma] || 0) + 1; });
-        const max = Math.max(1, ...Object.values(cont));
+        const contIdioma = {};
+        r.comunic.forEach(c => { contIdioma[c.idioma] = (contIdioma[c.idioma] || 0) + 1; });
+
         const cita = r.comunic.filter(c => c.cita).length;
-        const quebrados = r.comunic.filter(c => c.linkOk === false).length;
-        const subCom = r.comunic.length === 1 ? tr('1 ação registrada') : tr('%{n} ações registradas', { n: r.comunic.length });
+        const foraDoAr = r.comunic.filter(c => c.linkSituacao === 'fora_do_ar' || c.linkOk === false).length;
+        const comLink = r.comunic.filter(c => c.temLink);
+        const datasVerif = comLink.map(c => c.linkVerificadoEm).filter(Boolean).sort();
+        const ultimaVerif = datasVerif.length ? fmtData(datasVerif[datasVerif.length - 1]) : '';
+
+        const subCom = tr('%{total} ações · %{cita} de %{total} citam a CAPES', { total: r.comunic.length, cita });
+        const legenda = '<div class="gv-legenda" aria-hidden="true">'
+            + '<span><span class="gv-dot gv-dot--ok"></span>' + esc(tr('Com citação CAPES')) + '</span>'
+            + '<span><span class="gv-dot gv-dot--neutro"></span>' + esc(tr('Sem citação')) + '</span>'
+            + '</div>';
+
+        const barrasHtml = '<div class="gv-barras">'
+            + linhasIes.map(item => {
+                const wCom = (item.comCita / maxIes) * 100;
+                const wSem = (item.semCita / maxIes) * 100;
+                return '<div class="gv-barra-linha"><span>' + esc(item.nome) + '</span>'
+                    + '<div class="gv-barra-empilhada" role="img" aria-label="' + esc(tr('%{ies}: %{com} com citação CAPES, %{sem} sem citação', { ies: item.nome, com: item.comCita, sem: item.semCita })) + '">'
+                      + (item.comCita ? '<span class="gv-seg gv-seg--ok" data-style-w="' + wCom.toFixed(1) + '%"></span>' : '')
+                      + (item.semCita ? '<span class="gv-seg gv-seg--neutro" data-style-w="' + wSem.toFixed(1) + '%"></span>' : '')
+                    + '</div>'
+                    + '<span class="n">' + item.total + '</span></div>';
+            }).join('')
+            + '</div>';
+
+        const pillsIdioma = idiomas
+            .filter(([k]) => (contIdioma[k] || 0) > 0)
+            .map(([k, rot]) => pill(rot + ': ' + contIdioma[k], 'neutro'))
+            .join('');
+
+        let badgeLink = '';
+        if (foraDoAr > 0) {
+            const msgFora = foraDoAr === 1 ? tr('1 link Fora do Ar') : tr('%{n} links Fora do Ar', { n: foraDoAr });
+            badgeLink = pill(msgFora + (ultimaVerif ? ' · ' + tr('verif. %{d}', { d: ultimaVerif }) : ''), 'critico');
+        } else if (comLink.length && ultimaVerif) {
+            badgeLink = pill(tr('Links verificados em %{d}', { d: ultimaVerif }), 'ok');
+        } else if (comLink.length) {
+            badgeLink = pill(tr('Links não verificados'), 'neutro');
+        }
+
         const html = cabecalho('gv-com-tit', tr('Comunicação e divulgação'), esc(subCom), botao(tr('Ver ações'), 'aba:comunicacao'))
-            + '<div class="gv-barras">' + idiomas.map(([k, rot]) => {
-                const n = cont[k] || 0;
-                return '<div class="gv-barra-linha"><span>' + esc(rot) + '</span>'
-                    + '<div class="gv-barra" role="img" aria-label="' + esc(rot + ': ' + n) + '"><span data-style-w="' + (n / max * 100) + '%"></span></div>'
-                    + '<span class="n">' + n + '</span></div>';
-            }).join('') + '</div>'
-            + '<div class="gv-pills">' + pill(tr('%{cita} de %{total} citam a CAPES', { cita, total: r.comunic.length }), cita === r.comunic.length ? 'ok' : 'neutro')
-            + (quebrados ? pill(quebrados === 1 ? tr('1 link fora do ar') : tr('%{n} links fora do ar', { n: quebrados }), 'critico') : '') + '</div>';
+            + legenda
+            + barrasHtml
+            + '<div class="gv-pills">' + pillsIdioma + badgeLink + '</div>';
         mostrar('gv-comunicacao', html);
     }
 
@@ -965,11 +1043,7 @@
         if (tipo === 'aba') abrirAba(arg);
         else if (tipo === 'cad') cadastrar(arg);
         else if (tipo === 'marcos-init') gerarMarcos(alvo);
-        else if (tipo === 'copiar') {
-            const ok = () => alertar(tr('E-mail copiado: %{email}', { email: arg }));
-            if (navigator.clipboard) navigator.clipboard.writeText(arg).then(ok, () => alertar(arg));
-            else alertar(arg);
-        } else if (tipo === 'limpar') {
+        else if (tipo === 'limpar') {
             if (arg === 'ies') estado.filtroIES = '';
             if (arg === 'ano') estado.filtroAno = '';
             if (arg === 'status') estado.filtroStatusPEI = '';

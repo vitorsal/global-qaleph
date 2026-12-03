@@ -29,8 +29,7 @@
             },
             {
               "valor": "Em elaboração",
-              "label": "Em elaboração",
-              "oculto": true
+              "label": "Em elaboração"
             },
             {
               "valor": "Não possui",

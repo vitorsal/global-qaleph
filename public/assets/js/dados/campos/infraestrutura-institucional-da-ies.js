@@ -20,7 +20,8 @@
           "nome": "ano",
           "label": "Ano de referência",
           "tipo": "numero",
-          "min": 2000,
+          "min": 2025,
+          "max": 2031,
           "step": 1,
           "obrigatorio": true,
           "frente": true,
@@ -39,6 +40,10 @@
               "label": "Sim"
             },
             {
+              "valor": "em_inclusao",
+              "label": "Em inclusão"
+            },
+            {
               "valor": "nao",
               "label": "Não"
             }
@@ -55,7 +60,11 @@
           "opcoes": [
             {
               "valor": "sim",
-              "label": "Sim"
+              "label": "Próprio"
+            },
+            {
+              "valor": "parceria_externa",
+              "label": "Parceria externa"
             },
             {
               "valor": "nao",

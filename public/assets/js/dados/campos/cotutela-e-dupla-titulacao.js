@@ -2,6 +2,7 @@
 (function (C) {
   C['cotutelas_dupla_titulacao'] = {
     "titulo": "cotutela e dupla titulação",
+    "oculto": true,
     "variantes": {
       "": [
         {

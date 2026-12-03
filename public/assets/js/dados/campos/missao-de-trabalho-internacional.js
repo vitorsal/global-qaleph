@@ -47,7 +47,7 @@
         },
         {
           "nome": "nivel",
-          "label": "Nível de Alocação (Exclusivo)",
+          "label": "Nível de Alocação",
           "tipo": "select",
           "obrigatorio": true,
           "opcoes": [
@@ -65,22 +65,19 @@
             }
           ],
           "frente": true,
-          "dica": "Exige exatamente um vínculo exclusivo: IES (Comitê Gestor) OU Tema OU Projeto."
+          "dica": "Espelha a linha orçamentária do Form 9.1 (Comitê Gestor, Tema Estratégico ou Projeto de Cooperação)."
         },
         {
           "nome": "instituicao_id",
-          "label": "IES (Comitê Gestor)",
+          "label": "IES de Vínculo",
           "tipo": "select",
           "opcoes": [],
-          "visivelQuando": {
-            "campo": "nivel",
-            "valor": "comite_gestor"
-          },
           "obrigatorioQuando": {
             "campo": "nivel",
             "valor": "comite_gestor"
           },
-          "frente": true
+          "frente": true,
+          "dica": "Disponível em qualquer nível de alocação; obrigatória no nível Comitê Gestor ou em missões derivadas do Form 9.3."
         },
         {
           "nome": "tema_id",
@@ -391,10 +388,11 @@
         },
         {
           "nome": "taxa_conversao_bc",
-          "label": "Taxa de Conversão (Banco Central / BB)",
+          "label": "Taxa de Conversão (PTAX / Banco Central / BB)",
           "tipo": "numero",
           "step": 0.0001,
-          "min": 0
+          "min": 0,
+          "dica": "Consultada automaticamente via API PTAX do Banco Central conforme a moeda da diária (com fallback manual)."
         },
         {
           "nome": "continente",

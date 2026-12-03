@@ -103,8 +103,8 @@
             </div>
             <div class="tb-cab-acoes">
                 <div class="tb-barra-linha tb-barra-linha--inline">
-                    <input type="search" id="bn-busca" placeholder="Buscar por nome, e-mail ou projeto…" class="tb-busca" autocomplete="off"
-                           aria-label="Buscar beneficiário por nome" data-t-attr="placeholder|aria-label">
+                    <input type="search" id="bn-busca" placeholder="Buscar por nome, e-mail, CPF, ORCID ou projeto…" class="tb-busca" autocomplete="off"
+                           aria-label="Buscar beneficiário por nome, e-mail, CPF ou ORCID" data-t-attr="placeholder|aria-label">
                     <select id="filtro-vinculo" class="tb-filtro-select" aria-label="Filtrar por tipo de vínculo" data-t-attr="aria-label">
                         <option value="" data-t>Todos os vínculos</option>
                         <option value="docente" data-t>Docente</option>
@@ -125,10 +125,17 @@
                         <option value="expirada" data-t>Bolsa concluída / encerrada</option>
                         <option value="sem" data-t>Sem bolsa (custeio / missão)</option>
                     </select>
+                    <select id="filtro-modalidade" class="tb-filtro-select" aria-label="Filtrar por modalidade" data-t-attr="aria-label">
+                        <option value="" data-t>Todas as modalidades</option>
+                    </select>
                     <select id="filtro-status-cad" class="tb-filtro-select" aria-label="Filtrar por status cadastral" data-t-attr="aria-label">
                         <option value="" data-t>Todos os cadastros</option>
                         <option value="completo" data-t>Cadastro completo</option>
                         <option value="pendente" data-t>Pendente em Meus dados</option>
+                        <option value="aguardando_beneficiario" data-t>Aguardando beneficiário</option>
+                        <option value="pendente_seguro_saude" data-t>Pendente seguro-saúde</option>
+                        <option value="em_intersticio" data-t>Em interstício</option>
+                        <option value="prestacao_pendente" data-t>Prestação pendente</option>
                     </select>
                     <select id="filtro-pendencia" class="tb-filtro-select" aria-label="Filtrar por pendência" data-t-attr="aria-label">
                         <option value="" data-t>Todas as pendências</option>
@@ -137,7 +144,8 @@
                         <option value="lattes" data-t>Sem Lattes</option>
                         <option value="ambos" data-t>Sem ORCID nem Lattes</option>
                         <option value="doc_nasc" data-t>Sem documento ou nascimento</option>
-                        <option value="bancarios" data-t>Sem dados bancários</option>
+                        <option value="lgpd_consentimento" data-t>Sem consentimento LGPD</option>
+                        <option value="apolice_seguro" data-t>Sem apólice de seguro-saúde</option>
                         <option value="domicilio" data-t>Sem aceite de domicílio eletrônico</option>
                         <option value="divergencia_orcid" data-t>Divergência de afiliação ORCID</option>
                     </select>
@@ -171,6 +179,7 @@
                         <th data-t>Nome</th>
                         <th data-t>Vínculo</th>
                         <th>IES</th>
+                        <th data-t>PPG</th>
                         <th data-t>Projetos</th>
                         <th>ORCID</th>
                         <th>Lattes</th>
@@ -184,7 +193,7 @@
                     </tr>
                 </thead>
                 <tbody id="bn-tabela-body">
-                    <tr><td colspan="13" class="bn-vazio" data-t>Carregando beneficiários…</td></tr>
+                    <tr><td colspan="14" class="bn-vazio" data-t>Carregando beneficiários…</td></tr>
                 </tbody>
             </table>
         </div>

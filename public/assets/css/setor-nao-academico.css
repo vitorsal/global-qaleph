@@ -540,6 +540,16 @@ html.darkmode .sna-mx-cel.is-forte { color: #0f172a; }
 
 .sna2-pagina [hidden] { display: none !important; }
 .sna2-pagina .sna-sintese:has(> #sna-sintese-texto[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.sna-sintese--card1 { margin-bottom: 12px; padding: 10px 12px; border-radius: 8px; background: var(--color-bg-subtle, #f8fafc); border: 1px solid var(--color-border-light, #e2e8f0); }
+html.darkmode .sna-sintese--card1 { background: #1e1e1e; border-color: #2d2d2d; }
+.sna-barra-trilho--emp { display: flex; overflow: hidden; }
+.sna-barra-fill--nac { background: var(--color-primary, #1e40af); height: 100%; }
+.sna-barra-fill--int { background: #0d9488; height: 100%; }
+.sna-emp-legenda { display: flex; gap: 12px; font-size: 0.75rem; color: var(--color-text-muted, #64748b); margin-top: 8px; }
+.sna-emp-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.sna-emp-sw--nac { background: var(--color-primary, #1e40af); }
+.sna-emp-sw--int { background: #0d9488; }
+.sna-espelho-tag { font-weight: 500; color: var(--color-text-muted, #64748b); }
 .sna2-mut { color: var(--gv-mid); font-size: var(--fs-body); }
 
 /* Pendências com pontos no lugar dos ícones coloridos */

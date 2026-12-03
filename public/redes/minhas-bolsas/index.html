@@ -53,7 +53,7 @@
         <div class="tb-cab">
             <div class="tb-cab-tit">
                 <h2 data-t>Prazos e pendências</h2>
-                <span class="tb-contagem" data-t>Comprovante de chegada/seguro (30 dias), retorno (60 dias), prestação de contas (10 dias) e interstício</span>
+                <span class="tb-contagem" data-t>Comprovante de chegada/seguro (30 dias), retorno (60 dias), prestação de contas (30 dias), atualização pós-retorno (10 dias OUT) e interstício</span>
             </div>
         </div>
         <div id="mb2-prazos-conteudo"></div>
@@ -63,10 +63,13 @@
         <div class="tb-cab">
             <div class="tb-cab-tit">
                 <h2 data-t>Ações</h2>
-                <span class="tb-contagem" data-t>Formulários 9.10, 9.11 e 9.12</span>
+                <span class="tb-contagem" data-t>Formulários 9.9, 9.10, 9.11 e 9.12</span>
             </div>
-            <div class="tb-cab-acoes">
-                <button type="button" class="tb-btn tb-btn-cadastro" id="mb2-btn-ocorrencia" data-t>+ Registrar afastamento / interrupção</button>
+            <div class="tb-cab-acoes flex-row flex-wrap gap-2">
+                <a class="tb-btn tb-btn-secundario" id="mb2-link-meus-dados" href="/redes/meus-dados/" data-t>Meus dados (9.9)</a>
+                <a class="tb-btn tb-btn-secundario" id="mb2-link-prestacao" href="/redes/orcamento/" data-t>Prestação de contas (9.10)</a>
+                <a class="tb-btn tb-btn-secundario" id="mb2-link-gru" href="/redes/orcamento/#orc-devolucoes-secao" data-t>Devolução GRU (9.11)</a>
+                <button type="button" class="tb-btn tb-btn-cadastro" id="mb2-btn-ocorrencia" data-t>+ Registrar afastamento / interrupção (9.12)</button>
             </div>
         </div>
         <div id="mb2-ocorrencias-conteudo"></div>
@@ -98,6 +101,16 @@
                             <select name="vinculo_id" id="mb2-select-bolsa" required></select>
                         </label>
                         <label>
+                            <span class="fc-rot" data-t>Data da ocorrência</span>
+                            <input type="date" name="data_ocorrencia" id="mb2-data-ocorrencia" required>
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Devolução via GRU vinculada (opcional)</span>
+                            <select name="devolucao_id" id="mb2-select-gru">
+                                <option value="" data-t>Sem devolução GRU vinculada</option>
+                            </select>
+                        </label>
+                        <label>
                             <span class="fc-rot" data-t>Data de início</span>
                             <input type="date" name="data_inicio">
                         </label>
@@ -106,11 +119,16 @@
                             <input type="date" name="data_termino">
                         </label>
                         <label class="fc-full">
+                            <span class="fc-rot" data-t>Documento comprobatório (PDF/Imagem, opcional)</span>
+                            <input type="file" name="arquivo" id="mb2-oc-arquivo" accept="application/pdf,image/*">
+                        </label>
+                        <label class="fc-full">
                             <span class="fc-rot" data-t>Justificativa formal</span>
                             <textarea name="justificativa" rows="4" required></textarea>
                         </label>
                     </div>
                     <div class="fc-acoes">
+                        <span class="mb-status" id="mb2-oc-status" role="status" aria-live="polite"></span>
                         <button type="submit" class="tb-btn tb-btn-cadastro" data-t>Registrar</button>
                     </div>
                 </form>

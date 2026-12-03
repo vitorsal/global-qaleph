@@ -74,9 +74,9 @@
             <div class="cv-filtro-grupo">
                 <label for="mob-filtro-recorte" data-t>Recorte Temporal</label>
                 <select id="mob-filtro-recorte" class="cv-select">
-                    <option value="" data-t>Ambos</option>
-                    <option value="execucao" data-t>Execução (2026 em diante)</option>
+                    <option value="execucao" selected data-t>Execução (2026 em diante)</option>
                     <option value="linha_base" data-t>Linha de Base (2017–2024)</option>
+                    <option value="" data-t>Ambos</option>
                 </select>
             </div>
             <div class="cv-filtro-grupo">
@@ -103,28 +103,20 @@
     <!-- Base ainda vazia: roteiro de primeiros passos -->
     <section class="tl-secao tl-card coop-card gv-card" id="mob-roteiro" aria-labelledby="mob-rot-tit" hidden></section>
 
-    <section class="sna-sintese mob-topo" id="mob-topo" aria-label="Fluxo de mobilidade e situação da rede" data-t-attr="aria-label">
-        <div class="mob-resumo" id="mob-resumo-fluxo">
-            <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando…</span></div>
-        </div>
-        <div class="sna-pendencias" id="mob-situacao"></div>
-    </section>
-
-    <section class="tl-secao tl-card gv-card mob2-completar" id="mob-completar" aria-labelledby="mob-completar-tit" hidden></section>
     <!-- Grade fixa de 4 cards (3.8.5): 1 funil + watchlist · 2 OUT/IN por IES · 3 corredores geográficos · 4 modalidades + formato -->
     <div class="mob-grade">
     <section class="tl-secao tl-card cv-chart-card coop-card mob-exec-card" id="mob-secao-execucao">
         <div class="coop-card-head">
             <div class="coop-card-tit">
-                <h3 data-t>Execução do projeto · 2026 em diante</h3>
+                <h3 data-t>Funil de execução 2026+ e prazos críticos</h3>
                 <p class="sna-card-sub" data-t>Do orçamento ao retorno do bolsista</p>
             </div>
-            <div class="mob2-exec-acoes"><span class="mob2-badge" id="mob-badge-execucao">—</span><button type="button" class="gv-btn" data-mob-cad-top="1" data-t>Cadastrar seleção interna</button><button type="button" class="gv-btn" data-mob-cad-top="2" data-t>Cadastrar afastamento</button></div>
+            <div class="mob2-exec-acoes"><span class="mob2-badge" id="mob-badge-execucao">—</span><button type="button" class="gv-btn" data-mob-cad-top="2" data-t>Cadastrar seleção interna</button><button type="button" class="gv-btn" data-mob-solicitar-missao data-t>Solicitar missão</button><button type="button" class="gv-btn" data-mob-cad-top="0" data-t>Cadastrar afastamento</button></div>
         </div>
         <div class="cv-chart-body" id="mob-chart-execucao"></div>
         <div class="mob-retorno-wrap" id="mob-retorno-wrap" hidden>
             <div class="mob-retorno-head">
-                <h4 data-t>Retorno ao Brasil (60 dias) e interstício</h4>
+                <h4 data-t>Watchlist de prazos (30d seguro · 60d retorno · interstício OUT)</h4>
                 <span class="tb-badge tb-neutro" id="mob-badge-retorno">—</span>
             </div>
             <div id="mob-retorno-body"></div>
@@ -134,13 +126,19 @@
         <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-secao-fluxo-ies">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 data-t>Bolsas por IES</h3>
+                    <h3 data-t>Reciprocidade de mobilidade por IES</h3>
                 </div>
                 <div class="ioc-head-controls">
                     <span class="cv-badge-meta mob-circulacao-total" id="mob-badge-fluxo-ies" data-t-html>Total: <strong>0 bolsas</strong></span>
-                    <div class="ioc-metrica-switch" id="mob-fluxo-metrica-toggle" role="group" aria-label="Alternar métrica de fluxo" data-t-attr="aria-label">
+                    <div class="ioc-metrica-switch" id="mob-fluxo-recorte-toggle" role="group" aria-label="Alternar recorte temporal" data-t-attr="aria-label">
+                        <button type="button" class="ioc-switch-btn active" data-recorte-card="execucao" data-t>Execução</button>
+                        <button type="button" class="ioc-switch-btn" data-recorte-card="linha_base" data-t>Base</button>
+                        <button type="button" class="ioc-switch-btn" data-recorte-card="" data-t>Ambos</button>
+                    </div>
+                    <div class="ioc-metrica-switch" id="mob-fluxo-metrica-toggle" role="group" aria-label="Alternar fonte de fomento" data-t-attr="aria-label">
                         <button type="button" class="ioc-switch-btn active" data-metrica="bolsas" data-t>Todas</button>
                         <button type="button" class="ioc-switch-btn" data-metrica="capes">CAPES</button>
+                        <button type="button" class="ioc-switch-btn" data-metrica="fap">FAP</button>
                         <button type="button" class="ioc-switch-btn" data-metrica="outras" data-t>Outras</button>
                     </div>
                 </div>
@@ -152,11 +150,15 @@
         <section class="tl-secao tl-card cv-chart-card coop-card" id="mob-secao-regioes">
             <div class="coop-card-head">
                 <div class="coop-card-tit">
-                    <h3 data-t>Para onde e de onde</h3>
+                    <h3 data-t>Corredores geográficos: destino e origem</h3>
                 </div>
                 <div class="ioc-head-controls">
                     <span class="cv-badge-meta mob-circulacao-total" id="mob-badge-regioes" data-t-html>Circulação Global: <strong>0 bolsas</strong></span>
+                    <div class="ioc-metrica-switch" role="group" aria-label="Alternar visão geográfica" data-t-attr="aria-label">
+                        <button type="button" class="ioc-switch-btn active" data-geo-aba="cont" aria-selected="true" data-t>Continentes</button>
+                        <button type="button" class="ioc-switch-btn" data-geo-aba="brics" aria-selected="false">BRICS</button>
                     </div>
+                </div>
             </div>
             <div class="cv-chart-body" id="mob-chart-regioes" role="tabpanel"></div>
             <div class="cv-chart-body" id="mob-chart-brics" hidden></div>
@@ -225,30 +227,37 @@
                         </summary>
                         <div class="dm-cad-menu-lista" role="menu">
                             <button type="button" class="dm-cad-menu-item" data-cad-tab="0" role="menuitem">
-                                <i class="fi fi-rr-chart-histogram" aria-hidden="true"></i> <span data-t>Linha de Base (Agregada)</span>
+                                <i class="fi fi-rr-plane-departure" aria-hidden="true"></i> <span data-t>Afastamento / Concessão</span>
                             </button>
                             <button type="button" class="dm-cad-menu-item" data-cad-tab="1" role="menuitem">
-                                <i class="fi fi-rr-document-signed" aria-hidden="true"></i> <span data-t>Edital de Cotas / Seleção</span>
+                                <i class="fi fi-rr-briefcase" aria-hidden="true"></i> <span data-t>Missão de Trabalho</span>
                             </button>
                             <button type="button" class="dm-cad-menu-item" data-cad-tab="2" role="menuitem">
-                                <i class="fi fi-rr-plane-departure" aria-hidden="true"></i> <span data-t>Afastamento / Concessão</span>
+                                <i class="fi fi-rr-document-signed" aria-hidden="true"></i> <span data-t>Edital de Cotas / Seleção</span>
+                            </button>
+                            <button type="button" class="dm-cad-menu-item" data-cad-tab="3" role="menuitem">
+                                <i class="fi fi-rr-chart-histogram" aria-hidden="true"></i> <span data-t>Linha de Base (Agregada)</span>
                             </button>
                         </div>
                     </details>
                 </div>
             </div>
             <div class="ioc-tabs-nav" id="mob-tabs-nav" role="tablist" aria-label="Abas de Mobilidade Acadêmica" data-t-attr="aria-label">
-                <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="0" id="mob-tab-btn-0">
-                    <span data-t>Linha de base</span>
-                    <span class="ioc-tab-count" id="mob-tab-count-0">210</span>
+                <button type="button" class="ioc-tab-btn" role="tab" aria-selected="true" data-tab="0" id="mob-tab-btn-0">
+                    <span data-t>Afastamentos e bolsas</span>
+                    <span class="ioc-tab-count" id="mob-tab-count-0">0</span>
                 </button>
                 <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="1" id="mob-tab-btn-1">
-                    <span data-t>Seleções e cotas</span>
-                    <span class="ioc-tab-count" id="mob-tab-count-1">5</span>
+                    <span data-t>Missões de trabalho</span>
+                    <span class="ioc-tab-count" id="mob-tab-count-1">0</span>
                 </button>
                 <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="2" id="mob-tab-btn-2">
-                    <span data-t>Afastamentos</span>
-                    <span class="ioc-tab-count" id="mob-tab-count-2">6</span>
+                    <span data-t>Seleções e cotas</span>
+                    <span class="ioc-tab-count" id="mob-tab-count-2">0</span>
+                </button>
+                <button type="button" class="ioc-tab-btn" role="tab" aria-selected="false" data-tab="3" id="mob-tab-btn-3">
+                    <span data-t>Linha de base (2017–2024)</span>
+                    <span class="ioc-tab-count" id="mob-tab-count-3">0</span>
                 </button>
             </div>
         </div>
@@ -256,7 +265,7 @@
     </section>
 </main>
 
-<script defer src="/assets/js/ui/ingestao-triagem.js?v=f8bf2758"></script>
+<script defer src="/assets/js/ui/importacao-planilha.js?v=f8bf2758"></script>
 <script defer src="/assets/js/ui/ingestao-triagem.js?v=f8bf2758"></script>
 <script defer src="/assets/js/dimensoes/mobilidade-dashboard.js?v=f8bf2758"></script>
 <script defer src="/assets/js/controllers/dimensao.js?v=f8bf2758" data-dim-slug="mobilidade"></script>

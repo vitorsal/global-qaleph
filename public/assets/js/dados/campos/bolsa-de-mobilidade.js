@@ -135,6 +135,7 @@
           "nome": "pais_origem",
           "label": "País de Origem",
           "tipo": "texto",
+          "lista": "paises",
           "visivelQuando": {
             "campo": "tipo_fluxo",
             "valor": "IN"
@@ -150,6 +151,7 @@
           "nome": "pais_destino",
           "label": "País de Destino",
           "tipo": "texto",
+          "lista": "paises",
           "visivelQuando": {
             "campo": "tipo_fluxo",
             "valor": "OUT"
@@ -448,7 +450,7 @@
           "tipo": "arquivo",
           "visivelQuando": {
             "campo": "autorizacao_embarque_antecipado",
-            "valor": true
+            "valor": "true"
           }
         },
         {
@@ -460,6 +462,16 @@
             "valor": "OUT"
           },
           "dica": "Comprovação de retorno em até 60 dias após término da bolsa (fluxo OUT)."
+        },
+        {
+          "nome": "atualizacao_cadastral_em",
+          "label": "Atualização Cadastral Pós-Retorno (10 dias)",
+          "tipo": "data",
+          "visivelQuando": {
+            "campo": "tipo_fluxo",
+            "valor": "OUT"
+          },
+          "dica": "Prazo de 10 dias após o retorno ao Brasil para comunicar alteração de endereço, telefone e e-mail à CAPES (Anexo XI, Cláusula 6ª, XXV)."
         },
         {
           "nome": "intersticio_inicio",

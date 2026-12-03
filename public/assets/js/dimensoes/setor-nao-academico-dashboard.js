@@ -12,6 +12,7 @@
         { cod: 'EMPRESA', label: tr('Empresas & setor produtivo') },
         { cod: 'TERCEIRO_SETOR', label: tr('Terceiro setor & fundações') },
         { cod: 'POLO_INOVACAO', label: tr('Polos de inovação & parques') },
+        { cod: 'POLO_DESENVOLVIMENTO', label: tr('Polos de desenvolvimento') },
         { cod: 'INSTITUICAO_CULTURAL', label: tr('Instituições culturais') },
     ];
     const COD_TIPOS = new Set(TIPOS_PARCEIRO.map(t => t.cod));
@@ -712,20 +713,44 @@
         if (!host) return;
 
         const sna = recorte.snaFiltradas;
-        const linhas = TIPOS_PARCEIRO.map(t => ({
-            cod: t.cod,
-            label: t.label,
-            qtd: sna.filter(s => s.tipo_entidade === t.cod).length,
-        })).sort((a, b) => b.qtd - a.qtd);
+        const linhas = TIPOS_PARCEIRO.map(t => {
+            const sub = sna.filter(s => s.tipo_entidade === t.cod);
+            const intl = sub.filter(s => s.internacional).length;
+            const nac = sub.length - intl;
+            return { cod: t.cod, label: t.label, qtd: sub.length, nac, intl };
+        }).sort((a, b) => b.qtd - a.qtd);
 
         const ativos = linhas.filter(l => l.qtd > 0).length;
-        if (badge) badge.textContent = tr('%{ativos} de %{total} tipos', { ativos, total: TIPOS_PARCEIRO.length });
+        if (badge) badge.textContent = tr('%{ativos} de %{total} tipos ativos', { ativos, total: TIPOS_PARCEIRO.length });
 
         if (!sna.length) {
             host.innerHTML = vazio(tr('Nenhuma parceria no recorte'), tr('Ajuste ou limpe os filtros.'));
             return;
         }
-        host.innerHTML = barrasHTML(linhas, sna.length, { attr: 'tipo', selecionado: estado.filtroTipo });
+        const max = Math.max(1, ...linhas.map(l => l.qtd));
+        host.innerHTML = '<ul class="sna-barras" role="list">' + linhas.map(l => {
+            const sel = estado.filtroTipo === l.cod;
+            const dim = estado.filtroTipo && !sel;
+            const wTotal = l.qtd > 0 ? Math.max(2, (l.qtd / max) * 100) : 0;
+            const pNac = l.qtd > 0 ? (l.nac / l.qtd) * 100 : 0;
+            const pInt = l.qtd > 0 ? (l.intl / l.qtd) * 100 : 0;
+            const dica = l.label + ': ' + parceriasTxt(l.qtd) + ' (' + l.nac + ' ' + tr('nac.') + ', ' + l.intl + ' ' + tr('int.') + ')';
+            return '<li class="sna-barra' + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : '') + (l.qtd === 0 ? ' is-zero' : '') + '"'
+                + ' data-tipo="' + esc(l.cod) + '" role="button" tabindex="0"'
+                + ' aria-pressed="' + (sel ? 'true' : 'false') + '" title="' + esc(dica) + '">'
+                + '<span class="sna-barra-nome">' + esc(l.label) + '</span>'
+                + '<span class="sna-barra-trilho sna-barra-trilho--emp" aria-hidden="true">'
+                  + (l.nac ? '<span class="sna-barra-fill sna-barra-fill--nac" style="width:' + (wTotal * pNac / 100).toFixed(1) + '%"></span>' : '')
+                  + (l.intl ? '<span class="sna-barra-fill sna-barra-fill--int" style="width:' + (wTotal * pInt / 100).toFixed(1) + '%"></span>' : '')
+                + '</span>'
+                + '<span class="sna-barra-val">' + fmtInt(l.qtd)
+                  + '<small>' + fmtPct(l.qtd, sna.length) + '</small></span>'
+                + '</li>';
+        }).join('') + '</ul>'
+        + '<div class="sna-emp-legenda" aria-hidden="true">'
+          + '<span><span class="sna-emp-sw sna-emp-sw--nac"></span>' + esc(tr('Nacionais')) + '</span>'
+          + '<span><span class="sna-emp-sw sna-emp-sw--int"></span>' + esc(tr('Internacionais')) + '</span>'
+        + '</div>';
         ligarBarras(host, 'tipo', 'filtroTipo');
     }
 
@@ -888,18 +913,29 @@
     }
 
 
-    // Card 4 (metade direita): produções de impacto social por tipo (Formulário 7.2).
+    // Card 4 (metade direita): produções de impacto social por tipo (Formulário 7.2 + espelho D6).
     const ROTULO_TIPO_PRODUCAO = {
         patente: tr('Patente / propriedade intelectual'),
         tecnica: tr('Tecnologia social / técnica'),
         artigo: tr('Artigo aplicado'),
         software: tr('Software / solução digital'),
+        relatorio_tecnico: tr('Relatório técnico'),
+        politica_publica: tr('Política pública / norma técnica'),
+        outro: tr('Outro'),
+        INTEGRACAO_SOCIEDADE_CIVIL: tr('Integração com a sociedade civil'),
     };
 
     function renderImpacto(recorte) {
         const host = document.getElementById('sna-chart-impacto');
+        const badgeImpacto = document.getElementById('sna-badge-impacto');
         if (!host) return;
         const prods = recorte.prodFiltradas || recorte.todasProd || [];
+        const espelhadas = prods.filter(p => p.producao_origem_id || (p._original && p._original.producao_origem_id)).length;
+        if (badgeImpacto) {
+            badgeImpacto.textContent = prods.length === 1
+                ? tr('%{n} produção', { n: fmtInt(prods.length) })
+                : tr('%{n} produções', { n: fmtInt(prods.length) });
+        }
         const cont = new Map();
         prods.forEach(p => {
             const t = p.tipo_producao || '__sem__';
@@ -908,7 +944,9 @@
         const linhas = Array.from(cont.entries())
             .map(([cod, qtd]) => ({ cod, label: cod === '__sem__' ? tr('Sem tipo informado') : (ROTULO_TIPO_PRODUCAO[cod] || cod), qtd }))
             .sort((a, b) => b.qtd - a.qtd);
-        host.innerHTML = '<h4 class="sna-subtit">' + tr('Produções e tecnologias de impacto social') + ' · ' + fmtInt(prods.length) + '</h4>'
+        host.innerHTML = '<h4 class="sna-subtit">' + tr('Produções e tecnologias de impacto social') + ' · ' + fmtInt(prods.length)
+            + (espelhadas ? ' <small class="sna-espelho-tag">(' + esc(tr('%{n} espelhadas de D6', { n: fmtInt(espelhadas) })) + ')</small>' : '')
+            + '</h4>'
             + (linhas.length
                 ? barrasHTML(linhas, 0, { attr: 'impacto-info', selecionado: '' })
                 : vazio(tr('Nenhuma produção de impacto no recorte'), tr('Cadastre em Registros e Entregas.')));
@@ -958,7 +996,7 @@
             cod: e.cod,
             label: e.label,
             qtd: base.filter(s => s.eixos.includes(e.cod)).length,
-        }));
+        })).sort((a, b) => b.qtd - a.qtd);
         const cobertos = linhas.filter(l => l.qtd > 0).length;
 
         host.innerHTML = '<p class="sna-eixos-resumo">' + tr('%{cobertos} de %{total} eixos com ao menos uma parceria', { cobertos, total: EIXOS_D7.length }) + '</p>'
@@ -1140,7 +1178,12 @@
         if (typeof estado.atualizarBlocos === 'function') {
             estado.atualizarBlocos([
                 { docs: recorte.snaFiltradas.map(s => s._original), totalOriginal: recorte.todasSNA.length },
-                { docs: recorte.prodFiltradas.map(p => p._original), totalOriginal: recorte.todasProd.length },
+                {
+                    docs: recorte.prodFiltradas.map(p => Object.assign({}, p._original, {
+                        origem_espelho: (p._original && p._original.producao_origem_id) ? 'd6' : 'd7',
+                    })),
+                    totalOriginal: recorte.todasProd.length,
+                },
             ]);
         }
     }

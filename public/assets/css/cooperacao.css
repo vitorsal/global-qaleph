@@ -1505,3 +1505,89 @@ html.darkmode .coop2-pagina .coop-modo-toggle, html.darkmode .coop2-pagina #coop
 .coop-subbloco[hidden] { display: none; }
 .coop-subbloco + .coop-subbloco { margin-top: 18px; }
 .coop-subtit { margin: 0 0 8px; font-size: var(--fs-body); font-weight: 700; }
+
+.coop2-card1-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--color-border-light, #e2e8f0);
+}
+.coop2-card1-kpis {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.coop2-card1-kpis strong { font-size: 1.5rem; font-weight: 700; color: var(--gv-ink); }
+.coop2-card1-kpis span { font-size: var(--fs-sm); color: var(--gv-mid); }
+.coop2-card1-pends {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.coop2-brics-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    background: #dbeafe;
+    color: #1e40af;
+    vertical-align: middle;
+}
+html.darkmode .coop2-brics-tag { background: #1e3a8a; color: #bfdbfe; }
+.coop2-sm-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+@media (max-width: 640px) {
+    .coop2-sm-grid { grid-template-columns: 1fr; }
+}
+.coop2-sm-bloco {
+    border: 1px solid var(--color-border-light, #e2e8f0);
+    border-radius: 8px;
+    padding: 10px 12px;
+}
+.coop2-sm-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+    gap: 8px;
+}
+.coop2-sm-head h4 { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--gv-ink); }
+.coop2-sm-head span { font-size: var(--fs-xs); color: var(--gv-mid); font-variant-numeric: tabular-nums; }
+.coop2-sm-rows { display: flex; flex-direction: column; gap: 5px; }
+.coop2-sm-row {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) 26px;
+    gap: 6px;
+    align-items: center;
+    padding: 2px 4px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--fs-xs);
+    color: var(--gv-ink);
+    text-align: left;
+    cursor: pointer;
+    border-radius: 4px;
+}
+.coop2-sm-row:hover { background: var(--color-surface, #f8fafc); }
+.coop2-sm-row.is-sel { font-weight: 700; background: rgba(37, 99, 235, 0.08); }
+.coop2-sm-ies { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coop2-sm-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--color-border-light, #e2e8f0);
+    overflow: hidden;
+}
+.coop2-sm-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--gv-ink, #1e293b); }
+.coop2-sm-val { text-align: right; font-variant-numeric: tabular-nums; color: var(--gv-mid); }

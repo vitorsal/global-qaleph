@@ -767,18 +767,24 @@
                                   + '<button type="button" class="tb-dropdown-item" role="menuitem" data-acao-detalhe="' + esc(d.id) + '">'
                                     + '<i class="fi fi-rr-eye" aria-hidden="true"></i> ' + esc(tr('Visualizar detalhes'))
                                   + '</button>'
-                                  + '<button type="button" class="tb-dropdown-item" role="menuitem" data-editar="' + esc(d.id) + '">'
-                                    + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar'))
-                                  + '</button>'
-                                  + '<button type="button" class="tb-dropdown-item tb-dropdown-item-danger" role="menuitem" data-acao-excluir="' + esc(d.id) + '">'
-                                    + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Excluir'))
-                                  + '</button>'
+                                  + (!d.somente_leitura
+                                      ? '<button type="button" class="tb-dropdown-item" role="menuitem" data-editar="' + esc(d.id) + '">'
+                                          + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar'))
+                                        + '</button>'
+                                        + '<button type="button" class="tb-dropdown-item tb-dropdown-item-danger" role="menuitem" data-acao-excluir="' + esc(d.id) + '">'
+                                          + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Excluir'))
+                                        + '</button>'
+                                      : '')
                                 + '</div>'
                               + '</div>'
-                              : '<button type="button" class="tb-btn-editar" data-editar="' + esc(d.id) + '"'
-                                + ' title="' + esc(tr('Editar este registro')) + '" aria-label="' + esc(tr('Editar registro')) + '">'
-                                + '<i class="fi fi-rr-pencil" aria-hidden="true"></i>'
-                                + '</button>')
+                              : (!d.somente_leitura
+                                  ? '<button type="button" class="tb-btn-editar" data-editar="' + esc(d.id) + '"'
+                                    + ' title="' + esc(tr('Editar este registro')) + '" aria-label="' + esc(tr('Editar registro')) + '">'
+                                    + '<i class="fi fi-rr-pencil" aria-hidden="true"></i>'
+                                    + '</button>'
+                                  : '<span class="tb-badge tb-badge--neutro" title="' + esc(tr('Registro somente leitura (origem Dimensão 5)')) + '">'
+                                    + '<i class="fi fi-rr-lock" aria-hidden="true"></i> ' + esc(tr('Somente leitura'))
+                                    + '</span>'))
                           + '</td>'
                         : (temAcao ? '<td class="tb-col-acao"></td>' : ''))
                     + '</tr>').join('')
@@ -932,7 +938,7 @@
             const id = btnExcluir.dataset.acaoExcluir;
             const doc = todos.find(d => String(d.id) === String(id))
                      || mostrados.find(d => String(d.id) === String(id));
-            if (doc && typeof cfg.excluirRegistro === 'function') {
+            if (doc && !doc.somente_leitura && typeof cfg.excluirRegistro === 'function') {
                 cfg.excluirRegistro(doc);
             }
             return;
@@ -944,7 +950,7 @@
             const id = btnEdit.dataset.editar;
             const doc = todos.find(d => String(d.id) === String(id))
                      || mostrados.find(d => String(d.id) === String(id));
-            if (doc) {
+            if (doc && !doc.somente_leitura) {
                 if (typeof cfg.abrirModal === 'function') {
                     cfg.abrirModal(doc, cadastro);
                 } else {

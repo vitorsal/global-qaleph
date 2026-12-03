@@ -72,6 +72,22 @@
                 </select>
             </div>
             <div class="pa-filtro-item">
+                <label for="filtro-ies" class="pa-filtro-label" data-t>IES</label>
+                <select id="filtro-ies" aria-label="Filtrar por IES" data-t-attr="aria-label">
+                    <option value="" data-t>Todas as IES</option>
+                </select>
+            </div>
+            <div class="pa-filtro-item">
+                <label for="filtro-marco" class="pa-filtro-label" data-t>Marco de Avaliação</label>
+                <select id="filtro-marco" aria-label="Filtrar por Marco de Avaliação" data-t-attr="aria-label">
+                    <option value="" data-t>Todos os marcos</option>
+                    <option value="ano_1" data-t>1º Ano</option>
+                    <option value="ano_2_intermediario" data-t>2º Ano · Avaliação Intermediária</option>
+                    <option value="ano_3" data-t>3º Ano</option>
+                    <option value="ano_5_final" data-t>5º Ano · Avaliação Final</option>
+                </select>
+            </div>
+            <div class="pa-filtro-item">
                 <label for="filtro-status" class="pa-filtro-label" data-t>Status</label>
                 <select id="filtro-status" aria-label="Filtrar por status" data-t-attr="aria-label">
                     <option value="" data-t>Todos os status</option>
@@ -86,8 +102,32 @@
 
     <section class="tl-secao tl-card gv-card pa2-card" id="pa-metas" aria-label="Metas do Plano de Ação" data-t-attr="aria-label" hidden></section>
 
-    <div class="pa-temas" id="pa-temas-host">
-        <div class="pa-vazio" data-t>Carregando temas…</div>
+    <div class="pa-tabs-wrap" id="pa-tabs-secao">
+        <div class="ioc-tabs-nav" id="pa-tabs-nav" role="tablist" aria-label="Visões do Plano de Ação" data-t-attr="aria-label">
+            <button type="button" class="ioc-tab-btn active" id="pa-tab-btn-0" data-pa-tab="0" role="tab" aria-selected="true" aria-controls="pa-tab-pane-0">
+                <span data-t>Temas Estratégicos</span> <span class="ioc-tab-count" id="pa-tab-count-0">0</span>
+            </button>
+            <button type="button" class="ioc-tab-btn" id="pa-tab-btn-1" data-pa-tab="1" role="tab" aria-selected="false" aria-controls="pa-tab-pane-1">
+                <span data-t>Plano de Ação</span> <span class="ioc-tab-count" id="pa-tab-count-1">0</span>
+            </button>
+            <button type="button" class="ioc-tab-btn" id="pa-tab-btn-2" data-pa-tab="2" role="tab" aria-selected="false" aria-controls="pa-tab-pane-2">
+                <span data-t>Projetos da Rede</span> <span class="ioc-tab-count" id="pa-tab-count-2">0</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="pa-tab-pane" id="pa-tab-pane-0" role="tabpanel" aria-labelledby="pa-tab-btn-0">
+        <div class="pa-temas" id="pa-temas-host">
+            <div class="pa-vazio" data-t>Carregando temas…</div>
+        </div>
+    </div>
+
+    <div class="pa-tab-pane is-hidden" id="pa-tab-pane-1" role="tabpanel" aria-labelledby="pa-tab-btn-1" hidden>
+        <section class="tl-secao tl-card gv-card pa2-card" id="pa-acoes-host" aria-label="Ações do Plano de Ação" data-t-attr="aria-label"></section>
+    </div>
+
+    <div class="pa-tab-pane is-hidden" id="pa-tab-pane-2" role="tabpanel" aria-labelledby="pa-tab-btn-2" hidden>
+        <section class="tl-secao tl-card gv-card pa2-card" id="pa-projetos-host" aria-label="Projetos da Rede" data-t-attr="aria-label"></section>
     </div>
 
 
@@ -131,6 +171,55 @@
             </div>
         </div>
     </div>
+    <div class="pa-modal-overlay" id="pa-modal-ocorrencia" hidden>
+        <div class="pa-modal-dialog" role="dialog" aria-labelledby="pa-oc-titulo" aria-modal="true">
+            <div class="pa-modal-header">
+                <div class="pa-modal-title-group">
+                    <span class="pa-modal-tag" data-t>FORMULÁRIO 9.12</span>
+                    <h3 class="pa-modal-title" id="pa-oc-titulo" data-t>Registrar Ocorrência no Projeto</h3>
+                    <div class="pa-modal-meta" id="pa-oc-meta"></div>
+                </div>
+                <button type="button" class="pa-modal-fechar" id="pa-oc-fechar" aria-label="Fechar modal" data-t-attr="aria-label">
+                    <i class="fi fi-rr-cross" aria-hidden="true"></i>
+                </button>
+            </div>
+            <form id="pa-oc-form" class="pa-modal-body">
+                <div class="pa-oc-grid">
+                    <div class="pa-oc-campo pa-oc-campo--full">
+                        <label for="pa-oc-tipo" data-t>Tipo de ocorrência</label>
+                        <select id="pa-oc-tipo" name="tipo" required>
+                            <option value="afastamento_coordenador_projeto" data-t>Afastamento ou impedimento do coordenador do projeto</option>
+                            <option value="caso_fortuito_forca_maior" data-t>Caso fortuito ou força maior</option>
+                            <option value="interrupcao_desistencia" data-t>Interrupção / desistência</option>
+                            <option value="afastamento_extraordinario" data-t>Afastamento extraordinário</option>
+                        </select>
+                    </div>
+                    <div class="pa-oc-campo">
+                        <label for="pa-oc-data" data-t>Data da ocorrência</label>
+                        <input type="date" id="pa-oc-data" name="data_ocorrencia" required>
+                    </div>
+                    <div class="pa-oc-campo">
+                        <label for="pa-oc-inicio" data-t>Início (opcional)</label>
+                        <input type="date" id="pa-oc-inicio" name="data_inicio">
+                    </div>
+                    <div class="pa-oc-campo">
+                        <label for="pa-oc-termino" data-t>Término previsto (opcional)</label>
+                        <input type="date" id="pa-oc-termino" name="data_termino">
+                    </div>
+                    <div class="pa-oc-campo pa-oc-campo--full">
+                        <label for="pa-oc-justificativa" data-t>Justificativa e providências</label>
+                        <textarea id="pa-oc-justificativa" name="justificativa" rows="4" required placeholder="Descreva a ocorrência e as medidas adotadas pela rede…" data-t-attr="placeholder"></textarea>
+                    </div>
+                </div>
+                <p class="pa-oc-status" id="pa-oc-status" role="status" aria-live="polite" hidden></p>
+                <div class="pa-modal-form-footer">
+                    <button type="button" class="pa-btn-secundario" id="pa-oc-cancelar" data-t>Cancelar</button>
+                    <button type="submit" class="tb-btn tb-btn-primario" id="pa-oc-salvar" data-t>Registrar Ocorrência</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 </main>
 
 <script defer src="/assets/js/controllers/plano-acao.js?v=f8bf2758"></script>

@@ -91,12 +91,19 @@
     <!-- Base ainda vazia: roteiro de primeiros passos -->
     <section class="tl-secao tl-card coop-card gv-card" id="coop-roteiro" aria-labelledby="coop-rot-tit" hidden></section>
 
-    <section class="sna-sintese coop2-topo" id="coop-topo" aria-label="Resumo da cooperação e situação da rede" data-t-attr="aria-label">
-        <div class="coop2-resumo" id="coop-resumo"><div class="ioc-loading-box" data-t>Carregando…</div></div>
-        <div class="sna-pendencias" id="coop-situacao"></div>
-    </section>
-    <!-- Grade fixa de 4 cards (3.8.0): 1 países · 2 IES × formalização · 3 evolução + programas conjuntos · 4 projetos/redes + bancas -->
+    <!-- Grade fixa de 4 cards (2x2 — 3.8.2): 1 IES × formalização (+ KPIs/pendências) · 2 países · 3 evolução + cotutelas · 4 small multiples -->
     <div class="coop-grade">
+
+        <section class="tl-secao tl-card coop-card coop-card-instrumentos" id="coop-secao-instrumentos">
+            <div class="coop-card-head">
+                <div class="coop-card-tit">
+                    <h3 data-t>Parcerias por IES e grau de formalização</h3>
+                </div>
+            </div>
+            <div class="coop-chart-body" id="coop-chart-instrumentos">
+                <div class="coop-chart-vazio" data-t>Carregando tipos de instrumento…</div>
+            </div>
+        </section>
 
         <section class="tl-secao tl-card coop-card coop2-card-paises" id="coop-secao-paises" aria-labelledby="coop-paises-tit">
             <div class="coop-card-head">
@@ -111,17 +118,6 @@
             </div>
             <div class="coop-regioes-barra" id="cv-mapa-regioes-barra" role="group" aria-label="Filtro rápido por Continente ou Bloco Econômico" data-t-attr="aria-label"></div>
             <div class="coop-chart-body" id="coop-chart-paises"></div>
-        </section>
-
-        <section class="tl-secao tl-card coop-card coop-card-instrumentos" id="coop-secao-instrumentos">
-            <div class="coop-card-head">
-                <div class="coop-card-tit">
-                    <h3 data-t>Parcerias por IES e grau de formalização</h3>
-                </div>
-            </div>
-            <div class="coop-chart-body" id="coop-chart-instrumentos">
-                <div class="coop-chart-vazio" data-t>Carregando tipos de instrumento…</div>
-            </div>
         </section>
 
         <section class="tl-secao tl-card coop-card" id="coop-card-tempo" aria-labelledby="coop-tempo-tit">
@@ -144,24 +140,13 @@
 
         <section class="tl-secao tl-card coop-card" id="coop-card-projetos" aria-labelledby="coop-projetos-tit">
             <div class="coop-card-head">
-                <div class="coop-card-tit"><h3 id="coop-projetos-tit" data-t>Projetos, redes e visibilidade internacional</h3></div>
+                <div class="coop-card-tit"><h3 id="coop-projetos-tit" data-t>Projetos, redes, bancas e visibilidade</h3></div>
             </div>
-            <div class="coop-subbloco coop-card-projetos-redes" id="coop-secao-projetos-redes">
-                <h4 class="coop-subtit" data-t>Projetos Conjuntos &amp; Redes Internacionais</h4>
-                <div class="coop-chart-body" id="coop-chart-projetos-redes">
-                    <div class="coop-chart-vazio" data-t>Carregando projetos e redes…</div>
-                </div>
-            </div>
-            <div class="coop-subbloco coop-card-bancas-visibilidade" id="coop-secao-bancas-visibilidade">
-                <h4 class="coop-subtit" data-t>Bancas &amp; Visibilidade Internacional</h4>
-                <div class="coop-chart-body" id="coop-chart-bancas-visibilidade">
-                    <div class="coop-chart-vazio" data-t>Carregando bancas e visibilidade…</div>
-                </div>
+            <div class="coop-chart-body" id="coop-chart-small-multiples">
+                <div class="coop-chart-vazio" data-t>Carregando indicadores por IES…</div>
             </div>
         </section>
     </div>
-
-    <section class="tl-secao tl-card gv-card coop2-sem-registro" id="coop-sem-registro" aria-labelledby="coop-sr-tit" hidden></section>
 
     <section class="tl-secao tl-card ioc-tabs-card coop-card coop-tabs-card" id="coop-secao-tabelas" aria-labelledby="coop-tabs-tit">
         <header class="ioc-tabs-header">
@@ -216,7 +201,6 @@
     </dialog>
 </main>
 
-<script defer src="/assets/js/ui/ingestao-triagem.js?v=f8bf2758"></script>
 <script defer src="/assets/js/ui/ingestao-triagem.js?v=f8bf2758"></script>
 <script defer src="/assets/js/controllers/dimensao.js?v=f8bf2758" data-dim-slug="cooperacao"></script>
 </body>

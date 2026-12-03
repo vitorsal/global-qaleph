@@ -34,12 +34,17 @@
         temas: [],
         planos: [],
         projetos: [],
+        ocorrencias: [],
+        iesRede: [],
         sessao: null,
         iesCoordenadora: '',
         carregado: false,
-        filtros: { tema: '', ods: '', politica: '', tipo: '', status: '' },
+        abaAtiva: 0,
+        filtros: { tema: '', ies: '', ods: '', politica: '', tipo: '', marco: '', status: '' },
         expandidos: new Set(),
         filtroAberto: false,
+        metasBackend: null,
+        metasBackend5: null,
     };
 
     function numero(v) {
@@ -133,6 +138,7 @@
             politicas: listaPoliticas(d.politicas),
             reduz_assimetrias: d.reduz_assimetrias === true,
             justificativa_nao_execucao: texto(d.justificativa_nao_execucao),
+            marco_ano_avaliacao: texto(d.marco_ano_avaliacao),
             indicadores: lista(d.indicadores).map(normalizarIndicador),
             bruto: d,
             ehDocumento: texto(d.tipo) === 'plano_estrategico',
@@ -159,9 +165,57 @@
         return window.CGT.metaCumprida(i, final);
     }
 
-    function metasDe(planos) {
-        const m = window.CGT.metasDoPlano(planos.map(p => p.bruto || {}), 'ano_2');
+    function metasDe(planos, marco) {
+        const m = window.CGT.metasDoPlano(planos.map(p => p.bruto || {}), marco || 'ano_2');
         return { q: m.metas_estipuladas, at: m.metas_cumpridas };
+    }
+
+    function hojeIso() {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function acaoAtrasada(p) {
+        if (!p || p.ehDocumento) return false;
+        const st = String(p.status || '').toLowerCase();
+        if (st === 'concluido' || st === 'cancelado') return false;
+        const limite = String(p.prazo || p.data_fim || '').slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(limite)) return false;
+        return limite < hojeIso();
+    }
+
+    function acaoSemJustificativa(p, marco) {
+        if (!p || p.ehDocumento || texto(p.justificativa_nao_execucao).trim()) return false;
+        const st = String(p.status || '').toLowerCase();
+        if (st === 'cancelado' || acaoAtrasada(p)) return true;
+        const m = metasDe([p], marco || (estado.filtros.marco === 'ano_5_final' ? 'ano_5' : 'ano_2'));
+        if (m.q > 0 && (m.at / m.q * 100) < 80) return true;
+        return false;
+    }
+
+    const CAMPOS_ANEXO_X = [
+        'declaracao_nacionalidade',
+        'declaracao_militar',
+        'declaracao_eleitoral',
+        'declaracao_sem_impedimento_saida',
+        'declaracao_sem_restricao_cadin',
+        'declaracao_adimplente_capes',
+        'declaracao_saude',
+    ];
+
+    function anexoXProjeto(proj) {
+        const p = proj || {};
+        const ok = CAMPOS_ANEXO_X.filter(k => p[k] === true).length;
+        return { ok, total: CAMPOS_ANEXO_X.length, completo: ok === CAMPOS_ANEXO_X.length };
+    }
+
+    function projetoComAfastamento(proj) {
+        if (!proj) return false;
+        if (proj.evento_impeditivo_data || proj.evento_impeditivo_tipo) return true;
+        const pid = String(proj.id || '');
+        return (estado.ocorrencias || []).some(o =>
+            o && o.vinculo_tipo === 'projeto' && String(o.vinculo_id || '') === pid
+        );
     }
 
     function orcamentoDoTema(t) {
@@ -217,24 +271,83 @@
         if (!host) return;
         host.innerHTML = '';
 
+        const alertas = [];
         const temas = estado.temas;
-        if (!temas.length) return;
+        if (temas.length) {
+            const sem = temas.filter(semPlano);
+            if (sem.length) {
+                alertas.push({
+                    critico: false,
+                    texto: sem.length === 1
+                        ? tr('1 dos %{total} temas ainda não tem plano de ação', { total: temas.length })
+                        : tr('%{n} dos %{total} temas ainda não têm plano de ação', { n: sem.length, total: temas.length }),
+                });
+            }
+        }
 
-        const sem = temas.filter(semPlano);
-        if (!sem.length) return;
+        const acoes = estado.planos.filter(p => !p.ehDocumento);
+        const atrasadas = acoes.filter(acaoAtrasada);
+        if (atrasadas.length) {
+            alertas.push({
+                critico: true,
+                texto: atrasadas.length === 1
+                    ? tr('1 ação com prazo vencido e sem conclusão registrada: %{tit}', { tit: atrasadas[0].titulo })
+                    : tr('%{n} ações com prazo vencido e sem conclusão registrada', { n: atrasadas.length }),
+            });
+        }
 
-        const frase = sem.length === 1
-            ? tr('1 dos %{total} temas ainda não tem plano de ação', { total: temas.length })
-            : tr('%{n} dos %{total} temas ainda não têm plano de ação', { n: sem.length, total: temas.length });
+        const projs = estado.projetos || [];
+        const afastados = projs.filter(projetoComAfastamento);
+        if (afastados.length) {
+            alertas.push({
+                critico: true,
+                texto: afastados.length === 1
+                    ? tr('Afastamento ou impedimento de coordenador registrado em projeto: %{tit}', { tit: afastados[0].titulo || afastados[0].nome || '' })
+                    : tr('%{n} projetos com afastamento ou impedimento de coordenador registrado', { n: afastados.length }),
+            });
+        }
 
-        host.innerHTML = '<p class="pa-falta">'
+        const pendAnexoX = projs.filter(p => !anexoXProjeto(p).completo);
+        if (pendAnexoX.length) {
+            alertas.push({
+                critico: false,
+                texto: pendAnexoX.length === 1
+                    ? tr('1 projeto com pendência de declarações obrigatórias do Anexo X')
+                    : tr('%{n} projetos com pendência de declarações obrigatórias do Anexo X', { n: pendAnexoX.length }),
+            });
+        }
+
+        if (!alertas.length) return;
+
+        host.innerHTML = '<div class="pa-faltas-lista">' + alertas.map(a =>
+            '<p class="pa-falta' + (a.critico ? ' pa-falta--critico' : '') + '">'
             + '<i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
-            + '<span>' + esc(frase) + '</span>'
-            + '</p>';
+            + '<span>' + esc(a.texto) + '</span>'
+            + '</p>'
+        ).join('') + '</div>';
     }
 
     const METAS_VISIVEIS = 5;
     let metasTodas = false;
+
+    function blocoReguaMarco(tituloMarco, m, exigenciaLabel, alertaMsg) {
+        const pct = m.q ? Math.min(100, m.at / m.q * 100) : 0;
+        return '<div class="pa2-metas-rede">'
+            + '<div><span class="pa2-lbl">' + esc(tituloMarco) + '</span>'
+            + '<div class="pa2-grande">' + tr('%{at} <span>de %{q}</span>', { at: m.at, q: m.q }) + '</div></div>'
+            + '<div>'
+              + '<div class="pa2-regua" role="img" aria-label="' + esc(tr('%{pct}% das metas atingidas; exigência mínima de 80%', { pct: Math.round(pct) })) + '">'
+                + '<span class="pa2-regua-fill" data-style-w="' + pct.toFixed(1) + '%"></span>'
+                + '<span class="pa2-regua-80"></span>'
+              + '</div>'
+              + '<div class="pa2-regua-rot"><span>0%</span><span class="pa2-regua-80-rot">' + esc(exigenciaLabel) + '</span></div>'
+              + (alertaMsg
+                  ? '<p class="pa2-aviso"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>'
+                    + esc(alertaMsg) + '</p>'
+                  : '')
+            + '</div>'
+          + '</div>';
+    }
 
     function renderKPIs() {
         const host = document.getElementById('pa-metas');
@@ -244,48 +357,66 @@
         const inds = acoes.reduce((l, p) => l.concat(indicadoresDe(p)), []);
         if (!inds.length) { host.hidden = true; return; }
         const quali = inds.filter(i => i.qualitativo).length;
-        const mb = estado.metasBackend;
-        const m = (mb && typeof mb.metas_estipuladas === 'number')
-            ? { q: mb.metas_estipuladas, at: mb.metas_cumpridas }
-            : metasDe(acoes);
-        const pct = m.q ? m.at / m.q * 100 : 0;
+        const mb2 = estado.metasBackend;
+        const m2 = (mb2 && typeof mb2.metas_estipuladas === 'number')
+            ? { q: mb2.metas_estipuladas, at: mb2.metas_cumpridas }
+            : metasDe(acoes, 'ano_2');
+        const mb5 = estado.metasBackend5;
+        const m5 = (mb5 && typeof mb5.metas_estipuladas === 'number')
+            ? { q: mb5.metas_estipuladas, at: mb5.metas_cumpridas }
+            : metasDe(acoes, 'ano_5');
+
         const naBase = inds.filter(i => !i.qualitativo && (window.CGT.numMeta(i.atual) || 0) === 0).length;
         const quantTot = inds.length - quali;
-        const porTema = (mb && Array.isArray(mb.por_tema)) ? mb.por_tema : [];
-        const alertaAno2 = (mb && mb.alerta_preventivo_ano_2) ? mb.alerta_preventivo_ano_2 : '';
+        const marcoAtivo = estado.filtros.marco === 'ano_5_final' ? 'ano_5' : 'ano_2';
+        const mbAtivo = marcoAtivo === 'ano_5' ? mb5 : mb2;
+        const porTema = (mbAtivo && Array.isArray(mbAtivo.por_tema)) ? mbAtivo.por_tema : [];
+        const alertaAno2 = (mb2 && mb2.alerta_preventivo_ano_2) ? mb2.alerta_preventivo_ano_2 : '';
+        const pct5 = m5.q ? (m5.at / m5.q * 100) : 0;
+        const alertaAno5 = (m5.q > 0 && pct5 < 80)
+            ? tr('Avaliação Final (5º ano): %{pct}% atingido (abaixo da trava de 80%).', { pct: Math.round(pct5) })
+            : '';
+        const semJust = acoes.filter(a => acaoSemJustificativa(a, marcoAtivo));
+
         host.hidden = false;
         host.innerHTML = '<div class="gv-head">'
-              + '<div><h2 class="gv-tit">' + esc(tr('Metas do Plano de Ação')) + '</h2>'
+              + '<div><h2 class="gv-tit">' + esc(tr('Metas do Plano de Ação (Trava de 80%)')) + '</h2>'
               + '<p class="gv-sub">' + esc(tr('%{temas} temas · %{acoes} ações · %{inds} indicadores (%{quant} quantitativos, %{quali} qualitativos)', {
                   temas: estado.temas.length, acoes: acoes.length, inds: inds.length, quant: quantTot, quali,
               })) + '</p></div>'
             + '</div>'
-            + '<div class="pa2-metas-rede">'
-              + '<div><span class="pa2-lbl">' + esc(tr('Metas do 2º ano atingidas')) + '</span>'
-              + '<div class="pa2-grande">' + tr('%{at} <span>de %{q}</span>', { at: m.at, q: m.q }) + '</div></div>'
-              + '<div>'
-                + '<div class="pa2-regua" role="img" aria-label="' + esc(tr('%{pct}% das metas do 2º ano atingidas; a Avaliação Intermediária exige 80%', { pct: Math.round(pct) })) + '">'
-                  + '<span class="pa2-regua-fill" data-style-w="' + pct.toFixed(1) + '%"></span>'
-                  + '<span class="pa2-regua-80"></span>'
-                + '</div>'
-                + '<div class="pa2-regua-rot"><span>0%</span><span class="pa2-regua-80-rot">' + esc(tr('80% · exigência da Avaliação Intermediária (Edital 13/2025, 27.6)')) + '</span></div>'
-                + (alertaAno2
-                    ? '<p class="pa2-aviso"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>'
-                      + esc(alertaAno2) + '</p>'
-                    : '')
-                + (naBase > quantTot / 2
-                    ? '<p class="pa2-aviso"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>'
-                      + esc(tr('%{naBase} dos %{quantTot} indicadores quantitativos ainda estão em 0, a situação da linha de base. Sem atualizar a situação atual, a Avaliação Intermediária não tem como medir o avanço.', { naBase, quantTot })) + '</p>'
-                    : '')
-              + '</div>'
+            + '<div class="pa2-metas-grid">'
+              + blocoReguaMarco(
+                  tr('Metas do 2º ano atingidas'),
+                  m2,
+                  tr('80% · Avaliação Intermediária (Edital 13/2025, 27.6)'),
+                  alertaAno2
+              )
+              + blocoReguaMarco(
+                  tr('Metas do 5º ano atingidas'),
+                  m5,
+                  tr('80% · Avaliação Final (Edital 13/2025)'),
+                  alertaAno5
+              )
             + '</div>'
+            + (semJust.length
+                ? '<p class="pa2-aviso"><span class="gv-dot gv-dot--critico" aria-hidden="true"></span>'
+                  + esc(semJust.length === 1
+                      ? tr('1 ação abaixo da trava de 80% ou vencida está sem justificativa de não execução.')
+                      : tr('%{n} ações abaixo da trava de 80% ou vencidas estão sem justificativa de não execução.', { n: semJust.length }))
+                  + '</p>'
+                : '')
+            + (naBase > quantTot / 2
+                ? '<p class="pa2-aviso"><span class="gv-dot gv-dot--aviso" aria-hidden="true"></span>'
+                  + esc(tr('%{naBase} dos %{quantTot} indicadores quantitativos ainda estão em 0, a situação da linha de base. Sem atualizar a situação atual, a Avaliação Intermediária não tem como medir o avanço.', { naBase, quantTot })) + '</p>'
+                : '')
             + (porTema.length
                 ? '<div class="gv-pills mt-2">'
                     + porTema.map(pt => '<span class="gv-pill"><span class="gv-dot ' + (pt.atende_80_porcento ? 'gv-dot--ok' : 'gv-dot--aviso') + '" aria-hidden="true"></span>'
                       + '<span>' + esc(pt.tema_nome) + ': <strong>' + Math.round(Number(pt.percentual || 0)) + '%</strong> (' + esc(String(pt.metas_cumpridas || 0)) + '/' + esc(String(pt.metas_estipuladas || 0)) + ')</span></span>').join('')
                   + '</div>'
                 : '')
-            + '<p class="pa2-nota">' + esc(tr('Entram os indicadores quantitativos com meta do 2º ano maior que zero e os qualitativos com meta escrita. O quantitativo conta como cumprido quando a situação atual alcança a meta; o qualitativo, quando for marcado como cumprido. Para atualizar, abra a ação.')) + '</p>';
+            + '<p class="pa2-nota">' + esc(tr('Entram os indicadores quantitativos com meta maior que zero e os qualitativos com meta escrita. O quantitativo conta como cumprido quando a situação atual alcança a meta; o qualitativo, quando marcado como cumprido. Para atualizar, abra a ação.')) + '</p>';
     }
 
     function renderMetas() {
@@ -293,8 +424,8 @@
     }
 
     function contarFiltrosAtivos() {
-        return [estado.filtros.tema, estado.filtros.ods, estado.filtros.politica,
-                estado.filtros.tipo, estado.filtros.status].filter(Boolean).length;
+        return [estado.filtros.tema, estado.filtros.ies, estado.filtros.ods, estado.filtros.politica,
+                estado.filtros.tipo, estado.filtros.marco, estado.filtros.status].filter(Boolean).length;
     }
 
     function atualizarBotaoFiltros() {
@@ -346,12 +477,27 @@
                 estado.temas.map(t => `<option value="${esc(t.id)}" ${valAnt === String(t.id) ? 'selected' : ''}>${esc(tr('Tema %{num}: %{nome}', { num: t.numero === null ? '—' : t.numero, nome: t.nome }))}</option>`).join('');
         }
 
+        const selIes = document.getElementById('filtro-ies');
+        if (selIes && estado.carregado && !selIes.dataset.iesCarregadas) {
+            const setIes = new Set();
+            (estado.iesRede || []).forEach(i => i && i.valor && setIes.add(i.valor));
+            (estado.planos || []).forEach(p => p && p.ies && setIes.add(p.ies));
+            (estado.projetos || []).forEach(p => p && p.ies_executora && setIes.add(p.ies_executora));
+            const listaIes = Array.from(setIes).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            if (listaIes.length) {
+                selIes.dataset.iesCarregadas = '1';
+                const valAntIes = selIes.value;
+                selIes.innerHTML = `<option value="">${esc(tr('Todas as IES'))}</option>` +
+                    listaIes.map(sigla => `<option value="${esc(sigla)}" ${valAntIes === sigla ? 'selected' : ''}>${esc(sigla)}</option>`).join('');
+            }
+        }
+
         if (filtrosProntos) return;
         filtrosProntos = true;
         injetarBotaoToggle();
 
-        [['filtro-tema', 'tema'], ['filtro-ods', 'ods'], ['filtro-politica', 'politica'],
-         ['filtro-tipo', 'tipo'], ['filtro-status', 'status']].forEach(([id, chave]) => {
+        [['filtro-tema', 'tema'], ['filtro-ies', 'ies'], ['filtro-ods', 'ods'], ['filtro-politica', 'politica'],
+         ['filtro-tipo', 'tipo'], ['filtro-marco', 'marco'], ['filtro-status', 'status']].forEach(([id, chave]) => {
             const el = document.getElementById(id);
             if (!el) return;
             el.addEventListener('change', () => {
@@ -362,16 +508,36 @@
                         estado.expandidos.add(temaObj.id);
                     }
                 }
-                renderTemas();
+                renderAll();
             });
         });
     }
 
+    function temaFiltroMatch(temaRef, temaNome) {
+        if (!estado.filtros.tema) return true;
+        const fTema = String(estado.filtros.tema);
+        const temaObj = estado.temas.find(t =>
+            String(t.id) === fTema || String(t.numero) === fTema || t.nome.toLowerCase().includes(fTema.toLowerCase())
+        );
+        if (temaObj) {
+            return String(temaRef || '') === String(temaObj.id) || String(temaNome || '') === temaObj.nome;
+        }
+        return String(temaRef || '') === fTema || String(temaNome || '').toLowerCase().includes(fTema.toLowerCase());
+    }
+
     function aplicaFiltros(plano) {
         const f = estado.filtros;
+        if (f.tema && !temaFiltroMatch(plano.tema_id, plano.tema)) return false;
+        if (f.ies) {
+            const iesAlvo = f.ies.toUpperCase();
+            const iesPlano = String(plano.ies || '').trim().toUpperCase();
+            const parts = lista(plano.bruto && plano.bruto.ies_participantes).map(x => String(x || '').trim().toUpperCase());
+            if (iesPlano !== iesAlvo && !parts.includes(iesAlvo)) return false;
+        }
         if (f.ods      && !plano.ods.includes(Number(f.ods)))  return false;
         if (f.politica && !plano.politicas.includes(f.politica)) return false;
         if (f.tipo     && plano.tipo   !== f.tipo)   return false;
+        if (f.marco    && plano.marco_ano_avaliacao !== f.marco) return false;
         if (f.status) {
             const st = String(plano.status || '').toLowerCase().trim();
             const fs = String(f.status).toLowerCase().trim();
@@ -386,47 +552,81 @@
         return true;
     }
 
+    function aplicaFiltrosProjeto(proj) {
+        const f = estado.filtros;
+        if (f.tema && !temaFiltroMatch(proj.tema_id, proj.tema)) return false;
+        if (f.ies && String(proj.ies_executora || '').trim().toUpperCase() !== f.ies.toUpperCase()) return false;
+        if (f.status && String(proj.status || '').toLowerCase() !== String(f.status).toLowerCase()) return false;
+        return true;
+    }
+
     function projetosDoTemaCount(t) {
         const custom = (estado.projetos || []).filter(p => p.tema === t.nome);
         return custom.length;
     }
 
-    function renderPlano(p) {
-        const inds = indicadoresDe(p);
-        const m = metasDe([p]);
-        const per = [mesAno(p.data_inicio), mesAno(p.data_fim)].filter(Boolean).join(' – ');
+    function renderSituacaoAcaoHTML(p) {
+        const stKey = String(p.status || 'planejado').toLowerCase().trim();
+        const stLabel = STATUS_LABEL[stKey] || p.status || tr('Planejado');
+        const stClass = stKey === 'concluido' ? 'pa2-badge--ok' : (stKey === 'cancelado' ? 'pa2-badge--critico' : '');
+        const atrasada = acaoAtrasada(p);
+        const semJust = acaoSemJustificativa(p);
+        return '<div class="pa2-sit-stack">'
+            + '<span class="pa2-badge ' + stClass + '">' + esc(stLabel) + '</span>'
+            + (atrasada ? '<span class="pa2-badge pa2-badge--critico">' + esc(tr('Atrasada')) + '</span>' : '')
+            + (semJust ? '<span class="pa2-badge pa2-badge--aviso">' + esc(tr('Sem justificativa')) + '</span>' : '')
+            + '</div>';
+    }
+
+    function renderAcaoDropdownHTML(p) {
         const podeEditar = podeEditarPlano(p);
         const podeExcluir = podeExcluirPlano(p);
         const idEsc = esc(p.id);
-        return '<tr>'
-            + '<td class="pa2-mut">' + (p.numero === null ? '' : esc(p.numero)) + '</td>'
-            + '<th scope="row"><button type="button" class="pa2-link" data-ficha-plano="' + idEsc + '">' + esc(p.titulo) + '</button></th>'
-            + '<td>' + esc(p.ies || '—') + '</td>'
-            + '<td class="pa2-per">' + esc(per || '—') + '</td>'
-            + '<td class="pa2-num">' + inds.length + '</td>'
-            + '<td>' + barraMetas(m.at, m.q) + '</td>'
-            + '<td class="tb-col-acao">'
-              + '<div class="tb-dropdown-wrap">'
-                + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '" aria-label="' + esc(tr('Ações para este registro')) + '">'
-                  + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
+        return '<td class="tb-col-acao">'
+            + '<div class="tb-dropdown-wrap">'
+              + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '" aria-label="' + esc(tr('Ações para este registro')) + '">'
+                + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
+              + '</button>'
+              + '<div class="tb-dropdown-menu" role="menu" hidden>'
+                + '<button type="button" class="tb-dropdown-item" role="menuitem" data-ficha-plano="' + idEsc + '">'
+                  + '<i class="fi fi-rr-eye" aria-hidden="true"></i> ' + esc(tr('Visualizar detalhes'))
                 + '</button>'
-                + '<div class="tb-dropdown-menu" role="menu" hidden>'
-                  + '<button type="button" class="tb-dropdown-item" role="menuitem" data-ficha-plano="' + idEsc + '">'
-                    + '<i class="fi fi-rr-eye" aria-hidden="true"></i> ' + esc(tr('Visualizar detalhes'))
-                  + '</button>'
-                  + (podeEditar
-                      ? '<button type="button" class="tb-dropdown-item" role="menuitem" data-acao-plano="' + idEsc + '">'
-                        + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar'))
-                        + '</button>'
-                      : '')
-                  + (podeExcluir
-                      ? '<button type="button" class="tb-dropdown-item tb-dropdown-item-danger" role="menuitem" data-excluir-plano="' + idEsc + '">'
-                        + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Excluir'))
-                        + '</button>'
-                      : '')
-                + '</div>'
+                + (podeEditar
+                    ? '<button type="button" class="tb-dropdown-item" role="menuitem" data-acao-plano="' + idEsc + '">'
+                      + '<i class="fi fi-rr-pencil" aria-hidden="true"></i> ' + esc(tr('Editar / Atualizar progresso'))
+                      + '</button>'
+                    : '')
+                + (podeExcluir
+                    ? '<button type="button" class="tb-dropdown-item tb-dropdown-item-danger" role="menuitem" data-excluir-plano="' + idEsc + '">'
+                      + '<i class="fi fi-rr-trash" aria-hidden="true"></i> ' + esc(tr('Excluir'))
+                      + '</button>'
+                    : '')
               + '</div>'
-            + '</td>'
+            + '</div>'
+          + '</td>';
+    }
+
+    function renderPlano(p, incluirTema) {
+        const marco = estado.filtros.marco === 'ano_5_final' ? 'ano_5' : 'ano_2';
+        const m = metasDe([p], marco);
+        const prazoStr = p.prazo ? fmtData(p.prazo) : (p.data_fim ? fmtData(p.data_fim) : ([mesAno(p.data_inicio), mesAno(p.data_fim)].filter(Boolean).join(' – ') || '—'));
+        const tipoLbl = TIPO_LABEL[p.tipo] || p.tipo || '—';
+        const prog = Math.max(0, Math.min(100, Number(p.progresso) || 0));
+        const idEsc = esc(p.id);
+        return '<tr>'
+            + (incluirTema
+                ? '<td>' + esc(p.tema || '—') + '</td>'
+                : '<td class="pa2-mut">' + (p.numero === null ? '' : esc(p.numero)) + '</td>')
+            + '<th scope="row"><button type="button" class="pa2-link" data-ficha-plano="' + idEsc + '">' + esc(p.titulo) + '</button>'
+              + (p.responsavel ? '<span class="pa2-sub-cel">' + esc(p.responsavel) + '</span>' : '') + '</th>'
+            + '<td>' + esc(p.ies || '—') + '</td>'
+            + '<td>' + esc(tipoLbl) + '</td>'
+            + '<td class="pa2-per">' + esc(prazoStr) + '</td>'
+            + '<td><div class="pa2-prog-wrap"><span class="pa2-prog-bar" aria-hidden="true"><span data-style-w="' + prog + '%"></span></span><span>' + prog + '%</span></div></td>'
+            + '<td class="pa2-num">' + esc(curtaMoeda(p.orcamento)) + '</td>'
+            + '<td>' + renderSituacaoAcaoHTML(p) + '</td>'
+            + '<td>' + barraMetas(m.at, m.q) + '</td>'
+            + renderAcaoDropdownHTML(p)
             + '</tr>';
     }
 
@@ -490,9 +690,10 @@
         const planosHtml = (planos.length
             ? '<div class="pa2-tabela-wrap"><table class="pa2-tabela"><thead><tr>'
               + '<th scope="col" class="pa2-c-n">' + esc(tr('Nº')) + '</th><th scope="col">' + esc(tr('Ação')) + '</th><th scope="col" class="pa2-c-ies">' + esc(tr('IES')) + '</th>'
-              + '<th scope="col" class="pa2-c-per">' + esc(tr('Período')) + '</th><th scope="col" class="pa2-c-ind">' + esc(tr('Indicadores')) + '</th>'
-              + '<th scope="col" class="pa2-c-metas">' + esc(tr('Metas do 2º ano')) + '</th><th scope="col" class="pa2-c-abrir"><span class="gv-sr">' + esc(tr('Ações')) + '</span></th>'
-              + '</tr></thead><tbody>' + planos.map(renderPlano).join('') + '</tbody></table></div>'
+              + '<th scope="col">' + esc(tr('Tipo')) + '</th><th scope="col" class="pa2-c-per">' + esc(tr('Prazo')) + '</th>'
+              + '<th scope="col">' + esc(tr('Progresso (%)')) + '</th><th scope="col" class="pa2-c-ind">' + esc(tr('Orçamento')) + '</th>'
+              + '<th scope="col">' + esc(tr('Situação')) + '</th><th scope="col" class="pa2-c-metas">' + esc(tr('Metas')) + '</th><th scope="col" class="pa2-c-abrir"><span class="gv-sr">' + esc(tr('Ações')) + '</span></th>'
+              + '</tr></thead><tbody>' + planos.map(pl => renderPlano(pl, false)).join('') + '</tbody></table></div>'
             : `<div class="pa-vazio pa-vazio--pad">${esc(todas.length ? tr('Nenhuma ação corresponde aos filtros selecionados.') : tr('Nenhuma ação cadastrada neste tema.'))}</div>`);
 
         const coordIes = iesCoordenadora().toUpperCase();
@@ -796,6 +997,264 @@
         });
     }
 
+    function vincularAcoesTabela(raiz) {
+        if (!raiz) return;
+        raiz.querySelectorAll('[data-acao-plano]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (window.CGT && window.CGT.fecharDropdowns) window.CGT.fecharDropdowns();
+                abrirPainelDaAcao(btn);
+            });
+        });
+        raiz.querySelectorAll('[data-excluir-plano]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (window.CGT && window.CGT.fecharDropdowns) window.CGT.fecharDropdowns();
+                abrirModalExcluir(btn.dataset.excluirPlano);
+            });
+        });
+        raiz.querySelectorAll('[data-ficha-plano]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (window.CGT && window.CGT.fecharDropdowns) window.CGT.fecharDropdowns();
+                window.PA_FICHA.abrir(btn.dataset.fichaPlano);
+            });
+        });
+    }
+
+    function renderAcoesTab() {
+        const host = document.getElementById('pa-acoes-host');
+        if (!host) return;
+        if (!estado.carregado) {
+            carregando(host, tr('Carregando ações…'));
+            return;
+        }
+        const acoes = estado.planos.filter(p => !p.ehDocumento).filter(aplicaFiltros).sort(ordemPlano);
+        if (!acoes.length) {
+            host.innerHTML = '<div class="pa-vazio pa-vazio--centro">' + esc(tr('Nenhuma ação encontrada para os filtros selecionados.')) + '</div>';
+            return;
+        }
+        host.innerHTML = '<div class="gv-head"><div><h2 class="gv-tit">' + esc(tr('Plano de Ação (Form 8.1)')) + '</h2>'
+            + '<p class="gv-sub">' + esc(tr('%{n} ações exibidas', { n: acoes.length })) + '</p></div></div>'
+            + '<div class="pa2-tabela-wrap"><table class="pa2-tabela"><thead><tr>'
+            + '<th scope="col">' + esc(tr('Tema')) + '</th>'
+            + '<th scope="col">' + esc(tr('Título')) + '</th>'
+            + '<th scope="col" class="pa2-c-ies">' + esc(tr('IES Responsável')) + '</th>'
+            + '<th scope="col">' + esc(tr('Tipo')) + '</th>'
+            + '<th scope="col" class="pa2-c-per">' + esc(tr('Prazo')) + '</th>'
+            + '<th scope="col">' + esc(tr('Progresso (%)')) + '</th>'
+            + '<th scope="col" class="pa2-c-ind">' + esc(tr('Orçamento Agregado')) + '</th>'
+            + '<th scope="col">' + esc(tr('Situação')) + '</th>'
+            + '<th scope="col" class="pa2-c-metas">' + esc(tr('Metas')) + '</th>'
+            + '<th scope="col" class="pa2-c-abrir"><span class="gv-sr">' + esc(tr('Ações')) + '</span></th>'
+            + '</tr></thead><tbody>' + acoes.map(pl => renderPlano(pl, true)).join('') + '</tbody></table></div>';
+        vincularAcoesTabela(host);
+    }
+
+    function renderProjetosTab() {
+        const host = document.getElementById('pa-projetos-host');
+        if (!host) return;
+        if (!estado.carregado) {
+            carregando(host, tr('Carregando projetos…'));
+            return;
+        }
+        const projs = (estado.projetos || []).filter(aplicaFiltrosProjeto);
+        if (!projs.length) {
+            host.innerHTML = '<div class="pa-vazio pa-vazio--centro">' + esc(tr('Nenhum projeto de pesquisa encontrado para os filtros selecionados.')) + '</div>';
+            return;
+        }
+        host.innerHTML = '<div class="gv-head"><div><h2 class="gv-tit">' + esc(tr('Projetos da Rede (Form 8.3)')) + '</h2>'
+            + '<p class="gv-sub">' + esc(tr('%{n} projetos exibidos', { n: projs.length })) + '</p></div></div>'
+            + '<div class="pa2-tabela-wrap"><table class="pa2-tabela"><thead><tr>'
+            + '<th scope="col">' + esc(tr('Tema')) + '</th>'
+            + '<th scope="col">' + esc(tr('Título')) + '</th>'
+            + '<th scope="col" class="pa2-c-ies">' + esc(tr('IES Executora')) + '</th>'
+            + '<th scope="col">' + esc(tr('Coordenador')) + '</th>'
+            + '<th scope="col">' + esc(tr('Nº AUXPE')) + '</th>'
+            + '<th scope="col" class="pa2-c-per">' + esc(tr('Vigência')) + '</th>'
+            + '<th scope="col">' + esc(tr('Conformidade Anexo X')) + '</th>'
+            + '<th scope="col" class="pa2-c-abrir"><span class="gv-sr">' + esc(tr('Ações')) + '</span></th>'
+            + '</tr></thead><tbody>' + projs.map((proj, idx) => {
+                const key = 'tabproj-' + idx;
+                _projCache[key] = proj;
+                const vig = [proj.vigencia_inicio ? fmtData(proj.vigencia_inicio) : '', proj.vigencia_fim ? fmtData(proj.vigencia_fim) : ''].filter(Boolean).join(' – ');
+                const ax = anexoXProjeto(proj);
+                const afast = projetoComAfastamento(proj);
+                return '<tr>'
+                    + '<td>' + esc(proj.tema || '—') + '</td>'
+                    + '<th scope="row"><button type="button" class="pa2-link" data-detalhe-projeto="' + esc(key) + '">' + esc(proj.titulo || proj.nome || tr('Projeto')) + '</button></th>'
+                    + '<td>' + esc(proj.ies_executora || '—') + '</td>'
+                    + '<td>' + esc(proj.coordenador || '—') + '</td>'
+                    + '<td>' + esc(proj.numero_auxpe || '—') + '</td>'
+                    + '<td class="pa2-per">' + esc(vig || '—') + '</td>'
+                    + '<td><div class="pa2-sit-stack">'
+                      + '<span class="pa2-badge ' + (ax.completo ? 'pa2-badge--ok' : 'pa2-badge--aviso') + '">'
+                        + esc(ax.completo ? tr('Conforme (7/7)') : tr('Pendente (%{ok}/%{tot})', { ok: ax.ok, tot: ax.total }))
+                      + '</span>'
+                      + (afast ? '<span class="pa2-badge pa2-badge--critico">' + esc(tr('Afastamento/Impedimento')) + '</span>' : '')
+                    + '</div></td>'
+                    + '<td class="tb-col-acao">'
+                      + '<div class="tb-dropdown-wrap">'
+                        + '<button type="button" class="tb-dropdown-btn" data-tb-dropdown-trigger aria-haspopup="true" aria-expanded="false" title="' + esc(tr('Opções')) + '" aria-label="' + esc(tr('Ações para este projeto')) + '">'
+                          + '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="8" cy="13" r="1.6"/></svg>'
+                        + '</button>'
+                        + '<div class="tb-dropdown-menu" role="menu" hidden>'
+                          + '<button type="button" class="tb-dropdown-item" role="menuitem" data-detalhe-projeto="' + esc(key) + '">'
+                            + '<i class="fi fi-rr-eye" aria-hidden="true"></i> ' + esc(tr('Visualizar / Editar'))
+                          + '</button>'
+                          + '<button type="button" class="tb-dropdown-item" role="menuitem" data-ocorrencia-projeto="' + esc(key) + '">'
+                            + '<i class="fi fi-rr-exclamation" aria-hidden="true"></i> ' + esc(tr('Registrar Ocorrência — Form 9.12'))
+                          + '</button>'
+                        + '</div>'
+                      + '</div>'
+                    + '</td>'
+                    + '</tr>';
+            }).join('') + '</tbody></table></div>';
+
+        host.querySelectorAll('[data-detalhe-projeto]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (window.CGT && window.CGT.fecharDropdowns) window.CGT.fecharDropdowns();
+                abrirDetalheProjeto(btn.dataset.detalheProjeto);
+            });
+        });
+        host.querySelectorAll('[data-ocorrencia-projeto]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (window.CGT && window.CGT.fecharDropdowns) window.CGT.fecharDropdowns();
+                abrirModalOcorrenciaProjeto(_projCache[btn.dataset.ocorrenciaProjeto]);
+            });
+        });
+    }
+
+    let _ocProjetoAtivo = null;
+    let _ocModalPronto = false;
+
+    function fecharModalOcorrencia() {
+        const modal = document.getElementById('pa-modal-ocorrencia');
+        if (modal) modal.hidden = true;
+        _ocProjetoAtivo = null;
+    }
+
+    function configurarModalOcorrencia() {
+        if (_ocModalPronto) return;
+        const modal = document.getElementById('pa-modal-ocorrencia');
+        const form = document.getElementById('pa-oc-form');
+        if (!modal || !form) return;
+        _ocModalPronto = true;
+
+        document.getElementById('pa-oc-fechar')?.addEventListener('click', fecharModalOcorrencia);
+        document.getElementById('pa-oc-cancelar')?.addEventListener('click', fecharModalOcorrencia);
+        modal.addEventListener('click', e => { if (e.target === modal) fecharModalOcorrencia(); });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !modal.hidden) fecharModalOcorrencia();
+        });
+
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            if (!_ocProjetoAtivo || !_ocProjetoAtivo.id) return;
+            const statusEl = document.getElementById('pa-oc-status');
+            const btnSalvar = document.getElementById('pa-oc-salvar');
+            const redeId = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || (window.CGT && window.CGT.REDE) || '';
+            if (!redeId) return;
+            const fd = new FormData(form);
+            const payload = {
+                vinculo_tipo: 'projeto',
+                vinculo_id: String(_ocProjetoAtivo.id),
+                tipo: String(fd.get('tipo') || 'afastamento_coordenador_projeto'),
+                data_ocorrencia: String(fd.get('data_ocorrencia') || hojeIso()),
+                data_inicio: fd.get('data_inicio') ? String(fd.get('data_inicio')) : null,
+                data_termino: fd.get('data_termino') ? String(fd.get('data_termino')) : null,
+                justificativa: String(fd.get('justificativa') || '').trim(),
+            };
+            if (!payload.justificativa) return;
+
+            if (btnSalvar) btnSalvar.disabled = true;
+            if (statusEl) {
+                statusEl.hidden = false;
+                statusEl.className = 'pa-oc-status';
+                statusEl.textContent = tr('Registrando ocorrência…');
+            }
+            try {
+                const token = localStorage.getItem('cgt_token');
+                const hdrs = { 'Content-Type': 'application/json' };
+                if (token) hdrs.Authorization = 'Bearer ' + token;
+                const resp = await fetch('/api/ocorrencias/' + encodeURIComponent(redeId), {
+                    method: 'POST',
+                    headers: hdrs,
+                    credentials: 'same-origin',
+                    body: JSON.stringify(payload),
+                });
+                if (!resp.ok) {
+                    const err = await resp.json().catch(() => ({}));
+                    throw new Error(err.detail || tr('Erro ao registrar ocorrência.'));
+                }
+                fecharModalOcorrencia();
+                init();
+            } catch (err) {
+                if (statusEl) {
+                    statusEl.hidden = false;
+                    statusEl.className = 'pa-oc-status pa-oc-status--erro';
+                    statusEl.textContent = err.message || tr('Falha ao registrar ocorrência.');
+                }
+            } finally {
+                if (btnSalvar) btnSalvar.disabled = false;
+            }
+        });
+    }
+
+    function abrirModalOcorrenciaProjeto(proj) {
+        const modal = document.getElementById('pa-modal-ocorrencia');
+        const form = document.getElementById('pa-oc-form');
+        if (!modal || !form || !proj) return;
+        configurarModalOcorrencia();
+        _ocProjetoAtivo = proj;
+        form.reset();
+        const dt = document.getElementById('pa-oc-data');
+        if (dt) dt.value = hojeIso();
+        const meta = document.getElementById('pa-oc-meta');
+        if (meta) {
+            meta.textContent = [proj.titulo || proj.nome, proj.coordenador, proj.ies_executora].filter(Boolean).join(' · ');
+        }
+        const statusEl = document.getElementById('pa-oc-status');
+        if (statusEl) { statusEl.hidden = true; statusEl.textContent = ''; }
+        modal.hidden = false;
+        document.getElementById('pa-oc-tipo')?.focus();
+    }
+
+    function ativarAbaPA(idx) {
+        estado.abaAtiva = idx;
+        const nav = document.getElementById('pa-tabs-nav');
+        if (window.CGT && typeof window.CGT.ativarAba === 'function' && nav) {
+            window.CGT.ativarAba({ nav, indice: idx, attr: 'data-pa-tab', rovingTabindex: false });
+        }
+        [0, 1, 2].forEach(i => {
+            const pane = document.getElementById('pa-tab-pane-' + i);
+            if (!pane) return;
+            const ativo = i === idx;
+            pane.hidden = !ativo;
+            pane.classList.toggle('is-hidden', !ativo);
+        });
+    }
+
+    let _paTabsProntas = false;
+    function configurarAbasPA() {
+        if (_paTabsProntas) return;
+        const nav = document.getElementById('pa-tabs-nav');
+        if (!nav) return;
+        _paTabsProntas = true;
+        nav.querySelectorAll('[data-pa-tab]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const idx = Number(btn.getAttribute('data-pa-tab'));
+                if (Number.isFinite(idx)) ativarAbaPA(idx);
+            });
+        });
+    }
+
+    function atualizarContadoresAbas() {
+        const c0 = document.getElementById('pa-tab-count-0');
+        const c1 = document.getElementById('pa-tab-count-1');
+        const c2 = document.getElementById('pa-tab-count-2');
+        if (c0) c0.textContent = String(estado.temas.length);
+        if (c1) c1.textContent = String(estado.planos.filter(p => !p.ehDocumento).filter(aplicaFiltros).length);
+        if (c2) c2.textContent = String((estado.projetos || []).filter(aplicaFiltrosProjeto).length);
+    }
+
     function renderTemas() {
         atualizarBotaoFiltros();
         const host = document.getElementById('pa-temas-host');
@@ -868,26 +1327,7 @@
             btn.addEventListener('click', () => abrirPainelDoTema(btn));
         });
 
-        host.querySelectorAll('[data-acao-plano]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                if (window.CGT && window.CGT.fecharDropdowns) window.CGT.fecharDropdowns();
-                abrirPainelDaAcao(btn);
-            });
-        });
-
-        host.querySelectorAll('[data-excluir-plano]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                if (window.CGT && window.CGT.fecharDropdowns) window.CGT.fecharDropdowns();
-                abrirModalExcluir(btn.dataset.excluirPlano);
-            });
-        });
-
-        host.querySelectorAll('[data-ficha-plano]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                if (window.CGT && window.CGT.fecharDropdowns) window.CGT.fecharDropdowns();
-                window.PA_FICHA.abrir(btn.dataset.fichaPlano);
-            });
-        });
+        vincularAcoesTabela(host);
 
         configurarModalExcluir();
 
@@ -1350,10 +1790,12 @@
         const barraFiltros = document.getElementById('pa-filtros-bar');
         const faltas = document.getElementById('pa-faltas');
         const metas = document.getElementById('pa-metas');
+        const tabsSecao = document.getElementById('pa-tabs-secao');
         const host = document.getElementById('pa-temas-host');
         const roteiro = document.getElementById('pa-roteiro');
 
         if (barraFiltros) barraFiltros.style.display = vazia ? 'none' : '';
+        if (tabsSecao) tabsSecao.hidden = vazia;
         if (vazia) {
             if (faltas) { faltas.hidden = true; faltas.innerHTML = ''; }
             if (metas) metas.hidden = true;
@@ -1366,9 +1808,14 @@
         if (roteiro) { roteiro.hidden = true; roteiro.innerHTML = ''; }
         if (faltas) faltas.hidden = false;
         if (host) host.hidden = false;
+        configurarAbasPA();
+        atualizarContadoresAbas();
         renderFaltas();
         renderMetas();
         renderTemas();
+        renderAcoesTab();
+        renderProjetosTab();
+        ativarAbaPA(estado.abaAtiva);
         renderHeaderAcoes();
     }
 
@@ -1405,7 +1852,7 @@
         const token = localStorage.getItem('cgt_token');
         const hdrs = token ? { Authorization: 'Bearer ' + token } : {};
         const temaSel = estado.filtros.tema ? ('?tema_id=' + encodeURIComponent(estado.filtros.tema)) : fgQs;
-        const [temas, planos, projetos, metasResp] = await Promise.all([
+        const [temas, planos, projetos, metasResp, metasResp5, ocorrenciasResp] = await Promise.all([
             carregar('temas'),
             carregar('planos'),
             carregar('projetos'),
@@ -1414,8 +1861,20 @@
                     .then(r => (r.ok ? r.json() : null))
                     .catch(() => null)
                 : Promise.resolve(null),
+            redeId
+                ? fetch('/api/indicadores/' + encodeURIComponent(redeId) + '/cumprimento-metas/ano_5_final' + (temaSel || ''), { headers: hdrs })
+                    .then(r => (r.ok ? r.json() : null))
+                    .catch(() => null)
+                : Promise.resolve(null),
+            redeId
+                ? fetch('/api/ocorrencias/' + encodeURIComponent(redeId), { headers: hdrs, credentials: 'same-origin' })
+                    .then(r => (r.ok ? r.json() : []))
+                    .catch(() => [])
+                : Promise.resolve([]),
         ]);
         estado.metasBackend = metasResp;
+        estado.metasBackend5 = metasResp5;
+        estado.ocorrencias = Array.isArray(ocorrenciasResp) ? ocorrenciasResp : [];
         estado.projetos = projetos;
         try {
             const ies = await carregar('diagnostico');

@@ -511,3 +511,68 @@ html.darkmode .orc-plurianual tr.orc-plu-atual td { background: rgba(255, 255, 2
 .orc-ped-sub { display: block; font-size: var(--fs-xs); color: var(--color-text-muted, #64748b); }
 .orc-ped-acoes { display: flex; gap: 6px; justify-content: flex-end; align-items: center; flex-wrap: nowrap; }
 .orc-ped-tabela .tb-col-acao { white-space: nowrap; text-align: right; }
+
+/* ── Orçamento › Tooltip e decomposição de Reservado ── */
+.orc-th-tip { display: inline-flex; align-items: center; gap: 4px; cursor: help; }
+.orc-th-tip i { font-size: var(--fs-xs); opacity: .75; }
+.orc-res-detalhe { display: inline-block; text-align: right; }
+.orc-res-detalhe > summary {
+    cursor: pointer; list-style: none; text-decoration: underline dotted;
+    text-underline-offset: 3px;
+}
+.orc-res-detalhe > summary::-webkit-details-marker { display: none; }
+.orc-res-detalhe > summary:focus-visible { outline: 2px solid var(--color-primary, #1976D2); outline-offset: 2px; border-radius: 3px; }
+.orc-res-lista {
+    margin: 6px 0 0; padding: 6px 8px; list-style: none; text-align: left;
+    font-size: var(--fs-xs); line-height: 1.45; border-radius: 6px;
+    background: var(--color-surface, #f8fafc); border: 1px solid var(--color-border-light, #e2e8f0);
+    min-width: 190px;
+}
+.orc-res-lista li { display: flex; justify-content: space-between; gap: 10px; color: var(--color-text-muted, #475569); }
+.orc-res-lista li b { color: var(--color-text, #0f172a); font-variant-numeric: tabular-nums; }
+html.darkmode .orc-res-lista { background: #262626; border-color: #3a3a3a; }
+html.darkmode .orc-res-lista li { color: #cbd5e1; }
+html.darkmode .orc-res-lista li b { color: #f8fafc; }
+
+/* ── Repasses & Execução — KPIs e Medidores do Cartão BB ── */
+.orc-rx-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.orc-rx-kpi {
+    background: var(--color-surface, #fff);
+    border: 1px solid var(--color-border-light, #e2e8f0);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.orc-rx-kpi-lbl { font-size: var(--fs-xs); color: var(--color-text-muted, #64748b); }
+.orc-rx-kpi-val { font-size: 1.25rem; font-weight: 700; color: var(--color-text, #0f172a); font-variant-numeric: tabular-nums; }
+.orc-rx-kpi-sub { font-size: var(--fs-xs); color: var(--color-text-muted, #64748b); }
+.orc-cartao-grade {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+.orc-cartao-medidor {
+    padding: 12px 14px;
+    border: 1px solid var(--color-border-light, #e2e8f0);
+    border-radius: 8px;
+    background: var(--color-bg, #fafafa);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.orc-cartao-medidor-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.orc-cartao-medidor-cab strong { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+html.darkmode .orc-rx-kpi { background: #1e1e1e; border-color: #333; }
+html.darkmode .orc-rx-kpi-val { color: #f8fafc; }
+html.darkmode .orc-cartao-medidor { background: #262626; border-color: #3a3a3a; }
+@media (max-width: 900px) {
+    .orc-rx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .orc-cartao-grade { grid-template-columns: 1fr; }
+}

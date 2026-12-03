@@ -8,14 +8,54 @@
           "nome": "ano",
           "label": "Ano",
           "tipo": "numero",
+          "min": 2026,
+          "max": 2031,
+          "obrigatorio": true,
           "frente": true,
           "dica": "exercício financeiro (ano), o mesmo de orcamento.exercicio"
         },
         {
           "nome": "modalidade",
           "label": "Modalidade",
+          "tipo": "select",
+          "obrigatorio": true,
+          "enum": "ModalidadeBolsaEnum",
+          "opcoes": [
+            {
+              "valor": "DOUTORADO_SANDUICHE_EXTERIOR",
+              "label": "Doutorado Sanduíche no Exterior"
+            },
+            {
+              "valor": "PROFESSOR_VISITANTE_JUNIOR",
+              "label": "Professor Visitante Júnior (Exterior)"
+            },
+            {
+              "valor": "PROFESSOR_VISITANTE_SENIOR",
+              "label": "Professor Visitante Sênior (Exterior)"
+            },
+            {
+              "valor": "CAPACITACAO_CURTA_DURACAO",
+              "label": "Capacitação de Curta Duração (Exterior)"
+            },
+            {
+              "valor": "POS_DOUTORADO_BRASIL",
+              "label": "Pós-Doutorado no Brasil"
+            },
+            {
+              "valor": "DOUTORADO_SANDUICHE_BRASIL",
+              "label": "Doutorado Sanduíche no Brasil"
+            },
+            {
+              "valor": "PROFESSOR_VISITANTE_BRASIL",
+              "label": "Professor Visitante no Brasil"
+            },
+            {
+              "valor": "JOVEM_TALENTO_BRASIL",
+              "label": "Jovem Talento no Brasil"
+            }
+          ],
           "frente": true,
-          "dica": "modalidade da bolsa"
+          "dica": "modalidade oficial da bolsa"
         },
         {
           "nome": "destino",
@@ -30,9 +70,83 @@
         },
         {
           "nome": "duracao_meses",
-          "label": "Duracao meses",
+          "label": "Duração (meses)",
           "tipo": "numero",
-          "dica": "vigência prevista"
+          "step": 0.5,
+          "visivelQuando": {
+            "campo": "modalidade",
+            "valores": [
+              "DOUTORADO_SANDUICHE_EXTERIOR",
+              "PROFESSOR_VISITANTE_SENIOR",
+              "PROFESSOR_VISITANTE_JUNIOR",
+              "PROFESSOR_VISITANTE_BRASIL",
+              "JOVEM_TALENTO_BRASIL",
+              "POS_DOUTORADO_BRASIL",
+              "DOUTORADO_SANDUICHE_BRASIL"
+            ]
+          },
+          "obrigatorioQuando": {
+            "campo": "modalidade",
+            "valores": [
+              "DOUTORADO_SANDUICHE_EXTERIOR",
+              "PROFESSOR_VISITANTE_SENIOR",
+              "PROFESSOR_VISITANTE_JUNIOR",
+              "PROFESSOR_VISITANTE_BRASIL",
+              "JOVEM_TALENTO_BRASIL",
+              "POS_DOUTORADO_BRASIL",
+              "DOUTORADO_SANDUICHE_BRASIL"
+            ]
+          },
+          "limitesPorModalidade": {
+            "DOUTORADO_SANDUICHE_EXTERIOR": {
+              "min": 4,
+              "max": 9
+            },
+            "PROFESSOR_VISITANTE_SENIOR": {
+              "min": 2,
+              "max": 10
+            },
+            "PROFESSOR_VISITANTE_JUNIOR": {
+              "min": 2,
+              "max": 10
+            },
+            "PROFESSOR_VISITANTE_BRASIL": {
+              "min": 0.5,
+              "max": 12
+            },
+            "JOVEM_TALENTO_BRASIL": {
+              "min": 6,
+              "max": 12
+            },
+            "POS_DOUTORADO_BRASIL": {
+              "min": 6,
+              "max": 12
+            },
+            "DOUTORADO_SANDUICHE_BRASIL": {
+              "min": 6,
+              "max": 10
+            }
+          },
+          "frente": true,
+          "dica": "Vigência prevista em meses (passo 0,5)."
+        },
+        {
+          "nome": "duracao_dias",
+          "label": "Duração (dias)",
+          "tipo": "numero",
+          "min": 15,
+          "max": 90,
+          "step": 1,
+          "visivelQuando": {
+            "campo": "modalidade",
+            "valor": "CAPACITACAO_CURTA_DURACAO"
+          },
+          "obrigatorioQuando": {
+            "campo": "modalidade",
+            "valor": "CAPACITACAO_CURTA_DURACAO"
+          },
+          "frente": true,
+          "dica": "Obrigatório para Capacitação de Curta Duração: 15 a 90 dias corridos."
         },
         {
           "nome": "quantidade",
@@ -63,42 +177,73 @@
         },
         {
           "nome": "alocacao_instancia",
-          "label": "Alocacao instancia",
+          "label": "Instância de Alocação",
           "tipo": "select",
+          "obrigatorio": true,
           "opcoes": [
-            "comite_gestor",
-            "tema",
-            "projeto"
+            {
+              "valor": "comite_gestor",
+              "label": "Comitê Gestor"
+            },
+            {
+              "valor": "tema",
+              "label": "Tema Estratégico"
+            },
+            {
+              "valor": "projeto",
+              "label": "Projeto de Cooperação"
+            }
           ],
           "frente": true
         },
         {
-          "nome": "alocacao_tema",
-          "label": "Alocacao tema",
-          "dica": "casa com temas.nome"
-        },
-        {
-          "nome": "alocacao_projeto_id",
-          "label": "Alocacao projeto id",
-          "dica": "id de projetos"
-        },
-        {
           "nome": "ies",
-          "label": "Ies",
+          "label": "IES (Opcional)",
+          "tipo": "select",
+          "opcoes": [],
+          "visivelQuando": {
+            "campo": "alocacao_instancia",
+            "valor": "comite_gestor"
+          },
           "frente": true,
-          "dica": "sigla"
+          "dica": "Sigla da IES (opcional para cota do Comitê Gestor)."
         },
         {
           "nome": "tema",
-          "label": "Tema",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "visivelQuando": {
+            "campo": "alocacao_instancia",
+            "valores": [
+              "tema",
+              "projeto"
+            ]
+          },
+          "obrigatorioQuando": {
+            "campo": "alocacao_instancia",
+            "valores": [
+              "tema",
+              "projeto"
+            ]
+          },
           "frente": true,
           "dica": "Tema estratégico da cota — casa com temas.nome."
         },
         {
           "nome": "projeto_id",
-          "label": "Projeto id",
+          "label": "Projeto de Cooperação (ID)",
+          "tipo": "texto",
+          "visivelQuando": {
+            "campo": "alocacao_instancia",
+            "valor": "projeto"
+          },
+          "obrigatorioQuando": {
+            "campo": "alocacao_instancia",
+            "valor": "projeto"
+          },
           "frente": true,
-          "dica": "Id de projetos da cota."
+          "dica": "ID do projeto de cooperação da cota."
         }
       ]
     }

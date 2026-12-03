@@ -105,15 +105,44 @@
         return Array.from(s.regioes).some(r => REGIOES_PRIORITARIAS.includes(semAcento(String(r || '')).toLowerCase()));
     }
 
+    function ehIesCoordenadora(s, i) {
+        const coord = chave(s.rede && s.rede.ies_coordenadora);
+        return Boolean(
+            i.is_coordenadora
+            || (coord && chave(i.sigla) === coord)
+            || semAcento(i.papel).indexOf('coord') >= 0
+        );
+    }
+
+    function peiPublicado(s, i) {
+        const p = semAcento(s.peiPorIES[chave(i.sigla)]);
+        return Boolean(p && p !== 'nao possui' && p !== 'em elaboracao');
+    }
+
+    function rotuloPeiChecklist(s) {
+        const assocs = s.ies.filter(i => !ehIesCoordenadora(s, i));
+        if (!assocs.length) return tr('PEI obrigatório na IES Coordenadora');
+        const ok = assocs.filter(i => peiPublicado(s, i)).length;
+        return tr('PEI obrigatório na Coordenadora (Associadas em construção: %{ok}/%{total})', {
+            ok,
+            total: assocs.length,
+        });
+    }
+
     const CHECKLIST = [
-        { nome: tr('Coerência e adequação'), peso: 30, itens: [
+        { nome: tr('Coerência e adequação'), itens: [
             [tr('Temas estratégicos cadastrados'), s => s.temas.length > 0],
             [tr('Planos de ação vinculados aos temas'), s => temAlgum(s.temas, t => t.nPlanos > 0)],
             [tr('ODS ou políticas públicas vinculadas a cada tema'), s => temTodos(s.temas, t => (Array.isArray(t.ods) && t.ods.length > 0) || (Array.isArray(t.politicas) && t.politicas.length > 0))],
             [tr('Representatividade regional das IES'), s => representatividadeRegionalOk(s)],
         ] },
-        { nome: tr('Promoção da internacionalização'), peso: 35, itens: [
-            [tr('PEI registrado por IES'), s => temTodos(s.ies, i => { const p = s.peiPorIES[chave(i.sigla)]; return p && p !== 'Não possui'; })],
+        { nome: tr('Promoção da internacionalização'), itens: [
+            [rotuloPeiChecklist, s => {
+                const coords = s.ies.filter(i => ehIesCoordenadora(s, i));
+                return coords.length
+                    ? temTodos(coords, i => peiPublicado(s, i))
+                    : temTodos(s.ies, i => peiPublicado(s, i));
+            }],
             [tr('Convênios internacionais ativos'), s => temAlgum(s.convenios, c => semAcento(c.status) === 'ativo')],
             [tr('Mobilidade de entrada e saída registrada'), s => s.mobilidade.length > 0],
             [tr('Disciplinas em língua estrangeira'), s => temAlgum(s.curriculo, c => c.registro === 'disciplina')],
@@ -132,14 +161,14 @@
                     || Boolean(sit && sit !== 'nao_possui' && sit !== 'sem_versao_estrangeira' && sit !== 'pendente');
             })],
         ] },
-        { nome: tr('Inclusão e redução de assimetrias'), peso: 25, itens: [
+        { nome: tr('Inclusão e redução de assimetrias'), itens: [
             [tr('Diagnóstico de linha de base das IES'), s => temTodos(s.ies, i => Array.isArray(i.base) && i.base.length >= 7)],
             [tr('IDH-M dos municípios dos PPGs'), s => temTodos(s.ppgs, p => p.idhm_municipio != null && p.idhm_municipio !== '')],
             [tr('Orçamento distribuído por IES'), s => temAlgum(s.orcamento, o => o.escopo === 'ies' || o.nivel === 'instituicao')],
             [tr('Dados de diversidade dos beneficiários'), s => temTodos(s.benef, b => !!b.genero && !!b.raca_etnia)],
             [tr('Análise SWOT da rede'), s => temAlgum(s.ies, i => !!(i.swot || i.forcas))],
         ] },
-        { nome: tr('Governança e monitoramento'), peso: 10, itens: [
+        { nome: tr('Governança e monitoramento'), itens: [
             [tr('Comitê Gestor registrado'), s => num(s.paridade && s.paridade.total_membros_ativos) > 0 || temAlgum(s.membros, m => m.papel === 'comite_gestor' && m.ativo !== false)],
             [tr('Coordenador em cada tema'), s => temTodos(s.temas, t => !!t.coordenador)],
             [tr('Riscos com mitigação'), s => temAlgum(s.riscos, r => !!r.mitigacao)],
@@ -152,9 +181,10 @@
             const itens = c.itens.map(([rotulo, fn]) => {
                 let ok = false;
                 try { ok = !!fn(s); } catch (_) { ok = false; }
-                return { rotulo, ok };
+                const texto = typeof rotulo === 'function' ? rotulo(s) : rotulo;
+                return { rotulo: texto, ok };
             });
-            return { nome: c.nome, peso: c.peso, itens, ok: itens.filter(i => i.ok).length };
+            return { nome: c.nome, itens, ok: itens.filter(i => i.ok).length };
         });
     }
 
@@ -194,7 +224,6 @@
             .filter(t => t && (
                 t.tipo === 'outorga_rede'
                 || t.tipo === 'outorga_comite_gestor'
-                || String(t.tipo || '').indexOf('adesao_coordenadora') === 0
             ) && parseDataVig(t.vigencia_inicio || t.data_assinatura))
             .sort((a, b) => parseDataVig(a.vigencia_inicio || a.data_assinatura) - parseDataVig(b.vigencia_inicio || b.data_assinatura))[0] || null;
 
@@ -395,10 +424,10 @@
         const par = s.paridade;
         if (par) {
             if (!num(par.total_membros_ativos)) {
-                lista.push({ nivel: 'aviso', titulo: tr('Comitê Gestor sem membros cadastrados'), detalhe: tr('0 de %{meta} representantes', { meta: num(par.meta_membros_comite_gestor || 12) }), href: rota('comite-gestor') });
+                lista.push({ nivel: 'aviso', titulo: tr('Comitê Gestor sem membros cadastrados'), detalhe: tr('0 de %{meta} representantes', { meta: num(par.meta_membros_comite_gestor || 12) }), href: rota('estrutura') + '?aba=3' });
             } else if (!par.paridade_completa) {
                 const faltam = (par.detalhes_por_ies || []).filter(x => !x.completo).map(x => x.ies);
-                lista.push({ nivel: 'aviso', titulo: tr('Comitê Gestor sem paridade'), detalhe: faltam.length ? tr('Faltam representantes de %{lista}', { lista: listaNatural(faltam) }) : tr('Paridade incompleta'), href: rota('comite-gestor') });
+                lista.push({ nivel: 'aviso', titulo: tr('Comitê Gestor sem paridade'), detalhe: faltam.length ? tr('Faltam representantes de %{lista}', { lista: listaNatural(faltam) }) : tr('Paridade incompleta'), href: rota('estrutura') + '?aba=3' });
             }
         }
         const validadas = num(s.prod.validadas);

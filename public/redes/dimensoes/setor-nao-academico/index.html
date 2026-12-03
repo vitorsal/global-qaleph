@@ -60,6 +60,7 @@
                     <option value="EMPRESA" data-t>Empresas & Setor Produtivo</option>
                     <option value="TERCEIRO_SETOR" data-t>Terceiro Setor & Fundações</option>
                     <option value="POLO_INOVACAO" data-t>Polos de Inovação & Parques</option>
+                    <option value="POLO_DESENVOLVIMENTO" data-t>Polos de Desenvolvimento</option>
                     <option value="INSTITUICAO_CULTURAL" data-t>Instituições Culturais</option>
                 </select>
             </div>
@@ -89,13 +90,6 @@
     <!-- Base ainda vazia: roteiro de primeiros passos -->
     <section class="tl-secao tl-card coop-card gv-card" id="sna-roteiro" aria-labelledby="sna-rot-tit" hidden></section>
 
-    <section class="sna-sintese" id="sna-sintese" aria-label="Síntese e pendências da dimensão" data-t-attr="aria-label">
-        <div class="sna-sintese-texto" id="sna-sintese-texto" aria-live="polite">
-            <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando síntese…</span></div>
-        </div>
-        <div class="sna-pendencias" id="sna-pendencias"></div>
-    </section>
-
     <!-- Grade fixa de 4 cards (3.8.7): 1 cobertura IES × tema · 2 setor e alcance · 3 eixos · 4 países e entregas de impacto -->
     <div class="cv-row-2col ioc-row-2col sna-grade">
 
@@ -107,6 +101,12 @@
                 </div>
                 <span class="tb-badge tb-neutro" id="sna-badge-temas">—</span>
             </header>
+            <div class="sna-sintese sna-sintese--card1" id="sna-sintese" aria-label="Síntese e pendências da dimensão" data-t-attr="aria-label">
+                <div class="sna-sintese-texto" id="sna-sintese-texto" aria-live="polite">
+                    <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando síntese…</span></div>
+                </div>
+                <div class="sna-pendencias" id="sna-pendencias"></div>
+            </div>
             <div class="ioc-card-body" id="sna-chart-temas">
                 <div class="ioc-loading-box"><i class="fi fi-rr-spinner" aria-hidden="true"></i> <span data-t>Carregando matriz IES × tema…</span></div>
             </div>
@@ -147,7 +147,10 @@
                     <h3 id="tit-impacto" data-t>Alcance internacional e entregas de impacto social</h3>
                     <p class="sna-card-sub" data-t>Top países das entidades parceiras · produções por tipo (Formulário 7.2)</p>
                 </div>
-                <span class="tb-badge tb-neutro" id="sna-badge-alcance">—</span>
+                <div class="d6-dist-controls">
+                    <span class="tb-badge tb-neutro" id="sna-badge-alcance">—</span>
+                    <span class="tb-badge tb-neutro" id="sna-badge-impacto">—</span>
+                </div>
             </header>
             <div class="sna-impacto-duplo">
                 <div class="ioc-card-body" id="sna-chart-paises"></div>

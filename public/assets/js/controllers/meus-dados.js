@@ -79,6 +79,26 @@
         ['multipla', tr('Múltipla')],
     ];
 
+    const NIVEL_CURSO_OPCOES = [
+        ['mestrado', tr('Mestrado')],
+        ['doutorado', tr('Doutorado')],
+    ];
+
+    const CATEGORIA_ROTULOS = {
+        pos_graduando: tr('Pós-graduando'),
+        pos_doutorando: tr('Pós-doutorando'),
+        docente_pesquisador: tr('Docente / Pesquisador'),
+        pesquisador_visitante: tr('Pesquisador visitante'),
+        tecnico_gestor: tr('Técnico / Gestor'),
+    };
+
+    const DOCS_PRE_POS_CHEGADA = [
+        { tipo: 'comprovante_chegada', etapa: 'chegada', id: 'md-doc-chegada', rotulo: tr('Comprovante de chegada (PDF/Imagem)') },
+        { tipo: 'apolice_seguro', etapa: 'chegada', id: 'md-doc-apolice', rotulo: tr('Apólice de seguro-saúde internacional (PDF/Imagem)') },
+        { tipo: 'comprovante_matricula', etapa: 'chegada', id: 'md-doc-matricula', rotulo: tr('Comprovante de matrícula na IES de destino (PDF/Imagem)') },
+        { tipo: 'comprovante_retorno', etapa: 'retorno', id: 'md-doc-retorno', rotulo: tr('Comprovante de retorno ao Brasil (PDF/Imagem)') },
+    ];
+
     const conteudo = () => document.getElementById('md-conteudo');
 
     function pintar(html) {
@@ -134,6 +154,16 @@
         const pedidos = Array.isArray(m.pedidos) ? m.pedidos : [];
         const temBolsaOut = bolsas.some(b => String(b.tipo_fluxo || '').toUpperCase() === 'OUT');
         const temBolsaIn = bolsas.some(b => String(b.tipo_fluxo || '').toUpperCase() === 'IN');
+        const bolsaPrincipal = bolsas[0] || {};
+        const categoriaBruta = ben.categoria || bolsaPrincipal.categoria_beneficiario || '';
+        const categoriaLabel = CATEGORIA_ROTULOS[categoriaBruta] || categoriaBruta || (ehBeneficiario ? tr('Beneficiário') : '');
+        const nivelCursoAtual = ben.nivel_curso || bolsaPrincipal.nivel_curso || '';
+        const ehPosGraduandoInicial = Boolean(
+            String(categoriaBruta).toLowerCase() === 'pos_graduando'
+            || String(ben.vinculo || '').toLowerCase() === 'discente'
+            || String(ben.regime_vinculo || '').toLowerCase() === 'discente'
+            || /sandu[ií]che|mestrado|doutorado/i.test(String(bolsaPrincipal.modalidade || ''))
+        );
         const perfilOk = Boolean(
             m.perfil_completo
             || (m.nome && m.nome.trim().toLowerCase() !== (m.email || '').trim().toLowerCase()
@@ -197,8 +227,18 @@
             + '<hr class="fc-secao-hr">'
             + '<h2 class="md-subtitulo">' + esc(tr('Vínculo acadêmico e situação funcional')) + '</h2>'
             + '<div class="mb-linha">'
+              + '<label>' + esc(tr('Categoria'))
+                + '<input type="text" name="categoria" id="md-categoria" value="' + esc(categoriaLabel) + '" readonly aria-readonly="true">'
+              + '</label>'
+              + '<label id="md-wrap-nivel-curso"' + (ehPosGraduandoInicial ? '' : ' hidden') + '>' + esc(tr('Nível do curso (Pós-graduando)'))
+                + '<select name="nivel_curso" id="md-nivel-curso">'
+                  + renderSelectOpcoes(NIVEL_CURSO_OPCOES, nivelCursoAtual, tr('Selecione…'))
+                + '</select>'
+              + '</label>'
+            + '</div>'
+            + '<div class="mb-linha">'
               + '<label>' + esc(tr('Vínculo na instituição'))
-                + '<select name="vinculo">'
+                + '<select name="vinculo" id="md-vinculo">'
                   + renderSelectOpcoes(VINCULO_OPCOES, ben.vinculo || '', tr('Selecione…'))
                 + '</select>'
               + '</label>'
@@ -330,6 +370,25 @@
               + '</label>'
             + '</div>'
 
+            + '<hr class="fc-secao-hr">'
+            + '<h2 class="md-subtitulo">' + esc(tr('Comprovações pré e pós-chegada / retorno')) + '</h2>'
+            + '<div class="mb-linha">'
+              + DOCS_PRE_POS_CHEGADA.slice(0, 2).map(d =>
+                '<label>' + esc(d.rotulo)
+                  + '<small class="md-atual-arq" id="' + esc(d.id) + '-atual" hidden></small>'
+                  + '<input type="file" name="' + esc(d.tipo) + '" id="' + esc(d.id) + '" accept="application/pdf,image/*">'
+                + '</label>'
+              ).join('')
+            + '</div>'
+            + '<div class="mb-linha">'
+              + DOCS_PRE_POS_CHEGADA.slice(2, 4).map(d =>
+                '<label>' + esc(d.rotulo)
+                  + '<small class="md-atual-arq" id="' + esc(d.id) + '-atual" hidden></small>'
+                  + '<input type="file" name="' + esc(d.tipo) + '" id="' + esc(d.id) + '" accept="application/pdf,image/*">'
+                + '</label>'
+              ).join('')
+            + '</div>'
+
             + '<details class="a4f-expansivel md-expansivel">'
               + '<summary>' + esc(tr('Informações de inclusão, diversidade e ações afirmativas (CAPES)')) + '</summary>'
               + '<div class="mb-linha mt-3">'
@@ -364,6 +423,18 @@
                 + '</label>'
               + '</div>'
             + '</details>'
+
+            + '<div class="cgt-aviso mt-3" id="md-lgpd-info">'
+              + '<i class="fi fi-rr-shield-check" aria-hidden="true"></i> '
+              + '<div>'
+                + '<p><strong>' + esc(tr('Base Legal de Tratamento (LGPD):')) + '</strong> '
+                  + esc(tr('Execução de políticas públicas (Lei nº 13.709/2018, Art. 7º, III) e cumprimento de obrigação legal e regulatória (Art. 7º, II), conforme Portarias CAPES e Edital do programa.')) + '</p>'
+                + '<p><strong>' + esc(tr('Finalidade do Tratamento:')) + '</strong> '
+                  + esc(tr('Gestão cadastral e financeira de bolsas e missões de trabalho, acompanhamento de prazos e interstício, prestação de contas e transparência institucional junto à CAPES e às IES da Rede.'))
+                  + (ben.versao_termo_lgpd ? ' (' + esc(tr('Termo %{v}', { v: ben.versao_termo_lgpd })) + ')' : '')
+                + '</p>'
+              + '</div>'
+            + '</div>'
 
             + '<div class="md-declaracoes md-checks-col">'
               + '<label class="md-check-item">'
@@ -455,6 +526,49 @@
             inpCep.addEventListener('input', () => {
                 inpCep.value = formatarCep(inpCep.value);
             });
+        }
+
+        const wrapNivel = document.getElementById('md-wrap-nivel-curso');
+        const selVinc = document.getElementById('md-vinculo');
+        const selRegime = document.getElementById('md-regime-vinculo');
+        const atualizarNivelCursoVisivel = () => {
+            if (!wrapNivel) return;
+            const v = String(selVinc ? selVinc.value : '').toLowerCase();
+            const r = String(selRegime ? selRegime.value : '').toLowerCase();
+            const mostrar = ehPosGraduandoInicial || v === 'discente' || r === 'discente';
+            wrapNivel.hidden = !mostrar;
+        };
+        if (selVinc) selVinc.addEventListener('change', atualizarNivelCursoVisivel);
+        if (selRegime) selRegime.addEventListener('change', atualizarNivelCursoVisivel);
+
+        let docsExistentesPorTipo = {};
+        if (ehBeneficiario && REDE) {
+            fetch('/api/' + encodeURIComponent(REDE) + '/documentos', { headers: headersAuth(), credentials: 'same-origin' })
+                .then(r => (r.ok ? r.json() : []))
+                .then(docs => {
+                    const lista = Array.isArray(docs) ? docs : [];
+                    const bolsaIds = new Set(bolsas.map(b => String(b.id)));
+                    const filtrados = lista.filter(d => d && (
+                        (d.bolsa_id && bolsaIds.has(String(d.bolsa_id)))
+                        || (d.vinculo_id && (bolsaIds.has(String(d.vinculo_id)) || (ben.id && String(d.vinculo_id) === String(ben.id))))
+                    ));
+                    DOCS_PRE_POS_CHEGADA.forEach(cfg => {
+                        const doc = filtrados.find(d => d.tipo === cfg.tipo);
+                        if (!doc) return;
+                        docsExistentesPorTipo[cfg.tipo] = doc;
+                        const elAtual = document.getElementById(cfg.id + '-atual');
+                        if (!elAtual) return;
+                        if (doc.arquivo_id) {
+                            elAtual.hidden = false;
+                            elAtual.innerHTML = esc(tr('Atual:')) + ' <a href="/api/files/' + esc(doc.arquivo_id) + '" target="_blank" rel="noopener">' + esc(tr('Comprovante enviado')) + '</a>'
+                                + (doc.status ? ' (' + esc(doc.status) + ')' : '');
+                        } else if (doc.status) {
+                            elAtual.hidden = false;
+                            elAtual.textContent = tr('Situação: %{st}', { st: doc.status });
+                        }
+                    });
+                })
+                .catch(() => {});
         }
 
         if (window.CGT_LISTAS) {
@@ -597,6 +711,51 @@
                             subirArquivo(document.getElementById('md-carta-exterior')),
                             subirArquivo(document.getElementById('md-procuracao')),
                         ]);
+                        const hojeIso = new Date().toISOString().slice(0, 10);
+                        const token = localStorage.getItem('cgt_token');
+                        const hdrsJson = Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {});
+                        for (const cfg of DOCS_PRE_POS_CHEGADA) {
+                            const arqId = await subirArquivo(document.getElementById(cfg.id));
+                            if (!arqId) continue;
+                            const existente = docsExistentesPorTipo[cfg.tipo];
+                            if (existente && existente.id) {
+                                const rDoc = await fetch(`/api/${encodeURIComponent(REDE)}/documentos/${encodeURIComponent(existente.id)}`, {
+                                    method: 'PUT',
+                                    headers: hdrsJson,
+                                    credentials: 'same-origin',
+                                    body: JSON.stringify({ arquivo_id: arqId, status: 'enviado', data_envio: hojeIso }),
+                                });
+                                if (!rDoc.ok) throw new Error(tr('Falha ao atualizar documento %{doc}.', { doc: cfg.tipo }));
+                            } else {
+                                const rDoc = await fetch(`/api/${encodeURIComponent(REDE)}/documentos`, {
+                                    method: 'POST',
+                                    headers: hdrsJson,
+                                    credentials: 'same-origin',
+                                    body: JSON.stringify({
+                                        ies: m.ies_origem || m.ies || bolsaPrincipal.instituicao_id || null,
+                                        escopo: 'bolsa',
+                                        vinculo_id: bolsaPrincipal.id ? String(bolsaPrincipal.id) : (ben.id ? String(ben.id) : null),
+                                        bolsa_id: bolsaPrincipal.id || null,
+                                        tipo: cfg.tipo,
+                                        etapa: cfg.etapa,
+                                        obrigatorio_para: bolsaPrincipal.modalidade || 'beneficiario',
+                                        status: 'enviado',
+                                        data_envio: hojeIso,
+                                        arquivo_id: arqId,
+                                    }),
+                                });
+                                if (!rDoc.ok) throw new Error(tr('Falha ao registrar documento %{doc}.', { doc: cfg.tipo }));
+                            }
+                        }
+                        const nivelSel = lerOpt('nivel_curso');
+                        if (nivelSel && bolsaPrincipal && bolsaPrincipal.id && nivelSel !== bolsaPrincipal.nivel_curso) {
+                            await fetch(`/api/mobilidade/${encodeURIComponent(REDE)}/bolsas/${encodeURIComponent(bolsaPrincipal.id)}`, {
+                                method: 'PUT',
+                                headers: hdrsJson,
+                                credentials: 'same-origin',
+                                body: JSON.stringify({ nivel_curso: nivelSel }),
+                            }).catch(() => {});
+                        }
                         const afVal = lerOpt('beneficiario_acoes_afirmativas');
                         Object.assign(payload, {
                             cpf: lerOpt('cpf'),

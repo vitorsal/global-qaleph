@@ -40,6 +40,14 @@
           "frente": true
         },
         {
+          "nome": "protocolo_sei",
+          "label": "Protocolo SEI / Registro de Envio à CAPES",
+          "tipo": "texto",
+          "max": 64,
+          "frente": true,
+          "placeholder": "Ex: 23038.000000/2026-00"
+        },
+        {
           "nome": "status_entrega",
           "label": "Status da Entrega",
           "tipo": "select",
@@ -58,7 +66,57 @@
           "tipo": "numero",
           "min": 0,
           "max": 100,
-          "readonly": true,
+          "frente": true
+        },
+        {
+          "nome": "justificativa_nao_execucao",
+          "label": "Justificativa de Não Execução (< 80% Metas)",
+          "tipo": "area",
+          "largo": true,
+          "frente": true,
+          "dica": "Obrigatória quando o cumprimento de metas for inferior a 80% ou houver atraso."
+        },
+        {
+          "nome": "ies",
+          "label": "IES vinculada",
+          "tipo": "select",
+          "opcoes": [],
+          "lista": "ies",
+          "frente": true
+        },
+        {
+          "nome": "tema_id",
+          "label": "Tema Estratégico",
+          "tipo": "select",
+          "opcoes": [],
+          "lista": "temas",
+          "frente": true
+        },
+        {
+          "nome": "ano_referencia",
+          "label": "Ano de referência",
+          "tipo": "numero",
+          "min": 2026,
+          "max": 2031,
+          "step": 1,
+          "frente": true
+        },
+        {
+          "nome": "projeto_id",
+          "label": "Projeto vinculado",
+          "tipo": "texto",
+          "frente": true
+        },
+        {
+          "nome": "reuniao_id",
+          "label": "Reunião do CG vinculada",
+          "tipo": "texto",
+          "frente": true
+        },
+        {
+          "nome": "liberacao_recursos_suspensa",
+          "label": "Liberação de recursos suspensa?",
+          "tipo": "booleano",
           "frente": true
         },
         {

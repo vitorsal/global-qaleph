@@ -4000,9 +4000,9 @@
 
   function derivar(dados) {
     const out = {};
-    if (dados.idioma === 'Outro' && formAtual) {
-      const inp = formAtual.querySelector('input[data-a4f-nome="idioma"]');
-      const txt = inp ? inp.value.trim() : '';
+    if (dados.idioma === 'Outro') {
+      const inp = formAtual && formAtual.querySelector('input[data-a4f-nome="idioma"]');
+      const txt = (inp ? inp.value : dados.idioma_outro || '').trim();
       if (txt) out.idioma = txt;
     }
     return out;
@@ -4044,6 +4044,8 @@
 
     // 2. Idioma e oferta
     const f2 = fam();
+    const lIdiomaOutroExistente = campoDe(form, 'idioma_outro');
+    if (lIdiomaOutroExistente) lIdiomaOutroExistente.remove();
     const lIdioma = mover(f2, 'idioma');
     if (lIdioma) lIdioma.classList.add('a4f-campo-medio');
     const selIdioma = controle(lIdioma);
@@ -5632,6 +5634,234 @@
   }
 
   window.CGT_AFASTAMENTO_A4 = { ajustar, derivar };
+})();
+
+(function () {
+  'use strict';
+
+  function tr(k, vars) {
+    return window.CGT_I18N && window.CGT_I18N.t ? window.CGT_I18N.t(k, vars) : k;
+  }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function ajustarBolsa54(host, opts) {
+    const form = host && host.querySelector('form');
+    if (!form) return;
+    const v = (opts && opts.valores) || {};
+    const orig = String(v.origem_registro || '').toUpperCase();
+
+    // Faixa informativa de rastreabilidade, embarque e atualização cadastral (10 dias pós-retorno)
+    const avisos = [];
+    avisos.push(
+      orig === 'SISTEMA_PEDIDOS'
+        ? tr('Origem: Sistema de Pedidos (Form 9.4 → Ficha Completa Form 5.4)')
+        : tr('Origem: Manual / Externo (Ficha Completa Form 5.4)')
+    );
+    if (v.perda_auxilios_embarque) {
+      avisos.push(tr('Alerta: embarque antecipado sem autorização CAPES — auxílios deslocamento/instalação zerados (Anexos XI/XII).'));
+    }
+    if (String(v.tipo_fluxo || '').toUpperCase() === 'OUT' && v.atualizacao_cadastral_pendente) {
+      const prazo = v.prazo_atualizacao_cadastral ? String(v.prazo_atualizacao_cadastral).slice(0, 10) : '';
+      avisos.push(
+        prazo
+          ? tr('Atualização cadastral pós-retorno pendente (prazo 10 dias: %{prazo}).', { prazo: prazo })
+          : tr('Atualização cadastral pós-retorno pendente (prazo de 10 dias — Anexo XI, Cláusula 6ª, XXV).')
+      );
+    }
+    if (avisos.length) {
+      const strip = document.createElement('div');
+      strip.className = 'a4f-aviso-normativo';
+      strip.setAttribute('role', 'status');
+      strip.style.cssText = 'margin:0 0 12px;padding:10px 12px;border-radius:6px;background:var(--color-bg-subtle,#f3f4f6);border:1px solid var(--color-border,#d1d5db);font-size:0.875rem;line-height:1.45;';
+      strip.innerHTML = avisos.map((a) => '<div>' + esc(a) + '</div>').join('');
+      form.insertBefore(strip, form.firstChild);
+    }
+
+    // Derivação automática de continente e is_brics a partir do país
+    const selCont = form.elements['continente'];
+    const selBrics = form.elements['is_brics'];
+    const inpDest = form.elements['pais_destino'];
+    const inpOrig = form.elements['pais_origem'];
+    const selFluxo = form.elements['tipo_fluxo'];
+    const paisInfo = window.CGT_TABELA && window.CGT_TABELA.DERIVACOES && window.CGT_TABELA.DERIVACOES.paisInfo;
+
+    function atualizarGeo() {
+      if (typeof paisInfo !== 'function') return;
+      const fluxo = String((selFluxo && selFluxo.value) || 'OUT').toUpperCase();
+      const pais = fluxo === 'IN' ? (inpOrig && inpOrig.value) : (inpDest && inpDest.value);
+      if (!pais) return;
+      const info = paisInfo(pais);
+      if (info) {
+        if (selCont && info.continente) selCont.value = info.continente;
+        if (selBrics) selBrics.value = info.brics ? 'true' : 'false';
+      }
+    }
+    if (inpDest) inpDest.addEventListener('change', atualizarGeo);
+    if (inpOrig) inpOrig.addEventListener('change', atualizarGeo);
+    if (selFluxo) selFluxo.addEventListener('change', atualizarGeo);
+  }
+
+  // Cache simples de cotações PTAX/BCB por moeda durante a sessão
+  const cachePtax = {};
+
+  async function buscarPtaxMoeda(moeda) {
+    const cod = String(moeda || '').trim().toUpperCase();
+    if (!cod || cod === 'BRL') return { valor: 1, dia: new Date().toISOString().slice(0, 10), moeda: 'BRL' };
+    if (cachePtax[cod] !== undefined) return cachePtax[cod];
+
+    const pad = (n) => String(n).padStart(2, '0');
+    const fmt = (d) => pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '-' + d.getFullYear();
+    const ini = fmt(new Date(Date.now() - 10 * 86400000));
+    const fim = fmt(new Date());
+    const url = 'https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/'
+      + "CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)"
+      + '?@moeda=%27' + encodeURIComponent(cod) + '%27'
+      + '&@dataInicial=%27' + ini + '%27'
+      + '&@dataFinalCotacao=%27' + fim + '%27'
+      + '&$format=json&$top=200';
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const v = (j.value || []).filter((x) => x && x.cotacaoVenda != null);
+      const ultimo = v[v.length - 1];
+      if (!ultimo) throw new Error('sem cotação na janela');
+      cachePtax[cod] = {
+        valor: Number(ultimo.cotacaoVenda),
+        dia: String(ultimo.dataHoraCotacao || '').slice(0, 10),
+        moeda: cod,
+      };
+    } catch (e) {
+      console.warn('[CGT] PTAX indisponível para ' + cod + ':', e && e.message ? e.message : e);
+      cachePtax[cod] = false;
+    }
+    return cachePtax[cod];
+  }
+
+  function ajustarMissao(host, opts) {
+    const form = host && host.querySelector('form');
+    if (!form) return;
+    const selMoeda = form.elements['moeda_diaria'];
+    const inpTaxa = form.elements['taxa_conversao_bc'];
+    if (!selMoeda || !inpTaxa) return;
+
+    const wrapTaxa = inpTaxa.closest('.fc-campo, .a4f-campo, label') || inpTaxa.parentElement;
+    if (!wrapTaxa) return;
+
+    const box = document.createElement('div');
+    box.className = 'a4f-ptax-box';
+    box.style.cssText = 'margin-top:6px;font-size:0.8125rem;';
+    box.innerHTML = ''
+      + '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">'
+      + '  <span id="cgt-m55-ptax-status" role="status" aria-live="polite" style="color:var(--color-text-muted,#6b7280);"></span>'
+      + '  <button type="button" id="cgt-m55-ptax-manual-btn" class="btn btn-sec btn-xs" style="padding:2px 8px;font-size:0.75rem;" hidden>'
+      +      esc(tr('Informar manualmente'))
+      + '  </button>'
+      + '</div>'
+      + '<div id="cgt-m55-ptax-fallback" hidden style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:8px;">'
+      + '  <div>'
+      + '    <label for="cgt-m55-ptax-fonte" style="display:block;font-weight:500;margin-bottom:2px;">' + esc(tr('Fonte do câmbio manual')) + '</label>'
+      + '    <input type="text" id="cgt-m55-ptax-fonte" name="fonte_taxa" class="input" placeholder="' + esc(tr('Ex.: BCB consulta manual, Banco do Brasil')) + '">'
+      + '  </div>'
+      + '  <div>'
+      + '    <label for="cgt-m55-ptax-data" style="display:block;font-weight:500;margin-bottom:2px;">' + esc(tr('Data de referência do câmbio')) + '</label>'
+      + '    <input type="date" id="cgt-m55-ptax-data" name="data_taxa" class="input">'
+      + '  </div>'
+      + '</div>';
+    wrapTaxa.appendChild(box);
+
+    const statusEl = box.querySelector('#cgt-m55-ptax-status');
+    const btnManual = box.querySelector('#cgt-m55-ptax-manual-btn');
+    const fallbackEl = box.querySelector('#cgt-m55-ptax-fallback');
+    const inpFonte = box.querySelector('#cgt-m55-ptax-fonte');
+    const inpData = box.querySelector('#cgt-m55-ptax-data');
+    const inpDataPag = form.elements['data_pagamento_diaria'];
+
+    if (inpData && inpDataPag && inpDataPag.value && !inpData.value) {
+      inpData.value = String(inpDataPag.value).slice(0, 10);
+    }
+    if (inpData && inpDataPag) {
+      inpData.addEventListener('change', () => {
+        if (!inpDataPag.value && inpData.value) inpDataPag.value = inpData.value;
+      });
+    }
+
+    let modoManual = false;
+
+    function ativarFallback(motivo) {
+      modoManual = true;
+      inpTaxa.readOnly = false;
+      fallbackEl.hidden = false;
+      if (btnManual) btnManual.hidden = true;
+      if (inpFonte && !inpFonte.value) inpFonte.value = tr('Consulta manual BCB');
+      if (inpData && !inpData.value) inpData.value = new Date().toISOString().slice(0, 10);
+      if (statusEl) statusEl.textContent = motivo;
+    }
+
+    if (btnManual) {
+      btnManual.addEventListener('click', () => {
+        ativarFallback(tr('Preenchimento manual ativado — informe a fonte e a data de referência.'));
+      });
+    }
+
+    async function atualizarPtax() {
+      const moeda = String(selMoeda.value || '').trim().toUpperCase();
+      if (!moeda) {
+        if (statusEl) statusEl.textContent = '';
+        fallbackEl.hidden = true;
+        if (btnManual) btnManual.hidden = true;
+        return;
+      }
+      if (moeda === 'BRL') {
+        inpTaxa.value = '1.0000';
+        inpTaxa.readOnly = true;
+        fallbackEl.hidden = true;
+        if (btnManual) btnManual.hidden = true;
+        if (statusEl) statusEl.textContent = tr('Moeda nacional (BRL): fator de conversão 1,0000.');
+        return;
+      }
+      if (modoManual && opts && opts.id && inpTaxa.value) return;
+
+      if (statusEl) statusEl.textContent = tr('Consultando PTAX/BCB para %{moeda}…', { moeda: moeda });
+      const res = await buscarPtaxMoeda(moeda);
+      if (String(selMoeda.value || '').trim().toUpperCase() !== moeda) return;
+
+      if (!res) {
+        ativarFallback(tr('API PTAX do Banco Central indisponível para %{moeda}. Informe a taxa, a fonte e a data manualmente.', { moeda: moeda }));
+        return;
+      }
+
+      modoManual = false;
+      inpTaxa.value = Number(res.valor).toFixed(4);
+      inpTaxa.readOnly = false;
+      fallbackEl.hidden = true;
+      if (btnManual) btnManual.hidden = false;
+      const p = String(res.dia || '').split('-');
+      const dataFmt = p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : res.dia;
+      if (statusEl) {
+        statusEl.textContent = tr('PTAX/BCB (%{data}): R$ %{valor}', {
+          data: dataFmt,
+          valor: Number(res.valor).toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
+        });
+      }
+    }
+
+    selMoeda.addEventListener('change', () => {
+      modoManual = false;
+      atualizarPtax();
+    });
+    if (selMoeda.value && !inpTaxa.value) {
+      atualizarPtax();
+    } else if (selMoeda.value && selMoeda.value !== 'BRL' && btnManual) {
+      btnManual.hidden = false;
+    }
+  }
+
+  window.CGT_BOLSA_54_A4 = { ajustar: ajustarBolsa54 };
+  window.CGT_MISSAO_A4 = { ajustar: ajustarMissao };
 })();
 
 (function () {
@@ -8898,17 +9128,8 @@
       return;
     }
 
+    let bolsaPreCarregada = null;
     if (colecao === 'bolsas') {
-      if (!window.CGT_BOLSA || typeof window.CGT_BOLSA.abrir !== 'function') {
-        if (host) {
-          host.innerHTML = ''
-            + '<div class="a4-state-box a4-state-error" role="alert">'
-            + '  <i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
-            + '  <p>' + esc(tr('O módulo de Indicação de Bolsa não foi carregado.')) + '</p>'
-            + '</div>';
-        }
-        return;
-      }
       let bolsa = null;
       if (id) {
         try {
@@ -8932,15 +9153,39 @@
           return;
         }
       }
-      await window.CGT_BOLSA.abrir({
-        host: host,
-        sessao: sessao,
-        rede: rede,
-        bolsa: bolsa,
-        aoSalvar: () => navegarDeVolta(retorno, rede, meta.dimensao),
-        aoCancelar: () => navegarDeVolta(retorno, rede, meta.dimensao),
+      const abrirFicha54 = !!(bolsa && String(bolsa.origem_registro || '').toUpperCase() === 'SISTEMA_PEDIDOS')
+        || params.get('ficha') === '5.4';
+      if (!abrirFicha54) {
+        if (!window.CGT_BOLSA || typeof window.CGT_BOLSA.abrir !== 'function') {
+          if (host) {
+            host.innerHTML = ''
+              + '<div class="a4-state-box a4-state-error" role="alert">'
+              + '  <i class="fi fi-rr-exclamation" aria-hidden="true"></i>'
+              + '  <p>' + esc(tr('O módulo de Indicação de Bolsa não foi carregado.')) + '</p>'
+              + '</div>';
+          }
+          return;
+        }
+        await window.CGT_BOLSA.abrir({
+          host: host,
+          sessao: sessao,
+          rede: rede,
+          bolsa: bolsa,
+          aoSalvar: () => navegarDeVolta(retorno, rede, meta.dimensao),
+          aoCancelar: () => navegarDeVolta(retorno, rede, meta.dimensao),
+        });
+        return;
+      }
+      bolsaPreCarregada = bolsa;
+      const tituloFicha54 = modo === 'visualizar'
+        ? tr('Visualizar Ficha da Bolsa (Form 5.4)')
+        : tr('Editar Ficha da Bolsa (Form 5.4)');
+      document.title = tituloFicha54 + ' · CAPES Global';
+      montarBarraNoCabecalho({
+        dimensaoTexto: meta.dimensao ? (meta.dimensao.curto || meta.dimensao.nome || meta.dimensao.titulo) : tr('Mobilidade'),
+        entidadeTexto: tituloFicha54,
+        aoVoltar: () => navegarDeVolta(retorno, rede, meta.dimensao),
       });
-      return;
     }
 
     if (!meta.campos || !meta.campos.length) {
@@ -8956,7 +9201,9 @@
 
     let idResolvido = id;
     let valores;
-    if (idResolvido) {
+    if (bolsaPreCarregada) {
+      valores = normalizarValoresColecao(colecao, bolsaPreCarregada, variante);
+    } else if (idResolvido) {
       try {
         const docBruto = await carregarRegistro(rede, colecao, idResolvido, variante);
         valores = normalizarValoresColecao(colecao, docBruto, variante);
@@ -9441,6 +9688,16 @@
     // Chamada interna de mobilidade: famílias e item 16 do Edital 13/2025 (edital-interno-a4.js).
     if (colecao === 'editais_internos' && window.CGT_EDITAL_INTERNO_A4) {
       window.CGT_EDITAL_INTERNO_A4.ajustar(host, { id: idResolvido || '', valores: valores || null });
+    }
+
+    // Ficha completa da bolsa (Form 5.4): rastreabilidade, embarque, atualização cadastral e geografia.
+    if (colecao === 'bolsas' && window.CGT_BOLSA_54_A4) {
+      window.CGT_BOLSA_54_A4.ajustar(host, { id: idResolvido || '', valores: valores || null });
+    }
+
+    // Missão de trabalho (Form 5.5): consulta PTAX/BCB com fallback manual (fonte + data).
+    if (colecao === 'missoes_trabalho' && window.CGT_MISSAO_A4) {
+      window.CGT_MISSAO_A4.ajustar(host, { id: idResolvido || '', valores: valores || null });
     }
 
     // Afastamento / Concessão: famílias, modalidades por fluxo e regras de duração (afastamento-a4.js).

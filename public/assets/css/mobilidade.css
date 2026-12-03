@@ -470,7 +470,7 @@ html.darkmode .mob2-pagina .ioc-metrica-switch, html.darkmode .mob2-pagina #mob-
 .mob2-completar .gv-head { margin-bottom: 12px; }
 .mob2-completar .gv-head > div { flex: 1 1 520px; }
 
-/* Grade fixa de 4 cards (3.8.5) */
+/* Grade fixa de 4 cards (3.8.5): 2 × 2 */
 .mob-grade {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
@@ -478,7 +478,22 @@ html.darkmode .mob2-pagina .ioc-metrica-switch, html.darkmode .mob2-pagina #mob-
     margin: 20px 0;
     align-items: start;
 }
-.mob-grade > .mob-exec-card { grid-column: 1 / -1; }
+.mob-ratio-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gv-mid, #64748b);
+    margin-left: 4px;
+    white-space: nowrap;
+}
+.mob-ratio-badge--deseq {
+    color: var(--color-warning, #b45309);
+}
+.mob-funil-conv {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--gv-mid, #64748b);
+    margin-top: 2px;
+}
 .mob-subbloco[hidden] { display: none; }
 .mob-subbloco { margin-top: 18px; }
 .mob-subtit { margin: 0; font-size: var(--fs-body); font-weight: 700; }

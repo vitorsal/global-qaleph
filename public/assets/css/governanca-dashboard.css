@@ -1173,6 +1173,36 @@ html.darkmode .gv-pagina {
     overflow: hidden;
 }
 .gv-barra > span { display: block; height: 100%; background: var(--gv-ink); border-radius: inherit; }
+.gv-barra-empilhada {
+    display: flex;
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--color-border-light, #e2e8f0);
+}
+.gv-seg { display: block; height: 100%; }
+.gv-seg--ok { background: var(--gv-ok, #15803d); }
+.gv-seg--neutro { background: var(--gv-mid, #94a3b8); }
+.gv-infra-x10 {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+.gv-infra-int {
+    display: inline-block;
+    width: 48px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--color-border-light, #e2e8f0);
+    overflow: hidden;
+}
+.gv-infra-int > span { display: block; height: 100%; border-radius: inherit; background: var(--gv-ink); }
+.gv-infra-int--0 > span { background: var(--gv-mid, #94a3b8); }
+.gv-infra-int--1 > span { background: #d97706; }
+.gv-infra-int--2 > span { background: #2563eb; }
+.gv-infra-int--3 > span { background: #15803d; }
 
 /* ── Roteiro da base vazia ──────────────────────────────────────────── */
 
