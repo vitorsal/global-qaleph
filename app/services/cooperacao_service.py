@@ -198,6 +198,31 @@ def _sincronizar_cotutela_do_acordo(
         )
 
 
+def _finalizar_acordo(
+    db: Session, rede_id: str, acordo: AcordoCooperacao, dados
+) -> AcordoCooperacao:
+    """Sincroniza cotutela, dispara coleta reativa e persiste o acordo."""
+    _sincronizar_cotutela_do_acordo(
+        db,
+        rede_id,
+        acordo,
+        dados.ppg_id,
+        dados.tipo_titulacao,
+        dados.qtd_alunos_beneficiados,
+    )
+    from app.tasks.lib.ingestao import disparar_coleta_reativa
+
+    disparar_coleta_reativa(
+        db,
+        rede_id=rede_id,
+        modulos=("instituicoes_ror", "dimensoes_calcular"),
+        motivo="cadastro_acordo",
+    )
+    db.commit()
+    db.refresh(acordo)
+    return acordo
+
+
 def criar_acordo(
     db: Session,
     rede_id: str,
@@ -235,25 +260,7 @@ def criar_acordo(
         atualizado_em=datetime.now(UTC),
     )
     db.add(acordo)
-    _sincronizar_cotutela_do_acordo(
-        db,
-        rede_id,
-        acordo,
-        dados.ppg_id,
-        dados.tipo_titulacao,
-        dados.qtd_alunos_beneficiados,
-    )
-    from app.tasks.lib.ingestao import disparar_coleta_reativa
-
-    disparar_coleta_reativa(
-        db,
-        rede_id=rede_id,
-        modulos=("instituicoes_ror", "dimensoes_calcular"),
-        motivo="cadastro_acordo",
-    )
-    db.commit()
-    db.refresh(acordo)
-    return acordo
+    return _finalizar_acordo(db, rede_id, acordo, dados)
 
 
 def atualizar_acordo(
@@ -282,25 +289,7 @@ def atualizar_acordo(
             acordo.regiao_geografica = continente
         acordo.is_brics = is_pais_brics(acordo.pais)
     acordo.atualizado_em = datetime.now(UTC)
-    _sincronizar_cotutela_do_acordo(
-        db,
-        rede_id,
-        acordo,
-        dados.ppg_id,
-        dados.tipo_titulacao,
-        dados.qtd_alunos_beneficiados,
-    )
-    from app.tasks.lib.ingestao import disparar_coleta_reativa
-
-    disparar_coleta_reativa(
-        db,
-        rede_id=rede_id,
-        modulos=("instituicoes_ror", "dimensoes_calcular"),
-        motivo="cadastro_acordo",
-    )
-    db.commit()
-    db.refresh(acordo)
-    return acordo
+    return _finalizar_acordo(db, rede_id, acordo, dados)
 
 
 def deletar_acordo(db: Session, rede_id: str, acordo_id: uuid.UUID) -> None:

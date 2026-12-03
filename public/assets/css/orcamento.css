@@ -133,68 +133,6 @@ body:has(> main.orc2-pagina) .top-navbar .cgt-topbar-acoes {
     flex-shrink: 0;
 }
 
-#orc-tabs-nav.cf-topbar-tabs {
-    display: flex;
-    align-items: center;
-    align-self: center;
-    gap: 2px;
-    height: auto;
-    margin: 0 0 0 10px;
-    padding: 3px;
-    border: 1px solid var(--color-border-light, #e5e5e2);
-    border-radius: 9px;
-    background: #ececea;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-}
-
-#orc-tabs-nav.cf-topbar-tabs::-webkit-scrollbar {
-    display: none;
-}
-
-#orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    white-space: nowrap;
-    flex-shrink: 0;
-    height: 32px;
-    padding: 0 14px;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: #6b6b68;
-    font-family: var(--font-main);
-    font-size: var(--fs-body);
-    font-weight: var(--font-w-medium, 500);
-    cursor: pointer;
-    transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-#orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn:hover:not(.active) {
-    color: var(--color-text, #1a1a1a);
-    background: rgba(0, 0, 0, 0.04);
-}
-
-#orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn.active {
-    color: var(--color-text, #1a1a1a);
-    background: var(--color-bg-card, #ffffff);
-    font-weight: var(--font-w-semibold, 600);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.07);
-    cursor: default;
-}
-
-#orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn:focus-visible {
-    outline: 2px solid var(--color-text, #1a1a1a);
-    outline-offset: 1px;
-}
-
 #orc-tabs-nav.cf-topbar-tabs .ioc-tab-count {
     background: transparent !important;
     border: 0 !important;
@@ -207,20 +145,6 @@ body:has(> main.orc2-pagina) .top-navbar .cgt-topbar-acoes {
 
 #orc-tabs-nav.cf-topbar-tabs .ioc-tab-count::before {
     content: "· ";
-}
-
-html.darkmode #orc-tabs-nav.cf-topbar-tabs {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.08);
-}
-
-html.darkmode #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn:hover:not(.active) {
-    background: rgba(255, 255, 255, 0.06);
-}
-
-html.darkmode #orc-tabs-nav.cf-topbar-tabs .ioc-tab-btn.active {
-    background: rgba(255, 255, 255, 0.14);
-    box-shadow: none;
 }
 
 /* Variante primária (verde) para o botão de custeio no topbar */
@@ -254,13 +178,6 @@ html.darkmode .orc-btn-primario.tb-btn {
     display: flex;
     flex-direction: column;
     gap: 20px;
-}
-
-@media (max-width: 768px) {
-    #orc-tabs-nav.cf-topbar-tabs {
-        margin-left: 0;
-        max-width: 100%;
-    }
 }
 
 /* ── Barra de filtros sub-header ── */

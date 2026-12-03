@@ -386,32 +386,7 @@
   const MAX_BYTES = 10 * 1024 * 1024;
   const TIPOS_OK = /^(application\/pdf|image\/)/;
 
-  function moedaParaNumero(txt) {
-    const limpo = String(txt || '').trim().replace(/[^\d,.]/g, '');
-    if (!/\d/.test(limpo)) return null;
-
-    const virgula = limpo.lastIndexOf(',');
-    const ponto = limpo.lastIndexOf('.');
-    const sep = Math.max(virgula, ponto);
-
-    let inteiro = limpo;
-    let decimal = '';
-    if (sep >= 0) {
-      const depois = limpo.slice(sep + 1);
-
-      const milhar = depois.length === 3 && !(virgula >= 0 && ponto >= 0);
-      if (!milhar) {
-        inteiro = limpo.slice(0, sep);
-        decimal = depois;
-      }
-    }
-    if (decimal.length > 2) return null;
-    inteiro = inteiro.replace(/[.,]/g, '');
-    if (!inteiro && !decimal) return null;
-
-    const n = Number((inteiro || '0') + (decimal ? '.' + decimal : ''));
-    return isFinite(n) && n >= 0 ? n : null;
-  }
+  const moedaParaNumero = (txt) => window.CGT.moedaParaNumero(txt);
 
   function anosDe(rede) {
 

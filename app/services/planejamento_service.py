@@ -1181,6 +1181,28 @@ def listar_ppgs_tema(
     return [serializar_tema_ppg(v, tema_nome=mapa_temas.get(v.tema_id)) for v in vinculos]
 
 
+def listar_ppgs_tema_filtrados(
+    db: Session,
+    rede_id: str,
+    tema_nome: UUID | str | None = None,
+    ies: str | None = None,
+    ano: int | None = None,
+) -> list[dict[str, Any]]:
+    """Lista PPGs de temas aplicando os filtros opcionais de IES e ano."""
+    ppgs = listar_ppgs_tema(db=db, rede_id=rede_id, tema_nome=tema_nome)
+    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
+        ies_low = ies.strip().lower()
+        ppgs = [p for p in ppgs if str(p.get("ies") or "").strip().lower() == ies_low]
+    if ano is not None:
+        ppgs = [
+            p
+            for p in ppgs
+            if str(ano) in str(p.get("quadrienio_referencia") or "")
+            or getattr(p.get("criado_em"), "year", None) == ano
+        ]
+    return ppgs
+
+
 def desvincular_ppg_tema(db: Session, rede_id: str, vinculo_id: UUID) -> bool:
     """Remove o vínculo de um PPG a um tema."""
     vinculo = db.query(TemaPpg).filter(TemaPpg.rede_id == rede_id, TemaPpg.id == vinculo_id).first()

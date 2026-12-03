@@ -396,23 +396,9 @@ def listar_ppgs_tema(
     db: Session = Depends(get_db),
 ) -> list[TemaPpgResponse]:
     """Lista todos os Programas de Pós-Graduação (PPGs) associados a um Tema estratégico."""
-    ppgs = planejamento_service.listar_ppgs_tema(
-        db=db, rede_id=rede_id, tema_nome=tema_id or tema_nome
+    ppgs = planejamento_service.listar_ppgs_tema_filtrados(
+        db=db, rede_id=rede_id, tema_nome=tema_id or tema_nome, ies=ies, ano=ano
     )
-    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
-        ies_low = ies.strip().lower()
-        ppgs = [p for p in ppgs if str(p.get("ies") or "").strip().lower() == ies_low]
-    if ano is not None:
-        ppgs = [
-            p
-            for p in ppgs
-            if str(ano) in str(p.get("quadrienio_referencia") or "")
-            or (
-                getattr(p.get("criado_em"), "year", None) == ano
-                if p.get("criado_em") is not None
-                else False
-            )
-        ]
     return [TemaPpgResponse(**p) for p in ppgs]
 
 
@@ -649,23 +635,9 @@ def listar_tema_ppgs(
     db: Session = Depends(get_db),
 ) -> list[TemaPpgResponse]:
     """Lista todos os Programas de Pós-Graduação (PPGs) vinculados na tabela tema_ppg."""
-    ppgs = planejamento_service.listar_ppgs_tema(
-        db=db, rede_id=rede_id, tema_nome=tema_id or tema_nome
+    ppgs = planejamento_service.listar_ppgs_tema_filtrados(
+        db=db, rede_id=rede_id, tema_nome=tema_id or tema_nome, ies=ies, ano=ano
     )
-    if ies and ies.strip() and ies.strip().lower() not in ("todos", "todas"):
-        ies_low = ies.strip().lower()
-        ppgs = [p for p in ppgs if str(p.get("ies") or "").strip().lower() == ies_low]
-    if ano is not None:
-        ppgs = [
-            p
-            for p in ppgs
-            if str(ano) in str(p.get("quadrienio_referencia") or "")
-            or (
-                getattr(p.get("criado_em"), "year", None) == ano
-                if p.get("criado_em") is not None
-                else False
-            )
-        ]
     return [TemaPpgResponse(**p) for p in ppgs]
 
 
