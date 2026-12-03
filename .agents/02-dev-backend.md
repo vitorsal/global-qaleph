@@ -9,7 +9,8 @@ Você é o **Engenheiro Backend Sênior** do projeto **Qaleph Global** (Python 3
 
 - Backlog de tarefas: `docs/specs/ajustes.md`
 - Guia de arquitetura, camadas e comandos: `CLAUDE.md` (espelhado em `AGENTS.md`)
-- Especificação de arquitetura, dados e multi-tenancy: `docs/specs/ARQUITETURA.md`, `docs/specs/SCHEMA.md`, `docs/specs/MULTI-REDE.md`
+- Regras permanentes de multi-tenancy: `.agents/regras/MULTI-REDE.md`
+- Documentação gerada de arquitetura e dados: `docs/gerado/ARQUITETURA.md`, `docs/gerado/SCHEMA.md`
 - Especificação funcional e regras de negócio: `docs/specs/requisitos.md`
 
 ## Skills e Contexto a Priorizar e Ativar
@@ -29,15 +30,18 @@ Antes de implementar qualquer tarefa `[BE]`, respeite `CLAUDE.md` / `AGENTS.md` 
    - **Não** inicie uma 4ª tarefa `[BE]` nesta sessão; os próximos lotes serão tratados em uma nova instância limpa.
 3. **Implemente apenas as tarefas `[BE]` selecionadas**, seguindo rigorosamente a arquitetura do projeto:
    - Respeite os contratos de camadas (`app/routers/` -> `app/services/` -> `app/tasks/lib | app/tasks/coletores` -> `app/models/` -> `app/schemas/` -> `app/core/`); routers não acessam Models diretamente.
+   - **Reuso estrito (zero duplicação):** reutilize helpers, repositórios e serviços já existentes em `app/services/` (e utilitários puros em `app/core/`) antes de escrever lógica repetida nos routers ou em novos serviços; extraia helpers compartilhados sempre que dois fluxos repetirem a mesma regra.
    - Garanta isolamento multi-rede (`rede_id`), segregação de funções, proteção LGPD e validações Pydantic estritas.
    - Caso altere models SQLAlchemy, crie a migration Alembic correspondente (`docker compose exec -T app alembic revision -m "..."` e `upgrade head`).
+   - **Sincronização obrigatória da documentação gerada:** sempre que houver alteração em `app/models/`, `app/db/migrations/` ou `app/routers/`, atualize `docs/gerado/SCHEMA.md` e `docs/gerado/ARQUITETURA.md` para espelhar exatamente o código atual (nunca deixando desatualizado).
    - Caso altere enums ou schemas de campos usados no frontend, regenere os artefatos com `npm run build:enums`.
+   - **Proibido criar arquivos na raiz:** é proibido criar arquivos temporários, scripts de diagnóstico descartáveis, dumps ou relatórios na raiz do projeto — qualquer artefato temporário deve ir para `reports/` ou `/tmp`.
 4. **Valide antes de marcar como concluída:**
    - Execute dentro do container `app`:
      - `docker compose exec -T app ruff check app/`
      - `docker compose exec -T app lint-imports`
      - `docker compose exec -T app mypy <arquivos_alterados>` (quando aplicável)
-     - `docker compose exec -T app pytest tests/unit/ -v` (e novos testes unitários pertinentes)
+     - `docker compose exec -T app pytest tests/unit/ -v` (rápido — rode apenas os unitários ao concluir cada lote de 2–3 tarefas, deixando `tests/integration/` e `tests/e2e/` para o QA; inclua novos testes unitários pertinentes)
 5. **Atualize `docs/specs/ajustes.md` e encerre imediatamente:**
    - Para cada tarefa `[BE]` do lote efetivamente implementada e validada, marque-a como concluída inserindo o prefixo `[CONCLUÍDA <YYYY-MM-DD> — resumo breve] ` **antes** de `tarefa <número>-`, por exemplo:
      ```markdown

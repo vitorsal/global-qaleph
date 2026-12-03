@@ -42,7 +42,7 @@ jobs:
           timeout 60s bash -c 'until curl -s http://localhost:80/redes/demo/painel/ > /dev/null; do sleep 2; echo "Aguardando Nginx e FastAPI..."; done'
 
       - name: Executar testes E2E do sistema completo
-        run: npx playwright test --project=chromium
+        run: npx playwright test -c config/playwright.config.ts --project=chromium
         env:
           BASE_URL: http://localhost:80
           CI: "true"
@@ -52,7 +52,5 @@ jobs:
         if: always()
         with:
           name: playwright-report
-          path: |
-            playwright-report/
-            playwright-results.xml
+          path: reports/playwright/
           retention-days: 14

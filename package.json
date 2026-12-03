@@ -3,16 +3,18 @@
   "private": true,
   "description": "Qaleph Global (CAPES-Global.edu) — Sistema de Gestão e Monitoramento de Redes",
   "scripts": {
-    "test:e2e": "playwright test",
-    "test:e2e:chromium": "playwright test --project=chromium",
-    "test:e2e:ui": "playwright test --ui",
-    "test:e2e:debug": "playwright test --debug",
-    "test:e2e:report": "playwright show-report",
-    "test:e2e:sessoes": "python3 scripts/gerar_sessoes_e2e.py",
-    "test:lighthouse": "CHROME_PATH=$(node -e \"console.log(require('playwright').chromium.executablePath())\") lighthouse http://localhost:80 --output=html --output=json --output-path=./lighthouse-report --chrome-flags='--headless=new --no-sandbox'",
-    "test:zap": "docker run --rm --network host -v $(pwd):/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://localhost:80 -r zap-report.html",
+    "test:e2e": "playwright test -c config/playwright.config.ts",
+    "test:e2e:chromium": "playwright test -c config/playwright.config.ts --project=chromium",
+    "test:e2e:ui": "playwright test -c config/playwright.config.ts --ui",
+    "test:e2e:debug": "playwright test -c config/playwright.config.ts --debug",
+    "test:e2e:report": "playwright show-report reports/playwright/html",
+    "test:e2e:sessoes": "python3 scripts/qa/gerar_sessoes_e2e.py",
+    "test:lighthouse": "mkdir -p reports/lighthouse && CHROME_PATH=$(node -e \"console.log(require('playwright').chromium.executablePath())\") lighthouse http://localhost:80 --output=html --output=json --output-path=reports/lighthouse/lighthouse-report --chrome-flags='--headless=new --no-sandbox'",
+    "test:zap": "mkdir -p reports/zap && docker run --rm --network host -v $(pwd)/reports/zap:/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://localhost:80 -r zap-report.html",
+    "manual:prints": "python3 scripts/qa/gerar_prints_manual.py",
     "build:enums": "python3 scripts/gerar_listas_enums.py && python3 scripts/gerar_cadastro_campos.py",
-    "check:enums": "python3 scripts/gerar_listas_enums.py --check && python3 scripts/gerar_cadastro_campos.py --check"
+    "check:enums": "python3 scripts/gerar_listas_enums.py --check && python3 scripts/gerar_cadastro_campos.py --check",
+    "test:duplicacao": "npx --yes jscpd app public/assets/js public/assets/css --ignore '**/migrations/**,**/i18n/**,**/node_modules/**' --min-lines 10 --min-tokens 50 --reporters console,json --output reports/jscpd"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",

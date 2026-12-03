@@ -1,7 +1,7 @@
 # Qaleph Global — Contexto para Agentes de IA
 
 Sistema de gestão e monitoramento de redes (CAPES-Global.edu). Multi-rede: isolamento por
-`rede_id` em tabelas compartilhadas (ver `docs/specs/MULTI-REDE.md`).
+`rede_id` em tabelas compartilhadas (ver `.agents/regras/MULTI-REDE.md`).
 
 ## Stack
 
@@ -11,8 +11,8 @@ Sistema de gestão e monitoramento de redes (CAPES-Global.edu). Multi-rede: isol
 - **Proxy / frontend estático**: Nginx (container `qaleph_nginx`, porta 80) servindo `public/`
 - **Frontend**: HTML + JS puro em `public/` (controllers em `public/assets/js/controllers/`)
 - **Linter/Formatter**: Ruff (config em `pyproject.toml`, line-length=100)
-- **Testes**: pytest + pytest-cov (`tests/unit/`), Playwright (`tests/e2e/`)
-- **Docs**: MkDocs Material (`manual/` e `docs-requisitos/`)
+- **Testes**: pytest + pytest-cov (`tests/unit/`, `tests/integration/`), Playwright (`tests/e2e/`)
+- **Docs**: MkDocs Material (`docs/manual/` e `docs/mkdocs-requisitos.yml`)
 
 O scheduler roda **só** no worker (`ENABLE_SCHEDULER=true` em `coletores`, `false` em `app`).
 Jobs agendados ficam em `app/tasks/scheduler.py`; os módulos em `app/tasks/cron/` e
@@ -52,7 +52,7 @@ docker compose ps         # status
 `./app`, `./tests`, `pyproject.toml` e `alembic.ini` são montados nos containers: mudanças no
 código valem sem rebuild (reinicie `app`/`coletores` se necessário).
 
-Dependências Python: edite `requirements.in` (runtime) ou `requirements-dev.in` (ruff, pytest,
+Dependências Python: edite `requirements/base.in` (runtime) ou `requirements/dev.in` (ruff, pytest,
 mypy etc.), gere os travados com `make lock` (`pip-compile --generate-hashes`) e rode
 `docker compose build`. A imagem instala com `--require-hashes`; as de dev só entram com o build
 arg `INSTALL_DEV=true`, que o `docker-compose.yml` passa.
@@ -76,7 +76,8 @@ make lint            # ruff check app/ (no container)
 make lint-fix        # ruff check --fix app/
 make format          # ruff format app/
 make test            # pytest tests/unit/ -v
-make coverage        # gera coverage.xml + test-results.xml
+make test-integration # pytest tests/integration/ -v
+make coverage        # gera reports/coverage.xml + reports/test-results.xml
 make migrate         # alembic upgrade head
 make migrate-status  # alembic current
 make audit           # pip-audit
@@ -84,6 +85,7 @@ make backup          # docker/backup.sh (dump local em ./backups)
 make pre-commit-install | pre-commit-run
 make sonar-up | sonar-scan | sonar-down   # SonarQube (para a stack de dev antes)
 make manual-build | manual-serve           # manual (porta 8001)
+make manual-prints                         # screenshots do manual em docs/manual/assets/
 make requisitos-build | requisitos-serve   # requisitos (porta 8002)
 ```
 
@@ -98,10 +100,11 @@ docker compose exec app alembic upgrade head
 
 ## Testes e qualidade
 
-### Unitários
+### Unitários e integração
 ```bash
-make test
-docker compose exec app pytest tests/unit/ -v --cov=app --cov-report=term-missing
+make test                                                           # unitários (rápido)
+make test-integration                                               # integração (DB / TestClient)
+docker compose exec app pytest tests/unit/ tests/integration/ -v --cov=app --cov-report=term-missing
 ```
 
 ### Tipagem e arquitetura
@@ -122,12 +125,12 @@ npm run test:e2e:ui         # modo visual
 
 Os specs autenticados (`fumaca_telas_novas.spec.ts`) precisam de sessões reais por papel; sem
 `E2E_SESSOES` eles são **pulados em silêncio** (aparecem como skipped, não como falha). Gere com
-`scripts/gerar_sessoes_e2e.py` (login-admin + `/api/auth/dev-simular-papel`, um token por papel):
+`scripts/qa/gerar_sessoes_e2e.py` (login-admin + `/api/auth/dev-simular-papel`, um token por papel):
 ```bash
 npm run test:e2e:sessoes                       # todos os 6 papéis, rede gaia → .auth/sessoes_e2e.json
-python3 scripts/gerar_sessoes_e2e.py --rede demo --papeis comite_gestor beneficiario
-E2E_SESSOES=.auth/sessoes_e2e.json E2E_REDE=gaia npx playwright test --project=chromium
-python3 scripts/gerar_sessoes_e2e.py --cookie comite_gestor   # header Cookie p/ ZAP e Lighthouse
+python3 scripts/qa/gerar_sessoes_e2e.py --rede demo --papeis comite_gestor beneficiario
+E2E_SESSOES=.auth/sessoes_e2e.json E2E_REDE=gaia npx playwright test -c config/playwright.config.ts --project=chromium
+python3 scripts/qa/gerar_sessoes_e2e.py --cookie comite_gestor   # header Cookie p/ ZAP e Lighthouse
 ```
 `.auth/` está no `.gitignore` (tokens válidos por 168 h): nunca commitar. Gere de novo quando
 expirar ou ao trocar de rede. Os papéis são simulados: as telas abrem com os dados da rede, não
@@ -135,16 +138,16 @@ com os de um membro real daquele papel.
 
 ### Segurança com OWASP ZAP (requer app em localhost:80)
 ```bash
-npm run test:zap            # baseline sem login → zap-report.html
+npm run test:zap            # baseline sem login → reports/zap/zap-report.html
 ```
 
 ### Performance com Lighthouse (requer app em localhost:80)
 ```bash
-npm run test:lighthouse     # → lighthouse-report.*
+npm run test:lighthouse     # → reports/lighthouse/lighthouse-report.*
 ```
 
 ### SonarQube (sob demanda, fora do compose)
-Config em `sonar-project.properties`. Container `sonarqube` (imagem `sonarqube:community`,
+Config em `config/sonar-project.properties`. Container `sonarqube` (imagem `sonarqube:community`,
 porta 9000), já criado.
 
 **Regra: antes de subir o SonarQube, pare TODOS os containers do compose** (db, app, coletores,
@@ -159,7 +162,7 @@ Pare com `docker compose stop`, nunca com `down -v`. Como Playwright, ZAP e Ligh
 da stack de pé, rode o SonarQube numa janela separada deles e termine sempre com `make sonar-down`.
 
 O roteiro completo da rodada de QA (mypy, import-linter, Sonar, Playwright, ZAP, Lighthouse) está
-em `docs/specs/testes.md`.
+em `.agents/protocolos/testes.md`.
 
 ### CI (GitHub Actions)
 - `.github/workflows/e2e-playwright.yml` — sobe o compose e roda Playwright (chromium)
@@ -167,12 +170,17 @@ em `docs/specs/testes.md`.
 
 ## Documentação e arquivos gerados
 
-- `docs/specs/` — specs canônicas (ARQUITETURA, SCHEMA, MULTI-REDE, ACESSIBILIDADE, requisitos).
-  Índice em `docs/specs/README.md`.
-- `docs/specs/ajustes.md` — backlog de tarefas numeradas (`tarefa NN-`); as concluídas levam
-  o prefixo `[CONCLUÍDA ...]`.
-- `docs-requisitos/docs/` é **gerado** a partir de `docs/specs/requisitos.md`: edite a fonte e
-  rode `make requisitos-gerar` (ou `make requisitos-check` para conferir).
+- `docs/specs/` — especificação funcional (`requisitos.md`) e backlog operacional (`ajustes.md`;
+  tarefas concluídas levam o prefixo `[CONCLUÍDA ...]`).
+- `docs/gerado/` — documentação técnica gerada a partir do código (`ARQUITETURA.md`, `SCHEMA.md`
+  e relatórios de radiografia/auditoria quando gerados).
+- `.agents/regras/` — contratos permanentes de arquitetura e UX (`MULTI-REDE.md`,
+  `ACESSIBILIDADE.md`).
+- `.agents/protocolos/` — protocolos fixos de execução de agentes (`radiografia.md`,
+  `auditoria.md`, `testes.md`).
+- `docs/manual/` — fonte do Manual do Sistema (MkDocs Material, compilado em `public/manual/`).
+- `docs/_build/requisitos/` é **gerado** a partir de `docs/specs/requisitos.md` (e `docs/requisitos/`):
+  edite a fonte e rode `make requisitos-gerar` (ou `make requisitos-check` para conferir).
 - Listas de enums e campos de cadastro do frontend são geradas: `npm run build:enums`
   (`npm run check:enums` para conferir).
 
@@ -186,6 +194,7 @@ em `docs/specs/testes.md`.
 - Imports organizados pelo Ruff (isort integrado, `known-first-party = ["app"]`)
 - pre-commit configurado (`.pre-commit-config.yaml`): ruff, ruff-format e hooks básicos
 - Ruff ignora `app/db/migrations/` e `public/`
+- **Proibido criar arquivos temporários na raiz:** é proibido criar arquivos temporários, scripts de diagnóstico descartáveis, dumps ou relatórios na raiz do projeto — qualquer artefato temporário deve ir para `reports/` ou `/tmp` (e logs de execução para `logs/`).
 
 ## Variáveis de ambiente
 

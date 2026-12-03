@@ -15,10 +15,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # desenvolvimento só entram com INSTALL_DEV=true (docker-compose.yml de dev); a imagem de
 # produção fica só com o runtime.
 ARG INSTALL_DEV=false
-COPY requirements.txt requirements-dev.txt ./
-RUN pip install --no-cache-dir --user --require-hashes -r requirements.txt \
+COPY requirements/base.txt requirements/dev.txt ./requirements/
+RUN pip install --no-cache-dir --user --require-hashes -r requirements/base.txt \
     && if [ "$INSTALL_DEV" = "true" ]; then \
-        pip install --no-cache-dir --user --require-hashes -r requirements-dev.txt; \
+        pip install --no-cache-dir --user --require-hashes -r requirements/dev.txt; \
     fi
 
 # ==============================================================================
@@ -49,7 +49,7 @@ COPY --from=builder /root/.local /home/appuser/.local
 RUN mkdir -p /app/uploads /app/logs && chown -R appuser:appuser /app
 
 # Copia o código-fonte
-COPY --chown=appuser:appuser requirements.txt requirements-dev.txt /app/
+COPY --chown=appuser:appuser requirements/ /app/requirements/
 COPY --chown=appuser:appuser pyproject.toml /app/pyproject.toml
 COPY --chown=appuser:appuser app /app/app
 COPY --chown=appuser:appuser tests /app/tests

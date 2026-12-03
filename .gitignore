@@ -1,18 +1,29 @@
-# ── Segredos ────────────────────────────────────────────────────────────
+# ── Segredos e autenticação ─────────────────────────────────────────────
 .secrets/
 *.json.key
 **/chave.json
 serviceAccount*.json
 .env
 .env.*
+.env.local
+.env.*.local
 !.env.example
+.auth/
+auth.json
 
-# ── Build e dependências ────────────────────────────────────────────────
+# ── Build, dependências e ambiente virtual ──────────────────────────────
 node_modules/
 __pycache__/
-*.pyc
+*.py[cod]
 .cache/
-logs/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.import_linter_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
 # Tudo que a automação GERA: cache de páginas raspadas, temporários, downloads.
 var/
 
@@ -24,12 +35,15 @@ var/
 # ── Ferramentas e IDEs (.claude, etc.) ──────────────────────────────────
 .claude/
 .agent/
-.vscode/
+.vscode/*
+!.vscode/settings.json
 
-# ── Sistema operacional ─────────────────────────────────────────────────
+# ── Sistema operacional e temporários ───────────────────────────────────
 Thumbs.db
 desktop.ini
 .DS_Store
+*.swp
+*.tmp
 
 # ── Acervo de documentos ────────────────────────────────────────────────
 # `docs/` guarda o acervo da CAPES — edital, anexos, portarias, ofícios,
@@ -38,28 +52,28 @@ desktop.ini
 # inviabiliza o clone do repositório, e não há como desfazer depois: blob que
 # entra no histórico do git fica.
 #
-# A subpasta `docs/specs/` contém as especificações técnicas versionadas (.md).
+# A subpasta `docs/` versiona specs, gerados, manual, portal de requisitos e config.
 docs/*
 !docs/specs/
-
-# ── Ambiente virtual Python ─────────────────────────────────────────────
-.venv/
-venv/
+!docs/gerado/
+!docs/manual/
+!docs/requisitos/
+!docs/mkdocs-requisitos.yml
+docs/_build/
 
 # ── Arquivos enviados (Uploads locais) ──────────────────────────────────
 uploads/
 
-# ── Testes e relatórios ───────────────────────────────────────────────
+# ── Logs, relatórios e builds de QA ─────────────────────────────────────
+logs/
+reports/
+test-results/
 playwright-report/
 playwright-results.xml
-test-results/
 lighthouse-report*
-zap-report*.html
 zap.yaml
-.mypy_cache/
+zap-report*
 .scannerwork/
-auth.json
-.auth/
 
 # Backups locais de dados (não versionar)
 backups/

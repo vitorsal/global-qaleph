@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Gera as páginas de docs-requisitos/docs/ a partir da fonte única de verdade
-docs/specs/requisitos.md, fatiando a especificação nas seções do portal de
-revisão (/requisitos/).
+Gera as páginas e assets de docs/_build/requisitos/ a partir da fonte única de verdade
+docs/specs/requisitos.md (e dos arquivos base de docs/requisitos/), preparando o
+build do portal de revisão (/requisitos/).
 
 As páginas geradas NÃO devem ser editadas à mão: edite a especificação e
 rode este script. O build do MkDocs (`make requisitos-build`) já o executa.
@@ -17,13 +17,15 @@ from __future__ import annotations
 
 import argparse
 import re
+import shutil
 import sys
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "docs" / "specs" / "requisitos.md"
-DESTINO = ROOT / "docs-requisitos" / "docs"
+FONTE_ESTATICA = ROOT / "docs" / "requisitos"
+DESTINO = ROOT / "docs" / "_build" / "requisitos"
 
 AVISO = (
     "<!-- GERADO AUTOMATICAMENTE por scripts/gerar_docs_requisitos.py\n"
@@ -152,6 +154,13 @@ def gerar() -> dict[str, str]:
     return paginas
 
 
+def _arquivos_estaticos() -> list[Path]:
+    """Retorna os caminhos relativos dos arquivos estáticos em docs/requisitos/."""
+    if not FONTE_ESTATICA.exists():
+        return []
+    return sorted(p.relative_to(FONTE_ESTATICA) for p in FONTE_ESTATICA.rglob("*") if p.is_file())
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument(
@@ -162,6 +171,7 @@ def main() -> int:
     args = ap.parse_args()
 
     paginas = gerar()
+    estaticos = _arquivos_estaticos()
 
     if args.check:
         divergentes = [
@@ -170,8 +180,14 @@ def main() -> int:
             if not (DESTINO / nome).exists()
             or (DESTINO / nome).read_text(encoding="utf-8") != conteudo
         ]
+        for rel in estaticos:
+            alvo = DESTINO / rel
+            if not alvo.exists() or alvo.read_bytes() != (FONTE_ESTATICA / rel).read_bytes():
+                divergentes.append(str(rel))
         if divergentes:
-            print("[check] páginas fora de sincronia com docs/specs/requisitos.md:")
+            print(
+                "[check] páginas fora de sincronia com docs/specs/requisitos.md ou docs/requisitos/:"
+            )
             for nome in divergentes:
                 print(f"  - {nome}")
             print("Rode: python3 scripts/gerar_docs_requisitos.py")
@@ -180,6 +196,11 @@ def main() -> int:
         return 0
 
     DESTINO.mkdir(parents=True, exist_ok=True)
+    for rel in estaticos:
+        destino = DESTINO / rel
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(FONTE_ESTATICA / rel, destino)
+
     for nome, conteudo in paginas.items():
         destino = DESTINO / nome
         anterior = destino.read_text(encoding="utf-8") if destino.exists() else None
@@ -187,7 +208,9 @@ def main() -> int:
         marca = "=" if anterior == conteudo else "+"
         print(f"  [{marca}] {nome} ({len(conteudo.splitlines())} linhas)")
 
-    print(f"[ok] {len(paginas)} páginas geradas a partir de {SPEC.relative_to(ROOT)}")
+    print(
+        f"[ok] {len(paginas)} páginas geradas em {DESTINO.relative_to(ROOT)} a partir de {SPEC.relative_to(ROOT)}"
+    )
     return 0
 
 

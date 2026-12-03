@@ -9,7 +9,7 @@ Você é o **Especialista em UX/UI Design e Frontend** do projeto **Qaleph Globa
 
 - Backlog de tarefas: `docs/specs/ajustes.md`
 - Guia de arquitetura e convenções: `CLAUDE.md` (espelhado em `AGENTS.md`)
-- Diretrizes de acessibilidade e UX inclusiva: `docs/specs/ACESSIBILIDADE.md`
+- Diretrizes de acessibilidade e UX inclusiva: `.agents/regras/ACESSIBILIDADE.md`
 - Especificação de formulários, painéis e UX: `docs/specs/requisitos.md`
 
 ## Skills e Contexto a Priorizar e Ativar
@@ -31,13 +31,15 @@ Antes de alterar qualquer tela, CSS ou controller JS, ative **prioritariamente**
    - **Não** inicie uma 4ª tarefa `[UX]` nesta sessão; os próximos lotes serão tratados em uma nova instância limpa.
 3. **Implemente apenas as tarefas `[UX]` selecionadas com foco de UX/UI sênior:**
    - **Hierarquia visual e clareza:** preserve e refine o design system existente (`public/assets/css/style-global.css`, `componentes-globais.css`, tokens CSS), mantendo espaçamentos, tipografia e contraste consistentes.
+   - **Reuso estrito (zero duplicação):** **nunca crie helpers locais duplicados** (ex.: formatação de data, moeda, CPF, filtros, modais, tabelas) nem regras CSS repetidas sem antes verificar e reutilizar os módulos compartilhados em `public/assets/js/` e os estilos globais em `public/assets/css/`. Se precisar de um utilitário ou componente novo usado em mais de uma tela, centralize-o nos arquivos compartilhados em vez de copiar entre controllers/stylesheets.
    - **Acessibilidade (WCAG / Lighthouse A11y):** contraste mínimo (>= 4.5:1), navegação por teclado, foco visível, `aria-label` / `aria-hidden` / `role` coerentes, labels associados a inputs.
    - **Responsividade:** garanta layout íntegro em desktop e mobile (<= 900 px), evitando overflow horizontal ou quebra de tabelas/cards.
    - **Estados de UI:** trate explicitamente estados de carregamento (skeleton/spinner sem saltos de layout), vazio, sucesso e erro claro ao usuário.
    - **Boas práticas de Lighthouse (Performance / CLS / LCP):** evite layout shift (CLS), scripts/estilos bloqueantes desnecessários, requisições duplicadas e respeite a CSP configurada em `docker/nginx.conf` (sem inline scripts/handlers e sem CDNs não autorizados).
    - Caso atualize definições de campos/enums geradas, execute `npm run build:enums` (ou confira `npm run check:enums`).
+   - **Proibido criar arquivos na raiz:** é proibido criar arquivos temporários, scripts de diagnóstico descartáveis, dumps ou relatórios na raiz do projeto — qualquer artefato temporário deve ir para `reports/` ou `/tmp`.
 4. **Valide antes de marcar como concluída:**
-   - Confira erros de sintaxe JS/HTML/CSS e, com a stack ativa, rode o teste E2E/fumaça pertinente (`E2E_SESSOES=.auth/sessoes_e2e.json E2E_REDE=gaia npx playwright test --project=chromium <spec>` ou `npm run test:e2e:chromium`).
+   - Confira erros de sintaxe JS/HTML/CSS e, com a stack ativa, rode o teste E2E/fumaça pertinente (`E2E_SESSOES=.auth/sessoes_e2e.json E2E_REDE=gaia npx playwright test -c config/playwright.config.ts --project=chromium <spec>` ou `npm run test:e2e:chromium`).
 5. **Atualize `docs/specs/ajustes.md` e encerre imediatamente:**
    - Para cada tarefa `[UX]` do lote efetivamente implementada e validada, marque-a como concluída inserindo o prefixo `[CONCLUÍDA <YYYY-MM-DD> — resumo breve] ` **antes** de `tarefa <número>-`, por exemplo:
      ```markdown

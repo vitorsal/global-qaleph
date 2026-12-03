@@ -2,7 +2,7 @@
 # Makefile — QAleph Global: DX (Developer Experience), Qualidade e DevOps
 # ==============================================================================
 
-.PHONY: help up down build restart logs ps lint format test coverage check migrate migrate-status backup pre-commit-install pre-commit-run audit lock e2e manual-build manual-serve requisitos-build requisitos-serve requisitos-gerar requisitos-check sonar-up sonar-scan sonar-down
+.PHONY: help up down build restart logs ps lint lint-fix format test test-integration test-all coverage check migrate migrate-status backup pre-commit-install pre-commit-run audit lock e2e zap lighthouse manual-build manual-serve manual-prints requisitos-build requisitos-serve requisitos-gerar requisitos-check sonar-up sonar-scan sonar-down
 
 # ── Ajuda e Documentação de Comandos ──────────────────────────────────────────
 help:
@@ -21,9 +21,13 @@ help:
 	@echo "    make lint                - Executa análise estática com Ruff"
 	@echo "    make format              - Formata o código com Ruff (compatível Black/isort)"
 	@echo "    make test                - Executa suíte de testes unitários com Pytest"
-	@echo "    make coverage            - Executa testes e gera relatório de cobertura (coverage.xml)"
+	@echo "    make test-integration    - Executa suíte de testes de integração com Pytest"
+	@echo "    make test-all            - Executa testes unitários e de integração com Pytest"
+	@echo "    make coverage            - Executa testes e gera relatório de cobertura (reports/coverage.xml)"
 	@echo "    make check               - Executa validação completa (lint + test)"
 	@echo "    make e2e                 - Executa testes End-to-End com Playwright"
+	@echo "    make zap                 - Executa varredura OWASP ZAP salvando em reports/zap/"
+	@echo "    make lighthouse          - Executa auditoria Lighthouse salvando em reports/lighthouse/"
 	@echo ""
 	@echo "  Banco de Dados e Versionamento (Alembic):"
 	@echo "    make migrate             - Aplica todas as migrações pendentes (upgrade head)"
@@ -33,7 +37,7 @@ help:
 	@echo "    make pre-commit-install  - Instala o hook do pre-commit no repositório git"
 	@echo "    make pre-commit-run      - Executa pre-commit em todos os arquivos rastreados"
 	@echo "    make audit               - Executa auditoria de vulnerabilidades com pip-audit"
-	@echo "    make lock                - Regenera requirements*.txt travados (versões + hashes) a partir dos .in"
+	@echo "    make lock                - Regenera requirements/*.txt travados (versões + hashes) a partir dos .in"
 	@echo ""
 	@echo "  SonarQube (sob demanda — para a stack de dev antes):"
 	@echo "    make sonar-up            - Para TODOS os contêineres do compose e sobe o SonarQube"
@@ -73,13 +77,28 @@ format:
 test:
 	docker compose exec app pytest tests/unit/ -v
 
+test-integration:
+	docker compose exec app pytest tests/integration/ -v
+
+test-all:
+	docker compose exec app pytest tests/unit/ tests/integration/ -v
+
 coverage:
-	docker compose exec app pytest --cov=app --cov-report=xml:coverage.xml --cov-report=term --junitxml=test-results.xml tests/unit/
+	mkdir -p reports
+	docker compose exec app pytest --cov=app --cov-report=xml:reports/coverage.xml --cov-report=term --junitxml=reports/test-results.xml tests/unit/ tests/integration/
 
 check: test
 
 e2e:
 	npm run test:e2e
+
+zap:
+	mkdir -p reports/zap
+	npm run test:zap
+
+lighthouse:
+	mkdir -p reports/lighthouse
+	npm run test:lighthouse
 
 # ── 3. Banco de Dados e Migrações (Alembic) ───────────────────────────────────
 migrate:
@@ -101,30 +120,35 @@ backup:
 
 audit:
 	@echo "==> Executando auditoria de dependências com pip-audit..."
-	docker compose exec app pip-audit -r /app/requirements.txt -r /app/requirements-dev.txt
+	docker compose exec app pip-audit -r /app/requirements/base.txt -r /app/requirements/dev.txt
 
-# Regenera os arquivos travados (versões + hashes) a partir de requirements*.in; depois, make build.
+# Regenera os arquivos travados (versões + hashes) a partir de requirements/*.in; depois, make build.
 lock:
-	docker compose exec -w /app app pip-compile --generate-hashes --strip-extras --allow-unsafe requirements.in -o requirements.txt
-	docker compose exec -w /app app pip-compile --generate-hashes --strip-extras --allow-unsafe requirements-dev.in -o requirements-dev.txt
+	docker compose exec -w /app app pip-compile --generate-hashes --strip-extras --allow-unsafe requirements/base.in -o requirements/base.txt
+	docker compose exec -w /app app pip-compile --generate-hashes --strip-extras --allow-unsafe requirements/dev.in -o requirements/dev.txt
 
 # ── 6. Documentação do Sistema (Manual MkDocs) ───────────────────────────────
+manual-prints:
+	python3 scripts/qa/gerar_prints_manual.py
+
 manual-build:
+	@mkdir -p docs/manual/docs/assets && cp -f docs/manual/assets/*.png docs/manual/docs/assets/ 2>/dev/null || true
 	@if command -v mkdocs >/dev/null 2>&1; then \
-		mkdocs build -f manual/mkdocs.yml; \
+		mkdocs build -f docs/manual/mkdocs.yml; \
 	else \
-		docker run --rm --entrypoint mkdocs -v "$(CURDIR):/docs" -w /docs squidfunk/mkdocs-material build -f manual/mkdocs.yml; \
+		docker run --rm --entrypoint mkdocs -v "$(CURDIR):/docs" -w /docs squidfunk/mkdocs-material build -f docs/manual/mkdocs.yml; \
 	fi
 
 manual-serve:
+	@mkdir -p docs/manual/docs/assets && cp -f docs/manual/assets/*.png docs/manual/docs/assets/ 2>/dev/null || true
 	@if command -v mkdocs >/dev/null 2>&1; then \
-		mkdocs serve -f manual/mkdocs.yml; \
+		mkdocs serve -f docs/manual/mkdocs.yml; \
 	else \
-		docker run --rm -p 8001:8000 -v "$(CURDIR):/docs" -w /docs squidfunk/mkdocs-material serve -f manual/mkdocs.yml -a 0.0.0.0:8000; \
+		docker run --rm -p 8001:8000 -v "$(CURDIR):/docs" -w /docs squidfunk/mkdocs-material serve -f docs/manual/mkdocs.yml -a 0.0.0.0:8000; \
 	fi
 
 # ── 7. Documentação de Requisitos (MkDocs isolado) ───────────────────────────
-# As páginas de docs-requisitos/docs/ são geradas de docs/specs/requisitos.md.
+# As páginas de docs/_build/requisitos/ são geradas de docs/specs/requisitos.md e docs/requisitos/.
 requisitos-gerar:
 	python3 scripts/gerar_docs_requisitos.py
 
@@ -133,16 +157,16 @@ requisitos-check:
 
 requisitos-build: requisitos-gerar
 	@if command -v mkdocs >/dev/null 2>&1; then \
-		mkdocs build -f mkdocs-requisitos.yml; \
+		mkdocs build -f docs/mkdocs-requisitos.yml; \
 	else \
-		docker run --rm --entrypoint mkdocs -v "$(CURDIR):/docs" -w /docs squidfunk/mkdocs-material build -f mkdocs-requisitos.yml; \
+		docker run --rm --entrypoint mkdocs -v "$(CURDIR):/docs" -w /docs squidfunk/mkdocs-material build -f docs/mkdocs-requisitos.yml; \
 	fi
 
 requisitos-serve: requisitos-gerar
 	@if command -v mkdocs >/dev/null 2>&1; then \
-		mkdocs serve -f mkdocs-requisitos.yml; \
+		mkdocs serve -f docs/mkdocs-requisitos.yml; \
 	else \
-		docker run --rm -p 8002:8000 -v "$(CURDIR):/docs" -w /docs squidfunk/mkdocs-material serve -f mkdocs-requisitos.yml -a 0.0.0.0:8000; \
+		docker run --rm -p 8002:8000 -v "$(CURDIR):/docs" -w /docs squidfunk/mkdocs-material serve -f docs/mkdocs-requisitos.yml -a 0.0.0.0:8000; \
 	fi
 
 # ── 8. SonarQube (sob demanda) ────────────────────────────────────────────────
@@ -166,7 +190,7 @@ sonar-scan:
 	@test -z "$$(docker compose ps -q)" || { echo "A stack de dev ainda está rodando: use make sonar-up antes."; exit 1; }
 	@docker ps --format '{{.Names}}' | grep -qx sonarqube || { echo "SonarQube parado: use make sonar-up."; exit 1; }
 	docker run --rm --network host -e SONAR_HOST_URL=$(SONAR_URL) -e SONAR_TOKEN="$(SONAR_TOKEN)" \
-		-v "$(CURDIR):/usr/src" sonarsource/sonar-scanner-cli
+		-v "$(CURDIR):/usr/src" sonarsource/sonar-scanner-cli -Dproject.settings=config/sonar-project.properties
 
 sonar-down:
 	docker stop sonarqube
