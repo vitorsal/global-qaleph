@@ -53,9 +53,13 @@ uploads/
 playwright-report/
 playwright-results.xml
 test-results/
-lighthouse-report.*
+lighthouse-report*
 zap-report*.html
 zap.yaml
+.mypy_cache/
+.scannerwork/
+auth.json
+.auth/
 
 # Backups locais de dados (não versionar)
 backups/

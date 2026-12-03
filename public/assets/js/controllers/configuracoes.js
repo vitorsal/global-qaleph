@@ -1200,12 +1200,12 @@
                      })() };
 
     const COLECOES = ['membros', 'temas', 'planos', 'projetos',
-                      'diagnostico', 'orcamento', 'termos', 'reunioes'];
+                      'diagnostico', 'orcamento', 'termos', 'reunioes', 'janelas_indicacao'];
 
     function abaDaColecao(colecao) {
         if (colecao === 'diagnostico' || colecao === 'temas') return 0;
         if (colecao === 'orcamento') return 1;
-        if (colecao === 'termos' || colecao === 'reunioes') return 2;
+        if (colecao === 'termos' || colecao === 'reunioes' || colecao === 'janelas_indicacao') return 2;
         return 0;
     }
 
@@ -3894,6 +3894,10 @@
 
         if (estado.abaAtiva === 2) {
             renderMembros();
+            renderParidadeComite();
+            renderComposicaoRegional();
+            renderJanelasIndicacao();
+            ligarJanelasIndicacao();
         } else {
             const hostMembros = document.getElementById('cf-membros');
             if (hostMembros) hostMembros.innerHTML = '';
@@ -4376,6 +4380,159 @@
         return lista.sort((a, b) => a.sigla.localeCompare(b.sigla));
     }
 
+    function tokenHeaders() {
+        const token = localStorage.getItem('cgt_token');
+        return { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+    }
+
+    async function renderParidadeComite() {
+        const host = document.getElementById('cf-paridade-conteudo');
+        if (!host) return;
+        const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+        if (!rede) return;
+        try {
+            const res = await fetch(`/api/governanca/${encodeURIComponent(rede)}/comites/paridade`, { headers: tokenHeaders() });
+            const dados = await res.json().catch(() => null);
+            if (!res.ok || !dados) {
+                host.innerHTML = '<p class="tb-vazio">' + esc(tr('Não foi possível verificar a paridade do Comitê Gestor.')) + '</p>';
+                return;
+            }
+            const ok = !!dados.paridade_completa;
+            host.innerHTML = '<div class="cf-paridade-resumo">'
+                + '<span class="bn-bolsa-status ' + (ok ? 'ativa' : 'expirada') + '">'
+                  + esc(ok ? tr('Paridade atendida') : tr('Paridade incompleta')) + '</span>'
+                + '<span class="tb-lbl">' + esc(tr('%{n} membros ativos', { n: dados.total_membros_ativos || 0 })) + '</span>'
+                + '</div>';
+        } catch (_) {
+            host.innerHTML = '<p class="tb-vazio">' + esc(tr('Não foi possível verificar a paridade do Comitê Gestor.')) + '</p>';
+        }
+    }
+
+    function renderComposicaoRegional() {
+        const host = document.getElementById('cf-composicao-regional-conteudo');
+        if (!host) return;
+        const ies = iesDaRede();
+        const qtd = ies.length;
+        if (!qtd) {
+            host.innerHTML = '<p class="tb-vazio">' + esc(tr('Nenhuma IES cadastrada ainda.')) + '</p>';
+            return;
+        }
+        const regioesPorSigla = {};
+        (estado.dados.diagnostico || []).forEach(i => { if (i.sigla || i.id) regioesPorSigla[i.sigla || i.id] = i.regiao; });
+        const regioes = new Set(ies.map(i => regioesPorSigla[i.sigla]).filter(Boolean));
+        const minimas = qtd <= 4 ? 3 : 4;
+        const prioritarias = ['norte', 'nordeste', 'centro-oeste'];
+        const semAcentoLocal = v => String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+        const possuiPrioritaria = Array.from(regioes).some(r => prioritarias.includes(semAcentoLocal(r)));
+        const ok = regioes.size >= minimas && possuiPrioritaria;
+        host.innerHTML = '<div class="cf-paridade-resumo">'
+            + '<span class="bn-bolsa-status ' + (ok ? 'ativa' : 'expirada') + '">'
+              + esc(ok ? tr('Composição regional atendida') : tr('Composição regional pendente')) + '</span>'
+            + '<span class="tb-lbl">' + esc(tr('%{qtd} IES · %{n} de %{min} regiões exigidas', { qtd: qtd, n: regioes.size, min: minimas })) + '</span>'
+            + (!possuiPrioritaria ? '<span class="tb-lbl">' + esc(tr('Falta IES do Norte, Nordeste ou Centro-Oeste')) + '</span>' : '')
+            + '</div>';
+    }
+
+    function renderJanelasIndicacao() {
+        const host = document.getElementById('cf-janelas-conteudo');
+        const count = document.getElementById('cf-janelas-count');
+        if (!host) return;
+        const lista = (estado.dados.janelas_indicacao || []).slice()
+            .sort((a, b) => (b.exercicio - a.exercicio) || String(a.janela).localeCompare(String(b.janela)));
+        if (count) count.textContent = lista.length === 1 ? tr('1 registro') : tr('%{n} registros', { n: lista.length });
+        if (!lista.length) {
+            host.innerHTML = '<p class="tb-vazio">' + esc(tr('Nenhuma janela parametrizada. As indicações de bolsa ficam livres até a primeira parametrização do exercício.')) + '</p>';
+            return;
+        }
+        host.innerHTML = '<div class="tb-wrap"><table class="tb-tabela"><thead><tr>'
+            + '<th>' + esc(tr('Exercício')) + '</th><th>' + esc(tr('Janela')) + '</th>'
+            + '<th>' + esc(tr('Abertura')) + '</th><th>' + esc(tr('Encerramento')) + '</th>'
+            + '<th>' + esc(tr('Reaberta até')) + '</th><th>' + esc(tr('Cotas previstas')) + '</th>'
+            + '<th class="tb-col-acao" aria-label="' + esc(tr('Ações')) + '"></th></tr></thead><tbody>'
+            + lista.map(j => '<tr>'
+                + '<td>' + esc(j.exercicio) + '</td>'
+                + '<td>' + esc(j.janela === '1_janela' ? tr('1ª janela') : tr('2ª janela')) + '</td>'
+                + '<td>' + esc(j.data_abertura || '—') + '</td>'
+                + '<td>' + esc(j.data_encerramento || '—') + '</td>'
+                + '<td>' + esc(j.reaberta_ate || '—') + '</td>'
+                + '<td>' + esc(j.cotas_previstas != null ? j.cotas_previstas : '—') + '</td>'
+                + '<td class="tb-col-acao"><button type="button" class="tb-btn tb-btn-secundario" data-editar-janela="' + esc(j.id) + '">' + esc(tr('Editar')) + '</button></td>'
+                + '</tr>').join('')
+            + '</tbody></table></div>';
+
+        host.querySelectorAll('[data-editar-janela]').forEach(btn => {
+            btn.addEventListener('click', () => abrirModalJanela(lista.find(j => String(j.id) === btn.getAttribute('data-editar-janela'))));
+        });
+    }
+
+    function abrirModalJanela(janela) {
+        const dlg = document.getElementById('cf-modal-janela');
+        const form = document.getElementById('cf-form-janela');
+        if (!dlg || !form) return;
+        form.reset();
+        form.id.value = janela ? janela.id : '';
+        if (janela) {
+            form.exercicio.value = janela.exercicio || '';
+            form.janela.value = janela.janela || '1_janela';
+            form.data_abertura.value = janela.data_abertura || '';
+            form.data_encerramento.value = janela.data_encerramento || '';
+            form.reaberta_ate.value = janela.reaberta_ate || '';
+            form.cotas_previstas.value = janela.cotas_previstas != null ? janela.cotas_previstas : '';
+        }
+        if (typeof dlg.showModal === 'function') dlg.showModal();
+        else dlg.setAttribute('open', '');
+    }
+
+    function ligarJanelasIndicacao() {
+        const btn = document.getElementById('cf-btn-nova-janela');
+        if (btn && !btn._ligado) {
+            btn._ligado = true;
+            btn.addEventListener('click', () => abrirModalJanela(null));
+        }
+        document.querySelectorAll('[data-modal-fechar]').forEach(b => {
+            if (b._ligado) return;
+            b._ligado = true;
+            b.addEventListener('click', () => {
+                const dlg = document.getElementById(b.getAttribute('data-modal-fechar'));
+                if (dlg) dlg.close();
+            });
+        });
+        const form = document.getElementById('cf-form-janela');
+        if (form && !form._ligado) {
+            form._ligado = true;
+            form.addEventListener('submit', async ev => {
+                ev.preventDefault();
+                const rede = (window.CGT_ROTAS && window.CGT_ROTAS.rede()) || window.CGT.REDE;
+                const fd = new FormData(form);
+                const id = fd.get('id');
+                const payload = {
+                    exercicio: Number(fd.get('exercicio')),
+                    janela: fd.get('janela'),
+                    data_abertura: fd.get('data_abertura'),
+                    data_encerramento: fd.get('data_encerramento'),
+                    reaberta_ate: fd.get('reaberta_ate') || null,
+                    cotas_previstas: fd.get('cotas_previstas') ? Number(fd.get('cotas_previstas')) : null,
+                };
+                const url = id
+                    ? `/api/${encodeURIComponent(rede)}/janelas_indicacao/${encodeURIComponent(id)}`
+                    : `/api/${encodeURIComponent(rede)}/janelas_indicacao`;
+                const res = await fetch(url, {
+                    method: id ? 'PUT' : 'POST',
+                    headers: tokenHeaders(),
+                    body: JSON.stringify(payload),
+                });
+                if (res.ok) {
+                    const dlg = document.getElementById('cf-modal-janela');
+                    if (dlg) dlg.close();
+                    await recarregar();
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    window.alert(err.detail || tr('Não foi possível salvar a janela.'));
+                }
+            });
+        }
+    }
+
     function renderMembros() {
         if (estado.abaAtiva !== 2) return;
         const host = document.getElementById('cf-membros');
@@ -4423,7 +4580,7 @@
         renderVigencia();
         renderImplantacao();
         renderNominal();
-        if (estado.abaAtiva === 2) renderMembros();
+        if (estado.abaAtiva === 2) { renderMembros(); renderParidadeComite(); renderComposicaoRegional(); renderJanelasIndicacao(); ligarJanelasIndicacao(); }
     }
 
     async function iniciar() {
@@ -4460,7 +4617,7 @@
         renderVigencia();
         renderImplantacao();
         renderNominal();
-        if (estado.abaAtiva === 2) renderMembros();
+        if (estado.abaAtiva === 2) { renderMembros(); renderParidadeComite(); renderComposicaoRegional(); renderJanelasIndicacao(); ligarJanelasIndicacao(); }
     }
 
     if (window.CGT_FILTROS_GLOBAIS && typeof window.CGT_FILTROS_GLOBAIS.aoMudar === 'function') {

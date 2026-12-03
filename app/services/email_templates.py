@@ -448,6 +448,7 @@ def build_indicacao_bolsa(
 
     saudacao = f"{esc(nome)}, v" if nome else "V"
     link_meus_dados = f"{url.rstrip('/')}/{esc(rede)}/meus-dados"
+    inbound = str(tipo_fluxo or "").upper() == "IN"
     corpo = (
         paragrafo(
             f"{saudacao}ocê foi indicado(a) como beneficiário(a) de bolsa no âmbito da "
@@ -468,7 +469,64 @@ def build_indicacao_bolsa(
     )
     assunto = f"Indicação de bolsa na {com_rede(rede_display)} — Complete seu cadastro"
     titulo = "Você foi indicado(a) para uma bolsa"
+    if inbound:
+        assunto += " / Complete your registration"
+        titulo += " / You have been nominated for a scholarship"
+        corpo += _bloco_en_indicacao_bolsa(
+            email=email,
+            nome=nome,
+            rede_display=rede_display,
+            modalidade=modalidade,
+            ies=ies,
+            tema=tema,
+            duracao=duracao,
+            link_meus_dados=link_meus_dados,
+        )
     return assunto, titulo, build_html(titulo, corpo, link_meus_dados)
+
+
+def _bloco_en_indicacao_bolsa(
+    *,
+    email: str,
+    nome: str,
+    rede_display: str,
+    modalidade: str,
+    ies: str,
+    tema: str,
+    duracao: str,
+    link_meus_dados: str,
+) -> str:
+    """Versão em inglês do e-mail de indicação de bolsa, para modalidades inbound (5.1)."""
+    linhas_en: list[tuple[str, Any]] = [
+        ("Network", rede_display),
+        ("Scholarship type", modalidade or "Mobility Scholarship"),
+        ("Flow", "Incoming to Brazil (IN)"),
+    ]
+    if ies:
+        linhas_en.append(("Host institution (IES)", ies))
+    if tema:
+        linhas_en.append(("Strategic theme", tema))
+    if duracao:
+        linhas_en.append(("Expected duration", duracao))
+
+    saudacao_en = f"{esc(nome)}, you" if nome else "You"
+    return (
+        '<hr style="border:none;border-top:1px solid #d9d9d9;margin:28px 0;">'
+        + paragrafo(
+            f"{saudacao_en} have been nominated as a scholarship beneficiary within "
+            f"{esc(rede_display)} (CAPES-Global.edu program). English version below."
+        )
+        + tabela(linhas_en)
+        + destaque(
+            "Complete your registration to activate the nomination",
+            f'<p style="{_PROSA_BLOCO}">Sign in to the platform with your <strong>Google</strong> '
+            f"account using this same e-mail address (<strong>{esc(email)}</strong>) and fill in "
+            "your personal, academic and reporting data under <strong>My data</strong>.</p>"
+            + _botao(link_meus_dados, "Complete my data"),
+            "info",
+        )
+        + _nota("Access is granted directly through the Google login linked to the e-mail above.")
+    )
 
 
 def build_indicacao_custeio(

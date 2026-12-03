@@ -690,6 +690,10 @@ def _registro() -> dict[str, Adaptador]:
                 "link_ok": "link_ok",
                 "link_status": "link_status",
                 "link_verificado_em": "link_verificado_em",
+                "link_situacao": "link_situacao",
+                "link_falhas_consecutivas": "link_falhas_consecutivas",
+                "link_origem_status": "link_origem_status",
+                "link_marcado_manualmente_em": "link_marcado_manualmente_em",
             },
         ),
         "convenios": AdaptadorORM(

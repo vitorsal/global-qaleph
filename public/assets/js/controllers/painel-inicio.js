@@ -96,13 +96,21 @@
     const temTodos = (lista, fn) => lista.length > 0 && lista.every(fn);
     const temAlgum = (lista, fn) => lista.some(fn);
 
+    const REGIOES_PRIORITARIAS = ['norte', 'nordeste', 'centro-oeste'];
+    function representatividadeRegionalOk(s) {
+        const qtd = s.ies.length;
+        if (!qtd) return false;
+        const regioesMinimas = qtd <= 4 ? 3 : 4;
+        if (s.regioes.size < regioesMinimas) return false;
+        return Array.from(s.regioes).some(r => REGIOES_PRIORITARIAS.includes(semAcento(String(r || '')).toLowerCase()));
+    }
+
     const CHECKLIST = [
         { nome: tr('Coerência e adequação'), peso: 30, itens: [
             [tr('Temas estratégicos cadastrados'), s => s.temas.length > 0],
             [tr('Planos de ação vinculados aos temas'), s => temAlgum(s.temas, t => t.nPlanos > 0)],
-            [tr('ODS vinculados a cada tema'), s => temTodos(s.temas, t => Array.isArray(t.ods) && t.ods.length > 0)],
-            [tr('Políticas públicas vinculadas a cada tema'), s => temTodos(s.temas, t => Array.isArray(t.politicas) && t.politicas.length > 0)],
-            [tr('IES de ao menos 3 regiões do país'), s => s.regioes.size >= 3],
+            [tr('ODS ou políticas públicas vinculadas a cada tema'), s => temTodos(s.temas, t => (Array.isArray(t.ods) && t.ods.length > 0) || (Array.isArray(t.politicas) && t.politicas.length > 0))],
+            [tr('Representatividade regional das IES'), s => representatividadeRegionalOk(s)],
         ] },
         { nome: tr('Promoção da internacionalização'), peso: 35, itens: [
             [tr('PEI registrado por IES'), s => temTodos(s.ies, i => { const p = s.peiPorIES[chave(i.sigla)]; return p && p !== 'Não possui'; })],
@@ -428,7 +436,7 @@
             + '<div class="pi-numero"><span class="pi-big">' + pct + '%</span><span class="pi-mid">' + tr('%{ok} de %{total} itens', { ok: ok, total: total }) + '</span></div>'
             + '<div class="pi-barra" role="img" aria-label="' + esc(tr('%{ok} de %{total} itens atendidos', { ok: ok, total: total })) + '"><span data-style-w="' + pct + '%"></span></div>'
             + '<div id="pi-criterios"' + (aberto ? '' : ' hidden') + '>'
-            + crit.map(c => '<div class="pi-criterio"><div class="pi-criterio-head"><span>' + esc(c.nome) + ' <small>' + tr('· %{peso} pts', { peso: c.peso }) + '</small></span><span class="pi-n">' + c.ok + '/' + c.itens.length + '</span></div>'
+            + crit.map(c => '<div class="pi-criterio"><div class="pi-criterio-head"><span>' + esc(c.nome) + '</span><span class="pi-n">' + c.ok + '/' + c.itens.length + '</span></div>'
                 + '<ul>' + c.itens.map(i => '<li class="' + (i.ok ? 'ok' : '') + '"><span class="pi-dot ' + (i.ok ? 'pi-dot--ok' : 'pi-dot--vazio') + '" aria-hidden="true"></span>' + esc(i.rotulo)
                     + '<span class="pi-sr">' + (i.ok ? tr(': atendido') : tr(': pendente')) + '</span></li>').join('') + '</ul></div>').join('')
             + '</div>'

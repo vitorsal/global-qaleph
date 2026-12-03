@@ -151,6 +151,18 @@ def iniciar_scheduler():
             {"hour": 21, "minute": 0, "day_of_week": "mon-fri"},
             "resumo_de_cadastros",
         ),
+        # 02:00 BRT → 05:00 UTC — backup diário em nuvem (dump + uploads incrementais) — 5.5
+        (
+            "app.tasks.cron.backup_diario",
+            {"hour": 5, "minute": 0},
+            "backup_diario_nuvem",
+        ),
+        # domingo 02:30 BRT → 05:30 UTC — backup semanal em nuvem (retenção semanal) — 5.5
+        (
+            "app.tasks.cron.backup_semanal",
+            {"hour": 5, "minute": 30, "day_of_week": "sun"},
+            "backup_semanal_nuvem",
+        ),
     ]
 
     for modulo, cron_kwargs, job_id in jobs:

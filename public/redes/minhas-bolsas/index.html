@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minhas Bolsas · CAPES Global</title>
+    <meta name="robots" content="noindex, nofollow">
+    <script src="/assets/js/core/theme.js?v=173475a5"></script>
+
+    <script src="/assets/js/core/i18n.js?v=173475a5"></script>
+    <script src="/assets/js/ui/aviso-cookies.js?v=173475a5" defer></script>
+    <script src="/assets/js/ui/acessibilidade.js?v=173475a5"></script>
+    <link rel="stylesheet" href="/assets/css/style-global.css?v=173475a5">
+    <link rel="stylesheet" href="/assets/css/widgets-globais.css?v=173475a5">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css" integrity="sha384-81yjtkaDcouEhmvcw5WXDjMlIyBfR/OWBBw2l8nk4PdnQHX3rObG2Prer2HJKYcb" crossorigin="anonymous">
+    <link rel="stylesheet" href="/assets/css/componentes-globais.css?v=173475a5">
+
+    <script src="/assets/js/core/rotas.js?v=173475a5"></script>
+    <script defer src="/assets/js/ui/nav.js?v=173475a5"></script>
+    <script defer src="/assets/js/core/gate.js?v=173475a5"></script>
+    <script defer src="/assets/js/core/inatividade.js?v=173475a5"></script>
+    <script defer src="/assets/js/core/db.js?v=173475a5"></script>
+    <script defer src="/assets/js/dados/listas.js?v=173475a5"></script>
+    <script defer src="/assets/js/ui/suporte.js?v=173475a5"></script>
+</head>
+<body>
+<main id="conteudo" class="tl-main cg-main-amplo mb2-pagina" aria-label="Workspace do Beneficiário" data-t-attr="aria-label">
+
+    <div class="tl-header-row">
+        <div>
+            <h1 data-t>Minhas Bolsas</h1>
+            <p class="tl-subt" data-t>Acompanhe sua concessão, prazos e pendências (3.8.13)</p>
+        </div>
+    </div>
+
+    <div id="mb2-estado" class="a4-state-box">
+        <i class="fi fi-rr-spinner" aria-hidden="true"></i>
+        <p data-t>Carregando seus dados…</p>
+    </div>
+
+    <section class="tl-secao tl-card" id="mb2-concessao" hidden>
+        <div class="tb-cab">
+            <div class="tb-cab-tit">
+                <h2 data-t>Concessão atual</h2>
+            </div>
+        </div>
+        <div id="mb2-concessao-conteudo"></div>
+    </section>
+
+    <section class="tl-secao tl-card" id="mb2-prazos" hidden>
+        <div class="tb-cab">
+            <div class="tb-cab-tit">
+                <h2 data-t>Prazos e pendências</h2>
+                <span class="tb-contagem" data-t>Comprovante de chegada/seguro (30 dias), retorno (60 dias), prestação de contas (10 dias) e interstício</span>
+            </div>
+        </div>
+        <div id="mb2-prazos-conteudo"></div>
+    </section>
+
+    <section class="tl-secao tl-card" id="mb2-acoes" hidden>
+        <div class="tb-cab">
+            <div class="tb-cab-tit">
+                <h2 data-t>Ações</h2>
+                <span class="tb-contagem" data-t>Formulários 9.10, 9.11 e 9.12</span>
+            </div>
+            <div class="tb-cab-acoes">
+                <button type="button" class="tb-btn tb-btn-cadastro" id="mb2-btn-ocorrencia" data-t>+ Registrar afastamento / interrupção</button>
+            </div>
+        </div>
+        <div id="mb2-ocorrencias-conteudo"></div>
+    </section>
+
+    <dialog class="cf-modal" id="mb2-modal-ocorrencia" aria-labelledby="mb2-modal-tit">
+        <div class="cf-modal-caixa">
+            <div class="cf-modal-header">
+                <div>
+                    <h3 id="mb2-modal-tit" data-t>Registrar ocorrência (Formulário 9.12)</h3>
+                </div>
+                <button type="button" class="cf-modal-fechar" data-modal-fechar="mb2-modal-ocorrencia" aria-label="Fechar" data-t-attr="aria-label">
+                    <i class="fi fi-rr-cross" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="cf-modal-body">
+                <form id="mb2-form-ocorrencia" class="fc-form fc-modal-padrao">
+                    <div class="fc-grade">
+                        <label>
+                            <span class="fc-rot" data-t>Tipo</span>
+                            <select name="tipo" required>
+                                <option value="afastamento_extraordinario" data-t>Afastamento extraordinário</option>
+                                <option value="caso_fortuito_forca_maior" data-t>Caso fortuito / força maior</option>
+                                <option value="interrupcao_desistencia" data-t>Interrupção / desistência</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Bolsa vinculada</span>
+                            <select name="vinculo_id" id="mb2-select-bolsa" required></select>
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Data de início</span>
+                            <input type="date" name="data_inicio">
+                        </label>
+                        <label>
+                            <span class="fc-rot" data-t>Data de término (se já souber)</span>
+                            <input type="date" name="data_termino">
+                        </label>
+                        <label class="fc-full">
+                            <span class="fc-rot" data-t>Justificativa formal</span>
+                            <textarea name="justificativa" rows="4" required></textarea>
+                        </label>
+                    </div>
+                    <div class="fc-acoes">
+                        <button type="submit" class="tb-btn tb-btn-cadastro" data-t>Registrar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </dialog>
+
+</main>
+<script defer src="/assets/js/controllers/minhas-bolsas.js?v=173475a5"></script>
+</body>
+</html>

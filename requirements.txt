@@ -22,11 +22,13 @@ PyJWT>=2.9.0
 apscheduler>=3.10.4
 aiosmtplib>=3.0.0
 jinja2>=3.1.4
+cryptography>=43.0.0
 
 # Coleta de Dados & APIs Públicas
 requests>=2.32.0
 python-dotenv>=1.0.1
 openpyxl>=3.1.5
+reportlab>=4.2.5
 Pillow>=11.0.0
 numpy>=2.1.0
 
@@ -39,3 +41,7 @@ pip-audit>=2.8.0
 
 # Documentação do Sistema (Manual)
 mkdocs-material>=9.5.0
+
+# Tipagem e arquitetura (qualidade de código)
+mypy>=1.0.0
+import-linter>=2.0.0

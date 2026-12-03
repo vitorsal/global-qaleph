@@ -2,7 +2,7 @@
 # Makefile — QAleph Global: DX (Developer Experience), Qualidade e DevOps
 # ==============================================================================
 
-.PHONY: help up down build restart logs ps lint format test coverage check migrate migrate-status backup pre-commit-install pre-commit-run audit e2e manual-build manual-serve requisitos-build requisitos-serve requisitos-gerar requisitos-check
+.PHONY: help up down build restart logs ps lint format test coverage check migrate migrate-status backup pre-commit-install pre-commit-run audit e2e manual-build manual-serve requisitos-build requisitos-serve requisitos-gerar requisitos-check sonar-up sonar-scan sonar-down
 
 # ── Ajuda e Documentação de Comandos ──────────────────────────────────────────
 help:
@@ -33,6 +33,11 @@ help:
 	@echo "    make pre-commit-install  - Instala o hook do pre-commit no repositório git"
 	@echo "    make pre-commit-run      - Executa pre-commit em todos os arquivos rastreados"
 	@echo "    make audit               - Executa auditoria de vulnerabilidades com pip-audit"
+	@echo ""
+	@echo "  SonarQube (sob demanda — para a stack de dev antes):"
+	@echo "    make sonar-up            - Para TODOS os contêineres do compose e sobe o SonarQube"
+	@echo "    make sonar-scan          - Roda o scanner (exige SONAR_TOKEN e a stack parada)"
+	@echo "    make sonar-down          - Para o SonarQube e religa a stack de dev"
 	@echo "=================================================================="
 
 # ── 1. Ambiente Docker (DevOps & Containers) ──────────────────────────────────
@@ -133,3 +138,30 @@ requisitos-serve: requisitos-gerar
 	else \
 		docker run --rm -p 8002:8000 -v "$(CURDIR):/docs" -w /docs squidfunk/mkdocs-material serve -f mkdocs-requisitos.yml -a 0.0.0.0:8000; \
 	fi
+
+# ── 8. SonarQube (sob demanda) ────────────────────────────────────────────────
+# Regra: o SonarQube consome ~4-5 GB de RAM e o WSL tem ~7 GB. Antes de subi-lo, TODOS os
+# contêineres do compose (db, app, coletores, proxy) são parados com `docker compose stop`
+# (preserva os volumes). Nunca use `down -v` aqui.
+SONAR_URL ?= http://localhost:9000
+
+sonar-up:
+	@echo "==> Parando a stack de dev (docker compose stop) para liberar memória..."
+	docker compose stop
+	@docker start sonarqube 2>/dev/null || docker run -d --name sonarqube -p 9000:9000 sonarqube:community
+	@echo "==> Aguardando o SonarQube em $(SONAR_URL) (até 5 min)..."
+	@for i in $$(seq 60); do \
+		curl -sf $(SONAR_URL)/api/system/status | grep -q '"status":"UP"' && { echo "==> SonarQube pronto."; exit 0; }; \
+		sleep 5; \
+	done; echo "SonarQube não ficou pronto; veja: docker logs sonarqube"; exit 1
+
+sonar-scan:
+	@test -n "$(SONAR_TOKEN)" || { echo "Defina SONAR_TOKEN (export SONAR_TOKEN=... ou make sonar-scan SONAR_TOKEN=...)"; exit 1; }
+	@test -z "$$(docker compose ps -q)" || { echo "A stack de dev ainda está rodando: use make sonar-up antes."; exit 1; }
+	@docker ps --format '{{.Names}}' | grep -qx sonarqube || { echo "SonarQube parado: use make sonar-up."; exit 1; }
+	docker run --rm --network host -e SONAR_HOST_URL=$(SONAR_URL) -e SONAR_TOKEN="$(SONAR_TOKEN)" \
+		-v "$(CURDIR):/usr/src" sonarsource/sonar-scanner-cli
+
+sonar-down:
+	docker stop sonarqube
+	docker compose start

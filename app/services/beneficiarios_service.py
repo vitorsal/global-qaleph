@@ -415,6 +415,9 @@ def enriquecer_beneficiarios(
                         b.intersticio_inicio.isoformat() if b.intersticio_inicio else None
                     ),
                     "intersticio_fim": b.intersticio_fim.isoformat() if b.intersticio_fim else None,
+                    "valor_seguro_saude": (
+                        float(b.valor_seguro_saude) if b.valor_seguro_saude is not None else None
+                    ),
                     "pais_destino": b.pais_destino,
                     "pais_origem": b.pais_origem,
                     "data_suspensao": b.data_suspensao.isoformat() if b.data_suspensao else None,

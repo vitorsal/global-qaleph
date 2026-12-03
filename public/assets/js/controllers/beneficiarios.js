@@ -544,6 +544,31 @@
         sel.value = estado.filtros.ies;
     }
 
+    function popularSelectPpg() {
+        const sel = document.getElementById('filtro-ppg');
+        if (!sel) return;
+
+        const todosPpgs = new Set();
+        estado.itens.forEach(b => {
+            const s = txt(b.ppg).trim();
+            if (s) todosPpgs.add(s);
+        });
+        const lista = Array.from(todosPpgs).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+        while (sel.options.length > 1) sel.remove(1);
+        lista.forEach(nome => {
+            const opt = document.createElement('option');
+            opt.value = nome;
+            opt.textContent = nome;
+            sel.appendChild(opt);
+        });
+
+        if (estado.filtros.ppg && lista.indexOf(estado.filtros.ppg) === -1) {
+            estado.filtros.ppg = '';
+        }
+        sel.value = estado.filtros.ppg;
+    }
+
     function limparFiltros() {
         Object.keys(estado.filtros).forEach(k => { estado.filtros[k] = ''; });
         const ids = [
@@ -570,6 +595,7 @@
         [
             ['filtro-vinculo',    'vinculo'],
             ['filtro-ies',        'ies'],
+            ['filtro-ppg',        'ppg'],
             ['filtro-bolsa',      'bolsa'],
             ['filtro-status-cad', 'statusCad'],
             ['filtro-pendencia',  'pendencia'],
@@ -623,6 +649,7 @@
         }
         if (f.vinculo && txt(b.vinculo).toLowerCase() !== f.vinculo) return false;
         if (f.ies && txt(b.ies).trim() !== f.ies) return false;
+        if (f.ppg && txt(b.ppg).trim() !== f.ppg) return false;
         if (f.bolsa && statusBolsa(b) !== f.bolsa) return false;
         if (f.statusCad === 'completo' && !b.cadastro_completo) return false;
         if (f.statusCad === 'pendente' && b.cadastro_completo) return false;
@@ -664,6 +691,62 @@
         return out.join('');
     }
 
+    function diasDesde(dataStr) {
+        if (!dataStr) return null;
+        const d = new Date(String(dataStr).slice(0, 10) + 'T00:00:00');
+        if (isNaN(d.getTime())) return null;
+        const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+        return Math.round((hoje - d) / 86400000);
+    }
+
+    function colDadosBancariosLgpd(b) {
+        const temBanc = temDadosBancarios(b);
+        const temLgpd = !!b.aceite_domicilio_eletronico;
+        if (temBanc && temLgpd) return '<span class="bn-bolsa-status ativa">' + esc(tr('Completo')) + '</span>';
+        if (!temBanc && !temLgpd) return '<span class="bn-bolsa-status expirada">' + esc(tr('Bancários e LGPD pendentes')) + '</span>';
+        return '<span class="bn-bolsa-status">' + esc(!temBanc ? tr('Sem dados bancários') : tr('Sem aceite de domicílio eletrônico')) + '</span>';
+    }
+
+    function colSeguroSaude(b) {
+        const bolsas = Array.isArray(b.bolsas) ? b.bolsas : [];
+        const ativa = bolsas.find(bl => ['implementada', 'em_andamento', 'em_curso'].includes(txt(bl.status).toLowerCase()));
+        if (!ativa || !ativa.data_inicio) return '<span class="bn-bolsa-status sem">—</span>';
+        const dias = diasDesde(ativa.data_inicio);
+        if (dias === null) return '<span class="bn-bolsa-status sem">—</span>';
+        if (ativa.valor_seguro_saude != null) return '<span class="bn-bolsa-status ativa">' + esc(tr('Seguro informado')) + '</span>';
+        if (dias > 30) return '<span class="bn-bolsa-status expirada">' + esc(tr('Prazo de 30 dias vencido')) + '</span>';
+        return '<span class="bn-bolsa-status">' + esc(tr('%{n} de 30 dias', { n: dias })) + '</span>';
+    }
+
+    function colRetornoIntersticio(b) {
+        const bolsas = Array.isArray(b.bolsas) ? b.bolsas : [];
+        const emCurso = bolsas.find(bl => ['implementada', 'em_andamento', 'em_curso'].includes(txt(bl.status).toLowerCase())
+            && (bl.data_retorno_previsto || bl.data_fim));
+        const emIntersticio = bolsas.find(bl => txt(bl.status).toLowerCase() === 'em_intersticio');
+        if (emIntersticio && emIntersticio.intersticio_fim) {
+            const diasFim = diasDesde(emIntersticio.intersticio_fim);
+            if (diasFim !== null && diasFim > 0) return '<span class="bn-bolsa-status expirada">' + esc(tr('Interstício vencido')) + '</span>';
+            return '<span class="bn-bolsa-status">' + esc(tr('Em interstício')) + '</span>';
+        }
+        if (emCurso) {
+            const alvo = emCurso.data_retorno_previsto || emCurso.data_fim;
+            const dias = diasDesde(alvo);
+            if (dias !== null) {
+                if (dias > 60) return '<span class="bn-bolsa-status expirada">' + esc(tr('Retorno em atraso')) + '</span>';
+                if (dias >= -60) return '<span class="bn-bolsa-status">' + esc(tr('Retorno em %{n} dias', { n: -dias })) + '</span>';
+            }
+        }
+        return '<span class="bn-bolsa-status sem">—</span>';
+    }
+
+    function colPrestacaoContasGru(b) {
+        const sit = txt(b.situacao_prestacao_contas).toLowerCase();
+        if (sit === 'inadimplente') return '<span class="bn-bolsa-status expirada">' + esc(tr('Inadimplente')) + '</span>';
+        if (sit === 'pendente') return '<span class="bn-bolsa-status">' + esc(tr('Pendente')) + '</span>';
+        if (sit === 'adimplente') return '<span class="bn-bolsa-status ativa">' + esc(tr('Adimplente')) + '</span>';
+        return '<span class="bn-bolsa-status sem">—</span>';
+    }
+
     function renderLinha(b) {
         const v = VINCULO_LABEL[txt(b.vinculo).toLowerCase()] || VINCULO_LABEL.externo;
         const pend = !b.cadastro_completo || !b.orcid || !b.lattes;
@@ -700,6 +783,10 @@
             + '<td>' + bolsa + '</td>'
             + '<td>' + statusCad + '</td>'
             + '<td><div class="bn-diversidade-cell">' + renderDiversidade(b) + '</div></td>'
+            + '<td>' + colDadosBancariosLgpd(b) + '</td>'
+            + '<td>' + colSeguroSaude(b) + '</td>'
+            + '<td>' + colRetornoIntersticio(b) + '</td>'
+            + '<td>' + colPrestacaoContasGru(b) + '</td>'
             + '</tr>';
     }
 
@@ -974,6 +1061,7 @@
         estado.carregado = true;
 
         popularSelectIes();
+        popularSelectPpg();
         renderAll();
     }
 

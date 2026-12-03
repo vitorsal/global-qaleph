@@ -50,6 +50,9 @@
             <select id="filtro-exercicio" aria-label="Filtrar por exercício" data-t-attr="aria-label">
                 <option value="" data-t>Todos os exercícios</option>
             </select>
+            <select id="filtro-ppg" aria-label="Filtrar por PPG" data-t-attr="aria-label">
+                <option value="" data-t>Todos os PPGs</option>
+            </select>
         </div>
     </div>
 
@@ -155,7 +158,42 @@
         </section>
     </div>
 
-    <dialog class="cf-modal mb-modal" id="modal-repasse" aria-labelledby="modal-repasse-tit">
+    <div class="orc-tab-pane is-hidden" id="orc-tab-pane-3" role="tabpanel">
+        <section class="tl-secao tl-card" id="orc-repasses-secao">
+            <div class="tb-cab">
+                <div class="tb-cab-tit">
+                    <h3 data-t>Repasses da CAPES (AUXPE / TED)</h3>
+                    <span class="tb-contagem" id="orc-repasses-count" data-t>0 registros</span>
+                </div>
+                <div class="tb-cab-acoes">
+                    <button type="button" class="tb-btn tb-btn-cadastro" id="btn-novo-repasse-aba" aria-haspopup="dialog" data-t>+ Informar Repasse</button>
+                </div>
+            </div>
+            <div id="orc-repasses-conteudo"></div>
+        </section>
+
+        <section class="tl-secao tl-card" id="orc-cartao-secao">
+            <div class="tb-cab">
+                <div class="tb-cab-tit">
+                    <h3 data-t>Uso do Cartão BB Pesquisa/CAPES</h3>
+                    <span class="tb-contagem" id="orc-cartao-count" data-t>Limites diário e mensal</span>
+                </div>
+            </div>
+            <div id="orc-cartao-conteudo"></div>
+        </section>
+
+        <section class="tl-secao tl-card" id="orc-despesas-secao">
+            <div class="tb-cab">
+                <div class="tb-cab-tit">
+                    <h3 data-t>Despesas executadas e devoluções via GRU</h3>
+                    <span class="tb-contagem" id="orc-despesas-count" data-t>0 registros</span>
+                </div>
+            </div>
+            <div id="orc-despesas-conteudo"></div>
+        </section>
+    </div>
+
+    <dialog class="cf-modal mb-modal" id="modal-repasse" aria-labelledby="modal-repasse-tit"
         <div class="cf-modal-caixa mb-modal-caixa">
             <div class="cf-modal-header mb-modal-header">
                 <div>

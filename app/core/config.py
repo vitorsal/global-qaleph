@@ -55,6 +55,15 @@ class Settings(BaseSettings):
     GMAIL_CLIENT_SECRET: str | None = ""
     GMAIL_REFRESH_TOKEN: str | None = ""
 
+    # Backup automatizado em nuvem (5.5): dump do PostgreSQL + uploads para o Google Drive
+    GDRIVE_CLIENT_ID: str | None = ""
+    GDRIVE_CLIENT_SECRET: str | None = ""
+    GDRIVE_REFRESH_TOKEN: str | None = ""
+    GDRIVE_BACKUP_FOLDER_ID: str | None = ""
+    BACKUP_ENCRYPTION_KEY: str | None = ""
+    BACKUP_RETENCAO_DIARIA_DIAS: int = 7
+    BACKUP_RETENCAO_SEMANAL_SEMANAS: int = 8
+
     # Endereço público do sistema
     SITE_URL: str = "https://global.qaleph.com"
     FROM_EMAIL: str = "global@qaleph.com"

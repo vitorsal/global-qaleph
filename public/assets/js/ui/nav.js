@@ -195,6 +195,11 @@
                 '<i class="fi fi-rr-user" aria-hidden="true"></i> ' + t('Meus dados') +
               '</a>'
             : '') +
+          (REDE
+            ? '<a class="navbar-avatar-menu-item" href="' + BASE + 'minhas-bolsas">' +
+                '<i class="fi fi-rr-graduation-cap" aria-hidden="true"></i> ' + t('Minhas bolsas') +
+              '</a>'
+            : '') +
           '<hr class="navbar-avatar-menu-sep">' +
           '<a class="navbar-avatar-menu-item" href="/requisitos/" target="_blank" rel="noopener noreferrer">' +
             '<i class="fi fi-rr-document" aria-hidden="true"></i> ' + t('Requisitos do Sistema') +

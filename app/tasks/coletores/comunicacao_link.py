@@ -9,7 +9,7 @@ Uso:
 import json
 import re
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from app.tasks.lib.coletor import Coletor, sessao
 
@@ -22,7 +22,13 @@ CAMPOS_GERIDOS = [
     "link_ok",
     "link_verificado_em",
     "link_status",
+    "link_situacao",
+    "link_falhas_consecutivas",
+    "link_origem_status",
 ]
+
+PRAZO_PREVALENCIA_MANUAL = timedelta(days=7)
+FALHAS_PARA_FORA_DO_AR = 2
 
 
 def _meta(html, prop):
@@ -64,43 +70,109 @@ def _limpa_titulo(t, canal):
     return t.strip()
 
 
+def _verificar_link(url, precisa_metadados):
+    """Checa a URL com HEAD primeiro; recorre a GET parcial em 405/501 ou quando
+    precisamos extrair metadados do HTML. Retorna (status_http, html_parcial)."""
+    status = None
+    try:
+        r = sessao().head(url, timeout=20, allow_redirects=True)
+        status = r.status_code
+        if status not in (405, 501) and not precisa_metadados:
+            return status, ""
+    except Exception:
+        status = None
+
+    r = sessao().get(
+        url,
+        timeout=25,
+        allow_redirects=True,
+        headers={"Accept": "text/html,*/*"},
+        stream=True,
+    )
+    try:
+        status = r.status_code
+        html = ""
+        if "html" in (r.headers.get("Content-Type") or ""):
+            bruto = b""
+            for pedaco in r.iter_content(chunk_size=8192):
+                bruto += pedaco
+                if len(bruto) >= 200000:
+                    break
+            html = bruto.decode(r.encoding or "utf-8", errors="ignore")
+        return status, html
+    finally:
+        r.close()
+
+
+def _situacao_apos_falha(falhas, situacao_anterior):
+    if falhas >= FALHAS_PARA_FORA_DO_AR:
+        return "fora_do_ar"
+    return situacao_anterior
+
+
 def main():
     c = Coletor("comunicacao_link", "Enriquece peca de comunicacao pelos metadados da pagina")
 
-    agora = datetime.now(UTC).isoformat(timespec="seconds")
+    agora_dt = datetime.now(UTC)
+    agora = agora_dt.isoformat(timespec="seconds")
 
     for doc in c.docs("comunicacao"):
         d = doc.to_dict() or {}
         url = (d.get("link") or "").strip()
         if not re.match(r"^https?://", url):
             continue
-        if d.get("link_verificado_em") and not c.forcar:
-            c.inalterados += 1
-            continue
+
+        origem = d.get("link_origem_status") or "automatico"
+        marcado_em = d.get("link_marcado_manualmente_em")
+        if origem == "manual" and marcado_em and not c.forcar:
+            try:
+                marcado_dt = datetime.fromisoformat(str(marcado_em).replace("Z", "+00:00"))
+                if agora_dt - marcado_dt < PRAZO_PREVALENCIA_MANUAL:
+                    c.inalterados += 1
+                    continue
+            except ValueError:
+                pass
+
+        falhas_anteriores = int(d.get("link_falhas_consecutivas") or 0)
+        situacao_anterior = d.get("link_situacao")
+        precisa_metadados = not (d.get("titulo") and d.get("resumo") and d.get("canal_nome"))
 
         try:
-            r = sessao().get(
-                url, timeout=25, allow_redirects=True, headers={"Accept": "text/html,*/*"}
-            )
-            status = r.status_code
-            html = r.text[:200000] if "html" in (r.headers.get("Content-Type") or "") else ""
+            status, html = _verificar_link(url, precisa_metadados)
         except Exception as e:
             c.aviso(f"link nao respondeu: {url[:56]} ({type(e).__name__})")
-            c.gravar(
-                doc.reference,
-                {"link_ok": False, "link_status": 0, "link_verificado_em": agora},
-                CAMPOS_GERIDOS,
-                atual=d,
-            )
+            falhas = falhas_anteriores + 1
+            dados = {
+                "link_ok": False,
+                "link_status": 0,
+                "link_verificado_em": agora,
+                "link_falhas_consecutivas": falhas,
+                "link_origem_status": "automatico",
+            }
+            nova_situacao = _situacao_apos_falha(falhas, situacao_anterior)
+            if nova_situacao:
+                dados["link_situacao"] = nova_situacao
+            c.gravar(doc.reference, dados, CAMPOS_GERIDOS, atual=d)
             continue
 
+        sucesso = 200 <= status < 300
         canal = _meta(html, "og:site_name")
         ld = _jsonld(html)
         dados = {
-            "link_ok": 200 <= status < 300,
+            "link_ok": sucesso,
             "link_status": status,
             "link_verificado_em": agora,
+            "link_origem_status": "automatico",
         }
+        if sucesso:
+            dados["link_situacao"] = "ativo"
+            dados["link_falhas_consecutivas"] = 0
+        else:
+            falhas = falhas_anteriores + 1
+            dados["link_falhas_consecutivas"] = falhas
+            nova_situacao = _situacao_apos_falha(falhas, situacao_anterior)
+            if nova_situacao:
+                dados["link_situacao"] = nova_situacao
         if not d.get("canal_nome") and canal:
             dados["canal_nome"] = canal
         if not d.get("titulo"):

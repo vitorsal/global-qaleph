@@ -1136,6 +1136,10 @@ def atualizar_acao_comunicacao(
         acao.resumo = dados.resumo.strip() or None
     if dados.destaque is not None:
         acao.destaque = bool(dados.destaque)
+    if dados.link_situacao is not None:
+        acao.link_situacao = dados.link_situacao
+        acao.link_origem_status = "manual"
+        acao.link_marcado_manualmente_em = datetime.now(UTC)
     acao.atualizado_em = datetime.now(UTC)
     from app.tasks.lib.ingestao import disparar_coleta_reativa
 

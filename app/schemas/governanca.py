@@ -513,6 +513,11 @@ class AcaoComunicacaoUpdate(BaseModel):
     autor: str | None = None
     destaque: bool | None = None
     resumo: str | None = None
+    link_situacao: str | None = Field(
+        None,
+        description="Marcação manual do Status do Link ('ativo' ou 'fora_do_ar'); "
+        "prevalece sobre a verificação automática por 7 dias (item 5.3)",
+    )
 
     @field_validator("tipo_midia", mode="before")
     @classmethod
@@ -524,12 +529,28 @@ class AcaoComunicacaoUpdate(BaseModel):
     def normalizar_idioma(cls, v):
         return AcaoComunicacaoBase.normalizar_idioma(v)
 
+    @field_validator("link_situacao", mode="before")
+    @classmethod
+    def normalizar_link_situacao(cls, v):
+        if v is None:
+            return v
+        val = str(v).strip().lower()
+        if val not in ("ativo", "fora_do_ar"):
+            raise ValueError("link_situacao deve ser 'ativo' ou 'fora_do_ar'")
+        return val
+
 
 class AcaoComunicacaoResponse(AcaoComunicacaoBase):
     id: UUID
     rede_id: str
     criado_em: datetime | None = None
     atualizado_em: datetime | None = None
+    link_status: int | None = None
+    link_situacao: str | None = None
+    link_verificado_em: datetime | None = None
+    link_falhas_consecutivas: int = 0
+    link_origem_status: str = "automatico"
+    link_marcado_manualmente_em: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

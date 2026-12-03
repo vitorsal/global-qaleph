@@ -1,0 +1,22 @@
+[importlinter]
+root_package = app
+
+[importlinter:contract:camadas]
+name = Routers não pulam Services; Models/Schemas não dependem de camadas de cima
+type = layers
+layers =
+    app.routers
+    app.services
+    app.tasks
+    app.models
+    app.schemas
+    app.core
+
+[importlinter:contract:core-independente]
+name = app.core não depende de services/routers/models
+type = forbidden
+source_modules = app.core
+forbidden_modules =
+    app.routers
+    app.services
+    app.models

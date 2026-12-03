@@ -328,10 +328,20 @@ class AcaoComunicacao(Base):
     criado_em = Column(DateTime, default=agora_utc)
     atualizado_em = Column(DateTime, default=agora_utc, onupdate=agora_utc)
 
-    # Verificação do link (coletor comunicacao_link)
+    # Verificação do link (coletor comunicacao_link — Formulário 1.6)
     link_ok = Column(Boolean, nullable=True)
     link_status = Column(Integer, nullable=True)
     link_verificado_em = Column(DateTime(timezone=True), nullable=True)
+    # 'ativo' | 'fora_do_ar' | None (não verificado)
+    link_situacao = Column(String(16), nullable=True)
+    link_falhas_consecutivas = Column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    # 'automatico' | 'manual'
+    link_origem_status = Column(
+        String(16), nullable=False, default="automatico", server_default=text("'automatico'")
+    )
+    link_marcado_manualmente_em = Column(DateTime(timezone=True), nullable=True)
 
 
 class CompartilhamentoInfraestrutura(Base):

@@ -39,7 +39,7 @@ COLETORES = [
         "Acesso aberto (Unpaywall + DOAJ) — usa o ISSN que o OpenAlex trouxe",
     ),
     ("beneficiarios_orcid", "semanal", None, "Valida ORCID iD e traz afiliacao"),
-    ("comunicacao_link", "semanal", None, "Enriquece peca de comunicacao pelo link"),
+    ("comunicacao_link", "diario", None, "Enriquece peca de comunicacao pelo link"),
     ("instituicoes_ror", "semanal", None, "Normaliza instituicao parceira pelo ROR"),
     ("ppgs_traducao", "semanal", "ppgs_sucupira", "Verifica traducao das paginas de PPG"),
     (

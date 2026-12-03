@@ -6,7 +6,7 @@
 
     'plataforma', 'assets', 'redes', '__',
 
-    'painel', 'meus-dados', 'dimensoes', 'dimensao', 'diagnostico', 'plano-acao',
+    'painel', 'meus-dados', 'minhas-bolsas', 'dimensoes', 'dimensao', 'diagnostico', 'plano-acao',
     'convenios', 'mobilidade', 'curriculo-internacional', 'producao-cientifica',
     'beneficiarios', 'comunicacao', 'riscos', 'capes-pedidos',
     'relatorios', 'orcamento', 'instrumentos', 'estrutura', 'configuracoes', 'cadastro',

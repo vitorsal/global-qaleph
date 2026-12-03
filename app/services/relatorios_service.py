@@ -21,6 +21,17 @@ import openpyxl
 from fastapi import HTTPException
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import cm
+from reportlab.platypus import (
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -1105,50 +1116,140 @@ def exportar_relatorio(
             f"{tipo_norm.lower()}_{rede_id}.xlsx",
         )
 
-    # 4. Exportação PDF / Documento Textual
+    # 4. Exportação PDF (3.5 — PDF formatado para assinatura e submissão formal)
     elif formato_norm == "pdf":
-        doc_linhas = [
-            "================================================================================",
-            "CAPES GLOBAL.EDU — RELATÓRIO OFICIAL DE PRESTAÇÃO DE CONTAS",
-            "================================================================================",
-            f"Rede: {rede_id} | Peça: {tipo_norm}",
-            f"Título: {titulo}",
-            f"Status: {rel.status} | Prazo Limite: {rel.prazo_limite or 'Não estipulado'}",
-            f"Completude dos Requisitos: {pct}% ({preenchidos}/{total} campos obrigatórios)",
-            f"Data da Extração: {datetime.now(UTC).strftime('%d/%m/%Y %H:%M:%S UTC')}",
-            "--------------------------------------------------------------------------------",
-            "CHECKLIST DE CONFORMIDADE E ITENS OBRIGATÓRIOS DO EDITAL CAPES:",
-            "--------------------------------------------------------------------------------",
-        ]
-        campos = CAMPOS_OBRIGATORIOS_POR_TIPO.get(tipo_norm, [])
-        for idx, (caminho, rotulo) in enumerate(campos, start=1):
-            val = _obter_valor_aninhado(rel.conteudo, caminho)
-            sit = "[OK - PREENCHIDO]" if _is_preenchido(val) else "[PENDENTE]"
-            doc_linhas.append(f"{idx:02d}. {sit} {rotulo} ({caminho})")
-            if _is_preenchido(val):
-                resumo_val = (
-                    json.dumps(val, ensure_ascii=False)
-                    if isinstance(val, dict | list)
-                    else str(val)
-                )
-                if len(resumo_val) > 200:
-                    resumo_val = resumo_val[:197] + "..."
-                doc_linhas.append(f"    Conteúdo: {resumo_val}")
-            doc_linhas.append("")
-
-        if pendentes:
-            doc_linhas.append(
-                "--------------------------------------------------------------------------------"
-            )
-            doc_linhas.append("PENDÊNCIAS PARA ENVIO HOMOLOGADO:")
-            for p in pendentes:
-                doc_linhas.append(f" * {p}")
-
-        conteudo_txt = "\n".join(doc_linhas)
-        return conteudo_txt, "text/plain; charset=utf-8", f"{tipo_norm.lower()}_{rede_id}.txt"
+        return _gerar_pdf_relatorio(
+            rede_id=rede_id,
+            tipo_norm=tipo_norm,
+            titulo=titulo,
+            rel=rel,
+            pct=pct,
+            preenchidos=preenchidos,
+            total=total,
+            pendentes=pendentes,
+        )
 
     else:
         raise HTTPException(
             status_code=400,
             detail=f"Formato de exportação '{formato}' inválido. Utilize: 'json', 'csv', 'xlsx' ou 'pdf'.",
         )
+
+
+def _gerar_pdf_relatorio(
+    *,
+    rede_id: str,
+    tipo_norm: str,
+    titulo: str,
+    rel: RelatorioPrestacaoContas,
+    pct: int,
+    preenchidos: int,
+    total: int,
+    pendentes: list[str],
+) -> tuple[bytes, str, str]:
+    """Gera o PDF formatado do relatório (3.5), apto a assinatura e submissão formal."""
+    stream = io.BytesIO()
+    doc = SimpleDocTemplate(
+        stream,
+        pagesize=A4,
+        topMargin=2 * cm,
+        bottomMargin=2 * cm,
+        leftMargin=2 * cm,
+        rightMargin=2 * cm,
+        title=titulo,
+    )
+    estilos = getSampleStyleSheet()
+    estilo_titulo = ParagraphStyle(
+        "TituloRelatorio", parent=estilos["Title"], fontSize=15, textColor=colors.HexColor("#1F4E79")
+    )
+    estilo_secao = ParagraphStyle(
+        "SecaoRelatorio",
+        parent=estilos["Heading2"],
+        fontSize=12,
+        textColor=colors.HexColor("#1F4E79"),
+        spaceBefore=14,
+    )
+    estilo_corpo = estilos["BodyText"]
+
+    elementos: list[Any] = [
+        Paragraph("CAPES Global.edu — Relatório Oficial de Prestação de Contas", estilo_titulo),
+        Spacer(1, 10),
+        Paragraph(titulo, estilo_secao),
+    ]
+
+    metas = [
+        ["Rede", rede_id],
+        ["Peça", tipo_norm],
+        ["Status", rel.status],
+        ["Prazo CAPES", rel.prazo_limite.strftime("%d/%m/%Y") if rel.prazo_limite else "Não estipulado"],
+        ["Completude", f"{pct}% ({preenchidos}/{total} campos obrigatórios)"],
+        ["Data de emissão", datetime.now(UTC).strftime("%d/%m/%Y %H:%M UTC")],
+    ]
+    tabela_metas = Table(metas, colWidths=[4.5 * cm, 11 * cm])
+    tabela_metas.setStyle(
+        TableStyle(
+            [
+                ("FONTSIZE", (0, 0), (-1, -1), 9),
+                ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("LINEBELOW", (0, 0), (-1, -1), 0.5, colors.HexColor("#D9D9D9")),
+            ]
+        )
+    )
+    elementos.append(tabela_metas)
+    elementos.append(Spacer(1, 14))
+    elementos.append(Paragraph("Checklist de conformidade e itens obrigatórios do Edital CAPES", estilo_secao))
+
+    campos = CAMPOS_OBRIGATORIOS_POR_TIPO.get(tipo_norm, [])
+    linhas_tabela = [["Nº", "Campo obrigatório", "Situação", "Conteúdo registrado"]]
+    for idx, (caminho, rotulo) in enumerate(campos, start=1):
+        val = _obter_valor_aninhado(rel.conteudo, caminho)
+        preenchido = _is_preenchido(val)
+        resumo_val = ""
+        if preenchido:
+            resumo_val = (
+                json.dumps(val, ensure_ascii=False) if isinstance(val, dict | list) else str(val)
+            )
+            if len(resumo_val) > 180:
+                resumo_val = resumo_val[:177] + "..."
+        linhas_tabela.append(
+            [str(idx), rotulo, "Preenchido" if preenchido else "Pendente", resumo_val]
+        )
+
+    tabela_campos = Table(
+        linhas_tabela, colWidths=[1 * cm, 5 * cm, 2.2 * cm, 7.3 * cm], repeatRows=1
+    )
+    estilo_tabela = [
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1F4E79")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D9D9D9")),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]
+    for row_idx, (_caminho, _rotulo) in enumerate(campos, start=1):
+        val = _obter_valor_aninhado(rel.conteudo, _caminho)
+        cor = colors.HexColor("#D9EAD3") if _is_preenchido(val) else colors.HexColor("#FCE5CD")
+        estilo_tabela.append(("BACKGROUND", (2, row_idx), (2, row_idx), cor))
+    tabela_campos.setStyle(TableStyle(estilo_tabela))
+    elementos.append(tabela_campos)
+
+    if pendentes:
+        elementos.append(Spacer(1, 14))
+        elementos.append(Paragraph("Pendências para envio homologado", estilo_secao))
+        for p in pendentes:
+            elementos.append(Paragraph(f"• {p}", estilo_corpo))
+
+    elementos.append(Spacer(1, 30))
+    elementos.append(
+        Paragraph(
+            "Documento gerado eletronicamente pelo sistema Global.Qaleph. "
+            "Apto a assinatura e submissão formal à CAPES (item 3.5).",
+            estilos["Italic"],
+        )
+    )
+
+    doc.build(elementos)
+    stream.seek(0)
+    return stream.getvalue(), "application/pdf", f"{tipo_norm.lower()}_{rede_id}.pdf"

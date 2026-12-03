@@ -805,6 +805,26 @@ def _ficha_beneficiario_dict(
                 "duracao_dias": b.duracao_dias,
                 "pais_destino": b.pais_destino,
                 "pais_origem": b.pais_origem,
+                "data_inicio": b.data_inicio.isoformat() if b.data_inicio else None,
+                "data_fim": b.data_fim.isoformat() if b.data_fim else None,
+                "data_retorno_previsto": (
+                    b.data_retorno_previsto.isoformat() if b.data_retorno_previsto else None
+                ),
+                "intersticio_inicio": (
+                    b.intersticio_inicio.isoformat() if b.intersticio_inicio else None
+                ),
+                "intersticio_fim": b.intersticio_fim.isoformat() if b.intersticio_fim else None,
+                "valor_mensalidade": (
+                    float(b.valor_mensalidade) if b.valor_mensalidade is not None else None
+                ),
+                "valor_total_concessao": (
+                    float(b.valor_total_concessao)
+                    if b.valor_total_concessao is not None
+                    else None
+                ),
+                "valor_seguro_saude": (
+                    float(b.valor_seguro_saude) if b.valor_seguro_saude is not None else None
+                ),
             }
             for b in rows
         ]
