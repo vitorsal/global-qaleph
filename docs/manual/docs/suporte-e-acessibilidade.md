@@ -24,9 +24,16 @@ No rodapé da barra lateral esquerda, clique em **Suporte** (logo abaixo deste *
 
 ---
 
-## Meus dados e documentos institucionais
+## Meus dados, Minhas bolsas e documentos institucionais
 
-- **Meus dados (`/{rede}/meus-dados/`)**: acessível pelo menu do avatar no canto superior direito para conferência e atualização do perfil do membro autenticado.
+- **Meus dados (`/{rede}/meus-dados/`)**: acessível pelo menu do avatar no canto superior direito para conferência cadastral do beneficiário/membro, com categoria somente leitura, nível do curso (quando aplicável), informações fixas de Base Legal e Finalidade LGPD e envio de comprovantes pré e pós-chegada (cartas de anuência, comprovante de chegada, apólice de seguro-saúde, matrícula e retorno).
+
+![Meus Dados](assets/meus-dados.png)
+
+- **Minhas bolsas (`/{rede}/minhas-bolsas/`)**: espaço do(a) beneficiário(a) (com suporte bilíngue PT-BR / EN) para acompanhar o prazo de envio do seguro-saúde (30 dias), atualização cadastral pós-retorno (10 dias para modalidades `OUT`), interstício, prestação de contas (30 dias), devoluções via GRU e registro de ocorrências com anexação de comprovante.
+
+![Minhas Bolsas](assets/minhas-bolsas.png)
+
 - **Documentos institucionais**:
   - [Acessibilidade](/acessibilidade)
   - [Política de Privacidade](/privacidade)

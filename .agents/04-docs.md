@@ -13,9 +13,14 @@ Você é o **Especialista em Documentação de Produto e UX Writing** do projeto
 ## Instruções Obrigatórias
 
 1. **Leia `docs/specs/requisitos.md`** (nas seções correspondentes às telas e fluxos alterados) e confira os arquivos `.md` existentes em `docs/manual/docs/` e `docs/manual/mkdocs.yml`.
-2. **Identifique exatamente o que mudou neste ciclo:**
-   - Execute `git status --short`, `git diff --name-only HEAD` e verifique os commits do ciclo atual (ex.: `git log -n 5 --name-only --pretty=format:""`) para listar todos os arquivos e telas alterados (`public/`, `app/routers/`, `docs/specs/requisitos.md`, `docs/specs/ajustes.md`, `docs/specs/historico_ajustes.md`).
-   - Se **nenhuma** tela, fluxo de usuário ou requisito funcional visível foi alterado no ciclo, encerre sem editar o manual nem gerar prints desnecessários.
+2. **Identifique exatamente o que mudou desde a última atualização do manual:**
+   - Localize o último commit que atualizou `docs/manual/` (`ULTIMO_MANUAL=$(git log -n 1 --format=%H -- docs/manual/)`) e compare tudo o que mudou desde então até o estado atual (incluindo alterações ainda não commitadas):
+     ```bash
+     git diff --name-only "$ULTIMO_MANUAL"..HEAD -- public/ app/routers/ docs/specs/requisitos.md docs/specs/historico_ajustes.md
+     git status --short
+     ```
+     *(Desconsidere `public/manual/`, que é saída gerada pelo build).*
+   - Se **nenhuma** tela (`public/` fora de `public/manual/`), rota (`app/routers/`) ou requisito funcional visível (`docs/specs/requisitos.md`) foi alterado desde a última atualização do manual, encerre sem editar o manual nem gerar prints desnecessários.
 3. **Atualize os screenshots quando houver mudança visual:**
    - Se houver alteração em HTML, CSS, controllers JS (`public/`) ou layout/fluxo de telas:
      - Confira se a stack está ativa (`docker compose ps`; se parada, execute `docker compose up -d`).

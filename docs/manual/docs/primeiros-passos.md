@@ -2,13 +2,15 @@
 
 A página **Estrutura da Rede** (`/{rede}/estrutura/`) concentra os cadastros fundacionais necessários para colocar a rede em operação. Ela é organizada em **3 abas** no cabeçalho superior.
 
+![Tela Estrutura da Rede](assets/estrutura.png)
+
 ---
 
-## Roteiro de Implantação ("Primeiros passos da Rede")
+## Roteiro de Implantação ("Onboarding" e "Primeiros passos da Rede")
 
-Enquanto a implantação inicial estiver em andamento, o sistema acompanha automaticamente os 6 marcos iniciais no modal **Primeiros passos da Rede** (acessível pelo sino de avisos ou no Painel):
+Para redes recém-criadas, o **Onboarding Único da Rede** conduz a configuração inicial em 5 etapas guiadas. Enquanto a implantação estiver em andamento, o sistema acompanha automaticamente os 6 marcos iniciais no modal **Primeiros passos da Rede** (acessível pelo sino de avisos ou no Painel):
 
-1. **Registrar o Termo de Outorga da Rede assinado** *(direciona para `/estrutura/?aba=3`)*.
+1. **Registrar o Termo de Outorga da Rede (Comitê Gestor) assinado** *(direciona para `/estrutura/?aba=3`)*.
 2. **Enviar a ata da primeira reunião do Comitê Gestor** *(direciona para `/estrutura/?aba=3`)*.
 3. **Cadastrar as IES participantes** *(aba 1)*.
 4. **Cadastrar os temas estratégicos** *(aba 1)*.
@@ -27,8 +29,9 @@ Enquanto a implantação inicial estiver em andamento, o sistema acompanha autom
 ### 2. Temas Estratégicos
 - Cadastre os temas científicos da rede com nome, coordenador, objetivo, justificativa, IES participantes, ODS vinculados e Políticas Nacionais (Anexo IV).
 
-### 3. Programas de Pós-Graduação (PPGs) Vinculados
-- Utilize **+ Vincular PPG** para associar cada programa da Plataforma Sucupira a uma **IES** da rede, um **Tema Estratégico**, código Sucupira, nome do programa e **Nota CAPES** (3 a 7).
+### 3. Programas de Pós-Graduação (PPGs) Vinculados e Importação Assistida
+- Utilize **+ Vincular PPG** para associar cada programa da Plataforma Sucupira a uma **IES** da rede, um **Tema Estratégico**, código Sucupira, nome do programa e **Nota CAPES** (`3` a `7` ou `Nota "A"`, com campo de validação Quadrienal 2021–2024 e comprovante PDF, situação do PPG, modalidade em rede e município/UF/IDH-M).
+- Use o botão de **Importação assistida (`CSV` / `XLSX`)** para baixar os modelos padronizados e carregar PPGs ou linha de base histórica em lote, com pré-visualização de erros por linha antes da gravação.
 - Use os filtros por IES, tema e nota para conferir a cobertura da rede.
 
 ---
@@ -36,26 +39,22 @@ Enquanto a implantação inicial estiver em andamento, o sistema acompanha autom
 ## Aba 2 — Rateio orçamentário
 
 - Clique em **+ Cadastrar orçamento** para abrir o formulário A4 de rateio orçamentário.
-- Informe o destino do recurso:
-  - **Comitê Gestor (por IES)**: rubricas `Missões de Trabalho`, `Ações Institucionais` e `Bolsas`.
-  - **Tema Estratégico**: rubricas `Missões de Trabalho`, `Manutenção de Projetos` e `Bolsas`.
-- Especifique o exercício (ano), a fonte (`CAPES`, `CNPq`, `FAPEG`, outra FAP estadual ou outra fonte) e os valores aprovados/solicitados.
+- Informe o destino do recurso (`Comitê Gestor`, `Tema Estratégico` ou `Projeto de Cooperação`), podendo informar a **IES** opcional também nos níveis Tema e Projeto.
+- Especifique o exercício (`2026–2031`), a fonte (`CAPES`, `CNPq`, `FAPEG`, outra FAP estadual ou outra fonte) e os valores aprovados/solicitados; a opção de permitir remanejamento aparece exclusivamente para `Manutenção de Projetos`, enquanto valores executados/devolvidos são calculados automaticamente pelo sistema.
 
 ---
 
 ## Aba 3 — Governança e comitês
 
 ### 1. Termos de Outorga e Adesão
-- Cadastre o termo da coordenadora (**Anexo VIII**) e os termos das associadas (**Anexo IX**), anexando o PDF assinado (até 5 MB).
-- A **data de assinatura** do termo da coordenadora define o marco zero usado pelo sistema para calcular todos os prazos da rede.
+- Cadastre o **Termo de Outorga da Rede (Comitê Gestor)** (com data de assinatura, data de envio à CAPES e PDF assinado) e os termos de adesão das IES, anexando o PDF assinado (até 5 MB).
+- O **Termo de Outorga da Rede (Comitê Gestor)** define o marco zero oficial usado pelo sistema para calcular todos os prazos da rede.
 
-### 2. Reuniões, Atas e Checkpoints (Formato A4)
-Ao clicar em **+ Cadastrar reunião / checkpoint** (ou **Editar** no menu `⋮` da linha), o sistema abre o formulário dedicado em formato **Folha A4**, estruturado em quatro blocos:
+### 2. Reuniões, Atas, Checkpoints e Janelas de Indicação
+- Ao clicar em **+ Cadastrar reunião / checkpoint** (ou **Editar** no menu `⋮`), o formulário em **Folha A4** organiza o registro em quatro blocos: classificação/escopo (incluindo **1ª reunião do Comitê Gestor** — marco de 60 dias), datas/envio à CAPES, pauta/participantes/deliberações e ata PDF assinada + anexos comprobatórios.
+- Na seção de **Janelas de Indicação**, gerencie períodos de abertura/encerramento, saldo consumido e fila de cadastro de reserva.
 
-1. **Classificação e escopo**: escolha o tipo (`Ordinária`, `Extraordinária`, `Checkpoint Semestral`, `Checkpoint Trimestral de Tema` ou `Comitê de Internacionalização`), período de referência (ex.: `2026-S1` ou `2026-T2`), instância, IES, tema estratégico (obrigatório em checkpoints trimestrais de tema) e indicação se é a **1ª reunião do Comitê Gestor** (marco dos 60 dias do Edital 13/2025, item 25.3).
-2. **Datas e envio à CAPES**: informe a data da reunião, a data de envio à CAPES (não pode ser anterior à reunião; se omitida, vale a data da reunião) e o ano de referência.
-3. **Pauta, participantes e deliberações**: registre os assuntos tratados, encaminhamentos e lista de participantes separados por vírgula.
-4. **Ata, comprovantes e gravação**: anexe o PDF da ata assinada (até 10 MB), comprovantes complementares (lista de presença, slides, relatórios — múltiplos arquivos permitidos) e link da gravação.
-
-### 3. Membros e Equipe da Rede
-- Cadastre e gerencie os membros da rede com e-mail institucional, IES, função (Comitê Gestor PRPG/RI, Comitê Administrativo, Coordenação de Tema, Representante de Programa, Responsável pelo Plano de Ação ou Beneficiário), titularidade, mandato e documento de indicação.
+### 3. Membros, Paridade, Parentesco e Diretório Pessoas da Rede
+- Acompanhe o painel de **Paridade do Comitê Gestor**, que aponta por IES qual representante (`Pró-Reitor` ou `RI`) ainda está ausente.
+- Consulte o diretório nominal **Pessoas da Rede** com busca por nome, IES, cargo ou e-mail, chips por papel e cópia rápida de e-mail.
+- Cadastre membros, atribua **papéis adicionais** quando necessário e mantenha os **vínculos de parentesco (até 3º grau)** utilizados pelo sistema na prevenção de conflito de interesses.

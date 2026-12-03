@@ -187,10 +187,8 @@ Já há script (`npm run test:lighthouse`) mas só mede a página pública em `h
 # Cookie de sessão gerado pelo script da seção 5 (npm run test:e2e:sessoes antes, se .auth/ não existir).
 mkdir -p reports/lighthouse
 COOKIE=$(python3 scripts/qa/gerar_sessoes_e2e.py --cookie comite_gestor)
-CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())") \
-npx lighthouse "http://localhost:80/<rede>/orcamento/" \
-  --output=html --output=json --output-path=reports/lighthouse/lighthouse-report-orcamento \
-  --chrome-flags='--headless=new --no-sandbox' \
+node scripts/qa/run_lighthouse.mjs "http://localhost:80/<rede>/orcamento/" \
+  --output-path=reports/lighthouse/lighthouse-report-orcamento \
   --extra-headers="{\"Cookie\":\"$COOKIE\"}"
 ```
 

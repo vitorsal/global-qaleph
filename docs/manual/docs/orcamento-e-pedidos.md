@@ -1,31 +1,41 @@
-# Orçamento, Repasses e Pedidos
+# Orçamento, Repasses, Despesas e Pedidos
 
-O módulo **Orçamento** (`/{rede}/orcamento/`) reúne a visão financeira plurianual da rede, os repasses recebidos, a central de solicitações de custeio e as indicações de bolsas.
+O módulo **Orçamento** (`/{rede}/orcamento/`) reúne a visão financeira plurianual da rede, os repasses recebidos, os medidores do Cartão BB, a central de solicitações de custeio, indicações de bolsas, prestação de contas, devoluções via GRU e contrapartidas.
+
+![Orçamento, Repasses e Pedidos](assets/orcamento.png)
 
 ---
 
-## Visão plurianual e rateio orçamentário
+## Aba Rubricas e visão plurianual
 
-- **Recortes de consulta**: filtre por **Exercício (ano)**, **Fonte** (`CAPES`, `CNPq`, `FAPEG`, outras FAPs ou outras fontes) e **Rubrica** (`Missões de trabalho`, `Ações institucionais`, `Manutenção de projetos`, `Bolsas`).
+- **Recortes de consulta**: filtre por **Exercício (ano)**, **Fonte** (`CAPES`, `CNPq`, `FAPEG`, outras FAPs ou outras fontes), **PPG** e **Rubrica** (`Missões de trabalho`, `Ações institucionais`, `Manutenção de projetos`, `Bolsas`).
+- **"Onde está o dinheiro"**: apresenta a distribuição por IES e a visão **Por PPG**, além da decomposição do valor **Reservado** por estado.
 - **Alertas automáticos**:
-  - **Corte de orçamento**: quando o valor aprovado for inferior ao solicitado em determinado recorte, o sistema alerta sobre a necessidade de readequação do Plano de Ação.
-  - **Duplicidade de lançamento**: identifica automaticamente linhas idênticas (mesmo exercício, escopo, IES/tema, rubrica, fonte e valor) para evitar contagem dupla no rateio.
-- **Cadastro e edição**: os lançamentos de rateio orçamentário utilizam a folha A4 dedicada (`/redes/cadastro.html?colecao=orcamento`).
+  - **Corte de orçamento** e **distribuição equitativa entre IES** (`indice_equidade_ies`).
+  - **Duplicidade de lançamento**: identifica automaticamente linhas idênticas (mesmo exercício, escopo, IES/tema, rubrica, fonte e valor).
+- **Ações rápidas**: utilize **+ Cadastrar orçamento**, **Cotas de Bolsa** e **Registrar Despesa** diretamente no módulo.
 
 ---
 
-## Central de Pedidos (Solicitações de Custeio)
+## Central de Pedidos e Aprovações
 
-A criação e edição de solicitações de custeio abrem no formulário A4 (`/redes/cadastro.html?colecao=pedidos`), com cálculo automático, conferência de saldo disponível por rubrica e anexação de comprovantes.
+A criação e edição de solicitações de custeio abrem no formulário A4 (`/redes/cadastro.html?colecao=pedidos`), com conferência automática de saldo e anexação de comprovantes.
 
-### Fluxo operacional típico
-
-1. **Solicitação**: o membro autorizado preenche os dados da missão/despesa ou custeio vinculado a projeto/tema, com valores e documentos comprobatórios.
-2. **Análise e decisão**: apenas o **Comitê Gestor** ou **Comitê Administrativo** (além da Plataforma) podem aprovar, devolver ou rejeitar solicitações.
-3. **Execução e prestação de contas**: após aprovação e pagamento/execução, o sistema acompanha os comprovantes finais para compor a **Prestação de contas anual** e **final**.
+### Fluxo operacional
+1. **Solicitação**: conforme a rubrica e o tema escolhidos, o formulário exibe `Projeto vinculado` (quando há orçamento de projeto no exercício), `PPG vinculado` e `Fonte de recurso` (`CAPES`, `FAP`, `Contrapartida da IES`, `Outra`). Missões nacionais são bloqueadas apenas para fonte `CAPES`, e o câmbio PTAX conta com fallback manual (fonte e data de referência).
+2. **Análise e decisão**: o **Comitê Administrativo** decide todas as solicitações, e a **Coordenação de Tema** decide indicações de bolsas no escopo do seu Tema/Projeto (com fila unificada de solicitações e bolsas na central).
+3. **Execução, Despesas e Cartão BB**: na aba **Repasses & Execução**, acompanhe os KPIs (`Repassado`, `Executado`, `Saldo em Conta/Cartão`, `Devolvido via GRU`) e os medidores bloqueantes do **Cartão BB** (incluindo saques/dia e habilitação no exterior). Ao lançar uma despesa, o sistema valida automaticamente os subtipos vedados pelo Edital 13.5 / Manual AUXPE e possíveis vínculos de parentesco mediante declaração única de ciência.
+4. **Prestação de contas e Devolução via GRU**: submeta a prestação de contas (com tipo, protocolo SEI, relatório técnico e valor executado) para parecer/diligência/aprovação com baixa automática da reserva, e registre devoluções via **GRU** (com número único, natureza e comprovante PDF obrigatório).
 
 ---
 
-## Indicação de Bolsas (Brasil / Exterior)
+## Indicação de Bolsas (Brasil / Exterior) e Cotas
 
-O formulário A4 de bolsas (`/redes/cadastro.html?colecao=bolsas`) registra as indicações vinculadas às cotas da rede, associando modalidade, beneficiário, IES, tema, país/destino, interstício de vigência e documentos exigidos (como termos de outorga do bolsista).
+- **Cotas de Bolsa**: configure cotas por modalidade, instância de alocação e duração dinâmica (**dias** de 15 a 90 para `Capacitação de Curta Duração` e **meses** em passo `0,5` nas demais).
+- **Indicação de Bolsas**: registra as indicações associando modalidade, finalidade da capacitação (vedando cursos de idiomas), beneficiário, IES, instância de alocação/tema, país/destino, interstício e documentos exigidos.
+
+---
+
+## Contrapartidas & FAPs
+
+A aba **Contrapartidas & FAPs** distingue os itens **I–V** (**Compromisso da proposta**) dos itens **VI–VIII** (**Contrapartida obrigatória do Edital**), exibindo matriz de cobertura e contagem de itens obrigatórios faltantes para pré-carregamento.

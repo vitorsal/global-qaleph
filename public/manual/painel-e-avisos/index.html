@@ -584,10 +584,12 @@
 
 <h1 id="painel-de-acompanhamento-e-alertas">Painel de Acompanhamento e Alertas<a class="headerlink" href="#painel-de-acompanhamento-e-alertas" title="Permanent link">§</a></h1>
 <p>O <strong>Painel</strong> (<code>/{rede}/painel/</code>) é a página inicial de monitoramento executivo da rede, consolidando indicadores estratégicos, financeiros e prazos regulatórios.</p>
+<p><img alt="Painel Executivo da Rede" src="../assets/painel.png" /></p>
 <hr />
 <h2 id="o-que-o-painel-apresenta">O que o Painel apresenta<a class="headerlink" href="#o-que-o-painel-apresenta" title="Permanent link">§</a></h2>
 <ul>
-<li><strong>Vigência da Rede</strong>: calculada automaticamente a partir do Termo de Outorga / Adesão da Coordenadora (Anexo VIII) ou da ata inicial registrada, com fallback para a vigência configurada da rede.</li>
+<li><strong>Vigência da Rede</strong>: calculada automaticamente a partir do <strong>Termo de Outorga da Rede (Comitê Gestor)</strong> (ou da ata inicial registrada, com fallback para a vigência configurada da rede).</li>
+<li><strong>Saúde e implantação da rede</strong>: verifica requisitos obrigatórios como PEI/PDI (obrigatório na <strong>IES Coordenadora</strong> e acompanhado como meta em construção nas <strong>IES Associadas</strong>).</li>
 <li><strong>Radar das 7 Dimensões (D1–D7)</strong>: compara a situação consolidada da rede entre a linha de base histórica e a evolução atual em cada dimensão do Anexo III.</li>
 <li><strong>Resumo do Plano de Ação e Orçamento</strong>: mostra cobertura dos temas, andamento das metas e execução financeira por fonte e exercício.</li>
 <li><strong>Marcos de Governança</strong>: ordena cronologicamente as entregas previstas pelo Edital nº 13/2025 (como Ata Inicial de 60 dias e relatórios periódicos).</li>
@@ -596,12 +598,12 @@
 <h2 id="sino-de-avisos-e-pendencias">Sino de Avisos e Pendências<a class="headerlink" href="#sino-de-avisos-e-pendencias" title="Permanent link">§</a></h2>
 <p>No canto superior direito (barra de ferramentas), o <strong>ícone de sino</strong> centraliza duas ferramentas de acompanhamento:</p>
 <ol>
-<li><strong>Primeiros passos da Rede</strong>: lista os 6 passos de implantação inicial com atalhos diretos para concluir cada etapa faltante.</li>
+<li><strong>Primeiros passos da Rede</strong>: lista os 6 passos de implantação inicial com atalhos diretos (inclusive para <code>/estrutura/?aba=3</code>) para concluir cada etapa faltante.</li>
 <li><strong>Pendências de cadastro</strong>: verifica todas as 7 dimensões e aponta exatamente quais blocos de evidência ainda não possuem registros cadastrados, permitindo navegar diretamente para a dimensão correspondente.</li>
 </ol>
 <div class="admonition warning">
 <p class="admonition-title">Alertas automáticos de reuniões e prazos</p>
-<p>O sistema monitora automaticamente datas próximas de reuniões/checkpoints (com janelas de antecedência configuradas) e sinaliza com o selo <strong>Falta comprovante</strong> as reuniões já realizadas sem ata PDF ou anexos comprobatórios vinculados.</p>
+<p>O sistema monitora automaticamente a régua unificada de prazos (reuniões/checkpoints, seguro-saúde em 30 dias, retorno de bolsas em 60 dias, atualização cadastral pós-retorno em 10 dias para modalidades <code>OUT</code> e casos fortuitos/interrupções em 30 dias) e sinaliza com o selo <strong>Falta comprovante</strong> as reuniões já realizadas sem ata PDF ou anexos comprobatórios vinculados.</p>
 </div>
 
 

@@ -24,7 +24,7 @@ A arquitetura de trabalho do sistema é organizada em três frentes integradas:
 <div class="cg-cards-grid">
   <a class="cg-card-link" href="acesso-e-perfis/">
     <strong>Acesso e Perfis</strong>
-    <span>Login Google, idiomas, modo escuro, filtro de escopo e matriz de permissões dos 7 perfis.</span>
+    <span>Login Google ou Microsoft, idiomas, modo escuro, multi-papel, escopo e permissões.</span>
   </a>
   <a class="cg-card-link" href="primeiros-passos/">
     <strong>Primeiros Passos</strong>

@@ -9,7 +9,7 @@
     "test:e2e:debug": "playwright test -c config/playwright.config.ts --debug",
     "test:e2e:report": "playwright show-report reports/playwright/html",
     "test:e2e:sessoes": "python3 scripts/qa/gerar_sessoes_e2e.py",
-    "test:lighthouse": "mkdir -p reports/lighthouse && CHROME_PATH=$(node -e \"console.log(require('playwright').chromium.executablePath())\") lighthouse http://localhost:80 --output=html --output=json --output-path=reports/lighthouse/lighthouse-report --chrome-flags='--headless=new --no-sandbox'",
+    "test:lighthouse": "mkdir -p reports/lighthouse && node scripts/qa/run_lighthouse.mjs http://localhost:80 --output-path=reports/lighthouse/lighthouse-report",
     "test:zap": "mkdir -p reports/zap && docker run --rm --network host -v $(pwd)/reports/zap:/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://localhost:80 -r zap-report.html",
     "manual:prints": "python3 scripts/qa/gerar_prints_manual.py",
     "build:enums": "python3 scripts/gerar_listas_enums.py && python3 scripts/gerar_cadastro_campos.py",
