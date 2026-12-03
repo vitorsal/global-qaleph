@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.models import (
+    BeneficiarioRede,
     BolsaMobilidade,
     DocumentoRede,
     Fap,
@@ -90,6 +91,39 @@ _TITULOS_MARCOS_EXTRAS = {
 }
 
 
+def _escopo_notificacao_marco(db: Session, marco: MarcoGovernanca) -> dict[str, Any]:
+    """Escopo (tema/projeto) e coordenador do projeto para marcos de projeto (matriz 4.4).
+
+    Restringe a Coordenação de Tema ao tema do projeto e inclui o Coordenador de Projeto
+    como destinatário extra do alerta.
+    """
+    if not marco.projeto_id:
+        return {"tema_id": str(marco.tema_id) if marco.tema_id else None}
+    projeto = (
+        db.query(Projeto)
+        .filter(Projeto.id == marco.projeto_id, Projeto.rede_id == marco.rede_id)
+        .first()
+    )
+    tema_id = marco.tema_id or (projeto.tema_id if projeto else None)
+    extras: list[dict[str, str]] = []
+    if projeto is not None and projeto.coordenador_beneficiario_id:
+        ben = (
+            db.query(BeneficiarioRede)
+            .filter(
+                BeneficiarioRede.id == projeto.coordenador_beneficiario_id,
+                BeneficiarioRede.rede_id == marco.rede_id,
+            )
+            .first()
+        )
+        if ben is not None and ben.email:
+            extras.append({"email": ben.email, "uid": ben.email})
+    return {
+        "projeto_id": str(marco.projeto_id),
+        "tema_id": str(tema_id) if tema_id else None,
+        "extras": extras,
+    }
+
+
 def _janelas_marco(tipo_marco: str) -> set[int]:
     """Valores de `dias_restantes` que disparam alerta para o marco (régua por evento, 4.4)."""
     return {-o for o in offsets_do_marco(tipo_marco)}
@@ -160,6 +194,7 @@ async def verificar_prazos_relatorios_async(
                         "data_limite": marco.data_limite_capes,
                         "dias_restantes": dias_restantes,
                         "ano_referencia": getattr(marco, "ano_referencia", None),
+                        **_escopo_notificacao_marco(db, marco),
                     }
                 )
 
@@ -240,7 +275,13 @@ async def verificar_prazos_relatorios_async(
                     enviado = bool(
                         notificar(
                             db,
-                            AlvoNotificacao(rede=rede_id, papeis=list(evento_marco.papeis)),
+                            AlvoNotificacao(
+                                rede=rede_id,
+                                papeis=list(evento_marco.papeis),
+                                extras=item.get("extras") or [],
+                                tema_id=item.get("tema_id"),
+                                projeto_id=item.get("projeto_id"),
+                            ),
                             Mensagem(
                                 tipo=f"regua_{evento_marco.chave.lower()}",
                                 titulo=item["nome_peca"],

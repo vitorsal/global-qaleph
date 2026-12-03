@@ -141,7 +141,7 @@ REGUA: dict[str, EventoRegua] = {
             "Portaria 37/2026",
             "fim do instrumento",
             (-60, -30, -15, 1),
-            (CA,),
+            (CA, CG),
         ),
     )
 }

@@ -198,9 +198,29 @@ def _coletar_prestacao_repasses(db: Session, rede_id: str, hoje: date):
             "ancora": prazo,
             "nome_peca": f"Prestação de contas — {r.tipo_instrumento or 'repasse'} {r.numero_auxpe or ''}".strip(),
             "pendencia": "Entregar a prestação de contas do instrumento (Portaria 37/2026).",
-            "extras": [],
+            "extras": _extras_pro_reitor_da_ies(db, rede_id, r.ies),
             "tema_id": str(r.tema_id) if r.tema_id else None,
         }
+
+
+def _extras_pro_reitor_da_ies(db: Session, rede_id: str, ies: str | None) -> list[dict[str, str]]:
+    """Portador do AUXPE / Pró-Reitor ativo da IES do repasse (matriz 4.4, prestação de contas)."""
+    from app.models.governanca import MembroComite
+
+    if not ies:
+        return []
+    membros = (
+        db.query(MembroComite)
+        .filter(
+            MembroComite.rede_id == rede_id,
+            MembroComite.papel_comite == "MEMBRO_PRO_REITORIA",
+            MembroComite.status == "ativo",
+            MembroComite.instituicao_id == ies,
+            MembroComite.email.isnot(None),
+        )
+        .all()
+    )
+    return [{"email": m.email, "uid": m.email} for m in membros if m.email]
 
 
 def _coletar_prestacao_individual(db: Session, rede_id: str, hoje: date):
