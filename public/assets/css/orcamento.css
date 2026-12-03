@@ -491,7 +491,29 @@ html.darkmode .orc-plurianual tr.orc-plu-atual td { background: rgba(255, 255, 2
 .orc-cp-ok { color: var(--cgt-ok-fg, #2E7D32); font-weight: 600; }
 .orc-cp-falta i, .orc-cp-ok i { margin-right: 4px; vertical-align: -1px; }
 .orc-cp-tabela td { vertical-align: middle; }
-.orc-cp-col-comp { min-width: 210px; }
+.orc-cp-col-comp { min-width: 220px; }
+.orc-cp-comp-linha { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.orc-cp-tipo-badge { margin-top: 4px; display: inline-block; font-size: var(--fs-2xs, 0.7rem) !important; }
+.orc-cp-cobertura { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-top: 8px; font-size: var(--fs-xs); }
+.orc2-matriz-grupo {
+    font-size: var(--fs-2xs, 0.7rem);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--color-border-light, #e2e8f0);
+}
+.orc2-matriz-grupo--proposta { color: var(--color-text-muted, #475569); }
+.orc2-matriz-grupo--edital {
+    color: var(--cgt-alerta-fg, #92400e);
+    background: rgba(217, 119, 6, 0.08);
+}
+.orc2-matriz-col--edital { background: rgba(217, 119, 6, 0.04); }
+html.darkmode .orc2-matriz-grupo--edital {
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.12);
+}
+html.darkmode .orc2-matriz-col--edital { background: rgba(251, 191, 36, 0.06); }
 .orc-cp-num {
     display: inline-block; min-width: 30px; margin-right: 8px; padding: 1px 6px; border-radius: 4px;
     text-align: center; font-size: var(--fs-xs); font-weight: 700;

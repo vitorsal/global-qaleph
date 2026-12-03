@@ -9,7 +9,7 @@
 
     const estado = { dados: {}, exercicio: '', fonte: '', rubrica: '', ppg: '', sessao: null,
                      filtroTocado: false,
-                     contrapartidas: [], faps: [],
+                     contrapartidas: [], faps: [], coberturaContrapartidas: null,
                      abaAtiva: 0, pedBusca: '', pedStatus: '', filtroAberto: false };
 
     function num(v) { return Number(v) || 0; }
@@ -1172,6 +1172,9 @@
         }
     }
 
+    let ultimoFocoPainel = null;
+    let painelEscHandler = null;
+
     function abrirPainelPedido(id) {
         const rawP = (estado.dados.pedidos || []).find(x => String(x.id) === String(id));
         const rawB = !rawP ? (estado.dados.bolsas || []).find(x => String(x.id) === String(id)) : null;
@@ -1204,7 +1207,7 @@
             header.innerHTML =
                 '<div class="cp-painel-header-top">'
                 + '<div class="cp-painel-header-left">'
-                +   '<h2 class="cp-painel-titulo">' + esc(tr('Pedido %{codigo}', { codigo })) + '</h2>'
+                +   '<h2 id="cp-painel-titulo" class="cp-painel-titulo">' + esc(tr('Pedido %{codigo}', { codigo })) + '</h2>'
                 +   '<p class="cp-painel-subtitulo">' + esc(p.ies || tr('Rede'))
                 +     (p.item ? ' · ' + esc(p.item) : '') + '</p>'
                 + '</div>'
@@ -1278,8 +1281,20 @@
                 + '</div>';
         }
 
+        if (document.activeElement && !painel.contains(document.activeElement)) {
+            ultimoFocoPainel = document.activeElement;
+        }
+        painel.setAttribute('aria-hidden', 'false');
         overlay.classList.add('open');
         painel.classList.add('open');
+
+        if (painelEscHandler) {
+            document.removeEventListener('keydown', painelEscHandler);
+        }
+        painelEscHandler = (ev) => {
+            if (ev.key === 'Escape') fecharPainelPedido();
+        };
+        document.addEventListener('keydown', painelEscHandler);
 
         const btnAnalise = document.getElementById('btn-painel-analisar-prestacao');
         if (btnAnalise) {
@@ -1293,15 +1308,30 @@
         const btnFechar = document.getElementById('btn-fechar-painel');
         if (btnFechar) {
             btnFechar.addEventListener('click', fecharPainelPedido);
-            btnFechar.focus();
+        }
+        const alvoFoco = btnFechar || painel;
+        alvoFoco.focus();
+        if (document.activeElement !== alvoFoco) {
+            requestAnimationFrame(() => alvoFoco.focus());
         }
     }
 
     function fecharPainelPedido() {
         const painel = document.getElementById('cp-painel');
         const overlay = document.getElementById('cp-overlay');
-        if (painel) painel.classList.remove('open');
+        if (painel) {
+            painel.classList.remove('open');
+            painel.setAttribute('aria-hidden', 'true');
+        }
         if (overlay) overlay.classList.remove('open');
+        if (painelEscHandler) {
+            document.removeEventListener('keydown', painelEscHandler);
+            painelEscHandler = null;
+        }
+        if (ultimoFocoPainel && ultimoFocoPainel.isConnected && typeof ultimoFocoPainel.focus === 'function') {
+            ultimoFocoPainel.focus();
+        }
+        ultimoFocoPainel = null;
     }
 
     function aplicarEstadoVazioOrc() {
@@ -1400,12 +1430,13 @@
             ? window.CGT_FILTROS_GLOBAIS.queryString()
             : '';
 
-        const [res, contrapartidas, faps, resumoFinanceiro, resumoContrapartidas, repasses, usoCartao, despesas, beneficiarios, bolsas, devolucoes] = await Promise.all([
+        const [res, contrapartidas, faps, resumoFinanceiro, resumoContrapartidas, coberturaContrapartidas, repasses, usoCartao, despesas, beneficiarios, bolsas, devolucoes] = await Promise.all([
             Promise.all(COLECOES.map(c => carregar(c).catch(() => []))),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas${qs}`) : Promise.resolve([]),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/faps${qs}`) : Promise.resolve([]),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/resumo${qs}`) : Promise.resolve(null),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas/resumo-gaia${qs}`) : Promise.resolve(null),
+            rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/contrapartidas/cobertura`) : Promise.resolve(null),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/repasses${qs}`) : Promise.resolve([]),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/uso-cartao${qs}`) : Promise.resolve(null),
             rede ? fetchJson(`/api/orcamento/${encodeURIComponent(rede)}/despesas${qs}`) : Promise.resolve([]),
@@ -1419,6 +1450,7 @@
         estado.faps = Array.isArray(faps) ? faps : [];
         estado.resumoFinanceiro = resumoFinanceiro || null;
         estado.resumoContrapartidasGaia = resumoContrapartidas || null;
+        estado.coberturaContrapartidas = coberturaContrapartidas || null;
         estado.repasses = Array.isArray(repasses) ? repasses : [];
         estado.usoCartao = usoCartao || null;
         estado.despesas = Array.isArray(despesas) ? despesas : [];
@@ -1689,20 +1721,26 @@
     const fmtMoedaLocal = window.CGT.fmtMoeda;
 
     const COMPROMISSOS = [
-        { cod: 'I_ATIVIDADES_LETIVAS_INT', num: 'I', rot: tr('Atividades letivas internacionais') },
-        { cod: 'II_PAGINAS_PPG_IDIOMAS', num: 'II', rot: tr('Páginas dos PPGs em outros idiomas') },
-        { cod: 'III_TREINAMENTO_CAPACITACAO', num: 'III', rot: tr('Treinamento e capacitação') },
-        { cod: 'IV_ACOLHIMENTO_VISITANTES', num: 'IV', rot: tr('Acolhimento a visitantes') },
-        { cod: 'V_COMPARTILHAMENTO_IDIOMAS', num: 'V', rot: tr('Compartilhamento linguístico') },
-        { cod: 'VI_MANUTENCAO_INSTITUCIONAL', num: 'VI', rot: tr('Manutenção institucional') },
-        { cod: 'VII_ASSINATURAS_ANUIDADES', num: 'VII', rot: tr('Assinaturas e anuidades') },
-        { cod: 'VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS', num: 'VIII', rot: tr('Locação de equipamentos') },
+        { cod: 'I_ATIVIDADES_LETIVAS_INT', num: 'I', rot: tr('Atividades letivas internacionais'), grupo: 'proposta' },
+        { cod: 'II_PAGINAS_PPG_IDIOMAS', num: 'II', rot: tr('Páginas dos PPGs em outros idiomas'), grupo: 'proposta' },
+        { cod: 'III_TREINAMENTO_CAPACITACAO', num: 'III', rot: tr('Treinamento e capacitação'), grupo: 'proposta' },
+        { cod: 'IV_ACOLHIMENTO_VISITANTES', num: 'IV', rot: tr('Acolhimento a visitantes'), grupo: 'proposta' },
+        { cod: 'V_COMPARTILHAMENTO_IDIOMAS', num: 'V', rot: tr('Compartilhamento linguístico'), grupo: 'proposta' },
+        { cod: 'VI_MANUTENCAO_INSTITUCIONAL', num: 'VI', rot: tr('Manutenção institucional'), grupo: 'edital' },
+        { cod: 'VII_ASSINATURAS_ANUIDADES', num: 'VII', rot: tr('Assinaturas e anuidades'), grupo: 'edital' },
+        { cod: 'VIII_LOCACAO_EQUIPAMENTOS_ROTINEIROS', num: 'VIII', rot: tr('Locação de equipamentos'), grupo: 'edital' },
     ];
     const ALIAS_COMPROMISSO = {
         II_PAGINAS_PPG_LE: 'II_PAGINAS_PPG_IDIOMAS',
         III_CAPACITACAO_EQUIPE: 'III_TREINAMENTO_CAPACITACAO',
     };
-    const OBRIGATORIAS = COMPROMISSOS.slice(0, 5).map(c => c.cod);
+    const COMPROMISSOS_PROPOSTA = COMPROMISSOS.filter(c => c.grupo === 'proposta').map(c => c.cod);
+    const CONTRAPARTIDAS_EDITAL = COMPROMISSOS.filter(c => c.grupo === 'edital').map(c => c.cod);
+    const TODOS_ITENS_CP = COMPROMISSOS.map(c => c.cod);
+    const ehObrigatoriaEdital = (cod) => CONTRAPARTIDAS_EDITAL.includes(cod);
+    const rotuloGrupoCp = (cod) => ehObrigatoriaEdital(cod)
+        ? tr('Contrapartida obrigatória do Edital')
+        : tr('Compromisso da proposta');
     const codCompromisso = (c) => {
         const cru = String((c && (c.codigo_contrapartida || c.tipo)) || '').trim().toUpperCase();
         return ALIAS_COMPROMISSO[cru] || cru;
@@ -1983,12 +2021,15 @@
         const secFap = document.getElementById('orc-faps-secao');
         const roteiroCp = document.getElementById('orc-cp-roteiro');
 
-        // Cobertura das obrigatórias (5 por IES) no exercício corrente da lista.
-        const iesRede = obterIesRede();
+        // Cobertura: compromissos da proposta (I–V) e contrapartidas obrigatórias do Edital (VI–VIII) por IES no exercício.
+        const cob = estado.coberturaContrapartidas || null;
+        const iesRede = (cob && Array.isArray(cob.ies_rede) && cob.ies_rede.length)
+            ? cob.ies_rede
+            : obterIesRede();
         const exCob = Number(estado.exercicio) || Math.max(0, ...cList.map(c => Number(c.exercicio) || 0)) || new Date().getFullYear();
         const temPar = new Set(cList.filter(c => Number(c.exercicio) === exCob).map(c => c.ies + '|' + codCompromisso(c)));
         const faltando = [];
-        iesRede.forEach(ies => OBRIGATORIAS.forEach(cod => {
+        iesRede.forEach(ies => TODOS_ITENS_CP.forEach(cod => {
             if (!temPar.has(ies + '|' + cod)) faltando.push({ ies, cod });
         }));
 
@@ -2035,7 +2076,7 @@
 
         const cCount = document.getElementById('orc-contrapartidas-count');
         if (cCount) cCount.textContent = cList.length === 1 ? tr('1 registro') : tr('%{n} registros', { n: cList.length });
-        const meta = iesRede.length * OBRIGATORIAS.length;
+        const meta = iesRede.length * TODOS_ITENS_CP.length;
         const btnPre = document.getElementById('btn-precarregar-contrapartidas');
         if (btnPre) {
             btnPre.hidden = !(faltando.length > 0);
@@ -2051,7 +2092,7 @@
                 .map(k => '<span>' + badgeStatus(STATUS_CP, k) + ' ' + porStatus[k] + '</span>');
             const faltaTxt = meta && faltando.length
                 ? '<span class="orc-cp-falta"><i class="fi fi-rr-exclamation" aria-hidden="true"></i> '
-                  + esc(tr('Faltam %{n} das %{meta} obrigatórias de %{ex}: %{lista}', {
+                  + esc(tr('Faltam %{n} de %{meta} itens (I–VIII) em %{ex}: %{lista}', {
                       n: faltando.length,
                       meta,
                       ex: exCob,
@@ -2059,7 +2100,7 @@
                           + (faltando.length > 6 ? '…' : ''),
                   })) + '</span>'
                 : (meta ? '<span class="orc-cp-ok"><i class="fi fi-rr-check-circle" aria-hidden="true"></i> '
-                          + esc(tr('%{meta} de %{meta} obrigatórias registradas em %{ex}', { meta, ex: exCob })) + '</span>' : '');
+                          + esc(tr('%{meta} de %{meta} itens (I–VIII) registrados em %{ex}', { meta, ex: exCob })) + '</span>' : '');
             const sit = (ies, cod) => {
                 const c = cList.find(x => x.ies === ies && codCompromisso(x) === cod && Number(x.exercicio) === exCob);
                 if (!c) return { cls: 'aviso', rot: tr('não registrada'), id: '' };
@@ -2067,18 +2108,28 @@
                 if (c.status === 'nao_cumprida') return { cls: 'critico', rot: tr('não cumprida'), id: c.id };
                 return { cls: 'neutro', rot: tr('%{st}, sem comprovação', { st: (STATUS_CP[c.status] || { rot: tr('Ofertada') }).rot.toLowerCase() }), id: c.id };
             };
-            const comprovadas = iesRede.reduce((n, ies) => n + OBRIGATORIAS.filter(cod => sit(ies, cod).cls === 'ok').length, 0);
+            const comprovadas = iesRede.reduce((n, ies) => n + TODOS_ITENS_CP.filter(cod => sit(ies, cod).cls === 'ok').length, 0);
             const matriz = iesRede.length ? '<div class="orc2-matriz-wrap"><table class="orc2-matriz">'
-                + '<caption class="gv-sr">' + esc(tr('Compromissos obrigatórios por IES em %{ex}', { ex: exCob })) + '</caption>'
-                + '<thead><tr><th scope="col">' + esc(tr('IES')) + '</th>' + OBRIGATORIAS.map(cod => {
+                + '<caption class="gv-sr">' + esc(tr('Compromissos da proposta (I–V) e contrapartidas obrigatórias do Edital (VI–VIII) por IES em %{ex}', { ex: exCob })) + '</caption>'
+                + '<thead>'
+                  + '<tr class="orc2-matriz-grupos">'
+                    + '<th rowspan="2" scope="col">' + esc(tr('IES')) + '</th>'
+                    + '<th colspan="' + COMPROMISSOS_PROPOSTA.length + '" scope="colgroup" class="orc2-matriz-grupo orc2-matriz-grupo--proposta">' + esc(tr('Compromisso da proposta (I–V)')) + '</th>'
+                    + '<th colspan="' + CONTRAPARTIDAS_EDITAL.length + '" scope="colgroup" class="orc2-matriz-grupo orc2-matriz-grupo--edital" title="' + esc(tr('Edital 13.5 / Manual AUXPE')) + '">' + esc(tr('Contrapartida obrigatória do Edital (VI–VIII)')) + '</th>'
+                  + '</tr>'
+                  + '<tr>' + TODOS_ITENS_CP.map(cod => {
                     const c = compromissoDe(cod);
-                    return '<th scope="col" title="' + esc(c.rot) + '">' + esc(c.num) + '<span>' + esc(c.rot) + '</span></th>';
-                }).join('') + '</tr></thead><tbody>'
-                + iesRede.map(ies => '<tr><th scope="row">' + esc(ies) + '</th>' + OBRIGATORIAS.map(cod => {
+                    const clsEd = ehObrigatoriaEdital(cod) ? ' class="orc2-matriz-col--edital"' : '';
+                    return '<th scope="col"' + clsEd + ' title="' + esc(rotuloGrupoCp(cod) + ' · ' + c.rot) + '">' + esc(c.num) + '<span>' + esc(c.rot) + '</span></th>';
+                }).join('') + '</tr>'
+                + '</thead><tbody>'
+                + iesRede.map(ies => '<tr><th scope="row">' + esc(ies) + '</th>' + TODOS_ITENS_CP.map(cod => {
                     const st = sit(ies, cod);
                     const c = compromissoDe(cod);
-                    return '<td><button type="button" class="orc2-cel" data-cp-cel="' + esc(String(st.id)) + '"'
-                        + ' aria-label="' + esc(ies + ', ' + c.num + ' ' + c.rot + ': ' + st.rot) + '" title="' + esc(st.rot) + '">'
+                    const grp = rotuloGrupoCp(cod);
+                    return '<td' + (ehObrigatoriaEdital(cod) ? ' class="orc2-matriz-col--edital"' : '') + '>'
+                        + '<button type="button" class="orc2-cel" data-cp-cel="' + esc(String(st.id)) + '"'
+                        + ' aria-label="' + esc(ies + ', ' + grp + ' ' + c.num + ' (' + c.rot + '): ' + st.rot) + '" title="' + esc(grp + ' · ' + st.rot) + '">'
                         + '<span class="gv-dot gv-dot--' + st.cls + '"></span></button></td>';
                 }).join('') + '</tr>').join('')
                 + '</tbody></table></div>'
@@ -2087,13 +2138,42 @@
                   + '<span><span class="gv-dot gv-dot--neutro"></span>' + esc(tr('Ofertada, sem comprovação')) + '</span>'
                   + '<span><span class="gv-dot gv-dot--aviso"></span>' + esc(tr('Não registrada')) + '</span>'
                 + '</div>' : '';
+
+            const cobAlertas = [];
+            if (cob) {
+                const editalFaltantes = Array.isArray(cob.obrigatorias_nao_declaradas) ? cob.obrigatorias_nao_declaradas : [];
+                const iesSem = Array.isArray(cob.ies_sem_contrapartida) ? cob.ies_sem_contrapartida : [];
+                const naoCumpridas = Array.isArray(cob.nao_cumpridas) ? cob.nao_cumpridas : [];
+                if (editalFaltantes.length) {
+                    const nums = editalFaltantes.map(cod => {
+                        const c = compromissoDe(cod);
+                        return c ? c.num + ' (' + c.rot + ')' : cod;
+                    }).join(', ');
+                    cobAlertas.push('<span class="orc-cp-falta"><i class="fi fi-rr-exclamation" aria-hidden="true"></i> '
+                        + esc(tr('Edital 13.5 / Manual AUXPE — Contrapartidas obrigatórias do Edital sem declaração na rede: %{itens}', { itens: nums })) + '</span>');
+                }
+                if (iesSem.length) {
+                    cobAlertas.push('<span class="orc-cp-falta"><i class="fi fi-rr-exclamation" aria-hidden="true"></i> '
+                        + esc(tr('IES sem contrapartida registrada: %{lista}', { lista: iesSem.join(', ') })) + '</span>');
+                }
+                if (naoCumpridas.length) {
+                    cobAlertas.push('<span class="orc-cp-falta"><i class="fi fi-rr-exclamation" aria-hidden="true"></i> '
+                        + esc(tr('%{n} contrapartida(s) marcada(s) como não cumprida(s)', { n: naoCumpridas.length })) + '</span>');
+                }
+                if (cob.atende_regra) {
+                    cobAlertas.push('<span class="orc-cp-ok"><i class="fi fi-rr-check-circle" aria-hidden="true"></i> '
+                        + esc(tr('Cobertura obrigatória do Edital (VI–VIII) e por IES atendida')) + '</span>');
+                }
+            }
+            const cobHTML = cobAlertas.length ? '<div class="orc-cp-cobertura">' + cobAlertas.join('') + '</div>' : '';
+
             const cSub = document.getElementById('orc-contrapartidas-count');
             if (cSub) {
                 const registradas = meta - faltando.length;
                 const compTxt = comprovadas
                     ? (comprovadas === 1 ? tr('1 comprovado') : tr('%{n} comprovados', { n: comprovadas }))
                     : tr('nenhum comprovado ainda');
-                cSub.textContent = tr('%{reg} de %{meta} compromissos ofertados em %{ex} · %{comp}', {
+                cSub.textContent = tr('%{reg} de %{meta} itens (I–VIII) registrados em %{ex} · %{comp}', {
                     reg: registradas, meta, ex: exCob, comp: compTxt,
                 });
             }
@@ -2105,6 +2185,7 @@
                 });
             }
             cResumo.innerHTML = (matriz || ('<div class="orc-cp-resumo">' + partes.join('') + faltaTxt + '</div>'))
+                + cobHTML
                 + (totalC > 0 ? '<p class="orc2-nota">' + tr('Valor estimado das contrapartidas: <b>%{v}</b>', { v: esc(fmtMoedaLocal(totalC)) }) + '</p>' : '');
         }
 
@@ -2151,10 +2232,18 @@
                     const compr = c.arquivo_id
                         ? '<a class="tb-link" href="/api/files/' + encodeURIComponent(c.arquivo_id) + '" target="_blank" rel="noopener"><i class="fi fi-rr-clip" aria-hidden="true"></i> ' + esc(tr('Anexo')) + '</a>'
                         : (c.comprovacao ? '<span class="orc-cp-compr" title="' + esc(c.comprovacao) + '">' + esc(c.comprovacao) + '</span>' : '<span class="orc-oe-zero">—</span>');
+                    const badgeTipo = comp
+                        ? (ehObrigatoriaEdital(cod)
+                            ? '<span class="tb-badge tb-alerta orc-cp-tipo-badge" title="' + esc(tr('Edital 13.5 / Manual AUXPE')) + '">' + esc(tr('Contrapartida obrigatória do Edital')) + '</span>'
+                            : '<span class="tb-badge tb-neutro orc-cp-tipo-badge">' + esc(tr('Compromisso da proposta')) + '</span>')
+                        : '';
                     return '<tr>'
                         + '<td class="orc-cp-col-comp">'
-                          + (comp ? '<span class="orc-cp-num">' + esc(comp.num) + '</span>' + '<span class="orc-cp-comp-rot">' + esc(comp.rot) + '</span>'
-                                  : '<span class="orc-cp-comp-rot">' + esc(cod || '—') + '</span>')
+                          + '<div class="orc-cp-comp-linha">'
+                            + (comp ? '<span class="orc-cp-num">' + esc(comp.num) + '</span>' + '<span class="orc-cp-comp-rot">' + esc(comp.rot) + '</span>'
+                                    : '<span class="orc-cp-comp-rot">' + esc(cod || '—') + '</span>')
+                          + '</div>'
+                          + badgeTipo
                         + '</td>'
                         + '<td><span class="tb-badge tb-neutro">' + esc(c.ies) + '</span></td>'
                         + '<td><span class="orc-cp-desc" title="' + esc(c.descricao || '') + '">' + esc(c.descricao || '—') + '</span></td>'
@@ -2183,8 +2272,8 @@
                 garantirFiltrosCp(
                     '<select class="tb-filtro-select" data-cp-filtro="ies" aria-label="' + esc(tr('Filtrar por IES')) + '">'
                       + opt('', tr('Todas as IES'), filtro.ies) + iesOpts.map(v => opt(v, v, filtro.ies)).join('') + '</select>'
-                    + '<select class="tb-filtro-select" data-cp-filtro="cod" aria-label="' + esc(tr('Filtrar por compromisso')) + '">'
-                      + opt('', tr('Todos os compromissos'), filtro.cod)
+                    + '<select class="tb-filtro-select" data-cp-filtro="cod" aria-label="' + esc(tr('Filtrar por compromisso ou contrapartida')) + '">'
+                      + opt('', tr('Compromisso / Contrapartida'), filtro.cod)
                       + codOpts.map(v => { const k = compromissoDe(v); return opt(v, k ? k.num + ' · ' + k.rot : v, filtro.cod); }).join('') + '</select>'
                     + '<select class="tb-filtro-select" data-cp-filtro="status" aria-label="' + esc(tr('Filtrar por status')) + '">'
                       + opt('', tr('Todos os status'), filtro.status)
@@ -2192,7 +2281,7 @@
                 );
                 cHost.innerHTML = '<div class="tb-wrap mt-2"><table class="tb-tabela orc-cp-tabela">'
                     + '<thead><tr>'
-                      + '<th>' + esc(tr('Compromisso')) + '</th><th>' + esc(tr('IES')) + '</th><th>' + esc(tr('Descrição')) + '</th>'
+                      + '<th>' + esc(tr('Compromisso / Contrapartida')) + '</th><th>' + esc(tr('IES')) + '</th><th>' + esc(tr('Descrição')) + '</th>'
                       + (mostraEx ? '<th>' + esc(tr('Exercício')) + '</th>' : '')
                       + (mostraValor ? '<th class="tb-num">' + esc(tr('Valor estimado')) + '</th>' : '')
                       + '<th>' + esc(tr('Status')) + '</th><th>' + esc(tr('Comprovação')) + '</th><th class="tb-col-acao" aria-label="' + esc(tr('Ações')) + '"></th>'

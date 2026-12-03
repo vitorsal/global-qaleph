@@ -2853,7 +2853,14 @@
       if (limpar) limpar.classList.toggle('is-hidden', !f);
     });
 
+    const focoAnterior = !hostA4 ? document.activeElement : null;
+    const aoEsc = !hostA4 ? (ev) => {
+      if (ev.key !== 'Escape') return;
+      fechar(false);
+    } : null;
+
     function fechar(salvou) {
+      if (aoEsc) document.removeEventListener('keydown', aoEsc);
       if (hostA4) {
         if (salvou && o.aoGravar) o.aoGravar();
         else if (salvou) window.location.href = `/${encodeURIComponent(redeAtual())}/orcamento`;
@@ -2866,6 +2873,10 @@
       if (salvou) {
         if (o.aoGravar) o.aoGravar();
         else window.location.href = `/${encodeURIComponent(redeAtual())}/orcamento`;
+        return;
+      }
+      if (focoAnterior && focoAnterior.isConnected && typeof focoAnterior.focus === 'function') {
+        focoAnterior.focus();
       }
     }
 
@@ -3319,12 +3330,8 @@
     if (overlay) overlay.addEventListener('click', () => fechar(false));
     modal.querySelector('#pn-cancelar')?.addEventListener('click', () => fechar(false));
     modal.querySelector('#pn-fechar')?.addEventListener('click', () => fechar(false));
-    if (!hostA4) {
-      document.addEventListener('keydown', function esc_(ev) {
-        if (ev.key !== 'Escape') return;
-        document.removeEventListener('keydown', esc_);
-        fechar(false);
-      });
+    if (aoEsc) {
+      document.addEventListener('keydown', aoEsc);
     }
 
     if (ctx.modo === 'prestacao') {

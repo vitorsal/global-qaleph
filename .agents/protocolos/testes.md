@@ -1,4 +1,4 @@
-Leia este arquivo e execute as rodadas de qualidade abaixo, nesta ordem. Esta rodada **não corrige nada** — só diagnostica. Cada achado relevante deve ser registrado como uma **nova tarefa pequena** em `docs/specs/ajustes.md`, numerada em sequência a partir da `tarefa 01` (confira o maior número já usado antes de começar, pois novas rodadas de `testes.md` podem já ter avançado a numeração), sob um cabeçalho `## Qualidade de código, segurança e performance (QA automatizada)` ao final do arquivo (crie o cabeçalho se ainda não existir).
+Leia este arquivo e execute as rodadas de qualidade abaixo, nesta ordem. Esta rodada **não corrige nada** — só diagnostica. Cada achado relevante deve ser registrado como uma **nova tarefa pequena** em `docs/specs/ajustes.md`, numerada em sequência a partir da `tarefa 01` (confira o maior número já usado em `docs/specs/ajustes.md` e em `docs/specs/historico_ajustes.md` antes de começar, pois novas rodadas de `testes.md` e ciclos anteriores podem já ter avançado a numeração), sob um cabeçalho `## Qualidade de código, segurança e performance (QA automatizada)` ao final do arquivo (crie o cabeçalho se ainda não existir).
 
 Formato de cada tarefa nova — igual ao resto do arquivo, **sem** o prefixo `[CONCLUÍDA ...]` (ela nasce pendente):
 
@@ -9,7 +9,7 @@ tarefa 45- Descrição objetiva do problema, com `arquivo:linha` e a ferramenta/
 Regras para não virar ruído:
 - Uma tarefa por causa raiz, não por ocorrência. Se a mesma regra bate em 40 linhas do mesmo arquivo por um padrão repetido, é **uma** tarefa citando o arquivo e um exemplo de linha, não 40.
 - Ignore achados em `app/db/migrations/*`, `node_modules/`, `public/assets/js/i18n/*.js` (dicionários gerados) e qualquer coisa dentro de `tests/`.
-- Antes de criar uma tarefa, confira se já não existe uma equivalente (concluída ou não) em `ajustes.md` — não duplique.
+- Antes de criar uma tarefa, confira se já não existe uma equivalente (pendente ou `[BLOQUEADA]` em `ajustes.md`, ou concluída em `historico_ajustes.md`) — não duplique.
 - Classifique por severidade real (consegue travar produção, vazar dado, quebrar tela) antes de severidade reportada pela ferramenta — uma Vulnerability "High" do Sonar em código morto não é prioridade; um "Medium" do ZAP que expõe PII é.
 - Numa execução aberta (sem contexto conversacional) pergunte ao usuário, antes de rodar, se o ambiente de testes (`docker compose`) já está de pé e com dados de seed — Playwright, ZAP e Lighthouse exigem a aplicação rodando em `http://localhost:80`.
 
@@ -204,9 +204,9 @@ Repita para `/<rede>/beneficiarios/`, `/<rede>/minhas-bolsas/` e `/<rede>/estrut
 Ao executar este arquivo:
 
 1. **Escreva cada tarefa imediatamente** ao encontrá-la — não acumule para escrever no final.
-2. **Verifique o último número** em `docs/specs/ajustes.md` antes de numerar a primeira tarefa nova.
+2. **Verifique o último número** em `docs/specs/ajustes.md` e `docs/specs/historico_ajustes.md` antes de numerar a primeira tarefa nova.
 3. **Pare a stack antes do SonarQube** (`docker compose stop`) — ele consome 4-5 GB de RAM.
 4. **Siga a ordem das seções** — SonarQube (seção 3) isolado; Playwright/ZAP/Lighthouse (seções 5-7) com a stack de pé.
 5. **Pergunte antes de rodar** as seções 5-7 se o ambiente está de pé e com dados de seed.
 6. **Uma tarefa por causa raiz** — mesma regra em 40 arquivos = 1 tarefa, não 40.
-7. **Não duplique** — verifique se já existe tarefa equivalente em `ajustes.md` antes de criar.
+7. **Não duplique** — verifique se já existe tarefa equivalente em `ajustes.md` ou `historico_ajustes.md` antes de criar.

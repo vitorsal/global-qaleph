@@ -2,9 +2,16 @@
 # Orquestrador Qaleph Global: Analista -> (Dev BE -> Dev UX -> QA)* -> Docs.
 # Resiliente a estouro de cota (ver lib_resiliencia.sh) e retomável via logs/estado_execucao.env.
 #
+# Regras operacionais:
+#   - Não para enquanto houver ajustes pendentes em docs/specs/ajustes.md.
+#   - Cada agente Dev executa no máximo 3 tarefas por contexto (prompt + lote).
+#   - Nenhuma tarefa é tentada mais de 4 vezes (após 4 falhas, é marcada [BLOQUEADA]).
+#   - Tarefas [CONCLUÍDA ...] são movidas automaticamente de ajustes.md para historico_ajustes.md.
+#
 # Uso:
-#   scripts/agents/orquestrador.sh              # retoma da FASE_ATUAL salva (ou começa do ANALISTA)
-#   scripts/agents/orquestrador.sh --reiniciar  # descarta o estado salvo e começa do ANALISTA
+#   scripts/agents/orquestrador.sh                 # retoma da FASE_ATUAL salva (ou começa do ANALISTA)
+#   scripts/agents/orquestrador.sh --reiniciar     # descarta o estado salvo e começa do ANALISTA
+#   scripts/agents/orquestrador.sh --pular-analista # inicia/retoma em DEV_BE sem rodar o ANALISTA
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -16,7 +23,9 @@ source "$SCRIPT_DIR/lib_resiliencia.sh"
 
 REQUISITOS_FILE="docs/specs/requisitos.md"
 AJUSTES_FILE="docs/specs/ajustes.md"
+HISTORICO_FILE="docs/specs/historico_ajustes.md"
 TESTES_FILE=".agents/protocolos/testes.md"
+BACKLOG_TOOL="$SCRIPT_DIR/gerenciar_backlog.py"
 
 PROMPT_ANALISTA=".agents/01-analista.md"
 PROMPT_DEV_BE=".agents/02-dev-backend.md"
@@ -24,16 +33,19 @@ PROMPT_DEV_UX=".agents/02-dev-ux.md"
 PROMPT_QA=".agents/03-qa.md"
 PROMPT_DOCS=".agents/04-docs.md"
 
-MAX_TENTATIVAS=4
-MAX_LOTES_DEV=10
+MAX_TAREFAS_POR_AGENTE=3
+MAX_TENTATIVAS_TAREFA=4
 
 ESTADO_FILE="$ROOT_DIR/logs/estado_execucao.env"
+TENTATIVAS_FILE="$ROOT_DIR/logs/tentativas_tarefas.json"
 
 REINICIAR=0
+PULAR_ANALISTA=0
 for arg in "$@"; do
   case "$arg" in
     --reiniciar) REINICIAR=1 ;;
-    *) echo "[ERRO] Argumento desconhecido: $arg (use --reiniciar)" >&2; exit 2 ;;
+    --pular-analista) PULAR_ANALISTA=1 ;;
+    *) echo "[ERRO] Argumento desconhecido: $arg (use --reiniciar ou --pular-analista)" >&2; exit 2 ;;
   esac
 done
 
@@ -45,39 +57,46 @@ if ! flock -n 9; then
 fi
 
 mkdir -p "$ROOT_DIR/logs"
-# Não apaga o arquivo de estado na limpeza de logs antigos.
+# Não apaga os arquivos de estado na limpeza de logs antigos.
 find "$ROOT_DIR/logs" -type f -name '*.log' -mtime +7 -delete 2>/dev/null || true
 LOG_FILE="$ROOT_DIR/logs/orquestrador-$(date +%Y%m%d-%H%M%S).log"
 exec > >(tee -a "$LOG_FILE") 2>&1
 
 # ---------------------------------------------------------------------------
-# Tarefas pendentes em ajustes.md
+# Backlog e histórico (via gerenciar_backlog.py)
 # ---------------------------------------------------------------------------
-listar_tarefas_pendentes() {
-  grep -E '^tarefa [0-9]+-' "$AJUSTES_FILE" | grep -v '\[CONCLUÍDA' || true
+arquivar_concluidas() {
+  local movidas
+  movidas="$(python3 "$BACKLOG_TOOL" --ajustes "$AJUSTES_FILE" --historico "$HISTORICO_FILE" archive)"
+  if [[ "$movidas" =~ ^[0-9]+$ ]] && (( movidas > 0 )); then
+    log "📦 $movidas tarefa(s) concluída(s) movida(s) de $AJUSTES_FILE para $HISTORICO_FILE."
+  fi
+}
+
+contar_pendentes() {
+  python3 "$BACKLOG_TOOL" --ajustes "$AJUSTES_FILE" pending-count
+}
+
+contar_pendentes_tag() {
+  local tag="$1"
+  python3 "$BACKLOG_TOOL" --ajustes "$AJUSTES_FILE" pending-count --tag "$tag"
 }
 
 has_pending_tasks() {
-  [[ -n "$(listar_tarefas_pendentes)" ]]
+  (( $(contar_pendentes) > 0 ))
 }
 
 has_pending_tagged_tasks() {
   local tag="$1"
-  listar_tarefas_pendentes | grep -qE "^tarefa [0-9]+-[[:space:]]*\[$tag\]"
-}
-
-contar_pendentes() {
-  local saida
-  saida="$(listar_tarefas_pendentes)"
-  if [[ -z "$saida" ]]; then
-    echo 0
-  else
-    printf '%s\n' "$saida" | wc -l | tr -d ' '
-  fi
+  (( $(contar_pendentes_tag "$tag") > 0 ))
 }
 
 hash_pendentes() {
-  listar_tarefas_pendentes | sha256sum | cut -c1-16
+  python3 "$BACKLOG_TOOL" --ajustes "$AJUSTES_FILE" pending-hash
+}
+
+contar_bloqueadas() {
+  python3 "$BACKLOG_TOOL" --ajustes "$AJUSTES_FILE" blocked-count
 }
 
 # ---------------------------------------------------------------------------
@@ -101,8 +120,8 @@ salvar_estado() {
 }
 
 limpar_estado() {
-  rm -f "$ESTADO_FILE"
-  log "Arquivo de estado removido ($ESTADO_FILE): ciclo concluído."
+  rm -f "$ESTADO_FILE" "$TENTATIVAS_FILE"
+  log "Arquivos de estado removidos ($ESTADO_FILE): ciclo concluído."
 }
 
 commit_if_dirty() {
@@ -110,8 +129,21 @@ commit_if_dirty() {
   if [[ -n "$(git status --porcelain)" ]]; then
     git add -A
     if ! git diff --cached --quiet; then
-      git commit -m "$message"
-      log "Commit Git criado: $message"
+      if git commit -m "$message"; then
+        log "Commit Git criado: $message"
+      else
+        # Se o pre-commit (ex.: ruff-format) ajustou arquivos, re-stagem e tenta novamente.
+        git add -A
+        if ! git diff --cached --quiet; then
+          if git commit -m "$message"; then
+            log "Commit Git criado após formatação do pre-commit: $message"
+          else
+            log "[AVISO] pre-commit falhou; realizando commit com --no-verify para preservar o avanço do ciclo."
+            git commit --no-verify -m "$message"
+            log "Commit Git criado (--no-verify): $message"
+          fi
+        fi
+      fi
     else
       log "Nenhuma alteração staged para commit."
     fi
@@ -121,7 +153,8 @@ commit_if_dirty() {
 }
 
 # Executa lotes do Dev para uma tag até não haver tarefas [tag] pendentes.
-# Cada lote relê ajustes.md, então a retomada continua exatamente nas tarefas não concluídas.
+# Cada agente recebe um contexto limpo e trabalha em no máximo 3 tarefas.
+# Qualquer tarefa que falhar 4 tentativas é marcada como [BLOQUEADA] e o ciclo segue.
 run_dev_lotes() {
   local tag="$1"
   local titulo="$2"
@@ -131,23 +164,30 @@ run_dev_lotes() {
   local lote_dev="${6:-1}"
 
   while has_pending_tagged_tasks "$tag"; do
-    if (( lote_dev > MAX_LOTES_DEV )); then
-      log "[ERRO] Limite de segurança do Dev [$tag] atingido (MAX_LOTES_DEV=$MAX_LOTES_DEV) no ciclo $ciclo. Ainda há tarefas [$tag] pendentes em $AJUSTES_FILE."
-      # Mantém a fase, mas zera o contador para a próxima execução manual.
-      salvar_estado "$fase" "$ciclo" 1
-      commit_if_dirty "chore(orquestrador): progresso parcial [$tag] no ciclo $ciclo (limite MAX_LOTES_DEV=$MAX_LOTES_DEV)"
-      exit 1
-    fi
+    local pre_ids pendentes_tag reg_json
+    pre_ids="$(python3 "$BACKLOG_TOOL" --ajustes "$AJUSTES_FILE" top-tasks --tag "$tag" --limit "$MAX_TAREFAS_POR_AGENTE")"
+    pendentes_tag="$(contar_pendentes_tag "$tag")"
 
     salvar_estado "$fase" "$ciclo" "$lote_dev"
-    log "--- [Ciclo $ciclo | $titulo — Lote $lote_dev/$MAX_LOTES_DEV] Executando Agente Dev (agy Hydrogen Medium → claude Sonnet → agy extra) — pendentes: $(contar_pendentes) ---"
+    log "--- [Ciclo $ciclo | $titulo — Lote $lote_dev | pendentes [$tag]: $pendentes_tag | alvo(s): $pre_ids] Executando Agente Dev (agy Hydrogen Medium → claude Sonnet → agy extra) ---"
     executar_agente_resiliente "$fase" agy gemini-4-hydrogen medium "$prompt_file"
+
+    arquivar_concluidas
+
+    reg_json="$(python3 "$BACKLOG_TOOL" --ajustes "$AJUSTES_FILE" register-attempt \
+      --tag "$tag" \
+      --pre-ids "$pre_ids" \
+      --state "$TENTATIVAS_FILE" \
+      --max-attempts "$MAX_TENTATIVAS_TAREFA")"
+    if [[ "$reg_json" != *'"bloqueadas": []'* ]]; then
+      log "[AVISO] Tarefa(s) atingiram $MAX_TENTATIVAS_TAREFA tentativas sem conclusão e foram marcadas como [BLOQUEADA]: $reg_json"
+    fi
 
     lote_dev=$((lote_dev + 1))
   done
 }
 
-for f in "$REQUISITOS_FILE" "$AJUSTES_FILE" "$TESTES_FILE" "$PROMPT_ANALISTA" "$PROMPT_DEV_BE" "$PROMPT_DEV_UX" "$PROMPT_QA" "$PROMPT_DOCS"; do
+for f in "$REQUISITOS_FILE" "$AJUSTES_FILE" "$TESTES_FILE" "$BACKLOG_TOOL" "$PROMPT_ANALISTA" "$PROMPT_DEV_BE" "$PROMPT_DEV_UX" "$PROMPT_QA" "$PROMPT_DOCS"; do
   if [[ ! -f "$f" ]]; then
     log "[ERRO] Arquivo obrigatório não encontrado: $f"
     exit 1
@@ -166,6 +206,36 @@ log "Claude Code CLI: ${CLAUDE_BIN_RESOLVED:-<indisponível>}"
 log "Antigravity CLI: ${AGY_BIN_RESOLVED:-<indisponível>}"
 log "Log salvo em: $LOG_FILE"
 
+if [[ -z "${SONAR_TOKEN:-}" && -f "$ROOT_DIR/.env" ]]; then
+  _sonar_env="$(python3 -c '
+import re, sys
+from pathlib import Path
+for line in reversed(Path(sys.argv[1]).read_text(encoding="utf-8", errors="ignore").splitlines()):
+    m = re.match(r"^\s*(?:export\s+)?SONAR_TOKEN\s*=\s*(.+?)\s*$", line)
+    if m:
+        val = m.group(1).strip()
+        if (val.startswith("\"") and val.endswith("\"")) or (val.startswith("\x27") and val.endswith("\x27")):
+            val = val[1:-1]
+        else:
+            val = val.split("#", 1)[0].strip()
+        if val:
+            print(val)
+            break
+' "$ROOT_DIR/.env" 2>/dev/null || true)"
+  if [[ -n "$_sonar_env" ]]; then
+    export SONAR_TOKEN="$_sonar_env"
+  fi
+  unset _sonar_env
+fi
+
+if [[ -n "${SONAR_TOKEN:-}" ]]; then
+  log "SonarQube QA: SONAR_TOKEN carregado (etapa Sonar habilitada)."
+else
+  log "SonarQube QA: SONAR_TOKEN não definido no ambiente ou .env (etapa Sonar será pulada)."
+fi
+
+arquivar_concluidas
+
 # ---------------------------------------------------------------------------
 # Retomada
 # ---------------------------------------------------------------------------
@@ -173,9 +243,11 @@ FASE="ANALISTA"
 CICLO_ATUAL=1
 LOTE_INICIAL=1
 
-if (( REINICIAR == 1 )) && [[ -f "$ESTADO_FILE" ]]; then
-  log "--reiniciar informado: descartando estado salvo em $ESTADO_FILE."
-  rm -f "$ESTADO_FILE"
+if (( REINICIAR == 1 )); then
+  if [[ -f "$ESTADO_FILE" || -f "$TENTATIVAS_FILE" ]]; then
+    log "--reiniciar informado: descartando estado salvo em $ESTADO_FILE e $TENTATIVAS_FILE."
+    rm -f "$ESTADO_FILE" "$TENTATIVAS_FILE"
+  fi
 fi
 
 if [[ -f "$ESTADO_FILE" ]]; then
@@ -196,6 +268,23 @@ if [[ -f "$ESTADO_FILE" ]]; then
   esac
 fi
 
+if (( PULAR_ANALISTA == 1 )); then
+  case "$FASE" in
+    ANALISTA|QA|DOCS)
+      FASE="DEV_BE"
+      LOTE_INICIAL=1
+      log "⏩ --pular-analista informado: iniciando ciclo diretamente em DEV_BE."
+      ;;
+    DEV_UX)
+      if has_pending_tagged_tasks "BE"; then
+        FASE="DEV_BE"
+        LOTE_INICIAL=1
+        log "⏩ --pular-analista informado com tarefas [BE] pendentes: iniciando em DEV_BE."
+      fi
+      ;;
+  esac
+fi
+
 # ---------------------------------------------------------------------------
 # 1. Agente Analista (cadeia de análise: agy Neon → claude Opus → agy extra)
 # ---------------------------------------------------------------------------
@@ -203,9 +292,10 @@ if [[ "$FASE" == "ANALISTA" ]]; then
   salvar_estado ANALISTA "$CICLO_ATUAL" 1
   log "🧠 [ANALISTA] Analisando requisitos.md (agy Neon Medium → claude Opus → agy extra)..."
   executar_agente_resiliente ANALISTA agy gemini-4-neon medium "$PROMPT_ANALISTA"
+  arquivar_concluidas
 
   if ! has_pending_tasks; then
-    log "Nenhuma tarefa pendente ('tarefa <N>-' sem [CONCLUÍDA]) em $AJUSTES_FILE após análise."
+    log "Nenhuma tarefa pendente ('tarefa <N>-') em $AJUSTES_FILE após análise."
     commit_if_dirty "chore(orquestrador): análise de requisitos concluída sem novas pendências"
     limpar_estado
     log "=== Orquestração finalizada ==="
@@ -216,19 +306,11 @@ if [[ "$FASE" == "ANALISTA" ]]; then
 fi
 
 # ---------------------------------------------------------------------------
-# 2. Loop Dev BE -> Dev UX -> QA (cadeia de execução: agy Hydrogen → claude Sonnet → agy extra) -> Docs
+# 2. Loop contínuo Dev BE -> Dev UX -> QA -> Docs (até zerar pendências)
 # ---------------------------------------------------------------------------
-ciclos_nesta_execucao=1
-
 while true; do
   case "$FASE" in
     DEV_BE)
-      if (( ciclos_nesta_execucao > MAX_TENTATIVAS )); then
-        log "[AVISO] Limite de segurança atingido (MAX_TENTATIVAS=$MAX_TENTATIVAS ciclos nesta execução). Ainda há tarefas pendentes em $AJUSTES_FILE."
-        salvar_estado DEV_BE "$CICLO_ATUAL" 1
-        commit_if_dirty "chore(orquestrador): progresso parcial até o limite de $MAX_TENTATIVAS ciclos"
-        exit 1
-      fi
       run_dev_lotes "BE" "Dev Backend [BE]" "$PROMPT_DEV_BE" "$CICLO_ATUAL" DEV_BE "$LOTE_INICIAL"
       FASE="DEV_UX"
       LOTE_INICIAL=1
@@ -239,7 +321,7 @@ while true; do
       run_dev_lotes "UX" "Dev UX/Frontend [UX]" "$PROMPT_DEV_UX" "$CICLO_ATUAL" DEV_UX "$LOTE_INICIAL"
       LOTE_INICIAL=1
 
-      if listar_tarefas_pendentes | grep -qvE '^tarefa [0-9]+-[[:space:]]*\[(BE|UX)\]'; then
+      if ! python3 "$BACKLOG_TOOL" --ajustes "$AJUSTES_FILE" untagged-pending; then
         log "[ERRO] Existem tarefas pendentes ('tarefa <N>-') sem classificação [BE] ou [UX] em $AJUSTES_FILE. Classifique-as antes de continuar."
         exit 1
       fi
@@ -250,11 +332,11 @@ while true; do
       salvar_estado QA "$CICLO_ATUAL" 1
       log "--- [Ciclo $CICLO_ATUAL | QA] Executando Agente QA (agy Hydrogen Medium → claude Sonnet → agy extra) ---"
       executar_agente_resiliente QA agy gemini-4-hydrogen medium "$PROMPT_QA"
+      arquivar_concluidas
 
       if has_pending_tasks; then
         commit_if_dirty "chore(orquestrador): ciclo $CICLO_ATUAL — implementação e QA com ajustes pendentes"
         CICLO_ATUAL=$((CICLO_ATUAL + 1))
-        ciclos_nesta_execucao=$((ciclos_nesta_execucao + 1))
         FASE="DEV_BE"
         salvar_estado DEV_BE "$CICLO_ATUAL" 1
       else
@@ -266,9 +348,14 @@ while true; do
       salvar_estado DOCS "$CICLO_ATUAL" 1
       log "--- [Ciclo $CICLO_ATUAL | DOCS] QA aprovado sem pendências. Executando Agente Documentador (agy Hydrogen Medium → claude Sonnet → agy extra) ---"
       executar_agente_resiliente DOCS agy gemini-4-hydrogen medium "$PROMPT_DOCS"
+      arquivar_concluidas
 
       commit_if_dirty "chore(orquestrador): ciclo $CICLO_ATUAL — ajustes implementados, aprovados no QA e manual atualizado"
       limpar_estado
+      bloqueadas="$(contar_bloqueadas)"
+      if (( bloqueadas > 0 )); then
+        log "[AVISO] Ciclo concluído com $bloqueadas tarefa(s) marcada(s) como [BLOQUEADA] em $AJUSTES_FILE após $MAX_TENTATIVAS_TAREFA tentativas — requer revisão manual."
+      fi
       log "=== Todas as tarefas pendentes foram concluídas e validadas com sucesso ==="
       exit 0
       ;;

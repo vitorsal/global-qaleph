@@ -184,6 +184,7 @@ requisitos-serve: requisitos-gerar
 # contêineres do compose (db, app, coletores, proxy) são parados com `docker compose stop`
 # (preserva os volumes). Nunca use `down -v` aqui.
 SONAR_URL ?= http://localhost:9000
+SONAR_TOKEN ?= $(shell python3 -c 'import re; from pathlib import Path; p=Path(".env"); print(next((m.group(1).strip().strip("\"\x27").split("#")[0].strip() for l in reversed(p.read_text(errors="ignore").splitlines()) if (m:=re.match(r"^\s*(?:export\s+)?SONAR_TOKEN\s*=\s*(.+?)\s*$$", l))), "")) if p.exists() else ""' 2>/dev/null)
 
 sonar-up:
 	@echo "==> Parando a stack de dev (docker compose stop) para liberar memória..."

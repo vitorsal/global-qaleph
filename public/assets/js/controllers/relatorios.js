@@ -3757,7 +3757,7 @@ window.CGT_RELATORIOS = [
             }
             const rotuloDe = (v) => (window.CGT_TABELA && window.CGT_TABELA.rotulo ? window.CGT_TABELA.rotulo(v) : (v || '—'));
             const linhas = docs.map(d => {
-                const link = d.arquivo ? '<a class="tb-btn tb-btn-link" href="/uploads/' + esc(d.arquivo) + '" target="_blank"><i class="fi fi-rr-file-pdf"></i> ' + esc(tr('Ver')) + '</a>' : '—';
+                const link = d.arquivo ? '<a class="tb-btn tb-btn-link" href="/uploads/' + esc(d.arquivo) + '" target="_blank" rel="noopener"><i class="fi fi-rr-file-pdf" aria-hidden="true"></i> ' + esc(tr('Ver')) + '</a>' : '—';
                 return '<tr>'
                     + '<td><strong>' + esc(rotuloDe(d.tipo)) + '</strong></td>'
                     + '<td>' + esc(rotuloDe(d.escopo || '—')) + '</td>'

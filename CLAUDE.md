@@ -170,8 +170,7 @@ em `.agents/protocolos/testes.md`.
 
 ## Documentação e arquivos gerados
 
-- `docs/specs/` — especificação funcional (`requisitos.md`) e backlog operacional (`ajustes.md`;
-  tarefas concluídas levam o prefixo `[CONCLUÍDA ...]`).
+- `docs/specs/` — especificação funcional (`requisitos.md`), backlog operacional pendente (`ajustes.md`) e histórico de tarefas concluídas (`historico_ajustes.md`, onde as linhas `[CONCLUÍDA ...]` são arquivadas automaticamente).
 - `docs/gerado/` — documentação técnica gerada a partir do código (`ARQUITETURA.md`, `SCHEMA.md`
   e relatórios de radiografia/auditoria quando gerados).
 - `.agents/regras/` — contratos permanentes de arquitetura e UX (`MULTI-REDE.md`,
